@@ -66,18 +66,23 @@ function Invoke-Setup {
         if (-not ($sdks -match '^10\.')) { $problems += '.NET 10 SDK not found. Install it: https://dotnet.microsoft.com/download/dotnet/10.0' }
         else { Write-Host '  ok  .NET 10 SDK' }
     }
-    # Aspire runs local containers (SQL Server standing in for Azure SQL, smtp4dev) on WSL Containers.
-    $needsContainers = $Target -in 'IntegrationTest', 'Run'
-    $env:ASPIRE_CONTAINER_RUNTIME = 'wslc'
+    # Aspire runs local containers (SQL Server standing in for Azure SQL, smtp4dev): on Windows with
+    # WSL Containers, elsewhere (CI's Linux runners) with Docker. Every target from IntegrationTest on runs it.
+    $needsContainers = $Target -in 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run'
     $containerProblem = $null
-    if (-not (Test-Command 'wslc')) {
-        $containerProblem = 'WSL Containers (wslc) not found. Update WSL to 3.0.4 or later: wsl --update'
+    if ($IsWindows) {
+        $env:ASPIRE_CONTAINER_RUNTIME = 'wslc'
+        if (-not (Test-Command 'wslc')) {
+            $containerProblem = 'WSL Containers (wslc) not found. Update WSL to 3.0.4 or later: wsl --update'
+        }
+        else {
+            & wslc info *> $null
+            if ($LASTEXITCODE -ne 0) { $containerProblem = 'WSL Containers is installed but not working. Run: wslc info' }
+            else { Write-Host '  ok  WSL Containers' }
+        }
     }
-    else {
-        & wslc info *> $null
-        if ($LASTEXITCODE -ne 0) { $containerProblem = 'WSL Containers is installed but not working. Run: wslc info' }
-        else { Write-Host '  ok  WSL Containers' }
-    }
+    elseif (-not (Test-Command 'docker')) { $containerProblem = 'Docker not found (needed on Linux and macOS).' }
+    else { Write-Host '  ok  Docker' }
     if ($containerProblem) {
         if ($needsContainers) { $problems += $containerProblem }
         else { Write-Host "  note $containerProblem (not needed for -Target $Target)" -ForegroundColor DarkYellow }
@@ -103,14 +108,19 @@ function Invoke-Build {
     Invoke-Native dotnet @('build', $Solution, '-c', $Configuration, '--no-restore')
 }
 
-function Invoke-TestProject([string]$Project) {
+function Invoke-TestProject([string]$Project, [switch]$AllowNoTests) {
     $path = Join-Path $Root "tests/$Project/$Project.csproj"
-    Invoke-Native dotnet @('test', '--project', $path, '-c', $Configuration, '--no-build')
+    $arguments = @('test', '--project', $path, '-c', $Configuration, '--no-build')
+    # Exit code 8 means no tests ran; allowed only for projects whose tests come in a later story.
+    if ($AllowNoTests) { $arguments += @('--ignore-exit-code', '8') }
+    Invoke-Native dotnet $arguments
 }
 
 function Invoke-Test {
     Write-Step 'Test: unit, property, architecture'
-    'Unit', 'Property', 'Architecture' | ForEach-Object { Invoke-TestProject $_ }
+    Invoke-TestProject 'Unit'
+    Invoke-TestProject 'Property' -AllowNoTests   # property tests arrive with US2 (T039)
+    Invoke-TestProject 'Architecture'
     if ((Test-Command 'az') -and (Test-Path (Join-Path $Root 'infra/main.bicep'))) {
         Write-Step 'Test: Bicep lint'
         Invoke-Native az @('bicep', 'lint', '--file', (Join-Path $Root 'infra/main.bicep'))
@@ -122,7 +132,12 @@ function Invoke-IntegrationTest { Write-Step 'IntegrationTest'; Invoke-TestProje
 function Invoke-E2E {
     Write-Step 'E2E'
     $playwright = Join-Path $Root "tests/E2E/bin/$Configuration/net10.0/playwright.ps1"
-    if (Test-Path $playwright) { & $playwright install chromium | Out-Null }
+    if (Test-Path $playwright) {
+        # On Linux the browser also needs system libraries.
+        $install = if ($IsLinux) { @('install', '--with-deps', 'chromium') } else { @('install', 'chromium') }
+        & $playwright @install | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Playwright browser install failed with exit code $LASTEXITCODE" }
+    }
     Invoke-TestProject 'E2E'
 }
 
