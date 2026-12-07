@@ -1,0 +1,94 @@
+using BoardGameClub.GameNights.Application;
+using BoardGameClub.GameNights.Domain;
+using BoardGameClub.Membership.Contracts;
+using BoardGameClub.People.Application;
+using BoardGameClub.People.Contracts;
+using BoardGameClub.People.Domain;
+using BoardGameClub.SharedKernel;
+using BoardGameClub.SharedKernel.Events;
+
+namespace BoardGameClub.Tests.Fakes;
+
+/// <summary>Collects events a use case adds to its outbox.</summary>
+public sealed class ListOutbox : IOutbox
+{
+    public List<IDomainEvent> Events { get; } = [];
+
+    public void Add(IDomainEvent domainEvent) => Events.Add(domainEvent);
+}
+
+public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
+{
+    public List<Person> All { get; } = [];
+    public ListOutbox Events { get; } = new();
+    public IOutbox Outbox => Events;
+
+    public Task<Person?> GetAsync(PersonId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Id == id));
+    public Task<Person?> FindByNormalizedNameAsync(string normalizedName, CancellationToken ct) =>
+        Task.FromResult(All.FirstOrDefault(p => p.NormalizedName == normalizedName && p.MergedInto is null));
+    public Task<Person?> FindByIdentityAsync(string provider, string subject, CancellationToken ct) =>
+        Task.FromResult(All.FirstOrDefault(p => p.Identities.Any(i => i.Provider == provider && i.Subject == subject)));
+    public Task<Person?> FindByEmailAsync(string email, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Email == email));
+    public Task<IReadOnlyList<Person>> GetManyAsync(IReadOnlyCollection<PersonId> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Person>>(All.Where(p => ids.Contains(p.Id)).ToList());
+    public Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Person>>(All.Where(p => p.Kind == PersonKind.NameOnly).ToList());
+    public void Add(Person person) => All.Add(person);
+    public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+
+    Task<PersonSummary?> IPeopleQueries.GetAsync(PersonId id, CancellationToken ct) =>
+        Task.FromResult(All.Where(p => p.Id == id).Select(Summary).FirstOrDefault());
+    public Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, PersonSummary>>(All.Where(p => ids.Contains(p.Id)).ToDictionary(p => p.Id, Summary));
+    public Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<PersonSummary>>(All.Where(p => p.Kind == PersonKind.NameOnly).Select(Summary).ToList());
+    public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Id == id)?.Email);
+
+    private static PersonSummary Summary(Person p) =>
+        new(p.Id, p.DisplayName, p.Kind == PersonKind.Account ? PersonKindDto.Account : PersonKindDto.NameOnly);
+}
+
+public sealed class InMemoryGameNights : IGameNightRepository
+{
+    public List<GameNight> All { get; } = [];
+    public ListOutbox Events { get; } = new();
+    public IOutbox Outbox => Events;
+
+    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(n => n.Id == id));
+    public Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
+        Task.FromResult(All.Where(n => n.Date >= today).OrderBy(n => n.Date).FirstOrDefault());
+    public Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Status == GameNightStatus.Open).ToList());
+    public void Add(GameNight night) => All.Add(night);
+    public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+/// <summary>Roles only; tests that need club settings set them.</summary>
+public sealed class FakeMembership : IMembershipQueries
+{
+    public Dictionary<PersonId, RoleDto> Roles { get; } = [];
+    public ClubSettingsDto? Settings { get; set; }
+
+    public Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) =>
+        Task.FromResult(Settings ?? throw new InvalidOperationException("Set FakeMembership.Settings first."));
+    public Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct) =>
+        Task.FromResult<RoleDto?>(Roles.TryGetValue(person, out var r) ? r : null);
+    public Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<PersonId>>(Roles.Where(r => r.Value == RoleDto.Organiser).Select(r => r.Key).ToList());
+    public Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<AuditEntryDto>>([]);
+}
+
+/// <summary>Unsigned links for tests: "night:version".</summary>
+public sealed class PlainLinks : IGameNightLinks
+{
+    public string Create(GameNightId night, int version) => $"{night.Value}:{version}";
+
+    public (GameNightId Night, int Version)? Read(string token)
+    {
+        var parts = token.Split(':');
+        return parts.Length == 2 && Guid.TryParse(parts[0], out var g) && int.TryParse(parts[1], out var v)
+            ? (new GameNightId(g), v)
+            : null;
+    }
+}

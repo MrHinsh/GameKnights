@@ -1,0 +1,123 @@
+using BoardGameClub.SharedKernel;
+
+namespace BoardGameClub.People.Domain;
+
+public enum PersonKind
+{
+    NameOnly,
+    Account,
+}
+
+/// <summary>A sign-in identity from an outside provider (Entra External ID).</summary>
+public sealed record SignInIdentity(string Provider, string Subject);
+
+/// <summary>
+/// A person known to the club. A name-only member is a name and nothing else (principle IV);
+/// an account holder adds a verified email. No passwords are ever stored.
+/// </summary>
+public sealed class Person
+{
+    public const int MaxNameLength = 40;
+
+    private readonly List<SignInIdentity> _identities = [];
+
+    private Person() { }
+
+    public PersonId Id { get; private set; }
+    public string DisplayName { get; private set; } = "";
+    /// <summary>Trimmed, lower-case form used to keep display names unique.</summary>
+    public string NormalizedName { get; private set; } = "";
+    public PersonKind Kind { get; private set; }
+    public string? Email { get; private set; }
+    public IReadOnlyList<SignInIdentity> Identities => _identities;
+    public DateTimeOffset CreatedAt { get; private set; }
+    /// <summary>Set when this record was merged into another; the person then no longer exists here.</summary>
+    public PersonId? MergedInto { get; private set; }
+
+    public static Result<Person> CreateNameOnly(string name, DateTimeOffset now)
+    {
+        var check = DisplayNames.Validate(name);
+        if (check is not null)
+        {
+            return check;
+        }
+
+        var display = DisplayNames.Clean(name);
+        return Result<Person>.Ok(new Person
+        {
+            Id = PersonId.New(),
+            DisplayName = display,
+            NormalizedName = DisplayNames.Normalize(display),
+            Kind = PersonKind.NameOnly,
+            CreatedAt = now,
+        });
+    }
+
+    public static Result<Person> CreateAccount(string name, string email, SignInIdentity identity, DateTimeOffset now)
+    {
+        var check = DisplayNames.Validate(name);
+        if (check is not null)
+        {
+            return check;
+        }
+
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal))
+        {
+            return Refuse.Invalid("email-invalid", "A verified email address is needed for an account.");
+        }
+
+        var display = DisplayNames.Clean(name);
+        var person = new Person
+        {
+            Id = PersonId.New(),
+            DisplayName = display,
+            NormalizedName = DisplayNames.Normalize(display),
+            Kind = PersonKind.Account,
+            Email = email.Trim(),
+            CreatedAt = now,
+        };
+        person._identities.Add(identity);
+        return Result<Person>.Ok(person);
+    }
+
+    /// <summary>Record that this name-only member is now the given account (organiser merge).</summary>
+    public void MarkMergedInto(PersonId account) => MergedInto = account;
+
+    public void AddIdentity(SignInIdentity identity)
+    {
+        if (!_identities.Contains(identity))
+        {
+            _identities.Add(identity);
+        }
+    }
+
+    public void Rename(string name)
+    {
+        DisplayName = DisplayNames.Clean(name);
+        NormalizedName = DisplayNames.Normalize(DisplayName);
+    }
+}
+
+/// <summary>The display-name rules: 1–40 characters after trimming, unique ignoring case.</summary>
+public static class DisplayNames
+{
+    public static string Clean(string name) => string.Join(' ', (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    public static string Normalize(string name) => Clean(name).ToLowerInvariant();
+
+    public static Refusal? Validate(string name)
+    {
+        var clean = Clean(name);
+        if (clean.Length == 0)
+        {
+            return Refuse.Invalid("name-required", "Please enter your name.");
+        }
+
+        if (clean.Length > Person.MaxNameLength)
+        {
+            return Refuse.Invalid("name-too-long", $"Names can be at most {Person.MaxNameLength} characters.");
+        }
+
+        return null;
+    }
+}

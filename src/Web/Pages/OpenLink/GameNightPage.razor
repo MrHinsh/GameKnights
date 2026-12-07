@@ -1,0 +1,304 @@
+@page "/n/{Link}"
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>@(View is null ? "Game night" : $"{View.ClubName} — {View.Date:dddd d MMMM}")</PageTitle>
+
+<div aria-live="polite" class="sr-status">@Status</div>
+
+@if (Error is not null && View is null)
+{
+    <h1>Game night</h1>
+    <p class="problem" role="alert">@Error</p>
+}
+else if (View is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <h1>@View.ClubName</h1>
+    <p class="night">
+        <strong>@View.Date.ToString("dddd d MMMM")</strong>, @View.StartTime.ToString("HH:mm")–@View.ClosingTime.ToString("HH:mm")<br />
+        @View.Venue<br />
+        <span>@View.Registered of @View.Capacity places taken</span>
+    </p>
+    <PhaseBanner Phases="View.Phases" />
+
+    @if (View.LinkClosed)
+    {
+        <p class="problem" role="alert">The organisers have closed this link. Please sign in to make changes.</p>
+    }
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (Me is null)
+    {
+        <section aria-labelledby="who">
+            <h2 id="who">Who are you?</h2>
+            @if (View.KnownNames.Count > 0)
+            {
+                <label for="pick">Pick your name</label>
+                <div class="row">
+                    <select id="pick" @bind="PickedId">
+                        <option value="">Choose…</option>
+                        @foreach (var p in View.KnownNames)
+                        {
+                            <option value="@p.Id">@p.Name</option>
+                        }
+                    </select>
+                    <button class="primary" disabled="@(PickedId is null || Busy)" @onclick="RegisterPicked">That's me</button>
+                </div>
+                <p class="or">or</p>
+            }
+            <label for="newname">New here? Type your name</label>
+            <div class="row">
+                <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
+                <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="RegisterNew">Register</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section aria-labelledby="ballot">
+            <div class="row spread">
+                <h2 id="ballot">Hi @Me.Name, rank your top @View.MaxRanks</h2>
+                <button class="link" @onclick="NotMe">Not you?</button>
+            </div>
+
+            @if (!View.VotingOpen)
+            {
+                <p class="note">Voting isn't open right now. You're registered; you can come back while voting is open.</p>
+            }
+
+            <ol class="ranked" aria-label="Your ranked games">
+                @for (var i = 0; i < Ranks.Count; i++)
+                {
+                    var index = i;
+                    var game = GameFor(Ranks[index]);
+                    <li draggable="true"
+                        @ondragstart="() => DragFrom = index"
+                        @ondragover:preventDefault
+                        @ondrop="() => DropOn(index)">
+                        <span class="pos">@(index + 1)</span>
+                        <span class="name">@game?.Game.Name</span>
+                        <button aria-label="@($"Move {game?.Game.Name} up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
+                        <button aria-label="@($"Move {game?.Game.Name} down")" disabled="@(index == Ranks.Count - 1)" @onclick="() => Move(index, 1)">↓</button>
+                        <button aria-label="@($"Remove {game?.Game.Name} from your ranking")" @onclick="() => Unmark(Ranks[index])">✕</button>
+                    </li>
+                }
+                @if (Ranks.Count == 0)
+                {
+                    <li class="empty">Tap “Rank” on a game below.</li>
+                }
+            </ol>
+
+            <ul class="games">
+                @foreach (var g in View.OfferedGames)
+                {
+                    var id = g.Game.Id;
+                    <li class="@StateClass(id)">
+                        <GameCard Offered="g" />
+                        <div class="choices" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
+                            <button aria-pressed="@Ranks.Contains(id)" disabled="@(Ranks.Contains(id) || Ranks.Count >= View.MaxRanks)" @onclick="() => Rank(id)">Rank</button>
+                            <button aria-pressed="@Ok.Contains(id)" @onclick="() => Toggle(Ok, id)">OK</button>
+                            <button aria-pressed="@No.Contains(id)" @onclick="() => Toggle(No, id)">No</button>
+                        </div>
+                    </li>
+                }
+            </ul>
+
+            <div class="row sticky">
+                <button class="primary" disabled="@(Busy || Ranks.Count == 0 || !View.VotingOpen)" @onclick="Save">Save my votes</button>
+                <button class="link" disabled="@Busy" @onclick="Withdraw">I can't come</button>
+            </div>
+            @if (SavedAt is not null)
+            {
+                <p class="ok">Saved at @SavedAt.Value.ToLocalTime().ToString("HH:mm"). You can change your votes until voting closes.</p>
+            }
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public string Link { get; set; } = "";
+
+    private OpenLinkView? View;
+    private PersonView? Me;
+    private Guid? PickedId;
+    private string NewName = "";
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private int? DragFrom;
+    private DateTimeOffset? SavedAt;
+    private List<Guid> Ranks = [];
+    private List<Guid> Ok = [];
+    private List<Guid> No = [];
+
+    protected override async Task OnParametersSetAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        var r = await Api.GetOpenLinkAsync(Link);
+        View = r.Value;
+        Error = r.Ok ? null : r.Message;
+    }
+
+    private OfferedGameView? GameFor(Guid id) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == id);
+
+    private string StateClass(Guid id) => Ranks.Contains(id) ? "ranked" : Ok.Contains(id) ? "ok" : No.Contains(id) ? "no" : "";
+
+    private async Task RegisterPicked()
+    {
+        if (PickedId is not { } id)
+        {
+            return;
+        }
+
+        var already = View!.RegisteredPeople.FirstOrDefault(p => p.Id == id);
+        if (already is not null)
+        {
+            await Become(already);
+            return;
+        }
+
+        await Run(async () =>
+        {
+            var r = await Api.RegisterExistingAsync(Link, id);
+            if (r.Ok)
+            {
+                await Become(r.Value!);
+            }
+
+            return r.Ok ? null : r.Message;
+        });
+    }
+
+    private async Task RegisterNew() => await Run(async () =>
+    {
+        var r = await Api.RegisterNewNameAsync(Link, NewName);
+        if (r.Ok)
+        {
+            await Become(r.Value!);
+            NewName = "";
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task Become(PersonView person)
+    {
+        Me = person;
+        var ballot = await Api.GetBallotAsync(Link, person.Id);
+        Ranks = ballot.Value?.Ranks.ToList() ?? [];
+        Ok = ballot.Value?.Ok.ToList() ?? [];
+        No = ballot.Value?.No.ToList() ?? [];
+        SavedAt = ballot.Value?.UpdatedAt;
+        Status = $"Registered as {person.Name}.";
+        await Reload();
+    }
+
+    private void NotMe()
+    {
+        Me = null;
+        Ranks = [];
+        Ok = [];
+        No = [];
+        SavedAt = null;
+    }
+
+    private void Rank(Guid id)
+    {
+        Unmark(id);
+        if (Ranks.Count < View!.MaxRanks)
+        {
+            Ranks.Add(id);
+            Status = $"{GameFor(id)?.Game.Name} ranked {Ranks.Count}.";
+        }
+    }
+
+    private void Toggle(List<Guid> list, Guid id)
+    {
+        var had = list.Contains(id);
+        Unmark(id);
+        if (!had)
+        {
+            list.Add(id);
+        }
+    }
+
+    private void Unmark(Guid id)
+    {
+        Ranks.Remove(id);
+        Ok.Remove(id);
+        No.Remove(id);
+    }
+
+    private void Move(int index, int by)
+    {
+        var to = index + by;
+        if (to < 0 || to >= Ranks.Count)
+        {
+            return;
+        }
+
+        (Ranks[index], Ranks[to]) = (Ranks[to], Ranks[index]);
+        Status = $"{GameFor(Ranks[to])?.Game.Name} is now number {to + 1}.";
+    }
+
+    private void DropOn(int index)
+    {
+        if (DragFrom is { } from && from != index)
+        {
+            var item = Ranks[from];
+            Ranks.RemoveAt(from);
+            Ranks.Insert(index, item);
+        }
+
+        DragFrom = null;
+    }
+
+    private async Task Save() => await Run(async () =>
+    {
+        var r = await Api.SaveBallotAsync(Link, Me!.Id, new BallotInput(Ranks, Ok, No));
+        if (r.Ok)
+        {
+            SavedAt = r.Value!.UpdatedAt;
+            Status = "Votes saved.";
+            await Reload();
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task Withdraw() => await Run(async () =>
+    {
+        var r = await Api.WithdrawAsync(Link, Me!.Id);
+        if (r.Ok)
+        {
+            Status = $"{Me.Name} withdrawn.";
+            NotMe();
+            await Reload();
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task Run(Func<Task<string?>> action)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            Error = await action();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

@@ -1,0 +1,176 @@
+#!/usr/bin/env pwsh
+<#
+.SYNOPSIS
+    The one entry point developers and CI both run: build, test, package, deploy.
+
+.DESCRIPTION
+    Each pipeline step runs every step before it, so "-Target Test" restores, builds and tests.
+    Run and Perf sit outside the pipeline.
+
+      Setup            Check prerequisites (.NET SDK, Docker, Azure CLI and sign-in)
+      Restore, Build   Restore and build the solution
+      Test             Unit, property and architecture tests; Bicep lint (no containers)
+      IntegrationTest  Module tests against SQL Server in a container
+      E2E              Playwright journeys against the app
+      Package          Container image
+      Plan             az deployment what-if
+      Deploy           Create the Azure environment and deploy (needs -Environment)
+      Smoke            Check a deployed app
+      Run              Start the Aspire AppHost for local development
+      Perf             Vote-close spike test, on demand
+
+.EXAMPLE
+    ./Build.ps1 -Target Test
+.EXAMPLE
+    ./Build.ps1 -Target Deploy -Environment ssbg-prod
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet('Setup', 'Restore', 'Build', 'Test', 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run', 'Perf')]
+    [string]$Target = 'Test',
+
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Release',
+
+    # Name of the deployment; its answers are saved in infra/<Environment>.bicepparam.
+    [string]$Environment,
+
+    # Skip the confirmation before Deploy (CI on main only).
+    [switch]$Yes
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$Root = $PSScriptRoot
+$Solution = Join-Path $Root 'BoardGameClub.slnx'
+$Artifacts = Join-Path $Root 'artifacts'
+
+function Write-Step([string]$Name) { Write-Host "`n=== $Name ===" -ForegroundColor Cyan }
+
+function Invoke-Native {
+    param([string]$File, [string[]]$Arguments)
+    & $File @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$File $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
+}
+
+function Test-Command([string]$Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
+
+function Invoke-Setup {
+    Write-Step 'Setup: checking prerequisites'
+    $problems = @()
+    if (-not (Test-Command 'dotnet')) {
+        $problems += '.NET SDK not found. Install .NET 10: https://dotnet.microsoft.com/download/dotnet/10.0'
+    }
+    else {
+        $sdks = & dotnet --list-sdks
+        if (-not ($sdks -match '^10\.')) { $problems += '.NET 10 SDK not found. Install it: https://dotnet.microsoft.com/download/dotnet/10.0' }
+        else { Write-Host '  ok  .NET 10 SDK' }
+    }
+    $needsDocker = $Target -in 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run'
+    $dockerProblem = $null
+    if (-not (Test-Command 'docker')) {
+        $dockerProblem = 'Docker not found. Install Docker Desktop or Podman (needed for local run and integration tests).'
+    }
+    else {
+        & docker info *> $null
+        if ($LASTEXITCODE -ne 0) { $dockerProblem = 'Docker is installed but not running. Start Docker Desktop.' }
+        else { Write-Host '  ok  Docker' }
+    }
+    if ($dockerProblem) {
+        if ($needsDocker) { $problems += $dockerProblem }
+        else { Write-Host "  note $dockerProblem (not needed for -Target $Target)" -ForegroundColor DarkYellow }
+    }
+    if ($Target -in 'Plan', 'Deploy', 'Smoke') {
+        if (-not (Test-Command 'az')) { $problems += 'Azure CLI not found. Install it: https://aka.ms/installazurecli' }
+        else {
+            & az account show *> $null
+            if ($LASTEXITCODE -ne 0) { $problems += 'Not signed in to Azure. Run: az login' }
+            else { Write-Host '  ok  Azure CLI signed in' }
+        }
+    }
+    if ($problems) {
+        $problems | ForEach-Object { Write-Host "  fix $_" -ForegroundColor Yellow }
+        throw "Prerequisites missing ($($problems.Count))."
+    }
+}
+
+function Invoke-Restore { Write-Step 'Restore'; Invoke-Native dotnet @('restore', $Solution) }
+
+function Invoke-Build {
+    Write-Step 'Build'
+    Invoke-Native dotnet @('build', $Solution, '-c', $Configuration, '--no-restore')
+}
+
+function Invoke-TestProject([string]$Project) {
+    $path = Join-Path $Root "tests/$Project/$Project.csproj"
+    Invoke-Native dotnet @('test', '--project', $path, '-c', $Configuration, '--no-build')
+}
+
+function Invoke-Test {
+    Write-Step 'Test: unit, property, architecture'
+    'Unit', 'Property', 'Architecture' | ForEach-Object { Invoke-TestProject $_ }
+    if ((Test-Command 'az') -and (Test-Path (Join-Path $Root 'infra/main.bicep'))) {
+        Write-Step 'Test: Bicep lint'
+        Invoke-Native az @('bicep', 'lint', '--file', (Join-Path $Root 'infra/main.bicep'))
+    }
+}
+
+function Invoke-IntegrationTest { Write-Step 'IntegrationTest'; Invoke-TestProject 'Integration' }
+
+function Invoke-E2E {
+    Write-Step 'E2E'
+    $playwright = Join-Path $Root "tests/E2E/bin/$Configuration/net10.0/playwright.ps1"
+    if (Test-Path $playwright) { & $playwright install chromium | Out-Null }
+    Invoke-TestProject 'E2E'
+}
+
+function Invoke-Package {
+    Write-Step 'Package'
+    Invoke-Native dotnet @('publish', (Join-Path $Root 'src/App/App.csproj'), '-c', $Configuration,
+        '-o', (Join-Path $Artifacts 'app'), '/t:PublishContainer', '-p:ContainerArchiveOutputPath=' + (Join-Path $Artifacts 'app-image.tar.gz'))
+}
+
+function Invoke-Deploy([switch]$WhatIf) {
+    if (-not $Environment) { throw 'Deploy and Plan need -Environment <name>, e.g. -Environment ssbg-prod.' }
+    & (Join-Path $Root 'infra/Deploy.ps1') -Environment $Environment -WhatIf:$WhatIf -Yes:$Yes -Artifacts $Artifacts
+    if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "Deploy failed with exit code $LASTEXITCODE" }
+}
+
+function Invoke-Smoke {
+    if (-not $Environment) { throw 'Smoke needs -Environment <name>.' }
+    & (Join-Path $Root 'infra/Smoke.ps1') -Environment $Environment
+}
+
+$pipeline = 'Setup', 'Restore', 'Build', 'Test', 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke'
+
+switch ($Target) {
+    'Run' {
+        Invoke-Setup; Invoke-Restore; $Configuration = 'Debug'; Invoke-Build
+        Write-Step 'Run: starting Aspire AppHost'
+        Invoke-Native dotnet @('run', '--project', (Join-Path $Root 'src/AppHost/AppHost.csproj'))
+        return
+    }
+    'Perf' {
+        Invoke-Restore; Invoke-Build
+        Write-Step 'Perf: vote-close spike'
+        Invoke-TestProject 'Perf'
+        return
+    }
+}
+
+$last = [array]::IndexOf($pipeline, $Target)
+foreach ($step in $pipeline[0..$last]) {
+    switch ($step) {
+        'Setup' { Invoke-Setup }
+        'Restore' { Invoke-Restore }
+        'Build' { Invoke-Build }
+        'Test' { Invoke-Test }
+        'IntegrationTest' { Invoke-IntegrationTest }
+        'E2E' { Invoke-E2E }
+        'Package' { Invoke-Package }
+        'Plan' { Invoke-Deploy -WhatIf }
+        'Deploy' { Invoke-Deploy }
+        'Smoke' { Invoke-Smoke }
+    }
+}
+Write-Host "`n$Target completed." -ForegroundColor Green

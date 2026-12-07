@@ -1,0 +1,27 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+packages/
+artifacts/
+TestResults/
+*.trx
+
+# IDE and OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+
+# Secrets and local settings
+.env*
+appsettings.*.local.json
+*.pfx
+
+# Playwright
+playwright-report/
+.playwright/

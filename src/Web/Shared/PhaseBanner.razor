@@ -1,0 +1,19 @@
+@if (Current is not null)
+{
+    <p class="phase @Current.State.ToLowerInvariant()">
+        @Label(Current.Kind)
+        @(Current.State == "Open" ? $"open until {Current.ClosesAt.ToLocalTime():dddd HH:mm}" :
+          Current.State == "Pending" ? $"opens {Current.OpensAt.ToLocalTime():dddd HH:mm}" : "closed")
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PhaseView> Phases { get; set; } = [];
+
+    private PhaseView? Current =>
+        Phases.FirstOrDefault(p => p.State == "Open")
+        ?? Phases.FirstOrDefault(p => p.State == "Pending")
+        ?? Phases.LastOrDefault();
+
+    private static string Label(string kind) => kind == "Voting" ? "Voting" : "Nominations";
+}

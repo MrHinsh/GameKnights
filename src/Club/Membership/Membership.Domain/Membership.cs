@@ -1,0 +1,106 @@
+using BoardGameClub.SharedKernel;
+using BoardGameClub.SharedKernel.Events;
+
+namespace BoardGameClub.Membership.Domain;
+
+public enum Role
+{
+    Member,
+    Organiser,
+}
+
+public enum MembershipStatus
+{
+    Active,
+    Suspended,
+}
+
+public enum ScoringMethod
+{
+    Borda,
+    Stv,
+}
+
+/// <summary>A person's place in the club. Participant and host are facts about one night, not roles.</summary>
+public sealed class ClubMembership
+{
+    private ClubMembership() { }
+
+    public PersonId PersonId { get; private set; }
+    public Role Role { get; private set; }
+    public MembershipStatus Status { get; private set; }
+    public DateTimeOffset JoinedAt { get; private set; }
+
+    public static ClubMembership Join(PersonId person, Role role, DateTimeOffset now) =>
+        new() { PersonId = person, Role = role, Status = MembershipStatus.Active, JoinedAt = now };
+
+    public void ChangeRole(Role role) => Role = role;
+
+    public void Suspend() => Status = MembershipStatus.Suspended;
+
+    public void Reinstate() => Status = MembershipStatus.Active;
+}
+
+/// <summary>The rule that the club keeps at least two organisers once it has two.</summary>
+public static class OrganiserRule
+{
+    public static Refusal? CanStopBeingOrganiser(int activeOrganisers) =>
+        activeOrganisers <= 2
+            ? Refuse.Conflict("organisers-minimum", "The club must keep at least two organisers.")
+            : null;
+}
+
+/// <summary>
+/// The club's settings, owned by Membership and read by other modules by query.
+/// One deployment serves one club, so there is exactly one row.
+/// </summary>
+public sealed class ClubSettings
+{
+    public int Id { get; private set; } = 1;
+    public string Name { get; set; } = "";
+    public string Venue { get; set; } = "";
+    public TimeOnly StartTime { get; set; } = new(19, 0);
+    public TimeOnly ClosingTime { get; set; } = new(23, 0);
+    public DayOfWeek MeetingDay { get; set; } = DayOfWeek.Monday;
+    public string TimeZone { get; set; } = "Europe/London";
+    public int AverageTableSize { get; set; } = 4;
+    public int Tables { get; set; } = 12;
+    public int TeachAllowanceMinutes { get; set; } = 15;
+    public ScoringMethod ScoringMethod { get; set; } = ScoringMethod.Borda;
+    public decimal BordaFirst { get; set; } = 3;
+    public decimal BordaSecond { get; set; } = 2;
+    public decimal BordaThird { get; set; } = 1;
+    public decimal BordaOk { get; set; } = 0.5m;
+    public int MaxNominationsPerHost { get; set; } = 3;
+    public int MaxRanks { get; set; } = 3;
+    /// <summary>True once the first organiser has completed first-run setup.</summary>
+    public bool SetUpComplete { get; set; }
+}
+
+/// <summary>Who did what, when and through which channel.</summary>
+public sealed class AuditEntry
+{
+    private AuditEntry() { }
+
+    public long Id { get; private set; }
+    public Guid EventId { get; private set; }
+    public DateTimeOffset At { get; private set; }
+    public PersonId? Actor { get; private set; }
+    public Channel Channel { get; private set; }
+    public string Action { get; private set; } = "";
+    public string Subject { get; private set; } = "";
+    public string? Before { get; private set; }
+    public string? After { get; private set; }
+
+    public static AuditEntry From(IAuditableEvent e) => new()
+    {
+        EventId = e.EventId,
+        At = e.OccurredAt,
+        Actor = e.Actor,
+        Channel = e.Channel,
+        Action = e.Action,
+        Subject = e.Subject,
+        Before = e.Before,
+        After = e.After,
+    };
+}

@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+    <a class="brand" href="/">Game night</a>
+    <AuthorizeView>
+        <Authorized>
+            <span class="who">@context.User.Identity?.Name</span>
+            <form method="post" action="/auth/sign-out"><button class="link">Sign out</button></form>
+        </Authorized>
+    </AuthorizeView>
+</header>
+<main id="main" tabindex="-1">
+    @Body
+</main>

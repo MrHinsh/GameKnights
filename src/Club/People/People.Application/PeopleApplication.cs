@@ -1,0 +1,128 @@
+using BoardGameClub.People.Contracts;
+using BoardGameClub.People.Domain;
+using BoardGameClub.SharedKernel;
+using BoardGameClub.SharedKernel.Events;
+
+namespace BoardGameClub.People.Application;
+
+/// <summary>Driven port: People's persistence. Save commits the module's outbox too.</summary>
+public interface IPeopleRepository
+{
+    Task<Person?> GetAsync(PersonId id, CancellationToken ct);
+    Task<Person?> FindByNormalizedNameAsync(string normalizedName, CancellationToken ct);
+    Task<Person?> FindByIdentityAsync(string provider, string subject, CancellationToken ct);
+    Task<Person?> FindByEmailAsync(string email, CancellationToken ct);
+    Task<IReadOnlyList<Person>> GetManyAsync(IReadOnlyCollection<PersonId> ids, CancellationToken ct);
+    Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct);
+    void Add(Person person);
+    IOutbox Outbox { get; }
+    Task SaveAsync(CancellationToken ct);
+}
+
+internal static class Map
+{
+    public static PersonSummary ToSummary(this Person p) =>
+        new(p.Id, p.DisplayName, p.Kind == PersonKind.Account ? PersonKindDto.Account : PersonKindDto.NameOnly);
+}
+
+public sealed class AddNameOnlyMember(IPeopleRepository people, TimeProvider clock) : IAddNameOnlyMember
+{
+    public async Task<Result<PersonSummary>> AddAsync(string name, PersonId? actor, Channel channel, CancellationToken ct)
+    {
+        var invalid = DisplayNames.Validate(name);
+        if (invalid is not null)
+        {
+            return invalid;
+        }
+
+        if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is not null)
+        {
+            return Refuse.Conflict("name-taken",
+                "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
+        }
+
+        var created = Person.CreateNameOnly(name, clock.GetUtcNow());
+        var person = created.Value!;
+        people.Add(person);
+        people.Outbox.Add(new NameOnlyMemberAdded(person.Id, person.DisplayName, actor, channel) { OccurredAt = clock.GetUtcNow() });
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(person.ToSummary());
+    }
+}
+
+public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISignIn
+{
+    public async Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct)
+    {
+        var existing = await people.FindByIdentityAsync(provider, subject, ct);
+        if (existing is not null)
+        {
+            return Result<PersonSummary>.Ok(existing.ToSummary());
+        }
+
+        // Identities merge by verified email.
+        var byEmail = await people.FindByEmailAsync(email, ct);
+        if (byEmail is not null)
+        {
+            byEmail.AddIdentity(new SignInIdentity(provider, subject));
+            await people.SaveAsync(ct);
+            return Result<PersonSummary>.Ok(byEmail.ToSummary());
+        }
+
+        var display = string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name;
+        if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(display), ct) is not null)
+        {
+            display = $"{display} ({email.Split('@')[0]})";
+        }
+
+        var created = Person.CreateAccount(display, email, new SignInIdentity(provider, subject), clock.GetUtcNow());
+        if (!created.IsSuccess)
+        {
+            return created.Refusal!;
+        }
+
+        people.Add(created.Value!);
+        people.Outbox.Add(new AccountCreated(created.Value!.Id, created.Value.DisplayName) { OccurredAt = clock.GetUtcNow() });
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(created.Value.ToSummary());
+    }
+}
+
+public sealed class MergePeople(IPeopleRepository people, TimeProvider clock) : IMergePeople
+{
+    public async Task<Result<PersonSummary>> MergeAsync(PersonId nameOnly, PersonId account, PersonId organiser, CancellationToken ct)
+    {
+        var from = await people.GetAsync(nameOnly, ct);
+        var to = await people.GetAsync(account, ct);
+        if (from is null || to is null)
+        {
+            return Refuse.NotFound("person-not-found", "One of those members no longer exists.");
+        }
+
+        if (from.Kind != PersonKind.NameOnly || to.Kind != PersonKind.Account)
+        {
+            return Refuse.Invalid("merge-kinds", "Merge a name-only member into an account.");
+        }
+
+        from.MarkMergedInto(to.Id);
+        people.Outbox.Add(new PeopleMerged(from.Id, to.Id, organiser, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(to.ToSummary());
+    }
+}
+
+public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
+{
+    public async Task<PersonSummary?> GetAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.ToSummary();
+
+    public async Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct)
+    {
+        var list = await people.GetManyAsync(ids.Distinct().ToList(), ct);
+        return list.ToDictionary(p => p.Id, p => p.ToSummary());
+    }
+
+    public async Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) =>
+        (await people.GetNameOnlyAsync(ct)).Where(p => p.MergedInto is null).OrderBy(p => p.DisplayName).Select(p => p.ToSummary()).ToList();
+
+    public async Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.Email;
+}

@@ -1,0 +1,83 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/App/App.csproj" />
+    <Project Path="src/AppHost/AppHost.csproj" />
+    <Project Path="src/ServiceDefaults/ServiceDefaults.csproj" />
+    <Project Path="src/Web/Web.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/" />
+  <Folder Name="/src/Club/GameNights/">
+    <Project Path="src/Club/GameNights/GameNights.Adapters/GameNights.Adapters.csproj" />
+    <Project Path="src/Club/GameNights/GameNights.Application/GameNights.Application.csproj" />
+    <Project Path="src/Club/GameNights/GameNights.Contracts/GameNights.Contracts.csproj" />
+    <Project Path="src/Club/GameNights/GameNights.Domain/GameNights.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/Games/">
+    <Project Path="src/Club/Games/Games.Adapters/Games.Adapters.csproj" />
+    <Project Path="src/Club/Games/Games.Application/Games.Application.csproj" />
+    <Project Path="src/Club/Games/Games.Contracts/Games.Contracts.csproj" />
+    <Project Path="src/Club/Games/Games.Domain/Games.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/Membership/">
+    <Project Path="src/Club/Membership/Membership.Adapters/Membership.Adapters.csproj" />
+    <Project Path="src/Club/Membership/Membership.Application/Membership.Application.csproj" />
+    <Project Path="src/Club/Membership/Membership.Contracts/Membership.Contracts.csproj" />
+    <Project Path="src/Club/Membership/Membership.Domain/Membership.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/Notifications/">
+    <Project Path="src/Club/Notifications/Notifications.Adapters/Notifications.Adapters.csproj" />
+    <Project Path="src/Club/Notifications/Notifications.Application/Notifications.Application.csproj" />
+    <Project Path="src/Club/Notifications/Notifications.Contracts/Notifications.Contracts.csproj" />
+    <Project Path="src/Club/Notifications/Notifications.Domain/Notifications.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/People/">
+    <Project Path="src/Club/People/People.Adapters/People.Adapters.csproj" />
+    <Project Path="src/Club/People/People.Application/People.Application.csproj" />
+    <Project Path="src/Club/People/People.Contracts/People.Contracts.csproj" />
+    <Project Path="src/Club/People/People.Domain/People.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/Seating/">
+    <Project Path="src/Club/Seating/Seating.Adapters/Seating.Adapters.csproj" />
+    <Project Path="src/Club/Seating/Seating.Application/Seating.Application.csproj" />
+    <Project Path="src/Club/Seating/Seating.Contracts/Seating.Contracts.csproj" />
+    <Project Path="src/Club/Seating/Seating.Domain/Seating.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/Selection/">
+    <Project Path="src/Club/Selection/Selection.Adapters/Selection.Adapters.csproj" />
+    <Project Path="src/Club/Selection/Selection.Application/Selection.Application.csproj" />
+    <Project Path="src/Club/Selection/Selection.Contracts/Selection.Contracts.csproj" />
+    <Project Path="src/Club/Selection/Selection.Domain/Selection.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Club/SharedKernel/">
+    <Project Path="src/Club/SharedKernel/SharedKernel.Adapters/SharedKernel.Adapters.csproj" />
+    <Project Path="src/Club/SharedKernel/SharedKernel/SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/" />
+  <Folder Name="/src/Infrastructure/Bgg/">
+    <Project Path="src/Infrastructure/Bgg/Infrastructure.Bgg.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/DataProtection/">
+    <Project Path="src/Infrastructure/DataProtection/Infrastructure.DataProtection.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/Development/">
+    <Project Path="src/Infrastructure/Development/Infrastructure.Development.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/Email/">
+    <Project Path="src/Infrastructure/Email/Infrastructure.Email.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/Entra/">
+    <Project Path="src/Infrastructure/Entra/Infrastructure.Entra.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/SignalR/">
+    <Project Path="src/Infrastructure/SignalR/Infrastructure.SignalR.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Architecture/Architecture.csproj" />
+    <Project Path="tests/E2E/E2E.csproj" />
+    <Project Path="tests/Fakes/Fakes.csproj" />
+    <Project Path="tests/Integration/Integration.csproj" />
+    <Project Path="tests/Perf/Perf.csproj" />
+    <Project Path="tests/Property/Property.csproj" />
+    <Project Path="tests/Unit/Unit.csproj" />
+  </Folder>
+</Solution>

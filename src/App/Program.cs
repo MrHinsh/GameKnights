@@ -1,0 +1,111 @@
+using BoardGameClub.App.Dispatch;
+using BoardGameClub.App.Endpoints;
+using BoardGameClub.App.Persistence;
+using BoardGameClub.App.Screens;
+using BoardGameClub.App.Workers;
+using BoardGameClub.GameNights.Adapters;
+using BoardGameClub.GameNights.Application;
+using BoardGameClub.Games.Adapters;
+using BoardGameClub.Games.Application;
+using BoardGameClub.Infrastructure.DataProtection;
+using BoardGameClub.Infrastructure.Development;
+using BoardGameClub.Membership.Adapters;
+using BoardGameClub.People.Adapters;
+using BoardGameClub.Selection.Adapters;
+using BoardGameClub.Web.Api;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+
+var config = builder.Configuration;
+var services = builder.Services;
+var useDevSignIn = builder.Environment.IsDevelopment() || config.GetValue<bool>("Auth:UseDevelopmentSignIn");
+
+// Modules, in dependency order. Only the App wires driven ports to adapters.
+services
+    .AddModuleDbContext<PeopleDbContext>(config)
+    .AddModuleDbContext<MembershipDbContext>(config)
+    .AddModuleDbContext<GamesDbContext>(config)
+    .AddModuleDbContext<GameNightsDbContext>(config)
+    .AddModuleDbContext<SelectionDbContext>(config);
+services
+    .AddPeopleModule()
+    .AddMembershipModule()
+    .AddGamesModule()
+    .AddGameNightsModule()
+    .AddSelectionModule();
+
+services.AddSingleton(TimeProvider.System);
+services.AddDataProtection();
+services.AddSingleton<IGameNightLinks, GameNightLinks>();
+services.AddSingleton<TableLinkTokens>();
+services.AddSingleton<SetupLinkTokens>();
+if (config.GetValue("Bgg:UseRecordedStub", true))
+{
+    services.AddSingleton<IGameReference, RecordedBggStub>();
+}
+
+// Delivery and timers.
+services.AddSingleton<OutboxDispatcher>();
+if (config.GetValue("Workers:Enabled", true))
+{
+    services.AddHostedService<OutboxDispatcherService>();
+    services.AddHostedService<MinuteWorker>();
+}
+
+// Sign-in: a cookie per member; Entra External ID in Azure, a dev picker locally.
+services.AddHttpContextAccessor();
+services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.LoginPath = useDevSignIn ? "/dev/sign-in" : "/auth/sign-in";
+        o.Cookie.Name = "club";
+        o.Cookie.SameSite = SameSiteMode.Lax;
+        o.ExpireTimeSpan = TimeSpan.FromDays(60);
+        o.SlidingExpiration = true;
+    });
+services.AddAuthorization();
+services.AddCascadingAuthenticationState();
+services.AddScoped<CurrentMember>();
+services.AddSingleton<DevAccounts>();
+
+// Screens (composed endpoints) and the UI.
+services.AddScoped<OpenLinkScreen>();
+services.AddScoped<IClubApi, ClubApi>();
+services.AddRazorComponents().AddInteractiveServerComponents();
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/error", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+app.MapStaticAssets();
+
+app.MapDefaultEndpoints();
+app.MapSignInEndpoints(useDevSignIn);
+app.MapOpenLinkEndpoints();
+app.MapRazorComponents<BoardGameClub.Web.App>()
+    .AddInteractiveServerRenderMode();
+
+await Database.EnsureCreatedAsync(app.Services);
+if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
+{
+    var seeded = await SampleClub.SeedAsync(app.Services);
+    if (seeded is not null && app.Logger.IsEnabled(LogLevel.Information))
+    {
+        app.Logger.LogInformation("Seeded sample club. Open link: /n/{Link}", seeded.OpenLink);
+    }
+}
+
+await app.RunAsync();
+
+/// <summary>Entry point, visible to integration and end-to-end tests.</summary>
+public partial class Program;

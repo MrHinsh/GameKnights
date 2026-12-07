@@ -1,0 +1,108 @@
+using BoardGameClub.Membership.Application;
+using BoardGameClub.Membership.Contracts;
+using BoardGameClub.Membership.Domain;
+using BoardGameClub.People.Contracts;
+using BoardGameClub.SharedKernel;
+using BoardGameClub.SharedKernel.Adapters;
+using BoardGameClub.SharedKernel.Events;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BoardGameClub.Membership.Adapters;
+
+public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> options) : OutboxDbContextBase(options)
+{
+    public override string Schema => "membership";
+
+    public DbSet<ClubSettings> Settings => Set<ClubSettings>();
+    public DbSet<ClubMembership> Memberships => Set<ClubMembership>();
+    public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ClubSettings>(e =>
+        {
+            e.ToTable(TableName("ClubSettings"));
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.Property(s => s.Name).HasMaxLength(120);
+            e.Property(s => s.Venue).HasMaxLength(400);
+            e.Property(s => s.TimeZone).HasMaxLength(64);
+            e.Property(s => s.ScoringMethod).HasConversion<string>().HasMaxLength(8);
+            e.Property(s => s.MeetingDay).HasConversion<string>().HasMaxLength(10);
+            foreach (var p in new[] { nameof(ClubSettings.BordaFirst), nameof(ClubSettings.BordaSecond), nameof(ClubSettings.BordaThird), nameof(ClubSettings.BordaOk) })
+            {
+                e.Property(p).HasPrecision(5, 2);
+            }
+        });
+        modelBuilder.Entity<ClubMembership>(e =>
+        {
+            e.ToTable(TableName("Membership"));
+            e.HasKey(m => m.PersonId);
+            e.Property(m => m.Role).HasConversion<string>().HasMaxLength(16);
+            e.Property(m => m.Status).HasConversion<string>().HasMaxLength(16);
+        });
+        modelBuilder.Entity<AuditEntry>(e =>
+        {
+            e.ToTable(TableName("AuditEntry"));
+            e.HasKey(a => a.Id);
+            e.HasIndex(a => a.EventId).IsUnique();
+            e.Property(a => a.Channel).HasConversion<string>().HasMaxLength(16);
+            e.Property(a => a.Action).HasMaxLength(64);
+            e.Property(a => a.Subject).HasMaxLength(128);
+        });
+    }
+}
+
+public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRepository
+{
+    public IOutbox Outbox => db;
+
+    public async Task<ClubSettings> GetSettingsAsync(CancellationToken ct)
+    {
+        var settings = db.Settings.Local.FirstOrDefault() ?? await db.Settings.FirstOrDefaultAsync(ct);
+        if (settings is null)
+        {
+            settings = new ClubSettings();
+            db.Settings.Add(settings);
+        }
+
+        return settings;
+    }
+
+    public Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct) =>
+        db.Memberships.FirstOrDefaultAsync(m => m.PersonId == person, ct);
+
+    public async Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
+        await db.Memberships.Where(m => m.Role == Role.Organiser && m.Status == MembershipStatus.Active).ToListAsync(ct);
+
+    public void Add(ClubMembership membership) => db.Memberships.Add(membership);
+
+    public void AddAudit(AuditEntry entry) => db.Audit.Add(entry);
+
+    public Task<bool> AuditExistsAsync(Guid eventId, CancellationToken ct) => db.Audit.AnyAsync(a => a.EventId == eventId, ct);
+
+    public async Task<IReadOnlyList<AuditEntry>> GetAuditAsync(int take, CancellationToken ct) =>
+        await db.Audit.OrderByDescending(a => a.Id).Take(take).ToListAsync(ct);
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
+public static class MembershipModule
+{
+    public static IServiceCollection AddMembershipModule(this IServiceCollection services)
+    {
+        services.AddScoped<IMembershipRepository, MembershipRepository>();
+        services.AddScoped<IMembershipQueries, MembershipQueries>();
+        services.AddScoped<IChangeClubSettings, ChangeClubSettings>();
+        services.AddScoped<ISetUpTheClub, SetUpTheClub>();
+        services.AddScoped<IJoinTheClub, JoinTheClub>();
+        services.AddScoped<IChangeRole, ChangeRole>();
+        services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();
+        services.AddScoped<IDomainEventHandler<NameOnlyMemberAdded>, RecordNameOnlyMember>();
+        return services;
+    }
+}

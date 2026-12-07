@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><RootNamespace>BoardGameClub.Infrastructure.Email</RootNamespace></PropertyGroup><ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup><ItemGroup><ProjectReference Include="..\..\Club\Notifications\Notifications.Application\Notifications.Application.csproj" /></ItemGroup></Project>

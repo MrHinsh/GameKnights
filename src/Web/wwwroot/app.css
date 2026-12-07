@@ -1,0 +1,33 @@
+:root { --fg:#1b1b1f; --bg:#fafafa; --accent:#2e5aac; --ok:#2d7a3e; --no:#a33; --muted:#666; font-family: system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+body { margin:0; }
+.skip { position:absolute; left:-999px; }
+.skip:focus { left:8px; top:8px; background:#fff; padding:4px; }
+.topbar { display:flex; gap:1rem; align-items:center; padding:.5rem 1rem; background:var(--accent); color:#fff; }
+.topbar a { color:#fff; text-decoration:none; font-weight:600; }
+main { max-width:40rem; margin:0 auto; padding:1rem; }
+.sr-status { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.spread { justify-content:space-between; }
+button { min-height:44px; min-width:44px; padding:0 .8rem; border:1px solid #bbb; border-radius:6px; background:#fff; cursor:pointer; }
+button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+button.link { border:none; background:none; color:var(--accent); text-decoration:underline; }
+button:disabled { opacity:.5; cursor:default; }
+input, select { min-height:44px; font-size:1rem; padding:0 .5rem; }
+.problem { color:var(--no); }
+.ok { color:var(--ok); }
+.note, .meta { color:var(--muted); }
+.warn { color:var(--no); }
+.ranked { padding-left:0; list-style:none; }
+.ranked li { display:flex; gap:.5rem; align-items:center; padding:.3rem; border-bottom:1px solid #ddd; }
+.ranked .name { flex:1; }
+.games { list-style:none; padding:0; }
+.games > li { border:1px solid #ddd; border-radius:8px; margin:.5rem 0; padding:.5rem; background:#fff; }
+.games > li.ranked { border-color:var(--accent); }
+.games > li.ok { border-color:var(--ok); }
+.games > li.no { opacity:.6; }
+.card { display:flex; gap:.75rem; }
+.card img { width:72px; height:72px; object-fit:cover; border-radius:4px; }
+.card h3 { margin:0; }
+.facts span { margin-right:.6rem; }
+.sticky { position:sticky; bottom:0; background:var(--bg); padding:.5rem 0; }
