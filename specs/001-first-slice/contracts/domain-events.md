@@ -1,0 +1,22 @@
+# Domain Events: First Slice
+
+Published through each module's outbox, handled idempotently. Every auditable event carries
+`actor` and `channel` (SignedIn | OpenLink | Proxy | System); Membership writes them to the audit
+trail.
+
+| Event | Publisher | Payload | Handlers |
+|---|---|---|---|
+| NameOnlyMemberAdded | People | personId, displayName | Membership |
+| PeopleMerged | People | fromPersonId, toPersonId | all modules holding person ids |
+| RoleChanged, ClubSettingsChanged | Membership | changed values | Notifications (audit only) |
+| GameNightOpened | GameNights | gameNightId, date, closing time, tables, capacity | Selection (phase deadlines), Seating (snapshot), Notifications |
+| RegistrationChanged | GameNights | gameNightId, personId, registered/withdrawn | Selection, Seating |
+| GameNightCancelled, GameNightMoved | GameNights | gameNightId, new date | Selection, Seating, Notifications |
+| OpenLinkChanged | GameNights | gameNightId, replaced/closed | audit |
+| GameNightReminderDue | GameNights | gameNightId, kind | Notifications |
+| PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at | Notifications |
+| GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations | Seating, Notifications |
+| VotesChanged | Selection | gameNightId, personId, channel | audit, live counts |
+| GamesChosen | Selection | gameNightId, games that run with hosts and limits | Seating |
+| TablesPublished | Seating | gameNightId, changed personIds | GameNights, Selection (lock phases), Notifications |
+| SeatChanged | Seating | gameNightId, personId | audit |

@@ -1,0 +1,114 @@
+# Implementation Plan: First Slice — Run the Weekly Game Night Without the Sheet
+
+**Branch**: `001-first-slice` | **Date**: 2026-12-07 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/001-first-slice/spec.md`; architecture from
+`docs/design.md` (primary) and `.specify/memory/constitution.md` v2.0.0.
+
+## Summary
+
+Run SSBG's weekly Democracy cycle in the app: open-link registration and ranked voting with no
+account, email-code sign-in for hosts and organisers, nominations with cached BGG lookup, Borda or
+STV scoring, an organiser seating screen (drag and drop plus buttons) with an explicit Publish, a
+signed read-only tables link, email phase reminders plus a copyable WhatsApp reminder, and CSV and
+printable exports. Built as the design doc's .NET modular monolith, but only the seven modules this
+slice needs; the allocator, Sortition, reserves, library and tastes wait for later features.
+
+## Technical Context
+
+**Language/Version**: C# 14 on .NET 10 (current LTS)
+
+**Primary Dependencies**: ASP.NET Core minimal APIs; Blazor Web App (interactive server render
+mode for the organiser seating screen, static SSR plus small interactive islands for the open-link
+pages); EF Core 10 (SQL Server provider); SignalR (live vote counts only); .NET Aspire (local);
+Entra External ID (OIDC, email one-time code, Google, Microsoft); Azure Communication Services
+Email; ASP.NET Core Data Protection (signed links)
+
+**Storage**: Azure SQL; one DbContext, schema, outbox and inbox per module
+
+**Testing**: xUnit, FsCheck (property tests), NetArchTest (architecture tests),
+Testcontainers SQL Server (integration), Playwright for .NET (end to end), `TimeProvider` fakes
+
+**Target Platform**: Linux container on Azure; browsers on phones (iOS Safari 16.4+, Android
+Chrome) and laptops; installable PWA
+
+**Project Type**: Web application, single deployable (modular monolith)
+
+**Performance Goals**: Open-link register-and-vote under 60 s for a first-time phone user
+(SC-001); vote-close spike of ~50 members in 10 minutes with page responses under 1 s
+
+**Constraints**: No passwords; no club id on rows; one use case writes one DbContext; Domain and
+Application free of EF Core, ASP.NET Core and SignalR; BGG calls throttled through one leased
+worker; WCAG 2.2 AA; every drag has buttons
+
+**Scale/Scope**: One club, ~50 participants a week, ~15 offered games, ~12 tables; ~10 screens
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+| Rule | How this plan meets it | Status |
+|---|---|---|
+| I. No harder than the sheet | Open link: name (or pick from list) → Register → rank; no sign-in screen on that path | Pass |
+| II. Rules, not AI | Borda and STV are pure, deterministic domain functions; seating is manual; no AI anywhere | Pass |
+| III. Organisers have the final say | Organiser use cases override registrations, votes, hosts and seats at any time; all auditable events go to Membership's audit trail | Pass |
+| IV. Keep data small, keep it fixable | Name-only = name; account = name + email; no passwords; CSV and print exports | Pass |
+| V. Named after the club's work | Modules People, Membership, GameNights, Selection, Seating, Games, Notifications; BGG, sign-in, email behind driven ports | Pass |
+| Architecture: one club per deployment | No ClubId column or parameter anywhere | Pass |
+| Architecture: dependency direction | Only the left-to-right query order from the constitution; cross-module change by domain events | Pass |
+| Architecture: one DbContext per use case, outbox | Each module's Adapters owns its DbContext with Outbox and Inbox tables | Pass |
+| Architecture: fakes for every driven port | `tests/Fakes` holds IGameReference, IIdentifyMembers, INotificationChannel, IGameNightLinks, ITableLinks, ILiveVotes, IOutbox fakes | Pass |
+| Definition of done | Build.ps1 targets Test, IntegrationTest, E2E planned from the first task | Pass |
+| TODO(HOSTING) | Not needed to build this slice; Bicep targets Container Apps by default and can swap (research R9) | Deferred, not blocking |
+
+Post-design re-check (after Phase 1): still passes; no violations, so Complexity Tracking is empty.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-first-slice/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   ├── http-api.md
+│   └── domain-events.md
+└── tasks.md             # next: /speckit-tasks
+```
+
+### Source Code (repository root)
+
+```text
+Build.ps1
+infra/                       main.bicep, modules/, dev.bicepparam, prod.bicepparam
+src/
+  Club/
+    SharedKernel/            PersonId, GameId, GameNightId
+    People/                  Domain, Application, Contracts, Adapters
+    Membership/              … (club settings, roles, audit trail)
+    Games/                   … (BGG cache, playing-time fit)
+    GameNights/              … (series, game night, registration, open link)
+    Selection/               … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv)
+    Seating/                 … (tables, seats, draft vs published plan)
+    Notifications/           … (messages, channel preferences)
+  Infrastructure/
+    Bgg/  Entra/  Email/  SignalR/  DataProtection/
+    Development/             dev sign-in, recorded BGG stub
+  Web/                       Shared Razor class library
+  App/                       The deployable; Screens/ for composed endpoints; outbox dispatcher;
+                             minute worker; daily job
+  AppHost/                   Aspire
+  ServiceDefaults/
+tests/
+  Unit/ Property/ Architecture/ Integration/ E2E/ Perf/ Fakes/
+```
+
+**Structure Decision**: The design doc's layout, limited to the seven modules this slice needs.
+Library, Tastes and PlayHistory folders are not created until a feature needs them.
+
+## Complexity Tracking
+
+No constitution violations to justify.

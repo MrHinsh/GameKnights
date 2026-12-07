@@ -1,0 +1,805 @@
+# Board Game Night App — Design
+
+Dec 7, 2026 · @Martin Hinshelwood
+
+## Purpose and scope
+
+A web app that runs a board game club's game nights from end to end: people join a club, the club schedules one-off or recurring game nights, and a selection mode collects hosts, games and votes, then seats everyone at tables.
+
+It is built for one club, South Side Board Games (SSBG) in Glasgow, about 50 people a week. It is open source: any club can deploy its own copy from the code, and each deployment serves exactly one club.
+
+In scope:
+
+- Web and phone: one responsive app that installs on phones, with native iOS and Android apps later
+- A customisable club page with the club's image, details, links and upcoming game nights
+- People and the club, with roles (member, organiser), and profiles showing each member's BGG and Board Game Arena (BGA) usernames to other members
+- Game nights, one-off and recurring, with capacity, reserves and cancellations
+- Selection modes built from four configurable stages, with two presets: Democracy and Sortition
+- Games from members' BoardGameGeek (BGG) collections or collections built in the app, with BGG details shown; linking BGG is optional
+- A club library: every game in members' collections, with who owns it
+- Game requests: participants ask for a game from the library (or BGG) to be brought to a game night
+- Host suggestions when offering games: requests, most popular, shelf of shame and more
+- A hover card per game: BGG summary plus each participant's rating and notes
+- Offered games ranked for each participant by an algorithm they pick
+- Seating and table analyses, with organiser override
+- Play history: who played which game with whom, at which game night
+- Notifications at each phase
+
+Out of scope for the first release: payments, venue booking, play logging back to BGG.
+
+## Principles
+
+Ratified Dec 7, 2026. Every design decision must follow these five. Changing one needs the organisers' agreement and a new ratification date. "The sheet" means the shared Google Sheet the club uses today: each week members type their name to register, add games they will bring, and vote, and an organiser arranges the tables by hand.
+
+1. **No harder than the sheet.** Anyone can register and vote for a game night from one shared link, with just a name and no account. An account is optional and only protects your own entries. If a change would make taking part slower than typing a name into the sheet, it is wrong.
+2. **Rules, not AI.** Registration, voting, scoring, host selection and seating follow fixed rules that an organiser can explain to a member. AI, such as the taste model, is optional, off by default, and only orders lists a member browses. It never decides who plays, which games run, who hosts or where anyone sits.
+3. **Organisers have the final say.** An organiser can change any registration, vote result, host or seat at any time, including after deadlines and after tables are published. The app proposes and the organiser decides. Every change is recorded in the audit trail.
+4. **Keep data small, keep it fixable.** Store no more personal data than the sheet holds today: names, plus an email for those who choose an account. Store no passwords. Every game night can run without the app, from a CSV or printable export. The code is open source, so the club's own coders can fix it.
+5. **Named after the club's work.** The code is split into modules named for what the club does, such as GameNights, Selection and Seating. Outside services (BGG, sign-in, email) sit behind clearly drawn boundaries, and each fact has exactly one owning module.
+
+## Product goal and first release
+
+The first release has one goal: SSBG runs its whole Monday cycle (nominate, vote, seat, publish) in the app and retires the sheet. Everything else waits until that is true. The scope below is proposed and needs the organisers' agreement.
+
+**Problem.** The organiser seats about 50 people by hand every Thursday from free-text comments and vote columns. Other pains (judging unfamiliar games, missing the vote window, no view of demand) are hypotheses not yet checked with members.
+
+**Vision.** Every participant gets a seat at a game they chose, and the organiser spends minutes on it, not an evening.
+
+**Measures**
+
+| Measure | Kind | How to measure |
+| --- | --- | --- |
+| Share of participants who register and vote in the app | Leading | App counts against the sheet during the parallel run |
+| Organiser's time to publish tables | Leading | Self-timed on the sheet first, then in the app |
+| Share seated at one of their top 3 | Lagging | App data each week |
+| Weeks with no sheet fallback; swaps after publishing | Lagging | App data |
+| Member satisfaction | Lagging | A three-question poll in WhatsApp each month |
+
+**First slice (proposed).** Open link (register and vote without an account), invite link and email-code sign-in; one weekly game night; nominate with BGG lookup; rank games; the organiser chooses Borda or STV scoring (decided); organiser screen with vote scores, the unseated list, manual drag-and-drop seating and publish; a read-only tables link for WhatsApp; email reminders, and a ready-to-paste WhatsApp reminder that carries the open link; CSV and printable export of registrations and tables. The second slice adds the greedy allocator, Sortition (raffle and self-claim), curated offering and the reserve list. Both slices together are the first release, which is releases 1 and 2 under Difficulty, releases and risks.
+
+**Not yet (proposed).** Every extension point ships with at least two options in the first release (decided; see Extension points; the second game reference source is still to choose), so the first release includes Democracy and Sortition, both vote scoring methods, the first three ranking algorithms, two host suggestion sources (Requests, Most popular) and two table analyses (Demand vs seats, Forecast tables). Everything in the Later ideas column waits, and so do: generated settings screens (the first release allows a fixed list of stage combinations), presets beyond Democracy and Sortition, play history beyond basic stats, and anything that needs it (Shelf of shame, Not played yet, mixing), the screen for keep-apart pairs (the allocator honours them from the start), club page theming and native apps.
+
+**Riskiest assumptions and cheap tests**
+
+1. **Members will leave the sheet:** a clickable prototype, then the first slice with volunteers for a week.
+2. **Seating is the real pain:** shadow the organiser for one Thursday.
+3. **An allocator beats seating by hand:** run the greedy allocator on past sheet weeks and compare choice satisfaction with the tables actually played.
+4. **Email reaches people in time:** compare clicks from email with clicks from WhatsApp links.
+5. **Members will link BGG:** a WhatsApp poll before building the library.
+
+**Adoption.** Recruit the organisers and three to five champion hosts; run the app beside the sheet for two to four weeks with app links posted in WhatsApp; agree the exit up front (for example, 80% voting in the app for two weeks), then make the sheet read-only. Organisers can register members who have no account. Other clubs can then deploy their own copy from the open-source code.
+
+### Organiser requirements
+
+The club's primary organiser set these conditions for considering the app at all. Each one is a requirement, and the design meets it as follows.
+
+- **No harder than the sheet:** having to register puts people off, and another Glasgow club lost members after moving to an app where you could not just put your name down. The open link lets anyone register and vote with a name and no account, in one tap from WhatsApp.
+- **Must not complicate anything:** the measure is the current Google Sheet. A member opens one link, types their name, and picks games from a drop-down; an organiser arranges tables by hand. Each step in the app must take no more steps, screens or decisions than the same step in the sheet, for members and for organisers. Anything more, such as accounts, profiles, BGG links and ranking options, is optional and never in the way of registering or voting. A feature that adds a step to the weekly cycle needs the organisers' agreement first.
+- **Reminders that carry the link:** many people forget to sign up even after several messages, and would not remember to open an app. Every reminder carries the open link, so one click registers. Account holders get email or push reminders. For name-only members, who have no email, the organiser copies a ready-made WhatsApp reminder ("registration closes tonight", with the link) from the organiser screen. Both are in the first slice.
+- **Organisers are not burdened with data:** the app stores no more than the sheet does today: names, plus an email for those who make an account. It stores no passwords, because sign-in is through Google, Microsoft or an email code. The club is the data controller, as it already is for the sheet; retention, export and deletion are organiser screens, not manual work (see Data protection).
+- **It must not break, and must be easy to fix:**
+  - Every night can run without the app: registrations and tables export as CSV and as a printable list (release 1).
+  - The sheet stays available, read-only, as a fallback until the organisers retire it.
+  - The code is open source, so the club's own coders can fix it.
+- **No AI in key parts:** registration, voting, scoring, host selection and seating are fixed rules that an organiser can explain. The taste model is optional, off by default, and only orders lists a member browses. It never decides who registers, which games run, who hosts or where anyone sits.
+- **Thoughtful tables:** the organiser places newer, less experienced players carefully, keeping them off heavy games with impatient players. The allocator has a newcomer rule (see Seating and table allocation), the organiser screen flags any newcomer at a heavy table, and the organiser always has the final say before publishing.
+- **Organisers can change anything, at any time:** an organiser can register, withdraw or move anyone after the registration window closes and after tables are published (see Roles and permissions). Organisers sign in; set-up and tables need an account.
+- **People see what others want:** the game night page lists the offered games with their hover cards and how many participants have ranked each so far, as counts, not names. Members newer to the hobby can then see what the club is excited about.
+- **The organisers decide:** nothing changes for the club until the organisers choose to switch. The app runs beside the sheet first (see Adoption).
+
+## Personas
+
+Three personas drive the design: the Participant, who wants a good game with good company; the Host, who wants a full table for a game they can teach; and the Organiser, who wants every participant seated with little effort. One person can be all three.
+
+|  | Participant | Host | Organiser |
+| --- | --- | --- | --- |
+| Goal | Play a game they'll enjoy, with people they like | Run a full table of a game they own and can teach | Seat everyone fairly and keep the club running |
+| Key tasks | Register, rank games, request a game, check their table, cancel or swap | Nominate up to 3 games, see requests and votes, share a tutorial, see their table | Set up game nights and selection modes, open and close phases, build and publish tables, manage reserves |
+| Needs from the app | Hover card with ratings and notes; a ranking that fits their taste; reminders | Club library and request counts before nominating; table roster with BGG and BGA usernames | Allocator proposal with drag-and-drop override; unseated list; play history to mix people |
+| Pain in the sheet today | Hard to judge unfamiliar games; easy to miss the voting phase | No view of demand before nominating | Seating by hand every week; reading free-text comments to find fits |
+| Main device | Phone | Phone | Laptop for seating; phone for quick changes |
+| Success looks like | Seated at a top-3 game most weeks | Table full, with players who chose the game | Tables published in minutes, few swaps needed |
+
+The sheet pains come from the Welcome and Admin tabs described below; they have not been checked with members.
+
+## Member journeys
+
+The three main journeys follow one weekly night at a club using the Democracy preset (SSBG's current process), from joining to the day after. Rows are moments in order; edit the cells as stories are tested with members. Shorter journeys for other situations follow the three tables.
+
+### Participant journey
+
+A member hears about the club, joins on their phone, picks three games they'll enjoy, gets a seat at one, and plays on Monday.
+
+| Moment | Participant does | Where | Feels | App helps by |
+| --- | --- | --- | --- | --- |
+| 1. Join | Opens an invite link or the club page; signs in with Google, Microsoft or an emailed code; registers for the night | Phone, web app | Curious, unsure of the club | No account to create and nothing to install; club page explains how the night works |
+| 2. Set up profile | Optionally adds BGG and BGA usernames and links a BGG collection, or skips this | Profile | Willing, if quick | Rankings work from day one: from imported ratings, or from BGG community ratings for members without BGG |
+| 3. Hear about the night | Gets the "voting open" notice | Email (push once the app is installed) | Interested | Deep link straight to the vote |
+| 4. Explore | Browses offered games and the club library; requests a game | Game night page, library | Unsure about unfamiliar games | Hover card (hover on a laptop, info button and bottom sheet on a phone) with ratings, their private notes and predicted score; ranked list |
+| 5. Vote | Ranks top 3; marks other games OK or no | Vote screen | Hopeful | Drag to rank; reminder before the window closes |
+| 6. Get a table | Sees their table, game and players | "Tables published" notice | Pleased, or disappointed | Shows why they got that seat; swap requests |
+| 7. Prepare | Watches the tutorial; checks who's playing | Table page | Ready | Tutorial link; players' BGG and BGA profiles |
+| 8. Change plans | Cancels or swaps if needed | Table page | Guilty about cancelling | One-tap cancel; seat goes to the reserve list automatically |
+| 9. Play | Arrives and plays | Venue | Having fun | Table list on the phone; checked in by the organiser or host |
+| 10. After | Corrects the play if needed; rates the game | Notice next day | Reflective | Play recorded automatically from seating and check-in; rating feeds their ranking |
+
+### Host journey
+
+A member with a game they love sees what people want, nominates it, and runs a full table of players who chose it.
+
+| Moment | Host does | Where | Feels | App helps by |
+| --- | --- | --- | --- | --- |
+| 1. Get ready | Links their BGG collection so it joins the club library | Profile | Proud of their shelf | Library shows their games and who owns what |
+| 2. Sense demand | Checks requests and "me too" counts | Host call page | Wants their game to run | Request and support counts beside each owned game |
+| 3. Nominate | Picks up to 3 games and marks a favourite | Host call page | Committed | Nominate from their collection in a few taps; take up a request |
+| 4. Watch votes | Follows interest as votes come in | Game night page | Anxious if votes are low | Live counts; suggests a swap to a better-supported game |
+| 5. Get a table | Sees their game confirmed and the roster | "Tables published" notice | Relieved | Roster with players' experience and BGG and BGA usernames |
+| 6. Prepare players | Adds a tutorial link and notes for players | Table page | Organised | Tutorial link field on the table page; chat stays in WhatsApp |
+| 7. Handle changes | Sees cancellations and reserve fills | Notices | Mildly stressed | Automatic reserve fill; alert if the table drops below minimum |
+| 8. Teach and play | Runs the game | Venue | In charge, enjoying it | Player list and check-in on the phone |
+| 9. After | Corrects who played and what, if needed | Notice next day | Satisfied | Play record already made from seating and check-in; prompt to host again |
+
+### Organiser journey
+
+The organiser sets the club up once, then each week watches the phases run and publishes tables in minutes instead of seating everyone by hand.
+
+| Moment | Organiser does | Where | Feels | App helps by |
+| --- | --- | --- | --- | --- |
+| 1. Set up the club | Sets up the deployed club: venue, closing time and a weekly series; picks the Democracy preset and its timing; adds the co-organiser | Laptop, settings | Cautious about change | Defaults that match the sheet's Tuesday to Monday cycle |
+| 2. Bring members in | Shares an invite link; adds members who have no account | Laptop | Worried members won't move | Invite link to paste into WhatsApp; members without accounts can be registered and voted for by proxy |
+| 3. Watch nominations | Checks enough games are offered | Dashboard | Watchful | Alert if nominations are too few for expected numbers |
+| 4. Watch votes | Sees registrations and votes | Dashboard | Watchful | Live counts; nudge to non-voters |
+| 5. Build tables | Runs the allocator and adjusts | Laptop, seating screen | Under time pressure | Proposed plan; unseated list; drag-and-drop; play history to mix people |
+| 6. Publish | Publishes tables | Seating screen | Relieved | Tables stay a draft until they click Publish; the click notifies everyone |
+| 7. Manage changes | Handles cancellations, reserves and swaps | Phone | Interrupted | Automatic reserve fill; only exceptions reach them |
+| 8. Game night | Checks people in; fixes last-minute gaps | Phone, venue | Busy | Live seating view; open-seat list |
+| 9. Review | Looks at attendance, popular games and fairness | Laptop, stats | Curious | Yearly stats and play history, replacing the sheet's stats tabs |
+
+### Other journeys
+
+| Journey | Who | What happens | App helps by |
+| --- | --- | --- | --- |
+| First visit | Someone who saw the club on Facebook | Opens the club page, reads how it works, signs in by email code, registers, votes without linking BGG | Club page and "how it works" text; community ratings stand in for their own |
+| Reserve to seat | A member past capacity | Joins the reserve list; a seat opens; accepts from the email in one tap | Offer shows a clock time; optional auto-accept |
+| Walk-in | A rare guest on the night | The organiser or host adds them by name to an open seat | Open-seat list after the day-of cut-off; no account needed |
+| Moving from the sheet | Both SSBG organisers | Run the app alongside the sheet for two to four weeks, then switch off the sheet | Defaults match the sheet's cycle and Borda weights; R2 of the usability study |
+| Covering a week | The co-organiser | The organiser marks themselves away; the co-organiser publishes | Equal rights; auto-publish if no one acts |
+| A Sortition week | Any club choosing it | Hosts are raffled, each brings one game, players claim seats | Same screens with stages switched by the preset |
+| Host withdraws | A host who can't make it | Withdraws; another owner takes over, or players move to their next choice | Organiser re-publishes; only affected players are notified |
+| No account | A member without a smartphone | The organiser registers them and votes for them | Proxy votes are marked and logged; an organiser merges the records if they make an account later |
+| Leaving | A member who stops coming | Leaves the club or deletes the account | Seat released to reserves; others' play history keeps "former member" |
+
+## Current system
+
+South Side Board Games (SSBG) runs Democracy today in a Google Sheet, on a fixed weekly cycle towards a Monday 19:00–23:00 meetup. This section comes from the sheet's Welcome tab and its tab and column names; the other tabs' cell values were not read.
+
+| Day | Moment | Who |
+| --- | --- | --- |
+| Tuesday | Nominate up to 3 games to host (hosting optional) | Anyone |
+| Wednesday | Rank top 3 games; comment with other games you'd play | Participants, hosts included |
+| Thursday | Arrange players into balanced tables across the most popular games | Organiser |
+| Friday–Sunday | Learn rules; hosts share YouTube tutorials on WhatsApp | Players |
+| Monday | Play; late registrations take open seats or the reserve list | Everyone |
+
+Features the app must keep, seen in the sheet's tabs:
+
+- BGG lookup by name or link, with an image and a cache (Raw Data, Cache, Nominated Games Info)
+- Vote scoring with a configurable value per rank (Vote Stats)
+- Organiser helpers: participants not yet on a table, comments matched to nominated games, table size based on a 4-player average (Admin)
+- Reserve list and an open-seat row convention for cancellations
+- Yearly stats on games played and attendance (SSBG Stats, Stat Data)
+- Members' BGG lists and "games I'd like to play" (Members' BGG Lists)
+- A tutorial list for the week's games (YouTube Tutorials)
+
+## Domain model and boundaries
+
+The app is split into ten modules named after what the club does, each with its own rules, data and use cases. They live under `src/Club/`, each as four projects: Domain, Application (use cases), Contracts and Adapters (the module's own persistence and API endpoints). Adapters for outside services (BGG, sign-in, email, push, live updates, image storage) live under `src/Infrastructure/`. Only the App project (the one deployable) references an Adapters or Infrastructure project and wires driven ports to adapters; endpoints that compose several modules live in App/Screens.
+
+&#91;embedded content: hexagonal architecture · 10 domain modules; the API, the two workers and the outbox dispatcher drive them; 7 driven adapters\]
+
+Selection modes (highlighted) is the main extension point: a mode is a preset of four stage policies (host selection, game offering, participant choice, seating), so a new option or preset needs no other module to change.
+
+| Module | Owns | Key rules |
+| --- | --- | --- |
+| People | Person, Profile (BGG and BGA usernames), sign-in identities | Identities merge by verified email; name-only members (no account) are merged into an account by an organiser; who can see each profile field |
+| Membership | Club details and settings, Club page, Membership, Role, keep-apart and sit-with pairs, Audit trail | Who may host, vote or organise; at least two organisers; suspension; writes the audit trail from other modules' auditable events |
+| GameNights | Game night, Game night series, Registration, Reserve list, Guest, Check-in | Capacity, recurrence, calendar exceptions, cancellations, attendance. Queries neither Selection nor Seating; publishes events they handle, and handles SeatReleased to offer the place to the next reserve |
+| Selection | Presets, the club's selection mode, stage settings, Phases, Nominations, Votes, Vote scoring, Raffle tickets, Host suggestions | Owns and advances every phase; nomination and vote limits; Borda or STV scoring; raffle draw; decides when seat claiming opens |
+| Seating | Table, Seat, Seating plan, Seating snapshot, allocators, table analyses | The only module that writes seats; seats reserves and guests when GameNights publishes ReserveAccepted (after publication) or GuestAdded; player counts; host seated at own game; organiser override |
+| Games | Game (GameId, with the BGG id as a reference), game cache | Cache freshness; playing-time fit, a pure rule given the game night's closing time |
+| Library | Collections (owned games, imported from BGG or built in the app), Club library, Club copy, Loan, Game request | Collection visibility; request routing to owners; loans; marks a request met when GamesOffered includes it |
+| Tastes | Rating, Note, Want to play, Ranking choice | The only store of ratings and want-to-play, including those imported from BGG; note privacy; per-person ranking |
+| Play history | Play, co-play counts | Game-night plays built only from the TablesFinalised and GameNightClosed payloads; plays members log themselves; corrections |
+| Notifications | Message, Channel preference | Top of the dependency order: handles events and is called by no module |
+
+Play history owns the Play record (game night, table, game, players, date) and co-play counts per pair of members. Game-night plays are built only from event payloads: TablesFinalised carries the final tables (Seating publishes it when it hears GameNightClosed, after every swap, move, reserve and guest) and GameNightClosed carries the check-ins; Play history builds the plays once it holds both, so only people who were there are recorded and Play history never queries Seating or GameNights. The host can then correct who played and what, including second games and merged tables (a table can have several plays); members can correct their own entries and log plays from outside game nights. It answers "who have I played with, and what", feeds the allocator's option to mix players, and feeds the Not played yet and Friends' ratings algorithms. It stays in the SQL database: at SSBG it is a few thousand rows a year, and co-play queries need joins.
+
+**Ownership rules.**
+
+- **Dependency direction:** queries go one way, in this order: People ← Membership ← Games ← Library ← Play history ← Tastes ← GameNights ← Selection ← Seating ← Notifications. A module may query only modules to its left, and no module calls Notifications. No module calls another module's use case: a change that spans modules is a chain of domain events, each handler committing on its own, or a screen in App/Screens that calls each use case in turn (the screen holds no rules, and each step is idempotent, so a failed screen retries from its first incomplete step). A module may handle domain events from any module: the architecture test allows a reference to another module's Contracts for domain event types in any direction, and for queries only towards the left. A module references only other modules' Contracts projects, and Contracts reference only the SharedKernel (PersonId, GameId, GameNightId), so project references never form a cycle.
+- **Composed screens:** a screen that combines modules is composed in the API, not by one module calling another. Examples: the library sorted by a member's ranking, and the selection mode editor, which reads Seating's option descriptions and passes them to Selection's Choose a selection mode use case, where the compatibility rule lives; and a member's data export, which collects each module's answer to the same "a member's data" query. These endpoints live in App/Screens.
+- **Phases:** Selection owns and advances the host call, raffle, host pick, voting and claiming phases, including due ones on the minute worker, and sets their deadlines when it hears GameNightOpened. GameNights owns each occurrence and its registration window, and creates the next occurrence on its daily job. Seating handles PhaseClosed for claiming to seat anyone unclaimed, and keeps its own publish deadline for auto-publish. GameNights publishes GameNightOpened, RegistrationChanged, ReserveAccepted, GuestAdded, AttendanceRecorded, GameNightCancelled, GameNightMoved and GameNightClosed. It queries neither Selection nor Seating; it handles SeatReleased to offer the place to the next reserve.
+- **Seats:** Seating is the only module that writes seats, through its own use cases (propose and publish tables; claim, release, swap, move and override a seat), by handling PhaseClosed for claiming (seating the unclaimed), and by handling ReserveAccepted (SeatReserve) and GuestAdded (SeatGuest). It opens claiming when Selection publishes ClaimingOpened.
+  - **Reserves:** a withdrawal publishes RegistrationChanged. GameNights knows whether tables are published from TablesPublished and TablesUnpublished. Before publication it offers the freed place to the next reserve at once, and Seating takes no action on ReserveAccepted: the reserve is now a participant and is seated with everyone else; after publishing, Seating releases the withdrawn member's seat and publishes SeatReleased, and GameNights then offers it. After publication, when a reserve accepts, Seating seats them (ReserveSeated) or, if the seat has gone, publishes ReserveNotSeated and GameNights puts them back at the top of the reserve list. GameNights' minute worker expires unanswered offers.
+- **Transactions:** each use case changes one module's data and commits in that module's DbContext only, together with its outbox. Domain events are dispatched from the outbox and handled idempotently (each handler records what it has processed in an inbox table, which the dispatcher's per-module adapter writes in the handler's own transaction). The dispatcher delivers each module's outbox in commit order. Name-only members never wait on that chain: Register, Add a guest and Rank offered games accept any PersonId that People knows, and check Membership only for account holders.
+- **One club per deployment:** each deployment serves exactly one club, with its own database, so no use case, query or domain event carries a club id and nothing filters rows by club. Another club runs its own deployment from the same code, configured rather than changed.
+- **One store per fact:** keep-apart and sit-with pairs are Membership data. CollectionImported carries owned games, ratings and want-to-play; Library keeps the owned games and Tastes keeps the ratings and want-to-play. Nominate a game can carry a game request id, and Library marks the request met when it hears GamesOffered. GamesChosen carries the games that run, so Selection alone decides them: it is published when voting closes (or when host picks close in Sortition), and again whenever an organiser drops or swaps a game. Each module owns its own settings and snapshots them when it hears GameNightOpened. Selection stores the selection mode, including which seating option applies; Seating owns the seating options themselves and reads the chosen one from Selection's settings snapshot. Values several modules use (average table size, time zone) are Membership's club settings, read by query.
+- **Audit:** modules publish auditable events (role, settings and phase changes, raffle draws, organiser overrides, seat swaps by organisers, changes through the open link, and data requests). Each auditable event carries the actor and the channel (signed in, open link or proxy); Membership's handler writes them to the audit trail.
+- **Seating snapshot:** Seating defines SeatingSnapshot (registrations, votes and scores, offered games with player counts, hosts, tables, keep-apart and sit-with pairs, co-play counts, precomputed rule-based rankings (never the taste model), newcomer flags, game weights and Library's request counts) and builds it through published queries; the allocator and the table analyses see nothing else.
+
+Each module's contract with the others is its use cases, published events and queries, never its tables. The actor is in brackets:
+
+| Module | Use cases (actor) | Handles (domain events) | Publishes (domain events) | Answers (queries) |
+| --- | --- | --- | --- | --- |
+| People | Sign in, Edit my profile, Delete my account (member, or an organiser for a flagged account); Add a name-only member (anyone with the open link, or an organiser or host adding a guest); Merge a name-only member into an account (organiser); Merge identities (automatic, on verified email); Flag inactive accounts (daily job) | None | NameOnlyMemberAdded, PersonDeleted, PeopleMerged | A person's profile, as a given viewer may see it; name-only members' names; a member's contact details (Notifications only) |
+| Membership | Set up the club (first organiser, through the one-time setup link); Join the club, Leave the club, Set sit-with pairs (member); Change a role, Suspend a member, Remove a member, Mark me away, Mark a member as new, Set keep-apart pairs, Edit the club page, Change club settings, Handle an export or deletion request (organiser) | NameOnlyMemberAdded; every auditable domain event (writes the audit trail); PersonDeleted, PeopleMerged | MemberJoined, MemberLeft, MemberRemoved, RoleChanged, PairsChanged, ClubSettingsChanged | Membership and role; newcomer marks; club settings; keep-apart and sit-with pairs (Seating only); audit trail (organisers) |
+| GameNights | Schedule a series, Edit a game night, Cancel or move a game night, Replace or close the open link, Register or withdraw a member (proxy), Close the game night (organiser); Check in, Add a guest (organiser or host); Register, Withdraw, Accept a reserve place (member, or anyone with the open link for a name-only member); Create the next occurrence (daily job); Expire reserve offers (minute worker) | HostsChosen and HostWithdrew (tonight's hosts), TablesPublished, TablesUnpublished, SeatReleased, ReserveNotSeated, GuestNotSeated, MemberLeft, MemberRemoved, PersonDeleted, PeopleMerged | GameNightOpened, RegistrationChanged, ReserveAccepted, GuestAdded, AttendanceRecorded, GameNightCancelled, GameNightMoved, GameNightClosed, GameNightEdited, OpenLinkChanged, GameNightReminderDue | Registrations, reserve order, capacity and number of tables, check-ins, closing time; the open link's status (the API resolves a link to its game night and channel before calling any use case) |
+| Selection | Choose a selection mode, Close, extend or reopen a phase, Drop or swap a game that runs, Vote for a member (proxy), Nudge non-voters (organiser); Offer to host, Withdraw as host, Nominate a game (optionally for a game request), Withdraw a nomination (member); Rank offered games (participant, or anyone with the open link for a name-only participant); Advance due phases (minute worker) | GameNightOpened (sets phase deadlines), RegistrationChanged, AttendanceRecorded (raffle tickets), TablesPublished and TablesUnpublished (lock and unlock phase changes), GameNightCancelled, GameNightMoved, PersonDeleted, PeopleMerged | PhaseOpened, PhaseClosed, HostsChosen, HostWithdrew, RaffleDrawn, GamesOffered, NominationWithdrawn, GamesChosen (the games that run), ClaimingOpened, NonVotersNudged, VotesChanged (actor and channel), SelectionModeChanged, PhaseExtended, PhaseClosingSoon | Current phase, hosts, offered games, vote scores, games that run, option descriptions; ballots (Seating only); a game night's settings snapshot (selection mode, stage settings and the seating option) |
+| Seating | Propose tables, Publish tables, Unpublish tables, Swap seats, Override a seat (organiser); Claim a seat, Release a seat (participant); Swap seats with another player, Move to an open seat (player, after publication, when the seating option allows); Auto-publish at the publish deadline (minute worker; later) | GamesChosen, ClaimingOpened, PhaseClosed (claiming: seats the unclaimed), HostWithdrew, NominationWithdrawn, RegistrationChanged (releases a withdrawn member's seat), ReserveAccepted (after publication), GuestAdded, GameNightOpened and GameNightMoved (settings snapshot and publish deadline), GameNightCancelled, GameNightClosed (finalises the tables), PersonDeleted, PeopleMerged | TablesPublished, TablesUnpublished, SeatChanged, SeatReleased, ReserveSeated, ReserveNotSeated, GuestNotSeated, TableBelowMinimum, TablesFinalised | Seating plan, open seats, a member's seat, option descriptions |
+| Games | Find a game (member); Refresh a game (minute worker, holding a lease) | None | GameUpdated | Game details, search, playing-time fit for a given closing time |
+| Library | Import my collection (member, and the daily job's nightly sync); Request a game, Back a request (member); Borrow or return a club copy (member); Add or lend a club copy (organiser); Reserve a club copy (organiser, or a host for the night they nominate it); Flag overdue loans (daily job) | GamesOffered (marks requests met), PersonDeleted, PeopleMerged | CollectionImported, GameRequested, RequestMet, LoanChanged | Owners of a game, club library, requests and request counts |
+| Tastes | Rate a game, Write a note, Mark want to play, Choose my ranking (member) | CollectionImported (ratings and want-to-play), PersonDeleted, PeopleMerged | RatingChanged, WantToPlayChanged | A member's ranked games, want-to-play counts; ratings and notes as a given viewer may see them |
+| Play history | Log a play, Correct a play (host or member) | TablesFinalised, GameNightClosed, PersonDeleted, PeopleMerged | PlayRecorded, PlayCorrected | Who played with whom, a member's plays |
+| Notifications | Set my channels (member) | The domain events that trigger a message (see Notifications); PersonDeleted, PeopleMerged | None | None |
+
+### Glossary
+
+One word for each thing, used everywhere in the app and this doc:
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Club | The one club a deployment serves, such as SSBG | Group, tenant |
+| Deployment | One running copy of the app, from the open-source code, serving one club | Instance, platform |
+| Member | A person in the club, with an account or name-only | Attendee, user |
+| Name-only member | A member without an account, known by name only, who takes part through the open link | Anonymous user |
+| Visitor | Someone viewing the club page who is not a member | Guest |
+| Open link | A game night's shared link that lets anyone register, vote and change entries for name-only members | Public link |
+| Role | Member or organiser. Participant and host are facts about one game night, not roles |  |
+| Participant | A member registered for a given game night | Attendee |
+| Guest | A walk-in seated on the night without registering; People keeps them as a name-only member | Visitor |
+| Player | A participant or guest seated at a table |  |
+| Host | A member running a game on a given game night |  |
+| Organiser | A member who runs the club; the club has at least two | Operator, admin |
+| Game night | One dated occurrence, part of a series or special | Event (which means a domain event in the code) |
+| Game night series | The recurring pattern the club's regular game nights come from | Schedule |
+| Registration | A member's place on a game night's list; to register | Sign-up, RSVP, booking |
+| Reserve | A member waiting for a place once a game night is full | Waitlist |
+| Selection mode | The four stage choices the club runs: a preset, or the club's own combination | Mode 1, Mode 2 |
+| Preset | A ready-made selection mode: Democracy or Sortition | Template |
+| Stage | One of the four choices a selection mode sets: host selection, game offering, participant choice, seating | Step |
+| Phase | A timed part of selection: host call, raffle, host pick, voting or claiming. Allocating and changes after publishing are not phases | Stage, release |
+| Registration window | When registration for a game night is open, owned by GameNights | Sign-up phase |
+| Offered game | A game on offer for a game night, nominated by a host or curated by an organiser |  |
+| Nomination | A game a host offers to bring |  |
+| Games that run | The offered games Selection chooses to put on tables | Hosted games |
+| Host suggestion | A game the app suggests a host could nominate, with a reason | Recommendation |
+| Table | Seats for one game on a game night | Group |
+| Seat | A place at a table, held by one player | Spot, slot |
+| Loan | A club copy a member has borrowed, with a due-back date | Check-out |
+| Release | One delivery of the app; releases 1 and 2 are the first release | Phase |
+| Policy | A rule choice inside a module, with named options | Strategy, plugin |
+| Driving port | A use case, query or event handler a module offers, declared in its Contracts |  |
+| Driven port | An interface a module declares in Application for a dependency outside its rules, such as the database, sign-in or BGG | Gateway |
+| Domain event | A fact one module publishes for others; "event" on its own always means this | Message |
+| Audit trail | Who did what and when, kept by Membership | Audit log |
+
+### Use cases
+
+The use cases and queries in the contract table are the driving ports, named in the club's words. The driving adapters are exactly four: the API (screens and the open link), the minute worker (phase deadlines, reserve offers, reminders, and BGG refreshes holding a lease), the daily job (occurrences, overdue loans, inactive accounts and the nightly collection sync) and the App's outbox dispatcher (every domain event handler). They call nothing else in a module, and Web calls only the API. Another module's queries are not driven ports: a module uses the owner's Contracts query interface directly, and App wires it; tests/Fakes holds fakes for those query interfaces too. Driving-port interfaces, event handlers included, live in the module's Contracts project and are implemented in Application. Driven ports are declared in the module's Application (Domain for IRandomSource); Adapters and Infrastructure reference only those declarations, never another module, and the architecture test checks it. Domain and Application reference no EF Core, ASP.NET Core or SignalR.
+
+## Extension points
+
+The system grows in two ways. **Policies** are rule choices inside a module: a club or member picks between named options, each a class registered by name with its own settings, and no other module changes. **Driven ports** are interfaces whose implementations reach outside the process; each has a real adapter and an in-memory fake for tests. Values such as "None" or "Manual" are settings of a policy, not separate implementations.
+
+| Extension point | Policy or driven port | Kind (owner) | Who chooses | First release (at least two) | Later ideas |
+| --- | --- | --- | --- | --- | --- |
+| Host selection | `HostSelectionPolicy` | Policy (Selection) | Organiser, via preset | Volunteer; Raffle | Elected; Rota; None |
+| Game offering | `GameOfferingPolicy` | Policy (Selection) | Organiser, via preset | Host picks; Curated (organiser sets the list) | From requests |
+| Participant choice | `ParticipantChoicePolicy` | Policy (Selection) | Organiser, via preset | Ranked choice; None | Approval; Points bidding |
+| Vote scoring | `VoteScoringPolicy` | Policy (Selection) | Organiser | Borda; STV |  |
+| Seating | `SeatingPolicy` | Policy (Seating) | Organiser, via preset | Allocator with review; Self-claim | Auto-publish; Draft |
+| Host suggestions | `HostSuggestionSource` | Policy (Selection) | Club turns sources on; host hides any | Requests; Most popular | Shelf of shame (needs play history); Fits tonight; Not seen lately; Right size; Newcomer-friendly; New on the shelf |
+| Ranking algorithms | `RankingPolicy` | Policy (Tastes) | Each participant | BGG community; My ratings; Similar to my favourites | Friends' ratings; Taste model; Not played yet |
+| Table analyses | `TableAnalysis` (returns data only) | Policy (Seating) | Organiser; club sets what participants see | Demand vs seats; Forecast tables | Choice satisfaction; At risk; Mixing; Fairness; What-if |
+| Table allocators | `AllocatorPolicy` | Policy (Seating) | Organiser | Greedy; Manual (organiser seats everyone from the unseated list) | OR-Tools optimiser, through `ISeatingSolver` |
+| Notification channels | `INotificationChannel` | Driven port (Notifications) | Each member | Email; web push | Native app push |
+| Game reference | `IGameReference` | Driven port (Games) | Deployment configuration | BGG XML API; second source to decide | Board Game Arena (no public API confirmed) |
+| Collection import | `IMemberCollectionImport` | Driven port (Library) | Each member | BGG collection (owned, want to play, ratings); second source to decide with the game reference |  |
+
+Presets (Democracy, Sortition and the possible presets under Selection modes) are saved combinations of the four stage policies and their settings, not policies themselves.
+
+Other driven ports. Every outside dependency sits behind a driven port that one module declares, with a fake in tests/Fakes. Application decides what each viewer may see; the live-update adapters only deliver it. Signed links and the random source run in process; OR-Tools and the taste model come later:
+
+| Driven port | Owner | Real adapter | Purpose |
+| --- | --- | --- | --- |
+| IIdentifyMembers | People | Entra External ID (Infrastructure/Entra) | Sign-in and verified email |
+| ILiveVotes | Selection | SignalR (Infrastructure/SignalR) | Deliver live vote counts; Selection's Application has already built each viewer's payload |
+| ILiveSeats | Seating | SignalR (Infrastructure/SignalR) | Deliver seat changes; Seating's Application has already built each viewer's payload |
+| IClubImageStore | Membership | Azure Blob Storage (Infrastructure/BlobStorage) | Club page banner and logo |
+| IGameNightLinks, ITableLinks, IMessageLinks | GameNights, Seating, Notifications | ASP.NET Core Data Protection, one shared adapter (Infrastructure/DataProtection) | Each game night's open link, the read-only tables link and expiring links in emails |
+| IRandomSource | Selection | Seeded random generator, logged (Selection's Adapters, in process) | Raffle draws that can be replayed and audited |
+| IOutbox | Each module | Outbox table in the module's DbContext; the App's dispatcher delivers to handlers, which record each delivery in their inbox | Domain events saved in the same transaction and delivered at least once |
+| ILease | Games | Lease row in SQL (Games' Adapters) | Only one worker calls BGG at a time |
+| ISeatingSolver | Seating | Google OR-Tools (later) | Optimised seating |
+| ITasteModel | Tastes | The repo's taste model (later) | Predicted enjoyment |
+| Repositories | Each module, one per aggregate (the audit trail included) | EF Core, one DbContext per module, in the module's Adapters | Persistence |
+
+The clock is .NET's `TimeProvider`, injected everywhere.
+
+## Running a deployment
+
+Each deployment serves one club. Another club deploys its own copy from the open-source code and configures it; no code changes.
+
+| Concern | Approach |
+| --- | --- |
+| Deployment | One club per deployment, with its own database: no club id on rows. Members' accounts, profiles (BGG and BGA usernames), collections, ratings, notes, plays, game nights, votes, seats, club copies, loans and settings all belong to that club's deployment. A person in two clubs has an account in each. |
+| Club settings | Selection's settings (modes offered, phase timing, nomination and vote limits), venue closing time, each mode's own settings (such as Democracy's vote weights per rank), notification defaults |
+| Roles | Member and organiser (hosts are chosen per game night); the first organiser is whoever opens the one-time setup link that Deploy prints, signs in and completes club setup in the app |
+| Data protection | UK GDPR: a privacy notice for each deployment, consent per notification channel, member data export and deletion |
+| Operations | Application Insights monitoring and alerts, automated database backups, a status page, a support route for club organisers |
+| Club setup | Done in the app, not at deploy time: club name, venue, time zone, meeting times, BGG token and every other club setting are entered by organisers on the setup and settings screens |
+| BGG | Each deployment registers its own BGG application token, entered by an organiser in the app and stored encrypted; the game cache keeps BGG calls low (see BGG licence) |
+| Revenue | Free and open source, with no fees or ads. Each club pays for its own hosting, and each deployment uses its own BGG API access under BGG's terms |
+
+## Selection modes
+
+A selection mode is a named preset of four stages. Each stage is a policy with interchangeable options, and each option has its own settings, so a club can pick a preset, change its settings, or compose its own. Selection runs the stages in order and owns their phases; GameNights only supplies registrations and check-ins, and Seating writes the seats.
+
+| Stage | Policy | Options |
+| --- | --- | --- |
+| 1. Host selection | `HostSelectionPolicy` | Volunteer · Raffle · Elected · Rota · None |
+| 2. Game offering | `GameOfferingPolicy` | Host picks (up to N games, optional time limit) · Curated by organiser · From requests |
+| 3. Participant choice | `ParticipantChoicePolicy` | Ranked choice (up to N, or unlimited) · Approval (tick every game you'd play) · Points bidding · None |
+| 4. Seating | `SeatingPolicy` (owned by Seating) | Allocator, then organiser review · Allocator, auto-publish · Self-claim seats · Draft |
+
+How the stages fit together:
+
+- **Phases:** each stage contributes its own phases (host call, raffle, host pick, voting, claiming), each with an opening trigger (a time or the previous phase closing) and a closing trigger (deadline, quota met, or organiser action).
+- **Compatibility:** each option declares what it needs and what it provides. For example, self-claim seating needs hosts and games from earlier stages. A club's combination is checked when saved, so an unworkable mix can't be published.
+- **Settings:** each option declares a typed settings record with defaults. Later, the settings screen is generated from it, so a new option brings its own settings without new UI work; the first release has hand-built screens for its fixed stage combinations. Nothing a club might reasonably vary is hard-coded (see Settings below). Each game night keeps a snapshot of its settings when it opens, so a change applies from the next game night. The settings screen leads with the preset and a plain-language summary; advanced settings are collapsed and validated as they are typed.
+- **Outcome:** whatever the combination, the result is the same: the games that run and a seating plan.
+
+### Democracy
+
+Volunteer hosts → host picks (up to 3) → ranked choice (up to 3, matching the sheet) → allocator with organiser review. This is the club's current process; both limits are settings.
+
+1. **Register:** members register for the game night; registration, not voting, holds a place; check-in on the night records attendance. Registrations beyond the game night's capacity join the reserve list (see Game nights, attendance and reserves).
+2. **Host call:** any member nominates up to N games to host (default 3) and marks one as preferred. Each nomination records whose copy is coming. Proposed rules:
+   - A host runs at most one game; the preferred game wins a tie between their nominations.
+   - Two hosts may nominate the same game; if it draws enough votes for two tables, both run, otherwise the host with the higher-scored other nomination runs that one.
+   - A host can set their own minimum and maximum players, within BGG's range, and note expansions.
+   - Nominations can be withdrawn or swapped until voting closes; votes on a withdrawn game move to the voter's next choice.
+3. **Vote:** participants rank their top K (default 3) and mark any other game OK or no. Votes can be changed until voting closes. Hosts vote too; if none of a host's games runs, they are seated by their own votes. A host can mark "happy to play instead", which lets Selection drop their game to balance tables. Participants who don't vote are seated by their ranking algorithm.
+4. **Allocate (not a phase):** the organiser builds tables from the vote scores: Selection scores the votes with the club's vote scoring policy (Borda weights, as the sheet's Vote Stats tab does today, or STV). The allocator proposes tables from those scores; the organiser adjusts, previews what each member will see, and publishes. Tables stay a draft, unseen by members, until the organiser clicks Publish, and the click sends the notices; there is no timed undo. Later changes stay a draft until Publish is clicked again, which notifies only the people whose seat changed. If no organiser publishes by the deadline, the club can choose to auto-publish the proposal.
+5. **After publishing (not a phase):** changes follow these proposed rules:
+   - **Swap:** two players agree a swap in the app, or a player moves to an open seat; both happen without approval until the day-of cut-off.
+   - **Cancel:** the seat goes to the first person on the reserve list, who has a set time to accept.
+   - **Host withdraws:** another owner of the game can take over; otherwise the table's players get their next choice and the organiser re-publishes.
+   - **Table below minimum:** the organiser is alerted with options: fill from reserves, merge with another table, or ask Selection to swap the table's game for one that fits.
+   - **On the night:** after the cut-off, open seats are shown to walk-ins and late registrations.
+
+### Sortition
+
+Raffle hosts → host picks (1 game, time-limited) → no vote → self-claim seats, with the allocator seating anyone left at the cut-off.
+
+1. **Register:** as in Democracy; only registered participants enter the draw.
+2. **Raffle:** hosts are drawn by weighted lottery. Each attendance since a member last hosted adds a ticket; being drawn resets their tickets to 1. The number of hosts drawn is participants divided by the club's average table size (default 4), rounded up. Members can opt out of hosting for a week.
+3. **Host pick:** each drawn host picks a game they can bring, within a time limit set by the club (default 24 hours), and is notified when drawn. Declining or timing out keeps their tickets and passes the place to the next name in the draw.
+4. **Claiming:** a notice goes out when claiming opens. Participants claim seats up to each game's player count and can change their claim until the cut-off. Anyone unclaimed at the cut-off is seated by the allocator, so being offline at opening never leaves a member without a seat.
+
+The raffle is pure domain logic with an injected random source, so draws are repeatable in tests and auditable afterwards.
+
+### Ranked choice
+
+Ranked choice lets members rank as many offered games as the club allows; the limit of 3 comes from the sheet's three vote columns and is a setting, not a rule.
+
+- **Limit:** "up to N" (default 3, matching the sheet) or unlimited, with at least 1. Fuller rankings give the allocator more to work with, so fewer people are seated at games they didn't choose.
+- **Unranked games:** every offered game is in one of three states: ranked, OK (would play) or no (won't play). Games left unmarked are neither OK nor no and score nothing; when none of a member's chosen games runs, their want-to-play list is the backup and the organiser has the final say. This replaces the sheet's free-text "also happy to play" comments.
+- **Scoring:** the organiser chooses Borda count or single transferable vote for the club. Borda is the default (1st choice 3 points, 2nd 2, 3rd 1, 0.5 for a game explicitly marked OK and 0 for an unmarked game, matching the sheet's Vote Stats tab, where a comment mention scores 0.5): points are totalled and the highest-scoring games run, favouring broadly liked games. STV counts in rounds: each ballot backs its highest remaining choice, a game that reaches its quota (the game's own minimum player count: the host's minimum, or BGG's if none is set) runs and its surplus transfers, and the weakest game is dropped and its ballots transfer. STV is proportional, so a few members who all want a niche game can still get a table, and each ballot ends backing a game that runs. Table minimum and maximum players still apply after either method.
+
+### Host suggestions
+
+When offering games, a host sees suggestions from several sources, each an option of `HostSuggestionSource` in Selection. Selection's use case gathers the host's games, requests, tastes and plays through published queries into a suggestion snapshot, so each source stays a pure rule. A source ranks the host's own games, plus requested games they could borrow, with a one-line reason. The club chooses which sources are on; the host can hide any.
+
+| Source | Suggests | Data |
+| --- | --- | --- |
+| Requests | Games members asked for, with "me too" counts | Game requests |
+| Most popular | The host's games the club rates or votes for most | Club ratings, past votes |
+| Shelf of shame | Owned games never played | BGG or in-app plays, club play history |
+| Fits tonight | Best predicted enjoyment for those registered so far | Participants' ranking algorithms |
+| Not seen lately | Well-liked games not played at the club recently | Play history |
+| Right size | Best at the expected table size and fits before closing | Best player count, playing time |
+| Newcomer-friendly | Light, quick-to-teach games when new members are registered | Weight, attendance |
+| New on the shelf | Recently added to the host's collection | Collection dates |
+
+### Settings
+
+Every value a club might reasonably vary is a setting with a default; none is fixed in code.
+
+| Scope | Setting | Default |
+| --- | --- | --- |
+| Host selection: Volunteer | Games each host may run | 1 |
+| Host selection: Raffle | Hosts drawn | Participants ÷ average table size, rounded up |
+| Host selection: Raffle | Tickets per attendance; ticket value after hosting | 1; 1 |
+| Host selection: Raffle | Weekly opt-out allowed; declining keeps tickets | Yes; yes |
+| Game offering: Host picks | Games per host; time limit to pick | 3; none (24 hours in Sortition) |
+| Game offering: Host picks | Duplicate nominations allowed | Yes |
+| Participant choice: Ranked | Maximum ranks; minimum ranks | 3; 1 |
+| Participant choice: Ranked | Scoring method; weight per rank | Organiser's choice: Borda (default; 3, 2, 1 for 1st to 3rd, 0.5 for a game marked OK, 0 unmarked) or STV |
+| Seating | Auto-publish and its deadline (later) | Off |
+| Club | Average table size; capacity | 4; tables × average table size |
+| Club | Reserve accept time; day-of cut-off | 12 hours; set by club |
+| Club | Teach allowance; forecast visible during voting | Set by club; club choice |
+| People | Account retention | 2 years |
+
+Each setting has one owning module. Host selection, game offering, participant choice, phase lengths (claiming included) and vote limits are Selection's; auto-publish is Seating's; account retention is People's; the other Club rows are Membership's club settings, which other modules read by query.
+
+### Possible presets
+
+These use the same four stages and need no other module to change.
+
+- **Electoral College:** members vote for hosts; elected hosts pick the games.
+- **Curated:** the organiser or a theme-night curator picks every game; participants rank them.
+- **Rota:** hosts take turns from a fixed rota.
+- **Auction:** participants get points each week and bid them on games; unspent points carry over.
+- **Draft:** participants pick seats in turn, those who missed out recently first.
+- **Matchmaking:** no hosts; tables are formed from members' tastes, then an owner is asked to bring each game.
+- **Open tables:** hosts list games and players join any table, with no vote or allocator.
+
+## Games, library, hover card and ranking
+
+Games are stored once in the Games module, with an internal GameId and the BGG id as a reference, filled from BGG through an adapter and refreshed on a schedule, never on page load.
+
+**BGG integration**
+
+- Members link a BGG username; Library imports their collection (owned, want to play, ratings) through the `IMemberCollectionImport` port, and Games looks up game details through `IGameReference`.
+- A host nominates from their owned games, or searches BGG for anything else.
+- Requests queue through one throttled worker that respects BGG rate limits and retries on HTTP 202 ("try again shortly").
+- Cached per game: name, image, player count, best player count, playing time, weight, mechanics, BGG rating.
+- The venue's closing time filters out games whose playing time won't fit.
+
+**Club library and game requests**
+
+- **Library:** the union of members' owned games, imported from BGG (refreshed with each import) or built in the app. Each game lists its owners; members choose whether their collection is shown.
+- **Browsing:** filter by player count, playing time (fits the venue), weight and mechanics, and sort by the viewer's ranking algorithm.
+- **Requests:** a participant requests a game for a game night, from the library or anywhere on BGG. Other members can add their support ("me too").
+- **Want to play:** each member has a standing want-to-play list in the app. Games marked "want to play" in their linked BGG collection are added to it automatically and kept in sync with each collection import: a game removed on BGG is removed here too. Games added in the app stay until the member removes them. The club's want-to-play counts feed the request signals and the Requests host suggestion. Members can turn the BGG sync off.
+- **Routing:** the owners are notified. An owner can take up a request by nominating the game with the request attached, in modes that have nominations; otherwise it stays open as a wish.
+- **Signals:** request and support counts show in the host call, so hosts see what people want before they nominate.
+
+**Copies, game details and members without BGG**
+
+- **Copies:** each nomination names the copy and who brings it: the host's own, another member's (with their agreement), or a club copy. SSBG owns a small selection of games that members can borrow (a loan).
+  - **Club copies and loans:** organisers add club copies to the library under the club's name (no BGG account needed). A member borrows a copy with a due-back date and returns it; the library shows each copy as available, on loan (to whom, due when) or reserved for a game night. A host can reserve a club copy for the night they nominate it, and overdue loans are flagged to organisers.
+- **Player counts and expansions:** BGG's counts are the default; the host can narrow them and note expansions on the nomination.
+- **Fitting the night:** playing time plus a teach allowance (club setting) is checked against the time left before closing. It warns rather than blocks, and the host can override.
+- **No BGG account:** linking BGG is optional, and many members won't. Members who don't link can build a collection in the app (searching BGG's catalogue to add games) and log plays in the app (stored by Play history), so they can host, appear in the library and get host suggestions. No screen assumes a BGG account, and every game in the app is a BGG game, so nothing is entered by hand. Members can rate games in the app; those ratings are stored in Tastes and used by every ranking algorithm, alongside BGG ratings where both exist.
+
+**Hover card**
+
+One compact card per game, in three rows:
+
+1. BGG summary: image, players (best), time, weight, BGG rating
+2. Who's at this table: each participant's own BGG rating and private notes, where they have shared them
+3. The viewer's predicted score from their chosen ranking algorithm, with a one-line reason
+
+**Ranking algorithms**
+
+Each participant picks the algorithm that orders the offered games for them. Each one is an option of `RankingPolicy` in Tastes: it takes a participant and a list of games, and returns a ranked list with a score and reason per game.
+
+| Algorithm | Ranks by | Needs |
+| --- | --- | --- |
+| BGG community | BGG average rating, adjusted by weight preference | Nothing |
+| My ratings | The participant's own BGG rating; unrated games after | Linked BGG account |
+| Similar to my favourites | Overlap of mechanics, designers and weight with their top-rated games | Ratings |
+| Friends' ratings | Ratings from other club members, weighted by taste similarity | Club ratings |
+| Taste model | A model trained on the participant's own ratings | 30 or more ratings |
+| Not played yet | New-to-me first, then rating | Play history |
+
+The taste model can reuse the prediction model in this repository (`systems/prediction`), optional and off by default, wrapped behind ITasteModel.
+
+## Seating and table allocation
+
+The allocator proposes a seating plan and the organiser has the final say. Allocators are options of `AllocatorPolicy` in Seating and work only on a `SeatingSnapshot`, so the greedy first version can later be replaced by an optimiser behind `ISeatingSolver` without touching the modes.
+
+Inputs, all from the SeatingSnapshot: participants and their ranked votes, games marked OK, rule-based rankings (each member's chosen ranking algorithm, never the taste model) for members who didn't vote, newcomer flags, game weights, the offered games with min, max and best player counts, hosts (always seated at their own game), the number of tables at the venue, and optionally play history, so a club can choose to mix people who rarely play together. Keep-apart pairs are a hard rule. So is the newcomer rule: a member who is new (marked by an organiser, or automatically for their first three game nights) is not placed at a game heavier than the club's newcomer weight limit (BGG weight, default 3.0) unless they ranked it, and is preferred at tables whose host has offered to teach; both values are Seating settings, and Membership keeps the newcomer mark; sit-with requests and recent fairness (people who missed their top 3 in recent weeks get priority) are soft preferences.
+
+Version 1, greedy:
+
+1. Take the games that run from the snapshot, as Selection decided (GamesChosen) (by vote score, keeping only as many as there are hosts and tables, and dropping any that can't reach their minimum player count).
+2. Seat each host at their own game.
+3. Seat participants in rounds: everyone's first choice where seats remain, then second, then third, then games marked OK, then the game closest to their taste by their ranking algorithm.
+4. Balance tables towards each game's best player count; flag anyone left unseated.
+
+Version 2 states seating as an assignment problem (maximise total preference, subject to seat limits and minimum counts) and solves it with Google OR-Tools, which has a .NET package.
+
+### Analyses and forecasts
+
+How votes are scored is Selection's `VoteScoringPolicy` (Borda or STV). How the night is shaping up is a `TableAnalysis` policy in Seating: it reads only the SeatingSnapshot and returns data only; the UI decides whether to show it as a chart, table or seating view. The organiser picks which analyses guide seating; any participant can see the ones the club makes visible.
+
+| Analysis | Shows | Main reader |
+| --- | --- | --- |
+| Vote scores (from Selection) | Each game's score from ranked votes, under the club's vote scoring policy (Borda, the sheet's Vote Stats method, or STV) | Organiser |
+| Demand vs seats | Votes and requests per game against its min and max player counts | Organiser, hosts |
+| Forecast tables | The allocator run on the votes so far, updated live as votes arrive | Everyone |
+| Choice satisfaction | Share of people forecast to get their first, second or third choice | Organiser |
+| At risk | People unlikely to get any of their top 3, so they can add "also happy to play" games | Organiser, that participant |
+| Mixing | How often forecast tablemates have played together, from play history | Organiser |
+| Fairness over time | Who has repeatedly missed their top 3, sat in reserve or not hosted, across recent weeks | Organiser |
+| What-if (later) | The effect of changing vote weights or analysis settings on past game nights, before applying them | Organiser |
+
+A live forecast can change how people vote, for example piling onto a table that looks safe. So participants see the forecast only after voting closes by default; a club can turn it on during voting.
+
+The organiser's seating screen keeps what the Admin tab gives today: unseated participants, comments that mention a nominated game, drag-and-drop between tables, and a publish button.
+
+## Club page
+
+The club has a public-facing home page that organisers customise, replacing the sheet's Welcome tab; it is the link shared in WhatsApp, Facebook and the BGG guild.
+
+- **Look:** a banner image, logo and accent colour, uploaded and set by organisers.
+- **About:** a short description, what kinds of games are played, the venue with address and map link, meeting day and times, and cost (for SSBG: free).
+- **How it works:** a short explanation of the club's selection mode, generated from its preset and editable.
+- **Links:** WhatsApp group (by request), Facebook group, BGG guild, contact email.
+- **Game nights:** the current night of the series and any special game nights. The next night appears only once the current one closes, so members always see one weekly night to act on. In between, the page shows "Next night: registration opens" with the date and time.
+- **Library:** a browsable view of the club library, for members.
+- **Visibility:** visitors see the about, links and upcoming game nights; members also see registrations, the library and tables.
+
+## Game nights, attendance and reserves
+
+Each game night carries its own venue, closing time, number of tables and capacity, copied from the series and editable per date, so a venue change or a short night affects only that game night. The rules below are proposals until the organisers confirm them.
+
+**Open link (decided).** Members can take part without an account or signing in, as with the sheet today. Each game night has one open link that organisers share in WhatsApp. Anyone with it can register a name, rank the offered games, withdraw, and change the registration or votes of anyone who has no account. Registrations by people who have an account can be changed only by that person, signed in, or by an organiser. Hosting, nominating and seeing members' profiles need an account. People without an account are name-only members: People keeps their name and nothing else, and Membership records them as a member when it hears NameOnlyMemberAdded, so a returning name-only member picks their name from a list each week. When one later makes an account, an organiser merges the two. Every change through the open link is recorded in the audit trail. Organisers can replace the link if it leaks, or close it so that only signed-in members can make changes.
+
+- **Calendar exceptions:** the organiser can skip, cancel or move a single date in a series. Registered members are notified, and the next date's phases run as normal.
+- **Capacity:** a headcount per game night, defaulting to tables × average table size. Registrations beyond it join the reserve list.
+- **Reserve list:** ordered by registration time. When a seat opens, the first reserve is offered it and has a set time to accept (default 12 hours, shorter on the day), shown as a clock time such as "accept by 18:00 Sunday"; otherwise it passes to the next. The offer email and push have a one-tap accept that works without signing in, and members can opt in to accept automatically.
+- **Day-of cut-off:** a time on the day of the game night (club setting) after which open seats are shown to walk-ins and late registrations instead of being offered in order.
+- **Guests:** walk-ins and guests are rare and ad hoc, so guests are not added in advance. On the night, the organiser or a host adds them by name to an open seat; they need no account and never take a registered member's seat.
+- **Check-in:** the organiser or host marks who arrived. Check-in, not registration, is attendance: it is stored per game night and feeds play records, raffle tickets, stats and no-show counts.
+- **No-shows:** the organiser sees repeat no-shows; any consequence is a club decision, not an automatic rule.
+- **Too few hosts:** the organiser is alerted while the host call is open. Options: extend the host call, invite owners of requested games to host, or lower capacity.
+- **Phase control:** the organiser can close a phase early, extend it, or reopen it before tables are published.
+- **Special game nights (later):** a one-off game night with its own venue and dates, and optionally no selection mode, for trips and conventions.
+
+## Members, roles and privacy
+
+Any member can host; organisers run the club; privacy defaults keep personal data to the smallest audience that still makes the app work.
+
+**Roles and governance**
+
+- **Roles:** member and organiser (the first organiser comes from the one-time setup link printed by Deploy; from then on the club keeps at least two). Participant and host are not roles: they are facts about one game night, and any member can host.
+- **Organiser changes at any time:** an organiser can register, withdraw or move anyone (seating them with Override a seat), after the registration window closes and after tables are published. Each change is audited, and only the people affected are notified.
+- **Co-organisers and handover:** the club has at least two organisers with equal rights (SSBG has a co-organiser), so a week never depends on one person. An organiser can mark themselves away, and the club's auto-publish setting covers weeks when no one acts.
+- **Joining:** by invite link, with optional organiser approval. The organiser can add a member who has no account and register them and vote for them (for people without a smartphone); proxy votes are marked and logged. If that person later makes an account, an organiser merges the two records.
+- **Member management:** organisers can suspend or remove a member, and record pairs to keep apart, which only organisers see and the allocator respects.
+- **Sit-with requests:** members can name people they'd like to sit with; the allocator treats this as a soft preference.
+- **Audit trail:** organiser overrides, phase changes, settings and role changes, raffle draws and data requests are logged with who and when.
+
+**Privacy defaults (proposed)**
+
+| Data | Seen by default by | Member can change |
+| --- | --- | --- |
+| Name, BGG and BGA usernames | Club members | Hide usernames |
+| Ratings | Club members (hover card) | Hide from others |
+| Notes on games | Only the member | Share with tablemates or the club |
+| Votes | The member and organisers; others see counts only | No |
+| Collection | Club members (library) | Hide collection |
+| Play history | The member and organisers; tablemates see shared plays | Hide from tablemates |
+| Keep-apart pairs | Organisers only | No |
+
+Seat explanations ("why I got this seat") use only the member's own votes and counts, never other people's votes.
+
+**Sign-in and accessibility**
+
+- **Sign-in:** Google, Microsoft, or a one-time code sent by email, so no specific account is needed.
+- **Accessibility:** target WCAG 2.2 AA; every drag action, such as ranking games, also has buttons.
+
+**Data protection**
+
+- **Enforcement:** each use case checks what the caller may see before returning data, including live updates: Application builds each viewer's payload, and the live-update adapter only delivers it. Links in emails and the read-only tables link are signed and expire.
+- **Requests:** organisers handle export and deletion requests from an organiser screen, recorded in the audit trail.
+- **Deletion:** raises a PersonDeleted event that every module holding personal data handles (Games holds none), removing the member's profile, ratings, notes and votes. Their entries in other people's play history become "former member", so others' history stays complete.
+- **Retention:** accounts with no sign-in for 2 years are flagged to organisers for deletion (proposed period).
+- **Minimal data:** the app stores no more than the sheet does today: names, plus an email for those who make an account. Name-only members are a name and nothing else, and no passwords are stored.
+- **Leaving:** leaving a club keeps the account; deleting the account removes the member's data. A seat held for an upcoming game night is released to reserves.
+
+## Notifications and scheduling
+
+Phases advance on timers, and every phase change raises a domain event that the Notifications module turns into messages; the domain never calls an email or chat service directly.
+
+- **Recurrence:** a game night series holds an iCalendar RRULE (for example, weekly on Monday at 19:00). A daily job in GameNights creates the next occurrence a set number of days ahead and publishes GameNightOpened; Selection then sets its phase deadlines.
+- **Phase timers:** each phase's open and close times are stored in the club's time zone (a club setting; Europe/London for SSBG). Every minute an "advance due phases" use case opens and closes whatever is due; running it twice does nothing extra, so a restart or a duplicate trigger is safe. The organiser can also close a phase early.
+- **Messages:** "nominations open", "voting open", "voting closes soon", "you've been drawn to host" (Sortition), "tables published", "your seat changed", "your table was cancelled", "you're not seated yet", "a seat is offered to you" (reserves), "this date is cancelled or moved", and day-of reminders. Messages cover the workflow only; conversation stays in WhatsApp.
+- **Channels:** each behind `INotificationChannel`: email first, then web push. On iPhone, web push works only once the app is added to the Home Screen (iOS 16.4 or later), so the app prompts members to install it; native apps later add store push notifications. WhatsApp is not used: its per-message fees are too high at this scale. Organisers can paste the game night link, or a copyable tables summary or a ready-made reminder carrying the open link (the only reminder name-only members get, as they have no email), into the club's WhatsApp groups. Game night and table links open read-only without signing in, showing first names only.
+- **Calendar:** each game night offers an .ics file so it shows in members' own calendars.
+- **Channel choices:** members choose their channels and which messages they get.
+
+## Technology choices
+
+The app is a .NET modular monolith on Azure: one deployable unit with strict module boundaries, so modules can be split out later without a rewrite.
+
+| Concern | Choice | Why |
+| --- | --- | --- |
+| Language and runtime | C# on .NET (current LTS) | Microsoft stack; one language from domain to UI |
+| Web UI | One Blazor Web App, served by the same host as the API, responsive and installable as a progressive web app (PWA). Proposed: interactive parts use Interactive WebAssembly components kept in a shared Razor class library, so later .NET MAUI Blazor Hybrid apps for iOS and Android reuse them | One UI codebase and one deployable for web and phone; no separate static site to host. On touch screens the hover card opens as a bottom sheet from an info button |
+| API | ASP.NET Core minimal APIs | Thin adapters over use cases |
+| Real-time updates | SignalR inside the App; Azure SignalR Service only if the app is scaled out | Live votes and seat changes during the voting and claiming phases; each update is filtered by what that viewer may see |
+| Data | Azure SQL with EF Core; each module has its own DbContext, schema and migrations | Relational data and joins (co-play counts); the free offer covers SSBG |
+| Scheduled work | An "advance due phases" use case that reads the clock through `TimeProvider` and is safe to run twice, triggered every minute by an always-on worker or a Container Apps job; club times use the club's time zone setting. The BGG refresh takes a lease so only one worker calls BGG | Phase timers, recurrence and BGG refresh survive restarts, and tests move the clock instead of waiting |
+| Messaging between modules | Domain events saved to an outbox in the same transaction, then dispatched in process; Azure Service Bus if split later | Keeps modules decoupled; no event is lost if the app stops mid-request |
+| Sign-in | Entra External ID, with Google or Microsoft accounts or a one-time email code | Free for the expected members; no password storage |
+| Email | Azure Communication Services | Cheap transactional email |
+| Seating solver (later) | Google OR-Tools for .NET | Assignment and constraint solving |
+| Hosting | One host for web app, API, SignalR and workers. Proposed: App Service B1, always on; Container Apps scaled to zero is the free alternative | No cold start when voting closes, and SignalR and the phase worker keep running; see Running cost |
+| Local orchestration | .NET Aspire | One command starts the whole system locally, with a dashboard of logs, traces and metrics |
+| Tests | xUnit, property-based tests, architecture tests and Playwright; see Test strategy | Enforces the hexagonal boundaries |
+| CI/CD | GitHub Actions calling Build.ps1 | Matches the existing repository host; CI runs exactly what a developer runs locally |
+
+Project layout follows the domain, so the solution names the business under src/Club/, with the technology in the folders beside it:
+
+```text
+Build.ps1          Single entry point: build, test, package, deploy
+infra/             Bicep: main.bicep, modules/, one .bicepparam per deployment
+src/
+  Club/            What the club does: one folder per module, each with four
+                   projects: Domain/, Application/ (use cases and event
+                   handlers), Contracts/ (driving ports, domain events,
+                   queries, commands) and Adapters/ (persistence, endpoints)
+    SharedKernel/  PersonId, GameId, GameNightId
+    People/
+    Membership/
+    GameNights/    Registration, reserves, check-in, open link
+    Selection/     Stages/HostSelection, Stages/GameOffering,
+                   Stages/ParticipantChoice, Presets/, VoteScoring/,
+                   HostSuggestions/, Phases/, Nominations/, Votes/, Raffle/
+    Seating/       Allocators/, Analyses/, Snapshot/
+    Games/
+    Library/
+    Tastes/        Ranking/
+    PlayHistory/
+    Notifications/
+  Infrastructure/  Adapters for outside services: Bgg/, Entra/, SignalR/,
+                   BlobStorage/, Email/, Push/, DataProtection/;
+                   Development/ holds the dev sign-in and the recorded BGG stub;
+                   locally the Email adapter points at an SMTP catcher
+  Web/             Shared Razor class library (web now, MAUI later)
+  App/             The one deployable: web app, API, SignalR, workers and the
+                   outbox dispatcher; the only project that wires driven
+                   ports to adapters; Screens/ composes endpoints that span
+                   modules
+  AppHost/         .NET Aspire orchestration for local development
+  ServiceDefaults/ Shared telemetry, health checks and resilience
+tests/             Unit, Property, Architecture, Integration, E2E, Perf;
+                   Fakes/ holds the in-memory fake for every driven port
+```
+
+**Local development with .NET Aspire:** `./Build.ps1 -Target Run` starts the Aspire AppHost, which runs the web app, API and workers alongside local stand-ins for the cloud services:
+
+| Cloud service | Local stand-in |
+| --- | --- |
+| Azure SQL | SQL Server in a container, migrated and seeded with a sample club |
+| Azure Communication Services email | A local SMTP catcher container, so no real email is sent |
+| BGG XML API | A recorded-response stub by default; switchable to the real API with a developer's own token |
+| Entra External ID | A development sign-in that lets you pick a seeded member and role |
+| Application Insights | The Aspire dashboard, through OpenTelemetry |
+
+Aspire is used for local development only; the Bicep in `infra/` stays the single source of truth for Azure. Docker Desktop (or Podman) is the one prerequisite beyond the .NET SDK.
+
+**Infrastructure as code:** every Azure resource (App Service or Container App, SQL database, Storage account for club images, Communication Services, Application Insights, Key Vault) is defined in Bicep under `infra/`, with one parameter file per environment (dev, prod). Nothing is created by hand in the portal. Deployment secrets live in Key Vault; club secrets entered in the app are stored encrypted. No secret is ever in the repository.
+
+**Deploying a club:** `./Build.ps1 -Target Deploy` creates the whole Azure environment and deploys the app, asking only for the Azure settings: subscription, region, deployment name (resource names derive from it), environment (dev or prod) and an optional custom domain. Answers are saved in that deployment's `.bicepparam`, so a re-run asks nothing. `./Build.ps1 -Target Setup` first checks prerequisites (.NET SDK, Docker, Azure CLI and sign-in). A first deploy ends by printing a one-time setup link; whoever opens it signs in, becomes the first organiser and enters the club's details in the app, and the link then stops working.
+
+**Build.ps1** is the one script developers and CI both run. Each step is a parameter, so `./Build.ps1 -Target Test` runs only up to that step:
+
+1. **Restore and build** the solution.
+2. **Test:** unit, property-based and architecture tests, and Bicep linting. Fast, no containers.
+3. **IntegrationTest:** module tests against SQL Server in a container, including migrations, the outbox and the inbox.
+4. **E2E:** Playwright journeys against the app started by Aspire, with the clock moved by the test.
+5. **Package:** container images and the web app.
+6. **Plan:** `az deployment group what-if` shows the infrastructure changes.
+7. **Deploy:** applies the Bicep, runs database migrations, then deploys the app. This step only runs with an explicit `-Environment` and needs confirmation, except in CI on the main branch.
+8. **Smoke:** after a deploy, signs in as a test member of a test club, checks health, BGG and email, and fails the run if any break.
+
+`-Target Run` and `-Target Perf` sit outside this pipeline: Run builds, then starts the Aspire AppHost for local development; Perf replays a vote-close spike (SSBG voting in the last ten minutes) against a test environment, on demand.
+
+GitHub Actions signs in to Azure with OpenID Connect (federated credentials), so no Azure secrets are stored in GitHub.
+
+## Test strategy
+
+Most confidence comes from fast tests on the domain, because the rules (scoring, seating, phases, privacy) are where mistakes would hurt a club night. Slower tests cover what only real infrastructure can show.
+
+| Layer | What it proves | Runs in |
+| --- | --- | --- |
+| Unit | Each rule in the domain and use cases, with fakes for every port | `Test` |
+| Property-based | Invariants hold for thousands of random game nights and votes (below) | `Test` |
+| Architecture | Domain and Application reference no EF Core, ASP.NET Core or SignalR; a module references only other modules' Contracts and the SharedKernel, following the dependency direction; Contracts reference only the SharedKernel; only App references Infrastructure or any module's Adapters; each use case writes to one DbContext | `Test` |
+| Integration | Each module against SQL Server in a container: migrations, outbox, inbox | `IntegrationTest` |
+| End to end | A handful of Playwright journeys through the real app started by Aspire | `E2E` |
+| Smoke | The deployed app signs in, reads BGG and sends email | `Smoke` |
+| Performance | The vote-close spike for SSBG | `Perf`, on demand |
+
+**Property tests.** For any input, the allocator seats nobody twice, keeps every table within its minimum and maximum, respects keep-apart pairs, never gives a seat to someone who didn't register, and returns the same answer for the same input and seed. Borda and STV give the same winners whatever order ballots arrive in, and a withdrawn game's votes always move to the next choice.
+
+**Golden master on metrics.** Past weeks from the sheet, anonymised, are replayed through the app. The test compares outcome measures (share of people seated at a game they ranked, unseated count, table fill) rather than exact seating, so a better allocator passes and a worse one fails.
+
+**Time-travel tests.** The clock is injected through `TimeProvider`, so a test can run a whole week (host call, vote, close, publish, reserve offer expiry, check-in) in milliseconds, including the clocks changing for British Summer Time.
+
+**Privacy tests.** The privacy defaults table becomes a test matrix: for each kind of data, each role, name-only members and visitors, the test asserts what is visible, including in live updates and signed links.
+
+**Testability built in.** The allocator works on the game night's SeatingSnapshot with no database access, and breaks ties with a seeded, stable rule. Every outside service sits behind a port with an in-memory fake. Phases advance through one use case that tests can call directly.
+
+**Definition of done.** A change is done when its rules have unit or property tests, the architecture tests pass, any affected journey passes end to end, migrations apply to a copy of production data, and `./Build.ps1 -Target E2E` passes locally and in CI.
+
+## Usability study plan
+
+Each round uses real SSBG members on their own phones, with five or so people per round, which finds most problems at this scale. Proposed rounds:
+
+| Round | When | Who | What is tested | Passes when |
+| --- | --- | --- | --- | --- |
+| R0 | Before building | 5 SSBG members, both organisers | Clickable mock-ups of voting and the organiser's seating screen | Everyone can rank three games and find their table without help |
+| R1 | First slice built | Both SSBG organisers | Seating last month's real weeks from the sheet data | Publishing takes no longer than in the sheet |
+| R2 | First slice | SSBG, run alongside the sheet for 3 weeks | The whole Monday cycle | Voting takes under 2 minutes; no week falls back to the sheet |
+| R3 | Before switching off the sheet | First-time visitors, members without BGG, members without a smartphone | Joining, signing in by email code, voting by proxy | Every task completed; nobody needs the WhatsApp group to explain it |
+| R4 | Second club joins | Organisers of another club deploying their own copy, and their members | Setting up a club, choosing a preset, a first week | The club runs a week without help from Martin |
+|  |  |  |  |  |
+
+Findings go into the backlog with the round and task that found them; a round repeats if its pass condition fails.
+
+## Running cost
+
+Launch SSBG (about 50 people a week) on the free tiers for about $0.50 a month, or about $14 a month always on, which is the proposed setup because vote night must not hit a cold start. Each other club that deploys its own copy pays its own similar costs.
+
+Prices are US-dollar list prices from Microsoft's pricing pages, found through web search; the pages themselves could not be opened from this session. Check each in the Azure Pricing Calculator for UK South in pounds before budgeting.
+
+**Usage assumed:** one game night a week; SSBG with about 50 attending each week, about 5 notifications each per game night, so about 22 messages per person a month. Attendance figures are from the club organisers. SSBG grew from 20 to 100 people over 4 years, about 50% a year; at that rate, growth at SSBG keeps email under $2 a month for years.
+
+| Component | Option | List price | One club (about 50 people) | Larger club (per 1,000 people) |
+| --- | --- | --- | --- | --- |
+| Web app, API and workers (one host) | Container Apps consumption / App Service B1 Linux | Free grant each month: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests / about $13.14 per month | $0 (scales to zero; cold starts) | From $13.14 flat (always on); size depends on load, not yet known |
+| Database | Azure SQL free offer, then serverless General Purpose | Free each month: 100,000 vCore-seconds (about 28 vCore-hours) and 32 GB; billed beyond that | $0 | Likely beyond the free offer; paid rates not checked. Whether the free database pauses or bills when the allowance runs out is a setting to verify |
+| Sign-in | Entra External ID | First 50,000 monthly active users free; $0.03 each after | $0 | $0 up to 50,000 people |
+| Notifications | Email (Azure Communication Services) and web push | Email $0.00025 each + $0.00012 per MB; push free | About $0.30 | About $5 |
+
+Totals by setup:
+
+- **SSBG, scale to zero:** about $0.50 a month. Trade-offs: slow first page after idle, no SLA, phase timers need a Container Apps job, and the database may pause if the free allowance runs out.
+- **SSBG, always on (proposed):** about $14 a month (App Service B1 and email).
+- **Not counted:** monitoring (Application Insights), backups beyond the defaults, the domain name, any BGG licence fee, and, for native apps, the Apple Developer Program ($99 a year) and Google Play registration ($25 once).
+
+**BGG licence:** the BGG XML API needs a registered application token (required since autumn 2025) and a "Powered by BGG" credit. The code is open source under the MIT licence (decided) and ships with no token: each deployment registers its own BGG application token and configures it before first use (decided). The app is free, with no fees or ads. Each deployment follows the [XML API Terms of Use](https://rpggeek.com/wiki/page/XML_API_Terms_of_Use) under its own token; the app doesn't compete with BGG.
+
+Sources: [App Service Linux pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) · [Container Apps billing](https://learn.microsoft.com/en-us/azure/container-apps/billing) · [Azure SQL free offer](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-offer) · [Entra External ID pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-entra-external-id/) · [ACS email pricing](https://learn.microsoft.com/en-us/azure/communication-services/concepts/email-pricing) · [BGG XML API commercial use](https://rpggeek.com/wiki/page/BGG_XML_API_Commercial_Use) · [BGG XML API](https://boardgamegeek.com/wiki/page/BGG_XML_API) · [Web push on iOS (WebKit)](https://webkit.org/blog/13878/) · [Apple Developer Program enrolment](https://developer.apple.com/support/enrollment/) · [Google Play developer registration](https://support.google.com/googleplay/android-developer/answer/6112435)
+
+## Difficulty, releases and risks
+
+Overall difficulty is medium. CRUD and BGG import are routine; the effort goes into the phase engine, seating and notifications. No time estimates are given: they depend on who builds it and how many hours a week.
+
+**Releases**, each one usable on its own:
+
+1. **Replace the sheet for SSBG:** everything the sheet does today, so no one loses anything. People and profiles with BGG and BGA usernames; co-organisers; the open link for name-only members, invite links and member import (a one-off script that calls Add a name-only member); recurring game nights with calendar exceptions; Democracy and Sortition with phase timers, Borda or STV scoring, manual and greedy allocators, self-claim and organiser override; reserve list, swaps, guests, walk-ins and check-in; BGG lookup; email and web push notifications; CSV and printable export of registrations and tables, so a night can run on paper if the app is down; basic stats (attendance from check-ins and the games that ran, as a composed screen); import of the sheet's history where names can be matched (a one-off script that calls the use cases).
+2. **Help the players:** hover card, linked BGG collections and want-to-play sync, in-app ratings, club library and game requests, the first three ranking algorithms, host suggestions (Requests, Most popular), privacy settings, and the first table analyses (demand vs seats, forecast tables). Releases 1 and 2 together are the first release.
+3. **Automate:** auto-publish, play history recorded at the close of each night (with Shelf of shame and Not played yet), fairness and mixing analyses, sit-with and keep-apart preferences, audit trail viewer.
+4. **Extend:** more presets, ranking algorithms and analyses, yearly stats, native iOS and Android apps if the installable web app falls short.
+5. **Open source:** a deploy guide and one-command setup (Bicep and Build.ps1) so another club can run its own copy; OR-Tools allocator.
+
+**Later:** special game nights (trips, conventions); what-if previews for analysis settings; whole-club data export; an offline table list for poor signal at the venue.
+
+**Risks**
+
+| Risk | Effect | Mitigation |
+| --- | --- | --- |
+| BGG rate limits or outages | Slow or failed imports | Queue, retry, and cache every game locally |
+| BGG licence terms | Commercial use refused or charged | Free and open source (MIT), so non-commercial; each deployment registers and configures its own BGG token (decided) |
+| Members stay on WhatsApp | Low use of the app | Post links into WhatsApp; make registering one tap |
+| Seating feels unfair | Loss of trust | Show why each player got their seat; organiser override |
+| Raffle seen as rigged | Loss of trust | Publish the ticket counts; keep draws in the audit trail |
+
+**Open questions**
+
+- [ ] Confirm the proposed rules in Democracy (host call and after publishing), Game nights, attendance and reserves, and the privacy defaults table, including the 2-year retention period.
+- [x] Licence: MIT (decided). BGG access: each deployment registers and configures its own BGG application token, entered in the app (decided).
+- [ ] Set an alert on the database's monthly vCore-seconds; move off the free tiers when it passes 80% of the free offer.
+- [ ] Confirm the first-release scope: the First slice, and the second option added to Game offering (Curated) and Table allocators (Manual).
+- [ ] Choose a second game reference source (not manual entry).
+- [ ] Confirm the greedy allocator is in the second slice, as proposed.
+- [ ] Confirm the UI render mode (Interactive WebAssembly components in a shared library) and always-on App Service B1 hosting.

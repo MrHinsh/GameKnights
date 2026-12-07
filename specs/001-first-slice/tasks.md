@@ -1,0 +1,176 @@
+# Tasks: First Slice — Run the Weekly Game Night Without the Sheet
+
+**Input**: `specs/001-first-slice/` — plan.md, spec.md, research.md, data-model.md, contracts/,
+quickstart.md; architecture rules in `.specify/memory/constitution.md` and `docs/design.md`.
+
+**Tests**: Included. The constitution's Definition of done requires unit or property tests for
+every rule, architecture tests, and end-to-end journeys.
+
+**Format**: `- [ ] [ID] [P?] [Story?] Description with file path`. `[P]` = can run in parallel.
+Module paths are `src/Club/<Module>/<Module>.<Layer>/` (Layer = Domain, Application, Contracts,
+Adapters).
+
+## Phase 1: Setup
+
+- [ ] T001 Create solution `BoardGameClub.sln` and folders `src/Club`, `src/Infrastructure`, `src/Web`, `src/App`, `src/AppHost`, `src/ServiceDefaults`, `tests`, `infra` per plan.md
+- [ ] T002 Add `global.json` (.NET 10 SDK), `Directory.Build.props` (nullable, warnings as errors, analyzers) and `Directory.Packages.props` (central package versions) at repo root
+- [ ] T003 [P] Create `src/Club/SharedKernel/SharedKernel.csproj` with `PersonId`, `GameId`, `GameNightId` strongly typed ids
+- [ ] T004 [P] Create Domain, Application, Contracts and Adapters projects for People, Membership, Games, GameNights, Selection, Seating and Notifications under `src/Club/`, with references allowed by the constitution's dependency direction only
+- [ ] T005 [P] Create `src/App/App.csproj` (ASP.NET Core host), `src/Web/Web.csproj` (Razor class library), `src/ServiceDefaults`, `src/AppHost` (Aspire with SQL Server, SMTP catcher containers)
+- [ ] T006 [P] Create test projects `tests/Unit`, `tests/Property` (FsCheck), `tests/Architecture` (NetArchTest), `tests/Integration` (Testcontainers), `tests/E2E` (Playwright), `tests/Fakes`
+- [ ] T007 Write `Build.ps1` with targets Restore, Build, Test, IntegrationTest, E2E, Package, Plan, Deploy, Smoke, Run, Perf per docs/design.md "Build.ps1"
+- [ ] T008 [P] Add `.github/workflows/ci.yml` calling `./Build.ps1 -Target E2E`
+- [ ] T009 [P] Add `.editorconfig` and `.gitignore` for .NET at repo root
+
+## Phase 2: Foundational (blocks every story)
+
+- [ ] T010 Write architecture tests in `tests/Architecture/BoundaryTests.cs`: Domain/Application free of EF Core, ASP.NET Core, SignalR; modules reference only others' Contracts; Contracts reference only SharedKernel; query direction People ← Membership ← Games ← GameNights ← Selection ← Seating ← Notifications; only App references Adapters/Infrastructure
+- [ ] T011 [P] Define `IOutbox`, `IDomainEvent`, `IAuditableEvent` (actor, channel) in `src/Club/SharedKernel/Events/`
+- [ ] T012 Implement per-module outbox and inbox tables plus base DbContext helper in `src/Club/SharedKernel.Adapters/OutboxDbContextBase.cs`
+- [ ] T013 Implement the outbox dispatcher (commit order per module, idempotent inbox) in `src/App/Dispatch/OutboxDispatcher.cs`
+- [ ] T014 [P] Integration test for outbox/inbox delivery-at-least-once in `tests/Integration/OutboxTests.cs`
+- [ ] T015 [P] Register `TimeProvider` and a controllable fake in `tests/Fakes/FakeTimeProvider.cs`
+- [ ] T016 Implement `Person` (data-model.md Person.DisplayName, Person.Kind, Person.Email) and PeopleDbContext in `src/Club/People/`
+- [ ] T017 Implement `ClubSettings` (data-model.md ClubSettings.*) and `Membership` (Membership.Role, Membership.Status) with MembershipDbContext in `src/Club/Membership/`
+- [ ] T018 Implement `AuditEntry` (data-model.md AuditEntry.Channel) and the handler writing every `IAuditableEvent` in `src/Club/Membership/Membership.Application/Audit/`
+- [ ] T019 Implement `GameNight` (data-model.md GameNight.Status, GameNight.Capacity, GameNight.OpenLinkVersion) and GameNightsDbContext in `src/Club/GameNights/`; organiser use case "Create a game night" by hand
+- [ ] T020 Implement `Phase` (data-model.md Phase.Kind, Phase.State) and phase deadlines set on GameNightOpened in `src/Club/Selection/Selection.Domain/Phases/`
+- [ ] T021 [P] Implement `Game` (data-model.md Game.*) with GamesDbContext and "Find a game" against cache in `src/Club/Games/`
+- [ ] T022 [P] Define driven ports `IGameReference`, `IIdentifyMembers`, `INotificationChannel`, `IGameNightLinks`, `ITableLinks`, `ILiveVotes` in each owning module's Application and fakes in `tests/Fakes/`
+- [ ] T023 Implement development sign-in and the recorded BGG stub in `src/Infrastructure/Development/`
+- [ ] T024 Wire modules, ports and adapters in `src/App/Program.cs`; seed a sample club, two organisers, ten members and one game night with offered games in `src/App/Seed/SampleClub.cs`
+- [ ] T025 [P] Shared layout, phone-first styles and accessible components (buttons for every drag) in `src/Web/Shared/`
+
+**Checkpoint**: `./Build.ps1 -Target Test` passes; the app runs under Aspire with a seeded night.
+
+## Phase 3: User Story 1 — Register and vote from one link, no account (P1) 🎯 MVP
+
+**Goal**: anyone registers and ranks games from the open link with no account.
+**Independent test**: open the seeded night's open link signed out, register and rank 3 games;
+the organiser sees them (quickstart 1–3).
+
+- [ ] T026 [P] [US1] Unit tests for the same-name rule (data-model.md Person.DisplayName; FR-001a) in `tests/Unit/People/DisplayNameTests.cs`
+- [ ] T027 [P] [US1] Unit tests for ballots: one state per game, rank limit, editable until voting closes (data-model.md Ballot.Ranks, Ballot.Ok, Ballot.No) in `tests/Unit/Selection/BallotTests.cs`
+- [ ] T028 [P] [US1] Unit tests: open link refused for Account persons, replaced or closed links (FR-003, FR-004) in `tests/Unit/GameNights/OpenLinkTests.cs`
+- [ ] T029 [US1] Implement "Add a name-only member" publishing NameOnlyMemberAdded in `src/Club/People/People.Application/AddNameOnlyMember.cs`
+- [ ] T030 [US1] Implement `Registration` (data-model.md Registration.Channel, Registration.Withdrawn) and Register/Withdraw use cases with capacity refusal in `src/Club/GameNights/GameNights.Application/Registration/`
+- [ ] T031 [US1] Implement Data Protection open-link tokens with version (research R2) in `src/Infrastructure/DataProtection/GameNightLinks.cs`
+- [ ] T032 [US1] Implement `Ballot` and "Rank offered games" publishing VotesChanged (actor, channel) in `src/Club/Selection/Selection.Application/Voting/`
+- [ ] T033 [US1] Implement open-link endpoints per contracts/http-api.md "Open link" in `src/App/Endpoints/OpenLinkEndpoints.cs`
+- [ ] T034 [US1] Implement ranked-count query and SignalR `RankedCounts` (counts only, FR-018) in `src/Infrastructure/SignalR/VotesHub.cs`
+- [ ] T035 [US1] Build the open-link page: name picker/new name, Register, rank with drag and Up/Down buttons, OK/no marks in `src/Web/Pages/OpenLink/GameNightPage.razor`
+- [ ] T036 [US1] E2E journey "register and vote in under 60 s" in `tests/E2E/OpenLinkJourneyTests.cs`
+
+## Phase 4: User Story 2 — Organiser seats everyone and publishes tables (P1)
+
+**Goal**: scores, games that run, manual seating, explicit Publish, read-only tables link.
+**Independent test**: with seeded ballots, score, seat by hand, publish, open the tables link
+signed out (quickstart 6–9).
+
+- [ ] T037 [P] [US2] Unit tests for Borda with weights 3, 2, 1, OK 0.5, unmarked 0 (FR-019) in `tests/Unit/Selection/BordaTests.cs`
+- [ ] T038 [P] [US2] Unit tests for STV: per-game quota from minimum players, Gregory surplus transfer, elimination ties (research R4) in `tests/Unit/Selection/StvTests.cs`
+- [ ] T039 [P] [US2] Property tests: Borda and STV order-independent (FR-020) in `tests/Property/ScoringProperties.cs`
+- [ ] T040 [P] [US2] Unit tests for games that run: one game per host, preferred wins, minimum reachable (FR-021) in `tests/Unit/Selection/GamesThatRunTests.cs`
+- [ ] T041 [P] [US2] Unit tests for seating: host at own table, seats ≤ max, one seat per person, publish warnings not blocking (data-model.md Table.Seats, Table.MaxPlayers) in `tests/Unit/Seating/SeatingPlanTests.cs`
+- [ ] T042 [US2] Implement `VoteScoringPolicy` Borda and STV in `src/Club/Selection/Selection.Domain/VoteScoring/`
+- [ ] T043 [US2] Implement "Choose the games that run" publishing GamesChosen and `ScoreResult` (data-model.md ScoreResult.GamesThatRun) in `src/Club/Selection/Selection.Application/GamesThatRun.cs`
+- [ ] T044 [US2] Implement `SeatingPlan` draft/published (data-model.md SeatingPlan.Draft, SeatingPlan.Published) and SeatingDbContext in `src/Club/Seating/`
+- [ ] T045 [US2] Implement Seating use cases: seat, move, unseat, override, Publish (TablesPublished with changed people) in `src/Club/Seating/Seating.Application/`
+- [ ] T046 [US2] Implement organiser endpoints for scores, draft seating and publish per contracts/http-api.md in `src/App/Endpoints/SeatingEndpoints.cs`
+- [ ] T047 [US2] Implement signed tables-link tokens and `/t/{tables}` page with first names only in `src/Infrastructure/DataProtection/TableLinks.cs` and `src/Web/Pages/Tables/ReadOnlyTables.razor`
+- [ ] T048 [US2] Build the organiser seating screen: scores, unseated list, drag and "Move to table…" buttons, preview, Publish with warnings in `src/Web/Pages/Organiser/Seating.razor`
+- [ ] T049 [US2] Implement organiser override of registrations and ballots (proxy, audited; FR-027) in `src/App/Screens/OrganiserOverrides.cs`
+- [ ] T050 [US2] E2E journey "seat, publish, re-publish notifies only changed" in `tests/E2E/SeatingJourneyTests.cs`
+
+## Phase 5: User Story 3 — Host nominates games with BGG lookup (P1)
+
+**Goal**: signed-in members nominate up to 3 games found through BGG.
+**Independent test**: sign in, nominate 3 games, 4th refused (quickstart 4).
+
+- [ ] T051 [P] [US3] Unit tests for nominations: limit N, one preferred, min/max within BGG range, withdrawal moves votes up (data-model.md Nomination.Preferred, Nomination.MinPlayers, Nomination.MaxPlayers) in `tests/Unit/Selection/NominationTests.cs`
+- [ ] T052 [P] [US3] Unit tests for playing-time fit warning (FR-014) in `tests/Unit/Games/PlayingTimeFitTests.cs`
+- [ ] T053 [US3] Implement BGG XML API2 adapter with lease, 5 s throttle, 202/429 retry (research R7) in `src/Infrastructure/Bgg/BggGameReference.cs`
+- [ ] T054 [US3] Implement "Refresh a game" on the minute worker with `ILease` in `src/Club/Games/Games.Application/RefreshGame.cs`
+- [ ] T055 [US3] Implement `Nomination` and Nominate/Withdraw publishing GamesOffered/NominationWithdrawn in `src/Club/Selection/Selection.Application/Nominations/`
+- [ ] T056 [US3] Implement member nomination endpoints and game search per contracts/http-api.md in `src/App/Endpoints/NominationEndpoints.cs`
+- [ ] T057 [US3] Build the host call page with search by name or BGG link and game cards in `src/Web/Pages/HostCall.razor`
+- [ ] T058 [US3] Integration test for the BGG adapter against recorded responses in `tests/Integration/BggAdapterTests.cs`
+
+## Phase 6: User Story 4 — Sign in and join the club (P2)
+
+**Goal**: invite link, email-code sign-in, merge name-only members.
+**Independent test**: open an invite link, sign in with an email code, join.
+
+- [ ] T059 [P] [US4] Unit tests for merge (PeopleMerged repoints ids) and the two-organiser rule (data-model.md Membership.Role) in `tests/Unit/People/MergeTests.cs`
+- [ ] T060 [US4] Implement Entra External ID OIDC adapter (email OTP, Google, Microsoft) in `src/Infrastructure/Entra/EntraIdentifyMembers.cs`
+- [ ] T061 [US4] Implement Sign in, Join the club, invite links in `src/Club/Membership/Membership.Application/Joining/`
+- [ ] T062 [US4] Implement "Merge a name-only member" and PeopleMerged handlers in each module's Application
+- [ ] T063 [US4] Implement open-link replace/close endpoints and organiser member screens in `src/App/Endpoints/MemberEndpoints.cs` and `src/Web/Pages/Organiser/Members.razor`
+
+## Phase 7: User Story 5 — Reminders that carry the link (P2)
+
+**Goal**: phase emails for account holders; copyable WhatsApp reminder.
+**Independent test**: "voting closes soon" email arrives in the SMTP catcher; reminder text holds the open link.
+
+- [ ] T064 [P] [US5] Unit tests for message selection by channel preference (data-model.md ChannelPreference) in `tests/Unit/Notifications/MessageRulesTests.cs`
+- [ ] T065 [US5] Implement Notifications handlers for PhaseOpened, PhaseClosingSoon, TablesPublished, SeatChanged in `src/Club/Notifications/Notifications.Application/`
+- [ ] T066 [US5] Implement Azure Communication Services email channel (SMTP locally) in `src/Infrastructure/Email/EmailChannel.cs`
+- [ ] T067 [US5] Implement WhatsApp reminder text and copy button in `src/App/Screens/WhatsAppReminder.cs` and `src/Web/Pages/Organiser/Dashboard.razor`
+- [ ] T068 [US5] Build "my messages" channel settings page in `src/Web/Pages/Me/Channels.razor`
+
+## Phase 8: User Story 6 — One weekly game night on the sheet's cycle (P2)
+
+**Goal**: weekly series creates nights; phases advance on time.
+**Independent test**: time-travel test runs a full week including a BST change.
+
+- [ ] T069 [P] [US6] Time-travel tests: series creates next night, phases open/close within a minute, idempotent, BST change in `tests/Unit/GameNights/WeeklyCycleTests.cs`
+- [ ] T070 [US6] Implement `GameNightSeries` (data-model.md GameNightSeries.RRule) and "Create the next occurrence" on the daily job in `src/Club/GameNights/GameNights.Application/Series/`
+- [ ] T071 [US6] Implement "Advance due phases" and the minute worker in `src/Club/Selection/Selection.Application/Phases/AdvanceDuePhases.cs` and `src/App/Workers/MinuteWorker.cs`
+- [ ] T072 [US6] Implement phase close/extend/reopen and cancel/move game night with notices in `src/App/Endpoints/PhaseEndpoints.cs`
+- [ ] T073 [US6] Build club set-up and series screens in `src/Web/Pages/Organiser/ClubSetup.razor`
+
+## Phase 9: User Story 7 — The night runs without the app (P3)
+
+**Goal**: CSV and printable exports.
+**Independent test**: export a published night and run it from paper.
+
+- [ ] T074 [P] [US7] Unit tests for CSV content and escaping in `tests/Unit/Exports/CsvExportTests.cs`
+- [ ] T075 [US7] Implement registrations and tables CSV exports (UTF-8 with BOM) in `src/App/Screens/Exports.cs`
+- [ ] T076 [US7] Build print view with print stylesheet in `src/Web/Pages/Organiser/Print.razor`
+
+## Phase 10: Polish & Cross-Cutting
+
+- [ ] T077 [P] Privacy test matrix: votes visible only to voter and organisers, counts elsewhere, first names on tables link (FR-032) in `tests/Integration/PrivacyTests.cs`
+- [ ] T078 [P] Accessibility checks (axe) on every page in `tests/E2E/AccessibilityTests.cs`
+- [ ] T079 [P] Golden master: replay anonymised past sheet weeks; Borda matches Vote Stats (SC-005) in `tests/Integration/GoldenMasterTests.cs`
+- [ ] T080 [P] Bicep for SQL, Storage, Communication Services, App Insights, Key Vault and a hosting switch (research R9) in `infra/main.bicep`
+- [ ] T081 Vote-close spike test in `tests/Perf/VoteCloseSpike.cs`
+- [ ] T083 Add `-Target Setup` to `Build.ps1`: check .NET SDK, Docker, Azure CLI and `az login`, with fix instructions (FR-034)
+- [ ] T084 Make `-Target Deploy` prompt only for subscription, region, deployment name, environment and optional custom domain, saving answers to `infra/<name>.bicepparam` so re-runs prompt for nothing (FR-034)
+- [ ] T085 Generate and print a one-time setup token on first deploy in `src/App/Setup/SetupLink.cs` (FR-035)
+- [ ] T086 Build the first-run setup flow: sign in, become first organiser, enter club details and BGG token, then expire the link, in `src/Club/Membership/Membership.Application/SetUpTheClub.cs` and `src/Web/Pages/Setup/FirstRun.razor` (FR-035, FR-036)
+- [ ] T087 Store the BGG token encrypted (Data Protection) and read it at runtime in `src/Infrastructure/Bgg/BggTokenStore.cs`; remove it from configuration and Key Vault (FR-036)
+- [ ] T088 E2E test: fresh deployment, setup link, first organiser, link refused on second use, in `tests/E2E/FirstRunTests.cs`
+- [ ] T082 Run every quickstart.md scenario and record results in `specs/001-first-slice/quickstart.md`
+
+## Dependencies
+
+- Setup → Foundational → stories. US1, US2, US3 can start in parallel after Phase 2 using the seed
+  data (US2 and US1 do not need US3's BGG adapter; the seed has offered games).
+- US4 is needed before the parallel run (hosts must sign in for real); US5 and US6 follow; US7
+  any time after US2.
+- Polish last; T079 needs US2.
+
+## Parallel examples
+
+- **Phase 2**: T011, T015, T021, T022, T025 together.
+- **US1**: T026, T027, T028 together; then T029–T032 in sequence.
+- **US2**: T037–T041 together; T042 and T044 in parallel.
+- **US3**: T051, T052 together; T053 alongside T055.
+
+## Implementation strategy
+
+1. **MVP**: Phases 1–3 (US1) — register and vote from the open link against a seeded night.
+2. Add US2 → the organiser can seat and publish: the weekly cycle runs end to end.
+3. Add US3 → real nominations from BGG. With US1–US3 the club can trial a week.
+4. Add US4–US6 for the parallel run beside the sheet; US7 before the first live night.

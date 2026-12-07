@@ -1,0 +1,87 @@
+# BoardGameClub Constitution
+
+A web app that runs a board game club's game nights from end to end. It is built for South Side
+Board Games (SSBG) in Glasgow and is open source: any club can deploy its own copy, and each
+deployment serves exactly one club. "The sheet" means the shared Google Sheet the club uses
+today.
+
+## Core Principles
+
+### I. No Harder Than the Sheet
+
+Anyone can register and vote for a game night from one shared link, with just a name and no
+account. An account is optional and only protects your own entries. If a change would make
+taking part slower than typing a name into the sheet, it is wrong.
+
+### II. Rules, Not AI
+
+Registration, voting, scoring, host selection and seating follow fixed rules that an organiser
+can explain to a member. AI, such as the taste model, is optional, off by default, and only
+orders lists a member browses. It never decides who plays, which games run, who hosts or where
+anyone sits.
+
+### III. Organisers Have the Final Say
+
+An organiser can change any registration, vote result, host or seat at any time, including
+after deadlines and after tables are published. The app proposes and the organiser decides.
+Every change is recorded in the audit trail.
+
+### IV. Keep Data Small, Keep It Fixable
+
+Store no more personal data than the sheet holds today: names, plus an email for those who
+choose an account. Store no passwords. Every game night can run without the app, from a CSV or
+printable export. The code is open source, so the club's own coders can fix it.
+
+### V. Named After the Club's Work
+
+The code is split into modules named for what the club does, such as GameNights, Selection and
+Seating. Outside services (BGG, sign-in, email) sit behind clearly drawn boundaries, and each
+fact has exactly one owning module.
+
+## Technology and Constraints
+
+- C# on .NET (current LTS), a modular monolith: one deployable with strict module boundaries.
+- One Blazor Web App, responsive and installable as a PWA; ASP.NET Core minimal APIs.
+- Azure SQL with EF Core, one DbContext, schema and migrations per module.
+- Sign-in through Entra External ID (Google, Microsoft or an email code); no password storage.
+- Email through Azure Communication Services; SignalR for live updates.
+- BGG data through a cached, throttled adapter, refreshed on a schedule, never on page load.
+- .NET Aspire for local development only; Bicep under `infra/` is the single source of truth
+  for Azure. Deployment secrets live in Key Vault; club secrets entered in the app are stored
+  encrypted. No secret is ever in the repository.
+- `Build.ps1` is the one entry point developers and CI both run; CI is GitHub Actions.
+- TODO(HOSTING): App Service B1 (always on) is proposed; Container Apps scaled to zero is the
+  free alternative.
+
+## Architecture Rules
+
+- One club per deployment, with its own database: no use case, query or domain event carries a
+  club id.
+- Modules live under `src/Club/`, each as Domain, Application, Contracts and Adapters projects.
+  A module references only other modules' Contracts; Contracts reference only the SharedKernel.
+- Queries go one way: People ← Membership ← Games ← Library ← Play history ← Tastes ←
+  GameNights ← Selection ← Seating ← Notifications. No module calls another module's use case;
+  cross-module change is a chain of domain events or a screen in App/Screens.
+- Each use case commits to one module's DbContext, with its outbox; handlers are idempotent.
+- Every outside service sits behind a driven port with an in-memory fake in `tests/Fakes`.
+- Domain and Application reference no EF Core, ASP.NET Core or SignalR. Architecture tests
+  enforce these rules.
+
+## Development Workflow
+
+- Work follows Spec Kit: specify, plan, tasks, implement. Each plan checks itself against the
+  principles and architecture rules and justifies any deviation.
+- Definition of done: a change is done when its rules have unit or property tests, the
+  architecture tests pass, any affected journey passes end to end, migrations apply to a copy of
+  production data, and `./Build.ps1 -Target E2E` passes locally and in CI.
+
+## Governance
+
+- The design doc (`docs/design.md`) and this constitution override other practice in this repository; where they
+  differ, the design doc is primary and this constitution is brought into line with it.
+- Changing a principle needs the organisers' agreement and a new ratification date.
+- Versioning follows semantic versioning: MAJOR for removed or redefined principles or
+  governance, MINOR for new principles or sections, PATCH for wording fixes.
+- Every spec, plan and review checks compliance with the principles and architecture rules.
+
+**Version**: 2.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
