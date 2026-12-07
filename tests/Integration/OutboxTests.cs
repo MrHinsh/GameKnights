@@ -26,7 +26,11 @@ public sealed class SqlServerApp : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        Environment.SetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME", Environment.GetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME") ?? "wslc");
+        // WSL Containers on Windows; elsewhere (CI's Linux runners) Aspire's default, Docker.
+        if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME") is null)
+        {
+            Environment.SetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME", "wslc");
+        }
         var ct = TestContext.Current.CancellationToken;
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<apphost::Projects.AppHost>(ct);
         foreach (var resource in builder.Resources.Where(r => r.Name is "app" or "mail").ToList())
