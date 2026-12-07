@@ -7,7 +7,7 @@
     Each pipeline step runs every step before it, so "-Target Test" restores, builds and tests.
     Run and Perf sit outside the pipeline.
 
-      Setup            Check prerequisites (.NET SDK, Docker, Azure CLI and sign-in)
+      Setup            Check prerequisites (.NET SDK, WSL Containers, Azure CLI and sign-in)
       Restore, Build   Restore and build the solution
       Test             Unit, property and architecture tests; Bicep lint (no containers)
       IntegrationTest  Module tests against SQL Server in a container
@@ -66,19 +66,21 @@ function Invoke-Setup {
         if (-not ($sdks -match '^10\.')) { $problems += '.NET 10 SDK not found. Install it: https://dotnet.microsoft.com/download/dotnet/10.0' }
         else { Write-Host '  ok  .NET 10 SDK' }
     }
-    $needsDocker = $Target -in 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run'
-    $dockerProblem = $null
-    if (-not (Test-Command 'docker')) {
-        $dockerProblem = 'Docker not found. Install Docker Desktop or Podman (needed for local run and integration tests).'
+    # Aspire runs local containers (SQL Server standing in for Azure SQL, smtp4dev) on WSL Containers.
+    $needsContainers = $Target -in 'IntegrationTest', 'Run'
+    $env:ASPIRE_CONTAINER_RUNTIME = 'wslc'
+    $containerProblem = $null
+    if (-not (Test-Command 'wslc')) {
+        $containerProblem = 'WSL Containers (wslc) not found. Update WSL to 3.0.4 or later: wsl --update'
     }
     else {
-        & docker info *> $null
-        if ($LASTEXITCODE -ne 0) { $dockerProblem = 'Docker is installed but not running. Start Docker Desktop.' }
-        else { Write-Host '  ok  Docker' }
+        & wslc info *> $null
+        if ($LASTEXITCODE -ne 0) { $containerProblem = 'WSL Containers is installed but not working. Run: wslc info' }
+        else { Write-Host '  ok  WSL Containers' }
     }
-    if ($dockerProblem) {
-        if ($needsDocker) { $problems += $dockerProblem }
-        else { Write-Host "  note $dockerProblem (not needed for -Target $Target)" -ForegroundColor DarkYellow }
+    if ($containerProblem) {
+        if ($needsContainers) { $problems += $containerProblem }
+        else { Write-Host "  note $containerProblem (not needed for -Target $Target)" -ForegroundColor DarkYellow }
     }
     if ($Target -in 'Plan', 'Deploy', 'Smoke') {
         if (-not (Test-Command 'az')) { $problems += 'Azure CLI not found. Install it: https://aka.ms/installazurecli' }

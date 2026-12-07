@@ -25,3 +25,8 @@ appsettings.*.local.json
 # Playwright
 playwright-report/
 .playwright/
+
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal

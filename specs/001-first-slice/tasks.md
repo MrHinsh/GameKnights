@@ -17,7 +17,7 @@ Adapters).
 - [X] T003 [P] Create `src/Club/SharedKernel/SharedKernel.csproj` with `PersonId`, `GameId`, `GameNightId` strongly typed ids
 - [X] T004 [P] Create Domain, Application, Contracts and Adapters projects for People, Membership, Games, GameNights, Selection, Seating and Notifications under `src/Club/`, with references allowed by the constitution's dependency direction only
 - [X] T005 [P] Create `src/App/App.csproj` (ASP.NET Core host), `src/Web/Web.csproj` (Razor class library), `src/ServiceDefaults`, `src/AppHost` (Aspire with SQL Server, SMTP catcher containers)
-- [X] T006 [P] Create test projects `tests/Unit`, `tests/Property` (FsCheck), `tests/Architecture` (NetArchTest), `tests/Integration` (Testcontainers), `tests/E2E` (Playwright), `tests/Fakes`
+- [X] T006 [P] Create test projects `tests/Unit`, `tests/Property` (FsCheck), `tests/Architecture` (NetArchTest), `tests/Integration` (Aspire.Hosting.Testing), `tests/E2E` (Playwright), `tests/Fakes`
 - [X] T007 Write `Build.ps1` with targets Restore, Build, Test, IntegrationTest, E2E, Package, Plan, Deploy, Smoke, Run, Perf per docs/design.md "Build.ps1"
 - [X] T008 [P] Add `.github/workflows/ci.yml` calling `./Build.ps1 -Target E2E`
 - [X] T009 [P] Add `.editorconfig` and `.gitignore` for .NET at repo root
@@ -28,7 +28,7 @@ Adapters).
 - [X] T011 [P] Define `IOutbox`, `IDomainEvent`, `IAuditableEvent` (actor, channel) in `src/Club/SharedKernel/Events/`
 - [X] T012 Implement per-module outbox and inbox tables plus base DbContext helper in `src/Club/SharedKernel.Adapters/OutboxDbContextBase.cs`
 - [X] T013 Implement the outbox dispatcher (commit order per module, idempotent inbox) in `src/App/Dispatch/OutboxDispatcher.cs`
-- [ ] T014 [P] Integration test for outbox/inbox delivery-at-least-once in `tests/Integration/OutboxTests.cs`
+- [X] T014 [P] Integration test for outbox/inbox delivery-at-least-once in `tests/Integration/OutboxTests.cs`
 - [X] T015 [P] Register `TimeProvider` and a controllable fake in `tests/Fakes/FakeTimeProvider.cs`
 - [X] T016 Implement `Person` (data-model.md Person.DisplayName, Person.Kind, Person.Email) and PeopleDbContext in `src/Club/People/`
 - [X] T017 Implement `ClubSettings` (data-model.md ClubSettings.*) and `Membership` (Membership.Role, Membership.Status) with MembershipDbContext in `src/Club/Membership/`
@@ -36,7 +36,7 @@ Adapters).
 - [X] T019 Implement `GameNight` (data-model.md GameNight.Status, GameNight.Capacity, GameNight.OpenLinkVersion) and GameNightsDbContext in `src/Club/GameNights/`; organiser use case "Create a game night" by hand
 - [X] T020 Implement `Phase` (data-model.md Phase.Kind, Phase.State) and phase deadlines set on GameNightOpened in `src/Club/Selection/Selection.Domain/Phases/`
 - [X] T021 [P] Implement `Game` (data-model.md Game.*) with GamesDbContext and "Find a game" against cache in `src/Club/Games/`
-- [ ] T022 [P] Define driven ports `IGameReference`, `IIdentifyMembers`, `INotificationChannel`, `IGameNightLinks`, `ITableLinks`, `ILiveVotes` in each owning module's Application and fakes in `tests/Fakes/`
+- [X] T022 [P] Define driven ports `IGameReference`, `IIdentifyMembers`, `INotificationChannel`, `IGameNightLinks`, `ITableLinks`, `ILiveVotes` in each owning module's Application and fakes in `tests/Fakes/`
 - [X] T023 Implement development sign-in and the recorded BGG stub in `src/Infrastructure/Development/`
 - [X] T024 Wire modules, ports and adapters in `src/App/Program.cs`; seed a sample club, two organisers, ten members and one game night with offered games in `src/App/Seed/SampleClub.cs`
 - [X] T025 [P] Shared layout, phone-first styles and accessible components (buttons for every drag) in `src/Web/Shared/`
@@ -57,9 +57,9 @@ the organiser sees them (quickstart 1–3).
 - [X] T031 [US1] Implement Data Protection open-link tokens with version (research R2) in `src/Infrastructure/DataProtection/GameNightLinks.cs`
 - [X] T032 [US1] Implement `Ballot` and "Rank offered games" publishing VotesChanged (actor, channel) in `src/Club/Selection/Selection.Application/Voting/`
 - [X] T033 [US1] Implement open-link endpoints per contracts/http-api.md "Open link" in `src/App/Endpoints/OpenLinkEndpoints.cs`
-- [ ] T034 [US1] Implement ranked-count query and SignalR `RankedCounts` (counts only, FR-018) in `src/Infrastructure/SignalR/VotesHub.cs`
+- [X] T034 [US1] Implement ranked-count query and SignalR `RankedCounts` (counts only, FR-018) in `src/Infrastructure/SignalR/VotesHub.cs`
 - [X] T035 [US1] Build the open-link page: name picker/new name, Register, rank with drag and Up/Down buttons, OK/no marks in `src/Web/Pages/OpenLink/GameNightPage.razor`
-- [ ] T036 [US1] E2E journey "register and vote in under 60 s" in `tests/E2E/OpenLinkJourneyTests.cs`
+- [X] T036 [US1] E2E journey "register and vote in under 60 s" in `tests/E2E/OpenLinkJourneyTests.cs`
 
 ## Phase 4: User Story 2 — Organiser seats everyone and publishes tables (P1)
 
@@ -145,7 +145,7 @@ signed out (quickstart 6–9).
 - [ ] T079 [P] Golden master: replay anonymised past sheet weeks; Borda matches Vote Stats (SC-005) in `tests/Integration/GoldenMasterTests.cs`
 - [ ] T080 [P] Bicep for SQL, Storage, Communication Services, App Insights, Key Vault and a hosting switch (research R9) in `infra/main.bicep`
 - [ ] T081 Vote-close spike test in `tests/Perf/VoteCloseSpike.cs`
-- [ ] T083 Add `-Target Setup` to `Build.ps1`: check .NET SDK, Docker, Azure CLI and `az login`, with fix instructions (FR-034)
+- [ ] T083 Add `-Target Setup` to `Build.ps1`: check .NET SDK, WSL Containers, Azure CLI and `az login`, with fix instructions (FR-034)
 - [ ] T084 Make `-Target Deploy` prompt only for subscription, region, deployment name, environment and optional custom domain, saving answers to `infra/<name>.bicepparam` so re-runs prompt for nothing (FR-034)
 - [ ] T085 Generate and print a one-time setup token on first deploy in `src/App/Setup/SetupLink.cs` (FR-035)
 - [ ] T086 Build the first-run setup flow: sign in, become first organiser, enter club details and BGG token, then expire the link, in `src/Club/Membership/Membership.Application/SetUpTheClub.cs` and `src/Web/Pages/Setup/FirstRun.razor` (FR-035, FR-036)

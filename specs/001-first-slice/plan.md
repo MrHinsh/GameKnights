@@ -27,7 +27,7 @@ Email; ASP.NET Core Data Protection (signed links)
 **Storage**: Azure SQL; one DbContext, schema, outbox and inbox per module
 
 **Testing**: xUnit, FsCheck (property tests), NetArchTest (architecture tests),
-Testcontainers SQL Server (integration), Playwright for .NET (end to end), `TimeProvider` fakes
+Aspire.Hosting.Testing starting the AppHost's Azure SQL resource on WSL Containers (integration), Playwright for .NET (end to end), `TimeProvider` fakes
 
 **Target Platform**: Linux container on Azure; browsers on phones (iOS Safari 16.4+, Android
 Chrome) and laptops; installable PWA

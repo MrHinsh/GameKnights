@@ -13,6 +13,8 @@ public interface IClubApi
     Task<ApiResult<bool>> WithdrawAsync(string link, Guid personId, CancellationToken ct = default);
     Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid personId, CancellationToken ct = default);
     Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default);
+    /// <summary>Be told each game's ranked count (game id → count) whenever it changes. Dispose to stop.</summary>
+    IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
 }
 
 public sealed record ApiResult<T>(T? Value, string? Code = null, string? Message = null)

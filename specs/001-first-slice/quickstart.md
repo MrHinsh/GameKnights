@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-.NET 10 SDK, Docker Desktop (or Podman), PowerShell 7.
+.NET 10 SDK, WSL Containers (WSL 3.0.4 or later) with Aspire CLI 17 or later, PowerShell 7, and Playwright's Chromium for the end-to-end tests.
 
 ## Run
 

@@ -1,0 +1,39 @@
+using BoardGameClub.Selection.Application;
+using BoardGameClub.Selection.Contracts;
+using BoardGameClub.SharedKernel;
+using BoardGameClub.SharedKernel.Events;
+using BoardGameClub.Tests.Fakes;
+
+namespace BoardGameClub.Tests.Unit.Selection;
+
+public class PublishRankedCountsTests
+{
+    private static readonly GameNightId Night = GameNightId.New();
+    private static readonly GameId A = GameId.New(), B = GameId.New();
+
+    private sealed class StubQueries : ISelectionQueries
+    {
+        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<OfferedGameDto>>([new(A, [], 3), new(B, [], 0)]);
+
+        // Not used by the handler.
+        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ScoreSheetDto> GetScoreSheetAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<RunningGameDto>> GetGamesThatRunAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task Saving_votes_publishes_counts_only_for_every_offered_game()
+    {
+        var live = new RecordingLiveVotes();
+        var handler = new PublishRankedCounts(new StubQueries(), live);
+
+        await handler.HandleAsync(new VotesChanged(Night, PersonId.New(), null, Channel.OpenLink, "{}"), TestContext.Current.CancellationToken);
+
+        var (night, counts) = Assert.Single(live.Published);
+        Assert.Equal(Night, night);
+        Assert.Equal([new RankedCount(A, 3), new RankedCount(B, 0)], counts);
+    }
+}

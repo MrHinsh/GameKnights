@@ -87,3 +87,15 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 - **Decision**: Native HTML5 drag events on the seating screen and ranking list, each item also
   offering "Move to table…" / "Up" / "Down" buttons and keyboard support.
 - **Rationale**: WCAG 2.2 AA (2.5.7 Dragging Movements) and FR-033; no third-party component.
+
+## R11. Local containers and integration tests
+
+- **Decision**: The AppHost declares Azure SQL with `AddAzureSqlServer("sql").RunAsContainer()`, so
+  locally it is a SQL Server container. Containers run on WSL Containers
+  (`ASPIRE_CONTAINER_RUNTIME=wslc`), not Docker Desktop. Integration tests start the AppHost's SQL
+  resource through `Aspire.Hosting.Testing` and run the app in process against it. End-to-end tests
+  run the app on SQLite and need no container.
+- **Rationale**: Local runs and tests use the same resource the deploy creates. WSL Containers is
+  built into Windows (WSL 3.0.4 or later) and Aspire 17 supports it directly.
+- **Alternatives considered**: Testcontainers (a second, separate way to start SQL Server); Docker
+  Desktop or Podman as the runtime.

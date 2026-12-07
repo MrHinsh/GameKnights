@@ -1,10 +1,14 @@
+using BoardGameClub.Infrastructure.SignalR;
 using BoardGameClub.Web.Api;
 
 namespace BoardGameClub.App.Screens;
 
 /// <summary>The web UI's API, served in process by the same screens as the HTTP endpoints.</summary>
-public sealed class ClubApi(OpenLinkScreen openLink) : IClubApi
+public sealed class ClubApi(OpenLinkScreen openLink, RankedCountsFeed rankedCounts) : IClubApi
 {
+    public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
+        rankedCounts.Watch(gameNightId, onChange);
+
     public Task<ApiResult<OpenLinkView>> GetOpenLinkAsync(string link, CancellationToken ct = default) => openLink.GetAsync(link, ct);
 
     public Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, string name, CancellationToken ct = default) =>

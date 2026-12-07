@@ -1,8 +1,10 @@
 // Local development only: Bicep in infra/ is the source of truth for Azure.
 var builder = DistributedApplication.CreateBuilder(args);
 
-var sql = builder.AddSqlServer("sql")
-    .WithLifetime(ContainerLifetime.Persistent);
+// Azure SQL, the same resource the deploy creates. Locally it runs as a SQL Server container;
+// tests start this AppHost too, so they run against the same setup (Aspire.Hosting.Testing).
+var sql = builder.AddAzureSqlServer("sql")
+    .RunAsContainer(c => c.WithLifetime(ContainerLifetime.Persistent));
 var db = sql.AddDatabase("club");
 
 // SMTP catcher so no real email leaves a developer's machine.

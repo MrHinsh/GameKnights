@@ -1,10 +1,11 @@
 @page "/n/{Link}"
 @rendermode InteractiveServer
 @inject IClubApi Api
+@implements IDisposable
 
 <PageTitle>@(View is null ? "Game night" : $"{View.ClubName} — {View.Date:dddd d MMMM}")</PageTitle>
 
-<div aria-live="polite" class="sr-status">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 @if (Error is not null && View is null)
 {
@@ -139,6 +140,21 @@ else
     private List<Guid> Ok = [];
     private List<Guid> No = [];
 
+    // True once the page is interactive (after prerendering); tests wait for it before typing.
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private IDisposable? _watch;
+    private Guid? _watchedNight;
+
     protected override async Task OnParametersSetAsync() => await Reload();
 
     private async Task Reload()
@@ -146,7 +162,32 @@ else
         var r = await Api.GetOpenLinkAsync(Link);
         View = r.Value;
         Error = r.Ok ? null : r.Message;
+        if (View is not null && _watchedNight != View.GameNightId)
+        {
+            _watch?.Dispose();
+            _watchedNight = View.GameNightId;
+            _watch = Api.WatchRankedCounts(View.GameNightId, counts => _ = InvokeAsync(() => ApplyCounts(counts)));
+        }
     }
+
+    // Live counts from other people's votes (FR-018: counts only).
+    private void ApplyCounts(IReadOnlyDictionary<Guid, int> counts)
+    {
+        if (View is null)
+        {
+            return;
+        }
+
+        View = View with
+        {
+            OfferedGames = View.OfferedGames
+                .Select(g => counts.TryGetValue(g.Game.Id, out var c) ? g with { RankedCount = c } : g)
+                .ToList(),
+        };
+        StateHasChanged();
+    }
+
+    public void Dispose() => _watch?.Dispose();
 
     private OfferedGameView? GameFor(Guid id) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == id);
 

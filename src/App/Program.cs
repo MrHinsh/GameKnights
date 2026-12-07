@@ -11,7 +11,12 @@ using BoardGameClub.Infrastructure.DataProtection;
 using BoardGameClub.Infrastructure.Development;
 using BoardGameClub.Membership.Adapters;
 using BoardGameClub.People.Adapters;
+using BoardGameClub.Infrastructure.SignalR;
+using BoardGameClub.Seating.Application;
 using BoardGameClub.Selection.Adapters;
+using BoardGameClub.Selection.Application;
+using BoardGameClub.Selection.Contracts;
+using BoardGameClub.SharedKernel.Events;
 using BoardGameClub.Web.Api;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -40,6 +45,16 @@ services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();
 services.AddSingleton<IGameNightLinks, GameNightLinks>();
 services.AddSingleton<TableLinkTokens>();
+services.AddSingleton<ITableLinks>(sp => sp.GetRequiredService<TableLinkTokens>());
+
+// Live ranked counts: SignalR hub for clients, an in-process feed for server-rendered pages.
+services.AddSignalR();
+services.AddSingleton<RankedCountsFeed>();
+services.AddSingleton<ILiveVotes, SignalRLiveVotes>();
+services.AddScoped<PublishRankedCounts>();
+services.AddScoped<IDomainEventHandler<VotesChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.AddScoped<IDomainEventHandler<GamesOffered>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.AddScoped<IDomainEventHandler<NominationWithdrawn>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddSingleton<SetupLinkTokens>();
 if (config.GetValue("Bgg:UseRecordedStub", true))
 {
@@ -92,6 +107,7 @@ app.MapStaticAssets();
 app.MapDefaultEndpoints();
 app.MapSignInEndpoints(useDevSignIn);
 app.MapOpenLinkEndpoints();
+app.MapHub<VotesHub>(VotesHub.Path);
 app.MapRazorComponents<BoardGameClub.Web.App>()
     .AddInteractiveServerRenderMode();
 

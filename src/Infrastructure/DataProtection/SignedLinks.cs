@@ -35,7 +35,7 @@ public sealed class GameNightLinks(IDataProtectionProvider provider) : IGameNigh
 }
 
 /// <summary>Signed, expiring read-only tables links (Seating's ITableLinks is wired by the App).</summary>
-public sealed class TableLinkTokens(IDataProtectionProvider provider)
+public sealed class TableLinkTokens(IDataProtectionProvider provider) : BoardGameClub.Seating.Application.ITableLinks
 {
     private readonly ITimeLimitedDataProtector _protector = provider.CreateProtector("BoardGameClub.TablesLink.v1").ToTimeLimitedDataProtector();
 
