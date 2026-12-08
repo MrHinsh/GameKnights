@@ -1,0 +1,169 @@
+@page "/host-call"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>Nominate games</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+@if (View is null)
+{
+    <h1>Nominate games</h1>
+    <p class="@(Error is null ? "" : "problem")" role="@(Error is null ? null : "alert")">@(Error ?? "Loading…")</p>
+}
+else
+{
+    <h1>Nominate games for @View.Date.ToString("dddd d MMMM")</h1>
+    @if (View.HostCall is { } phase)
+    {
+        <p class="meta">
+            @(phase.State switch
+            {
+                "Open" => $"Nominations close {phase.ClosesAt.ToLocalTime():dddd HH:mm}.",
+                "Pending" => $"Nominations open {phase.OpensAt.ToLocalTime():dddd HH:mm}.",
+                _ => "Nominations have closed.",
+            })
+        </p>
+    }
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    <section aria-labelledby="mine">
+        <h2 id="mine">Your games (@View.Mine.Count of @View.MaxNominations)</h2>
+        @if (View.Mine.Count == 0)
+        {
+            <p class="note">You haven't nominated anything yet.</p>
+        }
+        <ul class="games" aria-label="Your nominations">
+            @foreach (var n in View.Mine)
+            {
+                <li>
+                    <GameCard Offered="@(new OfferedGameView(n.Game, [], 0, n.FitsTheNight))" ShowVotes="false" />
+                    <p class="meta">@n.MinPlayers–@n.MaxPlayers players@(n.Preferred ? " · your preferred game" : "")</p>
+                    <div class="row">
+                        @if (!n.Preferred)
+                        {
+                            <button disabled="@Busy" aria-label="@($"Make {n.Game.Name} your preferred game")" @onclick="() => Prefer(n)">Make preferred</button>
+                        }
+                        <button disabled="@Busy" aria-label="@($"Withdraw {n.Game.Name}")" @onclick="() => Withdraw(n)">Withdraw</button>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (View.CanNominate)
+    {
+        <section aria-labelledby="find">
+            <h2 id="find">Find a game</h2>
+            <label for="q">Game name or BoardGameGeek link</label>
+            <div class="row">
+                <input id="q" @bind="Query" @bind:event="oninput" @onkeydown="SearchOnEnter" maxlength="200" />
+                <button class="primary" disabled="@(Busy || (Query?.Trim().Length ?? 0) < 2)" @onclick="Search">Search</button>
+            </div>
+            <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
+            @if (Hits is not null)
+            {
+                <ul class="hits" aria-label="Search results">
+                    @foreach (var h in Hits)
+                    {
+                        <li class="row spread">
+                            <span>@h.Name@(h.Year is { } y ? $" ({y})" : "")</span>
+                            <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                        </li>
+                    }
+                    @if (Hits.Count == 0)
+                    {
+                        <li class="empty">No games found.</li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+}
+
+@code {
+    private HostCallView? View;
+    private IReadOnlyList<GameSearchHitView>? Hits;
+    private string? Query;
+    private bool Preferred;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetHostCallAsync();
+        View = r.Value;
+        Error = r.Ok ? null : r.Message;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SearchOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await Search();
+        }
+    }
+
+    private async Task Search()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await Api.SearchGamesAsync(Query ?? "");
+            Hits = r.Value;
+            Error = r.Ok ? null : r.Message;
+            Status = r.Ok ? $"{Hits!.Count} games found." : null;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private Task Nominate(GameSearchHitView h) => Run(() => Api.NominateAsync(View!.GameNightId, h.BggId, Preferred), $"{h.Name} nominated.");
+
+    private Task Withdraw(MyNominationView n) => Run(() => Api.WithdrawNominationAsync(View!.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
+
+    private Task Prefer(MyNominationView n) => Run(() => Api.MarkPreferredAsync(View!.GameNightId, n.NominationId), $"{n.Game.Name} is now your preferred game.");
+
+    private async Task Run(Func<Task<ApiResult<HostCallView>>> action, string done)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await action();
+            if (r.Ok)
+            {
+                View = r.Value;
+                Status = done;
+                Preferred = false;
+            }
+            else
+            {
+                Error = r.Message;
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

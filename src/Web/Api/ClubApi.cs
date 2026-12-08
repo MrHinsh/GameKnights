@@ -26,6 +26,16 @@ public interface IClubApi
     Task<ApiResult<SeatingView>> UnseatAsync(Guid gameNightId, Guid personId, CancellationToken ct = default);
     Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default);
 
+    // Host call (signed-in members).
+
+    /// <summary>The current night's host call and the signed-in member's own nominations.</summary>
+    Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default);
+    /// <summary>Search cached games, then BGG, by name or a pasted BGG link.</summary>
+    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
+
     /// <summary>The published tables behind a signed tables link, first names only. No sign-in.</summary>
     Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default);
 }
@@ -109,3 +119,15 @@ public sealed record SeatingView(
 public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum);
 
 public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView> Tables);
+
+public sealed record GameSearchHitView(int BggId, string Name, int? Year);
+
+public sealed record MyNominationView(Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight);
+
+public sealed record HostCallView(
+    Guid GameNightId,
+    DateOnly Date,
+    PhaseView? HostCall,
+    int MaxNominations,
+    bool CanNominate,
+    IReadOnlyList<MyNominationView> Mine);

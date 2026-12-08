@@ -87,14 +87,14 @@ signed out (quickstart 6–9).
 **Goal**: signed-in members nominate up to 3 games found through BGG.
 **Independent test**: sign in, nominate 3 games, 4th refused (quickstart 4).
 
-- [ ] T051 [P] [US3] Unit tests for nominations: limit N, one preferred, min/max within BGG range, withdrawal moves votes up (data-model.md Nomination.Preferred, Nomination.MinPlayers, Nomination.MaxPlayers) in `tests/Unit/Selection/NominationTests.cs`
-- [ ] T052 [P] [US3] Unit tests for playing-time fit warning (FR-014) in `tests/Unit/Games/PlayingTimeFitTests.cs`
-- [ ] T053 [US3] Implement BGG XML API2 adapter with lease, 5 s throttle, 202/429 retry (research R7) in `src/Infrastructure/Bgg/BggGameReference.cs`
-- [ ] T054 [US3] Implement "Refresh a game" on the minute worker with `ILease` in `src/Club/Games/Games.Application/RefreshGame.cs`
-- [ ] T055 [US3] Implement `Nomination` and Nominate/Withdraw publishing GamesOffered/NominationWithdrawn in `src/Club/Selection/Selection.Application/Nominations/`
-- [ ] T056 [US3] Implement member nomination endpoints and game search per contracts/http-api.md in `src/App/Endpoints/NominationEndpoints.cs`
-- [ ] T057 [US3] Build the host call page with search by name or BGG link and game cards in `src/Web/Pages/HostCall.razor`
-- [ ] T058 [US3] Integration test for the BGG adapter against recorded responses in `tests/Integration/BggAdapterTests.cs`
+- [X] T051 [P] [US3] Unit tests for nominations: limit N, one preferred, min/max within BGG range, withdrawal moves votes up (data-model.md Nomination.Preferred, Nomination.MinPlayers, Nomination.MaxPlayers) in `tests/Unit/Selection/NominationTests.cs`
+- [X] T052 [P] [US3] Unit tests for playing-time fit warning (FR-014) in `tests/Unit/Games/PlayingTimeFitTests.cs`
+- [X] T053 [US3] Implement BGG XML API2 adapter with lease, 5 s throttle, 202/429 retry (research R7) in `src/Infrastructure/Bgg/BggGameReference.cs`
+- [X] T054 [US3] Implement "Refresh a game" on the minute worker with `ILease` in `src/Club/Games/Games.Application/RefreshGame.cs`
+- [X] T055 [US3] Implement `Nomination` and Nominate/Withdraw publishing GamesOffered/NominationWithdrawn in `src/Club/Selection/Selection.Application/Nominations/`
+- [X] T056 [US3] Implement member nomination endpoints and game search per contracts/http-api.md in `src/App/Endpoints/NominationEndpoints.cs`
+- [X] T057 [US3] Build the host call page with search by name or BGG link and game cards in `src/Web/Pages/HostCall.razor`
+- [X] T058 [US3] Integration test for the BGG adapter against recorded responses in `tests/Integration/BggAdapterTests.cs`
 
 ## Phase 6: User Story 4 — Sign in and join the club (P2)
 

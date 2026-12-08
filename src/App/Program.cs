@@ -7,6 +7,7 @@ using BoardGameClub.GameNights.Adapters;
 using BoardGameClub.GameNights.Application;
 using BoardGameClub.Games.Adapters;
 using BoardGameClub.Games.Application;
+using BoardGameClub.Infrastructure.Bgg;
 using BoardGameClub.Infrastructure.DataProtection;
 using BoardGameClub.Infrastructure.Development;
 using BoardGameClub.Membership.Adapters;
@@ -63,6 +64,11 @@ if (config.GetValue("Bgg:UseRecordedStub", true))
 {
     services.AddSingleton<IGameReference, RecordedBggStub>();
 }
+else
+{
+    services.Configure<BggOptions>(config.GetSection("Bgg"));
+    services.AddHttpClient<IGameReference, BggGameReference>(c => c.Timeout = TimeSpan.FromSeconds(30));
+}
 
 // Delivery and timers.
 services.AddSingleton<OutboxDispatcher>();
@@ -91,6 +97,7 @@ services.AddSingleton<DevAccounts>();
 // Screens (composed endpoints) and the UI.
 services.AddScoped<OpenLinkScreen>();
 services.AddScoped<SeatingScreen>();
+services.AddScoped<HostCallScreen>();
 services.AddScoped<OrganiserOverrides>();
 services.AddScoped<IClubApi, ClubApi>();
 services.AddRazorComponents().AddInteractiveServerComponents();
@@ -113,6 +120,7 @@ app.MapDefaultEndpoints();
 app.MapSignInEndpoints(useDevSignIn);
 app.MapOpenLinkEndpoints();
 app.MapSeatingEndpoints();
+app.MapNominationEndpoints();
 app.MapHub<VotesHub>(VotesHub.Path);
 app.MapRazorComponents<BoardGameClub.Web.App>()
     .AddInteractiveServerRenderMode();

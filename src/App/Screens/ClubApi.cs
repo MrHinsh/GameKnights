@@ -5,7 +5,7 @@ using BoardGameClub.Web.Api;
 namespace BoardGameClub.App.Screens;
 
 /// <summary>The web UI's API, served in process by the same screens as the HTTP endpoints.</summary>
-public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, RankedCountsFeed rankedCounts) : IClubApi
+public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, HostCallScreen hostCall, RankedCountsFeed rankedCounts) : IClubApi
 {
     public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
         rankedCounts.Watch(gameNightId, onChange);
@@ -43,4 +43,18 @@ public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, Rank
 
     public Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default) =>
         seating.GetPublishedAsync(token, ct);
+
+    public Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default) => hostCall.GetAsync(ct);
+
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, CancellationToken ct = default) =>
+        hostCall.SearchAsync(query, ct);
+
+    public Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default) =>
+        hostCall.NominateAsync(new GameNightId(gameNightId), bggId, preferred, null, null, ct);
+
+    public Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
+        hostCall.WithdrawAsync(new GameNightId(gameNightId), nominationId, ct);
+
+    public Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
+        hostCall.MarkPreferredAsync(new GameNightId(gameNightId), nominationId, ct);
 }

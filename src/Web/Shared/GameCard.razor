@@ -12,8 +12,11 @@
             <span>BGG @Offered.Game.BggRating.ToString("0.0")</span>
         </p>
         <p class="meta">
-            Hosted by @string.Join(" and ", Offered.HostNames) ·
-            @Offered.RankedCount @(Offered.RankedCount == 1 ? "person has" : "people have") ranked it
+            @if (ShowVotes)
+            {
+                <text>Hosted by @string.Join(" and ", Offered.HostNames) ·
+                @Offered.RankedCount @(Offered.RankedCount == 1 ? "person has" : "people have") ranked it</text>
+            }
             @if (!Offered.FitsTheNight)
             {
                 <span class="warn"> · may run past closing</span>
@@ -25,4 +28,6 @@
 
 @code {
     [Parameter, EditorRequired] public OfferedGameView Offered { get; set; } = default!;
+    /// <summary>Show hosts and ranked counts (the open link); off for a host's own nominations.</summary>
+    [Parameter] public bool ShowVotes { get; set; } = true;
 }
