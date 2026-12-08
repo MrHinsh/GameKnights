@@ -22,7 +22,7 @@ else
             {
                 "Open" => $"Nominations close {phase.ClosesAt.ToLocalTime():dddd HH:mm}.",
                 "Pending" => $"Nominations open {phase.OpensAt.ToLocalTime():dddd HH:mm}.",
-                _ => "Nominations have closed.",
+                _ => View.CanNominate ? "Nominations have closed. As an organiser you can still add games." : "Nominations have closed.",
             })
         </p>
     }

@@ -128,10 +128,13 @@ app.MapRazorComponents<BoardGameClub.Web.App>()
 await Database.EnsureCreatedAsync(app.Services);
 if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
 {
-    var seeded = await SampleClub.SeedAsync(app.Services);
-    if (seeded is not null && app.Logger.IsEnabled(LogLevel.Information))
+    await SampleClub.SeedAsync(app.Services);
+    using var scope = app.Services.CreateScope();
+    var nights = scope.ServiceProvider.GetRequiredService<BoardGameClub.GameNights.Contracts.IGameNightQueries>();
+    if (await nights.GetCurrentAsync(default) is { } current && app.Logger.IsEnabled(LogLevel.Warning))
     {
-        app.Logger.LogInformation("Seeded sample club. Open link: /n/{Link}", seeded.OpenLink);
+        // Every start, so developers can find the link without digging (the WhatsApp reminder comes in US5).
+        app.Logger.LogWarning("Development: open link for {Date} is /n/{Link}", current.Date, await nights.GetOpenLinkTokenAsync(current.Id, default));
     }
 }
 
