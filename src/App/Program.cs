@@ -63,6 +63,7 @@ services.AddScoped<PublishRankedCounts>();
 services.AddScoped<IDomainEventHandler<VotesChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<GamesOffered>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<NominationWithdrawn>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.AddScoped<IDomainEventHandler<NominationChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.Configure<EmailOptions>(config.GetSection("Email"));
 services.AddSingleton<BoardGameClub.Notifications.Application.INotificationChannel, EmailChannel>();
 services.AddScoped<BoardGameClub.Notifications.Application.IMessageLinks, MessageLinks>();
@@ -139,9 +140,22 @@ app.MapHub<VotesHub>(VotesHub.Path);
 app.MapRazorComponents<BoardGameClub.Web.App>()
     .AddInteractiveServerRenderMode();
 
+if (useDevSignIn && config.GetValue("Database:ResetOnStart", false))
+{
+    // Development only: there are no migrations, so new columns need a fresh database.
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<BoardGameClub.Selection.Adapters.SelectionDbContext>().Database.EnsureDeletedAsync();
+}
+
 await Database.EnsureCreatedAsync(app.Services);
 if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
 {
+    // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
+    if (config.GetValue<string>("Seed:Club") == "Sheet")
+    {
+        await SheetClub.SeedAsync(app.Services);
+    }
+
     await SampleClub.SeedAsync(app.Services);
     using var scope = app.Services.CreateScope();
     var nights = scope.ServiceProvider.GetRequiredService<BoardGameClub.GameNights.Contracts.IGameNightQueries>();

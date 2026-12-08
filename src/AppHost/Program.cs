@@ -5,7 +5,9 @@ var builder = DistributedApplication.CreateBuilder(args);
 // tests start this AppHost too, so they run against the same setup (Aspire.Hosting.Testing).
 var sql = builder.AddAzureSqlServer("sql")
     .RunAsContainer(c => c.WithLifetime(ContainerLifetime.Persistent));
-var db = sql.AddDatabase("club");
+// The sheet club gets its own database, so switching seeds needs no reset.
+var seedClub = builder.Configuration["SeedClub"] ?? "Sample";
+var db = sql.AddDatabase("club", seedClub == "Sheet" ? "club_sheet" : "club");
 
 // SMTP catcher so no real email leaves a developer's machine.
 var mail = builder.AddContainer("mail", "rnwood/smtp4dev")
@@ -19,6 +21,10 @@ builder.AddDotnetProject("app", "../App/App.csproj")
     .WithEnvironment("Email__SmtpPort", mail.GetEndpoint("smtp").Property(EndpointProperty.Port))
     .WithEnvironment("Bgg__UseRecordedStub", "true")
     .WithEnvironment("Auth__UseDevelopmentSignIn", "true")
+    // SeedClub=Sheet seeds the club from a week of the sign-up sheet instead of the small sample.
+    .WithEnvironment("Seed__Club", seedClub)
+    // ResetDatabase=true drops the dev database on start (no migrations: new columns need it).
+    .WithEnvironment("Database__ResetOnStart", builder.Configuration["ResetDatabase"] ?? "false")
     .WithExternalHttpEndpoints();
 
 builder.Build().Run();
