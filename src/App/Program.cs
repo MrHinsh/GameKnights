@@ -163,7 +163,7 @@ if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
     // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
     if (config.GetValue<string>("Seed:Club") == "Sheet")
     {
-        await SheetClub.SeedAsync(app.Services, config["Seed:SheetFile"] ?? SheetClub.DefaultFile);
+        await SheetClub.SeedAsync(app.Services, config["Seed:SheetFile"] ?? throw new InvalidOperationException("Seed:SheetFile is not set."));
     }
 
     await SampleClub.SeedAsync(app.Services);

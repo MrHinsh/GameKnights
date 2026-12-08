@@ -14,7 +14,7 @@ namespace BoardGameClub.App.Persistence;
 /// <summary>
 /// Seeds a development club from a private file of real club data: the club, its hosts and their
 /// games, everyone registered, the host call closed and voting open. The file never goes in the
-/// repository; its path is Seed:SheetFile, by default %APPDATA%/BoardGameClub/sheet-club.json.
+/// repository: it lives in the git-ignored private/ folder, and Aspire passes its path as Seed:SheetFile.
 /// Every host is a dev account, so the dev sign-in page lists them all. Uses the real use cases.
 /// </summary>
 public static class SheetClub
@@ -29,9 +29,6 @@ public static class SheetClub
 
     private static readonly JsonSerializerOptions Json =
         new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
-
-    public static string DefaultFile =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BoardGameClub", "sheet-club.json");
 
     public static async Task<SampleClub.Seeded?> SeedAsync(IServiceProvider services, string file, CancellationToken ct = default)
     {

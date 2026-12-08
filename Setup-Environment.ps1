@@ -83,8 +83,7 @@ $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
 
 $questions = @(
     @{ Path = 'resourceGroup'; Prompt = 'Azure resource group name'; Required = $true }
-    @{ Path = 'auth0.domain'; Prompt = 'Auth0 tenant domain (e.g. myclub.eu.auth0.com)' }
-    @{ Path = 'auth0.managementClientId'; Prompt = 'Auth0 Management API application client id' }
+    @{ Path = 'keyVault'; Prompt = 'Key Vault name (unique across Azure, 3-24 letters, digits, dashes)'; Required = $true }
 )
 $changed = $false
 foreach ($q in $questions) {
@@ -106,7 +105,6 @@ if ($changed) {
 }
 
 $name = $settings.name
-$siteUrl = if ($settings.customDomain) { "https://$($settings.customDomain)" } else { "https://$name.azurewebsites.net" }
 
 # --- Azure sign-in and resource group ---------------------------------------------------------
 
@@ -140,7 +138,7 @@ else { Add-Finding 'Azure' 'Resource group' 'ok' $settings.resourceGroup }
 Write-Step '1. Key Vault'
 $vaultName = $null
 if ($groupExists) {
-    $vaultName = Invoke-Az @('keyvault', 'list', '-g', $settings.resourceGroup, '--query', "[?tags.deployment=='$name'].name | [0]", '-o', 'tsv')
+    $vaultName = Invoke-Az @('keyvault', 'list', '-g', $settings.resourceGroup, '--query', "[?name=='$($settings.keyVault)'].name | [0]", '-o', 'tsv')
 }
 if ($readOnly) {
     if ($vaultName) { Add-Finding 'Azure' 'Key Vault' 'ok' $vaultName }
@@ -149,7 +147,7 @@ if ($readOnly) {
 else {
     $vaultName = (Invoke-Az @('deployment', 'group', 'create', '-g', $settings.resourceGroup, '--name', "$name-vault",
             '--template-file', (Join-Path $Infra 'vault.bicep'),
-            '--parameters', "name=$name", "location=$($settings.location)", "deployerPrincipalId=$deployerId", "deployerPrincipalType=$deployerType",
+            '--parameters', "name=$name", "vaultName=$($settings.keyVault)", "location=$($settings.location)", "deployerPrincipalId=$deployerId", "deployerPrincipalType=$deployerType",
             '--query', 'properties.outputs.vaultName.value', '-o', 'tsv'))
     Add-Finding 'Azure' 'Key Vault' 'ok' $vaultName
 }
@@ -159,6 +157,9 @@ else {
 Write-Step '2. Keys'
 $keys = @(
     @{ Name = 'Sql--AdminPassword'; Prompt = $null; Why = 'database administrator password (generated)' }
+    @{ Name = 'Site--CustomDomain'; Prompt = 'Custom domain, e.g. club.example.org'; Why = 'web address (blank: <name>.azurewebsites.net)'; Plain = $true }
+    @{ Name = 'Auth0--Domain'; Prompt = 'Auth0 tenant domain, e.g. myclub.eu.auth0.com'; Why = 'Auth0 tenant'; Plain = $true }
+    @{ Name = 'Auth0--ManagementClientId'; Prompt = 'Auth0 Management API application client id'; Why = 'lets setup manage Auth0'; Plain = $true }
     @{ Name = 'Auth0--ManagementClientSecret'; Prompt = 'Auth0 Management API application client secret'; Why = 'lets setup manage Auth0' }
     @{ Name = 'Bgg--Token'; Prompt = 'BoardGameGeek API token'; Why = 'looks up games' }
 )
@@ -188,8 +189,8 @@ function Set-Key([string]$Name, [string]$Value) {
 foreach ($k in $keys) {
     if ($present -contains $k.Name) { Add-Finding 'Keys' $k.Name 'ok' $k.Why; continue }
     if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }
-    if ($k.Name -eq 'Auth0--ManagementClientSecret' -and -not $settings.auth0.managementClientId) { Add-Finding 'Keys' $k.Name 'missing' 'after the Auth0 tenant is set'; continue }
-    $value = if ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret }
+    if ($k.Name -eq 'Auth0--ManagementClientSecret' -and $present -notcontains 'Auth0--ManagementClientId') { Add-Finding 'Keys' $k.Name 'missing' 'after the Auth0 tenant is set'; continue }
+    $value = if ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret:(-not $k.ContainsKey('Plain')) }
              else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
     if (-not $value) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (skipped)"; continue }
     Set-Key $k.Name $value
@@ -197,12 +198,18 @@ foreach ($k in $keys) {
     Add-Finding 'Keys' $k.Name 'created' $k.Why
 }
 
+# Deployment values kept in the vault, not the repository.
+function Get-KeyOrBlank([string]$Name) { if ($present -contains $Name) { Get-Key $Name } else { '' } }
+$customDomain = Get-KeyOrBlank 'Site--CustomDomain'
+$auth0Domain = Get-KeyOrBlank 'Auth0--Domain'
+$auth0ManagementClientId = Get-KeyOrBlank 'Auth0--ManagementClientId'
+$siteUrl = if ($customDomain) { "https://$customDomain" } else { "https://$name.azurewebsites.net" }
+
 # --- 3. Azure resources -----------------------------------------------------------------------
 
 Write-Step '3. Azure resources'
 $mainParameters = @(
-    "name=$name", "location=$($settings.location)", "customDomain=$($settings.customDomain)",
-    "auth0Domain=$($settings.auth0.domain)", "vaultName=$vaultName"
+    "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName"
 )
 $outputs = $null
 if (-not $vaultName -or $present -notcontains 'Sql--AdminPassword') {
@@ -233,16 +240,16 @@ else {
 
 # --- 4. Auth0 ---------------------------------------------------------------------------------
 
-Write-Step "4. Auth0: $($settings.auth0.domain)"
-if (-not $settings.auth0.domain -or -not $settings.auth0.managementClientId) {
+Write-Step "4. Auth0: $auth0Domain"
+if (-not $auth0Domain -or -not $auth0ManagementClientId) {
     Add-Finding 'Auth0' 'Tenant' 'missing' 'no Auth0 tenant in the settings yet'
 }
 elseif ($present -notcontains 'Auth0--ManagementClientSecret') {
     Add-Finding 'Auth0' 'Management access' 'missing' 'needs Auth0--ManagementClientSecret in the vault first'
 }
 else {
-    Connect-Auth0 $settings.auth0.domain $settings.auth0.managementClientId (Get-Key 'Auth0--ManagementClientSecret')
-    foreach ($f in @(Get-Auth0Findings $settings.auth0.applicationName $siteUrl)) {
+    Connect-Auth0 $auth0Domain $auth0ManagementClientId (Get-Key 'Auth0--ManagementClientSecret')
+    foreach ($f in @(Get-Auth0Findings $settings.applicationName $siteUrl)) {
         if ($f.State -eq 'ok' -or $readOnly) { Add-Finding 'Auth0' $f.Item $f.State $f.Detail; continue }
         & $f.Fix $f
         Add-Finding 'Auth0' $f.Item ($(if ($f.State -eq 'missing') { 'created' } else { 'updated' })) $f.Detail

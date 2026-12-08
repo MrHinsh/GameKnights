@@ -13,9 +13,6 @@ param location string = resourceGroup().location
 @description('Optional custom domain, e.g. club.example.org. Empty uses the azurewebsites.net address.')
 param customDomain string = ''
 
-@description('Auth0 tenant domain for this deployment, e.g. myclub.eu.auth0.com.')
-param auth0Domain string
-
 @description('The Key Vault from vault.bicep, already holding the keys.')
 param vaultName string
 
@@ -139,7 +136,7 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
         { name: 'Site__BaseUrl', value: 'https://${siteHost}' }
         { name: 'Auth__UseDevelopmentSignIn', value: 'false' }
-        { name: 'Auth0__Domain', value: auth0Domain }
+        { name: 'Auth0__Domain', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--Domain)' }
         { name: 'Auth0__ClientId', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--ClientId)' }
         { name: 'Auth0__ClientSecret', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--ClientSecret)' }
         { name: 'Bgg__UseRecordedStub', value: 'false' }

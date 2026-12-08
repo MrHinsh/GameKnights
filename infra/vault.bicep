@@ -9,17 +9,20 @@ param name string
 
 param location string = resourceGroup().location
 
+@description('The vault\'s name, from the environment settings; unique across Azure, 3-24 characters.')
+@minLength(3)
+@maxLength(24)
+param vaultName string
+
 @description('Object id of whoever runs the setup; may read and write the vault\'s secrets.')
 param deployerPrincipalId string
 
 @allowed(['User', 'ServicePrincipal'])
 param deployerPrincipalType string = 'User'
 
-var compact = toLower(replace(name, '-', ''))
-var suffix = uniqueString(resourceGroup().id)
 
 resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
-  name: take('${compact}kv${suffix}', 24)
+  name: vaultName
   location: location
   tags: { app: 'board-game-club', deployment: name }
   properties: {

@@ -1,12 +1,8 @@
 {
-  "$comment": "Copy to infra/environments/<name>.json (ignored by git) and fill in. No secrets here: they live in the deployment's Key Vault.",
+  "$comment": "Public names only. Everything else (domains, client ids, keys) is in the deployment's Key Vault; the subscription comes from your az sign-in.",
   "name": "myclub",
   "resourceGroup": "myclub",
+  "keyVault": "myclub-kv",
   "location": "uksouth",
-  "customDomain": "",
-  "auth0": {
-    "domain": "",
-    "managementClientId": "",
-    "applicationName": "My Board Game Club"
-  }
+  "applicationName": "My Board Game Club"
 }

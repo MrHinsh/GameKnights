@@ -1,0 +1,8 @@
+{
+  "$comment": "Public names only. Everything else (domains, client ids, keys) is in the deployment's Key Vault; the subscription comes from your az sign-in.",
+  "name": "ssbg-sandbox",
+  "resourceGroup": "ssbg-sandbox",
+  "keyVault": "",
+  "location": "uksouth",
+  "applicationName": "South Side Board Games"
+}

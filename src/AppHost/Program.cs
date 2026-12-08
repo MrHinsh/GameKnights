@@ -24,6 +24,8 @@ builder.AddDotnetProject("app", "../App/App.csproj")
     .WithEnvironment("Auth__UseDevelopmentSignIn", "true")
     // SeedClub=Sheet seeds the club from a week of the sign-up sheet instead of the small sample.
     .WithEnvironment("Seed__Club", seedClub)
+    // Its real data lives in the git-ignored private/ folder at the repository root.
+    .WithEnvironment("Seed__SheetFile", Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "private", "sheet-club.json")))
     // ResetDatabase=true drops the dev database on start (no migrations: new columns need it).
     .WithEnvironment("Database__ResetOnStart", builder.Configuration["ResetDatabase"] ?? "false")
     .WithExternalHttpEndpoints();
