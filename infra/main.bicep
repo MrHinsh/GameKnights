@@ -13,12 +13,6 @@ param location string = resourceGroup().location
 @description('Optional custom domain, e.g. club.example.org. Empty uses the azurewebsites.net address.')
 param customDomain string = ''
 
-@description('SMTP relay for club email (FR-028).')
-param smtpHost string
-param smtpPort int = 587
-param smtpFrom string
-param smtpUserName string = ''
-
 @description('Auth0 tenant domain for this deployment, e.g. ssbg.eu.auth0.com.')
 param auth0Domain string
 
@@ -148,12 +142,6 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'Auth0__Domain', value: auth0Domain }
         { name: 'Auth0__ClientId', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--ClientId)' }
         { name: 'Auth0__ClientSecret', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--ClientSecret)' }
-        { name: 'Email__SmtpHost', value: smtpHost }
-        { name: 'Email__SmtpPort', value: string(smtpPort) }
-        { name: 'Email__From', value: smtpFrom }
-        { name: 'Email__UserName', value: smtpUserName }
-        { name: 'Email__Password', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Email--Password)' }
-        { name: 'Email__EnableSsl', value: 'true' }
         { name: 'Bgg__UseRecordedStub', value: 'false' }
         { name: 'Bgg__Token', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Bgg--Token)' }
         { name: 'Storage__BlobEndpoint', value: storage.properties.primaryEndpoints.blob }

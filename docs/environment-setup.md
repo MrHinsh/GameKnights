@@ -26,7 +26,8 @@ One command creates, updates or checks both:
 ## Settings
 
 `infra/environments/<name>.json` holds the club's settings: Azure subscription, resource group and
-region, optional custom domain, SMTP host and sender, and the Auth0 tenant. Blank values are asked
+region, optional custom domain, and the Auth0 tenant. Email is off until the club's organiser sets
+up SMTP in the app. Blank values are asked
 for on the first run and saved. For a new club, copy `ssbg.json` and change the name.
 
 ## Names (approved by Martin, 2026-12-08)
@@ -44,7 +45,7 @@ web app `<name>`, plan `<name>-plan`, SQL server `<name>-sql-<x>`, database `clu
 and `<name without dashes>st<x>` (cut to 24 characters), `<name>-logs`, `<name>-insights`,
 deployment records `<name>-vault` and `<name>-main`, tags `app=board-game-club` and
 `deployment=<name>`. Vault secrets: `Sql--AdminPassword`, `Auth0--ManagementClientSecret`,
-`Email--Password`, `Bgg--Token`, `Auth0--ClientId`, `Auth0--ClientSecret`,
+`Bgg--Token`, `Auth0--ClientId`, `Auth0--ClientSecret`,
 `ConnectionStrings--club`. Auth0 application `South Side Board Games`, with `/signin-oidc` and
 `/signout-callback-oidc`. Any new or changed name needs Martin's approval first.
 

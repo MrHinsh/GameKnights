@@ -1,12 +1,15 @@
 using System.Net.Mail;
 using BoardGameClub.Notifications.Application;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace BoardGameClub.Infrastructure.Email;
 
-/// <summary>Where email goes: smtp4dev locally, an SMTP relay in Azure.</summary>
+/// <summary>Where email goes. Off unless switched on: locally Aspire switches it on for smtp4dev;
+/// a deployment's organiser sets up SMTP in the app.</summary>
 public sealed class EmailOptions
 {
+    public bool Enabled { get; set; }
     public string SmtpHost { get; set; } = "localhost";
     public int SmtpPort { get; set; } = 25;
     public string From { get; set; } = "club@example.test";
@@ -15,12 +18,22 @@ public sealed class EmailOptions
     public bool EnableSsl { get; set; }
 }
 
-/// <summary>Sends notifications as plain-text email over SMTP.</summary>
-public sealed class EmailChannel(IOptions<EmailOptions> options) : INotificationChannel
+/// <summary>Sends notifications as plain-text email over SMTP; while email is off, logs and sends nothing.</summary>
+public sealed class EmailChannel(IOptions<EmailOptions> options, Microsoft.Extensions.Logging.ILogger<EmailChannel> log) : INotificationChannel
 {
     public async Task SendAsync(OutgoingNotification notification, CancellationToken ct)
     {
         var o = options.Value;
+        if (!o.Enabled)
+        {
+            if (log.IsEnabled(LogLevel.Information))
+            {
+                log.LogInformation("Email is off; not sent: {Subject}", notification.Subject);
+            }
+
+            return;
+        }
+
         using var client = new SmtpClient(o.SmtpHost, o.SmtpPort) { EnableSsl = o.EnableSsl };
         if (!string.IsNullOrEmpty(o.UserName))
         {

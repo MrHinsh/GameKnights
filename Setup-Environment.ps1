@@ -76,9 +76,6 @@ $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
 $questions = @(
     @{ Path = 'subscriptionId'; Prompt = 'Azure subscription id'; Required = $true }
     @{ Path = 'resourceGroup'; Prompt = 'Azure resource group name'; Required = $true }
-    @{ Path = 'smtp.host'; Prompt = 'SMTP host for club email' }
-    @{ Path = 'smtp.from'; Prompt = 'Address club email comes from' }
-    @{ Path = 'smtp.userName'; Prompt = 'SMTP user name' }
     @{ Path = 'auth0.domain'; Prompt = 'Auth0 tenant domain (e.g. ssbg.eu.auth0.com)' }
     @{ Path = 'auth0.managementClientId'; Prompt = 'Auth0 Management API application client id' }
 )
@@ -153,7 +150,6 @@ Write-Step '2. Keys'
 $keys = @(
     @{ Name = 'Sql--AdminPassword'; Prompt = $null; Why = 'database administrator password (generated)' }
     @{ Name = 'Auth0--ManagementClientSecret'; Prompt = 'Auth0 Management API application client secret'; Why = 'lets setup manage Auth0' }
-    @{ Name = 'Email--Password'; Prompt = 'SMTP password'; Why = 'sends club email' }
     @{ Name = 'Bgg--Token'; Prompt = 'BoardGameGeek API token'; Why = 'looks up games' }
 )
 $present = @()
@@ -196,7 +192,6 @@ foreach ($k in $keys) {
 Write-Step '3. Azure resources'
 $mainParameters = @(
     "name=$name", "location=$($settings.location)", "customDomain=$($settings.customDomain)",
-    "smtpHost=$($settings.smtp.host)", "smtpPort=$($settings.smtp.port)", "smtpFrom=$($settings.smtp.from)", "smtpUserName=$($settings.smtp.userName)",
     "auth0Domain=$($settings.auth0.domain)", "vaultName=$vaultName"
 )
 $outputs = $null
@@ -253,9 +248,12 @@ if ($readOnly) {
     }
 }
 elseif ($outputs) {
-    $auth0Keys = Get-Auth0ClientKeys
-    Set-Key 'Auth0--ClientId' $auth0Keys.ClientId
-    Set-Key 'Auth0--ClientSecret' $auth0Keys.ClientSecret
+    if ($script:Auth0.Token -and $script:Auth0.ClientId) {
+        $auth0Keys = Get-Auth0ClientKeys
+        Set-Key 'Auth0--ClientId' $auth0Keys.ClientId
+        Set-Key 'Auth0--ClientSecret' $auth0Keys.ClientSecret
+    }
+    else { Add-Finding 'Keys' 'Auth0--ClientId, Auth0--ClientSecret' 'missing' 'after Auth0 is set up' }
     Set-Key 'ConnectionStrings--club' ("Server=tcp:$($outputs.sqlServerFqdn.value),1433;Database=$($outputs.databaseName.value);" +
         "User ID=clubadmin;Password=$(Get-Key 'Sql--AdminPassword');Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;")
     Add-Finding 'Keys' 'Auth0 and database keys' 'updated' 'for the web app'
