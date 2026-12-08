@@ -1,0 +1,87 @@
+using System.Globalization;
+using BoardGameClub.App.Auth;
+using BoardGameClub.GameNights.Contracts;
+using BoardGameClub.Membership.Contracts;
+using BoardGameClub.Notifications.Application;
+using BoardGameClub.Seating.Contracts;
+using BoardGameClub.Selection.Contracts;
+using BoardGameClub.SharedKernel;
+using BoardGameClub.Web.Api;
+
+namespace BoardGameClub.App.Screens;
+
+/// <summary>
+/// The organiser dashboard (FR-029): where the current night stands, the counts, and the WhatsApp
+/// reminder text to paste into the group. Composes GameNights, Selection, Seating and Membership.
+/// </summary>
+public sealed class DashboardScreen(
+    IGameNightQueries nights,
+    ISelectionQueries selection,
+    ISeatingQueries seating,
+    IMembershipQueries membership,
+    IMessageLinks links,
+    CurrentMember current)
+{
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
+
+    public async Task<ApiResult<DashboardView>> GetAsync(CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } me)
+        {
+            return ApiResult<DashboardView>.Fail("sign-in-required", "Sign in as an organiser first.");
+        }
+
+        if (await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
+        {
+            return ApiResult<DashboardView>.Fail("organisers-only", "Only organisers can see the dashboard.");
+        }
+
+        if (await nights.GetCurrentAsync(ct) is not { } night)
+        {
+            return ApiResult<DashboardView>.Fail("no-game-night", "There's no game night scheduled.");
+        }
+
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        string Local(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, zone).ToString("ddd HH:mm", En);
+
+        var phases = await selection.GetPhasesAsync(night.Id, ct);
+        var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
+        var ballots = await selection.GetBallotsAsync(night.Id, ct);
+        var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
+
+        var stages = phases.Select(p => new StageView(
+            p.Kind == PhaseKindDto.HostCall ? "Host call" : "Voting",
+            p.State.ToString(),
+            p.State == PhaseStateDto.Open ? $"closes {Local(p.ClosesAt)}" : p.State == PhaseStateDto.Pending ? $"opens {Local(p.OpensAt)}" : null)).ToList();
+
+        var reminder = await ReminderAsync(night, phases, settings, Local, ct);
+        return ApiResult<DashboardView>.Success(new DashboardView(
+            night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
+            stages, published, night.Registered, night.Capacity, offered.Count,
+            ballots.Count(b => b.Ranks.Count > 0), reminder));
+    }
+
+    /// <summary>The WhatsApp reminder: the night, the open link and the next deadline (FR-029).</summary>
+    public async Task<ApiResult<string>> ReminderTextAsync(GameNightId nightId, CancellationToken ct)
+    {
+        var view = await GetAsync(ct);
+        return view.Ok && view.Value!.GameNightId == nightId.Value
+            ? ApiResult<string>.Success(view.Value.WhatsAppReminder)
+            : ApiResult<string>.Fail(view.Code ?? "not-current", view.Message ?? "Reminders are for the current game night.");
+    }
+
+    private async Task<string> ReminderAsync(GameNightDto night, IReadOnlyList<PhaseDto> phases, ClubSettingsDto settings, Func<DateTimeOffset, string> local, CancellationToken ct)
+    {
+        var day = night.Date.ToString("ddd d MMM", En);
+        var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
+        var next = open switch
+        {
+            { Kind: PhaseKindDto.Voting } v => $"Add your name and picks; voting closes {local(v.ClosesAt)}.",
+            { Kind: PhaseKindDto.HostCall } h => $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
+            _ => "Add your name if you're coming.",
+        };
+        var link = open?.Kind == PhaseKindDto.HostCall ? links.HostCall() : await links.OpenLinkAsync(night.Id, ct);
+        return $"Game night {day}, {night.StartTime.ToString("HH:mm", En)} at {night.Venue}. {next} {link}";
+    }
+}

@@ -13,8 +13,10 @@
         {
             <ul class="links" aria-label="Your pages">
                 <li><a href="/host-call">Nominate games</a></li>
+                <li><a href="/me/channels">Your emails</a></li>
                 @if (context.User.IsInRole("Organiser"))
                 {
+                    <li><a href="/organiser">Organiser dashboard</a></li>
                     <li><a href="/organiser/seating">Seating</a></li>
                     <li><a href="/organiser/members">Members</a></li>
                 }

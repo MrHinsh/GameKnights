@@ -42,7 +42,7 @@ else
             @foreach (var n in View.Mine)
             {
                 <li>
-                    <GameCard Offered="@(new OfferedGameView(n.Game, [], 0, n.FitsTheNight))" ShowVotes="false" />
+                    <GameCard Offered="@(new OfferedGameView(n.Game, [], 0, n.FitsTheNight, []))" ShowVotes="false" />
                     <p class="meta">@n.MinPlayers–@n.MaxPlayers players@(n.Preferred ? " · your preferred game" : "")</p>
                     <div class="row">
                         @if (!n.Preferred)

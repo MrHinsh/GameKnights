@@ -50,6 +50,14 @@ public interface IClubApi
 
     /// <summary>The published tables behind a signed tables link, first names only. No sign-in.</summary>
     Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default);
+
+    /// <summary>Organisers: where the current night stands, and the WhatsApp reminder text.</summary>
+    Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default);
+
+    // The signed-in member's emails.
+
+    Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default);
+    Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default);
 }
 
 public sealed record ApiResult<T>(T? Value, string? Code = null, string? Message = null)
@@ -75,7 +83,13 @@ public sealed record GameView(
     decimal Weight,
     decimal BggRating);
 
-public sealed record OfferedGameView(GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight);
+public sealed record OfferedGameView(GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight, IReadOnlyList<PickerView> PickedBy);
+
+/// <summary>Someone who picked a game, and at what position (1 = first). Votes are open (FR-018).</summary>
+public sealed record PickerView(string FirstName, int Position);
+
+/// <summary>One person coming, with their picks in order (FR-018, FR-032).</summary>
+public sealed record ParticipantView(Guid Id, string FirstName, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok);
 
 public sealed record PhaseView(string Kind, DateTimeOffset OpensAt, DateTimeOffset ClosesAt, string State);
 
@@ -93,7 +107,9 @@ public sealed record OpenLinkView(
     IReadOnlyList<OfferedGameView> OfferedGames,
     IReadOnlyList<PersonView> KnownNames,
     IReadOnlyList<PersonView> RegisteredPeople,
-    int MaxRanks)
+    int MaxRanks,
+    IReadOnlyList<ParticipantView> Participants,
+    Guid? SignedInAs)
 {
     public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
 }
@@ -150,3 +166,12 @@ public sealed record HostCallView(
     int MaxNominations,
     bool CanNominate,
     IReadOnlyList<MyNominationView> Mine);
+
+public sealed record StageView(string Name, string State, string? When);
+
+public sealed record DashboardView(
+    Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
+    IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int Capacity, int Offered, int Picked,
+    string WhatsAppReminder);
+
+public sealed record ChannelSettingView(string Kind, string Label, bool On);

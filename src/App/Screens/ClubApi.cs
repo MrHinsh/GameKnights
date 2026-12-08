@@ -5,7 +5,7 @@ using BoardGameClub.Web.Api;
 namespace BoardGameClub.App.Screens;
 
 /// <summary>The web UI's API, served in process by the same screens as the HTTP endpoints.</summary>
-public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, HostCallScreen hostCall, MembersScreen members, RankedCountsFeed rankedCounts) : IClubApi
+public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, HostCallScreen hostCall, MembersScreen members, DashboardScreen dashboard, ChannelsScreen channels, RankedCountsFeed rankedCounts) : IClubApi
 {
     public Task<ApiResult<MembersView>> GetMembersAsync(CancellationToken ct = default) => members.GetAsync(ct);
 
@@ -70,4 +70,11 @@ public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, Host
 
     public Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
         hostCall.MarkPreferredAsync(new GameNightId(gameNightId), nominationId, ct);
+
+    public Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default) => dashboard.GetAsync(ct);
+
+    public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default) => channels.GetAsync(ct);
+
+    public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default) =>
+        channels.SetAsync(kind, on, ct);
 }

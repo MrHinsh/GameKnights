@@ -11,6 +11,8 @@ using BoardGameClub.Infrastructure.Bgg;
 using BoardGameClub.Infrastructure.DataProtection;
 using BoardGameClub.Infrastructure.Development;
 using BoardGameClub.Membership.Adapters;
+using BoardGameClub.Notifications.Adapters;
+using BoardGameClub.Infrastructure.Email;
 using BoardGameClub.People.Adapters;
 using BoardGameClub.Infrastructure.SignalR;
 using BoardGameClub.Seating.Adapters;
@@ -36,14 +38,16 @@ services
     .AddModuleDbContext<GamesDbContext>(config)
     .AddModuleDbContext<GameNightsDbContext>(config)
     .AddModuleDbContext<SelectionDbContext>(config)
-    .AddModuleDbContext<SeatingDbContext>(config);
+    .AddModuleDbContext<SeatingDbContext>(config)
+    .AddModuleDbContext<NotificationsDbContext>(config);
 services
     .AddPeopleModule()
     .AddMembershipModule()
     .AddGamesModule()
     .AddGameNightsModule()
     .AddSelectionModule()
-    .AddSeatingModule();
+    .AddSeatingModule()
+    .AddNotificationsModule();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();
@@ -59,6 +63,9 @@ services.AddScoped<PublishRankedCounts>();
 services.AddScoped<IDomainEventHandler<VotesChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<GamesOffered>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<NominationWithdrawn>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.Configure<EmailOptions>(config.GetSection("Email"));
+services.AddSingleton<BoardGameClub.Notifications.Application.INotificationChannel, EmailChannel>();
+services.AddScoped<BoardGameClub.Notifications.Application.IMessageLinks, MessageLinks>();
 services.AddSingleton<SetupLinkTokens>();
 services.AddSingleton<BoardGameClub.Membership.Application.Joining.IInviteLinks, InviteLinkTokens>();
 if (config.GetValue("Bgg:UseRecordedStub", true))
@@ -77,6 +84,7 @@ if (config.GetValue("Workers:Enabled", true))
 {
     services.AddHostedService<OutboxDispatcherService>();
     services.AddHostedService<MinuteWorker>();
+    services.AddHostedService<MessageWorker>();
 }
 
 // Sign-in: a cookie per member; Entra External ID in Azure, a dev picker locally.
@@ -101,6 +109,8 @@ services.AddScoped<SeatingScreen>();
 services.AddScoped<HostCallScreen>();
 services.AddScoped<OrganiserOverrides>();
 services.AddScoped<MembersScreen>();
+services.AddScoped<DashboardScreen>();
+services.AddScoped<ChannelsScreen>();
 services.AddScoped<IClubApi, ClubApi>();
 services.AddRazorComponents().AddInteractiveServerComponents();
 
@@ -124,6 +134,7 @@ app.MapOpenLinkEndpoints();
 app.MapSeatingEndpoints();
 app.MapNominationEndpoints();
 app.MapMemberEndpoints();
+app.MapDashboardEndpoints();
 app.MapHub<VotesHub>(VotesHub.Path);
 app.MapRazorComponents<BoardGameClub.Web.App>()
     .AddInteractiveServerRenderMode();

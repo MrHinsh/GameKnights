@@ -1,0 +1,67 @@
+@page "/me/channels"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>Your emails</PageTitle>
+
+<div aria-live="polite" class="sr-status">@Status</div>
+
+<h1>Your emails</h1>
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (Settings is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <p class="note">Choose which club emails you get. Changes save as you make them.</p>
+    <ul class="people" aria-label="Club emails">
+        @foreach (var s in Settings)
+        {
+            <li class="row spread">
+                <label for="@s.Kind">@s.Label</label>
+                <input id="@s.Kind" type="checkbox" checked="@s.On" disabled="@Busy" @onchange="e => Set(s, (bool)e.Value!)" />
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<ChannelSettingView>? Settings;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+
+    protected override async Task OnInitializedAsync() => Show(await Api.GetMyChannelsAsync(), null);
+
+    private async Task Set(ChannelSettingView s, bool on)
+    {
+        Busy = true;
+        try
+        {
+            Show(await Api.SetMyChannelAsync(s.Kind, on), $"{s.Label} emails {(on ? "on" : "off")}.");
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private void Show(ApiResult<IReadOnlyList<ChannelSettingView>> r, string? done)
+    {
+        Error = r.Ok ? null : r.Message;
+        if (r.Ok)
+        {
+            Settings = r.Value;
+            Status = done;
+        }
+    }
+}

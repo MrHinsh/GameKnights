@@ -14,8 +14,15 @@
         <p class="meta">
             @if (ShowVotes)
             {
-                <text>Hosted by @string.Join(" and ", Offered.HostNames) ·
-                @Offered.RankedCount @(Offered.RankedCount == 1 ? "person has" : "people have") ranked it</text>
+                <text>Hosted by @string.Join(" and ", Offered.HostNames)</text>
+                @if (Offered.PickedBy.Count == 0)
+                {
+                    <text> · no picks yet</text>
+                }
+                else
+                {
+                    <span class="pickers"> · @Pickers()</span>
+                }
             }
             @if (!Offered.FitsTheNight)
             {
@@ -30,4 +37,10 @@
     [Parameter, EditorRequired] public OfferedGameView Offered { get; set; } = default!;
     /// <summary>Show hosts and ranked counts (the open link); off for a host's own nominations.</summary>
     [Parameter] public bool ShowVotes { get; set; } = true;
+
+    private static readonly string[] Ordinals = ["1st", "2nd", "3rd", "4th", "5th"];
+
+    /// <summary>"1st Ellis, Frankie · 2nd Dana": who picked it, by position (FR-018).</summary>
+    private string Pickers() => string.Join(" · ", Offered.PickedBy.GroupBy(p => p.Position).OrderBy(g => g.Key)
+        .Select(g => $"{Ordinals[Math.Min(g.Key, Ordinals.Length) - 1]} {string.Join(", ", g.Select(p => p.FirstName))}"));
 }

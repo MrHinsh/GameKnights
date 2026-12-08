@@ -59,43 +59,43 @@ public sealed class AppCollection : ICollectionFixture<RunningApp>
 public class OpenLinkJourneyTests(RunningApp app)
 {
     [Fact]
-    public async Task A_newcomer_registers_and_votes_in_under_60_seconds_and_others_see_the_count_live()
+    public async Task A_newcomer_adds_their_name_and_picks_in_under_60_seconds_and_everyone_sees_them_live()
     {
-        // Gus, already registered, has the page open on their phone.
+        // Someone already has the page open on their phone. Votes are open (FR-018, FR-032).
         var watcherPage = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await watcherPage.GotoAsync(app.BaseUrl + app.OpenLinkPath);
         await WaitUntilLive(watcherPage);
-        await watcherPage.GetByLabel("Pick your name").SelectOptionAsync(new SelectOptionValue { Label = "Gus" });
-        await watcherPage.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
-        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Heading, new() { Name = "Hi Gus, rank your top 3" })).ToBeVisibleAsync();
-        var watched = watcherPage.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" }).Filter(new() { HasText = "Hosted by" });
-        await Assertions.Expect(watched).ToContainTextAsync("0 people have ranked it");
+        var picks = watcherPage.GetByRole(AriaRole.Table);
+        await Assertions.Expect(picks).ToContainTextAsync("Frankie");
+        await Assertions.Expect(picks.GetByRole(AriaRole.Row).Filter(new() { HasText = "Alex" })).ToContainTextAsync("signed in");
 
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 390, Height = 844 } })).NewPageAsync();
         var clock = Stopwatch.StartNew();
 
         await page.GotoAsync(app.BaseUrl + app.OpenLinkPath);
         await WaitUntilLive(page);
-        await page.GetByLabel("New here? Type your name").FillAsync("Quinn E2E");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Register" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Hi Quinn E2E, rank your top 3" })).ToBeVisibleAsync();
+        await page.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks" })).ToBeVisibleAsync();
 
-        var first = page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" });
-        var second = page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Azul" });
-        await first.GetByRole(AriaRole.Button, new() { Name = "Rank", Exact = true }).ClickAsync();
-        await second.GetByRole(AriaRole.Button, new() { Name = "Rank", Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save my votes" }).ClickAsync();
-        await Assertions.Expect(page.GetByText("Votes saved.")).ToBeAttachedAsync();
+        await page.GetByLabel("1st").SelectOptionAsync(new SelectOptionValue { Label = "Wingspan" });
+        await page.GetByLabel("2nd").SelectOptionAsync(new SelectOptionValue { Label = "Azul" });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await Assertions.Expect(page.GetByText("Quinn's picks saved.")).ToBeAttachedAsync();
 
         clock.Stop();
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"Took {clock.Elapsed}.");
 
-        var ranked = page.GetByRole(AriaRole.List, new() { Name = "Your ranked games" });
-        await Assertions.Expect(ranked.GetByRole(AriaRole.Listitem).First).ToContainTextAsync("Wingspan");
+        // The watcher's page updates without a reload, with Quinn's name next to their picks.
+        var quinn = watcherPage.GetByRole(AriaRole.Row).Filter(new() { HasText = "Quinn" });
+        await Assertions.Expect(quinn).ToContainTextAsync("Wingspan · Azul", new() { Timeout = 10_000 });
+        var wingspan = watcherPage.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" }).Filter(new() { HasText = "Hosted by" });
+        await Assertions.Expect(wingspan).ToContainTextAsync("1st Quinn");
 
-        // The watcher's page updates without a reload, and shows counts only.
-        await Assertions.Expect(watched).ToContainTextAsync("1 person has ranked it", new() { Timeout = 10_000 });
-        await Assertions.Expect(watcherPage.GetByText("Quinn E2E")).ToHaveCountAsync(0);
+        // Anyone can change a name-only person's picks from another phone.
+        await quinn.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" }).ClickAsync();
+        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks" })).ToBeVisibleAsync();
+        await Assertions.Expect(watcherPage.GetByLabel("1st").Locator("option:checked")).ToHaveTextAsync("Wingspan");
     }
 
     // The page is prerendered; typing before the live connection starts is lost.
