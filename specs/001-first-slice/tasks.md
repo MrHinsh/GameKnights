@@ -112,13 +112,13 @@ signed out (quickstart 6–9).
 **Goal**: phase emails for account holders; copyable WhatsApp reminder.
 **Independent test**: "voting closes soon" email arrives in the SMTP catcher; reminder text holds the open link.
 
-- [ ] T064 [P] [US5] Unit tests for message selection by channel preference (data-model.md ChannelPreference) in `tests/Unit/Notifications/MessageRulesTests.cs`
-- [ ] T065 [US5] Implement Notifications handlers for PhaseOpened, PhaseClosingSoon, TablesPublished, SeatChanged in `src/Club/Notifications/Notifications.Application/`
-- [ ] T066 [US5] Implement Azure Communication Services email channel (SMTP locally) in `src/Infrastructure/Email/EmailChannel.cs`
-- [ ] T067 [US5] Implement WhatsApp reminder text and copy button in `src/App/Screens/WhatsAppReminder.cs` and `src/Web/Pages/Organiser/Dashboard.razor`
-- [ ] T068 [US5] Build "my messages" channel settings page in `src/Web/Pages/Me/Channels.razor`
+- [X] T064 [P] [US5] Unit tests for message selection by channel preference (data-model.md ChannelPreference) in `tests/Unit/Notifications/MessageRulesTests.cs`
+- [X] T065 [US5] Implement Notifications handlers for PhaseOpened, PhaseClosingSoon, TablesPublished, SeatChanged in `src/Club/Notifications/Notifications.Application/`
+- [X] T066 [US5] Implement Azure Communication Services email channel (SMTP locally) in `src/Infrastructure/Email/EmailChannel.cs`
+- [X] T067 [US5] Implement WhatsApp reminder text and copy button in `src/App/Screens/WhatsAppReminder.cs` and `src/Web/Pages/Organiser/Dashboard.razor`
+- [X] T068 [US5] Build "my messages" channel settings page in `src/Web/Pages/Me/Channels.razor`
 - [ ] T090 [US3] Host player range and expansions on a nomination: domain and BGG expansion lookup, host-call editing, shown on the night's page and used by seating (FR-037; data-model.md Nomination.MinPlayers, Nomination.MaxPlayers, Nomination.Expansions) in `src/Club/Selection`, `src/Infrastructure/Bgg` and `src/Web/Pages/HostCall.razor`
-- [ ] T089 [US1] Open votes: show everyone's ranked picks (first names) and, per game, who ranked it at what position, live over SignalR `RankedPicks` (FR-018, FR-032) in `src/App/Screens/OpenLinkScreen.cs`, `src/Infrastructure/SignalR/VotesHub.cs` and `src/Web/Pages/OpenLink/GameNightPage.razor`
+- [X] T089 [US1] Open votes: show everyone's ranked picks (first names) and, per game, who ranked it at what position, live over SignalR `RankedPicks` (FR-018, FR-032) in `src/App/Screens/OpenLinkScreen.cs`, `src/Infrastructure/SignalR/VotesHub.cs` and `src/Web/Pages/OpenLink/GameNightPage.razor`
 
 ## Phase 8: User Story 6 — One weekly game night on the sheet's cycle (P2)
 

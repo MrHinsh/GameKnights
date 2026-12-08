@@ -44,3 +44,20 @@ input, select { min-height:44px; font-size:1rem; padding:0 .5rem; }
 .public-tables > li { border:1px solid #ddd; border-radius:8px; margin:.5rem 0; padding:.5rem; background:#fff; }
 .public-tables h3 { margin:0; }
 #tableslink { width:100%; }
+
+/* Organiser dashboard: status pills, count tiles, reminder box. */
+.stages { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+.stage { padding: .15rem .7rem; border-radius: 999px; background: #eceae4; font-size: .9rem; }
+.stage.open { background: #dbe8f8; color: #0c447c; }
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1.5rem; }
+.counts > div { background: #f1efe8; border-radius: 8px; padding: .6rem .9rem; }
+.counts dt { font-size: .85rem; color: #5f5e5a; }
+.counts dd { margin: 0; font-size: 1.5rem; font-weight: 500; }
+#remindertext { display: block; width: 100%; box-sizing: border-box; font: inherit; margin: .3rem 0 .5rem; }
+
+/* The night: everyone's picks. */
+table.picks { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+table.picks th, table.picks td { text-align: left; padding: .35rem .4rem; border-top: 1px solid #e3e1da; }
+table.picks thead th { font-weight: 500; font-size: .85rem; color: #5f5e5a; border-top: 0; }
+.row.wrap { flex-wrap: wrap; }
+.pickers { color: #185fa5; }
