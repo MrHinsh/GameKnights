@@ -40,6 +40,9 @@ param(
     [string]$Auth0ManagementClientId,
     [string]$CustomDomain,
 
+    # Secrets for the vault, written by you in a git-ignored file: private/<Environment>.secrets.json.
+    [string]$SecretsFile,
+
     # Never prompt (CI): fail when a setting or key is missing.
     [switch]$NonInteractive
 )
@@ -191,11 +194,14 @@ function Set-Key([string]$Name, [string]$Value) {
     finally { Remove-Item $file -Force }
 }
 
+$secretsPath = if ($SecretsFile) { $SecretsFile } else { Join-Path $Root "private/$Environment.secrets.json" }
+$fileSecrets = if (Test-Path $secretsPath) { Get-Content $secretsPath -Raw | ConvertFrom-Json } else { $null }
 foreach ($k in $keys) {
     if ($present -contains $k.Name) { Add-Finding 'Keys' $k.Name 'ok' $k.Why; continue }
     if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }
     if ($k.Name -eq 'Auth0--ManagementClientSecret' -and $present -notcontains 'Auth0--ManagementClientId') { Add-Finding 'Keys' $k.Name 'missing' 'after the Auth0 tenant is set'; continue }
     $given = @{ 'Auth0--Domain' = $Auth0Domain; 'Auth0--ManagementClientId' = $Auth0ManagementClientId; 'Site--CustomDomain' = $CustomDomain }[$k.Name]
+    if (-not $given -and $fileSecrets -and $fileSecrets.PSObject.Properties[$k.Name]) { $given = $fileSecrets.(.Name) }
     $value = if ($given) { $given } elseif ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret:(-not $k.ContainsKey('Plain')) }
              else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
     if (-not $value) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (skipped)"; continue }
