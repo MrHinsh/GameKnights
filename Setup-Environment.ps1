@@ -35,6 +35,11 @@ param(
     # Azure subscription name or id; never stored in the repository. Defaults to the one az is signed in to.
     [string]$Subscription,
 
+    # Deployment values for Key Vault; given here, they are stored without asking. Secrets are never parameters: they are typed at the prompt.
+    [string]$Auth0Domain,
+    [string]$Auth0ManagementClientId,
+    [string]$CustomDomain,
+
     # Never prompt (CI): fail when a setting or key is missing.
     [switch]$NonInteractive
 )
@@ -190,7 +195,8 @@ foreach ($k in $keys) {
     if ($present -contains $k.Name) { Add-Finding 'Keys' $k.Name 'ok' $k.Why; continue }
     if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }
     if ($k.Name -eq 'Auth0--ManagementClientSecret' -and $present -notcontains 'Auth0--ManagementClientId') { Add-Finding 'Keys' $k.Name 'missing' 'after the Auth0 tenant is set'; continue }
-    $value = if ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret:(-not $k.ContainsKey('Plain')) }
+    $given = @{ 'Auth0--Domain' = $Auth0Domain; 'Auth0--ManagementClientId' = $Auth0ManagementClientId; 'Site--CustomDomain' = $CustomDomain }[$k.Name]
+    $value = if ($given) { $given } elseif ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret:(-not $k.ContainsKey('Plain')) }
              else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
     if (-not $value) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (skipped)"; continue }
     Set-Key $k.Name $value
