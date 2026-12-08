@@ -201,7 +201,11 @@ foreach ($k in $keys) {
     if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }
     if ($k.Name -eq 'Auth0--ManagementClientSecret' -and $present -notcontains 'Auth0--ManagementClientId') { Add-Finding 'Keys' $k.Name 'missing' 'after the Auth0 tenant is set'; continue }
     $given = @{ 'Auth0--Domain' = $Auth0Domain; 'Auth0--ManagementClientId' = $Auth0ManagementClientId; 'Site--CustomDomain' = $CustomDomain }[$k.Name]
-    if (-not $given -and $fileSecrets -and $fileSecrets.PSObject.Properties[$k.Name]) { $given = $fileSecrets.(.Name) }
+    if (-not $given -and $fileSecrets -and $fileSecrets.PSObject.Properties[$k.Name]) {
+        $given = $fileSecrets.($k.Name)
+        # Listed but blank in the file: deliberately left out, so don't ask.
+        if (-not $given) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (blank in $secretsPath)"; continue }
+    }
     $value = if ($given) { $given } elseif ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret:(-not $k.ContainsKey('Plain')) }
              else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
     if (-not $value) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (skipped)"; continue }
