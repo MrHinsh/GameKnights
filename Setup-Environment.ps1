@@ -35,12 +35,7 @@ param(
     # Azure subscription name or id; never stored in the repository. Defaults to the one az is signed in to.
     [string]$Subscription,
 
-    # Deployment values for Key Vault; given here, they are stored without asking. Secrets are never parameters: they are typed at the prompt.
-    [string]$Auth0Domain,
-    [string]$Auth0ManagementClientId,
-    [string]$CustomDomain,
-
-    # Secrets for the vault, written by you in a git-ignored file: private/<Environment>.secrets.json.
+    # The deployment's private values for the vault, in a git-ignored file. Default: private/<Environment>.secrets.json.
     [string]$SecretsFile,
 
     # Never prompt (CI): fail when a setting or key is missing.
@@ -165,9 +160,9 @@ else {
 Write-Step '2. Keys'
 $keys = @(
     @{ Name = 'Sql--AdminPassword'; Prompt = $null; Why = 'database administrator password (generated)' }
-    @{ Name = 'Site--CustomDomain'; Prompt = 'Custom domain, e.g. club.example.org'; Why = 'web address (blank: <name>.azurewebsites.net)'; Plain = $true }
-    @{ Name = 'Auth0--Domain'; Prompt = 'Auth0 tenant domain, e.g. myclub.eu.auth0.com'; Why = 'Auth0 tenant'; Plain = $true }
-    @{ Name = 'Auth0--ManagementClientId'; Prompt = 'Auth0 Management API application client id'; Why = 'lets setup manage Auth0'; Plain = $true }
+    @{ Name = 'Site--CustomDomain'; Prompt = 'Custom domain, e.g. club.example.org'; Why = 'web address (blank: <name>.azurewebsites.net)' }
+    @{ Name = 'Auth0--Domain'; Prompt = 'Auth0 tenant domain, e.g. myclub.eu.auth0.com'; Why = 'Auth0 tenant' }
+    @{ Name = 'Auth0--ManagementClientId'; Prompt = 'Auth0 Management API application client id'; Why = 'lets setup manage Auth0' }
     @{ Name = 'Auth0--ManagementClientSecret'; Prompt = 'Auth0 Management API application client secret'; Why = 'lets setup manage Auth0' }
     @{ Name = 'Bgg--Token'; Prompt = 'BoardGameGeek API token'; Why = 'looks up games' }
 )
@@ -200,13 +195,13 @@ foreach ($k in $keys) {
     if ($present -contains $k.Name) { Add-Finding 'Keys' $k.Name 'ok' $k.Why; continue }
     if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }
     if ($k.Name -eq 'Auth0--ManagementClientSecret' -and $present -notcontains 'Auth0--ManagementClientId') { Add-Finding 'Keys' $k.Name 'missing' 'after the Auth0 tenant is set'; continue }
-    $given = @{ 'Auth0--Domain' = $Auth0Domain; 'Auth0--ManagementClientId' = $Auth0ManagementClientId; 'Site--CustomDomain' = $CustomDomain }[$k.Name]
+    $given = $null
     if (-not $given -and $fileSecrets -and $fileSecrets.PSObject.Properties[$k.Name]) {
         $given = $fileSecrets.($k.Name)
         # Listed but blank in the file: deliberately left out, so don't ask.
         if (-not $given) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (blank in $secretsPath)"; continue }
     }
-    $value = if ($given) { $given } elseif ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret:(-not $k.ContainsKey('Plain')) }
+    $value = if ($given) { $given } elseif ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret }
              else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
     if (-not $value) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (skipped)"; continue }
     Set-Key $k.Name $value
