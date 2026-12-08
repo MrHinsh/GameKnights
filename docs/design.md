@@ -312,7 +312,7 @@ Other driven ports. Every outside dependency sits behind a driven port that one 
 
 | Driven port | Owner | Real adapter | Purpose |
 | --- | --- | --- | --- |
-| IIdentifyMembers | People | Entra External ID (Infrastructure/Entra) | Sign-in and verified email |
+| IIdentifyMembers | People | Auth0 over OpenID Connect (Infrastructure/Auth0) | Sign-in and verified email |
 | ILiveVotes | Selection | SignalR (Infrastructure/SignalR) | Deliver live vote counts; Selection's Application has already built each viewer's payload |
 | ILiveSeats | Seating | SignalR (Infrastructure/SignalR) | Deliver seat changes; Seating's Application has already built each viewer's payload |
 | IClubImageStore | Membership | Azure Blob Storage (Infrastructure/BlobStorage) | Club page banner and logo |
@@ -627,10 +627,10 @@ The app is a .NET modular monolith on Azure: one deployable unit with strict mod
 | Data | Azure SQL with EF Core; each module has its own DbContext, schema and migrations | Relational data and joins (co-play counts); the free offer covers SSBG |
 | Scheduled work | An "advance due phases" use case that reads the clock through `TimeProvider` and is safe to run twice, triggered every minute by an always-on worker or a Container Apps job; club times use the club's time zone setting. The BGG refresh takes a lease so only one worker calls BGG | Phase timers, recurrence and BGG refresh survive restarts, and tests move the clock instead of waiting |
 | Messaging between modules | Domain events saved to an outbox in the same transaction, then dispatched in process; Azure Service Bus if split later | Keeps modules decoupled; no event is lost if the app stops mid-request |
-| Sign-in | Entra External ID, with Google or Microsoft accounts or a one-time email code | Free for the expected members; no password storage |
+| Sign-in | Auth0, with Google or Microsoft accounts or a one-time email code. Each deployment (each host club) uses its own Auth0 tenant, given in configuration; nothing tenant-specific is in the code (decided 2026-12-08) | Free for the expected members; no password storage; no new Azure dependency |
 | Email | Azure Communication Services | Cheap transactional email |
 | Seating solver (later) | Google OR-Tools for .NET | Assignment and constraint solving |
-| Hosting | One host for web app, API, SignalR and workers. Proposed: App Service B1, always on; Container Apps scaled to zero is the free alternative | No cold start when voting closes, and SignalR and the phase worker keep running; see Running cost |
+| Hosting | One host for web app, API, SignalR and workers: App Service B1, always on (decided 2026-12-08); Container Apps scaled to zero was the free alternative | No cold start when voting closes, and SignalR and the phase worker keep running; see Running cost |
 | Local orchestration | .NET Aspire | One command starts the whole system locally, with a dashboard of logs, traces and metrics |
 | Tests | xUnit, property-based tests, architecture tests and Playwright; see Test strategy | Enforces the hexagonal boundaries |
 | CI/CD | GitHub Actions calling Build.ps1 | Matches the existing repository host; CI runs exactly what a developer runs locally |
@@ -658,7 +658,7 @@ src/
     Tastes/        Ranking/
     PlayHistory/
     Notifications/
-  Infrastructure/  Adapters for outside services: Bgg/, Entra/, SignalR/,
+  Infrastructure/  Adapters for outside services: Bgg/, Auth0/, SignalR/,
                    BlobStorage/, Email/, Push/, DataProtection/;
                    Development/ holds the dev sign-in and the recorded BGG stub;
                    locally the Email adapter points at an SMTP catcher
@@ -680,12 +680,12 @@ tests/             Unit, Property, Architecture, Integration, E2E, Perf;
 | Azure SQL | SQL Server in a container, migrated and seeded with a sample club |
 | Azure Communication Services email | A local SMTP catcher container, so no real email is sent |
 | BGG XML API | A recorded-response stub by default; switchable to the real API with a developer's own token |
-| Entra External ID | A development sign-in that lets you pick a seeded member and role |
+| Auth0 | A development sign-in that lets you pick a seeded member and role |
 | Application Insights | The Aspire dashboard, through OpenTelemetry |
 
 Aspire is used for local development only; the Bicep in `infra/` stays the single source of truth for Azure. The AppHost declares Azure SQL (`AddAzureSqlServer(...).RunAsContainer()`), which locally runs as a SQL Server container. Containers run on WSL Containers (`ASPIRE_CONTAINER_RUNTIME=wslc`, WSL 3.0.4 or later, Aspire CLI 17 or later), not Docker Desktop; that is the one prerequisite beyond the .NET SDK. Integration tests start the same AppHost resources through `Aspire.Hosting.Testing`.
 
-**Infrastructure as code:** every Azure resource (App Service or Container App, SQL database, Storage account for club images, Communication Services, Application Insights, Key Vault) is defined in Bicep under `infra/`, with one parameter file per environment (dev, prod). Nothing is created by hand in the portal. Deployment secrets live in Key Vault; club secrets entered in the app are stored encrypted. No secret is ever in the repository.
+**Infrastructure as code:** every Azure resource (App Service B1, SQL database, Storage account for club images, Application Insights, Key Vault) is defined in Bicep under `infra/`, and `Setup-Environment.ps1` sets up each environment from `infra/environments/<name>.json`: Key Vault first, then any missing keys, then Azure, then Auth0 (see `docs/environment-setup.md`). Email goes over SMTP. Nothing is created by hand in the portal. Deployment secrets live in Key Vault; club secrets entered in the app are stored encrypted. No secret is ever in the repository.
 
 **Deploying a club:** `./Build.ps1 -Target Deploy` creates the whole Azure environment and deploys the app, asking only for the Azure settings: subscription, region, deployment name (resource names derive from it), environment (dev or prod) and an optional custom domain. Answers are saved in that deployment's `.bicepparam`, so a re-run asks nothing. `./Build.ps1 -Target Setup` first checks prerequisites (.NET SDK, WSL Containers, Azure CLI and sign-in). A first deploy ends by printing a one-time setup link; whoever opens it signs in, becomes the first organiser and enters the club's details in the app, and the link then stops working.
 
@@ -747,7 +747,7 @@ Findings go into the backlog with the round and task that found them; a round re
 
 ## Running cost
 
-Launch SSBG (about 50 people a week) on the free tiers for about $0.50 a month, or about $14 a month always on, which is the proposed setup because vote night must not hit a cold start. Each other club that deploys its own copy pays its own similar costs.
+Launch SSBG (about 50 people a week) on the free tiers for about $0.50 a month, or about $14 a month always on, which is the chosen setup because vote night must not hit a cold start. Each other club that deploys its own copy pays its own similar costs.
 
 Prices are US-dollar list prices from Microsoft's pricing pages, found through web search; the pages themselves could not be opened from this session. Check each in the Azure Pricing Calculator for UK South in pounds before budgeting.
 
@@ -757,18 +757,18 @@ Prices are US-dollar list prices from Microsoft's pricing pages, found through w
 | --- | --- | --- | --- | --- |
 | Web app, API and workers (one host) | Container Apps consumption / App Service B1 Linux | Free grant each month: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests / about $13.14 per month | $0 (scales to zero; cold starts) | From $13.14 flat (always on); size depends on load, not yet known |
 | Database | Azure SQL free offer, then serverless General Purpose | Free each month: 100,000 vCore-seconds (about 28 vCore-hours) and 32 GB; billed beyond that | $0 | Likely beyond the free offer; paid rates not checked. Whether the free database pauses or bills when the allowance runs out is a setting to verify |
-| Sign-in | Entra External ID | First 50,000 monthly active users free; $0.03 each after | $0 | $0 up to 50,000 people |
+| Sign-in | Auth0 (one tenant per deployment) | Free plan: 25,000 monthly active users | $0 | $0 up to 25,000 people |
 | Notifications | Email (Azure Communication Services) and web push | Email $0.00025 each + $0.00012 per MB; push free | About $0.30 | About $5 |
 
 Totals by setup:
 
 - **SSBG, scale to zero:** about $0.50 a month. Trade-offs: slow first page after idle, no SLA, phase timers need a Container Apps job, and the database may pause if the free allowance runs out.
-- **SSBG, always on (proposed):** about $14 a month (App Service B1 and email).
+- **SSBG, always on (chosen):** about $14 a month (App Service B1 and email).
 - **Not counted:** monitoring (Application Insights), backups beyond the defaults, the domain name, any BGG licence fee, and, for native apps, the Apple Developer Program ($99 a year) and Google Play registration ($25 once).
 
 **BGG licence:** the BGG XML API needs a registered application token (required since autumn 2025) and a "Powered by BGG" credit. The code is open source under the MIT licence (decided) and ships with no token: each deployment registers its own BGG application token and configures it before first use (decided). The app is free, with no fees or ads. Each deployment follows the [XML API Terms of Use](https://rpggeek.com/wiki/page/XML_API_Terms_of_Use) under its own token; the app doesn't compete with BGG.
 
-Sources: [App Service Linux pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) · [Container Apps billing](https://learn.microsoft.com/en-us/azure/container-apps/billing) · [Azure SQL free offer](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-offer) · [Entra External ID pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-entra-external-id/) · [ACS email pricing](https://learn.microsoft.com/en-us/azure/communication-services/concepts/email-pricing) · [BGG XML API commercial use](https://rpggeek.com/wiki/page/BGG_XML_API_Commercial_Use) · [BGG XML API](https://boardgamegeek.com/wiki/page/BGG_XML_API) · [Web push on iOS (WebKit)](https://webkit.org/blog/13878/) · [Apple Developer Program enrolment](https://developer.apple.com/support/enrollment/) · [Google Play developer registration](https://support.google.com/googleplay/android-developer/answer/6112435)
+Sources: [App Service Linux pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) · [Container Apps billing](https://learn.microsoft.com/en-us/azure/container-apps/billing) · [Azure SQL free offer](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-offer) · [Auth0 pricing](https://auth0.com/pricing) · [ACS email pricing](https://learn.microsoft.com/en-us/azure/communication-services/concepts/email-pricing) · [BGG XML API commercial use](https://rpggeek.com/wiki/page/BGG_XML_API_Commercial_Use) · [BGG XML API](https://boardgamegeek.com/wiki/page/BGG_XML_API) · [Web push on iOS (WebKit)](https://webkit.org/blog/13878/) · [Apple Developer Program enrolment](https://developer.apple.com/support/enrollment/) · [Google Play developer registration](https://support.google.com/googleplay/android-developer/answer/6112435)
 
 ## Difficulty, releases and risks
 

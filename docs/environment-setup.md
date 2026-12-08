@@ -1,0 +1,45 @@
+# Setting up a club's environment (Azure and Auth0)
+
+Each club that hosts its own copy of the app has its own Azure resources and its own Auth0 tenant.
+One command creates, updates or checks both:
+
+```powershell
+./Setup-Environment.ps1 -Environment ssbg-prod             # create or update
+./Setup-Environment.ps1 -Environment ssbg-prod -WhatIf     # show what would change
+./Setup-Environment.ps1 -Environment ssbg-prod -Validate   # fail if anything is wrong
+```
+
+`./Build.ps1 -Target Deploy -Environment ssbg-prod` runs it and then deploys the app;
+`-Target Plan` runs it with `-WhatIf`; `-Target Smoke` runs it with `-Validate` and checks health.
+
+## What it does, in order
+
+1. **Key Vault** first, so keys have somewhere to go.
+2. **Keys**: any that are missing are asked for and stored in the vault (the database password
+   is generated). Nothing secret is ever written to the repository.
+3. **Azure**: the web app on App Service B1, Azure SQL (free offer), storage, Application Insights.
+4. **Auth0**: the application, its sign-in and sign-out addresses, and the sign-in methods
+   (FR-005): emailed one-time code, Google and Microsoft on; passwords off.
+5. **App settings**: the Auth0 application's keys and the database connection go into the vault,
+   where the web app reads them.
+
+## Settings
+
+`infra/environments/<name>.json` holds the club's settings: Azure subscription, resource group and
+region, optional custom domain, SMTP host and sender, and the Auth0 tenant. Blank values are asked
+for on the first run and saved. For a new club, copy `ssbg-prod.json` and change the name.
+
+## The steps that stay manual, once per club
+
+1. **An Azure subscription**, and `az login` with an account that can create resources in it.
+2. **An Auth0 tenant** on the Free plan ([auth0.com](https://auth0.com)), in the region nearest
+   the members (EU for UK clubs).
+3. **Management access for the script**, in that tenant: **Applications → Applications → Create
+   Application → Machine to Machine**, authorise it for the **Auth0 Management API** with these
+   permissions: `read:clients`, `create:clients`, `update:clients`, `read:client_keys`,
+   `read:connections`, `create:connections`, `update:connections`.
+   The script asks for its client id (saved in the settings file) and client secret (stored in
+   the vault).
+4. **Before members sign in**: your own Google and Microsoft keys (Auth0's development keys are for
+   testing only), and **Branding → Email Provider → SMTP** in Auth0, using the club's SMTP account,
+   so one-time codes are sent reliably.

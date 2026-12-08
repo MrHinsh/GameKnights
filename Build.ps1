@@ -13,9 +13,9 @@
       IntegrationTest  Module tests against SQL Server in a container
       E2E              Playwright journeys against the app
       Package          Container image
-      Plan             az deployment what-if
-      Deploy           Create the Azure environment and deploy (needs -Environment)
-      Smoke            Check a deployed app
+      Plan             What Setup-Environment.ps1 would change in Azure and Auth0 (changes nothing)
+      Deploy           Set up Azure and Auth0 (Setup-Environment.ps1), then deploy the app (needs -Environment)
+      Smoke            Validate Azure and Auth0, then check the deployed app's health
       Run              Start the Aspire AppHost for local development
       Perf             Vote-close spike test, on demand
 
@@ -32,7 +32,7 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
 
-    # Name of the deployment; its answers are saved in infra/<Environment>.bicepparam.
+    # Name of the deployment; its settings are in infra/environments/<Environment>.json.
     [string]$Environment,
 
     # Skip the confirmation before Deploy (CI on main only).
@@ -123,7 +123,7 @@ function Invoke-Test {
     Invoke-TestProject 'Architecture'
     if ((Test-Command 'az') -and (Test-Path (Join-Path $Root 'infra/main.bicep'))) {
         Write-Step 'Test: Bicep lint'
-        Invoke-Native az @('bicep', 'lint', '--file', (Join-Path $Root 'infra/main.bicep'))
+        foreach ($file in 'main.bicep', 'vault.bicep') { Invoke-Native az @('bicep', 'lint', '--file', (Join-Path $Root "infra/$file")) }
     }
 }
 
@@ -149,13 +149,36 @@ function Invoke-Package {
 
 function Invoke-Deploy([switch]$WhatIf) {
     if (-not $Environment) { throw 'Deploy and Plan need -Environment <name>, e.g. -Environment ssbg-prod.' }
-    & (Join-Path $Root 'infra/Deploy.ps1') -Environment $Environment -WhatIf:$WhatIf -Yes:$Yes -Artifacts $Artifacts
-    if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "Deploy failed with exit code $LASTEXITCODE" }
+    $setup = Join-Path $Root 'Setup-Environment.ps1'
+    if ($WhatIf) {
+        Write-Step "Plan: $Environment"
+        & $setup -Environment $Environment -WhatIf -NonInteractive:$Yes
+        return
+    }
+
+    Write-Step "Deploy: $Environment"
+    if (-not $Yes) {
+        $answer = Read-Host "Create or update $Environment in Azure and Auth0, and deploy the app? (y/N)"
+        if ($answer -notin 'y', 'Y', 'yes') { throw 'Deploy cancelled.' }
+    }
+    & $setup -Environment $Environment -NonInteractive:$Yes
+
+    $settings = Get-Content (Join-Path $Root "infra/environments/$Environment.json") -Raw | ConvertFrom-Json
+    $zip = Join-Path $Artifacts 'app.zip'
+    Compress-Archive -Path (Join-Path $Artifacts 'app/*') -DestinationPath $zip -Force
+    Invoke-Native az @('webapp', 'deploy', '-g', $settings.resourceGroup, '--name', $settings.name, '--src-path', $zip, '--type', 'zip')
 }
 
 function Invoke-Smoke {
     if (-not $Environment) { throw 'Smoke needs -Environment <name>.' }
-    & (Join-Path $Root 'infra/Smoke.ps1') -Environment $Environment
+    Write-Step "Smoke: $Environment"
+    & (Join-Path $Root 'Setup-Environment.ps1') -Environment $Environment -Validate -NonInteractive
+    if ($LASTEXITCODE -ne 0) { throw "$Environment is not set up as it should be." }
+    $settings = Get-Content (Join-Path $Root "infra/environments/$Environment.json") -Raw | ConvertFrom-Json
+    $site = if ($settings.customDomain) { "https://$($settings.customDomain)" } else { "https://$($settings.name).azurewebsites.net" }
+    $health = Invoke-WebRequest "$site/health" -SkipHttpErrorCheck
+    if ($health.StatusCode -ne 200) { throw "$site/health answered $($health.StatusCode)." }
+    Write-Host "  ok  $site/health"
 }
 
 $pipeline = 'Setup', 'Restore', 'Build', 'Test', 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke'

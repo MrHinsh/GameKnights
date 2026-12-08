@@ -1,0 +1,266 @@
+#!/usr/bin/env pwsh
+<#
+.SYNOPSIS
+    Create, update or validate one club's environment: Azure and Auth0 together.
+
+.DESCRIPTION
+    Settings come from infra/environments/<Environment>.json; blank ones are asked for and saved
+    back. Secrets never touch that file: they live in the environment's Key Vault. In order:
+
+      1. Key Vault          vault.bicep, so keys have somewhere to go first
+      2. Keys               any missing key is asked for (or generated) and stored in the vault
+      3. Azure              main.bicep: web app (App Service B1), SQL, storage, monitoring
+      4. Auth0              the application and its sign-in methods (Management API)
+      5. App settings       Auth0 and database keys written to the vault for the web app
+
+    -WhatIf shows what would change and changes nothing. -Validate does the same and fails
+    if anything is missing or different.
+
+.EXAMPLE
+    ./Setup-Environment.ps1 -Environment ssbg-prod
+.EXAMPLE
+    ./Setup-Environment.ps1 -Environment ssbg-prod -Validate
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [string]$Environment,
+
+    # Show what would change; change nothing.
+    [switch]$WhatIf,
+
+    # Like -WhatIf, but exit 1 when anything is missing or different.
+    [switch]$Validate,
+
+    # Never prompt (CI): fail when a setting or key is missing.
+    [switch]$NonInteractive
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$Root = $PSScriptRoot
+$Infra = Join-Path $Root 'infra'
+. (Join-Path $Infra 'Auth0.ps1')
+
+$readOnly = $WhatIf -or $Validate
+$findings = [System.Collections.Generic.List[object]]::new()
+
+function Write-Step([string]$Name) { Write-Host "`n=== $Name ===" -ForegroundColor Cyan }
+
+function Add-Finding([string]$Area, [string]$Item, [string]$State, [string]$Detail) {
+    $findings.Add([pscustomobject]@{ Area = $Area; Item = $Item; State = $State; Detail = $Detail })
+    $colour = @{ ok = 'Green'; missing = 'Yellow'; different = 'Yellow'; created = 'Cyan'; updated = 'Cyan' }[$State] ?? 'Gray'
+    Write-Host ("  {0,-9} {1}: {2}" -f $State, $Item, $Detail) -ForegroundColor $colour
+}
+
+function Invoke-Az([string[]]$Arguments, [switch]$Quiet) {
+    $out = & az @Arguments 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "az $($Arguments -join ' ') failed:`n$out" }
+    if (-not $Quiet) { $out }
+}
+
+function Read-Answer([string]$Prompt, [switch]$Secret) {
+    if ($NonInteractive) { throw "Missing: $Prompt. Run once interactively, or set it first." }
+    if ($Secret) { return (Read-Host -Prompt $Prompt -AsSecureString | ConvertFrom-SecureString -AsPlainText) }
+    Read-Host -Prompt $Prompt
+}
+
+# --- Settings ---------------------------------------------------------------------------------
+
+$settingsPath = Join-Path $Infra "environments/$Environment.json"
+if (-not (Test-Path $settingsPath)) {
+    throw "No settings for '$Environment'. Copy infra/environments/ssbg-prod.json to $settingsPath and edit it."
+}
+$settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
+
+$questions = @(
+    @{ Path = 'subscriptionId'; Prompt = 'Azure subscription id' }
+    @{ Path = 'smtp.host'; Prompt = 'SMTP host for club email' }
+    @{ Path = 'smtp.from'; Prompt = 'Address club email comes from' }
+    @{ Path = 'smtp.userName'; Prompt = 'SMTP user name' }
+    @{ Path = 'auth0.domain'; Prompt = 'Auth0 tenant domain (e.g. ssbg.eu.auth0.com)' }
+    @{ Path = 'auth0.managementClientId'; Prompt = 'Auth0 Management API application client id' }
+)
+$changed = $false
+foreach ($q in $questions) {
+    $parts = $q.Path.Split('.')
+    $holder = $settings
+    if ($parts.Length -gt 1) { foreach ($p in $parts[0..($parts.Length - 2)]) { $holder = $holder.$p } }
+    $leaf = $parts[-1]
+    if ([string]::IsNullOrWhiteSpace($holder.$leaf)) {
+        $holder.$leaf = Read-Answer $q.Prompt
+        $changed = $true
+    }
+}
+if ($changed) {
+    $settings | ConvertTo-Json -Depth 5 | Set-Content $settingsPath
+    Write-Host "Saved answers to $settingsPath (no secrets)."
+}
+
+$name = $settings.name
+$siteUrl = if ($settings.customDomain) { "https://$($settings.customDomain)" } else { "https://$name.azurewebsites.net" }
+
+# --- Azure sign-in and resource group ---------------------------------------------------------
+
+Write-Step "Azure: $($settings.subscriptionId) / $($settings.resourceGroup)"
+& az account show *> $null
+if ($LASTEXITCODE -ne 0) { throw 'Not signed in to Azure. Run: az login' }
+Invoke-Az @('account', 'set', '--subscription', $settings.subscriptionId) -Quiet
+$me = Invoke-Az @('account', 'show', '--query', 'user', '-o', 'json') | ConvertFrom-Json
+$deployerType = if ($me.type -eq 'servicePrincipal') { 'ServicePrincipal' } else { 'User' }
+$deployerId = if ($deployerType -eq 'User') {
+    Invoke-Az @('ad', 'signed-in-user', 'show', '--query', 'id', '-o', 'tsv')
+} else {
+    Invoke-Az @('ad', 'sp', 'show', '--id', $me.name, '--query', 'id', '-o', 'tsv')
+}
+
+$groupExists = (Invoke-Az @('group', 'exists', '--name', $settings.resourceGroup)) -eq 'true'
+if (-not $groupExists) {
+    if ($readOnly) { Add-Finding 'Azure' 'Resource group' 'missing' "$($settings.resourceGroup) in $($settings.location)" }
+    else {
+        Invoke-Az @('group', 'create', '--name', $settings.resourceGroup, '--location', $settings.location, '--tags', 'app=board-game-club', "deployment=$name") -Quiet
+        Add-Finding 'Azure' 'Resource group' 'created' $settings.resourceGroup
+    }
+}
+else { Add-Finding 'Azure' 'Resource group' 'ok' $settings.resourceGroup }
+
+# --- 1. Key Vault -----------------------------------------------------------------------------
+
+Write-Step '1. Key Vault'
+$vaultName = $null
+if ($groupExists) {
+    $vaultName = Invoke-Az @('keyvault', 'list', '-g', $settings.resourceGroup, '--query', "[?tags.deployment=='$name'].name | [0]", '-o', 'tsv')
+}
+if ($readOnly) {
+    if ($vaultName) { Add-Finding 'Azure' 'Key Vault' 'ok' $vaultName }
+    else { Add-Finding 'Azure' 'Key Vault' 'missing' 'created first by vault.bicep' }
+}
+else {
+    $vaultName = (Invoke-Az @('deployment', 'group', 'create', '-g', $settings.resourceGroup, '--name', "$name-vault",
+            '--template-file', (Join-Path $Infra 'vault.bicep'),
+            '--parameters', "name=$name", "location=$($settings.location)", "deployerPrincipalId=$deployerId", "deployerPrincipalType=$deployerType",
+            '--query', 'properties.outputs.vaultName.value', '-o', 'tsv'))
+    Add-Finding 'Azure' 'Key Vault' 'ok' $vaultName
+}
+
+# --- 2. Keys ----------------------------------------------------------------------------------
+
+Write-Step '2. Keys'
+$keys = @(
+    @{ Name = 'Sql--AdminPassword'; Prompt = $null; Why = 'database administrator password (generated)' }
+    @{ Name = 'Auth0--ManagementClientSecret'; Prompt = 'Auth0 Management API application client secret'; Why = 'lets setup manage Auth0' }
+    @{ Name = 'Email--Password'; Prompt = 'SMTP password'; Why = 'sends club email' }
+    @{ Name = 'Bgg--Token'; Prompt = 'BoardGameGeek API token'; Why = 'looks up games' }
+)
+$present = @()
+if ($vaultName) {
+    # A brand-new role assignment can take a minute to apply.
+    for ($try = 0; ; $try++) {
+        $list = & az keyvault secret list --vault-name $vaultName --query '[].name' -o json 2>&1
+        if ($LASTEXITCODE -eq 0) { $present = @($list | ConvertFrom-Json); break }
+        if ($try -ge 6) { throw "Can't read Key Vault $vaultName secrets:`n$list" }
+        Start-Sleep -Seconds 10
+    }
+}
+
+function Get-Key([string]$Name) { Invoke-Az @('keyvault', 'secret', 'show', '--vault-name', $vaultName, '--name', $Name, '--query', 'value', '-o', 'tsv') }
+
+function Set-Key([string]$Name, [string]$Value) {
+    $file = New-TemporaryFile
+    try {
+        # From a file, so the value never appears on a command line.
+        Set-Content -Path $file -Value $Value -NoNewline
+        Invoke-Az @('keyvault', 'secret', 'set', '--vault-name', $vaultName, '--name', $Name, '--file', $file, '--encoding', 'utf-8', '--output', 'none') -Quiet
+    }
+    finally { Remove-Item $file -Force }
+}
+
+foreach ($k in $keys) {
+    if ($present -contains $k.Name) { Add-Finding 'Keys' $k.Name 'ok' $k.Why; continue }
+    if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }
+    $value = if ($k.Prompt) { Read-Answer $k.Prompt -Secret }
+             else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
+    Set-Key $k.Name $value
+    $present += $k.Name
+    Add-Finding 'Keys' $k.Name 'created' $k.Why
+}
+
+# --- 3. Azure resources -----------------------------------------------------------------------
+
+Write-Step '3. Azure resources'
+$mainParameters = @(
+    "name=$name", "location=$($settings.location)", "customDomain=$($settings.customDomain)",
+    "smtpHost=$($settings.smtp.host)", "smtpPort=$($settings.smtp.port)", "smtpFrom=$($settings.smtp.from)", "smtpUserName=$($settings.smtp.userName)",
+    "auth0Domain=$($settings.auth0.domain)", "vaultName=$vaultName"
+)
+$outputs = $null
+if (-not $vaultName -or $present -notcontains 'Sql--AdminPassword') {
+    Add-Finding 'Azure' 'Web app, SQL, storage, monitoring' 'missing' 'needs the vault and its keys first'
+}
+else {
+    $sqlPassword = Get-Key 'Sql--AdminPassword'
+    $passwordFile = New-TemporaryFile
+    try {
+        @{ '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'; contentVersion = '1.0.0.0'
+           parameters = @{ sqlAdminPassword = @{ value = $sqlPassword } } } | ConvertTo-Json -Depth 5 | Set-Content $passwordFile
+        $common = @('-g', $settings.resourceGroup, '--name', "$name-main", '--template-file', (Join-Path $Infra 'main.bicep'),
+            '--parameters', "@$passwordFile", '--parameters') + $mainParameters
+        if ($readOnly) {
+            $whatIf = Invoke-Az (@('deployment', 'group', 'what-if') + $common + @('--result-format', 'ResourceIdOnly', '--no-pretty-print', '-o', 'json')) | ConvertFrom-Json
+            foreach ($c in $whatIf.changes) {
+                $state = switch ($c.changeType) { 'Create' { 'missing' } 'Modify' { 'different' } 'Delete' { 'different' } default { 'ok' } }
+                Add-Finding 'Azure' ($c.resourceId -split '/')[-1] $state $c.changeType
+            }
+        }
+        else {
+            $outputs = (Invoke-Az (@('deployment', 'group', 'create') + $common + @('--query', 'properties.outputs', '-o', 'json')) | ConvertFrom-Json)
+            Add-Finding 'Azure' 'Web app, SQL, storage, monitoring' 'updated' $outputs.siteUrl.value
+        }
+    }
+    finally { Remove-Item $passwordFile -Force }
+}
+
+# --- 4. Auth0 ---------------------------------------------------------------------------------
+
+Write-Step "4. Auth0: $($settings.auth0.domain)"
+if ($present -notcontains 'Auth0--ManagementClientSecret') {
+    Add-Finding 'Auth0' 'Management access' 'missing' 'needs Auth0--ManagementClientSecret in the vault first'
+}
+else {
+    Connect-Auth0 $settings.auth0.domain $settings.auth0.managementClientId (Get-Key 'Auth0--ManagementClientSecret')
+    foreach ($f in @(Get-Auth0Findings $settings.auth0.applicationName $siteUrl)) {
+        if ($f.State -eq 'ok' -or $readOnly) { Add-Finding 'Auth0' $f.Item $f.State $f.Detail; continue }
+        & $f.Fix $f
+        Add-Finding 'Auth0' $f.Item ($(if ($f.State -eq 'missing') { 'created' } else { 'updated' })) $f.Detail
+    }
+}
+
+# --- 5. App settings in the vault -------------------------------------------------------------
+
+Write-Step '5. App settings'
+if ($readOnly) {
+    foreach ($k in 'Auth0--ClientId', 'Auth0--ClientSecret', 'ConnectionStrings--club') {
+        Add-Finding 'Keys' $k ($(if ($present -contains $k) { 'ok' } else { 'missing' })) 'written by setup'
+    }
+}
+elseif ($outputs) {
+    $auth0Keys = Get-Auth0ClientKeys
+    Set-Key 'Auth0--ClientId' $auth0Keys.ClientId
+    Set-Key 'Auth0--ClientSecret' $auth0Keys.ClientSecret
+    Set-Key 'ConnectionStrings--club' ("Server=tcp:$($outputs.sqlServerFqdn.value),1433;Database=$($outputs.databaseName.value);" +
+        "User ID=clubadmin;Password=$(Get-Key 'Sql--AdminPassword');Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;")
+    Add-Finding 'Keys' 'Auth0 and database keys' 'updated' 'for the web app'
+    # The web app reads Key Vault references at start; restart so it picks up new values.
+    Invoke-Az @('webapp', 'restart', '-g', $settings.resourceGroup, '--name', $outputs.siteName.value) -Quiet
+}
+
+# --- Summary ----------------------------------------------------------------------------------
+
+$problems = @($findings | Where-Object State -In 'missing', 'different')
+Write-Host ''
+if ($problems.Count -eq 0) { Write-Host "$Environment is set up: $siteUrl" -ForegroundColor Green }
+else {
+    Write-Host "$($problems.Count) thing(s) missing or different in $Environment." -ForegroundColor Yellow
+    if ($Validate) { exit 1 }
+    if ($WhatIf) { Write-Host "Run without -WhatIf to fix them: ./Setup-Environment.ps1 -Environment $Environment" }
+}
