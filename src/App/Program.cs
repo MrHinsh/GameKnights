@@ -88,9 +88,15 @@ if (config.GetValue("Workers:Enabled", true))
     services.AddHostedService<MessageWorker>();
 }
 
-// Sign-in: a cookie per member; Entra External ID in Azure, a dev picker locally.
+// Sign-in: a cookie per member; the deployment's Auth0 tenant in Azure, a dev picker locally.
 services.AddHttpContextAccessor();
-services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+var authentication = services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme);
+if (!useDevSignIn)
+{
+    authentication.AddAuth0(config);
+}
+
+authentication
     .AddCookie(o =>
     {
         o.LoginPath = useDevSignIn ? "/dev/sign-in" : "/auth/sign-in";
@@ -131,6 +137,10 @@ app.MapStaticAssets();
 
 app.MapDefaultEndpoints();
 app.MapSignInEndpoints(useDevSignIn);
+if (!useDevSignIn)
+{
+    app.MapAuth0Endpoints();
+}
 app.MapOpenLinkEndpoints();
 app.MapSeatingEndpoints();
 app.MapNominationEndpoints();

@@ -12,7 +12,10 @@ public static class SignInEndpoints
 {
     public const string DevelopmentProvider = "development";
 
-    public static async Task SignInPersonAsync(HttpContext http, PersonSummary person, RoleDto? role)
+    public static Task SignInPersonAsync(HttpContext http, PersonSummary person, RoleDto? role) =>
+        http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ClubPrincipal(person, role));
+
+    public static ClaimsPrincipal ClubPrincipal(PersonSummary person, RoleDto? role)
     {
         var claims = new List<Claim>
         {
@@ -29,15 +32,20 @@ public static class SignInEndpoints
             claims.Add(new Claim(ClaimTypes.Role, "Organiser"));
         }
 
-        await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
     }
 
     public static IEndpointRouteBuilder MapSignInEndpoints(this IEndpointRouteBuilder app, bool development)
     {
-        app.MapPost("/auth/sign-out", async (HttpContext http) =>
+        app.MapPost("/auth/sign-out", async (HttpContext http, IAuthenticationSchemeProvider schemes) =>
         {
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            if (await schemes.GetSchemeAsync(Auth0SignIn.Scheme) is not null)
+            {
+                // Also ends the Auth0 session, which returns to the home page.
+                return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, [Auth0SignIn.Scheme]);
+            }
+
             return Results.Redirect("/");
         }).DisableAntiforgery();
 
@@ -100,7 +108,7 @@ public static class SignInEndpoints
         return app;
     }
 
-    private static string LocalOrHome(string? returnUrl) =>
+    public static string LocalOrHome(string? returnUrl) =>
         string.IsNullOrEmpty(returnUrl) || !returnUrl.StartsWith('/') || returnUrl.StartsWith("//", StringComparison.Ordinal) || returnUrl.StartsWith("/\\", StringComparison.Ordinal)
             ? "/"
             : returnUrl;
