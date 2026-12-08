@@ -53,4 +53,4 @@ closed; 409 game night full; 410 link replaced or closed.
 
 ## Live updates
 
-SignalR hub `/hubs/votes`: `RankedPicks(gameNightId, [{ personId, firstName, picks: [gameId] }])`, open votes (FR-018).
+SignalR hub `/hubs/votes`: `RankedCounts(gameNightId, [{ gameId, count }])`, a change signal: pages then reload everyone's picks (FR-018).
