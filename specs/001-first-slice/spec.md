@@ -341,6 +341,9 @@ paper.
   first organiser and enters the club's details in the app; the link MUST then stop working.
 - **FR-036**: Club settings (name, venue, time zone, meeting times, BGG token and all others) MUST be
   entered and changed in the app, never at deploy time; the BGG token MUST be stored encrypted.
+- **FR-037**: A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
+  range, and add expansions from BGG's expansion list or as free text. The game night page and seating
+  MUST show the expansions with the game and use the host's player range.
 
 **Audit and privacy**
 

@@ -42,7 +42,8 @@ OpenLinkClosed (bool).
 Closed).
 - Pending → Open → Closed; organiser may close early, extend, or reopen until TablesPublished.
 **Nomination**: Id, GameNightId, HostPersonId, GameId, Preferred (bool), MinPlayers, MaxPlayers
-(within BGG's range), CopyOwnerPersonId, Withdrawn.
+(default BGG's range; the host may change them, FR-037), Expansions (list of BggId or free-text name),
+CopyOwnerPersonId, Withdrawn.
 - At most N (default 3) active nominations per host; exactly one Preferred when any exist.
 **Ballot**: GameNightId, PersonId, Ranks (ordered GameIds, 1..K, default K 3), Ok (set of GameIds),
 No (set of GameIds), Channel, IsProxy, UpdatedAt.
