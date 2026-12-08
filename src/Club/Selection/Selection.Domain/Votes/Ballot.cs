@@ -81,5 +81,18 @@ public sealed class Ballot
 
     public IReadOnlyList<GameId> EffectiveOk(IReadOnlySet<GameId> offered) => _ok.Where(offered.Contains).ToList();
 
-    public void Repoint(PersonId to) => PersonId = to;
+    /// <summary>
+    /// Merge this (name-only) ballot into an account. The account's own ballot wins; otherwise this one
+    /// becomes theirs. True when this ballot should be removed.
+    /// </summary>
+    public bool MergeInto(PersonId account, Ballot? accountsOwn)
+    {
+        if (accountsOwn is not null)
+        {
+            return true;
+        }
+
+        PersonId = account;
+        return false;
+    }
 }

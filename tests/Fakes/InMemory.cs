@@ -33,8 +33,13 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
         Task.FromResult<IReadOnlyList<Person>>(All.Where(p => ids.Contains(p.Id)).ToList());
     public Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Person>>(All.Where(p => p.Kind == PersonKind.NameOnly).ToList());
+    public Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Person>>(All.Where(p => p.Kind == PersonKind.Account).ToList());
     public void Add(Person person) => All.Add(person);
     public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+
+    Task<IReadOnlyList<PersonSummary>> IPeopleQueries.GetAccountsAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<PersonSummary>>(All.Where(p => p.Kind == PersonKind.Account).Select(Summary).ToList());
 
     Task<PersonSummary?> IPeopleQueries.GetAsync(PersonId id, CancellationToken ct) =>
         Task.FromResult(All.Where(p => p.Id == id).Select(Summary).FirstOrDefault());
@@ -59,6 +64,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
         Task.FromResult(All.Where(n => n.Date >= today).OrderBy(n => n.Date).FirstOrDefault());
     public Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Status == GameNightStatus.Open).ToList());
+    public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToList());
     public void Add(GameNight night) => All.Add(night);
     public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 }

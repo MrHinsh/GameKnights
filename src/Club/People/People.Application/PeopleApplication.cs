@@ -14,6 +14,7 @@ public interface IPeopleRepository
     Task<Person?> FindByEmailAsync(string email, CancellationToken ct);
     Task<IReadOnlyList<Person>> GetManyAsync(IReadOnlyCollection<PersonId> ids, CancellationToken ct);
     Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct);
+    Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct);
     void Add(Person person);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -99,12 +100,12 @@ public sealed class MergePeople(IPeopleRepository people, TimeProvider clock) : 
             return Refuse.NotFound("person-not-found", "One of those members no longer exists.");
         }
 
-        if (from.Kind != PersonKind.NameOnly || to.Kind != PersonKind.Account)
+        var refused = Person.Merge(from, to);
+        if (refused is not null)
         {
-            return Refuse.Invalid("merge-kinds", "Merge a name-only member into an account.");
+            return refused;
         }
 
-        from.MarkMergedInto(to.Id);
         people.Outbox.Add(new PeopleMerged(from.Id, to.Id, organiser, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
         await people.SaveAsync(ct);
         return Result<PersonSummary>.Ok(to.ToSummary());
@@ -113,7 +114,15 @@ public sealed class MergePeople(IPeopleRepository people, TimeProvider clock) : 
 
 public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
 {
-    public async Task<PersonSummary?> GetAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.ToSummary();
+    /// <summary>The person; a merged name-only member resolves to the account they were merged into.</summary>
+    public async Task<PersonSummary?> GetAsync(PersonId id, CancellationToken ct)
+    {
+        var p = await people.GetAsync(id, ct);
+        return p?.MergedInto is { } into ? (await people.GetAsync(into, ct))?.ToSummary() : p?.ToSummary();
+    }
+
+    public async Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct) =>
+        (await people.GetAccountsAsync(ct)).OrderBy(p => p.DisplayName).Select(p => p.ToSummary()).ToList();
 
     public async Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct)
     {

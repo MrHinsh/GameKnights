@@ -1,5 +1,38 @@
 @page "/"
+@using Microsoft.AspNetCore.Components.Authorization
 <PageTitle>Game night</PageTitle>
 
 <h1>Game night</h1>
-<p>Use the link your organisers shared in WhatsApp to register and vote. No account needed.</p>
+@if (Joined)
+{
+    <p class="ok" role="status">Welcome, you've joined the club.</p>
+}
+<AuthorizeView>
+    <Authorized>
+        @if (context.User.IsInRole("Member"))
+        {
+            <ul class="links" aria-label="Your pages">
+                <li><a href="/host-call">Nominate games</a></li>
+                @if (context.User.IsInRole("Organiser"))
+                {
+                    <li><a href="/organiser/seating">Seating</a></li>
+                    <li><a href="/organiser/members">Members</a></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p>You're signed in but not a club member yet. Open the invite link an organiser shared to join.</p>
+        }
+        <p class="note">To register and vote, use the link your organisers shared in WhatsApp.</p>
+    </Authorized>
+    <NotAuthorized>
+        <p>Use the link your organisers shared in WhatsApp to register and vote. No account needed.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [SupplyParameterFromQuery(Name = "joined")] private int? JoinedFlag { get; set; }
+
+    private bool Joined => JoinedFlag == 1;
+}

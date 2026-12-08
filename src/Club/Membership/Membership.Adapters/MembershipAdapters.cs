@@ -81,6 +81,8 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
 
     public void Add(ClubMembership membership) => db.Memberships.Add(membership);
 
+    public void Remove(ClubMembership membership) => db.Memberships.Remove(membership);
+
     public void AddAudit(AuditEntry entry) => db.Audit.Add(entry);
 
     public Task<bool> AuditExistsAsync(Guid eventId, CancellationToken ct) => db.Audit.AnyAsync(a => a.EventId == eventId, ct);
@@ -101,8 +103,10 @@ public static class MembershipModule
         services.AddScoped<ISetUpTheClub, SetUpTheClub>();
         services.AddScoped<IJoinTheClub, JoinTheClub>();
         services.AddScoped<IChangeRole, ChangeRole>();
+        services.AddScoped<IInvitations, Membership.Application.Joining.Invitations>();
         services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();
         services.AddScoped<IDomainEventHandler<NameOnlyMemberAdded>, RecordNameOnlyMember>();
+        services.AddScoped<IDomainEventHandler<PeopleMerged>, EndMergedMembership>();
         return services;
     }
 }

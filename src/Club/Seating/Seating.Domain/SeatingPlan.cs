@@ -33,6 +33,20 @@ public sealed class Table
 
     internal void Remove(PersonId person) => _seats.Remove(person);
 
+    /// <summary>Put another person in this person's seat, keeping its place; null frees the seat.</summary>
+    internal void Replace(PersonId person, PersonId? with)
+    {
+        var i = _seats.IndexOf(person);
+        if (with is { } p)
+        {
+            _seats[i] = p;
+        }
+        else
+        {
+            _seats.RemoveAt(i);
+        }
+    }
+
     internal void Change(PersonId host, int min, int max)
     {
         Host = host;
@@ -221,6 +235,36 @@ public sealed class SeatingPlan
         _published = _draft.Select(t => t.Copy()).ToList();
         PublishedAt = now;
         return new Publication(first, changed, warnings);
+    }
+
+    /// <summary>
+    /// A name-only member was merged into an account: their seat and hosting move to the account, in the
+    /// draft and the published tables. If the account already holds a seat, the name-only seat is freed.
+    /// </summary>
+    public void Repoint(PersonId from, PersonId to)
+    {
+        Repoint(_draft, from, to);
+        if (_published is not null)
+        {
+            Repoint(_published, from, to);
+        }
+    }
+
+    private static void Repoint(List<Table> tables, PersonId from, PersonId to)
+    {
+        var accountSeated = tables.Any(t => t.Seats.Contains(to));
+        foreach (var t in tables)
+        {
+            if (t.Host == from)
+            {
+                t.Change(to, t.MinPlayers, t.MaxPlayers);
+            }
+
+            if (t.Seats.Contains(from))
+            {
+                t.Replace(from, accountSeated ? null : to);
+            }
+        }
     }
 
     private static Dictionary<PersonId, (int TableNo, GameId GameId)> Seats(IEnumerable<Table> tables) =>

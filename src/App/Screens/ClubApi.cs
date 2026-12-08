@@ -5,8 +5,21 @@ using BoardGameClub.Web.Api;
 namespace BoardGameClub.App.Screens;
 
 /// <summary>The web UI's API, served in process by the same screens as the HTTP endpoints.</summary>
-public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, HostCallScreen hostCall, RankedCountsFeed rankedCounts) : IClubApi
+public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, HostCallScreen hostCall, MembersScreen members, RankedCountsFeed rankedCounts) : IClubApi
 {
+    public Task<ApiResult<MembersView>> GetMembersAsync(CancellationToken ct = default) => members.GetAsync(ct);
+
+    public Task<ApiResult<MembersView>> AddNameOnlyMemberAsync(string name, CancellationToken ct = default) => members.AddNameOnlyAsync(name, ct);
+
+    public Task<ApiResult<MembersView>> MergeAsync(Guid nameOnlyId, Guid accountId, CancellationToken ct = default) =>
+        members.MergeAsync(new PersonId(nameOnlyId), new PersonId(accountId), ct);
+
+    public Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(Guid gameNightId, CancellationToken ct = default) =>
+        members.ReplaceOpenLinkAsync(new GameNightId(gameNightId), ct);
+
+    public Task<ApiResult<MembersView>> CloseOpenLinkAsync(Guid gameNightId, CancellationToken ct = default) =>
+        members.CloseOpenLinkAsync(new GameNightId(gameNightId), ct);
+
     public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
         rankedCounts.Watch(gameNightId, onChange);
 

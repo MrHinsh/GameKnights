@@ -34,6 +34,11 @@ public interface ISelectionRepository
     void AddNomination(Nomination nomination);
     Task<IReadOnlyList<Ballot>> GetBallotsAsync(GameNightId night, CancellationToken ct);
     Task<Ballot?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct);
+    /// <summary>The person's ballots on every game night.</summary>
+    Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct);
+    void RemoveBallot(Ballot ballot);
+    /// <summary>Nominations the person hosts or brings a copy for, on every game night.</summary>
+    Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct);
     void AddBallot(Ballot ballot);
     Task<IReadOnlyList<ChosenGame>> GetChosenAsync(GameNightId night, CancellationToken ct);
     void ReplaceChosen(GameNightId night, IReadOnlyList<ChosenGame> games);
@@ -396,23 +401,20 @@ public sealed class SelectionQueries(ISelectionRepository repo, Scorer scorer, I
         (await repo.GetChosenAsync(night, ct)).OrderBy(c => c.Order).Select(c => c.ToDto()).ToList();
 }
 
-/// <summary>Repoint a merged member's ballots and nominations to their account.</summary>
-public sealed class RepointMergedSelection(ISelectionRepository repo, IGameNightQueries nights) : IDomainEventHandler<PeopleMerged>
+/// <summary>Repoint a merged member's ballots and nominations, on every game night, to their account.</summary>
+public sealed class RepointMergedSelection(ISelectionRepository repo) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged e, CancellationToken cancellationToken)
     {
-        var current = await nights.GetCurrentAsync(cancellationToken);
-        if (current is null)
+        foreach (var b in await repo.GetBallotsOfAsync(e.From, cancellationToken))
         {
-            return;
+            if (b.MergeInto(e.To, await repo.GetBallotAsync(b.GameNightId, e.To, cancellationToken)))
+            {
+                repo.RemoveBallot(b);
+            }
         }
 
-        foreach (var b in (await repo.GetBallotsAsync(current.Id, cancellationToken)).Where(b => b.PersonId == e.From))
-        {
-            b.Repoint(e.To);
-        }
-
-        foreach (var n in await repo.GetNominationsAsync(current.Id, cancellationToken))
+        foreach (var n in await repo.GetNominationsOfAsync(e.From, cancellationToken))
         {
             HostCall.Repoint(n, e.From, e.To);
         }

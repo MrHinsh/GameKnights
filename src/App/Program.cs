@@ -60,6 +60,7 @@ services.AddScoped<IDomainEventHandler<VotesChanged>>(sp => sp.GetRequiredServic
 services.AddScoped<IDomainEventHandler<GamesOffered>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<NominationWithdrawn>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddSingleton<SetupLinkTokens>();
+services.AddSingleton<BoardGameClub.Membership.Application.Joining.IInviteLinks, InviteLinkTokens>();
 if (config.GetValue("Bgg:UseRecordedStub", true))
 {
     services.AddSingleton<IGameReference, RecordedBggStub>();
@@ -99,6 +100,7 @@ services.AddScoped<OpenLinkScreen>();
 services.AddScoped<SeatingScreen>();
 services.AddScoped<HostCallScreen>();
 services.AddScoped<OrganiserOverrides>();
+services.AddScoped<MembersScreen>();
 services.AddScoped<IClubApi, ClubApi>();
 services.AddRazorComponents().AddInteractiveServerComponents();
 
@@ -121,6 +123,7 @@ app.MapSignInEndpoints(useDevSignIn);
 app.MapOpenLinkEndpoints();
 app.MapSeatingEndpoints();
 app.MapNominationEndpoints();
+app.MapMemberEndpoints();
 app.MapHub<VotesHub>(VotesHub.Path);
 app.MapRazorComponents<BoardGameClub.Web.App>()
     .AddInteractiveServerRenderMode();

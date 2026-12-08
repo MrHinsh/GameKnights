@@ -20,6 +20,8 @@ public interface IGameNightRepository
     Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct);
     Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct);
     Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct);
+    /// <summary>Every game night, past or coming, with a registration for the person.</summary>
+    Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     void Add(GameNight night);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -237,12 +239,12 @@ public sealed class GameNightQueries(IGameNightRepository nights, IGameNightLink
     }
 }
 
-/// <summary>When an organiser merges a name-only member, repoint their registrations.</summary>
+/// <summary>When an organiser merges a name-only member, repoint their registrations, past ones included.</summary>
 public sealed class RepointMergedRegistrations(IGameNightRepository nights) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
-        foreach (var night in await nights.GetOpenAsync(cancellationToken))
+        foreach (var night in await nights.GetWithPersonAsync(domainEvent.From, cancellationToken))
         {
             night.Repoint(domainEvent.From, domainEvent.To);
         }

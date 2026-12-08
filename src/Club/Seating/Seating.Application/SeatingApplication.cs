@@ -11,6 +11,8 @@ namespace BoardGameClub.Seating.Application;
 public interface ISeatingRepository
 {
     Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct);
+    /// <summary>Every game night's plan (one per night; a club has a few hundred at most).</summary>
+    Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct);
     void Add(SeatingPlan plan);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -179,6 +181,20 @@ public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
 }
 
 /// <summary>When the games that run change, lay the draft tables out again, keeping seats where it can.</summary>
+/// <summary>A merged name-only member's seats and hosting move to their account, on every game night.</summary>
+public sealed class RepointMergedSeats(ISeatingRepository repo) : IDomainEventHandler<People.Contracts.PeopleMerged>
+{
+    public async Task HandleAsync(People.Contracts.PeopleMerged domainEvent, CancellationToken cancellationToken)
+    {
+        foreach (var plan in await repo.GetAllAsync(cancellationToken))
+        {
+            plan.Repoint(domainEvent.From, domainEvent.To);
+        }
+
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
 public sealed class LayOutTablesForChosenGames(ISeatingRepository repo) : IDomainEventHandler<GamesChosen>
 {
     public async Task HandleAsync(GamesChosen e, CancellationToken cancellationToken)

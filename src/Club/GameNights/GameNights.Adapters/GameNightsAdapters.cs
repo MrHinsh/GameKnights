@@ -54,6 +54,9 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
     public async Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
         await db.GameNights.Where(n => n.Status == GameNightStatus.Open).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToListAsync(ct);
+
     public void Add(GameNight night) => db.GameNights.Add(night);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

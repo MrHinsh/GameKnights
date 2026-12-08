@@ -62,6 +62,8 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
 
     public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => db.Plans.FirstOrDefaultAsync(p => p.GameNightId == night, ct);
 
+    public async Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => await db.Plans.ToListAsync(ct);
+
     public void Add(SeatingPlan plan) => db.Plans.Add(plan);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
@@ -75,6 +77,7 @@ public static class SeatingModule
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
         services.AddScoped<IDomainEventHandler<GamesChosen>, LayOutTablesForChosenGames>();
+        services.AddScoped<IDomainEventHandler<BoardGameClub.People.Contracts.PeopleMerged>, RepointMergedSeats>();
         return services;
     }
 }

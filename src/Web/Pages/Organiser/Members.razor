@@ -1,0 +1,185 @@
+@page "/organiser/members"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject NavigationManager Nav
+
+<PageTitle>Members</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<h1>Members</h1>
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (View is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <section aria-labelledby="invite">
+        <h2 id="invite">Invite link</h2>
+        <p class="note">Share this with people who should join. They sign in with their email and become members.</p>
+        <label for="invitelink">Invite link</label>
+        <input id="invitelink" readonly value="@Absolute(View.InviteLink)" />
+    </section>
+
+    @if (View.OpenLink is { } link)
+    {
+        <section aria-labelledby="open">
+            <h2 id="open">Open link for @link.Date.ToString("dddd d MMMM")</h2>
+            <p class="note">
+                @(link.Closed
+                    ? "Closed: the link still shows the night, but only signed-in members can make changes."
+                    : "Anyone with this link can register and vote without an account.")
+            </p>
+            <label for="openlink">Open link (for WhatsApp)</label>
+            <input id="openlink" readonly value="@Absolute(link.Link)" />
+            <div class="row">
+                <button disabled="@Busy" @onclick="() => Replace(link.GameNightId)">Replace link</button>
+                @if (!link.Closed)
+                {
+                    <button disabled="@Busy" @onclick="() => Close(link.GameNightId)">Close link</button>
+                }
+            </div>
+            <p class="note">Replacing stops the old link working at once, and reopens a closed link. Share the new one.</p>
+        </section>
+    }
+
+    <section aria-labelledby="nameonly">
+        <h2 id="nameonly">Name-only members (@View.NameOnly.Count)</h2>
+        <p class="note">People who registered through the open link without an account. When one makes an account, merge them so their registrations and votes move to it.</p>
+        <ul class="people" aria-label="Name-only members">
+            @foreach (var p in View.NameOnly)
+            {
+                <li class="row spread">
+                    <span>@p.Name</span>
+                    <span class="row">
+                        <select aria-label="@($"Account to merge {p.Name} into")" @bind="MergeTarget[p.Id]">
+                            <option value="@Guid.Empty">Merge into…</option>
+                            @foreach (var a in View.Accounts)
+                            {
+                                <option value="@a.Id">@a.Name</option>
+                            }
+                        </select>
+                        <button disabled="@(Busy || Target(p.Id) == Guid.Empty)" aria-label="@($"Merge {p.Name}")" @onclick="() => Confirming = p">Merge</button>
+                    </span>
+                </li>
+                @if (Confirming?.Id == p.Id && View.Accounts.FirstOrDefault(a => a.Id == Target(p.Id)) is { } into)
+                {
+                    <li class="confirm" role="group" aria-label="Confirm merge">
+                        <p>Merge <strong>@p.Name</strong> into <strong>@into.Name</strong>? Their registrations, votes and seats move to @into.Name. This can't be undone.</p>
+                        <div class="row">
+                            <button class="primary" disabled="@Busy" @onclick="() => Merge(p, into)">Yes, merge</button>
+                            <button disabled="@Busy" @onclick="() => Confirming = null">Cancel</button>
+                        </div>
+                    </li>
+                }
+            }
+            @if (View.NameOnly.Count == 0)
+            {
+                <li class="empty">None.</li>
+            }
+        </ul>
+
+        <label for="newname">Add a name-only member</label>
+        <div class="row">
+            <input id="newname" @bind="NewName" @bind:event="oninput" maxlength="40" />
+            <button disabled="@(Busy || string.IsNullOrWhiteSpace(NewName))" @onclick="Add">Add</button>
+        </div>
+    </section>
+
+    <section aria-labelledby="accounts">
+        <h2 id="accounts">Account holders (@View.Accounts.Count)</h2>
+        <ul class="people" aria-label="Account holders">
+            @foreach (var a in View.Accounts)
+            {
+                <li class="row spread"><span>@a.Name</span><span class="meta">@(a.Role ?? "Not joined")</span></li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    private MembersView? View;
+    private readonly Dictionary<Guid, Guid> MergeTarget = [];
+    private string? NewName;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+
+    protected override async Task OnInitializedAsync() => Show(await Api.GetMembersAsync(), null);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private string Absolute(string path) => Nav.BaseUri.TrimEnd('/') + path;
+
+    private Guid Target(Guid id) => MergeTarget.TryGetValue(id, out var t) ? t : Guid.Empty;
+
+    private Task Replace(Guid night) => Run(() => Api.ReplaceOpenLinkAsync(night), "Open link replaced. The old link no longer works.");
+
+    private Task Close(Guid night) => Run(() => Api.CloseOpenLinkAsync(night), "Open link closed.");
+
+    private MemberView? Confirming;
+
+    private async Task Merge(MemberView p, MemberView into)
+    {
+        await Run(() => Api.MergeAsync(p.Id, into.Id), $"{p.Name} merged into {into.Name}.");
+        Confirming = null;
+    }
+
+    private async Task Add()
+    {
+        var name = NewName!.Trim();
+        await Run(() => Api.AddNameOnlyMemberAsync(name), $"{name} added.");
+        if (Error is null)
+        {
+            NewName = null;
+        }
+    }
+
+    private async Task Run(Func<Task<ApiResult<MembersView>>> action, string done)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            Show(await action(), done);
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private void Show(ApiResult<MembersView> r, string? done)
+    {
+        if (r.Ok)
+        {
+            View = r.Value;
+            Status = done;
+            foreach (var p in View!.NameOnly)
+            {
+                MergeTarget.TryAdd(p.Id, Guid.Empty);
+            }
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+}

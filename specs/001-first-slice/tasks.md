@@ -101,11 +101,11 @@ signed out (quickstart 6–9).
 **Goal**: invite link, email-code sign-in, merge name-only members.
 **Independent test**: open an invite link, sign in with an email code, join.
 
-- [ ] T059 [P] [US4] Unit tests for merge (PeopleMerged repoints ids) and the two-organiser rule (data-model.md Membership.Role) in `tests/Unit/People/MergeTests.cs`
-- [ ] T060 [US4] Implement Entra External ID OIDC adapter (email OTP, Google, Microsoft) in `src/Infrastructure/Entra/EntraIdentifyMembers.cs`
-- [ ] T061 [US4] Implement Sign in, Join the club, invite links in `src/Club/Membership/Membership.Application/Joining/`
-- [ ] T062 [US4] Implement "Merge a name-only member" and PeopleMerged handlers in each module's Application
-- [ ] T063 [US4] Implement open-link replace/close endpoints and organiser member screens in `src/App/Endpoints/MemberEndpoints.cs` and `src/Web/Pages/Organiser/Members.razor`
+- [X] T059 [P] [US4] Unit tests for merge (PeopleMerged repoints ids) and the two-organiser rule (data-model.md Membership.Role) in `tests/Unit/People/MergeTests.cs`
+- [ ] T060 [US4] Implement Entra External ID OIDC adapter (email OTP, Google, Microsoft) in `src/Infrastructure/Entra/EntraIdentifyMembers.cs` (blocked: the identity provider is not yet approved)
+- [X] T061 [US4] Implement Sign in, Join the club, invite links in `src/Club/Membership/Membership.Application/Joining/`
+- [X] T062 [US4] Implement "Merge a name-only member" and PeopleMerged handlers in each module's Application
+- [X] T063 [US4] Implement open-link replace/close endpoints and organiser member screens in `src/App/Endpoints/MemberEndpoints.cs` and `src/Web/Pages/Organiser/Members.razor`
 
 ## Phase 7: User Story 5 — Reminders that carry the link (P2)
 

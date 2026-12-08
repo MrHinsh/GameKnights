@@ -55,6 +55,27 @@ public sealed class TableLinkTokens(IDataProtectionProvider provider) : BoardGam
     }
 }
 
+/// <summary>The club's invite link: a signed, non-expiring token (one club per deployment).</summary>
+public sealed class InviteLinkTokens(IDataProtectionProvider provider) : BoardGameClub.Membership.Application.Joining.IInviteLinks
+{
+    private const string Payload = "club-invite";
+    private readonly IDataProtector _protector = provider.CreateProtector("BoardGameClub.InviteLink.v1");
+
+    public string Create() => WebEncoders.Base64UrlEncode(_protector.Protect(System.Text.Encoding.UTF8.GetBytes(Payload)));
+
+    public bool IsValid(string token)
+    {
+        try
+        {
+            return System.Text.Encoding.UTF8.GetString(_protector.Unprotect(WebEncoders.Base64UrlDecode(token))) == Payload;
+        }
+        catch (Exception e) when (e is FormatException or System.Security.Cryptography.CryptographicException)
+        {
+            return false;
+        }
+    }
+}
+
 /// <summary>One-time setup link printed by the first deploy.</summary>
 public sealed class SetupLinkTokens(IDataProtectionProvider provider)
 {

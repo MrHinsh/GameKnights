@@ -18,6 +18,8 @@ public interface IPeopleQueries
     Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct);
     /// <summary>Name-only members, for the open link's "pick your name" list.</summary>
     Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct);
+    /// <summary>Account holders, for an organiser choosing whom to merge a name-only member into.</summary>
+    Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct);
     /// <summary>A member's email, for Notifications only.</summary>
     Task<string?> GetEmailAsync(PersonId id, CancellationToken ct);
 }

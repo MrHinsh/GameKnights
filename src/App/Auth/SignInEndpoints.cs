@@ -19,6 +19,11 @@ public static class SignInEndpoints
             new(CurrentMember.PersonIdClaim, person.Id.Value.ToString()),
             new(ClaimTypes.Name, person.DisplayName),
         };
+        if (role is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, "Member"));
+        }
+
         if (role == RoleDto.Organiser)
         {
             claims.Add(new Claim(ClaimTypes.Role, "Organiser"));
@@ -55,8 +60,30 @@ public static class SignInEndpoints
                 }
             }
 
-            return Results.Content($"<!doctype html><title>Development sign-in</title><h1>Development sign-in</h1><ul>{string.Concat(rows)}</ul>", "text/html");
+            var action = "/dev/sign-in/new" + System.Net.WebUtility.HtmlEncode(back);
+            return Results.Content(
+                "<!doctype html><html lang=en><meta name=viewport content='width=device-width, initial-scale=1'><title>Development sign-in</title>" +
+                "<link rel=stylesheet href='/_content/Web/app.css'><main><h1>Development sign-in</h1>" +
+                $"<h2>Sample members</h2><ul>{string.Concat(rows)}</ul>" +
+                "<h2>Someone new</h2><p>Stands in for the identity provider: signs in with this email as if its one-time code was entered.</p>" +
+                $"<form method=post action='{action}'><label for=email>Email</label><input id=email name=email type=email required autocomplete=email>" +
+                "<label for=name>Name</label><input id=name name=name maxlength=40 autocomplete=name><button class=primary>Sign in</button></form></main>",
+                "text/html");
         });
+
+        app.MapPost("/dev/sign-in/new", async (HttpContext http, ISignIn signIn, IMembershipQueries membership, string? returnUrl, CancellationToken ct) =>
+        {
+            var form = await http.Request.ReadFormAsync(ct);
+            var email = form["email"].ToString().Trim();
+            var signedIn = await signIn.SignInAsync(DevelopmentProvider, email.ToLowerInvariant(), email, form["name"].ToString(), ct);
+            if (!signedIn.IsSuccess)
+            {
+                return Results.BadRequest(signedIn.Refusal!.Message);
+            }
+
+            await SignInPersonAsync(http, signedIn.Value!, await membership.GetRoleAsync(signedIn.Value!.Id, ct));
+            return Results.Redirect(LocalOrHome(returnUrl));
+        }).DisableAntiforgery();
 
         app.MapPost("/dev/sign-in/{personId:guid}", async (Guid personId, HttpContext http, IPeopleQueries people, IMembershipQueries membership, string? returnUrl, CancellationToken ct) =>
         {
@@ -67,9 +94,14 @@ public static class SignInEndpoints
             }
 
             await SignInPersonAsync(http, person, await membership.GetRoleAsync(person.Id, ct));
-            return Results.Redirect(string.IsNullOrEmpty(returnUrl) || !returnUrl.StartsWith('/') || returnUrl.StartsWith("//", StringComparison.Ordinal) ? "/" : returnUrl);
+            return Results.Redirect(LocalOrHome(returnUrl));
         }).DisableAntiforgery();
 
         return app;
     }
+
+    private static string LocalOrHome(string? returnUrl) =>
+        string.IsNullOrEmpty(returnUrl) || !returnUrl.StartsWith('/') || returnUrl.StartsWith("//", StringComparison.Ordinal) || returnUrl.StartsWith("/\\", StringComparison.Ordinal)
+            ? "/"
+            : returnUrl;
 }

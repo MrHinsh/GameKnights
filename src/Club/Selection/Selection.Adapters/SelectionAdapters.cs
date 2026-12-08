@@ -104,6 +104,14 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
 
     public void AddBallot(Ballot ballot) => db.Ballots.Add(ballot);
 
+    public async Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct) =>
+        await db.Ballots.Where(b => b.PersonId == person).ToListAsync(ct);
+
+    public void RemoveBallot(Ballot ballot) => db.Ballots.Remove(ballot);
+
+    public async Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) =>
+        await db.Nominations.Where(n => n.HostPersonId == person || n.CopyOwnerPersonId == person).ToListAsync(ct);
+
     public async Task<IReadOnlyList<ChosenGame>> GetChosenAsync(GameNightId night, CancellationToken ct) =>
         await db.Chosen.Where(c => c.GameNightId == night).ToListAsync(ct);
 

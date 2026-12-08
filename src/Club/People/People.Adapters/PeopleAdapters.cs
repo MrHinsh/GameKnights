@@ -69,6 +69,9 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
     public async Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct) =>
         await db.People.Where(p => p.Kind == PersonKind.NameOnly).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
+        await db.People.Where(p => p.Kind == PersonKind.Account).ToListAsync(ct);
+
     public void Add(Person person) => db.People.Add(person);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

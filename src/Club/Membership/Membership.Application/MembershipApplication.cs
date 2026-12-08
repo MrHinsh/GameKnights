@@ -12,6 +12,7 @@ public interface IMembershipRepository
     Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct);
     Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct);
     void Add(ClubMembership membership);
+    void Remove(ClubMembership membership);
     void AddAudit(AuditEntry entry);
     Task<bool> AuditExistsAsync(Guid eventId, CancellationToken ct);
     Task<IReadOnlyList<AuditEntry>> GetAuditAsync(int take, CancellationToken ct);
@@ -202,6 +203,25 @@ public sealed class WriteAuditTrail(IMembershipRepository repo) : IDomainEventHa
         }
 
         repo.AddAudit(AuditEntry.From(domainEvent));
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>A merged name-only member no longer exists: their membership ends and the account stays a member.</summary>
+public sealed class EndMergedMembership(IMembershipRepository repo, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
+{
+    public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
+    {
+        if (await repo.GetMembershipAsync(domainEvent.From, cancellationToken) is { } old)
+        {
+            repo.Remove(old);
+        }
+
+        if (await repo.GetMembershipAsync(domainEvent.To, cancellationToken) is null)
+        {
+            repo.Add(ClubMembership.Join(domainEvent.To, Role.Member, clock.GetUtcNow()));
+        }
+
         await repo.SaveAsync(cancellationToken);
     }
 }

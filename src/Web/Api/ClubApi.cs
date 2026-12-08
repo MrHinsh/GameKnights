@@ -36,6 +36,18 @@ public interface IClubApi
     Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
 
+    // Members (signed-in organisers only).
+
+    /// <summary>Invite link, the current night's open link, members and name-only members.</summary>
+    Task<ApiResult<MembersView>> GetMembersAsync(CancellationToken ct = default);
+    Task<ApiResult<MembersView>> AddNameOnlyMemberAsync(string name, CancellationToken ct = default);
+    /// <summary>Merge a name-only member into an account; their registrations and votes move to it.</summary>
+    Task<ApiResult<MembersView>> MergeAsync(Guid nameOnlyId, Guid accountId, CancellationToken ct = default);
+    /// <summary>Replace the open link: the old one stops working at once.</summary>
+    Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(Guid gameNightId, CancellationToken ct = default);
+    /// <summary>Close the open link: it still shows the night, but only signed-in members can make changes.</summary>
+    Task<ApiResult<MembersView>> CloseOpenLinkAsync(Guid gameNightId, CancellationToken ct = default);
+
     /// <summary>The published tables behind a signed tables link, first names only. No sign-in.</summary>
     Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default);
 }
@@ -123,6 +135,13 @@ public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly S
 public sealed record GameSearchHitView(int BggId, string Name, int? Year);
 
 public sealed record MyNominationView(Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight);
+
+/// <summary>A club member; Role is null for an account holder who hasn't joined.</summary>
+public sealed record MemberView(Guid Id, string Name, bool HasAccount, string? Role);
+
+public sealed record OpenLinkControlView(Guid GameNightId, DateOnly Date, string Link, bool Closed);
+
+public sealed record MembersView(string InviteLink, OpenLinkControlView? OpenLink, IReadOnlyList<MemberView> Accounts, IReadOnlyList<MemberView> NameOnly);
 
 public sealed record HostCallView(
     Guid GameNightId,

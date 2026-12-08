@@ -76,6 +76,19 @@ public interface IJoinTheClub
     Task<Result<RoleDto>> JoinAsync(PersonId person, CancellationToken ct);
 }
 
+/// <summary>Driving port: the club's invite link. Opening it and signing in makes you a member.</summary>
+public interface IInvitations
+{
+    /// <summary>The invite link token, for organisers to share.</summary>
+    Task<Result<string>> GetInviteAsync(PersonId organiser, CancellationToken ct);
+
+    /// <summary>True when the token is the club's invite.</summary>
+    bool IsInvite(string token);
+
+    /// <summary>Join the club through the invite; already a member is fine.</summary>
+    Task<Result<RoleDto>> JoinAsync(string token, PersonId person, CancellationToken ct);
+}
+
 public interface IChangeRole
 {
     Task<Result<RoleDto>> ChangeAsync(PersonId person, RoleDto role, PersonId organiser, CancellationToken ct);

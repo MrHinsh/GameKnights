@@ -44,6 +44,11 @@ public sealed class HostCallScreen(
 
         var settings = await membership.GetClubSettingsAsync(ct);
         var role = await membership.GetRoleAsync(me, ct);
+        if (role is null)
+        {
+            return ApiResult<HostCallView>.Fail("members-only", "You're signed in but not a club member yet. Open the invite link an organiser shared to join.");
+        }
+
         var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Kind == PhaseKindDto.HostCall);
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var mine = offered.SelectMany(o => o.Hosts.Where(h => h.Host == me).Select(h => (o.GameId, h))).ToList();

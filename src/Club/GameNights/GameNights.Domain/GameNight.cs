@@ -123,14 +123,20 @@ public sealed class GameNight
     {
         foreach (var r in _registrations.Where(r => r.PersonId == from).ToList())
         {
-            if (_registrations.Any(x => x.PersonId == to))
+            var own = _registrations.FirstOrDefault(x => x.PersonId == to);
+            if (own is not null && (own.Withdrawn == false || r.Withdrawn))
             {
+                // The account's own registration wins unless it was withdrawn and this one wasn't.
                 _registrations.Remove(r);
+                continue;
             }
-            else
+
+            if (own is not null)
             {
-                r.Repoint(to);
+                _registrations.Remove(own);
             }
+
+            r.Repoint(to);
         }
     }
 }

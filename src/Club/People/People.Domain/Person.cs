@@ -80,8 +80,22 @@ public sealed class Person
         return Result<Person>.Ok(person);
     }
 
-    /// <summary>Record that this name-only member is now the given account (organiser merge).</summary>
-    public void MarkMergedInto(PersonId account) => MergedInto = account;
+    /// <summary>Merge a name-only member into an account (organiser action); the account keeps its id.</summary>
+    public static Refusal? Merge(Person nameOnly, Person account)
+    {
+        if (nameOnly.MergedInto is not null)
+        {
+            return Refuse.Conflict("already-merged", $"{nameOnly.DisplayName} has already been merged into an account.");
+        }
+
+        if (nameOnly.Kind != PersonKind.NameOnly || account.Kind != PersonKind.Account || account.MergedInto is not null)
+        {
+            return Refuse.Invalid("merge-kinds", "Merge a name-only member into an account.");
+        }
+
+        nameOnly.MergedInto = account.Id;
+        return null;
+    }
 
     public void AddIdentity(SignInIdentity identity)
     {
