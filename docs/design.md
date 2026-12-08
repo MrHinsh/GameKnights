@@ -84,7 +84,7 @@ The club's primary organiser set these conditions for considering the app at all
 - **No AI in key parts:** registration, voting, scoring, host selection and seating are fixed rules that an organiser can explain. The taste model is optional, off by default, and only orders lists a member browses. It never decides who registers, which games run, who hosts or where anyone sits.
 - **Thoughtful tables:** the organiser places newer, less experienced players carefully, keeping them off heavy games with impatient players. The allocator has a newcomer rule (see Seating and table allocation), the organiser screen flags any newcomer at a heavy table, and the organiser always has the final say before publishing.
 - **Organisers can change anything, at any time:** an organiser can register, withdraw or move anyone after the registration window closes and after tables are published (see Roles and permissions). Organisers sign in; set-up and tables need an account.
-- **People see what others want:** the game night page lists the offered games with their hover cards and how many participants have ranked each so far, as counts, not names. Members newer to the hobby can then see what the club is excited about.
+- **People see what others want:** the game night page lists the offered games with their hover cards and who has ranked each so far and at what position, first names only. Votes are open, as on the sign-up sheet. Members newer to the hobby can then see what the club is excited about.
 - **The organisers decide:** nothing changes for the club until the organisers choose to switch. The app runs beside the sheet first (see Adoption).
 
 ## Personas

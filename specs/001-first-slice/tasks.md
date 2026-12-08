@@ -117,6 +117,7 @@ signed out (quickstart 6–9).
 - [ ] T066 [US5] Implement Azure Communication Services email channel (SMTP locally) in `src/Infrastructure/Email/EmailChannel.cs`
 - [ ] T067 [US5] Implement WhatsApp reminder text and copy button in `src/App/Screens/WhatsAppReminder.cs` and `src/Web/Pages/Organiser/Dashboard.razor`
 - [ ] T068 [US5] Build "my messages" channel settings page in `src/Web/Pages/Me/Channels.razor`
+- [ ] T089 [US1] Open votes: show everyone's ranked picks (first names) and, per game, who ranked it at what position, live over SignalR `RankedPicks` (FR-018, FR-032) in `src/App/Screens/OpenLinkScreen.cs`, `src/Infrastructure/SignalR/VotesHub.cs` and `src/Web/Pages/OpenLink/GameNightPage.razor`
 
 ## Phase 8: User Story 6 — One weekly game night on the sheet's cycle (P2)
 
@@ -140,7 +141,7 @@ signed out (quickstart 6–9).
 
 ## Phase 10: Polish & Cross-Cutting
 
-- [ ] T077 [P] Privacy test matrix: votes visible only to voter and organisers, counts elsewhere, first names on tables link (FR-032) in `tests/Integration/PrivacyTests.cs`
+- [ ] T077 [P] Privacy test matrix: everyone's picks visible on the open link with first names only, account holders' entries unchangeable through it, first names on tables link (FR-032) in `tests/Integration/PrivacyTests.cs`
 - [ ] T078 [P] Accessibility checks (axe) on every page in `tests/E2E/AccessibilityTests.cs`
 - [ ] T079 [P] Golden master: replay anonymised past sheet weeks; Borda matches Vote Stats (SC-005) in `tests/Integration/GoldenMasterTests.cs`
 - [ ] T080 [P] Bicep for SQL, Storage, Communication Services, App Insights, Key Vault and a hosting switch (research R9) in `infra/main.bicep`

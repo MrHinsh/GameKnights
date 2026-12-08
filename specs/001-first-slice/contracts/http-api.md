@@ -8,7 +8,7 @@ signed in with that role. Errors use RFC 9457 problem details.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /n/{link} | Open | Game night page: offered games, ranked counts, name list |
+| GET | /n/{link} | Open | Game night page: offered games, everyone's ranked picks (first names), name list |
 | POST | /n/{link}/registrations | Open | Register `{ name }` or `{ personId }` (name-only only) |
 | DELETE | /n/{link}/registrations/{personId} | Open | Withdraw a name-only member |
 | PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId] }` |
@@ -53,4 +53,4 @@ closed; 409 game night full; 410 link replaced or closed.
 
 ## Live updates
 
-SignalR hub `/hubs/votes`: `RankedCounts(gameNightId, [{ gameId, count }])`, counts only.
+SignalR hub `/hubs/votes`: `RankedPicks(gameNightId, [{ personId, firstName, picks: [gameId] }])`, open votes (FR-018).

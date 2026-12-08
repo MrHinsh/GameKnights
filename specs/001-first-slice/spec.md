@@ -115,7 +115,7 @@ signing in.
 
 During the host call, a member with an account offers to host and nominates up to 3 games, found by
 name or BGG link, and marks one as preferred. The game night page lists the offered games with
-their BGG details and how many participants have ranked each, as counts.
+their BGG details and who has ranked each, and at what position.
 
 **Why this priority**: Without offered games there is nothing to vote on; the cycle cannot run.
 
@@ -296,8 +296,8 @@ paper.
   minimum 1) and mark others OK or no; games left unmarked are neither; ranking MUST work by drag
   and by buttons.
 - **FR-017**: Participants MUST be able to change votes until voting closes.
-- **FR-018**: The game night page MUST show how many participants have ranked each game, as counts,
-  never names.
+- **FR-018**: The game night page MUST show everyone registered and each person's ranked picks (1st, 2nd,
+  3rd), first names only, and, for each offered game, who ranked it and at what position, updating live.
 - **FR-019**: The organiser MUST be able to choose Borda (default weights 3, 2, 1, 0.5 for a game
   explicitly ticked OK, and 0 for an unmarked game) or STV as the club's scoring method. Under STV
   a game's quota is its own minimum player count (the host's minimum, or BGG's if none is set).
@@ -346,7 +346,9 @@ paper.
 
 - **FR-031**: Every change through the open link, every proxy action and every organiser override,
   phase change and settings change MUST be recorded with actor, channel and time.
-- **FR-032**: Votes MUST be visible only to the voter and organisers; others see counts only.
+- **FR-032**: Votes are open, as on the sign-up sheet: anyone with the open link sees every participant's
+  picks. Through the open link anyone can register under any name and change the picks of any person
+  without an account. They can never change anything belonging to an account holder.
 - **FR-033**: Every screen MUST meet WCAG 2.2 AA, and every drag action MUST have a button
   alternative.
 
