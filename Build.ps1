@@ -22,7 +22,7 @@
 .EXAMPLE
     ./Build.ps1 -Target Test
 .EXAMPLE
-    ./Build.ps1 -Target Deploy -Environment ssbg
+    ./Build.ps1 -Target Deploy -Environment myclub
 #>
 [CmdletBinding()]
 param(
@@ -148,7 +148,7 @@ function Invoke-Package {
 }
 
 function Invoke-Deploy([switch]$WhatIf) {
-    if (-not $Environment) { throw 'Deploy and Plan need -Environment <name>, e.g. -Environment ssbg.' }
+    if (-not $Environment) { throw 'Deploy and Plan need -Environment <name>, e.g. -Environment myclub.' }
     $setup = Join-Path $Root 'Setup-Environment.ps1'
     if ($WhatIf) {
         Write-Step "Plan: $Environment"

@@ -4,12 +4,12 @@ Each club that hosts its own copy of the app has its own Azure resources and its
 One command creates, updates or checks both:
 
 ```powershell
-./Setup-Environment.ps1 -Environment ssbg             # create or update
-./Setup-Environment.ps1 -Environment ssbg -WhatIf     # show what would change
-./Setup-Environment.ps1 -Environment ssbg -Validate   # fail if anything is wrong
+./Setup-Environment.ps1 -Environment myclub             # create or update
+./Setup-Environment.ps1 -Environment myclub -WhatIf     # show what would change
+./Setup-Environment.ps1 -Environment myclub -Validate   # fail if anything is wrong
 ```
 
-`./Build.ps1 -Target Deploy -Environment ssbg` runs it and then deploys the app;
+`./Build.ps1 -Target Deploy -Environment myclub` runs it and then deploys the app;
 `-Target Plan` runs it with `-WhatIf`; `-Target Smoke` runs it with `-Validate` and checks health.
 
 ## What it does, in order
@@ -25,29 +25,24 @@ One command creates, updates or checks both:
 
 ## Settings
 
-`infra/environments/<name>.json` holds the club's settings: Azure subscription, resource group and
-region, optional custom domain, and the Auth0 tenant. Email is off until the club's organiser sets
-up SMTP in the app. Blank values are asked
-for on the first run and saved. For a new club, copy `ssbg.json` and change the name.
+`infra/environments/<name>.json` holds one deployment's settings: resource group, region, optional
+custom domain, and the Auth0 tenant. It is ignored by git: a deployment's settings never go in this
+public repository. Copy `infra/environments/example.json` to start. Blank values are asked for on
+the first run and saved. The Azure subscription is never stored: setup uses the one `az` is signed
+in to (or `-Subscription`) and asks you to confirm it. Email is off until the club's organiser sets
+up SMTP in the app.
 
-## Names (approved by Martin, 2026-12-08)
+## Names
 
-Two deployments, in one subscription:
-
-| Deployment | Resource group | Web address |
-|---|---|---|
-| `ssbg` | `ssbg` | ssbg.azurewebsites.net |
-| `ssbg-sandbox` | `ssbg-sandbox` | ssbg-sandbox.azurewebsites.net |
-
-Inside each group, `<name>` is the deployment and `<x>` is `uniqueString(resourceGroup().id)`:
-web app `<name>`, plan `<name>-plan`, SQL server `<name>-sql-<x>`, database `club`, SQL login
-`clubadmin`, firewall rule `AllowAzureServices`, Key Vault and storage `<name without dashes>kv<x>`
-and `<name without dashes>st<x>` (cut to 24 characters), `<name>-logs`, `<name>-insights`,
-deployment records `<name>-vault` and `<name>-main`, tags `app=board-game-club` and
-`deployment=<name>`. Vault secrets: `Sql--AdminPassword`, `Auth0--ManagementClientSecret`,
-`Bgg--Token`, `Auth0--ClientId`, `Auth0--ClientSecret`,
-`ConnectionStrings--club`. Auth0 application `South Side Board Games`, with `/signin-oidc` and
-`/signout-callback-oidc`. Any new or changed name needs Martin's approval first.
+Inside each resource group, `<name>` is the deployment and `<x>` is `uniqueString(resourceGroup().id)`:
+web app `<name>` (so `<name>.azurewebsites.net`), plan `<name>-plan`, SQL server `<name>-sql-<x>`,
+database `club`, SQL login `clubadmin`, firewall rule `AllowAzureServices`, Key Vault and storage
+`<name without dashes>kv<x>` and `<name without dashes>st<x>` (cut to 24 characters),
+`<name>-logs`, `<name>-insights`, deployment records `<name>-vault` and `<name>-main`, tags
+`app=board-game-club` and `deployment=<name>`. Vault secrets: `Sql--AdminPassword`,
+`Auth0--ManagementClientSecret`, `Bgg--Token`, `Auth0--ClientId`, `Auth0--ClientSecret`,
+`ConnectionStrings--club`. The Auth0 application is named in the settings, with `/signin-oidc` and
+`/signout-callback-oidc`.
 
 ## The steps that stay manual, once per club
 

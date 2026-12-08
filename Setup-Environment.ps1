@@ -17,9 +17,9 @@
     if anything is missing or different.
 
 .EXAMPLE
-    ./Setup-Environment.ps1 -Environment ssbg
+    ./Setup-Environment.ps1 -Environment myclub
 .EXAMPLE
-    ./Setup-Environment.ps1 -Environment ssbg -Validate
+    ./Setup-Environment.ps1 -Environment myclub -Validate
 #>
 [CmdletBinding()]
 param(
@@ -31,6 +31,9 @@ param(
 
     # Like -WhatIf, but exit 1 when anything is missing or different.
     [switch]$Validate,
+
+    # Azure subscription name or id; never stored in the repository. Defaults to the one az is signed in to.
+    [string]$Subscription,
 
     # Never prompt (CI): fail when a setting or key is missing.
     [switch]$NonInteractive
@@ -54,8 +57,13 @@ function Add-Finding([string]$Area, [string]$Item, [string]$State, [string]$Deta
 }
 
 function Invoke-Az([string[]]$Arguments, [switch]$Quiet) {
-    $out = & az @Arguments 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "az $($Arguments -join ' ') failed:`n$out" }
+    # Warnings go to stderr; keep them out of the values this returns.
+    $errFile = New-TemporaryFile
+    try {
+        $out = & az @Arguments 2> $errFile
+        if ($LASTEXITCODE -ne 0) { throw "az $($Arguments -join ' ') failed:`n$(Get-Content $errFile -Raw)" }
+    }
+    finally { Remove-Item $errFile -Force }
     if (-not $Quiet) { $out }
 }
 
@@ -69,14 +77,13 @@ function Read-Answer([string]$Prompt, [switch]$Secret) {
 
 $settingsPath = Join-Path $Infra "environments/$Environment.json"
 if (-not (Test-Path $settingsPath)) {
-    throw "No settings for '$Environment'. Copy infra/environments/ssbg.json to $settingsPath and edit it."
+    throw "No settings for '$Environment'. Copy infra/environments/example.json to $settingsPath and edit it."
 }
 $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
 
 $questions = @(
-    @{ Path = 'subscriptionId'; Prompt = 'Azure subscription id'; Required = $true }
     @{ Path = 'resourceGroup'; Prompt = 'Azure resource group name'; Required = $true }
-    @{ Path = 'auth0.domain'; Prompt = 'Auth0 tenant domain (e.g. ssbg.eu.auth0.com)' }
+    @{ Path = 'auth0.domain'; Prompt = 'Auth0 tenant domain (e.g. myclub.eu.auth0.com)' }
     @{ Path = 'auth0.managementClientId'; Prompt = 'Auth0 Management API application client id' }
 )
 $changed = $false
@@ -103,10 +110,13 @@ $siteUrl = if ($settings.customDomain) { "https://$($settings.customDomain)" } e
 
 # --- Azure sign-in and resource group ---------------------------------------------------------
 
-Write-Step "Azure: $($settings.subscriptionId) / $($settings.resourceGroup)"
+Write-Step "Azure: $($settings.resourceGroup)"
 & az account show *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Not signed in to Azure. Run: az login' }
-Invoke-Az @('account', 'set', '--subscription', $settings.subscriptionId) -Quiet
+if ($Subscription) { Invoke-Az @('account', 'set', '--subscription', $Subscription) -Quiet }
+$account = Invoke-Az @('account', 'show', '--query', 'name', '-o', 'tsv')
+Write-Host "  Subscription: $account"
+if (-not $NonInteractive -and (Read-Host 'Use this subscription? (y/N)') -notin 'y', 'Y', 'yes') { throw 'Stopped. Sign in to the right one (az account set) or pass -Subscription.' }
 $me = Invoke-Az @('account', 'show', '--query', 'user', '-o', 'json') | ConvertFrom-Json
 $deployerType = if ($me.type -eq 'servicePrincipal') { 'ServicePrincipal' } else { 'User' }
 $deployerId = if ($deployerType -eq 'User') {
@@ -156,9 +166,9 @@ $present = @()
 if ($vaultName) {
     # A brand-new role assignment can take a minute to apply.
     for ($try = 0; ; $try++) {
-        $list = & az keyvault secret list --vault-name $vaultName --query '[].name' -o json 2>&1
+        $list = & az keyvault secret list --vault-name $vaultName --query '[].name' -o json 2> $null
         if ($LASTEXITCODE -eq 0) { $present = @($list | ConvertFrom-Json); break }
-        if ($try -ge 6) { throw "Can't read Key Vault $vaultName secrets:`n$list" }
+        if ($try -ge 6) { throw "Can't read Key Vault $vaultName secrets." }
         Start-Sleep -Seconds 10
     }
 }

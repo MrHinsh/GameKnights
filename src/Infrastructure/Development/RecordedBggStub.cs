@@ -28,7 +28,7 @@ public sealed class RecordedBggStub : IGameReference
         new(295947, "Cascadia", null, 1, 4, 3, 45, 1.85m, 7.9m, [new(385318, "Cascadia: Landmarks"), new(343277, "Cascadia: Kickstarter Promo Cards")]),
         new(284083, "The Crew: The Quest for Planet Nine", null, 2, 5, 4, 20, 1.98m, 7.8m),
 
-        // The South Side Board Games sign-up sheet's games (recorded from BGG, December 2026).
+        // Further games for the private sheet seed (recorded from BGG, December 2026).
         new(258779, "Planet Unknown", null, 1, 6, 4, 80, 2.26m, 7.8m),
         new(465849, "Codenames: Critical Role Adventures", null, 2, 4, 4, 25, 2.62m, 8.1m),
         new(469383, "Greenwood", null, 1, 4, 3, 160, 3.29m, 8.0m),

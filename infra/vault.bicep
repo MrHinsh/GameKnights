@@ -2,7 +2,7 @@
 // before anything else is created (Setup-Environment.ps1).
 targetScope = 'resourceGroup'
 
-@description('Deployment name, e.g. ssbg.')
+@description('Deployment name, e.g. myclub.')
 @minLength(3)
 @maxLength(20)
 param name string

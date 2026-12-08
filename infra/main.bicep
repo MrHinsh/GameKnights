@@ -2,7 +2,7 @@
 // Step 3 of Setup-Environment.ps1, after vault.bicep and the keys; each club has its own infra/environments/<name>.json.
 targetScope = 'resourceGroup'
 
-@description('Deployment name; every resource name derives from it, e.g. ssbg.')
+@description('Deployment name; every resource name derives from it, e.g. myclub.')
 @minLength(3)
 @maxLength(20)
 param name string
@@ -13,7 +13,7 @@ param location string = resourceGroup().location
 @description('Optional custom domain, e.g. club.example.org. Empty uses the azurewebsites.net address.')
 param customDomain string = ''
 
-@description('Auth0 tenant domain for this deployment, e.g. ssbg.eu.auth0.com.')
+@description('Auth0 tenant domain for this deployment, e.g. myclub.eu.auth0.com.')
 param auth0Domain string
 
 @description('The Key Vault from vault.bicep, already holding the keys.')

@@ -30,3 +30,7 @@ playwright-report/
 *.db
 *.db-shm
 *.db-wal
+
+# A deployment's own settings (subscription, Auth0 tenant): kept locally, never in this public repository.
+infra/environments/*.json
+!infra/environments/example.json

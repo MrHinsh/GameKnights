@@ -1,0 +1,12 @@
+{
+  "$comment": "Copy to infra/environments/<name>.json (ignored by git) and fill in. No secrets here: they live in the deployment's Key Vault.",
+  "name": "myclub",
+  "resourceGroup": "myclub",
+  "location": "uksouth",
+  "customDomain": "",
+  "auth0": {
+    "domain": "",
+    "managementClientId": "",
+    "applicationName": "My Board Game Club"
+  }
+}

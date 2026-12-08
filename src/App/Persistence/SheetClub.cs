@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BoardGameClub.App.Auth;
 using BoardGameClub.App.Dispatch;
 using BoardGameClub.GameNights.Contracts;
@@ -11,32 +12,36 @@ using BoardGameClub.SharedKernel.Events;
 namespace BoardGameClub.App.Persistence;
 
 /// <summary>
-/// Seeds a development club from a week of the South Side Board Games sign-up sheet: twelve hosts
-/// and their games, everyone registered, the host call closed and voting open. MrHinsh organises.
+/// Seeds a development club from a private file of real club data: the club, its hosts and their
+/// games, everyone registered, the host call closed and voting open. The file never goes in the
+/// repository; its path is Seed:SheetFile, by default %APPDATA%/BoardGameClub/sheet-club.json.
 /// Every host is a dev account, so the dev sign-in page lists them all. Uses the real use cases.
 /// </summary>
 public static class SheetClub
 {
-    // Host, then their games in order (Game 1 is preferred). BGG ids from RecordedBggStub.
-    // Host 9's "a fan-made scenario" is a fan-made scenario with no BGG entry, so it is left out.
-    private static readonly (string Host, int[] Games)[] Hosts =
-    [
-        ("Host 1", [258779, 465849, 167791]),
-        ("Host 2", [469383, 349750]),
-        ("Host 3", [451994, 295947, 384213]),
-        ("Host 4", [209010, 199478, 70919]),
-        ("Host 5", [371330, 246684]),
-        ("Host 6", [362020, 192153, 410991]),
-        ("Host 7", [143693]),
-        ("MrHinsh", [391137, 382518, 123096]),
-        ("Host 8", [368432, 110327, 30645]),
-        ("Host 9", [353942]),
-        ("Host 10", [391856, 276086, 348554]),
-        ("Host 11", [292894, 402663, 417197]),
-    ];
+    private sealed record Data(ClubData Club, string Organiser, HostData[] Hosts, BallotData? Ballot);
 
-    public static async Task<SampleClub.Seeded?> SeedAsync(IServiceProvider services, CancellationToken ct = default)
+    private sealed record ClubData(string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables);
+
+    private sealed record HostData(string Name, int[] Games);
+
+    private sealed record BallotData(string Voter, string[] Top, string[] Happy);
+
+    private static readonly JsonSerializerOptions Json =
+        new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+
+    public static string DefaultFile =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BoardGameClub", "sheet-club.json");
+
+    public static async Task<SampleClub.Seeded?> SeedAsync(IServiceProvider services, string file, CancellationToken ct = default)
     {
+        if (!File.Exists(file))
+        {
+            throw new FileNotFoundException($"Seed:Club is Sheet, but the private club data file is missing: {file}", file);
+        }
+
+        var data = JsonSerializer.Deserialize<Data>(await File.ReadAllTextAsync(file, ct), Json)!;
+
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
         var membership = sp.GetRequiredService<IMembershipQueries>();
@@ -58,39 +63,39 @@ public static class SheetClub
             return p.Value.Id;
         }
 
-        const string venue = "Example venue";
-        var organiser = await Account("MrHinsh");
+        var club = data.Club;
+        var organiser = await Account(data.Organiser);
         await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(organiser, new ClubSettingsChange(
-            Name: "South Side Board Games", Venue: venue, MeetingDay: DayOfWeek.Monday,
-            StartTime: new TimeOnly(18, 30), ClosingTime: new TimeOnly(22, 30), TimeZone: "Europe/London", Tables: 14), ct);
+            Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay,
+            StartTime: club.Start, ClosingTime: club.Close, TimeZone: club.TimeZone, Tables: club.Tables), ct);
 
-        var people = new Dictionary<string, PersonId> { ["MrHinsh"] = organiser };
-        foreach (var (host, _) in Hosts.Where(h => h.Host != "MrHinsh"))
+        var people = new Dictionary<string, PersonId> { [data.Organiser] = organiser };
+        foreach (var host in data.Hosts.Where(h => h.Name != data.Organiser))
         {
-            var id = await Account(host);
+            var id = await Account(host.Name);
             await sp.GetRequiredService<IJoinTheClub>().JoinAsync(id, ct);
-            people[host] = id;
+            people[host.Name] = id;
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(club.TimeZone);
         var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).DateTime).AddDays(1);
-        while (date.DayOfWeek != DayOfWeek.Monday)
+        while (date.DayOfWeek != club.MeetingDay)
         {
             date = date.AddDays(1);
         }
 
         var night = (await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
-            new ScheduleGameNight(date, new TimeOnly(18, 30), new TimeOnly(22, 30), venue, 14, null), organiser, ct)).Value!;
+            new ScheduleGameNight(date, club.Start, club.Close, club.Venue, club.Tables, null), organiser, ct)).Value!;
         await dispatcher.DispatchPendingAsync(ct);
 
         var find = sp.GetRequiredService<IFindAGame>();
         var nominate = sp.GetRequiredService<INominate>();
-        foreach (var (host, games) in Hosts)
+        foreach (var host in data.Hosts)
         {
-            for (var i = 0; i < games.Length; i++)
+            for (var i = 0; i < host.Games.Length; i++)
             {
-                var game = await find.GetOrFetchAsync(games[i], ct);
-                await nominate.NominateAsync(new NominateRequest(night.Id, game.Value!.Id, i == 0, null, null), people[host], ct);
+                var game = await find.GetOrFetchAsync(host.Games[i], ct);
+                await nominate.NominateAsync(new NominateRequest(night.Id, game.Value!.Id, i == 0, null, null), people[host.Name], ct);
             }
         }
 
@@ -104,13 +109,14 @@ public static class SheetClub
             await register.RegisterAsync(night.Id, p, organiser, Channel.Proxy, ct);
         }
 
-        // Host 1's picks as on the sheet; also happy with Terraforming Mars, Greenwood and Rebirth.
-        var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night.Id, ct)).Select(o => o.GameId).ToList();
-        var byName = await sp.GetRequiredService<IGameQueries>().GetManyAsync(offered, ct);
-        GameId G(string name) => byName.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id;
-        await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, people["Host 1"],
-            [G("Santa's Workshop"), G("Planet Unknown"), G("Codenames")],
-            [G("Terraforming Mars"), G("Greenwood"), G("Rebirth")], [], organiser, Channel.Proxy, ct);
+        if (data.Ballot is { } ballot)
+        {
+            var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night.Id, ct)).Select(o => o.GameId).ToList();
+            var byName = await sp.GetRequiredService<IGameQueries>().GetManyAsync(offered, ct);
+            GameId G(string name) => byName.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id;
+            await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, people[ballot.Voter],
+                [.. ballot.Top.Select(G)], [.. ballot.Happy.Select(G)], [], organiser, Channel.Proxy, ct);
+        }
 
         await dispatcher.DispatchPendingAsync(ct);
         var link = await nights.GetOpenLinkTokenAsync(night.Id, ct);
