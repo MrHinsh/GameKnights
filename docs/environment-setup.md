@@ -4,12 +4,12 @@ Each club that hosts its own copy of the app has its own Azure resources and its
 One command creates, updates or checks both:
 
 ```powershell
-./Setup-Environment.ps1 -Environment ssbg-prod             # create or update
-./Setup-Environment.ps1 -Environment ssbg-prod -WhatIf     # show what would change
-./Setup-Environment.ps1 -Environment ssbg-prod -Validate   # fail if anything is wrong
+./Setup-Environment.ps1 -Environment ssbg             # create or update
+./Setup-Environment.ps1 -Environment ssbg -WhatIf     # show what would change
+./Setup-Environment.ps1 -Environment ssbg -Validate   # fail if anything is wrong
 ```
 
-`./Build.ps1 -Target Deploy -Environment ssbg-prod` runs it and then deploys the app;
+`./Build.ps1 -Target Deploy -Environment ssbg` runs it and then deploys the app;
 `-Target Plan` runs it with `-WhatIf`; `-Target Smoke` runs it with `-Validate` and checks health.
 
 ## What it does, in order
@@ -27,7 +27,26 @@ One command creates, updates or checks both:
 
 `infra/environments/<name>.json` holds the club's settings: Azure subscription, resource group and
 region, optional custom domain, SMTP host and sender, and the Auth0 tenant. Blank values are asked
-for on the first run and saved. For a new club, copy `ssbg-prod.json` and change the name.
+for on the first run and saved. For a new club, copy `ssbg.json` and change the name.
+
+## Names (approved by Martin, 2026-12-08)
+
+Two deployments, in one subscription:
+
+| Deployment | Resource group | Web address |
+|---|---|---|
+| `ssbg` | `ssbg` | ssbg.azurewebsites.net |
+| `ssbg-sandbox` | `ssbg-sandbox` | ssbg-sandbox.azurewebsites.net |
+
+Inside each group, `<name>` is the deployment and `<x>` is `uniqueString(resourceGroup().id)`:
+web app `<name>`, plan `<name>-plan`, SQL server `<name>-sql-<x>`, database `club`, SQL login
+`clubadmin`, firewall rule `AllowAzureServices`, Key Vault and storage `<name without dashes>kv<x>`
+and `<name without dashes>st<x>` (cut to 24 characters), `<name>-logs`, `<name>-insights`,
+deployment records `<name>-vault` and `<name>-main`, tags `app=board-game-club` and
+`deployment=<name>`. Vault secrets: `Sql--AdminPassword`, `Auth0--ManagementClientSecret`,
+`Email--Password`, `Bgg--Token`, `Auth0--ClientId`, `Auth0--ClientSecret`,
+`ConnectionStrings--club`. Auth0 application `South Side Board Games`, with `/signin-oidc` and
+`/signout-callback-oidc`. Any new or changed name needs Martin's approval first.
 
 ## The steps that stay manual, once per club
 

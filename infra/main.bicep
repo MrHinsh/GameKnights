@@ -2,7 +2,7 @@
 // Step 3 of Setup-Environment.ps1, after vault.bicep and the keys; each club has its own infra/environments/<name>.json.
 targetScope = 'resourceGroup'
 
-@description('Deployment name; every resource name derives from it, e.g. ssbg-prod.')
+@description('Deployment name; every resource name derives from it, e.g. ssbg.')
 @minLength(3)
 @maxLength(20)
 param name string

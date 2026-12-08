@@ -17,9 +17,9 @@
     if anything is missing or different.
 
 .EXAMPLE
-    ./Setup-Environment.ps1 -Environment ssbg-prod
+    ./Setup-Environment.ps1 -Environment ssbg
 .EXAMPLE
-    ./Setup-Environment.ps1 -Environment ssbg-prod -Validate
+    ./Setup-Environment.ps1 -Environment ssbg -Validate
 #>
 [CmdletBinding()]
 param(
@@ -69,12 +69,13 @@ function Read-Answer([string]$Prompt, [switch]$Secret) {
 
 $settingsPath = Join-Path $Infra "environments/$Environment.json"
 if (-not (Test-Path $settingsPath)) {
-    throw "No settings for '$Environment'. Copy infra/environments/ssbg-prod.json to $settingsPath and edit it."
+    throw "No settings for '$Environment'. Copy infra/environments/ssbg.json to $settingsPath and edit it."
 }
 $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
 
 $questions = @(
-    @{ Path = 'subscriptionId'; Prompt = 'Azure subscription id' }
+    @{ Path = 'subscriptionId'; Prompt = 'Azure subscription id'; Required = $true }
+    @{ Path = 'resourceGroup'; Prompt = 'Azure resource group name'; Required = $true }
     @{ Path = 'smtp.host'; Prompt = 'SMTP host for club email' }
     @{ Path = 'smtp.from'; Prompt = 'Address club email comes from' }
     @{ Path = 'smtp.userName'; Prompt = 'SMTP user name' }
@@ -87,9 +88,12 @@ foreach ($q in $questions) {
     $holder = $settings
     if ($parts.Length -gt 1) { foreach ($p in $parts[0..($parts.Length - 2)]) { $holder = $holder.$p } }
     $leaf = $parts[-1]
+    $q.Required = $q.ContainsKey('Required') -and $q.Required
+    if ([string]::IsNullOrWhiteSpace($holder.$leaf) -and -not $q.Required -and $NonInteractive) { continue }
     if ([string]::IsNullOrWhiteSpace($holder.$leaf)) {
-        $holder.$leaf = Read-Answer $q.Prompt
-        $changed = $true
+        $answer = Read-Answer ($q.Prompt + $(if ($q.Required) { '' } else { ' (Enter to skip for now)' }))
+        if ($answer) { $holder.$leaf = $answer; $changed = $true }
+        elseif ($q.Required) { throw "$($q.Prompt) is needed." }
     }
 }
 if ($changed) {
@@ -178,8 +182,10 @@ function Set-Key([string]$Name, [string]$Value) {
 foreach ($k in $keys) {
     if ($present -contains $k.Name) { Add-Finding 'Keys' $k.Name 'ok' $k.Why; continue }
     if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }
-    $value = if ($k.Prompt) { Read-Answer $k.Prompt -Secret }
+    if ($k.Name -eq 'Auth0--ManagementClientSecret' -and -not $settings.auth0.managementClientId) { Add-Finding 'Keys' $k.Name 'missing' 'after the Auth0 tenant is set'; continue }
+    $value = if ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret }
              else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
+    if (-not $value) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (skipped)"; continue }
     Set-Key $k.Name $value
     $present += $k.Name
     Add-Finding 'Keys' $k.Name 'created' $k.Why
@@ -223,7 +229,10 @@ else {
 # --- 4. Auth0 ---------------------------------------------------------------------------------
 
 Write-Step "4. Auth0: $($settings.auth0.domain)"
-if ($present -notcontains 'Auth0--ManagementClientSecret') {
+if (-not $settings.auth0.domain -or -not $settings.auth0.managementClientId) {
+    Add-Finding 'Auth0' 'Tenant' 'missing' 'no Auth0 tenant in the settings yet'
+}
+elseif ($present -notcontains 'Auth0--ManagementClientSecret') {
     Add-Finding 'Auth0' 'Management access' 'missing' 'needs Auth0--ManagementClientSecret in the vault first'
 }
 else {
