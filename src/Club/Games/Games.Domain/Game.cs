@@ -21,6 +21,11 @@ public sealed class Game
     public decimal BggRating { get; private set; }
     public DateTimeOffset FetchedAt { get; private set; }
 
+    private List<ExpansionLink> _expansions = [];
+
+    /// <summary>BGG's expansions for this game, for hosts to choose from (FR-037).</summary>
+    public IReadOnlyList<ExpansionLink> Expansions => _expansions;
+
     public static Game FromReference(GameReferenceData data, DateTimeOffset now)
     {
         var g = new Game { Id = GameId.New(), BggId = data.BggId };
@@ -38,6 +43,7 @@ public sealed class Game
         PlayingTimeMinutes = Math.Max(0, data.PlayingTimeMinutes);
         Weight = data.Weight;
         BggRating = data.BggRating;
+        _expansions = (data.Expansions ?? []).Where(e => e.BggId > 0 && e.Name.Length > 0).DistinctBy(e => e.BggId).ToList();
         FetchedAt = now;
     }
 
@@ -54,7 +60,11 @@ public sealed record GameReferenceData(
     int? BestPlayers,
     int PlayingTimeMinutes,
     decimal Weight,
-    decimal BggRating);
+    decimal BggRating,
+    IReadOnlyList<ExpansionLink>? Expansions = null);
+
+/// <summary>An expansion BGG links to a game.</summary>
+public sealed record ExpansionLink(int BggId, string Name);
 
 /// <summary>Playing-time fit: a pure rule given the night's start and closing time.</summary>
 public static class PlayingTimeFit

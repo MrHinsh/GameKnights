@@ -71,6 +71,15 @@ public class BggAdapterTests
     }
 
     [Fact]
+    public async Task A_games_expansions_are_its_outbound_expansion_links_only()
+    {
+        var azul = await Adapter(new Recorded()).GetAsync(230802, Ct);
+
+        Assert.Equal([(304985, "Azul: Crystal Mosaic"), (371337, "Azul: Joker Tiles & Promo")],
+            azul!.Expansions!.Select(e => (e.BggId, e.Name)));
+    }
+
+    [Fact]
     public async Task An_unknown_id_is_null() =>
         Assert.Null(await Adapter(new Recorded()).GetAsync(1, Ct));
 

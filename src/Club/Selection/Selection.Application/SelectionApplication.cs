@@ -57,7 +57,8 @@ internal static class SelectionMap
 
     public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt);
 
-    public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers);
+    public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
+        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList());
 
     public static RunningGameDto ToDto(this ChosenGame c) => new(c.GameId, c.Host, c.MinPlayers, c.MaxPlayers);
 }
@@ -249,6 +250,55 @@ public sealed class Nominate(
         HostCall.MarkPreferred(nomination, all.Where(n => n.HostPersonId == host && !n.Withdrawn).ToList());
         await repo.SaveAsync(ct);
         return Result<bool>.Ok(true);
+    }
+
+    public Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId actor, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, $"players {minPlayers}-{maxPlayers}", (n, bgg) => HostCall.SetPlayers(n, bgg, minPlayers, maxPlayers), ct);
+
+    public Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, $"+{expansion.Name}",
+            (n, _) => HostCall.AddExpansion(n, new NominationExpansion(expansion.BggId, expansion.Name, expansion.MaxPlayers)), ct);
+
+    public Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, $"-{name}", (n, bgg) => HostCall.RemoveExpansion(n, bgg, name), ct);
+
+    // The host, or an organiser, until voting closes (organisers any time), as for withdrawing.
+    private async Task<Result<OfferedHostDto>> Change(
+        GameNightId nightId, Guid nominationId, PersonId actor, string change, Func<Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct)
+    {
+        var nomination = (await repo.GetNominationsAsync(nightId, ct)).FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn);
+        if (nomination is null)
+        {
+            return Refuse.NotFound("nomination-not-found", "That nomination doesn't exist.");
+        }
+
+        var isOrganiser = await context.IsOrganiserAsync(actor, ct);
+        if (nomination.HostPersonId != actor && !isOrganiser)
+        {
+            return Refuse.Forbidden("not-yours", "You can only change your own nominations.");
+        }
+
+        var voting = await context.PhaseAsync(nightId, PhaseKind.Voting, ct);
+        if (!isOrganiser && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
+        {
+            return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
+        }
+
+        var game = await games.GetAsync(nomination.GameId, ct);
+        if (game is null)
+        {
+            return Refuse.NotFound("game-not-found", "That game isn't known any more.");
+        }
+
+        var done = apply(nomination, new PlayerRange(game.MinPlayers, game.MaxPlayers));
+        if (!done.IsSuccess)
+        {
+            return done.Refusal!;
+        }
+
+        repo.Outbox.Add(new NominationChanged(nightId, nomination.GameId, nomination.HostPersonId, actor, change) { OccurredAt = context.Now });
+        await repo.SaveAsync(ct);
+        return Result<OfferedHostDto>.Ok(nomination.ToHostDto());
     }
 }
 

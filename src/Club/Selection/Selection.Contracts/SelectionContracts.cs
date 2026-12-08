@@ -18,7 +18,10 @@ public enum PhaseStateDto
 
 public sealed record PhaseDto(PhaseKindDto Kind, DateTimeOffset OpensAt, DateTimeOffset ClosesAt, PhaseStateDto State, bool Locked);
 
-public sealed record OfferedHostDto(Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers);
+/// <summary>An expansion a host brings: from BGG (with its id) or free text.</summary>
+public sealed record ExpansionDto(int? BggId, string Name, int? MaxPlayers);
+
+public sealed record OfferedHostDto(Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers, IReadOnlyList<ExpansionDto> Expansions);
 
 /// <summary>An offered game with the number of participants who ranked it (counts, never names).</summary>
 public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts, int RankedCount);
@@ -57,6 +60,10 @@ public interface INominate
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct);
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId actor, CancellationToken ct);
     Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, CancellationToken ct);
+    /// <summary>Set the player range (FR-037): the host or an organiser.</summary>
+    Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId actor, CancellationToken ct);
+    Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct);
+    Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct);
 }
 
 public interface IControlPhases
@@ -103,6 +110,17 @@ public sealed record NominationWithdrawn(GameNightId GameNightId, GameId GameId,
     public string Subject => $"{GameNightId}/{GameId}";
     public string? Before => Host.ToString();
     public string? After => null;
+}
+
+/// <summary>A nomination's player range or expansions changed.</summary>
+public sealed record NominationChanged(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor, string Change)
+    : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(NominationChanged);
+    public string Subject => $"{GameNightId}/{GameId}";
+    public string? Before => null;
+    public string? After => Change;
 }
 
 public sealed record VotesChanged(GameNightId GameNightId, PersonId PersonId, PersonId? Actor, Channel Channel, string Ballot)

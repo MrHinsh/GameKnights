@@ -78,7 +78,13 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
             best is null ? null : Int(FirstNumber().Match(best).Value),
             Int(Value("playingtime")) ?? 0,
             Dec((string?)ratings?.Element("averageweight")?.Attribute("value")),
-            Dec((string?)ratings?.Element("average")?.Attribute("value")));
+            Dec((string?)ratings?.Element("average")?.Attribute("value")),
+            // Expansions of this game: outbound expansion links (an expansion's own links back are inbound).
+            item.Elements("link")
+                .Where(l => (string?)l.Attribute("type") == "boardgameexpansion" && (string?)l.Attribute("inbound") != "true")
+                .Select(l => new ExpansionLink(Int(l.Attribute("id")?.Value) ?? 0, WebUtility.HtmlDecode((string?)l.Attribute("value") ?? "")))
+                .Where(e => e.BggId > 0 && e.Name.Length > 0)
+                .ToList());
     }
 
     private async Task<XDocument> GetXmlAsync(string path, CancellationToken ct)

@@ -5,7 +5,7 @@ body { margin:0; }
 .topbar { display:flex; gap:1rem; align-items:center; padding:.5rem 1rem; background:var(--accent); color:#fff; }
 .topbar a { color:#fff; text-decoration:none; font-weight:600; }
 main { max-width:40rem; margin:0 auto; padding:1rem; }
-.sr-status { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.sr-status, .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 .row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
 .spread { justify-content:space-between; }
 button { min-height:44px; min-width:44px; padding:0 .8rem; border:1px solid #bbb; border-radius:6px; background:#fff; cursor:pointer; }
@@ -61,3 +61,9 @@ table.picks th, table.picks td { text-align: left; padding: .35rem .4rem; border
 table.picks thead th { font-weight: 500; font-size: .85rem; color: #5f5e5a; border-top: 0; }
 .row.wrap { flex-wrap: wrap; }
 .pickers { color: #185fa5; }
+
+/* Host call: player range and expansions (FR-037). */
+input.num { width: 4.5rem; }
+.chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 1rem; background: #eef1fb; }
+.chip button.link { padding: 0 .2rem; min-height: auto; }
+.expansions { font-weight: normal; }

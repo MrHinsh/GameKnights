@@ -71,6 +71,14 @@ public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, Host
     public Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
         hostCall.MarkPreferredAsync(new GameNightId(gameNightId), nominationId, ct);
 
+    public Task<ApiResult<HostCallView>> SetPlayersAsync(Guid gameNightId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default) =>
+        hostCall.SetPlayersAsync(new GameNightId(gameNightId), nominationId, minPlayers, maxPlayers, ct);
+
+    public Task<ApiResult<HostCallView>> AddExpansionAsync(Guid gameNightId, Guid nominationId, int? bggId, string name, CancellationToken ct = default) =>
+        hostCall.AddExpansionAsync(new GameNightId(gameNightId), nominationId, bggId, name, ct);
+
+    public Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, CancellationToken ct = default) =>
+        hostCall.RemoveExpansionAsync(new GameNightId(gameNightId), nominationId, name, ct);
     public Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default) => dashboard.GetAsync(ct);
 
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default) => channels.GetAsync(ct);

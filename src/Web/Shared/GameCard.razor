@@ -4,9 +4,10 @@
         <img src="@Offered.Game.ImageUrl" alt="" loading="lazy" />
     }
     <div>
-        <h3>@Offered.Game.Name</h3>
+        <h3>@Offered.Game.Name@if (Offered.Expansions is { Count: > 0 } ex) {<span class="expansions"> + @string.Join(" + ", ex)</span>}</h3>
         <p class="facts">
-            <span>@Offered.Game.MinPlayers–@Offered.Game.MaxPlayers players@(Offered.Game.BestPlayers is { } b ? $" (best {b})" : "")</span>
+            @* The host's player range when they set one (FR-037), else BGG's. *@
+            <span>@(Offered.MinPlayers ?? Offered.Game.MinPlayers)–@(Offered.MaxPlayers ?? Offered.Game.MaxPlayers) players@(Offered.Game.BestPlayers is { } b ? $" (best {b})" : "")</span>
             <span>@Offered.Game.PlayingTimeMinutes min</span>
             <span>weight @Offered.Game.Weight.ToString("0.0")</span>
             <span>BGG @Offered.Game.BggRating.ToString("0.0")</span>

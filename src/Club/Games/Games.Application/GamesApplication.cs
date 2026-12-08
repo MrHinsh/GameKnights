@@ -36,7 +36,8 @@ public interface IGameRepository
 internal static class GameMap
 {
     public static GameDto ToDto(this Game g) =>
-        new(g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating);
+        new(g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
+            g.Expansions.Select(e => new ExpansionLinkDto(e.BggId, e.Name)).ToList());
 }
 
 public sealed partial class FindAGame(IGameRepository games, IGameReference reference, TimeProvider clock) : IFindAGame
@@ -117,6 +118,23 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
         games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = clock.GetUtcNow() });
         await games.SaveAsync(ct);
         return Result<GameDto>.Ok(game.ToDto());
+    }
+
+    public async Task<Result<ExpansionInfoDto>> GetExpansionAsync(int bggId, CancellationToken ct)
+    {
+        GameReferenceData? data;
+        try
+        {
+            data = await reference.GetAsync(bggId, ct);
+        }
+        catch (HttpRequestException)
+        {
+            return Refuse.Conflict("bgg-unavailable", "BoardGameGeek isn't answering right now. Try again in a minute.");
+        }
+
+        return data is null
+            ? Refuse.NotFound("expansion-not-found", $"No expansion with BGG id {bggId}.")
+            : Result<ExpansionInfoDto>.Ok(new ExpansionInfoDto(data.BggId, data.Name, data.MaxPlayers > 0 ? data.MaxPlayers : null));
     }
 }
 

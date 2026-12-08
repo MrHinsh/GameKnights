@@ -36,6 +36,13 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
             e.HasIndex(g => g.BggId).IsUnique();
             e.Property(g => g.Name).HasMaxLength(300);
             e.Property(g => g.ImageUrl).HasMaxLength(500);
+            e.Ignore(g => g.Expansions);
+            e.Property<List<ExpansionLink>>("_expansions")
+                .HasColumnName("Expansions")
+                .HasConversion(
+                    v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                    v => System.Text.Json.JsonSerializer.Deserialize<List<ExpansionLink>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ExpansionLink>(),
+                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ExpansionLink>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
             e.Property(g => g.Weight).HasPrecision(4, 2);
             e.Property(g => g.BggRating).HasPrecision(4, 2);
         });

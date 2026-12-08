@@ -67,7 +67,14 @@ public sealed class HostCallScreen(
                     m.h.Preferred,
                     m.h.MinPlayers,
                     m.h.MaxPlayers,
-                    games.FitsTheNight(details[m.GameId], settings.TeachAllowanceMinutes, night.StartTime, night.ClosingTime)))
+                    games.FitsTheNight(details[m.GameId], settings.TeachAllowanceMinutes, night.StartTime, night.ClosingTime),
+                    m.h.Expansions.Select(e => e.Name).ToList(),
+                    (details[m.GameId].Expansions ?? [])
+                        .Where(x => m.h.Expansions.All(e => e.BggId != x.BggId))
+                        .Select(x => new ExpansionChoiceView(x.BggId, ShortName(details[m.GameId].Name, x.Name)))
+                        .OrderBy(x => x.Name)
+                        .ToList(),
+                    Math.Max(details[m.GameId].MaxPlayers, m.h.Expansions.Select(e => e.MaxPlayers ?? 0).DefaultIfEmpty(0).Max())))
                 .OrderByDescending(m => m.Preferred).ThenBy(m => m.Game.Name)
                 .ToList()));
     }
@@ -122,6 +129,70 @@ public sealed class HostCallScreen(
 
         var r = await nominate.MarkPreferredAsync(night, nominationId, me, ct);
         return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    public async Task<ApiResult<HostCallView>> SetPlayersAsync(GameNightId night, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } me)
+        {
+            return SignInFirst<HostCallView>();
+        }
+
+        var r = await nominate.SetPlayersAsync(night, nominationId, minPlayers, maxPlayers, me, ct);
+        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    /// <summary>A BGG expansion is looked up for its name and player maximum; free text is taken as typed.</summary>
+    public async Task<ApiResult<HostCallView>> AddExpansionAsync(GameNightId night, Guid nominationId, int? bggId, string name, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } me)
+        {
+            return SignInFirst<HostCallView>();
+        }
+
+        var expansion = new ExpansionDto(null, name ?? "", null);
+        if (bggId is { } id)
+        {
+            var found = await find.GetExpansionAsync(id, ct);
+            if (!found.IsSuccess)
+            {
+                return OpenLinkScreen.Fail<HostCallView>(found.Refusal!);
+            }
+
+            var gameId = (await selection.GetOfferedGamesAsync(night, ct))
+                .FirstOrDefault(o => o.Hosts.Any(h => h.NominationId == nominationId))?.GameId;
+            var game = gameId is { } g ? await games.GetAsync(g, ct) : null;
+            expansion = new ExpansionDto(id, ShortName(game?.Name ?? "", found.Value!.Name), found.Value.MaxPlayers);
+        }
+
+        var r = await nominate.AddExpansionAsync(night, nominationId, expansion, me, ct);
+        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    public async Task<ApiResult<HostCallView>> RemoveExpansionAsync(GameNightId night, Guid nominationId, string name, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } me)
+        {
+            return SignInFirst<HostCallView>();
+        }
+
+        var r = await nominate.RemoveExpansionAsync(night, nominationId, name, me, ct);
+        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    /// <summary>"Lords of Waterdeep: Scoundrels of Skullport" on Lords of Waterdeep is shown as "Scoundrels of Skullport".</summary>
+    public static string ShortName(string game, string expansion)
+    {
+        foreach (var separator in new[] { ": ", " – ", " - " })
+        {
+            var prefix = game + separator;
+            if (game.Length > 0 && expansion.Length > prefix.Length && expansion.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return expansion[prefix.Length..];
+            }
+        }
+
+        return expansion;
     }
 
     private static ApiResult<T> SignInFirst<T>() => ApiResult<T>.Fail("members-only", "Sign in as a club member to nominate games.");

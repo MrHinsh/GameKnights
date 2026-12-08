@@ -72,7 +72,11 @@ public sealed class OpenLinkScreen(
                     o.Hosts.Select(h => First(h.Host) is var n && n != "?" ? n : "a host").ToList(),
                     o.RankedCount,
                     games.FitsTheNight(g, settings.TeachAllowanceMinutes, night.StartTime, night.ClosingTime),
-                    pickedBy);
+                    pickedBy,
+                    // The host's expansions and player range (FR-037); several hosts: all their expansions, the widest range.
+                    o.Hosts.SelectMany(h => h.Expansions).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                    o.Hosts.Count == 0 ? null : o.Hosts.Min(h => h.MinPlayers),
+                    o.Hosts.Count == 0 ? null : o.Hosts.Max(h => h.MaxPlayers));
             })
             .OrderBy(o => o.Game.Name)
             .ToList();

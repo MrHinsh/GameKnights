@@ -15,8 +15,12 @@ public interface ILiveVotes
 
 /// <summary>After votes or the offered games change, publish the new ranked counts.</summary>
 public sealed class PublishRankedCounts(ISelectionQueries queries, ILiveVotes live)
-    : IDomainEventHandler<VotesChanged>, IDomainEventHandler<GamesOffered>, IDomainEventHandler<NominationWithdrawn>
+    : IDomainEventHandler<VotesChanged>, IDomainEventHandler<GamesOffered>, IDomainEventHandler<NominationWithdrawn>,
+      IDomainEventHandler<NominationChanged>
 {
+    public Task HandleAsync(NominationChanged domainEvent, CancellationToken cancellationToken) =>
+        PublishAsync(domainEvent.GameNightId, cancellationToken);
+
     public Task HandleAsync(VotesChanged domainEvent, CancellationToken cancellationToken) =>
         PublishAsync(domainEvent.GameNightId, cancellationToken);
 

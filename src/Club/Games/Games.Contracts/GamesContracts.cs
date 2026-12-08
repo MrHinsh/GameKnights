@@ -13,7 +13,14 @@ public sealed record GameDto(
     int? BestPlayers,
     int PlayingTimeMinutes,
     decimal Weight,
-    decimal BggRating);
+    decimal BggRating,
+    IReadOnlyList<ExpansionLinkDto>? Expansions = null);
+
+/// <summary>An expansion BGG lists for a game.</summary>
+public sealed record ExpansionLinkDto(int BggId, string Name);
+
+/// <summary>One expansion's details from BGG; MaxPlayers is null when BGG gives none.</summary>
+public sealed record ExpansionInfoDto(int BggId, string Name, int? MaxPlayers);
 
 public sealed record GameSearchHit(int BggId, string Name, int? Year, GameId? CachedId);
 
@@ -31,6 +38,8 @@ public interface IFindAGame
     Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, CancellationToken ct);
     /// <summary>Make sure a BGG game is in the cache and return it.</summary>
     Task<Result<GameDto>> GetOrFetchAsync(int bggId, CancellationToken ct);
+    /// <summary>An expansion's name and player maximum, from BGG (not cached).</summary>
+    Task<Result<ExpansionInfoDto>> GetExpansionAsync(int bggId, CancellationToken ct);
 }
 
 public sealed record GameUpdated(GameId GameId) : DomainEvent;

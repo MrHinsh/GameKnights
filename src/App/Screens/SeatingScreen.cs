@@ -103,7 +103,7 @@ public sealed class SeatingScreen(
 
         var settings = await membership.GetClubSettingsAsync(ct);
         return ApiResult<PublicTablesView>.Success(new PublicTablesView(
-            settings.Name, night.Date, night.StartTime, night.Venue, await PublicAsync(tables, ct)));
+            settings.Name, night.Date, night.StartTime, night.Venue, await PublicAsync(nightId, tables, ct)));
     }
 
     /// <summary>A signed link to a night's tables, valid until a week after the night ends (research R8).</summary>
@@ -134,6 +134,7 @@ public sealed class SeatingScreen(
         var sheet = await selection.GetScoreSheetAsync(s.GameNightId, ct);
         var running = (await selection.GetGamesThatRunAsync(s.GameNightId, ct)).Select(g => g.GameId).ToHashSet();
         var gameNames = await GameNamesAsync(sheet.Games.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)), ct);
+        var tableName = await TableNamesAsync(s.GameNightId, gameNames, ct);
         var names = await people.GetManyAsync(s.Draft.SelectMany(t => t.Seats.Append(t.Host)).Concat(s.Unseated), ct);
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
 
@@ -143,23 +144,36 @@ public sealed class SeatingScreen(
             night.Date,
             sheet.Method,
             sheet.Games.Select(g => new ScoreView(gameNames.GetValueOrDefault(g.GameId, "?"), g.Score, g.Supporters, g.Elected, running.Contains(g.GameId))).ToList(),
-            s.Draft.Select(t => new SeatingTableView(t.TableNo, gameNames.GetValueOrDefault(t.GameId, "?"), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList())).ToList(),
+            s.Draft.Select(t => new SeatingTableView(t.TableNo, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList())).ToList(),
             s.Unseated.Select(Person).ToList(),
             s.TablesBelowMinimum,
-            await PublicAsync(s.Draft, ct),
+            await PublicAsync(s.GameNightId, s.Draft, ct),
             s.Published is not null,
             s.HasUnpublishedChanges,
             s.PublishedAt,
             await TablesLinkAsync(night, ct));
     }
 
-    private async Task<IReadOnlyList<PublicTableView>> PublicAsync(IReadOnlyList<TableDto> tables, CancellationToken ct)
+    private async Task<IReadOnlyList<PublicTableView>> PublicAsync(GameNightId nightId, IReadOnlyList<TableDto> tables, CancellationToken ct)
     {
-        var gameNames = await GameNamesAsync(tables.Select(t => t.GameId), ct);
+        var tableName = await TableNamesAsync(nightId, await GameNamesAsync(tables.Select(t => t.GameId), ct), ct);
         var names = await people.GetManyAsync(tables.SelectMany(t => t.Seats.Append(t.Host)), ct);
         string First(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.FirstName(x.DisplayName) : "?";
         return tables.Select(t => new PublicTableView(
-            t.TableNo, gameNames.GetValueOrDefault(t.GameId, "?"), First(t.Host), t.Seats.Select(First).ToList())).ToList();
+            t.TableNo, tableName(t.GameId, t.Host), First(t.Host), t.Seats.Select(First).ToList())).ToList();
+    }
+
+    /// <summary>A table's game as "Game + Expansion", with the expansions its host brings (FR-037).</summary>
+    private async Task<Func<GameId, PersonId, string>> TableNamesAsync(GameNightId nightId, Dictionary<GameId, string> gameNames, CancellationToken ct)
+    {
+        var offered = await selection.GetOfferedGamesAsync(nightId, ct);
+        return (game, host) =>
+        {
+            var name = gameNames.GetValueOrDefault(game, "?");
+            var expansions = offered.FirstOrDefault(o => o.GameId == game)?.Hosts
+                .FirstOrDefault(h => h.Host == host)?.Expansions ?? [];
+            return expansions.Count == 0 ? name : $"{name} + {string.Join(" + ", expansions.Select(e => e.Name))}";
+        };
     }
 
     private async Task<Dictionary<GameId, string>> GameNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) =>

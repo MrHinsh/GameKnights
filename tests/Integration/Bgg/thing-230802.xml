@@ -13,6 +13,10 @@
       <result name="bestwith" value="Best with 2 players"/>
       <result name="recommmendedwith" value="Recommended with 2–4 players"/>
     </poll-summary>
+    <link type="boardgamecategory" id="1009" value="Abstract Strategy"/>
+    <link type="boardgameexpansion" id="304985" value="Azul: Crystal Mosaic"/>
+    <link type="boardgameexpansion" id="371337" value="Azul: Joker Tiles &amp;amp; Promo"/>
+    <link type="boardgameexpansion" id="230802" value="Azul" inbound="true"/>
     <playingtime value="45"/>
     <minplaytime value="30"/>
     <maxplaytime value="45"/>

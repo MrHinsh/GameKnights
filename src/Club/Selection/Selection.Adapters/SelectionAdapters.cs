@@ -52,6 +52,14 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.ToTable(TableName("Nomination"));
             e.HasKey(n => n.Id);
             e.HasIndex(n => n.GameNightId);
+            e.Ignore(n => n.Expansions);
+            e.Property<List<NominationExpansion>>("_expansions")
+                .HasColumnName("Expansions")
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<List<NominationExpansion>>(v, (JsonSerializerOptions?)null) ?? new List<NominationExpansion>(),
+                    new ValueComparer<List<NominationExpansion>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()))
+                .HasMaxLength(4000);
         });
         modelBuilder.Entity<Ballot>(e =>
         {

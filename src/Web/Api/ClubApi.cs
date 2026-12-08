@@ -35,6 +35,11 @@ public interface IClubApi
     Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
+    /// <summary>Set the players a nomination runs for (FR-037).</summary>
+    Task<ApiResult<HostCallView>> SetPlayersAsync(Guid gameNightId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default);
+    /// <summary>Add an expansion: one from BGG's list (bggId) or free text (bggId null).</summary>
+    Task<ApiResult<HostCallView>> AddExpansionAsync(Guid gameNightId, Guid nominationId, int? bggId, string name, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, CancellationToken ct = default);
 
     // Members (signed-in organisers only).
 
@@ -83,7 +88,10 @@ public sealed record GameView(
     decimal Weight,
     decimal BggRating);
 
-public sealed record OfferedGameView(GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight, IReadOnlyList<PickerView> PickedBy);
+/// <summary>An offered game; Expansions and the host's player range come from the nomination(s) (FR-037).</summary>
+public sealed record OfferedGameView(
+    GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight, IReadOnlyList<PickerView> PickedBy,
+    IReadOnlyList<string>? Expansions = null, int? MinPlayers = null, int? MaxPlayers = null);
 
 /// <summary>Someone who picked a game, and at what position (1 = first). Votes are open (FR-018).</summary>
 public sealed record PickerView(string FirstName, int Position);
@@ -150,7 +158,16 @@ public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly S
 
 public sealed record GameSearchHitView(int BggId, string Name, int? Year);
 
-public sealed record MyNominationView(Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight);
+/// <summary>
+/// One of the host's nominations: players within BGG's range, up to AllowedMax when a chosen BGG expansion
+/// supports more; Available is BGG's expansion list less those already added (FR-037).
+/// </summary>
+public sealed record MyNominationView(
+    Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
+    IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax);
+
+/// <summary>An expansion BGG lists for a game.</summary>
+public sealed record ExpansionChoiceView(int BggId, string Name);
 
 /// <summary>A club member; Role is null for an account holder who hasn't joined.</summary>
 public sealed record MemberView(Guid Id, string Name, bool HasAccount, string? Role);
