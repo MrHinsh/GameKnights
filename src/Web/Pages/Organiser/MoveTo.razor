@@ -1,0 +1,25 @@
+@* The button alternative to dragging a person onto a table (WCAG 2.5.7). *@
+<select aria-label="@($"Table for {Person.Name}")" @bind="Target">
+    <option value="0">Move to table…</option>
+    @foreach (var t in Tables)
+    {
+        var current = t.Seats.Any(s => s.Id == Person.Id);
+        <option value="@t.TableNo" disabled="@(current || t.Full)">@t.TableNo: @t.GameName@(t.Full ? " (full)" : "")</option>
+    }
+</select>
+<button aria-label="@($"Seat {Person.Name}")" disabled="@(Target == 0)" @onclick="Move">Seat</button>
+
+@code {
+    [Parameter, EditorRequired] public PersonView Person { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<SeatingTableView> Tables { get; set; } = [];
+    [Parameter] public EventCallback<(PersonView Person, int TableNo)> OnMove { get; set; }
+
+    private int Target;
+
+    private async Task Move()
+    {
+        var table = Target;
+        Target = 0;
+        await OnMove.InvokeAsync((Person, table));
+    }
+}

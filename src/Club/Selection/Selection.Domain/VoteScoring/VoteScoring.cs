@@ -97,6 +97,7 @@ public sealed class StvScoring : IVoteScoringPolicy
         var electedRound = new Dictionary<GameId, int>();
         var eliminated = new List<GameId>();
         var round = 0;
+        var tolerance = 0.000001m * Math.Max(1, ballots.Count);
 
         while (continuing.Count > 0 && electedRound.Count < _maxElected)
         {
@@ -118,7 +119,8 @@ public sealed class StvScoring : IVoteScoringPolicy
                 lastTally[g] = t;
             }
 
-            var reached = tally.Where(kv => kv.Value >= quota[kv.Key])
+            // Weights are cut to 6 places, so transfers (e.g. thirds) can fall a hair short of a whole vote.
+            var reached = tally.Where(kv => kv.Value >= quota[kv.Key] - tolerance)
                 .OrderByDescending(kv => kv.Value)
                 .ThenByDescending(kv => borda[kv.Key])
                 .ThenBy(kv => kv.Key.Value)
@@ -129,7 +131,7 @@ public sealed class StvScoring : IVoteScoringPolicy
             {
                 var winner = reached[0];
                 electedRound[winner] = round;
-                var surplus = tally[winner] - quota[winner];
+                var surplus = Math.Max(0, tally[winner] - quota[winner]);
                 var factor = tally[winner] == 0 ? 0 : surplus / tally[winner];
                 foreach (var i in backing[winner])
                 {

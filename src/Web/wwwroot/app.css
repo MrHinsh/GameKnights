@@ -31,3 +31,16 @@ input, select { min-height:44px; font-size:1rem; padding:0 .5rem; }
 .card h3 { margin:0; }
 .facts span { margin-right:.6rem; }
 .sticky { position:sticky; bottom:0; background:var(--bg); padding:.5rem 0; }
+.scores { border-collapse:collapse; width:100%; }
+.scores th, .scores td { text-align:left; padding:.3rem; border-bottom:1px solid #ddd; }
+.scores tr.runs { font-weight:600; }
+.unseated, .table, .publish { border:1px solid #ddd; border-radius:8px; margin:.75rem 0; padding:.5rem; background:#fff; }
+.unseated ul, .table ul { list-style:none; padding:0; margin:0; }
+.unseated li, .table li { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; padding:.25rem 0; }
+.unseated li .name, .table li .name { flex:1; min-width:8rem; }
+.table h3 { margin:.2rem 0; }
+.table.short { border-color:var(--no); }
+.public-tables { padding-left:0; list-style:none; }
+.public-tables > li { border:1px solid #ddd; border-radius:8px; margin:.5rem 0; padding:.5rem; background:#fff; }
+.public-tables h3 { margin:0; }
+#tableslink { width:100%; }

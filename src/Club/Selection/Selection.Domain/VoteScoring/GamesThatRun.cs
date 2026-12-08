@@ -28,36 +28,45 @@ public static class GamesThatRunRule
             && (!requireElected || s.Elected)
             && (requireElected || s.Score > 0);
 
-        // Each host commits to one qualifying game: preferred first, else the best scored.
-        var commitments = offers
+        // Each host's qualifying offers, best first: preferred, then the better scored.
+        var byHost = offers
             .Where(Qualifies)
             .GroupBy(o => o.Host)
-            .Select(g => g.OrderByDescending(o => o.Preferred).ThenBy(o => rank[o.GameId]).First())
-            .ToList();
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(o => o.Preferred).ThenBy(o => rank[o.GameId]).ToList());
 
-        var running = new List<RunningGame>();
-        foreach (var gameOffers in commitments.GroupBy(o => o.GameId).OrderBy(g => rank[g.Key]))
+        // A host whose game lacks support for another table falls back to their next offer.
+        while (true)
         {
-            var supporters = byGame[gameOffers.Key].Supporters;
-            var seatsNeeded = 0;
-            foreach (var offer in gameOffers.OrderByDescending(o => o.Preferred).ThenBy(o => o.Host.Value))
+            var commitments = byHost.Values.Where(l => l.Count > 0).Select(l => l[0]).ToList();
+            var running = new List<RunningGame>();
+            var bumped = new List<HostOffer>();
+            foreach (var gameOffers in commitments.GroupBy(o => o.GameId).OrderBy(g => rank[g.Key]))
             {
-                if (running.Count >= tables)
+                var supporters = byGame[gameOffers.Key].Supporters;
+                var seatsNeeded = 0;
+                foreach (var offer in gameOffers.OrderByDescending(o => o.Preferred).ThenBy(o => o.Host.Value))
                 {
-                    break;
-                }
+                    // Each table's host plays at it; the others come from supporters.
+                    if (seatsNeeded + (offer.MinPlayers - 1) > supporters)
+                    {
+                        bumped.Add(offer);
+                        continue;
+                    }
 
-                // Each table's host plays at it; the others come from supporters.
-                if (seatsNeeded + (offer.MinPlayers - 1) > supporters)
-                {
-                    break;
+                    seatsNeeded += offer.MinPlayers - 1;
+                    running.Add(new RunningGame(offer.GameId, offer.Host, offer.MinPlayers, offer.MaxPlayers));
                 }
+            }
 
-                seatsNeeded += offer.MinPlayers - 1;
-                running.Add(new RunningGame(offer.GameId, offer.Host, offer.MinPlayers, offer.MaxPlayers));
+            if (bumped.Count == 0)
+            {
+                return running.Take(tables).ToList();
+            }
+
+            foreach (var offer in bumped)
+            {
+                byHost[offer.Host].Remove(offer);
             }
         }
-
-        return running;
     }
 }

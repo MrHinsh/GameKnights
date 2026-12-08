@@ -1,0 +1,20 @@
+@* Tables as members see them: each game and its players by first name only (FR-026). *@
+<ol class="public-tables" aria-label="Tables">
+    @foreach (var t in Tables)
+    {
+        <li>
+            <h3>Table @t.TableNo: @t.GameName</h3>
+            <p>Hosted by @t.HostFirstName</p>
+            <ul aria-label="@($"Table {t.TableNo} players")">
+                @foreach (var name in t.FirstNames)
+                {
+                    <li>@name</li>
+                }
+            </ul>
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PublicTableView> Tables { get; set; } = [];
+}

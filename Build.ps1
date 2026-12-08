@@ -119,7 +119,7 @@ function Invoke-TestProject([string]$Project, [switch]$AllowNoTests) {
 function Invoke-Test {
     Write-Step 'Test: unit, property, architecture'
     Invoke-TestProject 'Unit'
-    Invoke-TestProject 'Property' -AllowNoTests   # property tests arrive with US2 (T039)
+    Invoke-TestProject 'Property'
     Invoke-TestProject 'Architecture'
     if ((Test-Command 'az') -and (Test-Path (Join-Path $Root 'infra/main.bicep'))) {
         Write-Step 'Test: Bicep lint'

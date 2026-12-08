@@ -67,20 +67,20 @@ the organiser sees them (quickstart 1–3).
 **Independent test**: with seeded ballots, score, seat by hand, publish, open the tables link
 signed out (quickstart 6–9).
 
-- [ ] T037 [P] [US2] Unit tests for Borda with weights 3, 2, 1, OK 0.5, unmarked 0 (FR-019) in `tests/Unit/Selection/BordaTests.cs`
-- [ ] T038 [P] [US2] Unit tests for STV: per-game quota from minimum players, Gregory surplus transfer, elimination ties (research R4) in `tests/Unit/Selection/StvTests.cs`
-- [ ] T039 [P] [US2] Property tests: Borda and STV order-independent (FR-020) in `tests/Property/ScoringProperties.cs`
-- [ ] T040 [P] [US2] Unit tests for games that run: one game per host, preferred wins, minimum reachable (FR-021) in `tests/Unit/Selection/GamesThatRunTests.cs`
-- [ ] T041 [P] [US2] Unit tests for seating: host at own table, seats ≤ max, one seat per person, publish warnings not blocking (data-model.md Table.Seats, Table.MaxPlayers) in `tests/Unit/Seating/SeatingPlanTests.cs`
-- [ ] T042 [US2] Implement `VoteScoringPolicy` Borda and STV in `src/Club/Selection/Selection.Domain/VoteScoring/`
-- [ ] T043 [US2] Implement "Choose the games that run" publishing GamesChosen and `ScoreResult` (data-model.md ScoreResult.GamesThatRun) in `src/Club/Selection/Selection.Application/GamesThatRun.cs`
-- [ ] T044 [US2] Implement `SeatingPlan` draft/published (data-model.md SeatingPlan.Draft, SeatingPlan.Published) and SeatingDbContext in `src/Club/Seating/`
-- [ ] T045 [US2] Implement Seating use cases: seat, move, unseat, override, Publish (TablesPublished with changed people) in `src/Club/Seating/Seating.Application/`
-- [ ] T046 [US2] Implement organiser endpoints for scores, draft seating and publish per contracts/http-api.md in `src/App/Endpoints/SeatingEndpoints.cs`
-- [ ] T047 [US2] Implement signed tables-link tokens and `/t/{tables}` page with first names only in `src/Infrastructure/DataProtection/TableLinks.cs` and `src/Web/Pages/Tables/ReadOnlyTables.razor`
-- [ ] T048 [US2] Build the organiser seating screen: scores, unseated list, drag and "Move to table…" buttons, preview, Publish with warnings in `src/Web/Pages/Organiser/Seating.razor`
-- [ ] T049 [US2] Implement organiser override of registrations and ballots (proxy, audited; FR-027) in `src/App/Screens/OrganiserOverrides.cs`
-- [ ] T050 [US2] E2E journey "seat, publish, re-publish notifies only changed" in `tests/E2E/SeatingJourneyTests.cs`
+- [X] T037 [P] [US2] Unit tests for Borda with weights 3, 2, 1, OK 0.5, unmarked 0 (FR-019) in `tests/Unit/Selection/BordaTests.cs`
+- [X] T038 [P] [US2] Unit tests for STV: per-game quota from minimum players, Gregory surplus transfer, elimination ties (research R4) in `tests/Unit/Selection/StvTests.cs`
+- [X] T039 [P] [US2] Property tests: Borda and STV order-independent (FR-020) in `tests/Property/ScoringProperties.cs`
+- [X] T040 [P] [US2] Unit tests for games that run: one game per host, preferred wins, minimum reachable (FR-021) in `tests/Unit/Selection/GamesThatRunTests.cs`
+- [X] T041 [P] [US2] Unit tests for seating: host at own table, seats ≤ max, one seat per person, publish warnings not blocking (data-model.md Table.Seats, Table.MaxPlayers) in `tests/Unit/Seating/SeatingPlanTests.cs`
+- [X] T042 [US2] Implement `VoteScoringPolicy` Borda and STV in `src/Club/Selection/Selection.Domain/VoteScoring/`
+- [X] T043 [US2] Implement "Choose the games that run" publishing GamesChosen and `ScoreResult` (data-model.md ScoreResult.GamesThatRun) in `src/Club/Selection/Selection.Application/GamesThatRun.cs`
+- [X] T044 [US2] Implement `SeatingPlan` draft/published (data-model.md SeatingPlan.Draft, SeatingPlan.Published) and SeatingDbContext in `src/Club/Seating/`
+- [X] T045 [US2] Implement Seating use cases: seat, move, unseat, override, Publish (TablesPublished with changed people) in `src/Club/Seating/Seating.Application/`
+- [X] T046 [US2] Implement organiser endpoints for scores, draft seating and publish per contracts/http-api.md in `src/App/Endpoints/SeatingEndpoints.cs`
+- [X] T047 [US2] Implement signed tables-link tokens and `/t/{tables}` page with first names only in `src/Infrastructure/DataProtection/TableLinks.cs` and `src/Web/Pages/Tables/ReadOnlyTables.razor`
+- [X] T048 [US2] Build the organiser seating screen: scores, unseated list, drag and "Move to table…" buttons, preview, Publish with warnings in `src/Web/Pages/Organiser/Seating.razor`
+- [X] T049 [US2] Implement organiser override of registrations and ballots (proxy, audited; FR-027) in `src/App/Screens/OrganiserOverrides.cs`
+- [X] T050 [US2] E2E journey "seat, publish, re-publish notifies only changed" in `tests/E2E/SeatingJourneyTests.cs`
 
 ## Phase 5: User Story 3 — Host nominates games with BGG lookup (P1)
 

@@ -1,10 +1,11 @@
 using BoardGameClub.Infrastructure.SignalR;
+using BoardGameClub.SharedKernel;
 using BoardGameClub.Web.Api;
 
 namespace BoardGameClub.App.Screens;
 
 /// <summary>The web UI's API, served in process by the same screens as the HTTP endpoints.</summary>
-public sealed class ClubApi(OpenLinkScreen openLink, RankedCountsFeed rankedCounts) : IClubApi
+public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, RankedCountsFeed rankedCounts) : IClubApi
 {
     public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
         rankedCounts.Watch(gameNightId, onChange);
@@ -25,4 +26,21 @@ public sealed class ClubApi(OpenLinkScreen openLink, RankedCountsFeed rankedCoun
 
     public Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default) =>
         openLink.SaveBallotAsync(link, personId, ballot, ct);
+
+    public Task<ApiResult<SeatingView>> GetSeatingAsync(CancellationToken ct = default) => seating.GetCurrentAsync(ct);
+
+    public Task<ApiResult<SeatingView>> ChooseGamesThatRunAsync(Guid gameNightId, CancellationToken ct = default) =>
+        seating.ChooseGamesThatRunAsync(new GameNightId(gameNightId), ct);
+
+    public Task<ApiResult<SeatingView>> SeatAsync(Guid gameNightId, Guid personId, int tableNo, CancellationToken ct = default) =>
+        seating.SeatAsync(new GameNightId(gameNightId), new PersonId(personId), tableNo, ct);
+
+    public Task<ApiResult<SeatingView>> UnseatAsync(Guid gameNightId, Guid personId, CancellationToken ct = default) =>
+        seating.UnseatAsync(new GameNightId(gameNightId), new PersonId(personId), ct);
+
+    public Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default) =>
+        seating.PublishAsync(new GameNightId(gameNightId), ct);
+
+    public Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default) =>
+        seating.GetPublishedAsync(token, ct);
 }

@@ -12,6 +12,7 @@ using BoardGameClub.Infrastructure.Development;
 using BoardGameClub.Membership.Adapters;
 using BoardGameClub.People.Adapters;
 using BoardGameClub.Infrastructure.SignalR;
+using BoardGameClub.Seating.Adapters;
 using BoardGameClub.Seating.Application;
 using BoardGameClub.Selection.Adapters;
 using BoardGameClub.Selection.Application;
@@ -33,13 +34,15 @@ services
     .AddModuleDbContext<MembershipDbContext>(config)
     .AddModuleDbContext<GamesDbContext>(config)
     .AddModuleDbContext<GameNightsDbContext>(config)
-    .AddModuleDbContext<SelectionDbContext>(config);
+    .AddModuleDbContext<SelectionDbContext>(config)
+    .AddModuleDbContext<SeatingDbContext>(config);
 services
     .AddPeopleModule()
     .AddMembershipModule()
     .AddGamesModule()
     .AddGameNightsModule()
-    .AddSelectionModule();
+    .AddSelectionModule()
+    .AddSeatingModule();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();
@@ -87,6 +90,8 @@ services.AddSingleton<DevAccounts>();
 
 // Screens (composed endpoints) and the UI.
 services.AddScoped<OpenLinkScreen>();
+services.AddScoped<SeatingScreen>();
+services.AddScoped<OrganiserOverrides>();
 services.AddScoped<IClubApi, ClubApi>();
 services.AddRazorComponents().AddInteractiveServerComponents();
 
@@ -107,6 +112,7 @@ app.MapStaticAssets();
 app.MapDefaultEndpoints();
 app.MapSignInEndpoints(useDevSignIn);
 app.MapOpenLinkEndpoints();
+app.MapSeatingEndpoints();
 app.MapHub<VotesHub>(VotesHub.Path);
 app.MapRazorComponents<BoardGameClub.Web.App>()
     .AddInteractiveServerRenderMode();

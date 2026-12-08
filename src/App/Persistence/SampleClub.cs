@@ -112,6 +112,19 @@ public static class SampleClub
             await register.RegisterAsync(night.Id, p, a, Channel.Proxy, ct);
         }
 
+        // Some votes, so scores and the games that run have something to show. Nobody ranks Wingspan yet.
+        var rank = sp.GetRequiredService<IRankOfferedGames>();
+        var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night.Id, ct)).Select(o => o.GameId).ToList();
+        var byName = await sp.GetRequiredService<IGameQueries>().GetManyAsync(offered, ct);
+        GameId G(string name) => byName.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id;
+        async Task Vote(PersonId who, params string[] games) =>
+            await rank.CastAsync(night.Id, who, games.Select(G).ToList(), [], [], a, Channel.Proxy, ct);
+
+        await Vote(members[1], "CATAN", "Pandemic", "Splendor");   // Dana
+        await Vote(members[2], "Pandemic", "CATAN");               // Ellis
+        await Vote(nameOnly[0], "Pandemic", "Azul");               // Frankie
+        await Vote(nameOnly[2], "CATAN", "Splendor");              // Harper
+
         await dispatcher.DispatchPendingAsync(ct);
         var link = await nights.GetOpenLinkTokenAsync(night.Id, ct);
         return new Seeded(night.Id, link, a, b, members, nameOnly);

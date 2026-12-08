@@ -1,0 +1,245 @@
+@page "/organiser/seating"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>Seating</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+@if (View is null)
+{
+    <h1>Seating</h1>
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    else
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <h1>Seating for @View.Date.ToString("dddd d MMMM")</h1>
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    <section aria-labelledby="scores">
+        <div class="row spread">
+            <h2 id="scores">Scores (@View.ScoringMethod)</h2>
+            <button class="primary" disabled="@Busy" @onclick="Choose">Decide the games that run</button>
+        </div>
+        <table class="scores">
+            <thead><tr><th scope="col">Game</th><th scope="col">Score</th><th scope="col">Supporters</th><th scope="col">Runs</th></tr></thead>
+            <tbody>
+                @foreach (var s in View.Scores)
+                {
+                    <tr class="@(s.Runs ? "runs" : "")">
+                        <td>@s.GameName</td>
+                        <td>@s.Score.ToString("0.##")</td>
+                        <td>@s.Supporters</td>
+                        <td>@(s.Runs ? "Yes" : "")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    @if (View.Tables.Count == 0)
+    {
+        <p class="note">No tables yet. Decide the games that run to lay out one table per game.</p>
+    }
+    else
+    {
+        <section aria-labelledby="unseated" class="unseated"
+                 @ondragover:preventDefault @ondrop="() => DropOn(null)">
+            <h2 id="unseated">Not seated yet (@View.Unseated.Count)</h2>
+            <ul aria-label="Not seated yet">
+                @foreach (var p in View.Unseated)
+                {
+                    <li draggable="true" @ondragstart="() => Dragging = p.Id">
+                        <span class="name">@p.Name</span>
+                        <MoveTo Person="p" Tables="View.Tables" OnMove="Seat" />
+                    </li>
+                }
+                @if (View.Unseated.Count == 0)
+                {
+                    <li class="empty">Everyone has a seat.</li>
+                }
+            </ul>
+        </section>
+
+        <div class="tables">
+            @foreach (var t in View.Tables)
+            {
+                <section class="table @(t.BelowMinimum ? "short" : "")" aria-labelledby="@($"t{t.TableNo}")"
+                         @ondragover:preventDefault @ondrop="() => DropOn(t.TableNo)">
+                    <h3 id="@($"t{t.TableNo}")">Table @t.TableNo: @t.GameName</h3>
+                    <p class="meta">@t.Seats.Count of @t.MinPlayers–@t.MaxPlayers players@(t.BelowMinimum ? ", below minimum" : "")</p>
+                    <ul aria-label="@($"Table {t.TableNo} players")">
+                        @foreach (var p in t.Seats)
+                        {
+                            var isHost = p.Id == t.Host.Id;
+                            <li draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id">
+                                <span class="name">@p.Name@(isHost ? " (host)" : "")</span>
+                                @if (!isHost)
+                                {
+                                    <MoveTo Person="p" Tables="View.Tables" OnMove="Seat" />
+                                    <button aria-label="@($"Unseat {p.Name}")" disabled="@Busy" @onclick="() => Unseat(p)">Unseat</button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+
+        <section aria-labelledby="publish" class="publish">
+            <h2 id="publish">Publish</h2>
+            @if (View.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0)
+            {
+                <div class="warn" role="status">
+                    @if (View.Unseated.Count > 0)
+                    {
+                        <p>Not seated: @string.Join(", ", View.Unseated.Select(p => p.Name)).</p>
+                    }
+                    @if (View.TablesBelowMinimum.Count > 0)
+                    {
+                        <p>Below minimum: table @string.Join(", table ", View.TablesBelowMinimum).</p>
+                    }
+                    <p>You can still publish.</p>
+                </div>
+            }
+            <p class="meta">
+                @if (!View.Published)
+                {
+                    <text>Members can't see these tables until you publish.</text>
+                }
+                else if (View.HasUnpublishedChanges)
+                {
+                    <text>You have changes members can't see yet. Publishing tells only the people whose seat changed.</text>
+                }
+                else
+                {
+                    <text>Published @View.PublishedAt?.ToLocalTime().ToString("ddd HH:mm"). Members see these tables.</text>
+                }
+            </p>
+            <button class="primary" disabled="@(Busy || (View.Published && !View.HasUnpublishedChanges))" @onclick="Publish">Publish tables</button>
+            @if (Published is not null)
+            {
+                <p class="ok" role="status">
+                    Published. @Published.Told.Count @(Published.Told.Count == 1 ? "person" : "people") told: @string.Join(", ", Published.Told).
+                </p>
+            }
+
+            <details>
+                <summary>Preview what members see</summary>
+                <PublicTables Tables="View.Preview" />
+            </details>
+
+            @if (View.Published)
+            {
+                <label for="tableslink">Read-only tables link (for WhatsApp)</label>
+                <input id="tableslink" readonly value="@(Nav.BaseUri.TrimEnd('/') + View.TablesLink)" />
+            }
+        </section>
+    }
+}
+
+@code {
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private SeatingView? View;
+    private PublishView? Published;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+    private Guid? Dragging;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetSeatingAsync();
+        View = r.Value;
+        Error = r.Ok ? null : r.Message;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private Task Choose() => Run(() => Api.ChooseGamesThatRunAsync(View!.GameNightId), "Games that run decided.");
+
+    private Task Seat((PersonView Person, int TableNo) move) =>
+        Run(() => Api.SeatAsync(View!.GameNightId, move.Person.Id, move.TableNo), $"{move.Person.Name} seated at table {move.TableNo}.");
+
+    private Task Unseat(PersonView p) => Run(() => Api.UnseatAsync(View!.GameNightId, p.Id), $"{p.Name} unseated.");
+
+    private async Task DropOn(int? tableNo)
+    {
+        if (Dragging is not { } id || View is null)
+        {
+            return;
+        }
+
+        Dragging = null;
+        var person = View.Unseated.Concat(View.Tables.SelectMany(t => t.Seats)).First(p => p.Id == id);
+        await (tableNo is { } t ? Seat((person, t)) : Unseat(person));
+    }
+
+    private async Task Publish()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await Api.PublishTablesAsync(View!.GameNightId);
+            if (!r.Ok)
+            {
+                Error = r.Message;
+                return;
+            }
+
+            Published = r.Value;
+            Status = $"Published. {Published!.Told.Count} told.";
+            var reloaded = await Api.GetSeatingAsync();
+            View = reloaded.Value ?? View;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task Run(Func<Task<ApiResult<SeatingView>>> action, string done)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await action();
+            if (r.Ok)
+            {
+                View = r.Value;
+                Published = null;
+                Status = done;
+            }
+            else
+            {
+                Error = r.Message;
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

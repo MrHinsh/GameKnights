@@ -1,0 +1,30 @@
+@page "/t/{Token}"
+@inject IClubApi Api
+
+<PageTitle>Tables</PageTitle>
+
+@if (View is null)
+{
+    <h1>Tables</h1>
+    <p class="problem" role="alert">@Error</p>
+}
+else
+{
+    <h1>@View.ClubName tables</h1>
+    <p class="night"><strong>@View.Date.ToString("dddd d MMMM")</strong>, @View.StartTime.ToString("HH:mm"), @View.Venue</p>
+    <PublicTables Tables="View.Tables" />
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+
+    private PublicTablesView? View;
+    private string? Error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var r = await Api.GetPublishedTablesAsync(Token);
+        View = r.Value;
+        Error = r.Message;
+    }
+}

@@ -42,15 +42,16 @@ public static class SignInEndpoints
         }
 
         // Development sign-in: pick a seeded member. Never mapped outside development.
-        app.MapGet("/dev/sign-in", async (IPeopleQueries people, Persistence.DevAccounts accounts, CancellationToken ct) =>
+        app.MapGet("/dev/sign-in", async (IPeopleQueries people, Persistence.DevAccounts accounts, string? returnUrl, CancellationToken ct) =>
         {
+            var back = string.IsNullOrEmpty(returnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(returnUrl);
             var rows = new List<string>();
             foreach (var id in accounts.All)
             {
                 var p = await people.GetAsync(id, ct);
                 if (p is not null)
                 {
-                    rows.Add($"<li><form method=post action=/dev/sign-in/{id.Value}><button>{System.Net.WebUtility.HtmlEncode(p.DisplayName)}</button></form></li>");
+                    rows.Add($"<li><form method=post action='/dev/sign-in/{id.Value}{System.Net.WebUtility.HtmlEncode(back)}'><button>{System.Net.WebUtility.HtmlEncode(p.DisplayName)}</button></form></li>");
                 }
             }
 
@@ -66,7 +67,7 @@ public static class SignInEndpoints
             }
 
             await SignInPersonAsync(http, person, await membership.GetRoleAsync(person.Id, ct));
-            return Results.Redirect(string.IsNullOrEmpty(returnUrl) || !returnUrl.StartsWith('/') ? "/" : returnUrl);
+            return Results.Redirect(string.IsNullOrEmpty(returnUrl) || !returnUrl.StartsWith('/') || returnUrl.StartsWith("//", StringComparison.Ordinal) ? "/" : returnUrl);
         }).DisableAntiforgery();
 
         return app;

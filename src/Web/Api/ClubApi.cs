@@ -15,6 +15,19 @@ public interface IClubApi
     Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default);
     /// <summary>Be told each game's ranked count (game id → count) whenever it changes. Dispose to stop.</summary>
     IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
+
+    // Organiser seating (signed-in organisers only).
+
+    /// <summary>Scores, games that run, draft tables and the unseated list for the current game night.</summary>
+    Task<ApiResult<SeatingView>> GetSeatingAsync(CancellationToken ct = default);
+    /// <summary>Score the votes and decide the games that run; the draft gets one table per game.</summary>
+    Task<ApiResult<SeatingView>> ChooseGamesThatRunAsync(Guid gameNightId, CancellationToken ct = default);
+    Task<ApiResult<SeatingView>> SeatAsync(Guid gameNightId, Guid personId, int tableNo, CancellationToken ct = default);
+    Task<ApiResult<SeatingView>> UnseatAsync(Guid gameNightId, Guid personId, CancellationToken ct = default);
+    Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default);
+
+    /// <summary>The published tables behind a signed tables link, first names only. No sign-in.</summary>
+    Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default);
 }
 
 public sealed record ApiResult<T>(T? Value, string? Code = null, string? Message = null)
@@ -66,3 +79,33 @@ public sealed record OpenLinkView(
 public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No);
 
 public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt);
+
+public sealed record ScoreView(string GameName, decimal Score, int Supporters, bool Elected, bool Runs);
+
+public sealed record SeatingTableView(int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats)
+{
+    public bool Full => Seats.Count >= MaxPlayers;
+    public bool BelowMinimum => Seats.Count < MinPlayers;
+}
+
+/// <summary>A table as members see it: game and first names only.</summary>
+public sealed record PublicTableView(int TableNo, string GameName, string HostFirstName, IReadOnlyList<string> FirstNames);
+
+public sealed record SeatingView(
+    Guid GameNightId,
+    string ClubName,
+    DateOnly Date,
+    string ScoringMethod,
+    IReadOnlyList<ScoreView> Scores,
+    IReadOnlyList<SeatingTableView> Tables,
+    IReadOnlyList<PersonView> Unseated,
+    IReadOnlyList<int> TablesBelowMinimum,
+    IReadOnlyList<PublicTableView> Preview,
+    bool Published,
+    bool HasUnpublishedChanges,
+    DateTimeOffset? PublishedAt,
+    string TablesLink);
+
+public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum);
+
+public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView> Tables);

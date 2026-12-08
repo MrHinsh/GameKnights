@@ -48,7 +48,15 @@ public sealed class RunningApp : IAsyncLifetime
     }
 }
 
-public class OpenLinkJourneyTests(RunningApp app) : IClassFixture<RunningApp>
+/// <summary>One app for every journey: starting two at once races for a port.</summary>
+[CollectionDefinition(Name)]
+public sealed class AppCollection : ICollectionFixture<RunningApp>
+{
+    public const string Name = "app";
+}
+
+[Collection(AppCollection.Name)]
+public class OpenLinkJourneyTests(RunningApp app)
 {
     [Fact]
     public async Task A_newcomer_registers_and_votes_in_under_60_seconds_and_others_see_the_count_live()
