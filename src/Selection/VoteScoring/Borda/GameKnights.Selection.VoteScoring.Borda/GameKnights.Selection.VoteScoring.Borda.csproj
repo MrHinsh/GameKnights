@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><RootNamespace>GameKnights.Selection.VoteScoring.Borda</RootNamespace></PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\..\SharedKernel\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
-    <ProjectReference Include="..\..\..\GameKnights.Selection.Contracts\GameKnights.Selection.Contracts.csproj" />
-  </ItemGroup>
-</Project>

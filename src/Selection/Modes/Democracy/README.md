@@ -30,7 +30,6 @@ From `DemocracySettings`:
 | `HostSelection` | The host selection strategy the night uses | Volunteer |
 | `GameOffering` | The game offering strategy the night uses | HostPicks |
 | `ParticipantChoice` | The participant choice strategy the night uses | RankedChoice |
-| `VoteScoring` | How votes are scored; today the club's `ScoringMethod` setting is used instead of this default | Borda |
 
 The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per night is not built yet.
 

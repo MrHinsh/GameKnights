@@ -17,37 +17,6 @@ namespace GameKnights.Selection.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
-            modelBuilder.Entity("GameKnights.Selection.Application.ChosenGame", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<Guid>("GameId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("GameNightId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("Host")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("MaxPlayers")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("MinPlayers")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Order")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GameNightId");
-
-                    b.ToTable("selection_ChosenGame", (string)null);
-                });
-
             modelBuilder.Entity("GameKnights.Selection.Domain.Nominations.Nomination", b =>
                 {
                     b.Property<Guid>("Id")

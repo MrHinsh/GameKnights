@@ -13,21 +13,6 @@ using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.Selection.Application;
 
-/// <summary>
-/// The games that ran, as Selection once stored them. Nothing reads or writes it any more: Seating owns
-/// the games that run (T135). Still mapped only until the migration that drops its table.
-/// </summary>
-public sealed class ChosenGame
-{
-    public long Id { get; set; }
-    public GameNightId GameNightId { get; set; }
-    public GameId GameId { get; set; }
-    public PersonId Host { get; set; }
-    public int MinPlayers { get; set; }
-    public int MaxPlayers { get; set; }
-    public int Order { get; set; }
-}
-
 public interface ISelectionRepository
 {
     Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct);
@@ -68,8 +53,7 @@ public sealed record ChosenSelectionOptions(
     SelectionClubSettings Club,
     IHostSelectionPolicy HostSelection,
     IGameOfferingPolicy GameOffering,
-    IParticipantChoicePolicy ParticipantChoice,
-    IVoteScoringPolicy VoteScoring);
+    IParticipantChoicePolicy ParticipantChoice);
 
 /// <summary>
 /// Resolves the option for each slot by the name the club's settings give, through each slot's
@@ -80,8 +64,7 @@ public sealed class SelectionOptions(
     OptionRegistry<ISelectionMode> modes,
     OptionRegistry<IHostSelectionPolicy> hostSelection,
     OptionRegistry<IGameOfferingPolicy> gameOffering,
-    OptionRegistry<IParticipantChoicePolicy> participantChoice,
-    OptionRegistry<IVoteScoringPolicy> voteScoring)
+    OptionRegistry<IParticipantChoicePolicy> participantChoice)
 {
     public async Task<ChosenSelectionOptions> ChosenAsync(CancellationToken ct)
     {
@@ -91,14 +74,12 @@ public sealed class SelectionOptions(
             club,
             hostSelection.Get(stages.HostSelection),
             gameOffering.Get(stages.GameOffering),
-            participantChoice.Get(stages.ParticipantChoice),
-            voteScoring.Get(stages.VoteScoring));
+            participantChoice.Get(stages.ParticipantChoice));
     }
 
     /// <summary>The club's settings as Selection's options read them.</summary>
     public static SelectionClubSettings ToSelection(ClubSettingsDto s) => new(
         s.SelectionMode,
-        s.ScoringMethod == ScoringMethodDto.Stv ? "Stv" : "Borda",
         s.MaxNominationsPerHost,
         s.MaxRanks,
         s.Borda.First,

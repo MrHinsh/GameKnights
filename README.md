@@ -181,7 +181,6 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | [HostSelection](src/Selection/HostSelection/README.md) | Who hosts | The selection mode | [Volunteer](src/Selection/HostSelection/Volunteer/README.md), Raffle (not built) |
 | [GameOffering](src/Selection/GameOffering/README.md) | Which games are offered | The selection mode | [HostPicks](src/Selection/GameOffering/HostPicks/README.md), Curated (not built) |
 | [ParticipantChoice](src/Selection/ParticipantChoice/README.md) | How players say what they want | The selection mode | [RankedChoice](src/Selection/ParticipantChoice/RankedChoice/README.md), NoChoice (not built) |
-| [VoteScoring](src/Selection/VoteScoring/README.md) (being replaced) | Moving to table building: Borda and STV become table building strategies | The club (`ScoringMethod`) | [Borda](src/Selection/VoteScoring/Borda/README.md), [Stv](src/Selection/VoteScoring/Stv/README.md) |
 | Host suggestions | Games suggested to a host | The club | Requests (not built), Most popular (not built) |
 
 ### Seating

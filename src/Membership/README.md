@@ -6,7 +6,7 @@ A club has members, organisers and its own look. Membership holds who belongs an
 
 ## What it owns
 
-The club's details, settings and look (name, theme); the club's defaults for new nights (venue, usual weekday, times, table limit, an optional attendee limit and an optional phase schedule; with none, every phase closes by hand); members and roles; the club link; the audit trail.
+The club's details, settings and look (name, theme); the club's defaults for new nights (venue, usual weekday, times, table limit, an optional attendee limit and an optional phase schedule; with none, every phase closes by hand; the selection mode, table building default, points per rank and newcomer nights); members and roles; the club link; the audit trail.
 
 Projects: `GameKnights.Membership` (Domain/, Application/, Data/ and Api/), `GameKnights.Membership.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Membership.Razor` (screens).
 
@@ -20,7 +20,7 @@ None yet.
 - Audit trail (`/organiser/audit`, organisers; after Members in the organiser menu): who did what, when and how (signed in, the club link, for someone else, or the app), newest first, 50 to a page, filtered by night, person (who did it or whom it was about), kind and a date range in the club's local dates (FR-031). Read through `GET /api/audit`.
 - Import (`/organiser/import`, organisers; after Audit trail in the organiser menu): a club data file (`specs/001-first-slice/contracts/club-import.md`) brought in through `POST /api/import`, a dry run (preview) first. It only adds: name-only members for names nobody has (matched ignoring case, account holders included), games from the details the file carries, past nights as closed nights with their tables (GameNights `IRecordPastNights`, Seating `IRecordPastTables`: nobody is told, no phase opens), and this week's night with the nominations, registrations and ballots of name-only people. Accounts, roles, the club link and settings stay as they are (settings change only with "Also apply the file's club settings"); the same file twice adds nothing. Every addition is audited with the `Import` channel by the organiser who ran it. The composition is `Hosts/GameKnights.Api/Screens/ClubImport.cs`.
 - The club link is the invite link (`/n/{link}`; "Sign in instead" is `/join/{link}`): no sign-in needed. The person types or picks their name and joins as a name-only member, landing on the club's list of game nights; "Sign in instead" joins them with an account, which only protects their own entries. Without the link (or the attendee cookie), the home page only says to get the link from an organiser.
-- Club settings (`/organiser/club`, organisers; the page is in `GameKnights.Web`): the club's defaults for new nights, read and saved through `GET` and `PUT /api/club/defaults`. Nights already open keep what they opened with. The selection mode, table building, points and placement sections of the design are not built.
+- Club settings (`/organiser/club`, organisers; the page is in `GameKnights.Web`): the club's defaults for new nights, read and saved through `GET` and `PUT /api/club/defaults`. Nights already open keep what they opened with. The page also sets the selection mode, the table building strategy Build tables opens with, the points per rank, how many first nights someone counts as new (`NewcomerNights`, default 3) and, through Seating's placement-rules operations, which placement rules are on and their order (design board 11). The endpoints are a screen in `GameKnights.Api` (`ClubDefaultsScreen`), as they offer Selection's and Seating's options.
 
 ## AI assistant tools (MCP)
 
@@ -28,5 +28,5 @@ None yet.
 
 - Organisers: `get_club_link`, `reset_club_link`, `list_members`, `add_name_only_member`, `merge_name_only_member`, `make_organiser`, `step_down_organiser`, `set_club_theme`. Tools that change things for someone else need `confirm=true`. (`OrganiserTools`)
 - Organisers: `get_audit_log`: the audit trail, with the same filters as the screen and the ids to filter by. (`AuditTools`)
-- Organisers: `get_club_defaults`, `set_club_defaults`: the club's defaults for new nights. (`ClubDefaultsTools`)
+- Organisers: `get_club_defaults`, `set_club_defaults`: the club's defaults for new nights, its selection mode, table building default, points per rank and newcomer nights. (`ClubDefaultsTools`)
 - Organisers: `import_club_data`: the club import; a dry run unless `confirm` is true, club settings only with `applyClubSettings`. (`ImportTools`)

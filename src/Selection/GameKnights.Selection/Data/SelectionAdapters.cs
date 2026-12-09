@@ -24,7 +24,6 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
     public DbSet<Phase> Phases => Set<Phase>();
     public DbSet<Nomination> Nominations => Set<Nomination>();
     public DbSet<Ballot> Ballots => Set<Ballot>();
-    public DbSet<ChosenGame> Chosen => Set<ChosenGame>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -100,12 +99,6 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
                     .HasConversion(v => ToJson(v), v => FromJson(v), ListComparer)
                     .HasMaxLength(4000);
             }
-        });
-        modelBuilder.Entity<ChosenGame>(e =>
-        {
-            e.ToTable(TableName("ChosenGame"));
-            e.HasKey(c => c.Id);
-            e.HasIndex(c => c.GameNightId);
         });
     }
 }

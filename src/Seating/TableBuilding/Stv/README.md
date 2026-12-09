@@ -53,4 +53,4 @@ From StvSettings:
 - **Messages:** none.
 - **Data:** none of its own.
 - **Projects:** GameKnights.Seating.TableBuilding.Stv (core).
-- **Status:** built. Placement rules (FR-045) are not applied yet: no placement rules exist in code. The old Selection/VoteScoring/Stv (minimum-players quota, fractional surplus) is no longer used by table building.
+- **Status:** built. Placement rules (FR-045) are not applied yet: no placement rules exist in code. The old Selection/VoteScoring/Stv (minimum-players quota, fractional surplus) is removed (T135).

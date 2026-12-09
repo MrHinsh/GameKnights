@@ -16,7 +16,6 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 - [HostSelection](HostSelection/README.md): who hosts.
 - [GameOffering](GameOffering/README.md): which games are offered.
 - [ParticipantChoice](ParticipantChoice/README.md): how attendees say what they want.
-- [VoteScoring](VoteScoring/README.md): how ballots become scores (moving to Seating).
 - Host suggestions: games suggested to a host (not built).
 
 ## Shared screens

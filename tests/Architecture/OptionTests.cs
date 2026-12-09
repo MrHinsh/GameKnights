@@ -19,8 +19,6 @@ public class OptionTests
         ("Selection", "HostSelection", "Volunteer"),
         ("Selection", "GameOffering", "HostPicks"),
         ("Selection", "ParticipantChoice", "RankedChoice"),
-        ("Selection", "VoteScoring", "Borda"),
-        ("Selection", "VoteScoring", "Stv"),
         ("Seating", "Approaches", "AllocatorWithReview"),
         ("Seating", "Allocators", "Manual"),
         ("Seating", "TableBuilding", "ByHand"),

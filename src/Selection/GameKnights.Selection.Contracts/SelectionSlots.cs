@@ -10,7 +10,6 @@ namespace GameKnights.Selection.Contracts;
 /// </summary>
 public sealed record SelectionClubSettings(
     string Mode = "Democracy",
-    string VoteScoring = "Borda",
     int MaxNominationsPerHost = 3,
     int MaxRanks = 3,
     decimal BordaFirst = 3,
@@ -19,7 +18,7 @@ public sealed record SelectionClubSettings(
     decimal BordaOk = 0.5m);
 
 /// <summary>The option a selection mode names for each stage.</summary>
-public sealed record SelectionStages(string HostSelection, string GameOffering, string ParticipantChoice, string VoteScoring);
+public sealed record SelectionStages(string HostSelection, string GameOffering, string ParticipantChoice);
 
 /// <summary>Slot: a selection mode, a preset naming the option for each stage.</summary>
 public interface ISelectionMode : IOption
@@ -72,27 +71,4 @@ public interface IParticipantChoicePolicy : IOption
     Refusal? Validate(
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
         IReadOnlySet<GameId> offered, SelectionClubSettings club);
-}
-
-/// <summary>A ballot as scoring sees it: ranks already stripped of withdrawn games.</summary>
-public sealed record ScoringBallot(PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyCollection<GameId> Ok);
-
-/// <summary>An offered game as scoring sees it. <see cref="MinPlayers"/> is, for example, the STV quota.</summary>
-public sealed record ScoringGame(GameId GameId, int MinPlayers);
-
-public sealed record GameScore(GameId GameId, decimal Score, int Supporters, bool Elected, int? ElectedInRound);
-
-/// <summary>
-/// Scores in order: best first. The same input always gives the same output. When
-/// <see cref="ElectedOnly"/> is set, only games the method elected may run.
-/// </summary>
-public sealed record ScoreSheet(string Method, IReadOnlyList<GameScore> Games, bool ElectedOnly = false);
-
-/// <summary>What scoring knows besides the ballots: the night's tables and the club's settings.</summary>
-public sealed record VoteScoringContext(int Tables, SelectionClubSettings Club);
-
-/// <summary>Slot: how ballots become a score sheet. Every option is deterministic and ballot-order independent.</summary>
-public interface IVoteScoringPolicy : IOption
-{
-    ScoreSheet Score(IReadOnlyList<ScoringGame> games, IReadOnlyList<ScoringBallot> ballots, VoteScoringContext context);
 }
