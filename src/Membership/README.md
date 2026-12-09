@@ -17,3 +17,4 @@ None yet.
 ## Shared screens
 
 - Members (`/organiser/members`): the organiser's list of members, name-only members and the open link.
+- The invite link (`/join/{invite}`): no sign-in needed. The person types or picks their name and joins as a name-only member, landing on the club's list of game nights; "Sign in instead" joins them with an account, which only protects their own entries. Without the link (or the attendee cookie), the home page only says to get the link from an organiser.

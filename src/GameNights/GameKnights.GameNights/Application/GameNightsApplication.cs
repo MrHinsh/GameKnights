@@ -197,6 +197,19 @@ public sealed class GameNightQueries(IGameNightRepository nights, IGameNightLink
         return (await nights.GetCurrentAsync(today, ct))?.ToDto();
     }
 
+    public async Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct)
+    {
+        var today = await TodayAsync(ct);
+        return (await nights.GetOpenAsync(ct)).Where(n => n.Date >= today).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto()).ToList();
+    }
+
+    private async Task<DateOnly> TodayAsync(CancellationToken ct)
+    {
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+    }
+
     public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct)
     {
         var night = await nights.GetAsync(id, ct);

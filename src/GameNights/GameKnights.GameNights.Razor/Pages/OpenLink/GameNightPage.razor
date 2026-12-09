@@ -1,25 +1,113 @@
 @page "/n/{Link}"
+@page "/n/{Link}/nights/{NightId:guid}"
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject ScreenAreas Areas
+@inject IAttendeePassReader Pass
+@inject IJSRuntime JS
 @implements IDisposable
+@* The club's link as the full attendee system (docs/design.md, Open link): every upcoming night, and the chosen one. *@
 
 <PageTitle>@(View is null ? "Game night" : $"{View.ClubName} — {View.Date:dddd d MMMM}")</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
+@if (Nights is not null)
+{
+    <h1>@Nights.ClubName</h1>
+    @if (MyName is { } name)
+    {
+        <p class="note">You're @name on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
+    }
+
+    @if (Nights.IsInvite && Me is null)
+    {
+        <section aria-labelledby="join">
+            <h2 id="join">Join the club</h2>
+            <p>No account needed: type your name, or pick it if you've been before.</p>
+            <label for="joinname">Your name</label>
+            <div class="row">
+                <input id="joinname" @bind="JoinName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
+                <button class="primary" disabled="@(string.IsNullOrWhiteSpace(JoinName) || Busy)" @onclick="Join">Join</button>
+            </div>
+            @if (Nights.KnownNames.Count > 0)
+            {
+                <label for="joinknown">Been before? Pick your name</label>
+                <div class="row">
+                    <select id="joinknown" @bind="JoinKnownId">
+                        <option value="">Choose…</option>
+                        @foreach (var k in Nights.KnownNames)
+                        {
+                            <option value="@k.Id">@k.Name</option>
+                        }
+                    </select>
+                    <button disabled="@(JoinKnownId is null || Busy)" @onclick="JoinKnown">That's me</button>
+                </div>
+            }
+            <p class="note">Have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in instead</a>. Signing in only protects your own entries.</p>
+        </section>
+    }
+
+    <section aria-labelledby="nights">
+        <h2 id="nights">Game nights</h2>
+        @if (Nights.Nights.Count == 0)
+        {
+            <p class="empty">No game nights coming up yet.</p>
+        }
+        <ul aria-label="Game nights">
+            @foreach (var n in Nights.Nights)
+            {
+                var when = n.Date.ToString("dddd d MMMM");
+                var coming = Me is { } me && n.RegisteredIds.Contains(me);
+                <li>
+                    <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-current="@(View?.GameNightId == n.GameNightId ? "page" : null)"><strong>@when</strong></a>
+                    <span class="meta">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm"), @n.Venue · @n.Registered of @n.Capacity places taken</span>
+                    <div class="row wrap">
+                        @if (Me is not null && !Nights.LinkClosed)
+                        {
+                            @if (coming)
+                            {
+                                <span class="ok">You're coming</span>
+                                <button disabled="@Busy" aria-label="@($"Can't come on {when}")" @onclick="() => WithdrawFrom(n)">Can't come</button>
+                            }
+                            else
+                            {
+                                <button class="primary" disabled="@Busy" aria-label="@($"Register for {when}")" @onclick="() => RegisterFor(n)">Register me</button>
+                            }
+                        }
+                        @if (n.VotingOpen)
+                        {
+                            <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-label="@($"Vote for {when}")">Vote</a>
+                        }
+                        @if (n.HostCallOpen && Me is not null)
+                        {
+                            <a href="@($"/n/{Link}/nights/{n.GameNightId}/host")" aria-label="@($"Nominate games for {when}")">Nominate games</a>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
 @if (Error is not null && View is null)
 {
-    <h1>Game night</h1>
+    @if (Nights is null)
+    {
+        <h1>Game night</h1>
+    }
     <p class="problem" role="alert">@Error</p>
 }
 else if (View is null)
 {
-    <p>Loading…</p>
+    @if (Nights is null || !Nights.IsInvite || Me is not null)
+    {
+        <p>Loading…</p>
+    }
 }
 else
 {
-    <h1>@View.ClubName</h1>
+    <h2>@View.Date.ToString("dddd d MMMM")</h2>
     <p class="night">
         <strong>@View.Date.ToString("dddd d MMMM")</strong>, @View.StartTime.ToString("HH:mm")–@View.ClosingTime.ToString("HH:mm")<br />
         @View.Venue<br />
@@ -116,8 +204,30 @@ else
     </section>
 }
 
+@if (Nights is { SignedInAs: null })
+{
+    @* Features that need an account are shown, locked (docs/design.md, Login required); the weekly cycle never is. *@
+    <section aria-labelledby="account">
+        <h2 id="account">With an account</h2>
+        <ul class="tiles" aria-labelledby="account">
+            <li><span class="tile" aria-disabled="true"><strong>Your emails</strong><span>Login required</span></span></li>
+            <li><span class="tile" aria-disabled="true"><strong>Your profile</strong><span>Login required</span></span></li>
+            <li><span class="tile" aria-disabled="true"><strong>Organiser tools</strong><span>Login required</span></span></li>
+        </ul>
+        <p class="note">Registering, hosting, nominating and voting never need an account.</p>
+    </section>
+}
 @code {
     [Parameter] public string Link { get; set; } = "";
+    [Parameter] public Guid? NightId { get; set; }
+
+    /// <summary>The name-only member this browser remembers for this link (the attendee cookie), read while prerendering.</summary>
+    [PersistentState] public Guid? Me { get; set; }
+
+    private AttendeeNightsView? Nights;
+    private string JoinName = "";
+    private Guid? JoinKnownId;
+    private string? MyName => Me is { } me ? Nights?.KnownNames.FirstOrDefault(k => k.Id == me)?.Name : null;
 
     private OpenLinkView? View;
     private ParticipantView? Editing;
@@ -145,9 +255,24 @@ else
 
     private async Task Reload()
     {
-        var r = await Api.GetOpenLinkAsync(Link);
+        Me ??= Pass.Read() is { } pass && pass.Link == Link ? pass.PersonId : null;
+        var nights = await Api.GetAttendeeNightsAsync(Link);
+        Nights = nights.Value;
+        if (Nights is { IsInvite: true } && NightId is null && Me is null)
+        {
+            // The invite link: join by name first, then the nights.
+            View = null;
+            Error = null;
+            return;
+        }
+
+        var r = NightId is { } night ? await Api.GetNightAsync(Link, night) : await Api.GetOpenLinkAsync(Link);
         View = r.Value;
         Error = r.Ok ? null : r.Message;
+        if (Nights is { IsInvite: true } && r.Code == "night-not-found")
+        {
+            Error = null;
+        }
         if (View is not null && _watchedNight != View.GameNightId)
         {
             _watch?.Dispose();
@@ -181,7 +306,7 @@ else
 
     private async Task AddMe() => await Run(async () =>
     {
-        var r = await Api.RegisterNewNameAsync(Link, NewName.Trim());
+        var r = await Api.RegisterNewNameAsync(Link, View!.GameNightId, NewName.Trim());
         if (r.Ok)
         {
             NewName = "";
@@ -193,7 +318,7 @@ else
 
     private async Task AddKnown() => await Run(async () =>
     {
-        var r = await Api.RegisterExistingAsync(Link, KnownId!.Value);
+        var r = await Api.RegisterExistingAsync(Link, View!.GameNightId, KnownId!.Value);
         if (r.Ok)
         {
             KnownId = null;
@@ -205,6 +330,7 @@ else
 
     private async Task Added(PersonView person)
     {
+        await RememberAsync(person);
         await Reload();
         Status = $"{person.Name} added.";
         if (View!.Participants.FirstOrDefault(p => p.Id == person.Id) is { } me)
@@ -226,7 +352,7 @@ else
     private async Task Save(BallotInput ballot) => await Run(async () =>
     {
         var who = Editing!;
-        var r = await Api.SaveBallotAsync(Link, who.Id, ballot);
+        var r = await Api.SaveBallotAsync(Link, View!.GameNightId, who.Id, ballot);
         if (r.Ok)
         {
             StopEditing();
@@ -240,12 +366,71 @@ else
     private async Task Withdraw() => await Run(async () =>
     {
         var who = Editing!;
-        var r = await Api.WithdrawAsync(Link, who.Id);
+        var r = await Api.WithdrawAsync(Link, View!.GameNightId, who.Id);
         if (r.Ok)
         {
             StopEditing();
             await Reload();
             Status = $"{who.FirstName} can't come.";
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    /// <summary>The browser remembers the name (the attendee cookie, set by the API), so the link and the home page know them next time.</summary>
+    private async Task RememberAsync(PersonView person)
+    {
+        if (person.HasAccount)
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
+        Me = person.Id;
+    }
+
+    private async Task Join() => await Run(async () =>
+    {
+        var r = await Api.JoinByNameAsync(Link, JoinName.Trim());
+        if (r.Ok)
+        {
+            JoinName = "";
+            await RememberAsync(r.Value!);
+            await Reload();
+            Status = $"Welcome, {r.Value!.Name}. Pick a game night.";
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task JoinKnown() => await Run(async () =>
+    {
+        var person = Nights!.KnownNames.First(k => k.Id == JoinKnownId);
+        await RememberAsync(person);
+        await Reload();
+        Status = $"Welcome back, {person.Name}.";
+        return null;
+    });
+
+    private async Task RegisterFor(AttendeeNightView n) => await Run(async () =>
+    {
+        var r = await Api.RegisterExistingAsync(Link, n.GameNightId, Me!.Value);
+        if (r.Ok)
+        {
+            await Reload();
+            Status = $"You're coming on {n.Date:dddd d MMMM}.";
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task WithdrawFrom(AttendeeNightView n) => await Run(async () =>
+    {
+        var r = await Api.WithdrawAsync(Link, n.GameNightId, Me!.Value);
+        if (r.Ok)
+        {
+            await Reload();
+            Status = $"You can't come on {n.Date:dddd d MMMM}.";
         }
 
         return r.Ok ? null : r.Message;

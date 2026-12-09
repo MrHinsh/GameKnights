@@ -32,6 +32,8 @@ public interface IGameNightQueries
     Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct);
     /// <summary>The current night of the series: the next one not yet closed or cancelled.</summary>
     Task<GameNightDto?> GetCurrentAsync(CancellationToken ct);
+    /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>
+    Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
     /// <summary>Resolve an open link to its game night; refuses replaced or unknown links.</summary>
     Task<Result<OpenLinkTarget>> ResolveOpenLinkAsync(string token, CancellationToken ct);

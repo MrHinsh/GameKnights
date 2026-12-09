@@ -24,6 +24,26 @@ public interface IClubApi
     Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default);
     /// <summary>Be told each game's ranked count (game id → count) whenever it changes. Dispose to stop.</summary>
     IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
+    // The club's link as the full attendee system: every upcoming night, by night id (no account).
+
+    /// <summary>Every upcoming game night the link opens, and the names to pick from.</summary>
+    Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, CancellationToken ct = default);
+    /// <summary>Join through the link as a name-only member (a new name, or an existing one returned as is).</summary>
+    Task<ApiResult<PersonView>> JoinByNameAsync(string link, string name, CancellationToken ct = default);
+    Task<ApiResult<OpenLinkView>> GetNightAsync(string link, Guid nightId, CancellationToken ct = default);
+    Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid nightId, string name, CancellationToken ct = default);
+    Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
+    Task<ApiResult<bool>> WithdrawAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
+    Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid nightId, Guid personId, BallotInput ballot, CancellationToken ct = default);
+    /// <summary>The host call for one night, for the person acting through the link.</summary>
+    Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
+    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> NominateAsync(string link, Guid nightId, Guid personId, int bggId, bool preferred, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid nightId, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> AddExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, int? bggId, string name, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, string name, CancellationToken ct = default);
 
     // Organiser seating (signed-in organisers only).
 

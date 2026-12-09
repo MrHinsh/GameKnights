@@ -6,14 +6,14 @@ A night needs hosts who bring and teach games. At SSBG, anyone who wants to host
 
 ## What it allows
 
-- Members volunteer to host while the host call is open.
+- Members volunteer to host while the host call is open, with or without an account: a name-only member offers games through the club's link.
 - Organisers add a host at any time, even after the host call closes.
 - Whoever offers a game that runs hosts its table.
 
 ## How it works
 
 1. The game night opens, and so does the host call.
-2. A member opens Nominate games and offers a game. That makes them a host.
+2. A member opens Nominate games (signed in, or from a night on the club's link) and offers a game. That makes them a host.
 3. The host call closes on the club's deadline. Members can no longer offer games.
 4. An organiser can still add a host after that.
 
@@ -36,18 +36,18 @@ From `VolunteerSettings`:
 
 ### Host
 
-- Volunteer by offering games → Nominate games (`/host-call`).
+- Volunteer by offering games → Nominate games (`/host-call`) signed in, or with no account from the club's link (`/n/{link}/nights/{nightId}/host`), searching BGG by name or link.
 - Be reminded that nominations are open → the "nominations open" email.
 
 ### Attendee
 
-- None. Hosting needs a member's sign-in today: the open link does not offer the host call yet.
+- Offer to host and nominate games for any upcoming night → "Nominate games" beside the night on the club's link, then `/n/{link}/nights/{nightId}/host`. Works without an account; the browser remembers the name given on the link.
 
 ## Technical
 
-- **Slot interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses non-members (`members-only`) and, for anyone but an organiser, a closed host call (`host-call-closed`).
+- **Slot interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: an account that hasn't joined; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
 - **Phases:** Host call: opens when the game night opens and closes on the club's host-call deadline.
 - **Messages:** none of its own. Notifications sends "nominations open" (`NominationsOpen`).
 - **Data:** none of its own. Nominations are Selection's data.
-- **Projects:** `GameKnights.Selection.HostSelection.Volunteer` (core) and `GameKnights.Selection.HostSelection.Volunteer.Razor` (the `/host-call` page, which shows the night's game offering strategy in its "Offer games" area). No `.Mcp` project.
+- **Projects:** `GameKnights.Selection.HostSelection.Volunteer` (core) and `GameKnights.Selection.HostSelection.Volunteer.Razor` (the `/host-call` page and the link's `/n/{link}/nights/{nightId}/host` page, which show the night's game offering strategy in its "Offer games" area). No `.Mcp` project.
 - **Status:** built.

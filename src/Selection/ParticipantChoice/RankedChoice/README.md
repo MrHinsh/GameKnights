@@ -42,7 +42,7 @@ From `RankedChoiceSettings`:
 
 ### Attendee
 
-- Rank games and tick others → "Players choose" area of the game night page (`/n/{link}`). Works on the open link without an account.
+- Rank games and tick others → "Players choose" area of the game night page (`/n/{link}`, or `/n/{link}/nights/{nightId}` for any upcoming night). Works on the club's link without an account.
 - Be told voting is open or about to close → "voting open" and "voting closes soon" emails, for members with email turned on.
 
 ## Technical

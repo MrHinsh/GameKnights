@@ -9,8 +9,8 @@ using GameKnights.Api.Client;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// The host call: a signed-in member finds games (cache, then BGG) and nominates up to the club's
-/// limit. Composes Games, Selection, GameNights and Membership; the rules live in the modules.
+/// The host call: a member, signed in or name-only through the club's link, finds games (cache, then
+/// BGG) and nominates up to the club's limit. The open link calls the *For* methods with the person acting. Composes Games, Selection, GameNights and Membership; the rules live in the modules.
 /// </summary>
 public sealed class HostCallScreen(
     IGameNightQueries nights,
@@ -19,6 +19,7 @@ public sealed class HostCallScreen(
     IGameQueries games,
     IFindAGame find,
     INominate nominate,
+    GameKnights.People.Contracts.IPeopleQueries people,
     CurrentMember current)
 {
     public async Task<ApiResult<HostCallView>> GetAsync(CancellationToken ct)
@@ -29,13 +30,11 @@ public sealed class HostCallScreen(
             : await GetAsync(night.Id, ct);
     }
 
-    public async Task<ApiResult<HostCallView>> GetAsync(GameNightId nightId, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } me)
-        {
-            return SignInFirst<HostCallView>();
-        }
+    public Task<ApiResult<HostCallView>> GetAsync(GameNightId nightId, CancellationToken ct) =>
+        AsMeAsync(me => GetForAsync(nightId, me, ct));
 
+    public async Task<ApiResult<HostCallView>> GetForAsync(GameNightId nightId, PersonId me, CancellationToken ct)
+    {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
         {
@@ -44,7 +43,8 @@ public sealed class HostCallScreen(
 
         var settings = await membership.GetClubSettingsAsync(ct);
         var role = await membership.GetRoleAsync(me, ct);
-        if (role is null)
+        // A name-only member hosts without an account (decided 2026-12-09); an account must have joined.
+        if (role is null && await people.GetAsync(me, ct) is not { Kind: GameKnights.People.Contracts.PersonKindDto.NameOnly })
         {
             return ApiResult<HostCallView>.Fail("members-only", "You're signed in but not a club member yet. Open the invite link an organiser shared to join.");
         }
@@ -79,13 +79,11 @@ public sealed class HostCallScreen(
                 .ToList()));
     }
 
-    public async Task<ApiResult<HostCallView>> NominateAsync(GameNightId night, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } me)
-        {
-            return SignInFirst<HostCallView>();
-        }
+    public Task<ApiResult<HostCallView>> NominateAsync(GameNightId night, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
+        AsMeAsync(me => NominateForAsync(night, bggId, preferred, minPlayers, maxPlayers, me, ct));
 
+    public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, int bggId, bool preferred, int? minPlayers, int? maxPlayers, PersonId me, CancellationToken ct)
+    {
         var game = await find.GetOrFetchAsync(bggId, ct);
         if (!game.IsSuccess)
         {
@@ -93,50 +91,42 @@ public sealed class HostCallScreen(
         }
 
         var r = await nominate.NominateAsync(new NominateRequest(night, game.Value!.Id, preferred, minPlayers, maxPlayers), me, ct);
-        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
-    public async Task<ApiResult<HostCallView>> WithdrawAsync(GameNightId night, Guid nominationId, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } me)
-        {
-            return SignInFirst<HostCallView>();
-        }
+    public Task<ApiResult<HostCallView>> WithdrawAsync(GameNightId night, Guid nominationId, CancellationToken ct) =>
+        AsMeAsync(me => WithdrawForAsync(night, nominationId, me, ct));
 
+    public async Task<ApiResult<HostCallView>> WithdrawForAsync(GameNightId night, Guid nominationId, PersonId me, CancellationToken ct)
+    {
         var r = await nominate.WithdrawAsync(night, nominationId, me, ct);
-        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
-    public async Task<ApiResult<HostCallView>> MarkPreferredAsync(GameNightId night, Guid nominationId, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } me)
-        {
-            return SignInFirst<HostCallView>();
-        }
+    public Task<ApiResult<HostCallView>> MarkPreferredAsync(GameNightId night, Guid nominationId, CancellationToken ct) =>
+        AsMeAsync(me => MarkPreferredForAsync(night, nominationId, me, ct));
 
+    public async Task<ApiResult<HostCallView>> MarkPreferredForAsync(GameNightId night, Guid nominationId, PersonId me, CancellationToken ct)
+    {
         var r = await nominate.MarkPreferredAsync(night, nominationId, me, ct);
-        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
-    public async Task<ApiResult<HostCallView>> SetPlayersAsync(GameNightId night, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } me)
-        {
-            return SignInFirst<HostCallView>();
-        }
+    public Task<ApiResult<HostCallView>> SetPlayersAsync(GameNightId night, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct) =>
+        AsMeAsync(me => SetPlayersForAsync(night, nominationId, minPlayers, maxPlayers, me, ct));
 
+    public async Task<ApiResult<HostCallView>> SetPlayersForAsync(GameNightId night, Guid nominationId, int minPlayers, int maxPlayers, PersonId me, CancellationToken ct)
+    {
         var r = await nominate.SetPlayersAsync(night, nominationId, minPlayers, maxPlayers, me, ct);
-        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
     /// <summary>A BGG expansion is looked up for its name and player maximum; free text is taken as typed.</summary>
-    public async Task<ApiResult<HostCallView>> AddExpansionAsync(GameNightId night, Guid nominationId, int? bggId, string name, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } me)
-        {
-            return SignInFirst<HostCallView>();
-        }
+    public Task<ApiResult<HostCallView>> AddExpansionAsync(GameNightId night, Guid nominationId, int? bggId, string name, CancellationToken ct) =>
+        AsMeAsync(me => AddExpansionForAsync(night, nominationId, bggId, name, me, ct));
 
+    public async Task<ApiResult<HostCallView>> AddExpansionForAsync(GameNightId night, Guid nominationId, int? bggId, string name, PersonId me, CancellationToken ct)
+    {
         var expansion = new ExpansionDto(null, name ?? "", null);
         if (bggId is { } id)
         {
@@ -153,18 +143,16 @@ public sealed class HostCallScreen(
         }
 
         var r = await nominate.AddExpansionAsync(night, nominationId, expansion, me, ct);
-        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
-    public async Task<ApiResult<HostCallView>> RemoveExpansionAsync(GameNightId night, Guid nominationId, string name, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } me)
-        {
-            return SignInFirst<HostCallView>();
-        }
+    public Task<ApiResult<HostCallView>> RemoveExpansionAsync(GameNightId night, Guid nominationId, string name, CancellationToken ct) =>
+        AsMeAsync(me => RemoveExpansionForAsync(night, nominationId, name, me, ct));
 
+    public async Task<ApiResult<HostCallView>> RemoveExpansionForAsync(GameNightId night, Guid nominationId, string name, PersonId me, CancellationToken ct)
+    {
         var r = await nominate.RemoveExpansionAsync(night, nominationId, name, me, ct);
-        return r.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
     /// <summary>"Lords of Waterdeep: Scoundrels of Skullport" on Lords of Waterdeep is shown as "Scoundrels of Skullport".</summary>
@@ -182,5 +170,8 @@ public sealed class HostCallScreen(
         return expansion;
     }
 
-    private static ApiResult<T> SignInFirst<T>() => ApiResult<T>.Fail("members-only", "Sign in as a club member to nominate games.");
+    private async Task<ApiResult<HostCallView>> AsMeAsync(Func<PersonId, Task<ApiResult<HostCallView>>> action) =>
+        await current.GetPersonIdAsync() is { } me ? await action(me) : SignInFirst<HostCallView>();
+
+    private static ApiResult<T> SignInFirst<T>() => ApiResult<T>.Fail("members-only", "Sign in, or use the link your organisers shared, to nominate games.");
 }

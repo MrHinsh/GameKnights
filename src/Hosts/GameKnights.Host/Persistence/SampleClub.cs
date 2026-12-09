@@ -13,7 +13,8 @@ namespace GameKnights.Host.Persistence;
 
 /// <summary>
 /// Seeds a sample club for local development and tests: two organisers, ten members, one game
-/// night with offered games, the host call closed and voting open. Uses the real use cases.
+/// night with offered games, the host call closed and voting open, and a second night a week later with
+/// its host call open. Uses the real use cases.
 /// </summary>
 public static class SampleClub
 {
@@ -120,8 +121,12 @@ public static class SampleClub
         await Vote(nameOnly[0], "Pandemic", "Azul");               // Frankie
         await Vote(nameOnly[2], "CATAN", "Splendor");              // Harper
 
+        // A second night a week later, its host call open, so the link's list has more than one night.
+        await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
+            new ScheduleGameNight(date.AddDays(7), new TimeOnly(19, 0), new TimeOnly(23, 0), "The Library Room, 2 Church Lane", 6, null), a, ct);
+
         await dispatcher.DispatchPendingAsync(ct);
-        var link = await nights.GetOpenLinkTokenAsync(night.Id, ct);
+        var link =await nights.GetOpenLinkTokenAsync(night.Id, ct);
         return new Seeded(night.Id, link, a, b, members, nameOnly);
     }
 }

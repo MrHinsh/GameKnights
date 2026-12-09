@@ -78,3 +78,32 @@ public sealed record DashboardView(
     Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
     IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int Capacity, int Offered, int Picked,
     string WhatsAppReminder);
+
+/// <summary>
+/// The club's link as the full attendee system (docs/design.md, Open link): every upcoming game night,
+/// the names to pick from, and whether the link is the invite link. Usable is false once the link is
+/// closed (changes then need signing in).
+/// </summary>
+public sealed record AttendeeNightsView(
+    string ClubName,
+    bool IsInvite,
+    bool LinkClosed,
+    IReadOnlyList<AttendeeNightView> Nights,
+    IReadOnlyList<PersonView> KnownNames,
+    Guid? SignedInAs);
+
+/// <summary>One upcoming game night on the link's list; RegisteredIds says who is coming (names show on its page).</summary>
+public sealed record AttendeeNightView(
+    Guid GameNightId,
+    DateOnly Date,
+    TimeOnly StartTime,
+    TimeOnly ClosingTime,
+    string Venue,
+    int Capacity,
+    int Registered,
+    IReadOnlyList<PhaseView> Phases,
+    IReadOnlyList<Guid> RegisteredIds)
+{
+    public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
+    public bool HostCallOpen => Phases.Any(p => p.Kind == "HostCall" && p.State == "Open");
+}

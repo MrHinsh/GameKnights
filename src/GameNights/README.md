@@ -16,4 +16,5 @@ Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `Gam
 
 ## Shared screens
 
-- The game night page on the open link (`/n/{link}`): register, withdraw, and the night's "Players choose" area.
+- The club's link (`/n/{link}`, an open link or the invite link): the full attendee system with no account. It lists every upcoming night (all series and one-offs); the person types or picks their name once, then registers for, withdraws from, votes on (the "Players choose" area) and nominates for any night (`/n/{link}/nights/{nightId}`).
+- The attendee cookie: the link is the key. Opening the link sets a first-party cookie (`club_link`: HttpOnly, SameSite=Lax, protected with Data Protection, one year, renewed on each visit) holding the link and, once given, the name-only member id. A later visit to the home page goes straight back in; replacing or closing the link ends that, because the cookie holds the link token itself. "Not you? Forget me on this device" clears it. A browser with neither the cookie nor a link, not signed in, sees only the message to get the link from an organiser.

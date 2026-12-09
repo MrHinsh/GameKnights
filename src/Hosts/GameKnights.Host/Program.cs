@@ -1,5 +1,6 @@
 using GameKnights.Workers.Dispatch;
 using GameKnights.Api;
+using GameKnights.Api.Auth;
 using GameKnights.Host.Links;
 using GameKnights.Host.Persistence;
 using GameKnights.Api.Screens;
@@ -138,6 +139,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+// The link is the key: remember a browser that came through the club's link (docs/design.md, Open link).
+app.UseAttendeeCookie();
 app.UseAntiforgery();
 app.MapStaticAssets();
 

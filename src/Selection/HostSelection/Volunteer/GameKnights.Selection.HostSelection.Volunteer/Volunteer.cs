@@ -4,12 +4,13 @@ using GameKnights.SharedKernel.Options;
 
 namespace GameKnights.Selection.HostSelection.Volunteer;
 
-/// <summary>Volunteer's settings. It has none yet: any member may volunteer while the host call is open.</summary>
+/// <summary>Volunteer's settings. It has none yet: any member, with or without an account, may volunteer while the host call is open.</summary>
 public sealed record VolunteerSettings;
 
 /// <summary>
-/// Hosts volunteer: any club member may offer to host while the host call is open; an organiser may
-/// add a host at any time.
+/// Hosts volunteer: any club member, name-only through the club's link or signed in, may offer to host
+/// while the host call is open; an organiser may add a host at any time. Only someone the club doesn't
+/// know as a member (an account that hasn't joined) is refused.
 /// </summary>
 public sealed class Volunteer : IHostSelectionPolicy
 {
@@ -17,7 +18,7 @@ public sealed class Volunteer : IHostSelectionPolicy
 
     public OptionDescription Description { get; } = new(
         "Volunteer",
-        "Any member can volunteer to host while the host call is open; organisers can add a host at any time.",
+        "Any member, with or without an account, can volunteer to host while the host call is open; organisers can add a host at any time.",
         ["Host call: opens when the game night opens, closes on the club's host-call deadline"]);
 
     public Type SettingsType => typeof(VolunteerSettings);
@@ -26,7 +27,7 @@ public sealed class Volunteer : IHostSelectionPolicy
     {
         if (!candidate.IsMember)
         {
-            return Refuse.Forbidden("members-only", "Sign in as a club member to nominate games.");
+            return Refuse.Forbidden("members-only", "Join the club through its link, or sign in, to nominate games.");
         }
 
         return !candidate.IsOrganiser && !candidate.HostCallOpen

@@ -45,6 +45,7 @@ From configuration (the `Bgg` section):
 ### Attendee
 
 - See game details → the game night page (`/n/{link}`). Works without an account.
+- Find a game to nominate by name or BGG link → Nominate games from the club's link (`/n/{link}/nights/{nightId}/host`). Works without an account.
 
 ## Technical
 

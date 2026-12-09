@@ -33,8 +33,9 @@ public static class MemberEndpoints
         api.MapPost("/people/{id:guid}/merge", async (Guid id, MergeBody body, MembersScreen s, CancellationToken ct) =>
             Http.From(await s.MergeAsync(new PersonId(id), new PersonId(body.AccountId), ct)));
 
-        // The invite landing: sign in first (the cookie challenge returns here), then join.
-        app.MapGet("/join/{invite}", async (string invite, HttpContext http, IInvitations invitations, IPeopleQueries people, CancellationToken ct) =>
+        // The invite landing: no sign-in needed (the link's page joins them by name); ?signin=1 is
+        // "Sign in instead": sign in first (the cookie challenge returns here), then join with the account.
+        app.MapGet("/join/{invite}", async (string invite, string? signin, HttpContext http, IInvitations invitations, IPeopleQueries people, CancellationToken ct) =>
         {
             if (!invitations.IsInvite(invite))
             {
@@ -43,7 +44,14 @@ public static class MemberEndpoints
 
             if (CurrentMember.Read(http.User) is not { } me || await people.GetAsync(me, ct) is not { } person)
             {
-                return Results.Challenge(new AuthenticationProperties { RedirectUri = http.Request.Path }, [CookieAuthenticationDefaults.AuthenticationScheme]);
+                if (signin is "1" or "true")
+                {
+                    return Results.Challenge(new AuthenticationProperties { RedirectUri = http.Request.Path }, [CookieAuthenticationDefaults.AuthenticationScheme]);
+                }
+
+                // No sign-in needed: the link's page asks for a name and joins them as a name-only member,
+                // offering "Sign in instead" (docs/design.md, Joining).
+                return Results.Redirect("/n/" + Uri.EscapeDataString(invite));
             }
 
             var joined = await invitations.JoinAsync(invite, me, ct);

@@ -214,16 +214,18 @@ public sealed class RankOfferedGames(
 }
 
 public sealed class Nominate(
-    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, SelectionOptions options)
+    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options)
     : INominate
 {
     public async Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct)
     {
         var chosen = await options.ChosenAsync(ct);
         var role = await membership.GetRoleAsync(host, ct);
+        // A name-only member is a member with no account, and may host (decided 2026-12-09).
+        var isMember = role is not null || await people.GetAsync(host, ct) is { Kind: PersonKindDto.NameOnly };
         var hostCall = await context.PhaseAsync(request.NightId, PhaseKind.HostCall, ct);
         var mayHost = chosen.HostSelection.MayHost(
-            new HostCandidate(role is not null, role == RoleDto.Organiser, hostCall is not null && hostCall.IsOpen(context.Now)), chosen.Club);
+            new HostCandidate(isMember, role == RoleDto.Organiser, hostCall is not null && hostCall.IsOpen(context.Now)), chosen.Club);
         if (mayHost is not null)
         {
             return mayHost;

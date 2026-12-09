@@ -1,0 +1,85 @@
+@page "/n/{Link}/nights/{NightId:guid}/host"
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject ScreenAreas Areas
+@inject IAttendeePassReader Pass
+
+@* The host call through the club's link: a name-only member nominates with no account (decided 2026-12-09). *@
+<PageTitle>Nominate games</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<p><a href="@($"/n/{Link}/nights/{NightId}")">Back to the game night</a></p>
+@if (Me is null)
+{
+    <h1>Nominate games</h1>
+    <p>Add or pick your name on the game night's page first, then come back here to nominate.</p>
+}
+else if (View is null)
+{
+    <h1>Nominate games</h1>
+    <p class="@(Error is null ? "" : "problem")" role="@(Error is null ? null : "alert")">@(Error ?? "Loading…")</p>
+}
+else
+{
+    <h1>Nominate games for @View.Date.ToString("dddd d MMMM")</h1>
+    @if (View.HostCall is { } phase)
+    {
+        <p class="meta">
+            @(phase.State switch
+            {
+                "Open" => $"Nominations close {phase.ClosesAt.ToLocalTime():dddd HH:mm}.",
+                "Pending" => $"Nominations open {phase.OpensAt.ToLocalTime():dddd HH:mm}.",
+                _ => "Nominations have closed.",
+            })
+        </p>
+    }
+
+    @* The game offering option's area, acting through the link as the remembered name. *@
+    @if (Areas.For(ScreenAreas.GameOffering) is { } offering)
+    {
+        <DynamicComponent Type="offering" Parameters="OfferingParameters" />
+    }
+}
+
+@code {
+    [Parameter] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+
+    /// <summary>The name-only member this browser remembers for this link, read while prerendering.</summary>
+    [PersistentState] public Guid? Me { get; set; }
+
+    private HostCallView? View;
+    private string? Error;
+    private string? Status;
+    private bool Live;
+
+    private Dictionary<string, object?> OfferingParameters => new()
+    {
+        ["View"] = View,
+        ["ViewChanged"] = EventCallback.Factory.Create<HostCallView>(this, v => View = v),
+        ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => Status = s),
+        ["Link"] = Link,
+        ["PersonId"] = Me,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Me ??= Pass.Read() is { } pass && pass.Link == Link ? pass.PersonId : null;
+        if (Me is { } me)
+        {
+            var r = await Api.GetHostCallAsync(Link, NightId, me);
+            View = r.Value;
+            Error = r.Ok ? null : r.Message;
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+}

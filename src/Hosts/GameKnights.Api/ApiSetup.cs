@@ -1,3 +1,4 @@
+using GameKnights.Api.Auth;
 using GameKnights.Api.Endpoints;
 using GameKnights.Library.Api;
 using GameKnights.Membership.Api;
@@ -39,6 +40,9 @@ public static class ApiSetup
         services.AddScoped<CurrentMember>();
         services.AddScoped<ICurrentMember>(sp => sp.GetRequiredService<CurrentMember>());
         services.AddScoped<IClubPrincipals, ClubPrincipals>();
+        // The attendee cookie: a browser that came through the club's link (docs/design.md, Open link).
+        services.AddSingleton<AttendeeCookie>();
+        services.AddSingleton<GameKnights.GameNights.Contracts.IAttendeePassReader>(sp => sp.GetRequiredService<AttendeeCookie>());
         if (useDevSignIn)
         {
             services.AddDevelopmentSignIn();
@@ -74,6 +78,7 @@ public static class ApiSetup
         app.MapMembershipApi();
         app.MapNotificationsApi();
         app.MapOpenLinkEndpoints();
+        app.MapAttendeeCookieEndpoints();
         app.MapSeatingEndpoints();
         app.MapNominationEndpoints();
         app.MapMemberEndpoints();

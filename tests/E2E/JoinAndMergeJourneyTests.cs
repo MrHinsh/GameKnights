@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Story 4: a new person opens the invite link, signs in (the development sign-in stands in for the
+/// Story 4: a new person opens the invite link, chooses "Sign in instead", signs in (the development sign-in stands in for the
 /// identity provider's email code) and joins; an organiser adds a name-only member and merges them into
 /// that account.
 /// </summary>
@@ -19,9 +19,10 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         await Assertions.Expect(organiser.Locator("[data-live=true]")).ToBeAttachedAsync();
         var invite = await organiser.GetByRole(AriaRole.Textbox, new() { Name = "Invite link" }).InputValueAsync();
 
-        // A new person: the invite sends them to sign in, then back to join.
+        // A new person with an account: the invite asks only for a name; they choose "Sign in instead", then join.
         var robin = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await robin.GotoAsync(invite);
+        await robin.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).ClickAsync();
         await robin.GetByLabel("Email").FillAsync("robin@example.com");
         await robin.GetByLabel("Name").FillAsync("Robin Rookie");
         await robin.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();

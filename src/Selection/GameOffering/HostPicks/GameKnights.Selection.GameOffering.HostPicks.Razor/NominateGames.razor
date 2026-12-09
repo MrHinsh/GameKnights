@@ -113,6 +113,14 @@
     /// <summary>What just happened, for the page's screen-reader status.</summary>
     [Parameter] public EventCallback<string> StatusChanged { get; set; }
 
+    /// <summary>The club's link, when the host acts through it with no account; null when signed in.</summary>
+    [Parameter] public string? Link { get; set; }
+
+    /// <summary>The name-only member acting through the link.</summary>
+    [Parameter] public Guid? PersonId { get; set; }
+
+    private bool ByLink => Link is not null && PersonId is not null;
+
     private IReadOnlyList<GameSearchHitView>? Hits;
     private string? Query;
     private bool Preferred;
@@ -133,7 +141,7 @@
         Error = null;
         try
         {
-            var r = await Api.SearchGamesAsync(Query ?? "");
+            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "") : await Api.SearchGamesAsync(Query ?? "");
             Hits = r.Value;
             Error = r.Ok ? null : r.Message;
             if (r.Ok)
@@ -147,9 +155,9 @@
         }
     }
 
-    private Task Nominate(GameSearchHitView h) => Run(() => Api.NominateAsync(View.GameNightId, h.BggId, Preferred), $"{h.Name} nominated.");
+    private Task Nominate(GameSearchHitView h) => Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, h.BggId, Preferred) : Api.NominateAsync(View.GameNightId, h.BggId, Preferred), $"{h.Name} nominated.");
 
-    private Task Withdraw(MyNominationView n) => Run(() => Api.WithdrawNominationAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
+    private Task Withdraw(MyNominationView n) => Run(() => ByLink ? Api.WithdrawNominationAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.WithdrawNominationAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
 
     // What the host is typing for each nomination, until saved.
     private sealed class Edit
@@ -173,19 +181,19 @@
     }
 
     private Task SavePlayers(MyNominationView n, Edit e) =>
-        Run(() => Api.SetPlayersAsync(View.GameNightId, n.NominationId, e.Min, e.Max), $"{n.Game.Name}: {e.Min}–{e.Max} players.");
+        Run(() => ByLink ? Api.SetPlayersAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Min, e.Max) : Api.SetPlayersAsync(View.GameNightId, n.NominationId, e.Min, e.Max), $"{n.Game.Name}: {e.Min}–{e.Max} players.");
 
     private Task AddExpansion(MyNominationView n, Edit e)
     {
         var fromBgg = int.TryParse(e.Choice, out var id) ? id : (int?)null;
         var name = fromBgg is null ? e.Text!.Trim() : n.Available.First(a => a.BggId == id).Name;
-        return Run(() => Api.AddExpansionAsync(View.GameNightId, n.NominationId, fromBgg, name), $"{name} added to {n.Game.Name}.");
+        return Run(() => ByLink ? Api.AddExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, fromBgg, name) : Api.AddExpansionAsync(View.GameNightId, n.NominationId, fromBgg, name), $"{name} added to {n.Game.Name}.");
     }
 
     private Task RemoveExpansion(MyNominationView n, string name) =>
-        Run(() => Api.RemoveExpansionAsync(View.GameNightId, n.NominationId, name), $"{name} removed from {n.Game.Name}.");
+        Run(() => ByLink ? Api.RemoveExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, name) : Api.RemoveExpansionAsync(View.GameNightId, n.NominationId, name), $"{name} removed from {n.Game.Name}.");
 
-    private Task Prefer(MyNominationView n) => Run(() => Api.MarkPreferredAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} is now your preferred game.");
+    private Task Prefer(MyNominationView n) => Run(() => ByLink ? Api.MarkPreferredAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.MarkPreferredAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} is now your preferred game.");
 
     private async Task Run(Func<Task<ApiResult<HostCallView>>> action, string done)
     {

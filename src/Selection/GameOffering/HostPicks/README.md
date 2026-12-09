@@ -40,12 +40,13 @@ From `HostPicksSettings`:
 
 ### Host
 
-- Nominate a game, by name or BGG link → "Offer games" area of Nominate games (`/host-call`).
+- Nominate a game, by name or BGG link → "Offer games" area of Nominate games (`/host-call`), or with no account from the club's link (`/n/{link}/nights/{nightId}/host`).
 - Set players, add or remove expansions, mark a preferred game, withdraw a game → the same area.
 
 ### Attendee
 
-- See the offered games → the game night page on the open link (`/n/{link}`). Works without an account.
+- See the offered games → the game night page on the club's link (`/n/{link}`, any upcoming night). Works without an account.
+- Offer to host → the same "Offer games" area from the club's link, as a name-only member. Works without an account.
 
 ## Technical
 
