@@ -5,11 +5,9 @@ namespace GameKnights.Membership.Contracts;
 /// <summary>One pair of theme roles a page puts together: text (or a mark) on a background.</summary>
 public sealed record ContrastCheckView(string What, string Foreground, string Background, double Ratio, double Needed, bool Passes);
 
-/// <summary>A theme an organiser can choose, with its colours and the result of its contrast check (WCAG 2.2 AA).</summary>
-public sealed record ThemeChoiceView(string Theme, string Name, bool Dark, bool Current, IReadOnlyDictionary<string, string> Roles, IReadOnlyList<ContrastCheckView> Checks)
-{
-    public bool PassesAa => Checks.All(c => c.Passes);
-}
+/// <summary>A theme an organiser can choose, with its colours. Every built-in theme passes WCAG 2.2 AA:
+/// a unit test checks each one, and choosing a failing theme is refused.</summary>
+public sealed record ThemeChoiceView(string Theme, string Name, bool Dark, bool Current, IReadOnlyDictionary<string, string> Roles);
 
 /// <summary>The theme settings screen: the club's theme and every theme it can choose.</summary>
 public sealed record ThemeSettingsView(string ClubName, string Current, IReadOnlyList<ThemeChoiceView> Themes);
@@ -101,5 +99,5 @@ public static class ClubThemes
     public static ThemeSettingsView Settings(string clubName, string current) => new(
         clubName,
         current,
-        All.Select(t => new ThemeChoiceView(t.Theme, t.Name, t.Dark, t.Theme == current, t.Roles, Check(t.Roles))).ToList());
+        All.Select(t => new ThemeChoiceView(t.Theme, t.Name, t.Dark, t.Theme == current, t.Roles)).ToList());
 }

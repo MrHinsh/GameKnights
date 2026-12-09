@@ -16,9 +16,11 @@ public class ClubThemeContrastTests
         Assert.Equal(1, ClubThemes.Ratio("#777777", "#777777"), 2);
     }
 
+    public static TheoryData<string> Themes() => new(ClubThemes.All.Select(t => t.Theme));
+
+    /// <summary>Themes are built into the app: this check, over every theme, fails the build if one fails AA.</summary>
     [Theory]
-    [InlineData("neutral")]
-    [InlineData("ssbg")]
+    [MemberData(nameof(Themes))]
     public void Every_theme_passes_AA(string theme)
     {
         var roles = ClubThemes.All.Single(t => t.Theme == theme).Roles;

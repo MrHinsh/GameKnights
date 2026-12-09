@@ -3,11 +3,11 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
-@* Organiser: the club's theme (docs/design.md, Layout and club theme; FR-038), with its contrast check (FR-033). *@
+@* Organiser: the club's theme (docs/design.md, Layout and club theme; FR-038). Every theme passes WCAG AA; the check is a unit test, not part of the page (FR-033). *@
 
 <PageTitle>Club theme</PageTitle>
 
-<p class="help" role="note"><strong>Help:</strong> Choose the colours, fonts and logo every page uses. Each theme is checked against WCAG 2.2 AA contrast; a theme that fails can't be chosen. OK, warning and error colours keep the same hues in every theme, lighter on dark themes.</p>
+<p class="help" role="note"><strong>Help:</strong> Choose the colours, fonts and logo every page uses. Every theme meets WCAG 2.2 AA contrast. OK, warning and error colours keep the same hues in every theme, lighter on dark themes.</p>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
@@ -34,40 +34,14 @@ else
             <div class="row">
                 <input type="radio" id="@($"theme-{t.Theme}")" name="theme" value="@t.Theme" checked="@(Chosen == t.Theme)" @onchange="() => Chosen = t.Theme" />
                 <label for="@($"theme-{t.Theme}")">@t.Name@(t.Dark ? " (dark)" : "")@(t.Current ? ", in use" : "")</label>
-                @if (t.PassesAa)
-                {
-                    <span class="ok">Passes the contrast check</span>
-                }
-                else
-                {
-                    <span class="warn">Fails the contrast check</span>
-                }
             </div>
         }
     </fieldset>
 
     @if (View.Themes.FirstOrDefault(t => t.Theme == Chosen) is { } chosen)
     {
-        <section aria-labelledby="check">
-            <h2 id="check">Contrast check: @chosen.Name</h2>
-            <table class="scores">
-                <thead><tr><th scope="col">Where</th><th scope="col">Ratio</th><th scope="col">Needs</th><th scope="col">Result</th></tr></thead>
-                <tbody>
-                    @foreach (var c in chosen.Checks)
-                    {
-                        <tr>
-                            <th scope="row">@c.What</th>
-                            <td>@c.Ratio.ToString("0.0"):1</td>
-                            <td>@c.Needed.ToString("0.0"):1</td>
-                            <td class="@(c.Passes ? "ok" : "warn")">@(c.Passes ? "Passes" : "Fails")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </section>
-
         <div class="row">
-            <button class="primary" disabled="@(Busy || chosen.Current || !chosen.PassesAa)" @onclick="Save">Use this theme</button>
+            <button class="primary" disabled="@(Busy || chosen.Current)" @onclick="Save">Use this theme</button>
             <a href="/organiser">Back to the dashboard</a>
         </div>
     }

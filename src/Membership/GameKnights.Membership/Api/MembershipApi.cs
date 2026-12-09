@@ -22,7 +22,7 @@ public static class MembershipApi
         api.MapGet("/club/look", async (IMembershipQueries membership, CancellationToken ct) =>
             Results.Ok(View(await membership.GetClubSettingsAsync(ct))));
 
-        // The theme settings screen (T099): every theme with its contrast check; organisers only.
+        // The theme settings screen (T099): every theme the club can choose; organisers only.
         api.MapGet("/club/themes", async (IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
         {
             if (await IsOrganiserAsync(membership, current, ct) is { } refused)

@@ -158,13 +158,13 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
-    public async Task An_organiser_sees_each_themes_contrast_check()
+    public async Task An_organiser_sees_the_themes_the_club_can_choose()
     {
         await using var client = await ConnectAsync("Alex Organiser");
 
         var themes = await CallAsync(client, "get_club_themes");
         Assert.Equal(2, themes.GetProperty("themes").GetArrayLength());
-        Assert.All(themes.GetProperty("themes").EnumerateArray(), t => Assert.True(t.GetProperty("passesAa").GetBoolean()));
+        Assert.All(themes.GetProperty("themes").EnumerateArray(), t => Assert.False(t.TryGetProperty("checks", out _)));
     }
 
     [Fact]
