@@ -23,24 +23,27 @@ internal static class SeatingMap
 {
     public static TableDto ToDto(this Table t) => new(t.TableNo, t.GameId, t.Host, t.MinPlayers, t.MaxPlayers, t.Seats.ToList());
 
-    public static TableGame ToTableGame(this RunningGameDto g) => new(g.GameId, g.Host, g.MinPlayers, g.MaxPlayers);
 }
 
 /// <summary>The options the club's settings choose for Seating's slots (a snapshot per night is T101).</summary>
-public sealed record ChosenSeatingOptions(ISeatingApproach Approach, IAllocator Allocator);
+public sealed record ChosenSeatingOptions(ISeatingApproach Approach, IAllocator Allocator, IReadOnlyCollection<ITableBuildingStrategy> Strategies);
 
 /// <summary>
 /// Resolves the seating approach and its allocator by the names the club's settings give, through
 /// each slot's registry. Seating never names or creates an option itself.
 /// </summary>
-public sealed class SeatingOptions(IMembershipQueries membership, OptionRegistry<ISeatingApproach> approaches, OptionRegistry<IAllocator> allocators)
+public sealed class SeatingOptions(
+    IMembershipQueries membership,
+    OptionRegistry<ISeatingApproach> approaches,
+    OptionRegistry<IAllocator> allocators,
+    OptionRegistry<ITableBuildingStrategy> strategies)
 {
     public async Task<ChosenSeatingOptions> ChosenAsync(CancellationToken ct)
     {
         var s = await membership.GetClubSettingsAsync(ct);
         var club = new SeatingClubSettings(s.SeatingApproach, s.Allocator);
         var approach = approaches.Get(club.Approach);
-        return new ChosenSeatingOptions(approach, allocators.Get(approach.AllocatorFor(club)));
+        return new ChosenSeatingOptions(approach, allocators.Get(approach.AllocatorFor(club)), strategies.All);
     }
 }
 
@@ -119,7 +122,7 @@ public sealed class ArrangeSeating(
         var plan = loaded.Value!;
         if (plan.Draft.Count == 0)
         {
-            return Refuse.Conflict("no-tables", "Decide the games that run before publishing tables.");
+            return Refuse.Conflict("no-tables", "Tick the games that run before publishing tables.");
         }
 
         var participants = await ParticipantsAsync(night, ct);
@@ -129,6 +132,124 @@ public sealed class ArrangeSeating(
         await repo.SaveAsync(ct);
         return Result<PublishResultDto>.Ok(new PublishResultDto(
             published.First, published.Changed, published.Warnings.Unseated, published.Warnings.TablesBelowMinimum));
+    }
+
+    public async Task<Result<VotersByGameDto>> GetVotersAsync(GameNightId night, PersonId organiser, CancellationToken ct)
+    {
+        var chosen = await options.ChosenAsync(ct);
+        var loaded = await LoadAsync(night, organiser, chosen, ct);
+        if (!loaded.IsSuccess)
+        {
+            return loaded.Refusal!;
+        }
+
+        await repo.SaveAsync(ct);
+        var input = await InputAsync(loaded.Value!, ct);
+        var draft = loaded.Value!.Draft;
+        return Result<VotersByGameDto>.Ok(new VotersByGameDto(
+            input.Points,
+            input.TableLimit,
+            chosen.Strategies.Select(s => new StrategyDto(s.Name, s.Description.Name, s.Description.HowItWorks)).ToList(),
+            DefaultStrategy,
+            input.Offers
+                .Select(o => new OfferPointsDto(
+                    o.OfferId, o.GameId, o.Host, o.MinPlayers, o.MaxPlayers, o.Preferred,
+                    input.Points.For(o.GameId, input.Ballots),
+                    draft.Any(t => t.GameId == o.GameId && t.Host == o.Host),
+                    VotersAt(input.Ballots, o.GameId, 0), VotersAt(input.Ballots, o.GameId, 1), VotersAt(input.Ballots, o.GameId, 2),
+                    input.Ballots.Where(b => b.Ok.Contains(o.GameId)).Select(b => b.Voter).ToList()))
+                .OrderByDescending(o => o.Points)
+                .ThenBy(o => o.GameId.Value)
+                .ToList(),
+            input.Ballots));
+    }
+
+    /// <summary>The default strategy for slice 1 (FR-019): By hand; Borda is offered.</summary>
+    public const string DefaultStrategy = "ByHand";
+
+    public Task<Result<SeatingDto>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, async (plan, chosen) =>
+        {
+            var input = await InputAsync(plan, ct);
+            var byId = input.Offers.ToDictionary(o => o.OfferId);
+            if (offerIds.FirstOrDefault(id => !byId.ContainsKey(id)) is var unknown && unknown != Guid.Empty)
+            {
+                return Refuse.NotFound("offer-not-found", "That game isn't offered for this night.");
+            }
+
+            var offers = offerIds.Distinct().Select(id => byId[id]).ToList();
+            if (offers.GroupBy(o => o.Host).Any(g => g.Count() > 1))
+            {
+                return Refuse.Conflict("one-game-per-host", "A host runs one game. Untick their other game first.");
+            }
+
+            if (input.TableLimit is int limit && limit > 0 && offers.Count > limit)
+            {
+                return Refuse.Conflict("table-limit", $"The venue has {limit} tables, so at most {limit} games can run.");
+            }
+
+            // Tables already running keep their place; newly ticked games follow, in the order ticked.
+            var ordered = plan.Draft
+                .Select(t => offers.FirstOrDefault(o => o.GameId == t.GameId && o.Host == t.Host))
+                .OfType<HostOfferDto>()
+                .Concat(offers)
+                .Distinct()
+                .Select(o => new TableGame(o.GameId, o.Host, o.MinPlayers, o.MaxPlayers))
+                .ToList();
+            plan.SetGames(chosen.Allocator, ordered);
+            repo.Outbox.Add(new GamesThatRunSet(night, ordered.Select(g => g.GameId).ToList(), organiser) { OccurredAt = clock.GetUtcNow() });
+            return null;
+        }, ct);
+
+    public async Task<Result<SeatingDto>> BuildAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, CancellationToken ct)
+    {
+        IReadOnlyList<string> warnings = [];
+        var result = await ChangeAsync(night, organiser, async (plan, chosen) =>
+        {
+            var option = chosen.Strategies.FirstOrDefault(s => string.Equals(s.Name, strategy, StringComparison.OrdinalIgnoreCase));
+            if (option is null)
+            {
+                return Refuse.Invalid("strategy-unavailable", $"'{strategy}' isn't a table building strategy this club offers.");
+            }
+
+            if (gamesToRun is < 1)
+            {
+                return Refuse.Invalid("games-to-run-invalid", "The number of games to run must be at least 1.");
+            }
+
+            // The seed comes from the night, so the same ballots give the same tables; it is in the audit trail.
+            var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
+            var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = gamesToRun, Seed = seed });
+            plan.Adopt(proposal.Tables);
+            warnings = proposal.Warnings ?? [];
+            repo.Outbox.Add(new TablesBuilt(night, option.Name, gamesToRun, seed, organiser) { OccurredAt = clock.GetUtcNow() });
+            return null;
+        }, ct);
+        return result.IsSuccess ? Result<SeatingDto>.Ok(result.Value! with { Warnings = warnings }) : result;
+    }
+    private static List<PersonId> VotersAt(IReadOnlyList<VoterBallot> ballots, GameId game, int place) =>
+        ballots.Where(b => b.PlaceOf(game) == place).Select(b => b.Voter).ToList();
+
+    /// <summary>What a strategy works from: the night's offers, ballots, participants, draft, table limit and points.</summary>
+    private async Task<TableBuildingInput> InputAsync(SeatingPlan plan, CancellationToken ct)
+    {
+        var night = plan.GameNightId;
+        var offers = (await selection.GetOfferedGamesAsync(night, ct))
+            .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred)))
+            .ToList();
+        var ballots = (await selection.GetBallotsAsync(night, ct))
+            .Select(b => new VoterBallot(b.PersonId, b.Ranks, b.Ok))
+            .ToList();
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var tables = (await nights.GetAsync(night, ct))?.Tables;
+        return new TableBuildingInput(
+            offers,
+            ballots,
+            await ParticipantsAsync(night, ct),
+            plan.DraftView,
+            tables is > 0 ? tables : null,
+            new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok),
+            MaxRanks: settings.MaxRanks);
     }
 
     private async Task<Result<SeatingDto>> ChangeAsync(
@@ -171,12 +292,7 @@ public sealed class ArrangeSeating(
             repo.Add(plan);
         }
 
-        var games = (await selection.GetGamesThatRunAsync(night, ct)).Select(g => g.ToTableGame()).ToList();
-        if (!plan.IsSameGames(games))
-        {
-            plan.SetGames(chosen.Allocator, games);
-        }
-
+        // Seating keeps its own tables: the organiser (or a strategy) decides the games that run (T130).
         return Result<SeatingPlan>.Ok(plan);
     }
 
@@ -211,28 +327,6 @@ public sealed class RepointMergedSeats(ISeatingRepository repo) : IDomainEventHa
         foreach (var plan in await repo.GetAllAsync(cancellationToken))
         {
             plan.Repoint(domainEvent.From, domainEvent.To);
-        }
-
-        await repo.SaveAsync(cancellationToken);
-    }
-}
-
-/// <summary>When the games that run change, lay the draft tables out again, keeping seats where it can.</summary>
-public sealed class LayOutTablesForChosenGames(ISeatingRepository repo, SeatingOptions options) : IDomainEventHandler<GamesChosen>
-{
-    public async Task HandleAsync(GamesChosen e, CancellationToken cancellationToken)
-    {
-        var plan = await repo.GetAsync(e.GameNightId, cancellationToken);
-        if (plan is null)
-        {
-            plan = SeatingPlan.Start(e.GameNightId);
-            repo.Add(plan);
-        }
-
-        var games = e.Games.Select(g => g.ToTableGame()).ToList();
-        if (!plan.IsSameGames(games))
-        {
-            plan.SetGames((await options.ChosenAsync(cancellationToken)).Allocator, games);
         }
 
         await repo.SaveAsync(cancellationToken);

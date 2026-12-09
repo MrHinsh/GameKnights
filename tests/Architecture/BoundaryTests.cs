@@ -40,6 +40,9 @@ public class BoundaryTests
         // Seating's options: the approach and the allocator it drafts with.
         ["GameKnights.Seating.Approaches.AllocatorWithReview"] = ["Seating"],
         ["GameKnights.Seating.Allocators.Manual"] = ["Seating"],
+        ["GameKnights.Seating.TableBuilding.ByHand"] = ["Seating"],
+        ["GameKnights.Seating.TableBuilding.Borda"] = ["Seating"],
+        ["GameKnights.Seating.TableBuilding.Stv"] = ["Seating"],
         // The SharedKernel's own live-updates port: no capability at all.
         ["GameKnights.SharedKernel.LiveUpdates.SignalR"] = [],
     };

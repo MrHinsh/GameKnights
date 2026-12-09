@@ -1,3 +1,4 @@
+using GameKnights.Seating.Contracts;
 using GameKnights.Api.Screens;
 using GameKnights.SharedKernel;
 using GameKnights.Selection.Contracts;
@@ -14,14 +15,27 @@ public static class SeatingEndpoints
 
     public sealed record RegistrationBody(bool Registered);
 
+    /// <summary>The offers (nominations) that run, by id.</summary>
+    public sealed record GamesThatRunBody(IReadOnlyList<Guid> OfferIds);
+
+    /// <summary>The table building strategy to run (ByHand, Borda or Stv) and the organiser's number of games, or null for the strategy to propose one.</summary>
+    public sealed record BuildBody(string Strategy, int? GamesToRun = null);
+
     public static IEndpointRouteBuilder MapSeatingEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/game-nights/{id:guid}").WithTags("Organisers").DisableAntiforgery();
 
-        g.MapGet("/scores", async (Guid id, SeatingScreen s, CancellationToken ct) => Http.From(await s.GetAsync(new GameNightId(id), ct)));
+        g.MapGet("/seating/voters", async (Guid id, SeatingScreen s, CancellationToken ct) =>
+        {
+            var r = await s.GetAsync(new GameNightId(id), ct);
+            return Http.From(r.Ok ? ApiResult<BuildTablesView>.Success(r.Value!.Build) : ApiResult<BuildTablesView>.Fail(r.Code!, r.Message!));
+        });
 
-        g.MapPost("/games-that-run", async (Guid id, SeatingScreen s, CancellationToken ct) =>
-            Http.From(await s.ChooseGamesThatRunAsync(new GameNightId(id), ct)));
+        g.MapPut("/seating/games-that-run", async (Guid id, GamesThatRunBody body, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.SetGamesThatRunAsync(new GameNightId(id), body.OfferIds, ct)));
+
+        g.MapPost("/seating/build", async (Guid id, BuildBody body, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.BuildAsync(new GameNightId(id), body.Strategy, body.GamesToRun, ct)));
 
         g.MapGet("/seating/draft", async (Guid id, SeatingScreen s, CancellationToken ct) => Http.From(await s.GetAsync(new GameNightId(id), ct)));
 

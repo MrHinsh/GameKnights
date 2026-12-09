@@ -67,7 +67,7 @@ public sealed class HostCallScreen(
                     m.h.Preferred,
                     m.h.MinPlayers,
                     m.h.MaxPlayers,
-                    games.FitsTheNight(details[m.GameId], settings.TeachAllowanceMinutes, night.StartTime, night.ClosingTime),
+                    games.FitsTheNight(details[m.GameId], settings.TeachAllowanceMinutes, willingToTeach: false, night.StartTime, night.ClosingTime),
                     m.h.Expansions.Select(e => e.Name).ToList(),
                     (details[m.GameId].Expansions ?? [])
                         .Where(x => m.h.Expansions.All(e => e.BggId != x.BggId))

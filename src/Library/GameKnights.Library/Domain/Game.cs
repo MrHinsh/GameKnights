@@ -55,10 +55,14 @@ public sealed class Game
 /// <summary>Playing-time fit: a pure rule given the night's start and closing time.</summary>
 public static class PlayingTimeFit
 {
-    /// <summary>True when playing time plus the teach allowance fits before closing.</summary>
-    public static bool Fits(int playingTimeMinutes, int teachAllowanceMinutes, TimeOnly start, TimeOnly closing)
+    /// <summary>
+    /// True when the playing time fits before closing. The teach allowance is added only when the
+    /// host is willing to teach (FR-014); the result is a gentle hint and never blocks anything.
+    /// </summary>
+    public static bool Fits(int playingTimeMinutes, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing)
     {
+        var teach = willingToTeach ? teachAllowanceMinutes : 0;
         var available = closing > start ? (closing - start).TotalMinutes : (TimeSpan.FromHours(24) - (start - closing)).TotalMinutes;
-        return playingTimeMinutes + teachAllowanceMinutes <= available;
+        return playingTimeMinutes + teach <= available;
     }
 }

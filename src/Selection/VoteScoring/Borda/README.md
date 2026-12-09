@@ -37,8 +37,8 @@ From `BordaSettings`, filled from the club's settings:
 
 ### Organiser
 
-- Read each game's points → Seating (`/organiser/seating`).
-- Choose the games that run from the points → Seating (`/organiser/seating`).
+- Read each game's points → Build tables (`/organiser/build-tables`).
+- Choose the games that run from the points → Build tables (`/organiser/build-tables`).
 - Ask for the points by assistant → MCP (not built).
 
 ### Host

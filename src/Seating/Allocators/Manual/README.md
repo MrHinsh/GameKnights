@@ -33,8 +33,8 @@ From `ManualSettings`:
 
 ### Organiser
 
-- Seat, move or unseat a person → Seating (`/organiser/seating`).
-- Change a table's host and player limits → Seating (`/organiser/seating`).
+- Seat, move or unseat a person → Build tables (`/organiser/build-tables`).
+- Change a table's host and player limits → Build tables (`/organiser/build-tables`).
 - Seat people by assistant → MCP (not built).
 
 ### Host

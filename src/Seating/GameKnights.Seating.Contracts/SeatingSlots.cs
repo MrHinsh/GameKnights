@@ -43,6 +43,82 @@ public interface IAllocator : IOption
     Result<IReadOnlyList<TableDto>> OverrideTable(IReadOnlyList<TableDto> draft, int tableNo, PersonId host, int minPlayers, int maxPlayers);
 }
 
+/// <summary>
+/// Points per place on a ballot, from the club's settings (3, 2, 1 and 0.5 for OK by default). Nothing
+/// is scored at voting time: these points are worked out when tables are built, under every strategy.
+/// </summary>
+public sealed record PointsPerRank(decimal First = 3, decimal Second = 2, decimal Third = 1, decimal Ok = 0.5m)
+{
+    /// <summary>Points for a game at this place (0 is 1st); 4th and lower score 0.</summary>
+    public decimal ForRank(int place) => place switch { 0 => First, 1 => Second, 2 => Third, _ => 0 };
+
+    /// <summary>A game's points over every ballot.</summary>
+    public decimal For(GameId game, IEnumerable<VoterBallot> ballots) =>
+        ballots.Sum(b => (b.PlaceOf(game) is { } i ? ForRank(i) : 0) + (b.Ok.Contains(game) ? Ok : 0));
+}
+
+/// <summary>One host's offer of a game for the night, with the seats it has.</summary>
+public sealed record HostOfferDto(Guid OfferId, GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers, bool Preferred);
+
+/// <summary>A participant's ballot as table building reads it.</summary>
+public sealed record VoterBallot(PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok)
+{
+    /// <summary>Whether the voter ranked the game or ticked it OK.</summary>
+    public bool Supports(GameId game) => Ranks.Contains(game) || Ok.Contains(game);
+
+    /// <summary>Where the voter ranked the game (0 is 1st), or null.</summary>
+    public int? PlaceOf(GameId game)
+    {
+        for (var i = 0; i < Ranks.Count; i++)
+        {
+            if (Ranks[i] == game)
+            {
+                return i;
+            }
+        }
+
+        return null;
+    }
+}
+
+/// <summary>
+/// What a table building strategy works from. <see cref="GamesToRun"/> is the organiser's number of
+/// games (null: the strategy proposes one); <see cref="Seed"/> drives any draw, so the same input
+/// and seed give the same tables (FR-020).
+/// </summary>
+public sealed record TableBuildingInput(
+    IReadOnlyList<HostOfferDto> Offers,
+    IReadOnlyList<VoterBallot> Ballots,
+    IReadOnlyList<PersonId> Participants,
+    IReadOnlyList<TableDto> Draft,
+    int? TableLimit,
+    PointsPerRank Points,
+    int? GamesToRun = null,
+    int Seed = 0,
+    int? MaxRanks = null)
+{
+    /// <summary>The most games that may run: the organiser's number and the table limit, whichever is lower; null when neither is set.</summary>
+    public int? MostGames => (GamesToRun is > 0 ? GamesToRun : null, TableLimit is > 0 ? TableLimit : null) switch
+    {
+        (int g, int t) => Math.Min(g, t),
+        (int g, null) => g,
+        (null, int t) => t,
+        _ => null,
+    };
+}
+
+/// <summary>A strategy's proposal: the tables, each with its game, host and seats. Anyone not seated is unseated.</summary>
+public sealed record TableProposal(IReadOnlyList<TableDto> Tables, IReadOnlyList<string>? Warnings = null);
+
+/// <summary>
+/// Slot: how a night's tables are built from the offers and ballots (docs/design.md, Table building).
+/// Every strategy gives a draft the organiser can change by hand before publishing. Deterministic.
+/// </summary>
+public interface ITableBuildingStrategy : IOption
+{
+    TableProposal Propose(TableBuildingInput input);
+}
+
 /// <summary>One line an analysis shows about a draft.</summary>
 public sealed record TableAnalysisLine(string Label, string Value);
 

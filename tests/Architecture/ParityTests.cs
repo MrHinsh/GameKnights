@@ -33,6 +33,7 @@ public class ParityTests
     private const string LinkPage = "/n/{Link}";
     private const string HostCall = "/host-call";
     private const string Members = "/organiser/members";
+    private const string BuildTables = "/organiser/build-tables";
     private const string NameOnly = "Name-only members have no account; the MCP server needs one (no MCP through the club link).";
 
     /// <summary>The journey list: every moment live today.</summary>
@@ -66,8 +67,12 @@ public class ParityTests
 
         // Seating
         new("Seating", "See where I am sitting", ["GetMyTableAsync", "GetNightAsync"], NightPage, ["where_am_i_sitting"]),
-        new("Seating", "Organiser: build and publish the tables", ["GetSeatingAsync", "SeatAsync", "UnseatAsync", "PublishTablesAsync"],
-            "/organiser/seating", [], NoToolBecause: "Build tables is being reworked now; its organiser MCP tools land with that change."),
+        new("Seating", "Organiser: see points and voters by game", ["GetSeatingAsync", "GetVotersAsync"], BuildTables, ["get_build_tables"]),
+        new("Seating", "Organiser: choose the table building strategy", ["BuildTablesAsync"], BuildTables, ["choose_table_building_strategy"]),
+        new("Seating", "Organiser: choose the games that run", ["SetGamesThatRunAsync"], BuildTables, ["set_games_that_run"]),
+        new("Seating", "Organiser: seat, move or unseat a person", ["SeatAsync", "UnseatAsync"], BuildTables, ["seat_person"]),
+        new("Seating", "Organiser: save the tables draft", ["GetSeatingAsync"], BuildTables, ["save_tables_draft"]),
+        new("Seating", "Organiser: publish the tables", ["PublishTablesAsync"], BuildTables, ["publish_tables"]),
 
         // Membership
         new("Membership", "Organiser: see and copy the club link", ["GetClubLinkAsync"], Members, ["get_club_link"]),
@@ -108,6 +113,7 @@ public class ParityTests
 
     private static HashSet<string> Tools() =>
         GameKnights.Mcp.McpAssemblies.All.SelectMany(a => a.GetTypes())
+        ["/organiser/seating"] = "The old seating address: redirects to Build tables.",
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
             .SelectMany(m => m.GetCustomAttributesData())
             .Where(a => a.AttributeType.FullName == "ModelContextProtocol.Server.McpServerToolAttribute")

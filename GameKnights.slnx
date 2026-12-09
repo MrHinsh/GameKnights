@@ -63,6 +63,9 @@
     <Project Path="src/Seating/Approaches/AllocatorWithReview/GameKnights.Seating.Approaches.AllocatorWithReview/GameKnights.Seating.Approaches.AllocatorWithReview.csproj" />
     <Project Path="src/Seating/GameKnights.Seating.Contracts/GameKnights.Seating.Contracts.csproj" />
     <Project Path="src/Seating/GameKnights.Seating/GameKnights.Seating.csproj" />
+    <Project Path="src/Seating/TableBuilding/Borda/GameKnights.Seating.TableBuilding.Borda/GameKnights.Seating.TableBuilding.Borda.csproj" />
+    <Project Path="src/Seating/TableBuilding/ByHand/GameKnights.Seating.TableBuilding.ByHand/GameKnights.Seating.TableBuilding.ByHand.csproj" />
+    <Project Path="src/Seating/TableBuilding/Stv/GameKnights.Seating.TableBuilding.Stv/GameKnights.Seating.TableBuilding.Stv.csproj" />
   </Folder>
   <Folder Name="/src/Notifications/">
     <Project Path="src/Notifications/GameKnights.Notifications.Mcp/GameKnights.Notifications.Mcp.csproj" />

@@ -49,8 +49,12 @@ public partial interface IClubApi
 
     /// <summary>Scores, games that run, draft tables and the unseated list for the current game night.</summary>
     Task<ApiResult<SeatingView>> GetSeatingAsync(CancellationToken ct = default);
-    /// <summary>Score the votes and decide the games that run; the draft gets one table per game.</summary>
-    Task<ApiResult<SeatingView>> ChooseGamesThatRunAsync(Guid gameNightId, CancellationToken ct = default);
+    /// <summary>Points and voters by game, the strategies offered and the unseated list (Build tables).</summary>
+    Task<ApiResult<BuildTablesView>> GetVotersAsync(Guid gameNightId, CancellationToken ct = default);
+    /// <summary>The organiser ticks the offers that run; the draft gets one table each.</summary>
+    Task<ApiResult<SeatingView>> SetGamesThatRunAsync(Guid gameNightId, IReadOnlyList<Guid> offerIds, CancellationToken ct = default);
+    /// <summary>Run a table building strategy (ByHand, Borda or Stv) and take its draft; gamesToRun null lets the strategy propose the number.</summary>
+    Task<ApiResult<SeatingView>> BuildTablesAsync(Guid gameNightId, string strategy, int? gamesToRun = null, CancellationToken ct = default);
     Task<ApiResult<SeatingView>> SeatAsync(Guid gameNightId, Guid personId, int tableNo, CancellationToken ct = default);
     Task<ApiResult<SeatingView>> UnseatAsync(Guid gameNightId, Guid personId, CancellationToken ct = default);
     Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default);
@@ -100,4 +104,5 @@ public partial interface IClubApi
 
     Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default);
     Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default);
+
 }

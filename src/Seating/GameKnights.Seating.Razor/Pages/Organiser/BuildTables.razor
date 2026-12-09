@@ -1,15 +1,15 @@
-@page "/organiser/seating"
+@page "/organiser/build-tables"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @rendermode InteractiveServer
 @inject IClubApi Api
 
-<PageTitle>Seating</PageTitle>
+<PageTitle>Build tables</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 @if (View is null)
 {
-    <h1>Seating</h1>
+    <h1>Build tables</h1>
     @if (Error is not null)
     {
         <p class="problem" role="alert">@Error</p>
@@ -21,132 +21,178 @@
 }
 else
 {
-    <h1>Seating for @View.Date.ToString("dddd d MMMM")</h1>
+    var build = View.Build;
+    <div class="row spread build-head">
+        <div>
+            <p class="eyebrow">Build tables</p>
+            <h1>@View.Date.ToString("dddd d MMMM")</h1>
+        </div>
+        <div class="row">
+            <label for="strategy">Strategy</label>
+            <select id="strategy" value="@Strategy" disabled="@Busy" @onchange="ChooseStrategy">
+                @foreach (var s in build.Strategies)
+                {
+                    <option value="@s.Name">@s.DisplayName</option>
+                }
+            </select>
+            <label for="games">Games to run</label>
+            <input id="games" class="num" type="number" min="1" placeholder="Any" @bind="GamesToRun" />
+            <button disabled="@Busy" @onclick="BuildAgain">Build again</button>
+            <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
+        </div>
+    </div>
+    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. Nothing is shown to attendees until you publish.</p>
+    @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
+    {
+        <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
+    }
     @if (Error is not null)
     {
         <p class="problem" role="alert">@Error</p>
     }
+    @foreach (var w in build.Warnings ?? [])
+    {
+        <div class="warn" role="status"><p>@w</p></div>
+    }
 
-    <section aria-labelledby="scores">
+    <section aria-labelledby="pts">
         <div class="row spread">
-            <h2 id="scores">Scores (@View.ScoringMethod)</h2>
-            <button class="primary" disabled="@Busy" @onclick="Choose">Decide the games that run</button>
+            <h2 id="pts">Points and voters by game <span class="note">(@Pts(build.Points.First) for a 1st, @Pts(build.Points.Second) for a 2nd, @Pts(build.Points.Third) for a 3rd, @Pts(build.Points.Ok) for OK)</span></h2>
+            <span class="note">@View.Tables.Count @(build.TableLimit is { } limit ? $"of {limit} tables used" : View.Tables.Count == 1 ? "game runs" : "games run")</span>
         </div>
-        <table class="scores">
-            <thead><tr><th scope="col">Game</th><th scope="col">Score</th><th scope="col">Supporters</th><th scope="col">Runs</th></tr></thead>
-            <tbody>
-                @foreach (var s in View.Scores)
-                {
-                    <tr class="@(s.Runs ? "runs" : "")">
-                        <td>@s.GameName</td>
-                        <td>@s.Score.ToString("0.##")</td>
-                        <td>@s.Supporters</td>
-                        <td>@(s.Runs ? "Yes" : "")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        @if (build.Games.Count == 0)
+        {
+            <p class="empty">No games offered for this night yet.</p>
+        }
+        else
+        {
+            <table class="scores">
+                <thead><tr><th scope="col">Runs</th><th scope="col">Game</th><th scope="col">Host</th><th scope="col">Points</th><th scope="col">Voters (1st · 2nd · 3rd · OK)</th></tr></thead>
+                <tbody>
+                    @foreach (var g in build.Games)
+                    {
+                        <tr class="@(g.Runs ? "runs" : "")">
+                            <td><input type="checkbox" checked="@g.Runs" disabled="@Busy" aria-label="@($"Run {g.GameName}")" @onchange="e => ToggleRuns(g, (bool)e.Value!)" /></td>
+                            <th scope="row">@g.GameName</th>
+                            <td>@g.Host.Name</td>
+                            <td class="points">@Pts(g.Points)</td>
+                            <td>@string.Join(" · ", new[] { g.First, g.Second, g.Third, g.Ok }.Select(l => string.Join(", ", l)))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </section>
 
-    @if (View.Tables.Count == 0)
-    {
-        <p class="note">No tables yet. Decide the games that run to lay out one table per game.</p>
-    }
-    else
-    {
-        <section aria-labelledby="unseated" class="unseated"
-                 @ondragover:preventDefault @ondrop="() => DropOn(null)">
-            <h2 id="unseated">Not seated yet (@View.Unseated.Count)</h2>
+    <div class="build-grid">
+        <section aria-labelledby="unseated" class="unseated" @ondragover:preventDefault @ondrop="() => DropOn(null)">
+            <h2 id="unseated">Not seated yet (@build.Unseated.Count)</h2>
+            <p class="note">Drag a name onto a table. People who didn't vote land here.</p>
             <ul aria-label="Not seated yet">
-                @foreach (var p in View.Unseated)
+                @foreach (var u in build.Unseated)
                 {
-                    <li draggable="true" @ondragstart="() => Dragging = p.Id">
-                        <span class="name">@p.Name</span>
-                        <MoveTo Person="p" Tables="View.Tables" OnMove="Seat" />
+                    <li draggable="true" @ondragstart="() => Dragging = u.Person.Id">
+                        <span class="name"><strong>@u.Person.Name</strong><br /><span class="note">@u.Picks</span></span>
+                        <MoveTo Person="u.Person" Tables="View.Tables" OnMove="Seat" />
                     </li>
                 }
-                @if (View.Unseated.Count == 0)
+                @if (build.Unseated.Count == 0)
                 {
                     <li class="empty">Everyone has a seat.</li>
                 }
             </ul>
         </section>
 
-        <div class="tables">
-            @foreach (var t in View.Tables)
+        <section aria-labelledby="tables" class="build-tables">
+            <h2 id="tables">Tables</h2>
+            @if (View.Tables.Count == 0)
             {
-                <section class="table @(t.BelowMinimum ? "short" : "")" aria-labelledby="@($"t{t.TableNo}")"
-                         @ondragover:preventDefault @ondrop="() => DropOn(t.TableNo)">
-                    <h3 id="@($"t{t.TableNo}")">Table @t.TableNo: @t.GameName</h3>
-                    <p class="meta">@t.Seats.Count of @t.MinPlayers–@t.MaxPlayers players@(t.BelowMinimum ? ", below minimum" : "")</p>
-                    <ul aria-label="@($"Table {t.TableNo} players")">
-                        @foreach (var p in t.Seats)
-                        {
-                            var isHost = p.Id == t.Host.Id;
-                            <li draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id">
-                                <span class="name">@p.Name@(isHost ? " (host)" : "")</span>
-                                @if (!isHost)
-                                {
-                                    <MoveTo Person="p" Tables="View.Tables" OnMove="Seat" />
-                                    <button aria-label="@($"Unseat {p.Name}")" disabled="@Busy" @onclick="() => Unseat(p)">Unseat</button>
-                                }
-                            </li>
-                        }
-                    </ul>
-                </section>
+                <p class="note">No tables yet. Tick the games that run, or choose Borda for a draft.</p>
             }
-        </div>
-
-        <section aria-labelledby="publish" class="publish">
-            <h2 id="publish">Publish</h2>
-            @if (View.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0)
-            {
-                <div class="warn" role="status">
-                    @if (View.Unseated.Count > 0)
-                    {
-                        <p>Not seated: @string.Join(", ", View.Unseated.Select(p => p.Name)).</p>
-                    }
-                    @if (View.TablesBelowMinimum.Count > 0)
-                    {
-                        <p>Below minimum: table @string.Join(", table ", View.TablesBelowMinimum).</p>
-                    }
-                    <p>You can still publish.</p>
-                </div>
-            }
-            <p class="meta">
-                @if (!View.Published)
+            <div class="tables">
+                @foreach (var t in View.Tables)
                 {
-                    <text>Members can't see these tables until you publish.</text>
+                    <section class="table @(t.BelowMinimum ? "short" : "")" aria-labelledby="@($"t{t.TableNo}")"
+                             @ondragover:preventDefault @ondrop="() => DropOn(t.TableNo)">
+                        <p class="eyebrow">Table @t.TableNo · @Pts(t.Points) points</p>
+                        <h3 id="@($"t{t.TableNo}")">Table @t.TableNo: @t.GameName</h3>
+                        <p class="meta">@t.Seats.Count of @t.MaxPlayers seats@(t.BelowMinimum ? $", below the minimum of {t.MinPlayers}" : "")</p>
+                        <ul aria-label="@($"Table {t.TableNo} players")">
+                            @for (var i = 0; i < t.Seats.Count; i++)
+                            {
+                                var p = t.Seats[i];
+                                var note = t.Notes is { } n && i < n.Count ? n[i] : "";
+                                var isHost = p.Id == t.Host.Id;
+                                <li class="seat" draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id">
+                                    <span class="name"><strong>@p.Name</strong> <span class="note">@note</span></span>
+                                    @if (!isHost)
+                                    {
+                                        <MoveTo Person="p" Tables="View.Tables" OnMove="Seat" />
+                                        <button aria-label="@($"Unseat {p.Name}")" disabled="@Busy" @onclick="() => Unseat(p)">Unseat</button>
+                                    }
+                                </li>
+                            }
+                            @if (!t.Full)
+                            {
+                                <li class="drop note">Drop a name here</li>
+                            }
+                        </ul>
+                        @* Placement-rule warnings go here once placement rules exist (T157, T159, T164). *@
+                    </section>
                 }
-                else if (View.HasUnpublishedChanges)
-                {
-                    <text>You have changes members can't see yet. Publishing tells only the people whose seat changed.</text>
-                }
-                else
-                {
-                    <text>Published @View.PublishedAt?.ToLocalTime().ToString("ddd HH:mm"). Members see these tables.</text>
-                }
-            </p>
-            <button class="primary" disabled="@(Busy || (View.Published && !View.HasUnpublishedChanges))" @onclick="Publish">Publish tables</button>
-            @if (Published is not null)
-            {
-                <p class="ok" role="status">
-                    Published. @Published.Told.Count @(Published.Told.Count == 1 ? "person" : "people") told: @string.Join(", ", Published.Told).
-                </p>
-            }
-
-            <details>
-                <summary>Preview what members see</summary>
-                <PublicTables Tables="View.Preview" />
-            </details>
-
-            @if (View.Published)
-            {
-                <label for="tableslink">Tables on the club link (for WhatsApp)</label>
-                <input id="tableslink" readonly value="@(Nav.BaseUri.TrimEnd('/') + View.TablesLink)" />
-            }
+            </div>
         </section>
-    }
+    </div>
+
+    <section aria-labelledby="publish" class="publish">
+        <h2 id="publish" class="sr-only">Publish</h2>
+        <p>@View.Tables.Sum(t => t.Seats.Count) seated · @build.Unseated.Count still to seat@(View.TablesBelowMinimum.Count > 0 ? $" · table {string.Join(", table ", View.TablesBelowMinimum)} below minimum" : "")</p>
+        @if (build.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0)
+        {
+            <div class="warn" role="status">
+                @if (build.Unseated.Count > 0)
+                {
+                    <p>Not seated: @string.Join(", ", build.Unseated.Select(p => p.Person.Name)).</p>
+                }
+                <p>You can still publish.</p>
+            </div>
+        }
+        <p class="meta">
+            @if (!View.Published)
+            {
+                <text>Members can't see these tables until you publish.</text>
+            }
+            else if (View.HasUnpublishedChanges)
+            {
+                <text>You have changes members can't see yet. Publishing tells only the people whose seat changed.</text>
+            }
+            else
+            {
+                <text>Published @View.PublishedAt?.ToLocalTime().ToString("ddd HH:mm"). Members see these tables.</text>
+            }
+        </p>
+        <div class="row">
+            <button disabled="@Busy" @onclick="SaveDraft">Save draft</button>
+            <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
+        </div>
+        @if (Published is not null)
+        {
+            <p class="ok" role="status">
+                Published. @Published.Told.Count @(Published.Told.Count == 1 ? "person" : "people") told: @string.Join(", ", Published.Told).
+            </p>
+        }
+
+        <details>
+            <summary>Preview what members see</summary>
+            <PublicTables Tables="View.Preview" />
+        </details>
+
+        @if (View.Published)
+        {
+            <label for="tableslink">Tables on the club link (for WhatsApp)</label>
+            <input id="tableslink" readonly value="@(Nav.BaseUri.TrimEnd('/') + View.TablesLink)" />
+        }
+    </section>
 }
 
 @code {
@@ -156,14 +202,21 @@ else
     private PublishView? Published;
     private string? Error;
     private string? Status;
+    private string Strategy = "ByHand";
+    private int? GamesToRun;
     private bool Busy;
     private bool Live;
     private Guid? Dragging;
+
+    private bool PublishDisabled => Busy || View is null || View.Tables.Count == 0 || (View.Published && !View.HasUnpublishedChanges);
+
+    private static string Pts(decimal points) => points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
 
     protected override async Task OnInitializedAsync()
     {
         var r = await Api.GetSeatingAsync();
         View = r.Value;
+        Strategy = View?.Build.DefaultStrategy ?? Strategy;
         Error = r.Ok ? null : r.Message;
     }
 
@@ -176,12 +229,35 @@ else
         }
     }
 
-    private Task Choose() => Run(() => Api.ChooseGamesThatRunAsync(View!.GameNightId), "Games that run decided.");
+    /// <summary>By hand keeps the draft; another strategy drafts the games and seats, which the organiser then changes by hand.</summary>
+    private async Task ChooseStrategy(ChangeEventArgs e)
+    {
+        Strategy = e.Value?.ToString() ?? "ByHand";
+        var name = View!.Build.Strategies.FirstOrDefault(s => s.Name == Strategy)?.DisplayName ?? Strategy;
+        await Run(() => Api.BuildTablesAsync(View!.GameNightId, Strategy, GamesToRun), $"{name} drafted the tables.");
+    }
+
+    /// <summary>Build again with the chosen strategy and number of games (empty: the strategy proposes one).</summary>
+    private Task BuildAgain() => ChooseStrategy(new ChangeEventArgs { Value = Strategy });
+
+    private Task ToggleRuns(OfferPointsView game, bool runs)
+    {
+        var ids = View!.Build.Games.Where(g => g.Runs && g.OfferId != game.OfferId).Select(g => g.OfferId).ToList();
+        if (runs)
+        {
+            ids.Add(game.OfferId);
+        }
+
+        return Run(() => Api.SetGamesThatRunAsync(View!.GameNightId, ids), runs ? $"{game.GameName} runs." : $"{game.GameName} doesn't run.");
+    }
 
     private Task Seat((PersonView Person, int TableNo) move) =>
         Run(() => Api.SeatAsync(View!.GameNightId, move.Person.Id, move.TableNo), $"{move.Person.Name} seated at table {move.TableNo}.");
 
     private Task Unseat(PersonView p) => Run(() => Api.UnseatAsync(View!.GameNightId, p.Id), $"{p.Name} unseated.");
+
+    /// <summary>Every change is saved to the draft as it is made; Save draft reloads it and confirms.</summary>
+    private Task SaveDraft() => Run(() => Api.GetSeatingAsync(), "Draft saved. Members can't see it until you publish.");
 
     private async Task DropOn(int? tableNo)
     {

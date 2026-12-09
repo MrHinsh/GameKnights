@@ -33,8 +33,8 @@ From `StvSettings`:
 
 ### Organiser
 
-- Read the results and rounds → Seating (`/organiser/seating`).
-- Choose the games that run from them → Seating (`/organiser/seating`).
+- Read the results and rounds → Build tables (`/organiser/build-tables`).
+- Choose the games that run from them → Build tables (`/organiser/build-tables`).
 - Ask for the rounds by assistant → MCP (not built).
 
 ### Host

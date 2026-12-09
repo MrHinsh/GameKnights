@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>GameKnights.Seating.TableBuilding.ByHand</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\SharedKernel\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\GameKnights.Seating.Contracts\GameKnights.Seating.Contracts.csproj" />
+  </ItemGroup>
+</Project>

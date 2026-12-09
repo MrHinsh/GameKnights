@@ -35,8 +35,8 @@ From `AllocatorWithReviewSettings`:
 
 ### Organiser
 
-- Check the draft and its warnings → Seating (`/organiser/seating`).
-- Publish or re-publish → Seating (`/organiser/seating`).
+- Check the draft and its warnings → Build tables (`/organiser/build-tables`).
+- Publish or re-publish → Build tables (`/organiser/build-tables`).
 - Publish by assistant → MCP (not built).
 
 ### Host

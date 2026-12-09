@@ -166,6 +166,6 @@ public sealed class GameQueries(IGameRepository games) : IGameQueries
     public async Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
         (await games.GetManyAsync(ids.Distinct().ToList(), ct)).ToDictionary(g => g.Id, g => g.ToDto());
 
-    public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, TimeOnly start, TimeOnly closing) =>
-        PlayingTimeFit.Fits(game.PlayingTimeMinutes, teachAllowanceMinutes, start, closing);
+    public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) =>
+        PlayingTimeFit.Fits(game.PlayingTimeMinutes, teachAllowanceMinutes, willingToTeach, start, closing);
 }

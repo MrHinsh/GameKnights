@@ -95,6 +95,9 @@ public sealed class SeatingPlan
     public void SetGames(IAllocator allocator, IReadOnlyList<TableGame> games) =>
         _draft = FromDtos(allocator.LayOut(games.Select(g => new TableGameDto(g.GameId, g.Host, g.MinPlayers, g.MaxPlayers)).ToList(), DraftView));
 
+    /// <summary>Take a strategy's proposal as the draft.</summary>
+    public void Adopt(IReadOnlyList<TableDto> tables) => _draft = FromDtos(tables);
+
     public bool IsSameGames(IReadOnlyList<TableGame> games) =>
         games.Count == _draft.Count && games.Zip(_draft).All(x => x.First.GameId == x.Second.GameId && x.First.Host == x.Second.Host);
 

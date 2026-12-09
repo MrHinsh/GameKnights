@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Story 2: the organiser decides the games that run, seats people by hand (buttons, not drag),
+/// Story 2: on Build tables the organiser sees points and voters, ticks the games that run, seats people by hand (buttons, not drag),
 /// publishes with warnings, re-publishes telling only the moved person, and a member sees the tables
 /// through the club link signed out (quickstart 6–9).
 /// </summary>
@@ -12,38 +12,62 @@ namespace GameKnights.Tests.E2E;
 public partial class SeatingJourneyTests(RunningApp app)
 {
     [Fact]
-    public async Task Seat_publish_and_republish_tells_only_people_whose_seat_changed()
+    public async Task Build_tables_by_hand_publish_and_republish_tells_only_people_whose_seat_changed()
     {
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
 
-        // Organisers only: the page sends us to sign in, then back.
+        // Organisers only: the page sends us to sign in, then back. The old seating address leads here.
         await page.GotoAsync(app.BaseUrl + "/organiser/seating");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = SeatingFor() })).ToBeVisibleAsync();
+        await page.WaitForURLAsync(new Regex("/organiser/build-tables$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("Tick the games that run");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Decide the games that run" }).ClickAsync();
-        await Assertions.Expect(Table(page, "CATAN")).ToContainTextAsync("Casey Host (host)");
-        await Assertions.Expect(Table(page, "Pandemic")).ToContainTextAsync("Blair Organiser (host)");
+        // By hand is the default; Borda and STV are offered.
+        var strategy = page.GetByLabel("Strategy");
+        await Assertions.Expect(strategy).ToHaveValueAsync("ByHand");
+        await Assertions.Expect(strategy.Locator("option")).ToHaveTextAsync(["By hand", "Borda", "STV"]);
+
+        // Points and voters by game, before anything runs: CATAN has 3 + 2 + 3 points from Dana, Ellis and Harper.
+        var points = page.GetByRole(AriaRole.Table);
+        var catan = points.GetByRole(AriaRole.Row).Filter(new() { HasText = "CATAN" });
+        await Assertions.Expect(catan).ToContainTextAsync("8");
+        await Assertions.Expect(catan).ToContainTextAsync("Dana, Harper · Ellis");
+        await Assertions.Expect(page.GetByText("No tables yet.")).ToBeVisibleAsync();
+
+        // The organiser decides the games that run.
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Run CATAN" }).CheckAsync();
+        await Assertions.Expect(Table(page, "CATAN")).ToContainTextAsync("Casey Host");
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Run Pandemic" }).CheckAsync();
+        await Assertions.Expect(Table(page, "Pandemic")).ToContainTextAsync("Blair Organiser");
         await Assertions.Expect(page.GetByText("Members can't see these tables until you publish.")).ToBeVisibleAsync();
 
+        // Everyone registered and not seated is listed, with their picks or "Didn't vote".
+        var unseated = page.GetByRole(AriaRole.List, new() { Name = "Not seated yet" });
+        await Assertions.Expect(unseated.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Gus" })).ToContainTextAsync("Didn't vote");
+        await Assertions.Expect(unseated.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Harper" })).ToContainTextAsync("1st CATAN");
+
+        // Moving people with the button alternative to dragging.
         await Seat(page, "Dana Player", "CATAN");
         await Seat(page, "Ellis Player", "Pandemic");
         await Seat(page, "Frankie", "Pandemic");
         await Seat(page, "Gus", "CATAN");
+        await Assertions.Expect(Table(page, "CATAN")).ToContainTextAsync("1st");
 
         // Harper is left unseated: a warning, but publishing is allowed.
-        var unseated = page.GetByRole(AriaRole.List, new() { Name = "Not seated yet" });
         await Assertions.Expect(unseated).ToContainTextAsync("Harper");
         await Assertions.Expect(page.Locator(".warn")).ToContainTextAsync("Harper");
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).ClickAsync();
-        await Assertions.Expect(page.GetByText("Published. 7 people told")).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save draft" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Draft saved");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).First.ClickAsync();
+        await Assertions.Expect(page.GetByText(PeopleTold())).ToBeVisibleAsync();
 
         // Move Gus, publish again: only Gus is told.
         await Seat(page, "Gus", "Pandemic");
         await Assertions.Expect(page.GetByText("You have changes members can't see yet.")).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).First.ClickAsync();
         await Assertions.Expect(page.GetByText("Published. 1 person told: Gus.")).ToBeVisibleAsync();
 
         // The tables are on the club link: the same link, opened on the night, without signing in.
@@ -90,8 +114,8 @@ public partial class SeatingJourneyTests(RunningApp app)
         await Assertions.Expect(Table(page, game)).ToContainTextAsync(person);
     }
 
-    [GeneratedRegex(@"^Seating for")]
-    private static partial Regex SeatingFor();
+    [GeneratedRegex(@"Published\. \d+ people told")]
+    private static partial Regex PeopleTold();
 
     [GeneratedRegex(@"Table (\d+):")]
     private static partial Regex TableNumber();

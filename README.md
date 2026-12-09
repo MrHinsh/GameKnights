@@ -187,7 +187,7 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
-| [TableBuilding](src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](src/Seating/TableBuilding/Borda/README.md), Stv (feature 002) |
+| [TableBuilding](src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](src/Seating/TableBuilding/Borda/README.md), [Stv](src/Seating/TableBuilding/Stv/README.md) |
 | [Approaches](src/Seating/Approaches/README.md) (being replaced) | Merged into table building | The club (`SeatingApproach`) | [AllocatorWithReview](src/Seating/Approaches/AllocatorWithReview/README.md), Players claim seats (not built) |
 | [Allocators](src/Seating/Allocators/README.md) (being replaced) | Merged into table building | The approach (`Allocator`) | [Manual](src/Seating/Allocators/Manual/README.md) (becoming By hand) |
 | [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |

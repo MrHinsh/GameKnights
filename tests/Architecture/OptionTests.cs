@@ -23,6 +23,9 @@ public class OptionTests
         ("Selection", "VoteScoring", "Stv"),
         ("Seating", "Approaches", "AllocatorWithReview"),
         ("Seating", "Allocators", "Manual"),
+        ("Seating", "TableBuilding", "ByHand"),
+        ("Seating", "TableBuilding", "Borda"),
+        ("Seating", "TableBuilding", "Stv"),
     ];
 
     /// <summary>The capabilities with slots, and the projects that are their own code.</summary>

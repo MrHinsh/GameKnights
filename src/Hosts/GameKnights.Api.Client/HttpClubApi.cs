@@ -93,8 +93,14 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<SeatingView>> GetSeatingAsync(CancellationToken ct = default) =>
         SendAsync<SeatingView>(HttpMethod.Get, "api/seating/current", null, ct);
 
-    public Task<ApiResult<SeatingView>> ChooseGamesThatRunAsync(Guid gameNightId, CancellationToken ct = default) =>
-        SendAsync<SeatingView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/games-that-run", null, ct);
+    public Task<ApiResult<BuildTablesView>> GetVotersAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<BuildTablesView>(HttpMethod.Get, $"api/game-nights/{gameNightId}/seating/voters", null, ct);
+
+    public Task<ApiResult<SeatingView>> SetGamesThatRunAsync(Guid gameNightId, IReadOnlyList<Guid> offerIds, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/seating/games-that-run", new { offerIds }, ct);
+
+    public Task<ApiResult<SeatingView>> BuildTablesAsync(Guid gameNightId, string strategy, int? gamesToRun = null, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/seating/build", new { strategy, gamesToRun }, ct);
 
     public Task<ApiResult<SeatingView>> SeatAsync(Guid gameNightId, Guid personId, int tableNo, CancellationToken ct = default) =>
         SendAsync<SeatingView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/seating/draft", new { personId, tableNo }, ct);

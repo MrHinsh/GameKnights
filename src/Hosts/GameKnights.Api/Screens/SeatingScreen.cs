@@ -18,7 +18,6 @@ public sealed class SeatingScreen(
     IGameNightQueries nights,
     IMembershipQueries membership,
     ISelectionQueries selection,
-    IChooseGamesThatRun choose,
     IArrangeSeating seating,
     ISeatingQueries published,
     IPeopleQueries people,
@@ -42,20 +41,16 @@ public sealed class SeatingScreen(
         }
 
         var draft = await seating.GetDraftAsync(night, organiser, ct);
-        return draft.IsSuccess ? ApiResult<SeatingView>.Success(await ViewAsync(draft.Value!, ct)) : OpenLinkScreen.Fail<SeatingView>(draft.Refusal!);
+        return draft.IsSuccess ? ApiResult<SeatingView>.Success(await ViewAsync(draft.Value!, organiser, ct)) : OpenLinkScreen.Fail<SeatingView>(draft.Refusal!);
     }
 
-    public async Task<ApiResult<SeatingView>> ChooseGamesThatRunAsync(GameNightId night, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is not { } organiser)
-        {
-            return SignInFirst<SeatingView>();
-        }
+    /// <summary>The organiser ticks the games that run (FR-021).</summary>
+    public Task<ApiResult<SeatingView>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.SetGamesThatRunAsync(night, offerIds, organiser, ct), ct);
 
-        var chosen = await choose.ChooseAsync(night, organiser, ct);
-        return chosen.IsSuccess ? await GetAsync(night, ct) : OpenLinkScreen.Fail<SeatingView>(chosen.Refusal!);
-    }
-
+    /// <summary>Run a table building strategy (By hand or Borda) and take its draft.</summary>
+    public Task<ApiResult<SeatingView>> BuildAsync(GameNightId night, string strategy, int? gamesToRun, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.BuildAsync(night, strategy, gamesToRun, organiser, ct), ct);
     public Task<ApiResult<SeatingView>> SeatAsync(GameNightId night, PersonId person, int tableNo, CancellationToken ct) =>
         ChangeAsync(organiser => seating.SeatAsync(night, person, tableNo, organiser, ct), ct);
 
@@ -101,27 +96,73 @@ public sealed class SeatingScreen(
         }
 
         var result = await change(organiser);
-        return result.IsSuccess ? ApiResult<SeatingView>.Success(await ViewAsync(result.Value!, ct)) : OpenLinkScreen.Fail<SeatingView>(result.Refusal!);
+        return result.IsSuccess ? ApiResult<SeatingView>.Success(await ViewAsync(result.Value!, organiser, ct)) : OpenLinkScreen.Fail<SeatingView>(result.Refusal!);
     }
 
-    private async Task<SeatingView> ViewAsync(SeatingDto s, CancellationToken ct)
+    private async Task<SeatingView> ViewAsync(SeatingDto s, PersonId organiser, CancellationToken ct)
     {
         var night = (await nights.GetAsync(s.GameNightId, ct))!;
         var settings = await membership.GetClubSettingsAsync(ct);
-        var sheet = await selection.GetScoreSheetAsync(s.GameNightId, ct);
-        var running = (await selection.GetGamesThatRunAsync(s.GameNightId, ct)).Select(g => g.GameId).ToHashSet();
-        var gameNames = await GameNamesAsync(sheet.Games.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)), ct);
+        var voters = (await seating.GetVotersAsync(s.GameNightId, organiser, ct)).Value!;
+        var gameNames = await GameNamesAsync(voters.Offers.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)), ct);
         var tableName = await TableNamesAsync(s.GameNightId, gameNames, ct);
-        var names = await people.GetManyAsync(s.Draft.SelectMany(t => t.Seats.Append(t.Host)).Concat(s.Unseated), ct);
+        var names = await people.GetManyAsync(
+            s.Draft.SelectMany(t => t.Seats.Append(t.Host)).Concat(s.Unseated).Concat(voters.Offers.Select(o => o.Host)).Concat(voters.Ballots.Select(b => b.Voter)), ct);
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
+        string First(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.FirstName(x.DisplayName) : "?";
+        List<string> Firsts(IEnumerable<PersonId> ps) => ps.Select(First).Order(StringComparer.CurrentCulture).ToList();
+        var ballots = voters.Ballots.ToDictionary(b => b.Voter);
+        var runningGames = s.Draft.Select(t => t.GameId).ToHashSet();
+        string GameName(GameId g) => gameNames.GetValueOrDefault(g, "?");
+        string[] places = ["1st", "2nd", "3rd"];
+
+        string Picks(PersonId p)
+        {
+            if (!ballots.TryGetValue(p, out var b) || (b.Ranks.Count == 0 && b.Ok.Count == 0))
+            {
+                return "Didn't vote";
+            }
+
+            var picks = b.Ranks.Take(3).Select((g, i) => $"{places[i]} {GameName(g)}{(runningGames.Contains(g) ? "" : " (not running)")}");
+            var line = string.Join(" · ", picks);
+            return line.Length > 0 ? line : "OK with " + string.Join(", ", b.Ok.Select(GameName));
+        }
+
+        string Note(TableDto t, PersonId p)
+        {
+            if (p == t.Host)
+            {
+                return "Host";
+            }
+
+            if (!ballots.TryGetValue(p, out var b))
+            {
+                return "";
+            }
+
+            return b.PlaceOf(t.GameId) is { } i && i < 3 ? places[i] : b.Ok.Contains(t.GameId) ? "OK" : "";
+        }
+
+        decimal PointsOf(GameId g) => voters.Offers.FirstOrDefault(o => o.GameId == g)?.Points ?? 0;
+
+        var build = new BuildTablesView(
+            voters.Points,
+            voters.TableLimit,
+            voters.Strategies.Select(x => new StrategyView(x.Name, x.DisplayName, x.HowItWorks)).ToList(),
+            voters.DefaultStrategy,
+            voters.Offers.Select(o => new OfferPointsView(
+                o.OfferId, tableName(o.GameId, o.Host), Person(o.Host), o.Points, o.Runs, Firsts(o.First), Firsts(o.Second), Firsts(o.Third), Firsts(o.Ok))).ToList(),
+            s.Unseated.Select(p => new UnseatedView(Person(p), Picks(p))).ToList(),
+            s.Warnings ?? []);
 
         return new SeatingView(
             s.GameNightId.Value,
             settings.Name,
             night.Date,
-            sheet.Method,
-            sheet.Games.Select(g => new ScoreView(gameNames.GetValueOrDefault(g.GameId, "?"), g.Score, g.Supporters, g.Elected, running.Contains(g.GameId))).ToList(),
-            s.Draft.Select(t => new SeatingTableView(t.TableNo, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList())).ToList(),
+            build,
+            s.Draft.Select(t => new SeatingTableView(
+                t.TableNo, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList(),
+                PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList())).ToList(),
             s.Unseated.Select(Person).ToList(),
             s.TablesBelowMinimum,
             await PublicAsync(s.GameNightId, s.Draft, ct),
@@ -130,7 +171,6 @@ public sealed class SeatingScreen(
             s.PublishedAt,
             await TablesLinkAsync(night, ct));
     }
-
     private async Task<IReadOnlyList<PublicTableView>> PublicAsync(GameNightId nightId, IReadOnlyList<TableDto> tables, CancellationToken ct)
     {
         var tableName = await TableNamesAsync(nightId, await GameNamesAsync(tables.Select(t => t.GameId), ct), ct);

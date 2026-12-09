@@ -83,7 +83,6 @@ public static class SeatingModule
         services.AddScoped<SeatingOptions>();
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
-        services.AddScoped<IDomainEventHandler<GamesChosen>, LayOutTablesForChosenGames>();
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointMergedSeats>();
         return services;
     }

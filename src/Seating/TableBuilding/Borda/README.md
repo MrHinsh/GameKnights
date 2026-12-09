@@ -1,0 +1,54 @@
+# Borda (Seating › TableBuilding)
+
+## Why it exists
+
+Seating about 50 people by hand takes an evening. Borda gives the organiser a first draft from the votes, using the same points as the club's sheet, which they then change by hand.
+
+## What it allows
+
+- Organisers get a draft of the games that run and the seats in one step.
+- Organisers change the draft by hand before publishing.
+
+## How it works
+
+1. Each game's points: 3 for a 1st, 2 for a 2nd, 1 for a 3rd and 0.5 for OK by default (the club's settings); 4th and lower score 0.
+2. Each host runs at most one game: their preferred one when it can run, else their best scored.
+3. A game can run when it has points and its supporters and host reach its minimum players. Two hosts of one game both run only if supporters fill both tables' minimums.
+4. The best scored games run, up to the night's table limit when one is set. The limit caps the games, never the players at a table.
+5. People are seated in rounds: everyone's 1st choice, then 2nd, then 3rd, then a game they ticked OK, while seats last, in the order they registered.
+6. People who didn't vote stay on the Not seated yet list.
+7. The same ballots always give the same tables, whatever order they arrive in.
+
+---
+
+## Settings
+
+From BordaSettings:
+
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| None | BordaSettings has no settings of its own; the points per rank are the club's (PointsPerRank) | — |
+
+## Journeys
+
+### Organiser
+
+- Draft the tables with Borda → Build tables (/organiser/build-tables), POST /api/game-nights/{id}/seating/build with Borda.
+- Change the draft and publish → Build tables, as By hand.
+
+### Host
+
+- None. A host is seated at their own table when their game runs.
+
+### Attendee
+
+- None until tables are published; then the tables on the club link (/n/{link}/nights/{nightId}).
+
+## Technical
+
+- **Extension point interface:** ITableBuildingStrategy in GameKnights.Seating.Contracts.
+- **Phases:** none.
+- **Messages:** none.
+- **Data:** none of its own.
+- **Projects:** GameKnights.Seating.TableBuilding.Borda (core).
+- **Status:** built. Placement rules (T159) are not applied yet: no placement rules exist in code.

@@ -1,0 +1,56 @@
+# Stv (Seating › TableBuilding)
+
+## Why it exists
+
+Borda runs the most popular games but can leave a popular game oversubscribed. STV fills each table up to the seats it has, from the people who want it most, and passes everyone else on to their next choice, so more people get a game they ranked.
+
+## What it allows
+
+- Organisers get a draft of the games that run and the seats in one step, with the number of games proposed or set by them.
+- Organisers see any warnings (few ranks, draws) and change the draft by hand before publishing.
+
+## How it works
+
+1. Each host's offer is its own table. Its quota is its seat limit: the host's maximum players (the host takes one seat).
+2. Each person backs their highest-ranked game still running. OK marks are ignored.
+3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, then those with no other choice left, then a seeded draw. The rest move on, as whole people, to their next choice.
+4. A host runs one game: once one of their tables is elected, their other offers drop out.
+5. When no table fills, the weakest (fewest backers) drops out; a tie goes to the seeded draw.
+6. It stops when the games left all reach their minimum players and are no more than the number of games to run (the organiser's number and the table limit, where set).
+7. People with no game left, and people who didn't vote, stay on the Not seated yet list.
+8. The seed comes from the night and is in the audit trail (TablesBuilt), so the same ballots give the same tables.
+9. A night that allows 3 ranks or fewer gets a warning: STV will likely leave many people unseated.
+
+---
+
+## Settings
+
+From StvSettings:
+
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| None | StvSettings has no settings; the quota is each table's seat limit | — |
+
+## Journeys
+
+### Organiser
+
+- Draft the tables with STV → Build tables (/organiser/build-tables), POST /api/game-nights/{id}/seating/build with Stv and, optionally, gamesToRun; MCP choose_table_building_strategy.
+- Change the draft and publish → Build tables, as By hand.
+
+### Host
+
+- None. A host is seated at their own table when their game runs.
+
+### Attendee
+
+- None until tables are published; then the tables on the club link (/n/{link}/nights/{nightId}).
+
+## Technical
+
+- **Extension point interface:** ITableBuildingStrategy in GameKnights.Seating.Contracts. Returns warnings with its proposal.
+- **Phases:** none.
+- **Messages:** none.
+- **Data:** none of its own.
+- **Projects:** GameKnights.Seating.TableBuilding.Stv (core).
+- **Status:** built. Placement rules (FR-045) are not applied yet: no placement rules exist in code. The old Selection/VoteScoring/Stv (minimum-players quota, fractional surplus) is no longer used by table building.

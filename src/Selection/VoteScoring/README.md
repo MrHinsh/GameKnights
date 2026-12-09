@@ -16,5 +16,5 @@ Borda adds up points by rank, as the sheet did. STV fills games with the people 
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [Borda](Borda/README.md) | Points by place on the ballot (3, 2 and 1 by default) and half a point when ticked OK. | Built; moving to table building |
-| [Stv](Stv/README.md) | Each ballot backs its highest choice still running; a game is elected once its backers reach its minimum players. | Built; moving to table building |
+| [Borda](Borda/README.md) | Points by place on the ballot (3, 2 and 1 by default) and half a point when ticked OK. | Built; superseded by the Borda table building strategy (src/Seating/TableBuilding/Borda) |
+| [Stv](Stv/README.md) | Each ballot backs its highest choice still running; a game is elected once its backers reach its minimum players. | Built; superseded by the STV table building strategy (src/Seating/TableBuilding/Stv) |

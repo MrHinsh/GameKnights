@@ -27,7 +27,7 @@
             }
             @if (!Offered.FitsTheNight)
             {
-                <span class="warn"> · may run past closing</span>
+                <span class="note"> · may run past closing time</span>
             }
         </p>
         <a href="@($"https://boardgamegeek.com/boardgame/{Offered.Game.BggId}")" target="_blank" rel="noopener">BGG page</a>

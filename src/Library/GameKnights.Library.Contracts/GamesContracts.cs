@@ -29,7 +29,7 @@ public interface IGameQueries
     Task<GameDto?> GetAsync(GameId id, CancellationToken ct);
     Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct);
     /// <summary>Playing-time fit for a given night (warns, never blocks).</summary>
-    bool FitsTheNight(GameDto game, int teachAllowanceMinutes, TimeOnly start, TimeOnly closing);
+    bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing);
 }
 
 /// <summary>Driving port: find a game by name or BGG link; cache first, then BGG.</summary>

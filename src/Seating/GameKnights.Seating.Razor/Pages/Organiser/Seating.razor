@@ -1,0 +1,10 @@
+@page "/organiser/seating"
+@inject NavigationManager Nav
+
+@* The old seating screen is now Build tables. *@
+<PageTitle>Build tables</PageTitle>
+<p>Seating is now <a href="/organiser/build-tables">Build tables</a>.</p>
+
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/organiser/build-tables", replace: true);
+}

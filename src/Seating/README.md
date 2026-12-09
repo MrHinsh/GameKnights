@@ -12,6 +12,7 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 
 ## Extension points
 
+- [TableBuilding](TableBuilding/README.md): how a night's games and seats are drafted: By hand (default), Borda and STV.
 - [Approaches](Approaches/README.md): how tables are drafted and published (being replaced).
 - [Allocators](Allocators/README.md): how people are put at tables (being replaced).
 - [Analyses](Analyses/README.md): what is shown beside a draft.
@@ -19,7 +20,7 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 
 ## Shared screens
 
-- Seating (`/organiser/seating`): the organiser's draft, points, seats and Publish. It becomes the Build tables screen.
+- Build tables (`/organiser/build-tables`; the old `/organiser/seating` redirects here): the strategy, each game's points and voters with the Runs tickbox, the Not seated yet list, the tables, Save draft and Publish.
 - Tables: the published tables, on the club link's night page (`/n/{link}/nights/{nightId}`), first names only, no account needed.
 
 ## AI assistant tools (MCP)
