@@ -221,7 +221,8 @@ $siteUrl = if ($customDomain) { "https://$customDomain" } else { "https://$name.
 
 Write-Step '3. Azure resources'
 $mainParameters = @(
-    "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName"
+    "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName",
+    "clubName=$($settings.applicationName)"
 )
 $outputs = $null
 if (-not $vaultName) {
@@ -264,6 +265,7 @@ else {
 # --- 5. App settings in the vault -------------------------------------------------------------
 
 Write-Step '5. App settings'
+$setupLink = $null
 if ($readOnly) {
     foreach ($k in 'Auth0--ClientId', 'Auth0--ClientSecret') {
         Add-Finding 'Keys' $k ($(if ($present -contains $k) { 'ok' } else { 'missing' })) 'written by setup'
@@ -277,6 +279,13 @@ elseif ($outputs) {
     }
     else { Add-Finding 'Keys' 'Auth0--ClientId, Auth0--ClientSecret' 'missing' 'after Auth0 is set up' }
     Add-Finding 'Keys' 'Auth0 keys' 'updated' 'for the web app'
+    # The first-organiser link: made once; it stops working when the club is set up.
+    if ($present -notcontains 'Organiser--SetupToken') {
+        Set-Key 'Organiser--SetupToken' ([Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24)).ToLowerInvariant())
+        $present += 'Organiser--SetupToken'
+        Add-Finding 'Keys' 'Organiser--SetupToken' 'created' 'first-organiser link'
+    }
+    $setupLink = "$siteUrl/setup/$(Get-Key 'Organiser--SetupToken')"
     # The web app reads Key Vault references at start; restart so it picks up new values.
     Invoke-Az @('webapp', 'restart', '-g', $settings.resourceGroup, '--name', $outputs.siteName.value) -Quiet
 }
@@ -290,4 +299,8 @@ else {
     Write-Host "$($problems.Count) thing(s) missing or different in $Environment." -ForegroundColor Yellow
     if ($Validate) { exit 1 }
     if ($WhatIf) { Write-Host "Run without -WhatIf to fix them: ./Setup-Environment.ps1 -Environment $Environment" }
+}
+if ($setupLink) {
+    # Works once: the first person to open it signs in and becomes the club's organiser.
+    Write-Host "First-organiser link: $setupLink" -ForegroundColor Cyan
 }

@@ -140,6 +140,7 @@ app.MapSignInEndpoints(useDevSignIn);
 if (!useDevSignIn)
 {
     app.MapAuth0Endpoints();
+    app.MapFirstOrganiserLink();
 }
 app.MapOpenLinkEndpoints();
 app.MapSeatingEndpoints();

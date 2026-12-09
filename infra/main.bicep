@@ -13,6 +13,9 @@ param location string = resourceGroup().location
 @description('Optional custom domain, e.g. club.example.org. Empty uses the azurewebsites.net address.')
 param customDomain string = ''
 
+@description('The club\'s name, shown in the app until the organiser changes it.')
+param clubName string
+
 @description('The Key Vault from vault.bicep, already holding the keys.')
 param vaultName string
 
@@ -109,6 +112,8 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'Auth0__Domain', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--Domain)' }
         { name: 'Auth0__ClientId', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--ClientId)' }
         { name: 'Auth0__ClientSecret', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Auth0--ClientSecret)' }
+        { name: 'Club__Name', value: clubName }
+        { name: 'Organiser__SetupToken', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Organiser--SetupToken)' }
         { name: 'Bgg__UseRecordedStub', value: 'false' }
         { name: 'Bgg__Token', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Bgg--Token)' }
         { name: 'Storage__BlobEndpoint', value: storage.properties.primaryEndpoints.blob }
