@@ -52,7 +52,7 @@ function Get-Auth0Findings([string]$ApplicationName, [string]$SiteUrl) {
         web_origins         = @($SiteUrl)
     }
 
-    $client = @(Invoke-Auth0 Get 'clients?app_type=regular_web&fields=client_id,name,callbacks,allowed_logout_urls,web_origins&include_fields=true&per_page=100') |
+    $client = @(Invoke-Auth0 Get 'clients?app_type=regular_web&fields=client_id,name,callbacks,allowed_logout_urls,web_origins,jwt_configuration&include_fields=true&per_page=100') |
         ForEach-Object { $_ } | Where-Object name -EQ $ApplicationName | Select-Object -First 1
     $script:Auth0.ClientId = if ($client) { $client.client_id } else { $null }
 
@@ -62,6 +62,8 @@ function Get-Auth0Findings([string]$ApplicationName, [string]$SiteUrl) {
             $made = Invoke-Auth0 Post 'clients' ($f.Data.Want + @{
                     name = $f.Data.Name; app_type = 'regular_web'; oidc_conformant = $true
                     token_endpoint_auth_method = 'client_secret_post'; grant_types = @('authorization_code', 'refresh_token')
+                    # The web app checks ID tokens against the tenant's published keys, so RS256.
+                    jwt_configuration = @{ alg = 'RS256' }
                 })
             $script:Auth0.ClientId = $made.client_id
         } @{ Want = $want; Name = $ApplicationName }
@@ -75,6 +77,15 @@ function Get-Auth0Findings([string]$ApplicationName, [string]$SiteUrl) {
             } @{ Want = $want }
         }
         else { New-Finding 'Application' 'ok' "'$ApplicationName' with URLs for $SiteUrl" $null }
+
+        $jwt = $client.PSObject.Properties['jwt_configuration']
+        $alg = if ($jwt -and $jwt.Value -and $jwt.Value.PSObject.Properties['alg']) { $jwt.Value.alg } else { '' }
+        if ($alg -ne 'RS256') {
+            New-Finding 'ID token signing' 'different' "signed with '$alg'; the web app needs RS256." {
+                Invoke-Auth0 Patch "clients/$($script:Auth0.ClientId)" @{ jwt_configuration = @{ alg = 'RS256' } } | Out-Null
+            } $null
+        }
+        else { New-Finding 'ID token signing' 'ok' 'RS256' $null }
     }
 
     $connections = @(Invoke-Auth0 Get 'connections?per_page=100&fields=id,name&include_fields=true') | ForEach-Object { $_ }
