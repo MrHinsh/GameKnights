@@ -16,7 +16,8 @@ public enum PhaseStateDto
     Closed,
 }
 
-public sealed record PhaseDto(PhaseKindDto Kind, DateTimeOffset OpensAt, DateTimeOffset ClosesAt, PhaseStateDto State, bool Locked);
+/// <summary>A phase; an empty OpensAt waits for the phase before it, an empty ClosesAt closes when the organiser closes it.</summary>
+public sealed record PhaseDto(PhaseKindDto Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, PhaseStateDto State, bool Locked);
 
 /// <summary>An expansion a host brings: from BGG (with its id) or free text.</summary>
 public sealed record ExpansionDto(int? BggId, string Name, int? MaxPlayers);
@@ -69,8 +70,12 @@ public interface INominate
 public interface IControlPhases
 {
     Task<Result<PhaseDto>> CloseAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct);
-    Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset until, PersonId organiser, CancellationToken ct);
-    Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset until, PersonId organiser, CancellationToken ct);
+    /// <summary>A new close time, or (null) until the organiser closes it.</summary>
+    Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
+    /// <summary>Reopen until a time, or (null) until the organiser closes it again.</summary>
+    Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
+    /// <summary>Open a phase that has not opened yet, now.</summary>
+    Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct);
 }
 
 public interface IChooseGamesThatRun
@@ -85,20 +90,20 @@ public interface IAdvanceDuePhases
     Task<int> AdvanceAsync(CancellationToken ct);
 }
 
-public sealed record PhaseOpened(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset ClosesAt) : DomainEvent;
+public sealed record PhaseOpened(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset? ClosesAt) : DomainEvent;
 
 public sealed record PhaseClosingSoon(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset ClosesAt) : DomainEvent;
 
 public sealed record PhaseClosed(GameNightId GameNightId, PhaseKindDto Kind) : DomainEvent;
 
-public sealed record PhaseChanged(GameNightId GameNightId, PhaseKindDto Kind, string Change, DateTimeOffset ClosesAt, PersonId? Actor)
+public sealed record PhaseChanged(GameNightId GameNightId, PhaseKindDto Kind, string Change, DateTimeOffset? ClosesAt, PersonId? Actor)
     : DomainEvent, IAuditableEvent
 {
     public Channel Channel => Channel.SignedIn;
     public string Action => $"Phase{Change}";
     public string Subject => $"{GameNightId}/{Kind}";
     public string? Before => null;
-    public string? After => ClosesAt.ToString("O");
+    public string? After => ClosesAt?.ToString("O") ?? "closes by hand";
 }
 
 public sealed record GamesOffered(GameNightId GameNightId, GameId GameId, PersonId Host) : DomainEvent;

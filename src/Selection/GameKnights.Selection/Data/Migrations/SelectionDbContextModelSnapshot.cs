@@ -102,7 +102,7 @@ namespace GameKnights.Selection.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("ClosesAt")
+                    b.Property<DateTimeOffset?>("ClosesAt")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("ClosingSoonAnnounced")
@@ -119,7 +119,7 @@ namespace GameKnights.Selection.Data.Migrations
                     b.Property<bool>("Locked")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset>("OpensAt")
+                    b.Property<DateTimeOffset?>("OpensAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

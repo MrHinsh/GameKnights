@@ -1,10 +1,12 @@
+using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Application;
 using GameKnights.Selection.Contracts;
 
 namespace GameKnights.Workers;
 
 /// <summary>
-/// Every minute: advance due phases (safe to run twice) and refresh stale BGG games under a lease.
+/// Every minute: open each series' next night, close only phases whose close is scheduled (never one the
+/// organiser closes by hand), and refresh stale BGG games under a lease. Each step is safe to run twice.
 /// </summary>
 public sealed class MinuteWorker(IServiceScopeFactory scopes, TimeProvider clock, ILogger<MinuteWorker> log) : BackgroundService
 {
@@ -28,6 +30,7 @@ public sealed class MinuteWorker(IServiceScopeFactory scopes, TimeProvider clock
     public async Task TickAsync(CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IOpenNextNights>().OpenDueAsync(ct);
         await scope.ServiceProvider.GetRequiredService<IAdvanceDuePhases>().AdvanceAsync(ct);
         await scope.ServiceProvider.GetRequiredService<RefreshGames>().RefreshDueAsync(5, ct);
     }

@@ -1,0 +1,182 @@
+using GameKnights.GameNights.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.Selection.Application;
+using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Domain.Nominations;
+using GameKnights.Selection.Domain.Phases;
+using GameKnights.Selection.Domain.Votes;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using GameKnights.Tests.Fakes;
+using Microsoft.Extensions.Time.Testing;
+
+namespace GameKnights.Tests.Unit.Selection;
+
+/// <summary>
+/// T148, T069, T071, T072, FR-009 and FR-010: a phase closes when the organiser closes it (the default) or
+/// at a scheduled time; nothing is timed in code; the minute worker closes only scheduled phases; closing
+/// a phase opens the next; close, extend, reopen and open are organiser-only and audited.
+/// </summary>
+public class PhaseTests
+{
+    private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+    private readonly PhaseRepository _repo = new();
+    private readonly FakeMembership _membership = new();
+    private readonly PersonId _organiser = PersonId.New();
+    private readonly GameNightId _night = GameNightId.New();
+    private readonly ControlPhases _control;
+    private readonly AdvanceDuePhases _advance;
+
+    public PhaseTests()
+    {
+        _membership.Roles[_organiser] = RoleDto.Organiser;
+        _control = new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock));
+        _advance = new AdvanceDuePhases(_repo, _clock);
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private DateTimeOffset Now => _clock.GetUtcNow();
+
+    private Task Open(params PhaseTimesDto[] times) =>
+        new SetUpPhases(_repo).HandleAsync(
+            new GameNightOpened(_night, new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 6, null, times) { OccurredAt = Now }, Ct);
+
+    private Phase HostCall => _repo.Phases.Single(p => p.Kind == PhaseKind.HostCall);
+    private Phase Voting => _repo.Phases.Single(p => p.Kind == PhaseKind.Voting);
+
+    [Fact]
+    public async Task By_default_the_host_call_opens_now_and_stays_open_however_far_the_clock_moves()
+    {
+        await Open();
+
+        _clock.Advance(TimeSpan.FromDays(365));
+        await _advance.AdvanceAsync(Ct);
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Equal(PhaseState.Open, HostCall.StateAt(Now));
+        Assert.Null(HostCall.ClosesAt);
+        Assert.Equal(PhaseState.Pending, Voting.StateAt(Now));
+        Assert.DoesNotContain(_repo.Events.Events, e => e is PhaseClosed or PhaseClosingSoon);
+    }
+
+    [Fact]
+    public async Task Closing_the_host_call_opens_voting_which_stays_open_until_closed()
+    {
+        await Open();
+
+        var closed = await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+
+        Assert.Equal(PhaseStateDto.Closed, closed.Value!.State);
+        Assert.Equal(PhaseState.Open, Voting.StateAt(Now));
+        _clock.Advance(TimeSpan.FromDays(30));
+        Assert.Equal(PhaseState.Open, Voting.StateAt(Now));
+        await _control.CloseAsync(_night, PhaseKindDto.Voting, _organiser, Ct);
+        Assert.Equal(PhaseState.Closed, Voting.StateAt(Now));
+        Assert.Equal(2, _repo.Events.Events.OfType<PhaseChanged>().Count());
+    }
+
+    [Fact]
+    public async Task A_scheduled_close_closes_within_a_minute_and_announces_once()
+    {
+        var hostCloses = Now.AddHours(2);
+        await Open(new PhaseTimesDto("HostCall", null, hostCloses));
+
+        _clock.Advance(TimeSpan.FromHours(1));
+        await _advance.AdvanceAsync(Ct);
+        _clock.Advance(TimeSpan.FromHours(1).Add(TimeSpan.FromMinutes(1)));
+        await _advance.AdvanceAsync(Ct);
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Equal(PhaseState.Closed, HostCall.StateAt(Now));
+        Assert.Single(_repo.Events.Events.OfType<PhaseClosed>());
+        // Voting followed the scheduled close, and has no close of its own.
+        Assert.Equal(hostCloses, Voting.OpensAt);
+        Assert.Equal(PhaseState.Open, Voting.StateAt(Now));
+        Assert.Single(_repo.Events.Events.OfType<PhaseClosingSoon>());
+    }
+
+    [Fact]
+    public async Task Closes_soon_is_only_for_a_scheduled_close()
+    {
+        await Open();
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Empty(_repo.Events.Events.OfType<PhaseClosingSoon>());
+    }
+
+    [Fact]
+    public async Task Extending_a_scheduled_host_call_moves_when_voting_opens()
+    {
+        await Open(new PhaseTimesDto("HostCall", null, Now.AddHours(2)));
+
+        await _control.ExtendAsync(_night, PhaseKindDto.HostCall, Now.AddDays(1), _organiser, Ct);
+
+        Assert.Equal(Now.AddDays(1), Voting.OpensAt);
+        await _control.ExtendAsync(_night, PhaseKindDto.HostCall, null, _organiser, Ct);
+        Assert.Null(HostCall.ClosesAt);
+        Assert.Null(Voting.OpensAt);
+    }
+
+    [Fact]
+    public async Task A_closed_phase_reopens_until_a_time_or_by_hand()
+    {
+        await Open();
+        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+
+        await _control.ReopenAsync(_night, PhaseKindDto.HostCall, null, _organiser, Ct);
+        Assert.Equal(PhaseState.Open, HostCall.StateAt(Now));
+        Assert.Null(HostCall.ClosesAt);
+
+        Assert.Equal("reopen-in-past", (await _control.ReopenAsync(_night, PhaseKindDto.HostCall, Now.AddMinutes(-1), _organiser, Ct)).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task Voting_can_be_opened_early_by_hand()
+    {
+        await Open();
+
+        var opened = await _control.OpenAsync(_night, PhaseKindDto.Voting, _organiser, Ct);
+
+        Assert.Equal(PhaseStateDto.Open, opened.Value!.State);
+        Assert.Equal("phase-not-pending", (await _control.OpenAsync(_night, PhaseKindDto.Voting, _organiser, Ct)).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task Only_organisers_change_phases_and_never_after_tables_are_published()
+    {
+        await Open();
+        var member = PersonId.New();
+        _membership.Roles[member] = RoleDto.Member;
+
+        Assert.Equal("organisers-only", (await _control.CloseAsync(_night, PhaseKindDto.HostCall, member, Ct)).Refusal!.Code);
+
+        HostCall.Lock();
+        Assert.Equal("tables-published", (await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct)).Refusal!.Code);
+    }
+
+    /// <summary>Just the phases and the outbox; the rest of Selection is not used here.</summary>
+    private sealed class PhaseRepository : ISelectionRepository
+    {
+        public List<Phase> Phases { get; } = [];
+        public ListOutbox Events { get; } = new();
+        public IOutbox Outbox => Events;
+
+        public Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Phase>>(Phases.Where(p => p.GameNightId == night).ToList());
+        public Task<IReadOnlyList<Phase>> GetUnsettledPhasesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Phase>>(Phases.ToList());
+        public void AddPhase(Phase phase) => Phases.Add(phase);
+        public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<Nomination>> GetNominationsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public void AddNomination(Nomination nomination) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Ballot>> GetBallotsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Ballot?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct) => throw new NotSupportedException();
+        public void RemoveBallot(Ballot ballot) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) => throw new NotSupportedException();
+        public void AddBallot(Ballot ballot) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ChosenGame>> GetChosenAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public void ReplaceChosen(GameNightId night, IReadOnlyList<ChosenGame> games) => throw new NotSupportedException();
+    }
+}

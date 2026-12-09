@@ -43,7 +43,7 @@ public sealed class DashboardScreen(
 
         var settings = await membership.GetClubSettingsAsync(ct);
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        string Local(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, zone).ToString("ddd HH:mm", En);
+        string Local(DateTimeOffset? at) => at is { } a ? TimeZoneInfo.ConvertTime(a, zone).ToString("ddd HH:mm", En) : "";
 
         var phases = await selection.GetPhasesAsync(night.Id, ct);
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
@@ -53,7 +53,8 @@ public sealed class DashboardScreen(
         var stages = phases.Select(p => new StageView(
             p.Kind == PhaseKindDto.HostCall ? "Host call" : "Voting",
             p.State.ToString(),
-            p.State == PhaseStateDto.Open ? $"closes {Local(p.ClosesAt)}" : p.State == PhaseStateDto.Pending ? $"opens {Local(p.OpensAt)}" : null)).ToList();
+            p.State == PhaseStateDto.Open ? (p.ClosesAt is null ? "until you close it" : $"closes {Local(p.ClosesAt)}")
+                : p.State == PhaseStateDto.Pending ? (p.OpensAt is null ? "when the step before closes" : $"opens {Local(p.OpensAt)}") : null)).ToList();
 
         var reminder = await ReminderAsync(night, phases, settings, Local, ct);
         return ApiResult<DashboardView>.Success(new DashboardView(
@@ -71,14 +72,14 @@ public sealed class DashboardScreen(
             : ApiResult<string>.Fail(view.Code ?? "not-current", view.Message ?? "Reminders are for the current game night.");
     }
 
-    private async Task<string> ReminderAsync(GameNightDto night, IReadOnlyList<PhaseDto> phases, ClubSettingsDto settings, Func<DateTimeOffset, string> local, CancellationToken ct)
+    private async Task<string> ReminderAsync(GameNightDto night, IReadOnlyList<PhaseDto> phases, ClubSettingsDto settings, Func<DateTimeOffset?, string> local, CancellationToken ct)
     {
         var day = night.Date.ToString("ddd d MMM", En);
         var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
         var next = open switch
         {
-            { Kind: PhaseKindDto.Voting } v => $"Add your name and picks; voting closes {local(v.ClosesAt)}.",
-            { Kind: PhaseKindDto.HostCall } h => $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
+            { Kind: PhaseKindDto.Voting } v => v.ClosesAt is null ? "Add your name and picks; voting is open now." : $"Add your name and picks; voting closes {local(v.ClosesAt)}.",
+            { Kind: PhaseKindDto.HostCall } h => h.ClosesAt is null ? "Hosting? Nominate your games now." : $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
             _ => "Add your name if you're coming.",
         };
         var link = open?.Kind == PhaseKindDto.HostCall ? links.HostCall() : await links.ClubLinkAsync(night.Id, ct);

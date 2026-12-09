@@ -15,6 +15,7 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
     public override string Schema => "gamenights";
 
     public DbSet<GameNight> GameNights => Set<GameNight>();
+    public DbSet<GameNightSeries> Series => Set<GameNightSeries>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -38,6 +39,20 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
                 r.Property(x => x.Channel).HasConversion<string>().HasMaxLength(16);
             });
             e.Navigation(n => n.Registrations).HasField("_registrations");
+            e.Property(n => n.Name).HasMaxLength(200);
+            e.HasIndex(n => n.SeriesId);
+        });
+        modelBuilder.Entity<GameNightSeries>(e =>
+        {
+            e.ToTable(TableName("Series"));
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Name).HasMaxLength(200);
+            e.Property(s => s.Venue).HasMaxLength(400);
+            e.Property(s => s.Skipped).HasMaxLength(4000);
+            e.Property(s => s.PhaseSchedule).HasMaxLength(400);
+            e.Property(s => s.Weekday).HasConversion<string>().HasMaxLength(16);
+            e.Ignore(s => s.SkippedDates);
+            e.Ignore(s => s.RRule);
         });
     }
 }
@@ -59,6 +74,15 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
 
     public void Add(GameNight night) => db.GameNights.Add(night);
 
+    public async Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.SeriesId == seriesId).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct) => await db.Series.ToListAsync(ct);
+
+    public Task<GameNightSeries?> GetSeriesAsync(Guid id, CancellationToken ct) => db.Series.FirstOrDefaultAsync(s => s.Id == id, ct);
+
+    public void AddSeries(GameNightSeries series) => db.Series.Add(series);
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
@@ -69,6 +93,8 @@ public static class GameNightsModule
         services.AddScoped<IGameNightRepository, GameNightRepository>();
         services.AddScoped<IGameNightQueries, GameNightQueries>();
         services.AddScoped<IScheduleGameNight, ScheduleGameNightUseCase>();
+        services.AddScoped<IScheduleNights, ScheduleNights>();
+        services.AddScoped<IOpenNextNights, OpenNextNights>();
         services.AddScoped<IRegister, RegisterUseCase>();
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedRegistrations>();
         return services;

@@ -16,8 +16,10 @@ public enum PhaseState
 }
 
 /// <summary>
-/// A timed part of selection. Its state follows from its times, so advancing phases is safe to
-/// run twice: an organiser closes early, extends or reopens by moving the times.
+/// A part of selection. It closes when the organiser closes it (ClosesAt empty, the default) or at a
+/// scheduled time (FR-009); it opens at its time, or when the phase before it closes (OpensAt empty
+/// until then). Its state follows from its times, so advancing phases is safe to run twice, and the
+/// minute worker only ever acts on a scheduled time.
 /// </summary>
 public sealed class Phase
 {
@@ -26,8 +28,10 @@ public sealed class Phase
     public Guid Id { get; private set; }
     public GameNightId GameNightId { get; private set; }
     public PhaseKind Kind { get; private set; }
-    public DateTimeOffset OpensAt { get; private set; }
-    public DateTimeOffset ClosesAt { get; private set; }
+    /// <summary>When it opens; empty while it waits for the phase before it to close.</summary>
+    public DateTimeOffset? OpensAt { get; private set; }
+    /// <summary>When it closes on a schedule; empty means it stays open until the organiser closes it.</summary>
+    public DateTimeOffset? ClosesAt { get; private set; }
     /// <summary>The last state announced with PhaseOpened or PhaseClosed.</summary>
     public PhaseState Announced { get; private set; } = PhaseState.Pending;
     /// <summary>True once "closes soon" has been announced.</summary>
@@ -35,14 +39,23 @@ public sealed class Phase
     /// <summary>Phase changes are locked once tables are published.</summary>
     public bool Locked { get; private set; }
 
-    public static Phase Create(GameNightId night, PhaseKind kind, DateTimeOffset opens, DateTimeOffset closes) =>
-        new() { Id = Guid.NewGuid(), GameNightId = night, Kind = kind, OpensAt = opens, ClosesAt = closes > opens ? closes : opens };
+    public bool IsScheduled => ClosesAt is not null;
+
+    public static Phase Create(GameNightId night, PhaseKind kind, DateTimeOffset? opens, DateTimeOffset? closes) =>
+        new()
+        {
+            Id = Guid.NewGuid(), GameNightId = night, Kind = kind, OpensAt = opens,
+            ClosesAt = closes is { } c && opens is { } o && c < o ? o : closes,
+        };
 
     public PhaseState StateAt(DateTimeOffset now) =>
-        now < OpensAt ? PhaseState.Pending : now < ClosesAt ? PhaseState.Open : PhaseState.Closed;
+        OpensAt is not { } opens || now < opens ? PhaseState.Pending
+        : ClosesAt is { } closes && now >= closes ? PhaseState.Closed
+        : PhaseState.Open;
 
     public bool IsOpen(DateTimeOffset now) => StateAt(now) == PhaseState.Open;
 
+    /// <summary>Close now; a phase that has not opened yet opens and closes at once.</summary>
     public Refusal? CloseNow(DateTimeOffset now)
     {
         if (Locked)
@@ -50,7 +63,12 @@ public sealed class Phase
             return LockedRefusal;
         }
 
-        if (now < OpensAt)
+        if (StateAt(now) == PhaseState.Closed)
+        {
+            return Refuse.Conflict("phase-closed", "That phase is already closed.");
+        }
+
+        if (OpensAt is not { } o || now < o)
         {
             OpensAt = now;
         }
@@ -59,16 +77,51 @@ public sealed class Phase
         return null;
     }
 
-    public Refusal? Extend(DateTimeOffset newClose)
+    /// <summary>Open now, ahead of its time or of the phase before it closing.</summary>
+    public Refusal? OpenNow(DateTimeOffset now)
     {
         if (Locked)
         {
             return LockedRefusal;
         }
 
-        if (newClose <= OpensAt)
+        if (StateAt(now) != PhaseState.Pending)
         {
-            return Refuse.Invalid("close-before-open", "The new closing time must be after the phase opens.");
+            return Refuse.Conflict("phase-not-pending", "That phase is already open or closed.");
+        }
+
+        OpensAt = now;
+        if (ClosesAt is { } c && c <= now)
+        {
+            ClosesAt = null;
+        }
+
+        return null;
+    }
+
+    /// <summary>Opened because the phase before it closed; a time already set is kept.</summary>
+    public void Follow(DateTimeOffset previousClosed)
+    {
+        if (OpensAt is null || OpensAt > previousClosed)
+        {
+            OpensAt = previousClosed;
+        }
+    }
+
+    /// <summary>The phase before it now closes at another time (or by hand, when null); it opens then.</summary>
+    public void FollowAt(DateTimeOffset? previousCloses) => OpensAt = previousCloses;
+
+    /// <summary>Give it more time: a new scheduled close, or (null) until the organiser closes it.</summary>
+    public Refusal? Extend(DateTimeOffset now, DateTimeOffset? newClose)
+    {
+        if (Locked)
+        {
+            return LockedRefusal;
+        }
+
+        if (newClose is { } c && (c <= now || (OpensAt is { } o && c <= o)))
+        {
+            return Refuse.Invalid("close-before-open", "The new closing time must be in the future and after the phase opens.");
         }
 
         ClosesAt = newClose;
@@ -76,19 +129,20 @@ public sealed class Phase
         return null;
     }
 
-    public Refusal? Reopen(DateTimeOffset now, DateTimeOffset until)
+    /// <summary>Reopen a closed phase, until a time or (null) until the organiser closes it again.</summary>
+    public Refusal? Reopen(DateTimeOffset now, DateTimeOffset? until)
     {
         if (Locked)
         {
             return LockedRefusal;
         }
 
-        if (until <= now)
+        if (until is { } u && u <= now)
         {
             return Refuse.Invalid("reopen-in-past", "Reopen until a time in the future.");
         }
 
-        if (OpensAt > now)
+        if (OpensAt is not { } o || o > now)
         {
             OpensAt = now;
         }
@@ -97,7 +151,6 @@ public sealed class Phase
         ClosingSoonAnnounced = false;
         return null;
     }
-
     /// <summary>Which announcements are due now; marks them announced.</summary>
     public IReadOnlyList<PhaseAnnouncement> TakeDueAnnouncements(DateTimeOffset now, TimeSpan closingSoonWindow)
     {
@@ -108,7 +161,7 @@ public sealed class Phase
             due.Add(PhaseAnnouncement.Opened);
         }
 
-        if (state == PhaseState.Open && !ClosingSoonAnnounced && ClosesAt - now <= closingSoonWindow)
+        if (state == PhaseState.Open && !ClosingSoonAnnounced && ClosesAt is { } closes && closes - now <= closingSoonWindow)
         {
             ClosingSoonAnnounced = true;
             due.Add(PhaseAnnouncement.ClosingSoon);
@@ -142,38 +195,4 @@ public enum PhaseAnnouncement
     Opened,
     ClosingSoon,
     Closed,
-}
-
-/// <summary>Default phase timing, matching the sheet's Tuesday-to-Monday cycle.</summary>
-public sealed record PhaseTiming(int HostCallClosesDaysBefore = 5, int VotingClosesDaysBefore = 4, int MinimumPhaseHours = 24)
-{
-    /// <summary>
-    /// Host call opens now and closes at the start of the day <see cref="HostCallClosesDaysBefore"/> days before the
-    /// night (Wednesday for a Monday night); voting then runs until the start of the day
-    /// <see cref="VotingClosesDaysBefore"/> days before (Thursday). A night scheduled late gets at least
-    /// <see cref="MinimumPhaseHours"/> hours per phase.
-    /// </summary>
-    public (DateTimeOffset HostCallCloses, DateTimeOffset VotingCloses) For(DateOnly nightDate, TimeZoneInfo zone, DateTimeOffset now)
-    {
-        DateTimeOffset StartOfDay(DateOnly d)
-        {
-            var local = d.ToDateTime(TimeOnly.MinValue);
-            return new DateTimeOffset(local, zone.GetUtcOffset(local));
-        }
-
-        var hostClose = StartOfDay(nightDate.AddDays(-HostCallClosesDaysBefore));
-        var minimum = TimeSpan.FromHours(MinimumPhaseHours);
-        if (hostClose < now + minimum)
-        {
-            hostClose = now + minimum;
-        }
-
-        var voteClose = StartOfDay(nightDate.AddDays(-VotingClosesDaysBefore));
-        if (voteClose < hostClose + minimum)
-        {
-            voteClose = hostClose + minimum;
-        }
-
-        return (hostClose, voteClose);
-    }
 }

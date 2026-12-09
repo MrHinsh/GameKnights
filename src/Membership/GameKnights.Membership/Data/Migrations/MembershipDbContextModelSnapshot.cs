@@ -115,6 +115,9 @@ namespace GameKnights.Membership.Data.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("INTEGER");
+
                     b.Property<TimeOnly>("ClosingTime")
                         .HasColumnType("TEXT");
 
@@ -135,6 +138,10 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhaseSchedule")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ScoringMethod")

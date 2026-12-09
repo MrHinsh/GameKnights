@@ -123,12 +123,13 @@ public sealed class SelectionContext(ISelectionRepository repo, IMembershipQueri
         nominations.Where(n => !n.Withdrawn).Select(n => n.GameId).ToHashSet();
 }
 
-/// <summary>When a game night opens, set its phase deadlines from the club's cycle.</summary>
-public sealed class SetPhaseDeadlines(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock)
-    : IDomainEventHandler<GameNightOpened>
+/// <summary>
+/// When a game night opens, set up its phases from the times it was opened with (FR-009). Nothing is
+/// scheduled in code: a phase with no time closes when the organiser closes it, and the phase after it
+/// opens then. The host call opens at once unless the schedule says when.
+/// </summary>
+public sealed class SetUpPhases(ISelectionRepository repo) : IDomainEventHandler<GameNightOpened>
 {
-    public static PhaseTiming Timing { get; set; } = new();
-
     public async Task HandleAsync(GameNightOpened e, CancellationToken cancellationToken)
     {
         if ((await repo.GetPhasesAsync(e.GameNightId, cancellationToken)).Count > 0)
@@ -136,16 +137,16 @@ public sealed class SetPhaseDeadlines(ISelectionRepository repo, IMembershipQuer
             return;
         }
 
-        var settings = await membership.GetClubSettingsAsync(cancellationToken);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        var now = clock.GetUtcNow();
-        var (hostClose, voteClose) = Timing.For(e.Date, zone, now);
-        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.HostCall, now, hostClose));
-        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.Voting, hostClose, voteClose));
+        PhaseTimesDto? Times(string phase) => e.Phases?.FirstOrDefault(p => p.Phase == phase);
+        var hostCall = Times(nameof(PhaseKind.HostCall));
+        var voting = Times(nameof(PhaseKind.Voting));
+        var hostOpens = hostCall?.OpensAt ?? e.OccurredAt;
+        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.HostCall, hostOpens, hostCall?.ClosesAt));
+        // Voting opens at its own time, else when the host call closes: at its scheduled close, or by hand.
+        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.Voting, voting?.OpensAt ?? hostCall?.ClosesAt, voting?.ClosesAt));
         await repo.SaveAsync(cancellationToken);
     }
 }
-
 public sealed class RankOfferedGames(
     ISelectionRepository repo, SelectionContext context, IPeopleQueries people, IGameNightQueries nights, SelectionOptions options)
     : IRankOfferedGames
@@ -177,7 +178,7 @@ public sealed class RankOfferedGames(
             if (voting is null || !voting.IsOpen(context.Now))
             {
                 return voting is not null && voting.StateAt(context.Now) == PhaseState.Pending
-                    ? Refuse.Conflict("voting-not-open", $"Voting opens {voting.OpensAt:dddd HH:mm}.")
+                    ? Refuse.Conflict("voting-not-open", voting.OpensAt is { } opens ? $"Voting opens {opens:dddd HH:mm}." : "Voting opens when the host call closes.")
                     : Refuse.Conflict("voting-closed", "Voting has closed for this game night.");
             }
         }
@@ -346,16 +347,23 @@ public sealed class Nominate(
     }
 }
 
+/// <summary>
+/// The organiser closes, extends, reopens or opens a phase (FR-010), whichever way it closes. Closing a
+/// phase opens the one after it; each change is audited with PhaseChanged.
+/// </summary>
 public sealed class ControlPhases(ISelectionRepository repo, SelectionContext context) : IControlPhases
 {
     public Task<Result<PhaseDto>> CloseAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct) =>
         Change(nightId, kind, organiser, "Closed", p => p.CloseNow(context.Now), ct);
 
-    public Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset until, PersonId organiser, CancellationToken ct) =>
-        Change(nightId, kind, organiser, "Extended", p => p.Extend(until), ct);
+    public Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
+        Change(nightId, kind, organiser, "Extended", p => p.Extend(context.Now, until), ct);
 
-    public Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset until, PersonId organiser, CancellationToken ct) =>
+    public Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
         Change(nightId, kind, organiser, "Reopened", p => p.Reopen(context.Now, until), ct);
+
+    public Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct) =>
+        Change(nightId, kind, organiser, "Opened", p => p.OpenNow(context.Now), ct);
 
     private async Task<Result<PhaseDto>> Change(GameNightId nightId, PhaseKindDto kind, PersonId organiser, string change, Func<Phase, Refusal?> apply, CancellationToken ct)
     {
@@ -364,16 +372,32 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
             return Refuse.Forbidden("organisers-only", "Only organisers can change phases.");
         }
 
-        var phase = await context.PhaseAsync(nightId, kind.ToDomain(), ct);
+        var phases = await repo.GetPhasesAsync(nightId, ct);
+        var phase = phases.FirstOrDefault(p => p.Kind == kind.ToDomain());
         if (phase is null)
         {
             return Refuse.NotFound("phase-not-found", "That phase doesn't exist for this game night.");
         }
 
+        var oldClose = phase.ClosesAt;
         var refused = apply(phase);
         if (refused is not null)
         {
             return refused;
+        }
+
+        // The phase after this one opens when this one closes; a moved close moves an opening that followed it.
+        var next = phases.Where(p => p.Kind > phase.Kind).OrderBy(p => p.Kind).FirstOrDefault();
+        if (next is not null && next.StateAt(context.Now) == PhaseState.Pending)
+        {
+            if (change == "Closed")
+            {
+                next.Follow(context.Now);
+            }
+            else if (change == "Extended" && next.OpensAt == oldClose)
+            {
+                next.FollowAt(phase.ClosesAt);
+            }
         }
 
         repo.Outbox.Add(new PhaseChanged(nightId, kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
@@ -381,7 +405,6 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
 }
-
 public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clock) : IAdvanceDuePhases
 {
     public static TimeSpan ClosingSoonWindow { get; set; } = TimeSpan.FromHours(3);
@@ -397,7 +420,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
                 IDomainEvent e = a switch
                 {
                     PhaseAnnouncement.Opened => new PhaseOpened(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt) { OccurredAt = now },
-                    PhaseAnnouncement.ClosingSoon => new PhaseClosingSoon(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt) { OccurredAt = now },
+                    PhaseAnnouncement.ClosingSoon => new PhaseClosingSoon(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt!.Value) { OccurredAt = now },
                     _ => new PhaseClosed(phase.GameNightId, phase.Kind.ToDto()) { OccurredAt = now },
                 };
                 repo.Outbox.Add(e);

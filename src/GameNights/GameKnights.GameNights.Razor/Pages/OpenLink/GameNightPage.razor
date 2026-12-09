@@ -61,7 +61,7 @@
                 var coming = Me is { } me && n.RegisteredIds.Contains(me);
                 <li>
                     <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-current="@(View?.GameNightId == n.GameNightId ? "page" : null)"><strong>@when</strong></a>
-                    <span class="meta">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm"), @n.Venue · @n.Registered of @n.Capacity places taken</span>
+                    <span class="meta">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm"), @n.Venue · @Places(n.Registered, n.Capacity)</span>
                     <div class="row wrap">
                         @if (Me is not null)
                         {
@@ -115,7 +115,7 @@ else
     <p class="night">
         <strong>@View.Date.ToString("dddd d MMMM")</strong>, @View.StartTime.ToString("HH:mm")–@View.ClosingTime.ToString("HH:mm")<br />
         @View.Venue<br />
-        <span>@View.Registered of @View.Capacity places taken</span>
+        <span>@Places(View.Registered, View.Capacity)</span>
     </p>
     <PhaseBanner Phases="View.Phases" />
 
@@ -479,4 +479,8 @@ else
             Busy = false;
         }
     }
+
+    /// <summary>No limit is the default (FR-011): then it just says how many are coming.</summary>
+    private static string Places(int registered, int? capacity) =>
+        capacity is { } c ? $"{registered} of {c} places taken" : $"{registered} coming";
 }

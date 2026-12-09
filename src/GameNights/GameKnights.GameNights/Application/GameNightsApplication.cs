@@ -16,16 +16,21 @@ public interface IGameNightRepository
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     void Add(GameNight night);
+    /// <summary>Every night of a series, of any status.</summary>
+    Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct);
+    Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct);
+    Task<GameNightSeries?> GetSeriesAsync(Guid id, CancellationToken ct);
+    void AddSeries(GameNightSeries series);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
 
 internal static class GameNightMap
 {
-    public static GameNightDto ToDto(this GameNight n) => new(
+    public static GameNightDto ToDto(this GameNight n, DateTimeOffset now) => new(
         n.Id, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Tables, n.Capacity,
         n.Status switch { GameNightStatus.Cancelled => GameNightStatusDto.Cancelled, GameNightStatus.Closed => GameNightStatusDto.Closed, _ => GameNightStatusDto.Open },
-        n.Active.Count());
+        n.Active.Count(), n.Name, n.SeriesId, n.IsRegistrationOpen(now), n.RegistrationClosedAt is null ? n.RegistrationClosesAt : null);
 
     public static RegistrationDto ToDto(this Registration r) => new(r.PersonId, r.RegisteredAt, r.Channel);
 }
@@ -69,16 +74,31 @@ public sealed class ScheduleGameNightUseCase(IGameNightRepository nights, IMembe
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
-        var capacity = request.Capacity ?? request.Tables * settings.AverageTableSize;
-        var night = GameNight.Schedule(request.Date, request.StartTime, request.ClosingTime, request.Venue, request.Tables, capacity);
-        nights.Add(night);
-        nights.Outbox.Add(new GameNightOpened(night.Id, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Tables, night.Capacity)
-        { OccurredAt = clock.GetUtcNow() });
+        // No capacity unless one was asked for or the club set one: nobody is turned away by default (FR-011).
+        var night = NightOpener.Open(nights, settings, PhaseSchedule.Parse(settings.PhaseSchedule), request.Date, request.StartTime,
+            request.ClosingTime, request.Venue, request.Tables, request.Capacity ?? settings.Capacity, null, null, clock.GetUtcNow());
         await nights.SaveAsync(ct);
-        return Result<GameNightDto>.Ok(night.ToDto());
+        return Result<GameNightDto>.Ok(night.ToDto(clock.GetUtcNow()));
     }
 }
 
+/// <summary>Opens a night and announces it with its phase times, so Selection sets up its phases (FR-009).</summary>
+internal static class NightOpener
+{
+    public static GameNight Open(
+        IGameNightRepository nights, ClubSettingsDto settings, PhaseSchedule schedule, DateOnly date, TimeOnly start, TimeOnly closing,
+        string venue, int tables, int? capacity, Guid? seriesId, string? name, DateTimeOffset now)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        var phases = schedule.For(date, start, zone);
+        var registrationCloses = phases.FirstOrDefault(p => p.Phase == "Registration")?.ClosesAt;
+        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name, registrationCloses);
+        nights.Add(night);
+        nights.Outbox.Add(new GameNightOpened(night.Id, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Tables, night.Capacity,
+            phases.Where(p => p.Phase != "Registration").ToList(), seriesId) { OccurredAt = now });
+        return night;
+    }
+}
 public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock) : IRegister
 {
     public async Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
@@ -135,20 +155,20 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
 
 public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IGameNightQueries
 {
-    public async Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct) => (await nights.GetAsync(id, ct))?.ToDto();
+    public async Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct) => (await nights.GetAsync(id, ct))?.ToDto(clock.GetUtcNow());
 
     public async Task<GameNightDto?> GetCurrentAsync(CancellationToken ct)
     {
         var settings = await membership.GetClubSettingsAsync(ct);
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
-        return (await nights.GetCurrentAsync(today, ct))?.ToDto();
+        return (await nights.GetCurrentAsync(today, ct))?.ToDto(clock.GetUtcNow());
     }
 
     public async Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct)
     {
         var today = await TodayAsync(ct);
-        return (await nights.GetOpenAsync(ct)).Where(n => n.Date >= today).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto()).ToList();
+        return (await nights.GetOpenAsync(ct)).Where(n => n.Date >= today).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
     }
 
     private async Task<DateOnly> TodayAsync(CancellationToken ct)

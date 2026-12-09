@@ -85,6 +85,10 @@ public sealed class ClubSettings
     public string TimeZone { get; set; } = "Europe/London";
     public int AverageTableSize { get; set; } = 4;
     public int Tables { get; set; } = 12;
+    /// <summary>The attendee limit for new nights; null (the default) means no limit (FR-011).</summary>
+    public int? Capacity { get; set; }
+    /// <summary>When phases open and close, counted from each night; empty means the organiser closes each (FR-009).</summary>
+    public string PhaseSchedule { get; set; } = "";
     public int TeachAllowanceMinutes { get; set; } = 15;
     public ScoringMethod ScoringMethod { get; set; } = ScoringMethod.Borda;
     public decimal BordaFirst { get; set; } = 3;

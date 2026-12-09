@@ -98,7 +98,6 @@ public static class SheetClub
 
         var phases = sp.GetRequiredService<IControlPhases>();
         await phases.CloseAsync(night.Id, PhaseKindDto.HostCall, organiser, ct);
-        await phases.ReopenAsync(night.Id, PhaseKindDto.Voting, DateTimeOffset.UtcNow.AddDays(2), organiser, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in people.Values)

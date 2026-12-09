@@ -27,13 +27,13 @@ internal static class MembershipMap
         s.TeachAllowanceMinutes, s.ScoringMethod == ScoringMethod.Stv ? ScoringMethodDto.Stv : ScoringMethodDto.Borda,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
-        s.SelectionMode, s.SeatingApproach, s.Allocator);
+        s.SelectionMode, s.SeatingApproach, s.Allocator, s.Capacity, s.PhaseSchedule);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
     public static Refusal? Apply(this ClubSettings s, ClubSettingsChange c)
     {
-        if (c.AverageTableSize is < 2 or > 12 || c.Tables is < 1 or > 100 || c.MaxRanks is < 1 or > 20 || c.MaxNominationsPerHost is < 1 or > 10)
+        if (c.AverageTableSize is < 2 or > 12 || c.Tables is < 1 or > 100 || c.MaxRanks is < 1 or > 20 || c.MaxNominationsPerHost is < 1 or > 10 || c.Capacity is < 0)
         {
             return Refuse.Invalid("settings-out-of-range", "One of the settings is outside its allowed range.");
         }
@@ -51,6 +51,9 @@ internal static class MembershipMap
         s.TimeZone = c.TimeZone ?? s.TimeZone;
         s.AverageTableSize = c.AverageTableSize ?? s.AverageTableSize;
         s.Tables = c.Tables ?? s.Tables;
+        // 0 clears the attendee limit: no limit is the default (FR-011).
+        s.Capacity = c.Capacity is 0 ? null : c.Capacity ?? s.Capacity;
+        s.PhaseSchedule = c.PhaseSchedule ?? s.PhaseSchedule;
         s.TeachAllowanceMinutes = c.TeachAllowanceMinutes ?? s.TeachAllowanceMinutes;
         if (c.ScoringMethod is { } m)
         {

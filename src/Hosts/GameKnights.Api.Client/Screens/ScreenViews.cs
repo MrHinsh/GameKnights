@@ -25,7 +25,7 @@ public sealed record OpenLinkView(
     TimeOnly StartTime,
     TimeOnly ClosingTime,
     string Venue,
-    int Capacity,
+    int? Capacity,
     int Registered,
     IReadOnlyList<PhaseView> Phases,
     IReadOnlyList<OfferedGameView> OfferedGames,
@@ -80,7 +80,7 @@ public sealed record StageView(string Name, string State, string? When);
 
 public sealed record DashboardView(
     Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
-    IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int Capacity, int Offered, int Picked,
+    IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int? Capacity, int Offered, int Picked,
     string WhatsAppReminder);
 
 /// <summary>
@@ -100,7 +100,7 @@ public sealed record AttendeeNightView(
     TimeOnly StartTime,
     TimeOnly ClosingTime,
     string Venue,
-    int Capacity,
+    int? Capacity,
     int Registered,
     IReadOnlyList<PhaseView> Phases,
     IReadOnlyList<Guid> RegisteredIds,

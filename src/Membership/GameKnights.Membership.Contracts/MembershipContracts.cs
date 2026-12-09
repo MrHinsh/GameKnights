@@ -42,7 +42,9 @@ public sealed record ClubSettingsDto(
     ClubThemeDto Theme = ClubThemeDto.Neutral,
     string SelectionMode = "Democracy",
     string SeatingApproach = "AllocatorWithReview",
-    string Allocator = "Manual");
+    string Allocator = "Manual",
+    int? Capacity = null,
+    string PhaseSchedule = "");
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
@@ -69,7 +71,9 @@ public sealed record ClubSettingsChange(
     ScoringMethodDto? ScoringMethod = null,
     int? MaxNominationsPerHost = null,
     int? MaxRanks = null,
-    ClubThemeDto? Theme = null);
+    ClubThemeDto? Theme = null,
+    int? Capacity = null,
+    string? PhaseSchedule = null);
 
 public interface IChangeClubSettings
 {

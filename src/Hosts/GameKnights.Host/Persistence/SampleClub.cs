@@ -100,7 +100,6 @@ public static class SampleClub
 
         var phases = sp.GetRequiredService<IControlPhases>();
         await phases.CloseAsync(night.Id, PhaseKindDto.HostCall, a, ct);
-        await phases.ReopenAsync(night.Id, PhaseKindDto.Voting, DateTimeOffset.UtcNow.AddDays(3), a, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))

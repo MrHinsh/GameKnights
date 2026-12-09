@@ -1,0 +1,317 @@
+using GameKnights.GameNights.Contracts;
+using GameKnights.GameNights.Domain;
+using GameKnights.Membership.Contracts;
+using GameKnights.SharedKernel;
+
+namespace GameKnights.GameNights.Application;
+
+/// <summary>
+/// Series, one-off nights, skip, cancel and move, and the registration window (FR-008 to FR-010).
+/// Organisers only; every change is audited through its event.
+/// </summary>
+public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock)
+    : IScheduleNights
+{
+    private DateTimeOffset Now => clock.GetUtcNow();
+
+    public async Task<Result<IReadOnlyList<GameNightSeriesDto>>> ListSeriesAsync(PersonId organiser, CancellationToken ct)
+    {
+        if (await NotOrganiserAsync(organiser, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        var today = await TodayAsync(ct);
+        var list = new List<GameNightSeriesDto>();
+        foreach (var s in (await nights.GetSeriesAsync(ct)).OrderBy(s => s.Ended).ThenBy(s => s.Name))
+        {
+            list.Add(await ToDtoAsync(s, today, ct));
+        }
+
+        return Result<IReadOnlyList<GameNightSeriesDto>>.Ok(list);
+    }
+
+    public async Task<Result<GameNightSeriesDto>> CreateSeriesAsync(SeriesRequest request, PersonId organiser, CancellationToken ct)
+    {
+        if (await NotOrganiserAsync(organiser, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        if (GameNightSeries.Problem(request) is { } problem)
+        {
+            return Refuse.Invalid("series-invalid", problem);
+        }
+
+        var series = GameNightSeries.Create(request);
+        nights.AddSeries(series);
+        nights.Outbox.Add(new SeriesChanged(series.Id, "Created", series.RRule, organiser) { OccurredAt = Now });
+        await nights.SaveAsync(ct);
+        // The series' next night opens straight away (FR-009).
+        await openNext.OpenDueAsync(ct);
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series, await TodayAsync(ct), ct));
+    }
+
+    public Task<Result<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest request, PersonId organiser, CancellationToken ct) =>
+        ChangeSeriesAsync(seriesId, organiser, "Edited", s =>
+        {
+            if (GameNightSeries.Problem(request) is { } problem)
+            {
+                return Refuse.Invalid("series-invalid", problem);
+            }
+
+            s.Edit(request);
+            return null;
+        }, ct);
+
+    public Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct) =>
+        ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
+        {
+            s.End();
+            return null;
+        }, ct);
+
+    public async Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct)
+    {
+        var result = await ChangeSeriesAsync(seriesId, organiser, "Skipped", s =>
+            s.Occurs(date) ? null : Refuse.Invalid("not-a-series-date", $"The series doesn't meet on {date:dddd d MMMM}."), ct, date);
+        if (!result.IsSuccess)
+        {
+            return result;
+        }
+
+        // A night already open on that date is cancelled, and the series' next date opens.
+        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date == date && n.Status == GameNightStatus.Open))
+        {
+            night.Cancel();
+            nights.Outbox.Add(new GameNightCancelled(night.Id, organiser) { OccurredAt = Now });
+        }
+
+        await nights.SaveAsync(ct);
+        await openNext.OpenDueAsync(ct);
+        var series = await nights.GetSeriesAsync(seriesId, ct);
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, await TodayAsync(ct), ct));
+    }
+
+    public Task<Result<GameNightSeriesDto>> UnskipAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct) =>
+        ChangeSeriesAsync(seriesId, organiser, "Unskipped", s =>
+        {
+            s.Unskip(date);
+            return null;
+        }, ct, date);
+
+    public async Task<Result<GameNightDto>> CreateOneOffAsync(OneOffNightRequest request, PersonId organiser, CancellationToken ct)
+    {
+        if (await NotOrganiserAsync(organiser, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        if (request.Date < await TodayAsync(ct))
+        {
+            return Refuse.Invalid("date-in-past", "Choose today or a later date.");
+        }
+
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var schedule = request.FitPhases ? PhaseSchedule.Parse(settings.PhaseSchedule) : PhaseSchedule.Manual;
+        var venue = string.IsNullOrWhiteSpace(request.Venue) ? settings.Venue : request.Venue.Trim();
+        var capacity = request.Capacity is 0 ? null : request.Capacity ?? settings.Capacity;
+        var night = NightOpener.Open(nights, settings, schedule, request.Date, request.StartTime ?? settings.StartTime,
+            request.ClosingTime ?? settings.ClosingTime, venue, settings.Tables, capacity, null, request.Name, Now);
+        await nights.SaveAsync(ct);
+        return Result<GameNightDto>.Ok(night.ToDto(Now));
+    }
+
+    public Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct) =>
+        ChangeNightAsync(nightId, organiser, n =>
+        {
+            if (n.Status != GameNightStatus.Open)
+            {
+                return Refuse.Conflict("night-not-open", "That game night is already closed or cancelled.");
+            }
+
+            n.Cancel();
+            nights.Outbox.Add(new GameNightCancelled(n.Id, organiser) { OccurredAt = Now });
+            return null;
+        }, ct);
+
+    public async Task<Result<GameNightDto>> MoveAsync(GameNightId nightId, DateOnly to, PersonId organiser, CancellationToken ct)
+    {
+        var today = await TodayAsync(ct);
+        return await ChangeNightAsync(nightId, organiser, n =>
+        {
+            if (to < today)
+            {
+                return Refuse.Invalid("date-in-past", "Choose today or a later date.");
+            }
+
+            if (n.Status != GameNightStatus.Open)
+            {
+                return Refuse.Conflict("night-not-open", "Only an open game night can move.");
+            }
+
+            var from = n.Date;
+            n.Move(to);
+            nights.Outbox.Add(new GameNightMoved(n.Id, from, to, organiser) { OccurredAt = Now });
+            return null;
+        }, ct);
+    }
+
+    public Task<Result<GameNightDto>> CloseRegistrationAsync(GameNightId nightId, PersonId organiser, CancellationToken ct) =>
+        ChangeNightAsync(nightId, organiser, n =>
+        {
+            n.CloseRegistration(Now);
+            nights.Outbox.Add(new RegistrationWindowChanged(n.Id, "Closed", Now, organiser) { OccurredAt = Now });
+            return null;
+        }, ct);
+
+    public Task<Result<GameNightDto>> ReopenRegistrationAsync(GameNightId nightId, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
+        ChangeNightAsync(nightId, organiser, n =>
+        {
+            var refused = n.ReopenRegistration(Now, until);
+            if (refused is null)
+            {
+                nights.Outbox.Add(new RegistrationWindowChanged(n.Id, "Reopened", until, organiser) { OccurredAt = Now });
+            }
+
+            return refused;
+        }, ct);
+
+    public Task<Result<GameNightDto>> ExtendRegistrationAsync(GameNightId nightId, DateTimeOffset until, PersonId organiser, CancellationToken ct) =>
+        ChangeNightAsync(nightId, organiser, n =>
+        {
+            var refused = n.ExtendRegistration(Now, until);
+            if (refused is null)
+            {
+                nights.Outbox.Add(new RegistrationWindowChanged(n.Id, "Extended", until, organiser) { OccurredAt = Now });
+            }
+
+            return refused;
+        }, ct);
+
+    private async Task<Result<GameNightDto>> ChangeNightAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct)
+    {
+        if (await NotOrganiserAsync(organiser, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        var night = await nights.GetAsync(nightId, ct);
+        if (night is null)
+        {
+            return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
+        }
+
+        if (apply(night) is { } no)
+        {
+            return no;
+        }
+
+        await nights.SaveAsync(ct);
+        return Result<GameNightDto>.Ok(night.ToDto(Now));
+    }
+
+    private async Task<Result<GameNightSeriesDto>> ChangeSeriesAsync(
+        Guid seriesId, PersonId organiser, string change, Func<GameNightSeries, Refusal?> apply, CancellationToken ct, DateOnly? date = null)
+    {
+        if (await NotOrganiserAsync(organiser, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        var series = await nights.GetSeriesAsync(seriesId, ct);
+        if (series is null)
+        {
+            return Refuse.NotFound("series-not-found", "That series doesn't exist.");
+        }
+
+        if (apply(series) is { } no)
+        {
+            return no;
+        }
+
+        if (change == "Skipped" && date is { } d)
+        {
+            series.Skip(d);
+        }
+
+        nights.Outbox.Add(new SeriesChanged(series.Id, change, date?.ToString("yyyy-MM-dd") ?? series.RRule, organiser) { OccurredAt = Now });
+        await nights.SaveAsync(ct);
+        if (change is "Edited" or "Unskipped")
+        {
+            await openNext.OpenDueAsync(ct);
+        }
+
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series, await TodayAsync(ct), ct));
+    }
+
+    private async Task<GameNightSeriesDto> ToDtoAsync(GameNightSeries s, DateOnly today, CancellationToken ct)
+    {
+        var open = (await nights.GetOfSeriesAsync(s.Id, ct)).Where(n => n.Status == GameNightStatus.Open && n.Date >= today).OrderBy(n => n.Date).FirstOrDefault();
+        var schedule = s.PhaseSchedule is null ? null : PhaseSchedule.Parse(s.PhaseSchedule).Rules;
+        return new GameNightSeriesDto(s.Id, s.Name, s.Weekday, s.EveryWeeks, s.StartTime, s.ClosingTime, s.Venue, s.Capacity, s.FirstNight,
+            s.LastNight, s.SkippedDates, schedule, s.RRule, open?.Date ?? s.NextDate(today), s.Ended);
+    }
+
+    private async Task<Refusal?> NotOrganiserAsync(PersonId person, CancellationToken ct) =>
+        await membership.GetRoleAsync(person, ct) == RoleDto.Organiser
+            ? null
+            : Refuse.Forbidden("organisers-only", "Only organisers can schedule game nights.");
+
+    private async Task<DateOnly> TodayAsync(CancellationToken ct) => ClubClock.Today(await membership.GetClubSettingsAsync(ct), Now);
+}
+
+/// <summary>The club's today, in its time zone.</summary>
+internal static class ClubClock
+{
+    public static DateOnly Today(ClubSettingsDto settings, DateTimeOffset now) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone)).DateTime);
+}
+
+/// <summary>
+/// The next night of each active series opens by itself (FR-009): once a series has no open night from
+/// today on, its next date (skipped dates left out) opens with the series' settings, falling back to the
+/// club's. A date that already has a night (cancelled ones too) is never opened twice.
+/// </summary>
+public sealed class OpenNextNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IOpenNextNights
+{
+    public async Task<int> OpenDueAsync(CancellationToken ct)
+    {
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var now = clock.GetUtcNow();
+        var today = ClubClock.Today(settings, now);
+        var opened = 0;
+        foreach (var series in (await nights.GetSeriesAsync(ct)).Where(s => !s.Ended))
+        {
+            var ofSeries = await nights.GetOfSeriesAsync(series.Id, ct);
+            if (ofSeries.Any(n => n.Status == GameNightStatus.Open && n.Date >= today))
+            {
+                continue;
+            }
+
+            var taken = ofSeries.Select(n => n.Date).ToHashSet();
+            var date = series.NextDate(today);
+            while (date is { } d && taken.Contains(d))
+            {
+                date = series.NextDate(d.AddDays(1));
+            }
+
+            if (date is not { } next)
+            {
+                continue;
+            }
+
+            var schedule = PhaseSchedule.Parse(series.PhaseSchedule ?? settings.PhaseSchedule);
+            NightOpener.Open(nights, settings, schedule, next, series.StartTime, series.ClosingTime, series.Venue ?? settings.Venue,
+                settings.Tables, series.Capacity ?? settings.Capacity, series.Id, series.Name, now);
+            opened++;
+        }
+
+        if (opened > 0)
+        {
+            await nights.SaveAsync(ct);
+        }
+
+        return opened;
+    }
+}

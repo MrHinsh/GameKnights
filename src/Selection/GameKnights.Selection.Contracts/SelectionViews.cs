@@ -1,6 +1,6 @@
 namespace GameKnights.Selection.Contracts;
 
-public sealed record PhaseView(string Kind, DateTimeOffset OpensAt, DateTimeOffset ClosesAt, string State);
+public sealed record PhaseView(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string State);
 
 /// <summary>Someone who picked a game, and at what position (1 = first). Votes are open (FR-018).</summary>
 public sealed record PickerView(string FirstName, int Position);

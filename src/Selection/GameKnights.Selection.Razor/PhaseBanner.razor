@@ -2,8 +2,8 @@
 {
     <p class="phase @Current.State.ToLowerInvariant()">
         @Label(Current.Kind)
-        @(Current.State == "Open" ? $"open until {Current.ClosesAt.ToLocalTime():dddd HH:mm}" :
-          Current.State == "Pending" ? $"opens {Current.OpensAt.ToLocalTime():dddd HH:mm}" : "closed")
+        @(Current.State == "Open" ? (Current.ClosesAt is { } closes ? $"open until {closes.ToLocalTime():dddd HH:mm}" : "open until an organiser closes it") :
+          Current.State == "Pending" ? (Current.OpensAt is { } opens ? $"opens {opens.ToLocalTime():dddd HH:mm}" : "opens when the step before it closes") : "closed")
     </p>
 }
 

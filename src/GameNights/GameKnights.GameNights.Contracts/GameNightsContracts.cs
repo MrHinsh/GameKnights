@@ -17,9 +17,13 @@ public sealed record GameNightDto(
     TimeOnly ClosingTime,
     string Venue,
     int Tables,
-    int Capacity,
+    int? Capacity,
     GameNightStatusDto Status,
-    int Registered);
+    int Registered,
+    string? Name = null,
+    Guid? SeriesId = null,
+    bool RegistrationOpen = true,
+    DateTimeOffset? RegistrationClosesAt = null);
 
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);
 
@@ -54,7 +58,9 @@ public sealed record GameNightOpened(
     TimeOnly ClosingTime,
     string Venue,
     int Tables,
-    int Capacity) : DomainEvent;
+    int? Capacity,
+    IReadOnlyList<PhaseTimesDto>? Phases = null,
+    Guid? SeriesId = null) : DomainEvent;
 
 public sealed record RegistrationChanged(GameNightId GameNightId, PersonId PersonId, bool Registered, PersonId? Actor, Channel Channel)
     : DomainEvent, IAuditableEvent
