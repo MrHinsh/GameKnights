@@ -85,29 +85,28 @@ specs/001-first-slice/
 Build.ps1
 infra/                       main.bicep, modules/, dev.bicepparam, prod.bicepparam
 src/
-  Club/
-    SharedKernel/            PersonId, GameId, GameNightId
-    People/                  Domain, Application, Contracts, Adapters
-    Membership/              … (club settings, roles, audit trail)
-    Games/                   … (BGG cache, playing-time fit)
-    GameNights/              … (series, game night, registration, open link)
-    Selection/               … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv)
-    Seating/                 … (tables, seats, draft vs published plan)
-    Notifications/           … (messages, channel preferences)
-  Infrastructure/
-    Bgg/  Entra/  Email/  SignalR/  DataProtection/
-    Development/             dev sign-in, recorded BGG stub
-  Web/                       Shared Razor class library
-  App/                       The deployable; Screens/ for composed endpoints; outbox dispatcher;
-                             minute worker; daily job
-  AppHost/                   Aspire
-  ServiceDefaults/
+  GameKnights.SharedKernel/  PersonId, GameId, GameNightId, events, outbox (Data/ for the EF base)
+  GameKnights.People/        Domain/, Application/, Contracts/, Data/ (one project per capability)
+  GameKnights.Membership/    … (club settings, roles, audit trail)
+  GameKnights.Library/       … (BGG cache, playing-time fit; the design's Games)
+  GameKnights.GameNights/    … (series, game night, registration, open link)
+  GameKnights.Selection/     … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv)
+  GameKnights.Seating/       … (tables, seats, draft vs published plan)
+  GameKnights.Notifications/ … (messages, channel preferences)
+  GameKnights.Games.Reference.Bgg/  GameKnights.Games.Reference.Recorded/
+  GameKnights.GameNights.Links.DataProtection/  GameKnights.Notifications.Channels.Email/
+  GameKnights.Selection.LiveVotes.SignalR/
+  GameKnights.Web/           Shared Razor class library
+  GameKnights.Host/          The deployable; Screens/ for composed endpoints; outbox dispatcher;
+                             minute worker; daily job; Auth0 and development sign-in
+  GameKnights.AppHost/       Aspire
+  GameKnights.ServiceDefaults/
 tests/
   Unit/ Property/ Architecture/ Integration/ E2E/ Perf/ Fakes/
 ```
 
 **Structure Decision**: The design doc's layout, limited to the seven modules this slice needs.
-Library, Tastes and PlayHistory folders are not created until a feature needs them.
+Tastes and PlayHistory projects are not created until a feature needs them; Games and Library stay one project, GameKnights.Library, until a feature needs them apart.
 
 ## Complexity Tracking
 

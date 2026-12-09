@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GameKnights.Membership.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -52,6 +52,7 @@ namespace GameKnights.Membership.Data.Migrations
                     BordaOk = table.Column<decimal>(type: "TEXT", precision: 5, scale: 2, nullable: false),
                     MaxNominationsPerHost = table.Column<int>(type: "INTEGER", nullable: false),
                     MaxRanks = table.Column<int>(type: "INTEGER", nullable: false),
+                    Theme = table.Column<string>(type: "TEXT", maxLength: 16, nullable: false, defaultValue: "Neutral"),
                     SetUpComplete = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>

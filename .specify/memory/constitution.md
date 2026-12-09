@@ -72,7 +72,7 @@ fact has exactly one owning module.
   and the architecture tests, and ships turned off until a club chooses it.
 - Queries go one way: People ← Membership ← Games ← Library ← Play history ← Tastes ←
   GameNights ← Selection ← Seating ← Notifications. No module calls another module's use case;
-  cross-module change is a chain of domain events or a screen in App/Screens.
+  cross-module change is a chain of domain events or a screen in GameKnights.Host/Screens.
 - Each use case commits to one module's DbContext, with its outbox; handlers are idempotent.
 - Every outside service sits behind a driven port with an in-memory fake in `tests/Fakes`.
 - Domain and Application reference no EF Core, ASP.NET Core or SignalR. Architecture tests

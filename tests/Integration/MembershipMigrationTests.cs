@@ -9,8 +9,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GameKnights.Tests.Integration;
 
 /// <summary>
-/// A deployed SQLite database made before Membership had migrations keeps its data when the app
-/// starts, and gains the columns added since (the club theme).
+/// A SQLite database made from the model, with no migration history, keeps its data when the app
+/// starts: it is marked as holding the initial migration, and the theme default applies.
 /// </summary>
 public sealed class MembershipMigrationTests : IDisposable
 {
@@ -21,13 +21,13 @@ public sealed class MembershipMigrationTests : IDisposable
         .Options);
 
     [Fact]
-    public async Task A_database_from_before_migrations_keeps_its_club_and_gains_the_theme()
+    public async Task A_database_from_before_migrations_keeps_its_club()
     {
         var ct = TestContext.Current.CancellationToken;
         await using (var old = NewContext())
         {
             // The tables as the app made them before migrations: the baseline, with no history.
-            await old.GetService<IMigrator>().MigrateAsync("InitialCreate", ct);
+            await old.GetService<IMigrator>().MigrateAsync("Initial", ct);
             await old.Database.ExecuteSqlRawAsync($"DROP TABLE \"{MembershipDbContext.MigrationsTable}\"", ct);
             await old.Database.ExecuteSqlRawAsync(
                 "INSERT INTO membership_ClubSettings (Id, Name, Venue, StartTime, ClosingTime, MeetingDay, TimeZone, AverageTableSize, Tables, " +
