@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>GameKnights.Workers</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SharedKernel\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Library\GameKnights.Library\GameKnights.Library.csproj" />
+    <ProjectReference Include="..\..\Notifications\GameKnights.Notifications\GameKnights.Notifications.csproj" />
+    <ProjectReference Include="..\..\Selection\GameKnights.Selection.Contracts\GameKnights.Selection.Contracts.csproj" />
+  </ItemGroup>
+</Project>

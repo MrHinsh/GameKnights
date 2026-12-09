@@ -1,8 +1,9 @@
-using GameKnights.Host.Dispatch;
-using GameKnights.Host.Endpoints;
+using GameKnights.Workers.Dispatch;
+using GameKnights.Api;
+using GameKnights.Host.Links;
 using GameKnights.Host.Persistence;
-using GameKnights.Host.Screens;
-using GameKnights.Host.Workers;
+using GameKnights.Api.Screens;
+using GameKnights.Workers;
 using GameKnights.GameNights.Data;
 using GameKnights.GameNights.Application;
 using GameKnights.GameNights.Contracts;
@@ -24,8 +25,7 @@ using GameKnights.Selection.Data;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel.Events;
-using GameKnights.Web.Api;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using GameKnights.Api.Client;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -34,7 +34,7 @@ var config = builder.Configuration;
 var services = builder.Services;
 var useDevSignIn = builder.Environment.IsDevelopment() || config.GetValue<bool>("Auth:UseDevelopmentSignIn");
 
-// Modules, in dependency order. Only the App wires driven ports to adapters.
+// Capabilities, in dependency order. Only the hosts wire driven ports to adapters.
 services
     .AddModuleDbContext<PeopleDbContext>(config)
     .AddModuleDbContext<MembershipDbContext>(config)
@@ -81,7 +81,8 @@ else
     services.AddHttpClient<IGameReference, BggGameReference>(c => c.Timeout = TimeSpan.FromSeconds(30));
 }
 
-// Delivery and timers.
+// Workers: delivery and timers.
+services.AddSingleton(new OutboxContexts(Database.ModuleContexts));
 services.AddSingleton<OutboxDispatcher>();
 if (config.GetValue("Workers:Enabled", true))
 {
@@ -90,40 +91,14 @@ if (config.GetValue("Workers:Enabled", true))
     services.AddHostedService<MessageWorker>();
 }
 
-// Sign-in: a cookie per member; the deployment's Auth0 tenant in Azure, a dev picker locally.
-services.AddHttpContextAccessor();
-var authentication = services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme);
-if (!useDevSignIn)
-{
-    authentication.AddAuth0(config);
-}
+// The API: sign-in, screens and the API description.
+services.AddGameKnightsSignIn(config, useDevSignIn);
+services.AddGameKnightsApi();
 
-authentication
-    .AddCookie(o =>
-    {
-        o.LoginPath = useDevSignIn ? "/dev/sign-in" : "/auth/sign-in";
-        o.Cookie.Name = "club";
-        o.Cookie.SameSite = SameSiteMode.Lax;
-        o.ExpireTimeSpan = TimeSpan.FromDays(60);
-        o.SlidingExpiration = true;
-    });
-services.AddAuthorization();
+// The screens' front end.
 services.AddCascadingAuthenticationState();
-services.AddScoped<CurrentMember>();
-services.AddSingleton<DevAccounts>();
-
-// Screens (composed endpoints) and the UI.
-services.AddScoped<OpenLinkScreen>();
-services.AddScoped<SeatingScreen>();
-services.AddScoped<HostCallScreen>();
-services.AddScoped<OrganiserOverrides>();
-services.AddScoped<MembersScreen>();
-services.AddScoped<DashboardScreen>();
-services.AddScoped<ChannelsScreen>();
-services.AddScoped<ClubLookScreen>();
 services.AddScoped<IClubApi, ClubApi>();
 services.AddRazorComponents().AddInteractiveServerComponents();
-
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -139,17 +114,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 
 app.MapDefaultEndpoints();
-app.MapSignInEndpoints(useDevSignIn);
-if (!useDevSignIn)
-{
-    app.MapAuth0Endpoints();
-    app.MapFirstOrganiserLink();
-}
-app.MapOpenLinkEndpoints();
-app.MapSeatingEndpoints();
-app.MapNominationEndpoints();
-app.MapMemberEndpoints();
-app.MapDashboardEndpoints();
+app.MapGameKnightsApi(useDevSignIn);
 app.MapLiveUpdates("/hubs/votes");
 app.MapRazorComponents<GameKnights.Web.App>()
     .AddInteractiveServerRenderMode();

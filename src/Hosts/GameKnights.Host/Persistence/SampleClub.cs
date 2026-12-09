@@ -1,5 +1,5 @@
-using GameKnights.Host.Auth;
-using GameKnights.Host.Dispatch;
+using GameKnights.Api.Auth;
+using GameKnights.Workers.Dispatch;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
@@ -10,11 +10,6 @@ using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.Host.Persistence;
 
-/// <summary>The development accounts the dev sign-in page lists.</summary>
-public sealed class DevAccounts
-{
-    public List<PersonId> All { get; } = [];
-}
 
 /// <summary>
 /// Seeds a sample club for local development and tests: two organisers, ten members, one game

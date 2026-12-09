@@ -1,10 +1,13 @@
 <Solution>
   <Folder Name="/src/" />
   <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/GameKnights.Api/GameKnights.Api.csproj" />
+    <Project Path="src/Hosts/GameKnights.Api.Client/GameKnights.Api.Client.csproj" />
     <Project Path="src/Hosts/GameKnights.AppHost/GameKnights.AppHost.csproj" />
     <Project Path="src/Hosts/GameKnights.Host/GameKnights.Host.csproj" />
     <Project Path="src/Hosts/GameKnights.ServiceDefaults/GameKnights.ServiceDefaults.csproj" />
     <Project Path="src/Hosts/GameKnights.Web/GameKnights.Web.csproj" />
+    <Project Path="src/Hosts/GameKnights.Workers/GameKnights.Workers.csproj" />
   </Folder>
   <Folder Name="/src/SharedKernel/">
     <Project Path="src/SharedKernel/GameKnights.SharedKernel/GameKnights.SharedKernel.csproj" />

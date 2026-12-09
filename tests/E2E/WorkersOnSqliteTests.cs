@@ -1,4 +1,4 @@
-using GameKnights.Host.Workers;
+using GameKnights.Workers;
 using GameKnights.Notifications.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

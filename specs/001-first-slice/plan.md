@@ -100,9 +100,12 @@ src/
   Notifications/                    … (messages, channel preferences)
     Channels/Email/
   Hosts/
-    GameKnights.Web/                Shared Razor class library
-    GameKnights.Host/               The deployable; Screens/ for composed endpoints; outbox dispatcher;
-                                    minute worker; daily job; Auth0 and development sign-in
+    GameKnights.Api/                Every capability's HTTP operations; Screens/ for composed views; Auth0
+                                    and development sign-in, open link, privacy; /openapi/v1.json
+    GameKnights.Api.Client/         Typed client over the API, with the response types the screens use
+    GameKnights.Web/                Shared Razor class library; calls only the API client
+    GameKnights.Workers/            Outbox dispatcher, minute worker, message worker
+    GameKnights.Host/               The deployable: composes Api, Web and Workers, the database and options
     GameKnights.AppHost/            Aspire
     GameKnights.ServiceDefaults/
 tests/

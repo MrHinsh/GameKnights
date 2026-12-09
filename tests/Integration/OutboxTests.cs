@@ -1,6 +1,6 @@
 extern alias apphost;
 
-using GameKnights.Host.Dispatch;
+using GameKnights.Workers.Dispatch;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Data;
 using GameKnights.People.Contracts;

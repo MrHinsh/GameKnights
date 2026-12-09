@@ -1,1 +1,1 @@
-global using GameKnights.Host.Auth;
+global using GameKnights.Api.Auth;

@@ -1,6 +1,6 @@
 using System.Text.Json;
-using GameKnights.Host.Auth;
-using GameKnights.Host.Dispatch;
+using GameKnights.Api.Auth;
+using GameKnights.Workers.Dispatch;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;

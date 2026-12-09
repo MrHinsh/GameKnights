@@ -1,0 +1,151 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel.LiveUpdates;
+
+namespace GameKnights.Api.Client;
+
+/// <summary>
+/// The typed client over the API's HTTP operations (described at /openapi/v1.json). Failures come back
+/// as the API's problem details: the "code" extension and the title become <see cref="ApiResult{T}"/>'s
+/// Code and Message. Live ranked counts arrive through the live-updates port, not HTTP.
+/// </summary>
+public sealed class HttpClubApi(HttpClient http, IApiIdentity identity, ILiveUpdates live) : IClubApi
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private static string Seg(string value) => Uri.EscapeDataString(value);
+
+    public Task<ApiResult<OpenLinkView>> GetOpenLinkAsync(string link, CancellationToken ct = default) =>
+        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/n/{Seg(link)}", null, ct);
+
+    public Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, string name, CancellationToken ct = default) =>
+        SendAsync<PersonView>(HttpMethod.Post, $"api/n/{Seg(link)}/registrations", new { name }, ct);
+
+    public Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid personId, CancellationToken ct = default) =>
+        SendAsync<PersonView>(HttpMethod.Post, $"api/n/{Seg(link)}/registrations", new { personId }, ct);
+
+    public Task<ApiResult<bool>> WithdrawAsync(string link, Guid personId, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Delete, $"api/n/{Seg(link)}/registrations/{personId}", null, ct);
+
+    public Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid personId, CancellationToken ct = default) =>
+        SendAsync<BallotView>(HttpMethod.Get, $"api/n/{Seg(link)}/ballots/{personId}", null, ct);
+
+    public Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default) =>
+        SendAsync<BallotView>(HttpMethod.Put, $"api/n/{Seg(link)}/ballots/{personId}", ballot, ct);
+
+    public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
+        live.Watch<IReadOnlyList<LiveRankedCount>>(
+            SelectionLiveTopics.RankedCountsFor(gameNightId), counts => onChange(counts.ToDictionary(c => c.GameId, c => c.Count)));
+
+    public Task<ApiResult<SeatingView>> GetSeatingAsync(CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Get, "api/seating/current", null, ct);
+
+    public Task<ApiResult<SeatingView>> ChooseGamesThatRunAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/games-that-run", null, ct);
+
+    public Task<ApiResult<SeatingView>> SeatAsync(Guid gameNightId, Guid personId, int tableNo, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/seating/draft", new { personId, tableNo }, ct);
+
+    public Task<ApiResult<SeatingView>> UnseatAsync(Guid gameNightId, Guid personId, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/seating/draft", new { personId, tableNo = (int?)null }, ct);
+
+    public Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<PublishView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/seating/publish", null, ct);
+
+    public Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Get, "api/host-call", null, ct);
+
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?q={Uri.EscapeDataString(query)}", null, ct);
+
+    public Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations", new { bggId, preferred }, ct);
+
+    public Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Delete, $"api/game-nights/{gameNightId}/nominations/{nominationId}", null, ct);
+
+    public Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/{nominationId}/preferred", null, ct);
+
+    public Task<ApiResult<HostCallView>> SetPlayersAsync(Guid gameNightId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/nominations/{nominationId}/players", new { minPlayers, maxPlayers }, ct);
+
+    public Task<ApiResult<HostCallView>> AddExpansionAsync(Guid gameNightId, Guid nominationId, int? bggId, string name, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/{nominationId}/expansions", new { bggId, name }, ct);
+
+    public Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Delete, $"api/game-nights/{gameNightId}/nominations/{nominationId}/expansions?name={Uri.EscapeDataString(name)}", null, ct);
+
+    public Task<ApiResult<MembersView>> GetMembersAsync(CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Get, "api/members", null, ct);
+
+    public Task<ApiResult<MembersView>> AddNameOnlyMemberAsync(string name, CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Post, "api/people/name-only", new { name }, ct);
+
+    public Task<ApiResult<MembersView>> MergeAsync(Guid nameOnlyId, Guid accountId, CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Post, $"api/people/{nameOnlyId}/merge", new { accountId }, ct);
+
+    public Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/open-link/replace", null, ct);
+
+    public Task<ApiResult<MembersView>> CloseOpenLinkAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/open-link/close", null, ct);
+
+    public Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default) =>
+        SendAsync<PublicTablesView>(HttpMethod.Get, $"api/t/{Seg(token)}", null, ct);
+
+    public Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default) =>
+        SendAsync<DashboardView>(HttpMethod.Get, "api/dashboard", null, ct);
+
+    public async Task<ClubLookView> GetClubLookAsync(CancellationToken ct = default)
+    {
+        var result = await SendAsync<ClubLookView>(HttpMethod.Get, "api/club/look", null, ct);
+        return result.Value ?? throw new HttpRequestException($"The API did not return the club's look: {result.Message}");
+    }
+
+    public Task<ApiResult<ClubLookView>> SetThemeAsync(string theme, CancellationToken ct = default) =>
+        SendAsync<ClubLookView>(HttpMethod.Put, "api/club/theme", new { theme }, ct);
+
+    public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Get, "api/me/channels", null, ct);
+
+    public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Put, "api/me/channels", new { kind, on }, ct);
+
+    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+        }
+
+        await identity.ApplyAsync(request, ct);
+        using var response = await http.SendAsync(request, ct);
+        if (response.IsSuccessStatusCode)
+        {
+            var value = await response.Content.ReadFromJsonAsync<T>(Json, ct);
+            return value is null ? ApiResult<T>.Fail("empty-response", "The API returned nothing.") : ApiResult<T>.Success(value);
+        }
+
+        var problem = await ReadProblemAsync(response, ct);
+        return ApiResult<T>.Fail(problem.Code ?? $"http-{(int)response.StatusCode}", problem.Title ?? response.ReasonPhrase ?? "The request failed.");
+    }
+
+    private static async Task<(string? Code, string? Title)> ReadProblemAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            var root = doc.RootElement;
+            return (
+                root.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String ? code.GetString() : null,
+                root.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String ? title.GetString() : null);
+        }
+        catch (JsonException)
+        {
+            return (null, null);
+        }
+    }
+}

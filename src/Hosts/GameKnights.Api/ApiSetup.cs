@@ -1,0 +1,70 @@
+using GameKnights.Api.Endpoints;
+using GameKnights.Api.Screens;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+namespace GameKnights.Api;
+
+/// <summary>
+/// The API: every capability's operations over HTTP, with sign-in, the open link, privacy and audit
+/// enforced here; publishes its description at /openapi/v1.json.
+/// </summary>
+public static class ApiSetup
+{
+    /// <summary>Sign-in: a cookie per member; the deployment's Auth0 tenant in Azure, a dev picker locally.</summary>
+    public static IServiceCollection AddGameKnightsSignIn(this IServiceCollection services, IConfiguration config, bool useDevSignIn)
+    {
+        services.AddHttpContextAccessor();
+        var authentication = services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (!useDevSignIn)
+        {
+            authentication.AddAuth0(config);
+        }
+
+        authentication
+            .AddCookie(o =>
+            {
+                o.LoginPath = useDevSignIn ? "/dev/sign-in" : "/auth/sign-in";
+                o.Cookie.Name = "club";
+                o.Cookie.SameSite = SameSiteMode.Lax;
+                o.ExpireTimeSpan = TimeSpan.FromDays(60);
+                o.SlidingExpiration = true;
+            });
+        services.AddAuthorization();
+        services.AddScoped<CurrentMember>();
+        services.AddSingleton<DevAccounts>();
+        return services;
+    }
+
+    /// <summary>The screens behind the API's operations (composed across capabilities) and the API description.</summary>
+    public static IServiceCollection AddGameKnightsApi(this IServiceCollection services)
+    {
+        services.AddScoped<OpenLinkScreen>();
+        services.AddScoped<SeatingScreen>();
+        services.AddScoped<HostCallScreen>();
+        services.AddScoped<OrganiserOverrides>();
+        services.AddScoped<MembersScreen>();
+        services.AddScoped<DashboardScreen>();
+        services.AddScoped<ChannelsScreen>();
+        services.AddScoped<ClubLookScreen>();
+        services.AddOpenApi();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapGameKnightsApi(this IEndpointRouteBuilder app, bool useDevSignIn)
+    {
+        app.MapSignInEndpoints(useDevSignIn);
+        if (!useDevSignIn)
+        {
+            app.MapAuth0Endpoints();
+            app.MapFirstOrganiserLink();
+        }
+
+        app.MapOpenLinkEndpoints();
+        app.MapSeatingEndpoints();
+        app.MapNominationEndpoints();
+        app.MapMemberEndpoints();
+        app.MapDashboardEndpoints();
+        app.MapOpenApi();
+        return app;
+    }
+}
