@@ -124,6 +124,7 @@ public class ParityTests
         new("Membership", "Organiser: see a member's settings", ["GetMemberSettingsAsync"], MemberSettings, ["get_member_settings"]),
         new("Membership", "Organiser: change a member's display name for them", ["RenameMemberAsync"], MemberSettings, ["rename_member"]),
         new("Membership", "Organiser: change which emails a member gets, for them", ["SetMemberEmailAsync"], MemberSettings, ["set_member_email"]),
+        new("Membership", "Organiser: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync"], "/organiser/import", ["import_club_data"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
 
         // Notifications

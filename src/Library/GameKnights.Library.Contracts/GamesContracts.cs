@@ -45,3 +45,26 @@ public interface IFindAGame
 }
 
 public sealed record GameUpdated(GameId GameId) : DomainEvent;
+
+/// <summary>
+/// Driving port: games a club's records carry with their BGG details (the club import), added to the
+/// cache without calling BGG. A game already cached is left as it is.
+/// </summary>
+public interface IRecordGames
+{
+    /// <summary>The cached game with this BGG id, or null.</summary>
+    Task<GameDto?> FindAsync(int bggId, CancellationToken ct);
+
+    /// <summary>Add the game from the details given; Added is false when it was already cached.</summary>
+    Task<(GameDto Game, bool Added)> AddAsync(GameReferenceData data, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>A game was added to the library by an import. Audited.</summary>
+public sealed record GameImported(GameId GameId, int BggId, string Name, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.Import;
+    public string Action => nameof(GameImported);
+    public string Subject => GameId.ToString();
+    public string? Before => null;
+    public string? After => $"{Name} (BGG {BggId})";
+}

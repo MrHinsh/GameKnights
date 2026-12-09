@@ -1,0 +1,537 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Library.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel.Events;
+
+namespace GameKnights.Api.Screens;
+
+/// <summary>
+/// The club import (contracts/club-import.md): brings a club data file into the running club, adding only
+/// what is missing. It never changes or removes anything already there: accounts, sign-in identities,
+/// roles, the club link, people, games and nights stay as they are. People are matched by display name
+/// (ignoring case) against everyone, account holders included; anyone else becomes a name-only member.
+/// Past nights are written straight as closed nights with their tables, so nobody is told and no phase
+/// opens. This week's night gets the nominations, registrations and ballots of name-only people only.
+/// Every addition is audited with the Import channel and the organiser who ran it. A dry run reads the
+/// same way and changes nothing.
+/// </summary>
+public sealed class ClubImport(
+    CurrentMember current,
+    IMembershipQueries membership,
+    IChangeClubSettings clubSettings,
+    IPeopleQueries people,
+    IAddNameOnlyMember addName,
+    IJoinTheClub join,
+    IRecordGames recordGames,
+    IFindAGame findGame,
+    IRecordPastNights pastNights,
+    IRecordPastTables pastTables,
+    IGameNightQueries nights,
+    IScheduleGameNight schedule,
+    IRegister register,
+    ISelectionQueries selection,
+    INominate nominate,
+    IRankOfferedGames rank,
+    TimeProvider clock)
+{
+    public static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    // The file's shape (contracts/club-import.md); unknown properties are ignored.
+    public sealed record ClubFile(ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current);
+
+    public sealed record ClubData(
+        string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables,
+        int? AverageTableSize = null, string? SelectionMode = null, ScoringMethodDto? ScoringMethod = null, BordaData? Borda = null,
+        int? MaxNominationsPerHost = null, int? MaxRanks = null);
+
+    public sealed record BordaData(decimal First, decimal Second, decimal Third, decimal Ok);
+
+    public sealed record GameData(
+        int BggId, string Name, string? ImageUrl, int MinPlayers, int MaxPlayers, int? BestPlayers, int PlayingTimeMinutes, decimal Weight, decimal BggRating);
+
+    public sealed record NightData(DateOnly Date, int? Attendees, int? Cancelled, TableData[]? Tables);
+
+    public sealed record TableData(string? Game, int? BggId, string? Host, string[]? Players);
+
+    public sealed record CurrentData(string? Organiser, HostData[]? Hosts, BallotData[]? Ballots);
+
+    public sealed record HostData(string Name, int[]? Games);
+
+    public sealed record BallotData(string Voter, int[]? Top, int[]? Happy);
+
+    private sealed class Tally
+    {
+        public int Added;
+        public int Skipped;
+    }
+
+    /// <summary>Read the file from the request body; null when it is not a club data file.</summary>
+    public static ClubFile? Read(JsonElement body)
+    {
+        try
+        {
+            return body.Deserialize<ClubFile>(FileJson);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<ApiResult<ImportSummaryView>> ImportAsync(ClubFile? file, bool dryRun, bool applyClubSettings, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } organiser || await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
+        {
+            return ApiResult<ImportSummaryView>.Fail("organisers-only", "Only organisers can import club data.");
+        }
+
+        if (file?.Club is null)
+        {
+            return ApiResult<ImportSummaryView>.Fail("file-invalid", "That is not a club data file: it has no club.");
+        }
+
+        var tallies = new Dictionary<string, Tally>();
+        Tally T(string kind) => tallies.TryGetValue(kind, out var t) ? t : tallies[kind] = new Tally();
+        var warnings = new List<string>();
+        var dry = dryRun;
+
+        // The club's settings: only when asked.
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var club = file.Club;
+        if (applyClubSettings)
+        {
+            var change = new ClubSettingsChange(
+                Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay, StartTime: club.Start, ClosingTime: club.Close,
+                TimeZone: club.TimeZone, Tables: club.Tables, AverageTableSize: club.AverageTableSize, ScoringMethod: club.ScoringMethod,
+                MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks);
+            if (dry)
+            {
+                settings = settings with
+                {
+                    Name = club.Name, Venue = club.Venue, MeetingDay = club.MeetingDay, StartTime = club.Start, ClosingTime = club.Close,
+                    TimeZone = club.TimeZone, Tables = club.Tables,
+                };
+            }
+            else
+            {
+                var changed = await clubSettings.ChangeAsync(change, organiser, ct);
+                if (!changed.IsSuccess)
+                {
+                    return ApiResult<ImportSummaryView>.Fail(changed.Refusal!);
+                }
+
+                settings = changed.Value!;
+            }
+
+            T("Club settings").Added++;
+        }
+        else
+        {
+            T("Club settings").Skipped++;
+        }
+
+        if (club.Borda is not null)
+        {
+            warnings.Add("The file's Borda weights are for reference only: club settings cannot change them, so the club's weights stay as they are.");
+        }
+
+        if (!string.IsNullOrEmpty(club.SelectionMode) && !string.Equals(club.SelectionMode, settings.SelectionMode, StringComparison.OrdinalIgnoreCase))
+        {
+            warnings.Add($"The file's selection mode {club.SelectionMode} is not applied; the club keeps {settings.SelectionMode}.");
+        }
+
+        // People: everyone already known is reused; anyone else becomes a name-only member.
+        var known = new Dictionary<string, (PersonId Id, bool NameOnly)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in await people.GetAccountsAsync(ct))
+        {
+            known.TryAdd(a.DisplayName.Trim(), (a.Id, false));
+        }
+
+        foreach (var n in await people.GetNameOnlyMembersAsync(ct))
+        {
+            known.TryAdd(n.DisplayName.Trim(), (n.Id, true));
+        }
+
+        var names = (file.Members ?? [])
+            .Concat((file.History ?? []).SelectMany(h => (h.Tables ?? []).SelectMany(t => (t.Players ?? []).Prepend(t.Host ?? ""))))
+            .Concat((file.Current?.Hosts ?? []).Select(h => h.Name))
+            .Concat((file.Current?.Ballots ?? []).Select(b => b.Voter))
+            .Append(file.Current?.Organiser ?? "")
+            .Select(n => n.Trim())
+            .Where(n => n.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        foreach (var name in names)
+        {
+            if (known.ContainsKey(name))
+            {
+                T("Members").Skipped++;
+                continue;
+            }
+
+            if (dry)
+            {
+                known[name] = (PersonId.New(), true);
+            }
+            else
+            {
+                var added = await addName.AddAsync(name, organiser, Channel.Import, ct);
+                if (!added.IsSuccess)
+                {
+                    warnings.Add($"Could not add {name}: {added.Refusal!.Message}");
+                    continue;
+                }
+
+                // Membership follows the added event; join now so the person can host and register straight away.
+                await join.JoinAsync(added.Value!.Id, ct);
+                known[name] = (added.Value!.Id, true);
+            }
+
+            T("Members").Added++;
+        }
+
+        PersonId? Who(string? name) => name is not null && known.TryGetValue(name.Trim(), out var p) ? p.Id : null;
+        bool IsNameOnly(PersonId id) => known.Values.Any(v => v.Id == id && v.NameOnly);
+
+        // Games: from the details the file carries, without calling BGG; any other id the file uses is looked up.
+        var games = new Dictionary<int, GameDto>();
+        foreach (var g in (file.Games ?? []).DistinctBy(g => g.BggId))
+        {
+            if (await recordGames.FindAsync(g.BggId, ct) is { } cached)
+            {
+                games[g.BggId] = cached;
+                T("Games").Skipped++;
+                continue;
+            }
+
+            var data = new GameReferenceData(g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating);
+            games[g.BggId] = dry
+                ? new GameDto(GameId.New(), g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating)
+                : (await recordGames.AddAsync(data, organiser, ct)).Game;
+            T("Games").Added++;
+        }
+
+        var used = (file.History ?? []).SelectMany(h => h.Tables ?? []).Select(t => t.BggId).OfType<int>()
+            .Concat((file.Current?.Hosts ?? []).SelectMany(h => h.Games ?? []))
+            .Distinct()
+            .Where(id => !games.ContainsKey(id))
+            .ToList();
+        foreach (var id in used)
+        {
+            if (await recordGames.FindAsync(id, ct) is { } cached)
+            {
+                games[id] = cached;
+                T("Games").Skipped++;
+            }
+            else if (dry)
+            {
+                warnings.Add($"BGG id {id} is not in the file's games: the import will look it up on BoardGameGeek.");
+            }
+            else if (await findGame.GetOrFetchAsync(id, ct) is { IsSuccess: true } fetched)
+            {
+                games[id] = fetched.Value!;
+                T("Games").Added++;
+            }
+            else
+            {
+                warnings.Add($"BGG id {id} is not in the file's games and BoardGameGeek did not give it; its tables and nominations are left out.");
+            }
+        }
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+
+        await ImportHistoryAsync(file, settings, today, organiser, dry, Who, games, T, warnings, ct);
+
+        Guid? currentId = null;
+        DateOnly? currentDate = null;
+        if (file.Current is { } week)
+        {
+            (currentId, currentDate) = await ImportCurrentAsync(week, settings, today, organiser, dry, Who, IsNameOnly, games, T, warnings, ct);
+        }
+
+        var order = new[] { "Club settings", "Members", "Games", "Past nights", "Past tables", "This week's night", "Nominations", "Registrations", "Ballots" };
+        var counts = order.Where(tallies.ContainsKey).Select(k => new ImportCountView(k, tallies[k].Added, tallies[k].Skipped)).ToList();
+        return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, applyClubSettings, counts, warnings, currentId, currentDate));
+    }
+
+    private async Task ImportHistoryAsync(
+        ClubFile file, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
+        Func<string?, PersonId?> who, Dictionary<int, GameDto> games, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
+    {
+        var noGame = 0;
+        var noHost = 0;
+        var counted = 0;
+        foreach (var night in (file.History ?? []).OrderBy(n => n.Date))
+        {
+            if (night.Attendees is not null || night.Cancelled is not null)
+            {
+                counted++;
+            }
+
+            if (night.Date >= today)
+            {
+                warnings.Add($"{night.Date:yyyy-MM-dd} is not in the past, so it is not history; left out.");
+                continue;
+            }
+
+            if ((await pastNights.GetOnDateAsync(night.Date, ct)).Count > 0)
+            {
+                t("Past nights").Skipped++;
+                continue;
+            }
+
+            var tables = new List<PastTable>();
+            foreach (var table in night.Tables ?? [])
+            {
+                if (table.BggId is not { } bgg || !games.TryGetValue(bgg, out var game))
+                {
+                    noGame++;
+                    continue;
+                }
+
+                var players = (table.Players ?? []).Select(who).OfType<PersonId>().ToList();
+                if ((who(table.Host) ?? (players.Count > 0 ? players[0] : null)) is not { } host)
+                {
+                    noHost++;
+                    continue;
+                }
+
+                tables.Add(new PastTable(game.Id, host, game.MinPlayers, game.MaxPlayers, players.Where(p => p != host).Prepend(host).ToList()));
+            }
+
+            var attendees = tables.SelectMany(x => x.Seats).Distinct().ToList();
+            t("Past nights").Added++;
+            if (tables.Count > 0)
+            {
+                t("Past tables").Added += tables.Count;
+            }
+
+            if (dry)
+            {
+                continue;
+            }
+
+            var recorded = await pastNights.RecordAsync(
+                new PastNight(night.Date, settings.StartTime, settings.ClosingTime, settings.Venue, Math.Max(settings.Tables, tables.Count), attendees), organiser, ct);
+            if (!recorded.IsSuccess)
+            {
+                t("Past nights").Added--;
+                t("Past tables").Added -= tables.Count;
+                warnings.Add($"{night.Date:yyyy-MM-dd} was left out: {recorded.Refusal!.Message}");
+                continue;
+            }
+
+            if (tables.Count > 0)
+            {
+                var seated = await pastTables.RecordAsync(recorded.Value!.Id, tables, organiser, ct);
+                if (!seated.IsSuccess)
+                {
+                    t("Past tables").Added -= tables.Count;
+                    warnings.Add($"The tables of {night.Date:yyyy-MM-dd} were left out: {seated.Refusal!.Message}");
+                }
+            }
+        }
+
+        if (noGame > 0)
+        {
+            warnings.Add($"{noGame} past tables have no BGG game (for example \"Random Games\") and were left out.");
+        }
+
+        if (noHost > 0)
+        {
+            warnings.Add($"{noHost} past tables name nobody to host or play and were left out.");
+        }
+
+        if (counted > 0)
+        {
+            warnings.Add($"{counted} past nights carry attendee and cancellation counts; the app has nowhere to keep those counts, so only who sat at each table is recorded.");
+        }
+    }
+
+    private async Task<(Guid?, DateOnly?)> ImportCurrentAsync(
+        CurrentData week, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
+        Func<string?, PersonId?> who, Func<PersonId, bool> isNameOnly, Dictionary<int, GameDto> games, Func<string, Tally> t,
+        List<string> warnings, CancellationToken ct)
+    {
+        var date = today;
+        while (date.DayOfWeek != settings.MeetingDay)
+        {
+            date = date.AddDays(1);
+        }
+
+        var existing = (await pastNights.GetOnDateAsync(date, ct)).FirstOrDefault(n => n.Status != GameNightStatusDto.Cancelled);
+        GameNightId? nightId = existing?.Id;
+        if (existing is not null)
+        {
+            t("This week's night").Skipped++;
+        }
+        else
+        {
+            t("This week's night").Added++;
+            if (!dry)
+            {
+                var scheduled = await schedule.ScheduleAsync(
+                    new ScheduleGameNight(date, settings.StartTime, settings.ClosingTime, settings.Venue, settings.Tables, null), organiser, ct);
+                if (!scheduled.IsSuccess)
+                {
+                    warnings.Add($"This week's night ({date:yyyy-MM-dd}) could not be created: {scheduled.Refusal!.Message}");
+                    return (null, date);
+                }
+
+                nightId = scheduled.Value!.Id;
+                // Selection sets up the night's phases as the night's opening is delivered.
+                for (var i = 0; i < 80 && (await selection.GetPhasesAsync(nightId.Value, ct)).Count == 0; i++)
+                {
+                    await Task.Delay(250, ct);
+                }
+            }
+        }
+
+        var accountsLeftOut = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        PersonId? NameOnly(string name)
+        {
+            if (who(name) is not { } id)
+            {
+                return null;
+            }
+
+            if (!isNameOnly(id))
+            {
+                accountsLeftOut.Add(name);
+                return null;
+            }
+
+            return id;
+        }
+
+        // On a dry run a night that does not exist yet has nothing in it.
+        var offered = nightId is { } n0 ? await selection.GetOfferedGamesAsync(n0, ct) : [];
+        var phases = nightId is { } n1 ? await selection.GetPhasesAsync(n1, ct) : [];
+        var hostCallOpen = (dry && existing is null) || phases.Any(p => p.Kind == PhaseKindDto.HostCall && p.State == PhaseStateDto.Open);
+        var registered = nightId is { } n2 ? (await nights.GetRegistrationsAsync(n2, ct)).Select(r => r.PersonId).ToHashSet() : [];
+
+        // Nominations, the first game the host's preferred one.
+        var willOffer = offered.Select(o => o.GameId).ToHashSet();
+        var hostCallClosedSkips = 0;
+        foreach (var host in week.Hosts ?? [])
+        {
+            if (NameOnly(host.Name) is not { } hostId)
+            {
+                continue;
+            }
+
+            var gamesOfHost = (host.Games ?? []).Where(games.ContainsKey).Select(b => games[b]).ToList();
+            var hasAny = offered.Any(o => o.Hosts.Any(h => h.Host == hostId));
+            foreach (var (game, i) in gamesOfHost.Select((g, i) => (g, i)))
+            {
+                if (offered.Any(o => o.GameId == game.Id && o.Hosts.Any(h => h.Host == hostId)))
+                {
+                    t("Nominations").Skipped++;
+                    continue;
+                }
+
+                if (!hostCallOpen)
+                {
+                    hostCallClosedSkips++;
+                    continue;
+                }
+
+                if (!dry)
+                {
+                    var nominated = await nominate.NominateAsync(new NominateRequest(nightId!.Value, game.Id, i == 0 && !hasAny, null, null), hostId, ct);
+                    if (!nominated.IsSuccess)
+                    {
+                        warnings.Add($"{host.Name} could not nominate {game.Name}: {nominated.Refusal!.Message}");
+                        continue;
+                    }
+                }
+
+                willOffer.Add(game.Id);
+                t("Nominations").Added++;
+            }
+        }
+
+        if (hostCallClosedSkips > 0)
+        {
+            warnings.Add($"The host call for {date:yyyy-MM-dd} is not open, so {hostCallClosedSkips} nominations were left out (the night's phases are not changed by an import).");
+        }
+
+        // Registrations: hosts and everyone with a ballot, an empty ballot included.
+        var comers = (week.Hosts ?? []).Select(h => h.Name).Concat((week.Ballots ?? []).Select(b => b.Voter))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var name in comers)
+        {
+            if (NameOnly(name) is not { } id)
+            {
+                continue;
+            }
+
+            if (registered.Contains(id))
+            {
+                t("Registrations").Skipped++;
+                continue;
+            }
+
+            if (!dry)
+            {
+                var r = await register.RegisterAsync(nightId!.Value, id, organiser, Channel.Import, ct);
+                if (!r.IsSuccess)
+                {
+                    warnings.Add($"{name} could not be registered: {r.Refusal!.Message}");
+                    continue;
+                }
+            }
+
+            registered.Add(id);
+            t("Registrations").Added++;
+        }
+
+        // Ballots: only ids offered this week count; an empty ballot is someone who came without voting.
+        foreach (var ballot in week.Ballots ?? [])
+        {
+            if ((ballot.Top ?? []).Length + (ballot.Happy ?? []).Length == 0 || NameOnly(ballot.Voter) is not { } id)
+            {
+                continue;
+            }
+
+            if (nightId is { } n3 && await selection.GetBallotAsync(n3, id, ct) is not null)
+            {
+                t("Ballots").Skipped++;
+                continue;
+            }
+
+            List<GameId> Ids(int[]? bgg) => [.. (bgg ?? []).Where(games.ContainsKey).Select(b => games[b].Id).Where(willOffer.Contains).Distinct()];
+            var top = Ids(ballot.Top);
+            var happy = Ids(ballot.Happy).Where(g => !top.Contains(g)).ToList();
+            if (top.Count + happy.Count == 0)
+            {
+                continue;
+            }
+
+            if (!dry)
+            {
+                var cast = await rank.CastAsync(nightId!.Value, id, top, happy, [], organiser, Channel.Import, ct);
+                if (!cast.IsSuccess)
+                {
+                    warnings.Add($"{ballot.Voter}'s ballot was left out: {cast.Refusal!.Message}");
+                    continue;
+                }
+            }
+
+            t("Ballots").Added++;
+        }
+
+        if (accountsLeftOut.Count > 0)
+        {
+            warnings.Add($"This week's nominations, registrations and ballots of account holders are theirs to make, so they were left out: {string.Join(", ", accountsLeftOut.Order())}.");
+        }
+
+        return (nightId?.Value, date);
+    }
+}

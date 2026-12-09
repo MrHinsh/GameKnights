@@ -14,6 +14,8 @@ public enum Channel
     OpenLink,
     Proxy,
     System,
+    /// <summary>Brought in by an organiser's club data import.</summary>
+    Import,
 }
 
 /// <summary>A domain event that Membership writes to the audit trail.</summary>

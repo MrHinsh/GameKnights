@@ -63,3 +63,9 @@ served by the screens and, for anyone with an account, by the MCP server. To add
    if a page or tool exists that no moment names.
 5. **Tests**: the screen's journey in `tests/E2E`, and the tool's in `tests/E2E/McpJourneyTests.cs`
    (an MCP client with a development token, `DevelopmentToken.For(personId)`).
+
+A journey that spans capabilities (the club import is one: People, Library, GameNights, Seating and
+Selection at once) is composed in `Hosts/GameKnights.Api/Screens/` from each capability's driving ports,
+never by writing another module's tables. When it brings in records rather than acting live (past nights,
+past tables, imported games), the owning capability offers a port that writes them directly, organisers
+only, with an auditable event on the `Import` channel and without the live events that would tell people.

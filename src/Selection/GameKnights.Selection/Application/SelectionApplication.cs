@@ -194,7 +194,8 @@ public sealed class RankOfferedGames(
         var isNew = ballot is null;
         ballot ??= Ballot.Start(nightId, person);
         var isProxy = isOrganiser && actor != person;
-        var effectiveChannel = isProxy ? Channel.Proxy : channel;
+        // An import keeps its own channel, so the audit trail shows where the votes came from.
+        var effectiveChannel = isProxy && channel != Channel.Import ? Channel.Proxy : channel;
         var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now, teach);
         if (refused is not null)
         {

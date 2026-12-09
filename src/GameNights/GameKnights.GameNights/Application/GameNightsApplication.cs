@@ -16,6 +16,8 @@ public interface IGameNightRepository
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     void Add(GameNight night);
+    /// <summary>Every night on a date, of any status.</summary>
+    Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct);
     /// <summary>Every night of a series, of any status.</summary>
     Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct);
     Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct);
@@ -115,7 +117,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return refused;
         }
 
-        var result = night.Register(person, isOrganiser && actor != person ? Channel.Proxy : channel, clock.GetUtcNow(), isOrganiser);
+        var result = night.Register(person, isOrganiser && actor != person && channel != Channel.Import ? Channel.Proxy : channel, clock.GetUtcNow(), isOrganiser);
         if (!result.IsSuccess)
         {
             return result.Refusal!;
@@ -196,5 +198,43 @@ public sealed class RepointMergedRegistrations(IGameNightRepository nights) : ID
         }
 
         await nights.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>A club's past nights, written straight as closed nights with who came (the club import).</summary>
+public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IRecordPastNights
+{
+    public async Task<IReadOnlyList<GameNightDto>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
+        (await nights.GetOnDateAsync(date, ct)).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
+
+    public async Task<Result<GameNightDto>> RecordAsync(PastNight past, PersonId organiser, CancellationToken ct)
+    {
+        if (await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
+        {
+            return Refuse.Forbidden("organisers-only", "Only organisers can bring in the club's history.");
+        }
+
+        var now = clock.GetUtcNow();
+        if (past.Date >= ClubClock.Today(await membership.GetClubSettingsAsync(ct), now))
+        {
+            return Refuse.Invalid("not-past", "Only nights before today are history.");
+        }
+
+        if ((await nights.GetOnDateAsync(past.Date, ct)).Count > 0)
+        {
+            return Refuse.Conflict("night-exists", $"There is already a game night on {past.Date:yyyy-MM-dd}.");
+        }
+
+        var night = GameNight.Schedule(past.Date, past.StartTime, past.ClosingTime, past.Venue, past.Tables, null, null, null, null);
+        foreach (var person in past.Attendees.Distinct())
+        {
+            night.Register(person, Channel.Import, now, byOrganiser: true);
+        }
+
+        night.Close();
+        nights.Add(night);
+        nights.Outbox.Add(new PastNightRecorded(night.Id, night.Date, night.Active.Count(), organiser) { OccurredAt = now });
+        await nights.SaveAsync(ct);
+        return Result<GameNightDto>.Ok(night.ToDto(now));
     }
 }

@@ -8,13 +8,14 @@
         <Authorized>
             @if (context.User.IsInRole("Organiser"))
             {
-                @* The organiser menu (design boards 11 to 16), with the audit trail after Members (FR-031). *@
+                @* The organiser menu (design boards 11 to 16), with the audit trail after Members (FR-031) and the club import after it. *@
                 <nav class="org-nav" aria-label="Organiser">
                     <NavLink href="/organiser" Match="NavLinkMatch.All">Dashboard</NavLink>
                     <NavLink href="/organiser/nights">Nights</NavLink>
                     <NavLink href="/organiser/build-tables">Build tables</NavLink>
                     <NavLink href="/organiser/members">Members</NavLink>
                     <NavLink href="/organiser/audit">Audit trail</NavLink>
+                    <NavLink href="/organiser/import">Import</NavLink>
                     <NavLink href="/organiser/club">Club settings</NavLink>
                     <NavLink href="/organiser/email">Email</NavLink>
                 </nav>

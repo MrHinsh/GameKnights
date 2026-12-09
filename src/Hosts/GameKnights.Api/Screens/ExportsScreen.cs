@@ -137,6 +137,7 @@ public sealed class ExportsScreen(
         Channel.SignedIn => "Signed in",
         Channel.OpenLink => "Club link",
         Channel.Proxy => "Organiser",
+        Channel.Import => "Import",
         _ => "The app",
     };
 }

@@ -74,6 +74,9 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
 
     public void Add(GameNight night) => db.GameNights.Add(night);
 
+    public async Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Date == date).ToListAsync(ct);
+
     public async Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct) =>
         await db.GameNights.Where(n => n.SeriesId == seriesId).ToListAsync(ct);
 
@@ -96,6 +99,7 @@ public static class GameNightsModule
         services.AddScoped<IScheduleNights, ScheduleNights>();
         services.AddScoped<IOpenNextNights, OpenNextNights>();
         services.AddScoped<IRegister, RegisterUseCase>();
+        services.AddScoped<IRecordPastNights, RecordPastNights>();
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedRegistrations>();
         return services;
     }

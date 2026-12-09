@@ -84,6 +84,7 @@ public static class ApiSetup
         services.AddScoped<ExportsScreen>();
         services.AddScoped<AuditScreen>();
         services.AddScoped<PlacementRulesScreen>();
+        services.AddScoped<ClubImport>();
         services.AddOpenApi();
         return services;
     }
@@ -117,6 +118,7 @@ public static class ApiSetup
         app.MapAuditEndpoints();
         app.MapPlacementRuleEndpoints();
         app.MapEmailSetupEndpoints();
+        app.MapImportEndpoints();
         app.MapOpenApi();
         // Unknown API paths answer as an API (ProblemDetails 404), not with the themed HTML not-found page.
         app.Map("/api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found"));

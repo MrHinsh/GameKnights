@@ -485,3 +485,29 @@ public sealed class RepointMergedSeats(ISeatingRepository repo) : IDomainEventHa
         await repo.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>A past night's tables, written straight as published (the club import); nobody is told.</summary>
+public sealed class RecordPastTables(ISeatingRepository repo, IMembershipQueries membership, TimeProvider clock) : IRecordPastTables
+{
+    public async Task<Result<IReadOnlyList<TableDto>>> RecordAsync(GameNightId night, IReadOnlyList<PastTable> tables, PersonId organiser, CancellationToken ct)
+    {
+        if (await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
+        {
+            return Refuse.Forbidden("organisers-only", "Only organisers can bring in the club's history.");
+        }
+
+        if (await repo.GetAsync(night, ct) is { } existing)
+        {
+            return Refuse.Conflict("tables-exist", "That night already has tables.");
+        }
+
+        var dtos = tables.Select((t, i) => new TableDto(i + 1, t.GameId, t.Host, t.MinPlayers, t.MaxPlayers,
+            t.Seats.Prepend(t.Host).Distinct().ToList())).ToList();
+        var now = clock.GetUtcNow();
+        var plan = SeatingPlan.Record(night, dtos, now);
+        repo.Add(plan);
+        repo.Outbox.Add(new PastTablesRecorded(night, dtos.Count, dtos.Sum(t => t.Seats.Count), organiser) { OccurredAt = now });
+        await repo.SaveAsync(ct);
+        return Result<IReadOnlyList<TableDto>>.Ok(plan.PublishedView!);
+    }
+}

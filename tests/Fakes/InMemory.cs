@@ -68,6 +68,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToList());
     public void Add(GameNight night) => All.Add(night);
+    public Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date == date).ToList());
     public List<GameNightSeries> Series { get; } = [];
     public Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.SeriesId == seriesId).ToList());

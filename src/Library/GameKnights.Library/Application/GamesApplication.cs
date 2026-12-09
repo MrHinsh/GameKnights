@@ -169,3 +169,25 @@ public sealed class GameQueries(IGameRepository games) : IGameQueries
     public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) =>
         PlayingTimeFit.Fits(game.PlayingTimeMinutes, teachAllowanceMinutes, willingToTeach, start, closing);
 }
+
+/// <summary>Adds games from the details a club's records carry, without calling BGG (the club import).</summary>
+public sealed class RecordGames(IGameRepository games, TimeProvider clock) : IRecordGames
+{
+    public async Task<GameDto?> FindAsync(int bggId, CancellationToken ct) => (await games.FindByBggIdAsync(bggId, ct))?.ToDto();
+
+    public async Task<(GameDto Game, bool Added)> AddAsync(GameReferenceData data, PersonId organiser, CancellationToken ct)
+    {
+        if (await games.FindByBggIdAsync(data.BggId, ct) is { } cached)
+        {
+            return (cached.ToDto(), false);
+        }
+
+        var now = clock.GetUtcNow();
+        var game = Game.FromReference(data, now);
+        games.Add(game);
+        games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
+        games.Outbox.Add(new GameImported(game.Id, game.BggId, game.Name, organiser) { OccurredAt = now });
+        await games.SaveAsync(ct);
+        return (game.ToDto(), true);
+    }
+}

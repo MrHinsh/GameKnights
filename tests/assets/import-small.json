@@ -1,0 +1,174 @@
+{
+  "club": {
+    "name": "Imported Club",
+    "venue": "Imported Venue",
+    "meetingDay": "Monday",
+    "start": "18:30",
+    "close": "22:30",
+    "timeZone": "Europe/London",
+    "tables": 14,
+    "averageTableSize": 4,
+    "selectionMode": "Democracy",
+    "scoringMethod": "Borda",
+    "borda": {
+      "first": 3,
+      "second": 2,
+      "third": 1,
+      "ok": 0.5
+    },
+    "maxNominationsPerHost": 3,
+    "maxRanks": 3
+  },
+  "members": [
+    "alex organiser",
+    "Frankie",
+    "Imp One",
+    "Imp Two",
+    "Imp Three",
+    "Imp Four"
+  ],
+  "games": [
+    {
+      "bggId": 5,
+      "name": "Acquire",
+      "imageUrl": "https://cf.geekdo-images.com/gIQlWhlaqjPiunZjjwz_XA__original/img/ZRnstiRspAWMorOn6UKoKx9ibwI=/0x0/filters:format(jpeg)/pic8483227.jpg",
+      "minPlayers": 2,
+      "maxPlayers": 6,
+      "bestPlayers": 4,
+      "playingTimeMinutes": 90,
+      "weight": 2.49,
+      "bggRating": 7.4
+    },
+    {
+      "bggId": 258779,
+      "name": "Planet Unknown",
+      "imageUrl": "https://cf.geekdo-images.com/3HkjDovk8Yr2wMumcSUGog__original/img/hl_WEzG4mKaEW_7qrZf-sPxXMpI=/0x0/filters:format(jpeg)/pic4843622.jpg",
+      "minPlayers": 1,
+      "maxPlayers": 6,
+      "bestPlayers": 4,
+      "playingTimeMinutes": 80,
+      "weight": 2.26,
+      "bggRating": 7.8
+    },
+    {
+      "bggId": 266192,
+      "name": "Wingspan",
+      "imageUrl": "https://cf.geekdo-images.com/yLZJCVLlIx4c7eJEWUNJ7w__original/img/cI782Zis9cT66j2MjSHKJGnFPNw=/0x0/filters:format(jpeg)/pic4458123.jpg",
+      "minPlayers": 1,
+      "maxPlayers": 5,
+      "bestPlayers": 3,
+      "playingTimeMinutes": 70,
+      "weight": 2.48,
+      "bggRating": 8.0
+    },
+    {
+      "bggId": 465849,
+      "name": "Codenames: Critical Role Adventures",
+      "imageUrl": "https://cf.geekdo-images.com/TZBC8xrO8CoL1wZLrvnusA__original/img/8g2ELkF3vbE5PnE5lbiqpHJpsp0=/0x0/filters:format(jpeg)/pic9658208.jpg",
+      "minPlayers": 2,
+      "maxPlayers": 4,
+      "bestPlayers": 4,
+      "playingTimeMinutes": 25,
+      "weight": 2.67,
+      "bggRating": 8.1
+    }
+  ],
+  "history": [
+    {
+      "date": "2025-03-03",
+      "attendees": null,
+      "cancelled": null,
+      "tables": [
+        {
+          "game": "Acquire",
+          "bggId": 5,
+          "host": "Imp One",
+          "players": []
+        },
+        {
+          "game": "Random Games",
+          "bggId": null,
+          "host": "Imp Two",
+          "players": []
+        }
+      ]
+    },
+    {
+      "date": "2026-03-02",
+      "attendees": 6,
+      "cancelled": 1,
+      "tables": [
+        {
+          "game": "Wingspan + Oceania Expansion",
+          "bggId": 266192,
+          "host": "Imp One",
+          "players": [
+            "Imp One",
+            "Imp Two",
+            "Frankie"
+          ]
+        },
+        {
+          "game": "Wingspan",
+          "bggId": 266192,
+          "host": "Imp Three",
+          "players": [
+            "Imp Three",
+            "Imp Four",
+            "Imp Five"
+          ]
+        },
+        {
+          "game": "Planet Unknown",
+          "bggId": 258779,
+          "host": null,
+          "players": [
+            "Imp Six",
+            "Alex Organiser"
+          ]
+        }
+      ]
+    }
+  ],
+  "current": {
+    "organiser": "Imp One",
+    "hosts": [
+      {
+        "name": "Imp One",
+        "games": [
+          258779,
+          465849
+        ]
+      },
+      {
+        "name": "Alex Organiser",
+        "games": [
+          5
+        ]
+      }
+    ],
+    "ballots": [
+      {
+        "voter": "Imp Two",
+        "top": [
+          465849,
+          258779,
+          999999
+        ],
+        "happy": []
+      },
+      {
+        "voter": "Imp Three",
+        "top": [],
+        "happy": []
+      },
+      {
+        "voter": "Alex Organiser",
+        "top": [
+          258779
+        ],
+        "happy": []
+      }
+    ]
+  }
+}

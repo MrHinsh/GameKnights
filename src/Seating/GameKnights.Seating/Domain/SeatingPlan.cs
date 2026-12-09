@@ -196,6 +196,13 @@ public sealed class SeatingPlan
     public static SeatingPlan Restore(Guid id, GameNightId night, IEnumerable<Table> draft, IEnumerable<Table>? published, DateTimeOffset? publishedAt) =>
         new() { Id = id, GameNightId = night, _draft = draft.ToList(), _published = published?.ToList(), PublishedAt = publishedAt };
 
+    /// <summary>A past night's tables as they ran: the draft and the published tables are the same.</summary>
+    public static SeatingPlan Record(GameNightId night, IEnumerable<TableDto> tables, DateTimeOffset at)
+    {
+        var list = FromDtos(tables);
+        return new() { Id = Guid.NewGuid(), GameNightId = night, _draft = list, _published = list.Select(t => t.Copy()).ToList(), PublishedAt = at };
+    }
+
     public IReadOnlyList<TableDto> DraftView => _draft.Select(ToDto).ToList();
 
     public IReadOnlyList<TableDto>? PublishedView => _published?.Select(ToDto).ToList();

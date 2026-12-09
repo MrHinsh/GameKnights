@@ -130,6 +130,7 @@ public static class GamesModule
         services.AddScoped<IGameRepository, GameRepository>();
         services.AddScoped<IGameQueries, GameQueries>();
         services.AddScoped<IFindAGame, FindAGame>();
+        services.AddScoped<IRecordGames, RecordGames>();
         services.AddScoped<ILease, SqlLease>();
         services.AddScoped<RefreshGames>();
         return services;
