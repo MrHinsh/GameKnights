@@ -105,7 +105,6 @@ public class ParityTests
         new("Seating", "Organiser: seat, move or unseat a person", ["SeatAsync", "UnseatAsync"], BuildTables, ["seat_person"]),
         new("Seating", "Organiser: change a draft table's host and its fewest and most players", ["SetTableAsync"], null, ["set_table"],
             NoScreenBecause: "The Build tables design board has no control for it; a screen waits for Martin to approve one."),
-        new("Seating", "Organiser: save the tables draft", ["GetSeatingAsync"], BuildTables, ["save_tables_draft"]),
         new("Seating", "Organiser: publish the tables", ["PublishTablesAsync"], BuildTables, ["publish_tables"]),
 
         // The night on paper (FR-030): the CSV downloads are links on Build tables and Night control.

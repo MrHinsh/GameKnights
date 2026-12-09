@@ -59,8 +59,8 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         await Assertions.Expect(unseated).ToContainTextAsync("Harper");
         await Assertions.Expect(page.Locator(".warn")).ToContainTextAsync("Harper");
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save draft" }).ClickAsync();
-        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Draft saved");
+        // Every change is already saved: there is no Save draft button promising otherwise.
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save draft" })).ToHaveCountAsync(0);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).First.ClickAsync();
         await Assertions.Expect(page.GetByText(PeopleTold())).ToBeVisibleAsync();

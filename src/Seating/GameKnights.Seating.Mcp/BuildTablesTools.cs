@@ -134,11 +134,6 @@ public sealed class BuildTablesTools
         return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, hostId, minPlayers, maxPlayers, ct));
     }
 
-    [McpServerTool(Name = "save_tables_draft", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers only. Every change to the draft is saved as it is made; this confirms the saved draft. Members can't see it until the tables are published.")]
-    public static async Task<SeatingView> SaveDraft(IClubApi api, CancellationToken ct) =>
-        Answer.From(await api.GetSeatingAsync(ct));
-
     [McpServerTool(Name = "publish_tables", Destructive = true)]
     [Description("Organisers only. Publish the current night's draft tables so members see them on the club link. The first publish tells everyone seated; later ones tell only people whose seat changed. Unseated people and short tables are warnings, never a block.")]
     public static async Task<PublishView> PublishTables(IClubApi api, CancellationToken ct)

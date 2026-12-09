@@ -42,7 +42,7 @@ else
             <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
         </div>
     </div>
-    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like; once you have tables, building again keeps the new draft to compare and your tables change only when you use one. Turn placement rules on or off, or reorder them, for this night only; "Use the club's rules" goes back. Nothing is shown to attendees until you publish.</p>
+    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like; once you have tables, building again keeps the new draft to compare and your tables change only when you use one. Turn placement rules on or off, or reorder them, for this night only; "Use the club's rules" goes back. Every change is saved as you make it; nothing is shown to attendees until you publish.</p>
     @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
     {
         <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
@@ -251,7 +251,6 @@ else
             }
         </p>
         <div class="row">
-            <button disabled="@Busy" @onclick="SaveDraft">Save draft</button>
             <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
         </div>
         @if (Published is not null)
@@ -415,8 +414,6 @@ else
 
     private Task Unseat(PersonView p) => Run(() => Api.UnseatAsync(View!.GameNightId, p.Id), $"{p.Name} unseated.");
 
-    /// <summary>Every change is saved to the draft as it is made; Save draft reloads it and confirms.</summary>
-    private Task SaveDraft() => Run(() => Api.GetSeatingAsync(), "Draft saved. Members can't see it until you publish.");
 
     private async Task DropOn(int? tableNo)
     {
