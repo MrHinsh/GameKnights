@@ -1,19 +1,19 @@
 # GameNights
 
-Game nights, registrations, the reserve list, guests and the open link.
+## Why it exists
 
-## Projects
+The club meets on set nights, and people need to say they are coming. GameNights keeps each night, who is coming, and the open link anyone can use with just a name.
 
-- `GameKnights.GameNights`: rules (Domain/), use cases (Application/), data (Data/) and API endpoints (Api/).
-- `GameKnights.GameNights.Contracts`: the only code shared across the API: requests, responses, events, queries and extension point interfaces.
-- Screens: `GameKnights.GameNights.Razor`: the game night page on the open link (`/n/{link}`).
+## What it owns
 
-## API
+Game nights and series, registrations, the reserve list, guests, check-in and the open link.
 
-None of its own yet; its operations are in the cross-capability screens of `GameKnights.Api`.
+Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `GameKnights.GameNights.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.GameNights.Razor` (screens).
 
-## Extension points
+## Slots
 
-| Extension point | What it decides |
-| --- | --- |
-| [Links](Links/README.md) | How signed links are made and read |
+- [Links](Links/README.md): how signed links are made and read.
+
+## Shared screens
+
+- The game night page on the open link (`/n/{link}`): register, withdraw, and the night's "Players choose" area.

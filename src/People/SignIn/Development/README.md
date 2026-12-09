@@ -1,15 +1,50 @@
-# People.SignIn: Development
+# Development (People › SignIn)
+
+## Why it exists
+
+Developers and tests need to sign in as different members quickly, without a real identity provider. Development stands in for Auth0 on a developer's machine. It is never mapped outside development.
+
+## What it allows
+
+- Developers sign in as any seeded member.
+- Developers sign in as someone new by email, as if they had entered a one-time code.
 
 ## How it works
 
-A stand-in for the identity provider in development. `/dev/sign-in` lists the seeded members to sign in as, and a form to sign in as someone new by email, as if their one-time code was entered. Never mapped outside development.
+1. A developer chooses Sign in.
+2. `/dev/sign-in` lists the seeded members, with a form for a new email.
+3. They pick a member, or enter an email.
+4. The club's `club` cookie is issued for that person.
+
+---
 
 ## Settings
 
-| Setting | Default |
-| --- | --- |
-| `Auth:UseDevelopmentSignIn` | false (always on in the Development environment) |
+From configuration:
 
-## Front ends
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `Auth:UseDevelopmentSignIn` | Turns this sign-in on outside the Development environment | false (always on in Development) |
 
-None of its own: the API maps `/dev/sign-in`.
+## Journeys
+
+### Organiser
+
+- Sign in as a seeded organiser → `/dev/sign-in`.
+
+### Host
+
+- Sign in as a seeded member → `/dev/sign-in`.
+
+### Attendee
+
+- Sign in as someone new → `/dev/sign-in`. The open link works without signing in.
+
+## Technical
+
+- **Slot interface:** `ISignIn` and `IClubPrincipals` in `GameKnights.People.Contracts`; the host adds and maps it.
+- **Phases:** none.
+- **Messages:** none.
+- **Data:** none of its own.
+- **Projects:** `GameKnights.People.SignIn.Development` (core). No `.Razor` or `.Mcp` project.
+- **Status:** built.

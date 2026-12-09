@@ -1,17 +1,19 @@
 # Membership
 
-The club: its details, settings and look (name, theme), members and roles, invites and the audit trail.
+## Why it exists
 
-## Projects
+A club has members, organisers and its own look. Membership holds who belongs and who may do what, and records changes so organisers can see who did what.
 
-- `GameKnights.Membership`: rules (Domain/), use cases (Application/), data (Data/) and API endpoints (Api/).
-- `GameKnights.Membership.Contracts`: the only code shared across the API: requests, responses, events, queries and extension point interfaces.
-- Screens: `GameKnights.Membership.Razor`: the organiser's members page (`/organiser/members`).
+## What it owns
 
-## API
+The club's details, settings and look (name, theme); members and roles; invites; the audit trail.
 
-`MapMembershipApi`: the club's look and theme.
+Projects: `GameKnights.Membership` (Domain/, Application/, Data/ and Api/), `GameKnights.Membership.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Membership.Razor` (screens).
 
-## Extension points
+## Slots
 
 None yet.
+
+## Shared screens
+
+- Members (`/organiser/members`): the organiser's list of members, name-only members and the open link.

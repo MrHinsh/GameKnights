@@ -1,10 +1,17 @@
 # SharedKernel
 
-What every capability shares: ids, `Result` and refusals, `ApiResult` and its HTTP mapping (Api/),
-the current member port, domain events and the outbox, and the live-updates port.
+## Why it exists
 
-## Extension points
+Some things every capability needs in the same form: ids, results and refusals, domain events and live updates. SharedKernel holds them once.
 
-| Extension point | What it decides |
-| --- | --- |
-| [LiveUpdates](LiveUpdates/README.md) | How live changes reach open pages |
+## What it owns
+
+Ids, `Result` and refusals, `ApiResult` and its HTTP mapping, the current member port, domain events and the outbox, and the live-updates port.
+
+## Slots
+
+- [LiveUpdates](LiveUpdates/README.md): how live changes reach open pages.
+
+## Shared screens
+
+None.

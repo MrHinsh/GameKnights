@@ -1,24 +1,57 @@
-# Selection.GameOffering: HostPicks
+# HostPicks (Selection › GameOffering)
+
+## Why it exists
+
+Hosts know which of their games they can bring and teach. In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.
+
+## What it allows
+
+- Hosts nominate up to a set number of games, found by name or BGG link.
+- Hosts mark one game as preferred, set the player range and add expansions.
+- Hosts withdraw a game they can no longer bring.
+- Attendees see each game with its player range before they vote.
 
 ## How it works
 
-Each host nominates up to a few games they will bring, marks one as preferred, and sets the player range and expansions. A host's first game is their preferred one until they choose another; players stay within BGG's range, or up to an expansion's maximum.
+1. A host opens Nominate games while the host call is open.
+2. They search for a game by name or paste a BGG link, and nominate it.
+3. Their first game is their preferred one until they choose another.
+4. They set the player range, within BGG's range or up to an expansion's maximum, and add any expansions.
+5. When voting opens, attendees see the nominated games.
+
+---
 
 ## Settings
 
-`HostPicksSettings`:
+From `HostPicksSettings`:
 
-| Setting | Default |
-| --- | --- |
-| Games per host (`ClubSettings.MaxNominationsPerHost`) | 3 |
-| Expansions per game | 10 |
-| Longest expansion name | 100 characters |
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `GamesPerHost` | How many games each host may nominate; taken from `ClubSettings.MaxNominationsPerHost` | 3 |
+| `MaxExpansions` | How many expansions a nominated game may list | 10 |
+| `MaxExpansionNameLength` | The longest expansion name allowed, in characters | 100 |
 
-## Front ends
+## Journeys
 
-`GameKnights.Selection.GameOffering.HostPicks.Razor`: `NominateGames`, the "Offer games" area of the host call page (the host's games, players, expansions, preferred game, and finding a game to nominate).
+### Organiser
 
-## Journey moments
+- Check enough games are offered → Dashboard (`/organiser`).
+- Nominate for a host by assistant → MCP (not built).
 
-- A host nominates a game, finding it by name or BGG link.
-- A host sets players, adds or removes expansions, marks a preferred game or withdraws a game.
+### Host
+
+- Nominate a game, by name or BGG link → "Offer games" area of Nominate games (`/host-call`).
+- Set players, add or remove expansions, mark a preferred game, withdraw a game → the same area.
+
+### Attendee
+
+- See the offered games → the game night page on the open link (`/n/{link}`). Works without an account.
+
+## Technical
+
+- **Slot interface:** `IGameOfferingPolicy` in `GameKnights.Selection.Contracts`. `Offer` checks the limit and the player range.
+- **Phases:** none of its own; it runs inside the host call.
+- **Messages:** none.
+- **Data:** none of its own. Nominations are Selection's data.
+- **Projects:** `GameKnights.Selection.GameOffering.HostPicks` (core) and `GameKnights.Selection.GameOffering.HostPicks.Razor` (`NominateGames`, the "Offer games" area). No `.Mcp` project.
+- **Status:** built.

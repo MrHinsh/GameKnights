@@ -97,14 +97,17 @@ public class OptionTests
         var folder = Path.Combine(RepositoryRoot(), "src", capability, slot, name);
         Assert.True(File.Exists(Path.Combine(folder, "README.md")), $"src/{capability}/{slot}/{name}/README.md is missing.");
         var readme = File.ReadAllText(Path.Combine(folder, "README.md"));
-        foreach (var section in new[] { "## How it works", "## Settings", "## Front ends", "## Journey moments" })
+        foreach (var section in new[] { "## Why it exists", "## What it allows", "## How it works", "## Settings", "## Journeys", "### Organiser", "### Host", "### Attendee", "## Technical" })
         {
             Assert.True(readme.Contains(section, StringComparison.Ordinal), $"src/{capability}/{slot}/{name}/README.md has no \"{section}\" section.");
         }
 
         var slotReadme = Path.Combine(RepositoryRoot(), "src", capability, slot, "README.md");
         Assert.True(File.Exists(slotReadme), $"src/{capability}/{slot}/README.md is missing.");
-        Assert.True(File.ReadAllText(slotReadme).Contains($"]({name}/README.md)", StringComparison.Ordinal), $"src/{capability}/{slot}/README.md does not list {name}.");
+        var slotText = File.ReadAllText(slotReadme);
+        Assert.True(slotText.Contains("## Why it exists", StringComparison.Ordinal), $"src/{capability}/{slot}/README.md has no \"## Why it exists\" section.");
+        Assert.True(slotText.Contains("| Name | In one line | Status |", StringComparison.Ordinal), $"src/{capability}/{slot}/README.md has no strategies table.");
+        Assert.True(slotText.Contains($"]({name}/README.md)", StringComparison.Ordinal), $"src/{capability}/{slot}/README.md does not list {name}.");
 
         var root = File.ReadAllText(Path.Combine(RepositoryRoot(), "README.md"));
         Assert.True(root.Contains($"](src/{capability}/{slot}/{name}/README.md)", StringComparison.Ordinal), $"README.md (Extensions) does not link src/{capability}/{slot}/{name}.");

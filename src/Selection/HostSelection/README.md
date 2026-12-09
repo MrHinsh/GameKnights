@@ -1,11 +1,20 @@
-# Selection: HostSelection
+# HostSelection
 
-**Decides:** who hosts a table on a game night.
+## Why it exists
 
-**Who chooses:** the night's selection mode (Democracy names Volunteer).
+Every night needs hosts to bring and teach games. Clubs differ in how they find them: asking for volunteers, or drawing names so everyone gets a turn.
 
-**Interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`.
+## What choosing it decides
 
-| Strategy | How it works |
-| --- | --- |
-| [Volunteer](Volunteer/README.md) | Any member can volunteer to host while the host call is open; organisers can add a host at any time. |
+Who hosts on a game night. The night's selection mode chooses (Democracy names Volunteer).
+
+## How the choices differ
+
+Volunteer lets anyone put themselves forward. Raffle would draw hosts at random, weighted by attendance.
+
+## Strategies
+
+| Name | In one line | Status |
+| --- | --- | --- |
+| [Volunteer](Volunteer/README.md) | Any member can volunteer while the host call is open; organisers can add a host at any time. | Built |
+| Raffle | A set number of hosts are drawn at random, weighted by tickets earned by attending. | Not built |

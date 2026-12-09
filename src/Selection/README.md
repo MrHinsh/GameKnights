@@ -1,26 +1,24 @@
 # Selection
 
-Phases, the host call, nominations and ballots. Voting only collects ballots: Selection scores nothing and does not decide the games that run. Seating does that at table building.
+## Why it exists
 
-## Projects
+Before tables can be built, the club needs hosts, games on offer and everyone's wishes. Selection runs those steps in order and keeps the ballots. In the design it scores nothing: the games that run are decided at table building, in Seating.
 
-- `GameKnights.Selection`: rules (Domain/), use cases (Application/), data (Data/) and API endpoints (Api/).
-- `GameKnights.Selection.Contracts`: the only code shared across the API: requests, responses, events, queries and extension point interfaces.
-- Screens: `GameKnights.Selection.Razor`: the phase banner.
+## What it owns
 
-## API
+Selection modes, phases (host call and voting), hosts, nominations and ballots. Today it also scores votes and chooses the games that run, until that moves to Seating.
 
-None of its own yet; its operations are in the cross-capability screens of `GameKnights.Api`.
+Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Selection.Razor` (screens).
 
-## Extension points
+## Slots
 
-Each extension point's strategy is chosen by name from settings and resolved through its `OptionRegistry`; Selection never names a strategy.
+- [Modes](Modes/README.md): the whole recipe for a night.
+- [HostSelection](HostSelection/README.md): who hosts.
+- [GameOffering](GameOffering/README.md): which games are offered.
+- [ParticipantChoice](ParticipantChoice/README.md): how attendees say what they want.
+- [VoteScoring](VoteScoring/README.md): how ballots become scores (moving to Seating).
+- Host suggestions: games suggested to a host (not built).
 
-| Extension point | What it decides |
-| --- | --- |
-| [Modes](Modes/README.md) | The preset naming each stage's strategy |
-| [HostSelection](HostSelection/README.md) | Who hosts a table |
-| [GameOffering](GameOffering/README.md) | Which games are offered, and the rules for offering them |
-| [ParticipantChoice](ParticipantChoice/README.md) | How participants say what they want to play |
+## Shared screens
 
-[VoteScoring](VoteScoring/README.md) still holds scoring code (Borda and STV) and Selection still chooses the games that run; both move to Seating's table building (tasks T132, T135 and T143 in specs/001-first-slice/tasks.md).
+- The phase banner (`GameKnights.Selection.Razor`), shown on the night's pages.

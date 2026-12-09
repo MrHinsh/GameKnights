@@ -1,19 +1,20 @@
 # Library
 
-Games, as a cache of BGG data, and later collections and loans. The Games capability lives here until it is split out.
+## Why it exists
 
-## Projects
+Every night is about games. Library keeps game details from BoardGameGeek close at hand, so hosts and players can find and judge games quickly. Later it will hold members' collections and the club's copies. The Games capability lives here until it is split out.
 
-- `GameKnights.Library`: rules (Domain/), use cases (Application/), data (Data/) and API endpoints (Api/).
-- `GameKnights.Library.Contracts`: the only code shared across the API: requests, responses, events, queries and extension point interfaces.
-- Screens: `GameKnights.Library.Razor`: the game card used by the game night page and the host call.
+## What it owns
 
-## API
+Games, as a cache of BGG data; game search. Later: collections, club copies and loans.
 
-`MapLibraryApi`: game search.
+Projects: `GameKnights.Library` (Domain/, Application/, Data/ and Api/), `GameKnights.Library.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Library.Razor` (screens).
 
-## Extension points
+## Slots
 
-| Extension point | What it decides |
-| --- | --- |
-| [Reference](Reference/README.md) | Where game data comes from |
+- [Reference](Reference/README.md): where game details come from.
+- Collection import: where a member's games come from (not built).
+
+## Shared screens
+
+- The game card, used by the game night page and Nominate games (`GameKnights.Library.Razor`).

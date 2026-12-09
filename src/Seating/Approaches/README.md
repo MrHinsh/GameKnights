@@ -1,9 +1,20 @@
-# Seating: Approaches (being replaced)
+# Approaches
 
-This folder is old code that the table building rework replaces (tasks T130 to T145 in specs/001-first-slice/tasks.md). It is not an extension point in the design.
+## Why it exists
 
-**What the code does today:** `ISeatingApproach` in `GameKnights.Seating.Contracts` drafts the tables, lets the organiser adjust them and publishes them. The club's settings pick it by name (`ClubSettings.SeatingApproach`, default AllocatorWithReview).
+Tables must come about somehow and reach members. Organisers always need the final say. This slot is being replaced by table building (tasks T130 to T145 in specs/001-first-slice/tasks.md).
 
-| Folder | Today | Where it goes |
+## What choosing it decides
+
+How tables are drafted, adjusted and published. The club chooses, by `ClubSettings.SeatingApproach` (default AllocatorWithReview).
+
+## How the choices differ
+
+AllocatorWithReview drafts tables for the organiser to adjust and publish. SelfClaim would let players claim their own seats.
+
+## Strategies
+
+| Name | In one line | Status |
 | --- | --- | --- |
-| [AllocatorWithReview](AllocatorWithReview/README.md) | The tables are drafted, the organiser adjusts them, and members see them only once the organiser publishes. | Drafting becomes each table building strategy in `Seating/TableBuilding/` (T131 to T134); adjusting, adopting a draft and publishing become shared Build tables steps every strategy uses (T134, T140). |
+| [AllocatorWithReview](AllocatorWithReview/README.md) | Tables are drafted, the organiser adjusts them, and members see them once published. | Built; being replaced |
+| SelfClaim | Players claim seats themselves. | Not built |

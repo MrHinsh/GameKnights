@@ -1,11 +1,21 @@
-# Selection: Modes
+# Modes
 
-**Decides:** the whole recipe for a night, by naming the strategy for each stage (host selection, game offering, participant choice, and table building, which Seating owns).
+## Why it exists
 
-**Who chooses:** the club, by name in its settings (`ClubSettings.SelectionMode`, default Democracy). A snapshot per night is still to come (tasks.md T101).
+Clubs run their nights in different ways: some vote, some draw hosts at random, some let players claim seats. A selection mode is the whole recipe for a night, so a club can switch recipe without code changes.
 
-**Interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`.
+## What choosing it decides
 
-| Strategy | How it works |
-| --- | --- |
-| [Democracy](Democracy/README.md) | Hosts volunteer and pick the games they'll bring, everyone coming ranks the games they want to play, and the organiser builds the tables (By hand by default). |
+Which strategy each stage uses: host selection, game offering, participant choice and table building. The club chooses, by name in `ClubSettings.SelectionMode` (default Democracy). Choosing per series or per night is not built yet.
+
+## How the choices differ
+
+Democracy lets hosts volunteer and everyone vote. Sortition draws hosts by raffle and lets players claim seats. Custom is the club's own saved mix of stage strategies.
+
+## Strategies
+
+| Name | In one line | Status |
+| --- | --- | --- |
+| [Democracy](Democracy/README.md) | Hosts volunteer and pick games, everyone ranks them, and the votes decide which games run. | Built |
+| Sortition | Hosts are drawn by raffle, each brings one game, there is no vote, and players claim seats. | Not built |
+| Custom | The club's own saved mix of stage strategies. | Not built |

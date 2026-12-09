@@ -1,19 +1,19 @@
 # People
 
-Who someone is: person, profile (BGG and BGA usernames) and sign-in identities, merged by verified email.
+## Why it exists
 
-## Projects
+Everyone who takes part is a person to the app, with or without an account. People keeps one record per person, so a member who signs in a new way, or who first came by name only, is still the same person.
 
-- `GameKnights.People`: rules (Domain/), use cases (Application/), data (Data/) and API endpoints (Api/).
-- `GameKnights.People.Contracts`: the only code shared across the API: requests, responses, events, queries and extension point interfaces.
-- Screens: none of its own yet.
+## What it owns
 
-## API
+Person, profile (BGG and BGA usernames) and sign-in identities, merged by verified email. Name-only members, who take part through the open link.
 
-None of its own yet; its operations are in the cross-capability screens of `GameKnights.Api`.
+Projects: `GameKnights.People` (Domain/, Application/, Data/ and Api/), `GameKnights.People.Contracts` (requests, responses, events, queries and slot interfaces).
 
-## Extension points
+## Slots
 
-| Extension point | What it decides |
-| --- | --- |
-| [SignIn](SignIn/README.md) | How someone proves who they are |
+- [SignIn](SignIn/README.md): how someone proves who they are.
+
+## Shared screens
+
+None of its own yet. Its operations are in the screens composed in `GameKnights.Api`.

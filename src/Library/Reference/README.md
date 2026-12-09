@@ -1,12 +1,21 @@
-# Library: Reference
+# Reference
 
-**Decides:** where game data (names, players, weight, expansions) comes from.
+## Why it exists
 
-**Who chooses:** the deployment, by configuration (`Bgg:UseRecordedStub`).
+Hosts and players need game details (name, picture, players, expansions) without typing them in. The app must get them from somewhere, and tests must not depend on a live website.
 
-**Interface:** `IGameReference` (Library.Contracts).
+## What choosing it decides
 
-| Strategy | How it works |
-| --- | --- |
-| [Bgg](Bgg/README.md) | Reads the BGG XML API, politely spaced and retried. |
-| [Recorded](Recorded/README.md) | A recorded catalogue, so development and tests never call BGG. |
+Where game details come from. The deployment chooses, by configuration (`Bgg:UseRecordedStub`).
+
+## How the choices differ
+
+Bgg asks BoardGameGeek, spaced out and retried. Recorded answers from a fixed list, for development and tests.
+
+## Strategies
+
+| Name | In one line | Status |
+| --- | --- | --- |
+| [Bgg](Bgg/README.md) | Reads the BGG XML API, politely spaced and retried. | Built |
+| [Recorded](Recorded/README.md) | A recorded list of BGG games, so development and tests never call BGG. | Built |
+| Board Game Arena | Game details from Board Game Arena, if it has an API. | Not built |

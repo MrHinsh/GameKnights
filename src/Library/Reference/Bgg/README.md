@@ -1,20 +1,56 @@
-# Library.Reference: Bgg
+# Bgg (Library › Reference)
+
+## Why it exists
+
+Hosts and players need a game's name, picture, player count and expansions without typing them in. BoardGameGeek (BGG) already has them. Bgg reads them from BGG's XML API, politely, so the club stays within BGG's terms.
+
+## What it allows
+
+- Hosts find a game by name or BGG link when they nominate it.
+- Hosts see a game's expansions and BGG's player range.
+- Attendees see game details on the game night page.
 
 ## How it works
 
-Reads game details, searches and expansions from the BGG XML API, at most one call per interval, retrying when BGG asks to wait.
+1. A host searches for a game.
+2. Bgg asks BGG's XML API, waiting at least the minimum interval between calls.
+3. If BGG asks it to wait, it retries a few times.
+4. The details are kept in the game cache, so BGG is not asked again for the same game.
+
+---
 
 ## Settings
 
-| Setting | Default |
-| --- | --- |
-| `Bgg:BaseUrl` | `https://boardgamegeek.com/xmlapi2/` |
-| `Bgg:Token` | none |
-| `Bgg:MinimumInterval` | 5 seconds |
-| `Bgg:Retries` | 4 |
-| `Bgg:RetryDelay` | 5 seconds |
-| `Bgg:UseRecordedStub` | true (set false to use this strategy) |
+From configuration (the `Bgg` section):
 
-## Front ends
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `Bgg:BaseUrl` | Where BGG's XML API is | `https://boardgamegeek.com/xmlapi2/` |
+| `Bgg:Token` | The deployment's BGG application token | none |
+| `Bgg:MinimumInterval` | The shortest gap between calls to BGG | 5 seconds |
+| `Bgg:Retries` | How many times to retry when BGG asks to wait | 4 |
+| `Bgg:RetryDelay` | How long to wait before a retry | 5 seconds |
+| `Bgg:UseRecordedStub` | Set to false to use this strategy instead of Recorded | true |
 
-None: the game search and the host call use it through Library.
+## Journeys
+
+### Organiser
+
+- None.
+
+### Host
+
+- Find a game by name or BGG link → Nominate games (`/host-call`).
+
+### Attendee
+
+- See game details → the game night page (`/n/{link}`). Works without an account.
+
+## Technical
+
+- **Slot interface:** `IGameReference` in `GameKnights.Library.Contracts`.
+- **Phases:** none.
+- **Messages:** none.
+- **Data:** none of its own; the game cache is Library's data.
+- **Projects:** `GameKnights.Games.Reference.Bgg` (core). No `.Razor` or `.Mcp` project.
+- **Status:** built.

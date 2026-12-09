@@ -1,11 +1,20 @@
-# Selection: GameOffering
+# GameOffering
 
-**Decides:** which games are offered for a night, and the rules for offering them.
+## Why it exists
 
-**Who chooses:** the night's selection mode (Democracy names HostPicks).
+Before anyone votes, the club needs a list of games on offer. Usually hosts pick them, but some nights an organiser sets the list.
 
-**Interface:** `IGameOfferingPolicy` in `GameKnights.Selection.Contracts`.
+## What choosing it decides
 
-| Strategy | How it works |
-| --- | --- |
-| [HostPicks](HostPicks/README.md) | Each host nominates up to a few games they will bring, marks one as preferred, and sets the player range and expansions. |
+Which games are offered for a night, and the rules for offering them. The night's selection mode chooses (Democracy names HostPicks).
+
+## How the choices differ
+
+HostPicks lets each host offer a few games. Curated would let the organiser set the whole list.
+
+## Strategies
+
+| Name | In one line | Status |
+| --- | --- | --- |
+| [HostPicks](HostPicks/README.md) | Each host nominates up to a few games, marks one as preferred, and sets players and expansions. | Built |
+| Curated | The organiser sets the list. | Not built |

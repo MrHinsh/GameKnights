@@ -1,24 +1,58 @@
-# Seating.Approaches: AllocatorWithReview (being replaced)
+# AllocatorWithReview (Seating › Approaches)
 
-This code is replaced by the table building rework (tasks T131 to T134 and T140 in specs/001-first-slice/tasks.md). Drafting moves into each table building strategy in `Seating/TableBuilding/`; reviewing, adopting a draft and publishing become shared steps on the Build tables screen, whichever strategy runs. The organiser always has the final say and publishes.
+## Why it exists
 
-## How it works today
+Organisers must have the final say on who sits where. At SSBG one organiser spent an evening seating about 50 people by hand. AllocatorWithReview gives them a draft to start from and keeps the tables private until they publish.
 
-The tables are drafted, the organiser adjusts them, and members see them only once the organiser publishes. Publishing warns about anyone unseated and any table short of its minimum, and never blocks; the first publish tells everyone seated, later ones only those whose table changed.
+## What it allows
+
+- Organisers check a draft before anyone sees it.
+- Organisers see who is unseated and which tables are short of players.
+- Organisers publish, and publish again after changes.
+- Attendees are told their table once it is published, and again only if it changes.
+
+## How it works
+
+1. The games that run are chosen.
+2. The draft is laid out by the chosen allocator (Manual by default).
+3. The organiser adjusts the draft.
+4. Before publishing, it warns about anyone unseated and any table short of its minimum. It never blocks.
+5. The organiser publishes. The first publish tells everyone seated; later ones tell only those whose table changed.
+
+This code is being replaced by the table building rework (tasks T131 to T134 and T140 in specs/001-first-slice/tasks.md).
+
+---
 
 ## Settings
 
-`AllocatorWithReviewSettings`:
+From `AllocatorWithReviewSettings`:
 
-| Setting | Default |
-| --- | --- |
-| `ClubSettings.Allocator` | Manual |
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `Allocator` | Which allocator lays out the draft; taken from `ClubSettings.Allocator` | Manual |
 
-## Front ends
+## Journeys
 
-None of its own: the adjust and publish controls are on the shared organiser seating page (`GameKnights.Seating.Razor`, `/organiser/seating`), which becomes the Build tables screen (T140).
+### Organiser
 
-## Journey moments
+- Check the draft and its warnings → Seating (`/organiser/seating`).
+- Publish or re-publish → Seating (`/organiser/seating`).
+- Publish by assistant → MCP (not built).
 
-- An organiser checks the draft, with its warnings, and publishes or re-publishes the tables.
-- Members see their table once published.
+### Host
+
+- Learn their table → "tables published" email, for members with email turned on.
+
+### Attendee
+
+- See their table → the tables link (`/t/{token}`). Works without an account.
+- Be told of a change → "seat changed" email, for members with email turned on.
+
+## Technical
+
+- **Slot interface:** `ISeatingApproach` in `GameKnights.Seating.Contracts`. `Review` finds unseated people and short tables; `Publish` finds who to tell.
+- **Phases:** none.
+- **Messages:** none of its own. Notifications sends `TablesPublished` and `SeatChanged`.
+- **Data:** none of its own. Tables are Seating's data.
+- **Projects:** `GameKnights.Seating.Approaches.AllocatorWithReview` (core). No `.Razor` or `.Mcp` project.
+- **Status:** built; being replaced.

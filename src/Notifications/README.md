@@ -1,19 +1,19 @@
 # Notifications
 
-Messages to members through each member's chosen channels.
+## Why it exists
 
-## Projects
+Members need to be told when to act and where they sit, without checking the app. Notifications sends each message through the channels each member chose.
 
-- `GameKnights.Notifications`: rules (Domain/), use cases (Application/), data (Data/) and API endpoints (Api/).
-- `GameKnights.Notifications.Contracts`: the only code shared across the API: requests, responses, events, queries and extension point interfaces.
-- Screens: `GameKnights.Notifications.Razor`: a member's email settings (`/me/channels`).
+## What it owns
 
-## API
+Messages and each member's channel choices.
 
-`MapNotificationsApi`: a member's email settings.
+Projects: `GameKnights.Notifications` (Domain/, Application/, Data/ and Api/), `GameKnights.Notifications.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Notifications.Razor` (screens).
 
-## Extension points
+## Slots
 
-| Extension point | What it decides |
-| --- | --- |
-| [Channels](Channels/README.md) | How a message reaches a member |
+- [Channels](Channels/README.md): how a message reaches a member.
+
+## Shared screens
+
+- Your emails (`/me/channels`): a member chooses which emails they get.

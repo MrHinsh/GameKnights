@@ -1,11 +1,19 @@
-# SharedKernel: LiveUpdates
+# LiveUpdates
 
-**Decides:** how live changes (such as ranked counts while voting is open) reach open pages.
+## Why it exists
 
-**Who chooses:** the deployment; one strategy today.
+Pages should show changes, such as vote counts, as they happen. How those changes reach the browser is a technical choice the deployment makes.
 
-**Interface:** `ILiveUpdates` (SharedKernel).
+## What choosing it decides
 
-| Strategy | How it works |
-| --- | --- |
-| [SignalR](SignalR/README.md) | A SignalR hub at `/hubs/votes` for browsers, and in-process watchers for server-rendered pages. |
+How live changes reach open pages. The deployment chooses; there is one strategy today.
+
+## How the choices differ
+
+Only one strategy exists, so there is nothing to compare yet.
+
+## Strategies
+
+| Name | In one line | Status |
+| --- | --- | --- |
+| [SignalR](SignalR/README.md) | A SignalR hub at `/hubs/votes` for browsers, and watchers for pages drawn on the server. | Built |

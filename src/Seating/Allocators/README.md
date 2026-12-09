@@ -1,9 +1,20 @@
-# Seating: Allocators (being replaced)
+# Allocators
 
-This folder is old code that the table building rework replaces (tasks T130 to T145 in specs/001-first-slice/tasks.md). It is not an extension point in the design.
+## Why it exists
 
-**What the code does today:** `IAllocator` in `GameKnights.Seating.Contracts` puts people at the tables of the games Selection has chosen. The club's settings pick it by name (`ClubSettings.Allocator`, default Manual).
+Someone has to put people at tables. The organiser may do it by hand, or start from an automatic draft. This slot is being replaced by table building (tasks T130 to T145 in specs/001-first-slice/tasks.md).
 
-| Folder | Today | Where it goes |
+## What choosing it decides
+
+How people are put at tables in the draft. The seating approach chooses, by `ClubSettings.Allocator` (default Manual).
+
+## How the choices differ
+
+Manual gives each game a table with its host and leaves the rest to the organiser. Greedy would fill tables automatically.
+
+## Strategies
+
+| Name | In one line | Status |
 | --- | --- | --- |
-| [Manual](Manual/README.md) | Each game that runs gets a table with its host; the organiser seats, moves and unseats people. | The By hand table building strategy, `Seating/TableBuilding/ByHand/` (T133) |
+| [Manual](Manual/README.md) | Each game that runs gets a table with its host; the organiser seats everyone else. | Built; becoming By hand |
+| Greedy | Fills tables automatically from the votes. | Not built |

@@ -1,28 +1,62 @@
-# Selection.Modes: Democracy
+# Democracy (Selection › Modes)
+
+## Why it exists
+
+SSBG has always run its nights this way in a shared Google Sheet: hosts put games forward, everyone votes, and the most wanted games run. Democracy keeps that weekly pattern, so members do in the app what they already did in the sheet. It is the club's default selection mode.
+
+## What it allows
+
+- Organisers run a night the way the club already knows, with no set-up beyond the club's settings.
+- Hosts volunteer and offer the games they will bring.
+- Attendees rank the games they want to play, and the votes decide which games run.
 
 ## How it works
 
-Hosts volunteer and pick the games they'll bring, everyone coming ranks the games they want to play, and the organiser builds the tables (By hand by default). Voting only collects ballots; the games that run and the seats are decided together at table building.
+1. The game night opens and the host call starts.
+2. Members volunteer to host and nominate the games they will bring.
+3. The host call closes and voting opens.
+4. Attendees rank the games they want to play and tick others they would play.
+5. Voting closes. The votes are scored (Borda by default) to choose the games that run.
+6. The organiser seats everyone, checks the draft and publishes the tables.
 
-Phases: Host call, then Voting (contributed by its stages; their timings are still fixed in Selection, tasks.md T102).
+---
 
 ## Settings
 
-`DemocracySettings`:
+From `DemocracySettings`:
 
-| Setting | Default |
-| --- | --- |
-| Host selection | Volunteer |
-| Game offering | HostPicks |
-| Participant choice | RankedChoice |
-| Table building | By hand; Borda and STV can also be offered |
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `HostSelection` | The host selection strategy the night uses | Volunteer |
+| `GameOffering` | The game offering strategy the night uses | HostPicks |
+| `ParticipantChoice` | The participant choice strategy the night uses | RankedChoice |
+| `VoteScoring` | How votes are scored; today the club's `ScoringMethod` setting is used instead of this default | Borda |
 
-Today the code still names a scoring method instead (`ClubSettings.ScoringMethod`, Borda or Stv). Task T136 in specs/001-first-slice/tasks.md turns it into the mode's table building strategies and their default.
+The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per night is not built yet.
 
-## Front ends
+## Journeys
 
-None of its own: each stage's strategy brings its screens.
+### Organiser
 
-## Journey moments
+- Choose the mode for the club → club settings (`SelectionMode`); no screen yet.
+- Watch nominations and votes → Dashboard (`/organiser`).
+- Build and publish tables → Seating (`/organiser/seating`).
+- Set up a night by assistant → MCP (not built).
 
-None of its own: its stages' strategies bring them (Volunteer: offer to host; HostPicks: nominate games; RankedChoice: edit picks).
+### Host
+
+- Volunteer and nominate games → Nominate games (`/host-call`), from the Volunteer and HostPicks strategies.
+
+### Attendee
+
+- Register and rank games → the game night page on the open link (`/n/{link}`), from the RankedChoice strategy. Works without an account.
+- See the published tables → the tables link (`/t/{token}`). Works without an account.
+
+## Technical
+
+- **Slot interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`. `Stages` names the strategy for each stage.
+- **Phases:** Host call, then Voting. Each comes from its stage's strategy; their timings are still fixed in Selection.
+- **Messages:** none of its own.
+- **Data:** none of its own.
+- **Projects:** `GameKnights.Selection.Modes.Democracy` (core). No `.Razor` or `.Mcp` project.
+- **Status:** built.

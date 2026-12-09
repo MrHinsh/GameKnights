@@ -1,21 +1,55 @@
-# Seating.Allocators: Manual (becoming By hand)
+# Manual (Seating › Allocators)
 
-This code becomes the By hand table building strategy in `Seating/TableBuilding/ByHand/` (task T133 in specs/001-first-slice/tasks.md). By hand is Democracy's default: the organiser picks the games and seats everyone, and it works with any ballot.
+## Why it exists
 
-## How it works today
+Organisers know their members: who is new, who should not sit together, who wants to learn a game. Manual leaves the seating to them, as in the sheet, but gives them a table for each game to start from.
 
-Each game that runs gets a table with its host; the organiser seats, moves and unseats people by hand. A host sits at their own table, a person holds at most one seat, and no table goes over its maximum. When the games that run change, seats at tables whose game and host still run are kept.
+## What it allows
 
-The games that run still come from Selection today. After T133, By hand also lets the organiser add a table for an offered game and its host, drop a table and swap a table's game.
+- Organisers seat, move and unseat people.
+- Organisers change a table's host and player limits.
+- Hosts are always seated at their own table.
+
+## How it works
+
+1. Each game that runs gets a table, with its host already seated.
+2. The organiser seats each person at a table.
+3. A person holds at most one seat, and no table goes over its maximum.
+4. If the games that run change, seats at tables whose game and host still run are kept.
+
+This code becomes the By hand table building strategy in `Seating/TableBuilding/ByHand/` (task T133 in specs/001-first-slice/tasks.md).
+
+---
 
 ## Settings
 
-`ManualSettings`: none.
+From `ManualSettings`:
 
-## Front ends
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| None | `ManualSettings` has no settings | — |
 
-None of its own: seating by hand uses the shared organiser seating page (`GameKnights.Seating.Razor`, `/organiser/seating`), which becomes the Build tables screen (T140).
+## Journeys
 
-## Journey moments
+### Organiser
 
-- An organiser seats, moves or unseats a person, or overrides a table's host and player limits.
+- Seat, move or unseat a person → Seating (`/organiser/seating`).
+- Change a table's host and player limits → Seating (`/organiser/seating`).
+- Seat people by assistant → MCP (not built).
+
+### Host
+
+- None. A host is seated at their own table automatically.
+
+### Attendee
+
+- None until tables are published; then the tables link (`/t/{token}`), with no account needed.
+
+## Technical
+
+- **Slot interface:** `IAllocator` in `GameKnights.Seating.Contracts`. `LayOut`, `Seat`, `Unseat` and `OverrideTable` change the draft.
+- **Phases:** none.
+- **Messages:** none.
+- **Data:** none of its own. The draft is Seating's data.
+- **Projects:** `GameKnights.Seating.Allocators.Manual` (core). No `.Razor` or `.Mcp` project.
+- **Status:** built; becoming By hand.

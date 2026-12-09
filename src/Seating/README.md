@@ -1,24 +1,22 @@
 # Seating
 
-Table building: the games that run and who sits where, decided together; the draft plan, the organiser's overrides and the published tables.
+## Why it exists
 
-## Projects
+Seating about 50 people by hand took an organiser an evening. Seating decides who sits where, gives the organiser a draft to adjust, and tells everyone once tables are published. The organiser always has the final say.
 
-- `GameKnights.Seating`: rules (Domain/), use cases (Application/), data (Data/) and API endpoints (Api/).
-- `GameKnights.Seating.Contracts`: the only code shared across the API: requests, responses, events, queries and extension point interfaces.
-- Screens: `GameKnights.Seating.Razor`: the organiser's seating page (`/organiser/seating`, to become the Build tables screen, tasks.md T140), its move-to control, and the read-only tables link (`/t/{token}`).
+## What it owns
 
-## API
+Tables, seats, the draft and the published tables; the organiser's overrides. Table building is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md).
 
-None of its own yet; its operations are in the cross-capability screens of `GameKnights.Api`.
+Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKnights.Seating.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Seating.Razor` (screens).
 
-## Extension points
+## Slots
 
-Each extension point's strategy is chosen by name from settings and resolved through its `OptionRegistry`; Seating never names a strategy.
+- [Approaches](Approaches/README.md): how tables are drafted and published (being replaced).
+- [Allocators](Allocators/README.md): how people are put at tables (being replaced).
+- [Analyses](Analyses/README.md): what is shown beside a draft.
 
-| Extension point | What it decides |
-| --- | --- |
-| Table building | The games that run and who sits where. Strategies: By hand (Democracy's default), Borda, STV, Players claim seats. Each game's points and Voters by game are always shown on the Build tables screen, whichever strategy runs. |
-| [Analyses](Analyses/README.md) | Reports shown beside a draft to help build tables (none built yet) |
+## Shared screens
 
-Table building is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md). Its strategies will live in `TableBuilding/ByHand/`, `TableBuilding/Borda/`, `TableBuilding/Stv/` and `TableBuilding/PlayersClaimSeats/`; those folders do not exist yet. Until then the code is in [Approaches](Approaches/README.md), [Allocators](Allocators/README.md) and Selection's [VoteScoring](../Selection/VoteScoring/README.md).
+- Seating (`/organiser/seating`): the organiser's draft, points, seats and Publish. It becomes the Build tables screen.
+- Tables (`/t/{token}`): the read-only published tables, no account needed.

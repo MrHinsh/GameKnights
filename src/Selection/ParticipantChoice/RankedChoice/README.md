@@ -1,24 +1,55 @@
-# Selection.ParticipantChoice: RankedChoice
+# RankedChoice (Selection › ParticipantChoice)
+
+## Why it exists
+
+People want a seat at a game they chose. In the sheet, members ranked their top three and commented with other games they would play. RankedChoice keeps both: an ordered list of picks, and a tick for games they would also be happy to play.
+
+## What it allows
+
+- Attendees rank the games they most want to play, in order.
+- Attendees tick other games they would be happy to play.
+- Attendees change their picks while voting is open, with or without an account.
+- Organisers change an attendee's picks for them.
 
 ## How it works
 
-Each participant ranks the games they most want to play, in order, and can tick others they'd be happy to play. A ballot ranks at least one game, marks each game only once, and uses only games still offered.
+1. The host call closes and voting opens.
+2. An attendee opens the game night page from the open link and registers.
+3. They choose their picks in order and tick games they would also play.
+4. They save. A ballot must rank at least one game, mark each game once, and use only games still offered.
+5. Voting closes on the club's deadline. The ballots are kept for table building.
 
-Phases: Voting, opening when the host call closes and closing on the club's voting deadline.
+---
 
 ## Settings
 
-`RankedChoiceSettings`:
+From `RankedChoiceSettings`:
 
-| Setting | Default |
-| --- | --- |
-| Games a participant may rank (`ClubSettings.MaxRanks`) | 3 |
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `MaxRanks` | How many games an attendee may rank; taken from `ClubSettings.MaxRanks` | 3 |
 
-## Front ends
+## Journeys
 
-`GameKnights.Selection.ParticipantChoice.RankedChoice.Razor`: `EditPicks`, the "Players choose" area of the game night page (`/n/{token}`): picks in order and "Also happy to play".
+### Organiser
 
-## Journey moments
+- Change an attendee's picks for them → the organiser's ballot endpoint (`PUT /api/game-nights/{id}/ballots/{personId}`); no screen of its own yet.
+- Nudge people who have not voted → MCP (not built).
 
-- A participant (signed in or through the open link) edits their picks and the games they'd also play, and saves them while voting is open.
-- An organiser edits a participant's picks by proxy.
+### Host
+
+- Rank games like any attendee → the game night page (`/n/{link}`).
+
+### Attendee
+
+- Rank games and tick others → "Players choose" area of the game night page (`/n/{link}`). Works on the open link without an account.
+- Be told voting is open or about to close → "voting open" and "voting closes soon" emails, for members with email turned on.
+
+## Technical
+
+- **Slot interface:** `IParticipantChoicePolicy` in `GameKnights.Selection.Contracts`. `Validate` checks a ballot.
+- **Phases:** Voting: opens when the host call closes and closes on the club's voting deadline.
+- **Messages:** none of its own. Notifications sends `VotingOpen` and `VotingClosesSoon`.
+- **Data:** none of its own. Ballots are Selection's data.
+- **Projects:** `GameKnights.Selection.ParticipantChoice.RankedChoice` (core) and `GameKnights.Selection.ParticipantChoice.RankedChoice.Razor` (`EditPicks`, the "Players choose" area). No `.Mcp` project.
+- **Status:** built.
