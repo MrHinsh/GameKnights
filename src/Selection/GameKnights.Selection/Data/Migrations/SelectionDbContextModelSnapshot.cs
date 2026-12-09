@@ -180,6 +180,12 @@ namespace GameKnights.Selection.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Ranks");
 
+                    b.Property<string>("_teach")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Teach");
+
                     b.HasKey("Id");
 
                     b.HasIndex("GameNightId", "PersonId")

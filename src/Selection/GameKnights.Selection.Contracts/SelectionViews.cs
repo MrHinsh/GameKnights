@@ -5,8 +5,28 @@ public sealed record PhaseView(string Kind, DateTimeOffset? OpensAt, DateTimeOff
 /// <summary>Someone who picked a game, and at what position (1 = first). Votes are open (FR-018).</summary>
 public sealed record PickerView(string FirstName, int Position);
 
-public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No);
+/// <summary>
+/// A ballot to save. <c>Teach</c> is optional: per listed game, "NeedsTeach" or "KnowsGame"; a game left
+/// out is unanswered, and answers for games not ranked or ticked OK are dropped (FR-016d).
+/// </summary>
+public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, IReadOnlyDictionary<Guid, string>? Teach = null);
 
-public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt);
+/// <summary>A ballot as its voter and organisers see it, with the voter's teach answers (FR-016d).</summary>
+public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt, IReadOnlyDictionary<Guid, string>? Teach = null);
+
+/// <summary>Reading a ballot's teach answers from text.</summary>
+public static class TeachAnswers
+{
+    /// <summary>The answers that parse ("NeedsTeach" or "KnowsGame"); anything else is unanswered.</summary>
+    public static Dictionary<SharedKernel.GameId, TeachAnswer> Parse(IReadOnlyDictionary<Guid, string>? teach) =>
+        (teach ?? new Dictionary<Guid, string>())
+            .Where(kv => Enum.TryParse<TeachAnswer>(kv.Value, ignoreCase: true, out var a) && Enum.IsDefined(a))
+            .ToDictionary(kv => new SharedKernel.GameId(kv.Key), kv => Enum.Parse<TeachAnswer>(kv.Value, ignoreCase: true));
+
+    public static Dictionary<Guid, string> ToText(IReadOnlyDictionary<SharedKernel.GameId, TeachAnswer>? teach) =>
+        (teach ?? new Dictionary<SharedKernel.GameId, TeachAnswer>()).ToDictionary(kv => kv.Key.Value, kv => kv.Value.ToString());
+
+    public static string Words(this TeachAnswer answer) => answer == TeachAnswer.NeedsTeach ? "Needs a teach" : "Knows the game";
+}
 
 public sealed record ScoreView(string GameName, decimal Score, int Supporters, bool Elected, bool Runs);

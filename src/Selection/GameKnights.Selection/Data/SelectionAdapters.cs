@@ -33,6 +33,13 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
         v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
         v => v.ToList());
 
+    private static Dictionary<GameId, TeachAnswer> TeachFromJson(string v) =>
+        string.IsNullOrEmpty(v)
+            ? []
+            : (JsonSerializer.Deserialize<Dictionary<string, string>>(v) ?? [])
+                .Where(kv => Guid.TryParse(kv.Key, out _) && Enum.TryParse<TeachAnswer>(kv.Value, out _))
+                .ToDictionary(kv => new GameId(Guid.Parse(kv.Key)), kv => Enum.Parse<TeachAnswer>(kv.Value));
+
     private static string ToJson(List<GameId> v) => JsonSerializer.Serialize(v.Select(g => g.Value));
 
     private static List<GameId> FromJson(string v) =>
@@ -71,6 +78,17 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.HasKey(b => b.Id);
             e.HasIndex(b => new { b.GameNightId, b.PersonId }).IsUnique();
             e.Property(b => b.Channel).HasConversion<string>().HasMaxLength(16);
+            e.Ignore(b => b.Teach);
+            e.Property<Dictionary<GameId, TeachAnswer>>("_teach")
+                .HasColumnName("Teach")
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v.ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value.ToString()), (JsonSerializerOptions?)null),
+                    v => TeachFromJson(v),
+                    new ValueComparer<Dictionary<GameId, TeachAnswer>>(
+                        (a, b) => a!.Count == b!.Count && a.All(kv => b.ContainsKey(kv.Key) && b[kv.Key] == kv.Value),
+                        v => v.Count,
+                        v => v.ToDictionary(kv => kv.Key, kv => kv.Value)))
+                .HasMaxLength(4000);
             e.Ignore(b => b.Ranks);
             e.Ignore(b => b.Ok);
             e.Ignore(b => b.No);

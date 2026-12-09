@@ -1,4 +1,5 @@
 using GameKnights.Api.Client.Screens;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Api.Client;
@@ -15,6 +16,8 @@ public partial interface IClubApi
     /// <summary>A web address for a video or rules walkthrough; empty clears it.</summary>
     Task<ApiResult<HostCallView>> SetTutorialLinkAsync(Guid gameNightId, Guid nominationId, string? tutorialLink, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid nightId, Guid personId, Guid nominationId, string? tutorialLink, CancellationToken ct = default);
+    /// <summary>One person's ballot for one night through the club link, with their teach answers (FR-016d).</summary>
+    Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -30,4 +33,7 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid nightId, Guid personId, Guid nominationId, string? tutorialLink, CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Put, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/tutorial", new { tutorialLink }, ct);
+
+    public Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default) =>
+        SendAsync<BallotView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/ballots/{personId}", null, ct);
 }

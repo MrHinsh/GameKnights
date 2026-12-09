@@ -53,7 +53,20 @@ public sealed record OfferedHostDto(
 /// <summary>An offered game with the number of participants who ranked it (counts, never names).</summary>
 public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts, int RankedCount);
 
-public sealed record BallotDto(PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt);
+/// <summary>A voter's answer for a game on their ballot (FR-016d); a game with no answer is unanswered.</summary>
+public enum TeachAnswer
+{
+    /// <summary>"Needs a teach".</summary>
+    NeedsTeach,
+
+    /// <summary>"Knows the game".</summary>
+    KnowsGame,
+}
+
+/// <summary>A ballot. <c>Teach</c> holds the voter's teach answers, only for games ranked or ticked OK (FR-016d).</summary>
+public sealed record BallotDto(
+    PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt,
+    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null);
 
 public interface ISelectionQueries
 {
@@ -68,7 +81,7 @@ public interface IRankOfferedGames
 {
     Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, CancellationToken ct);
+        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null);
 }
 
 public sealed record NominateRequest(GameNightId NightId, GameId GameId, bool Preferred, int? MinPlayers, int? MaxPlayers);

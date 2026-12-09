@@ -68,6 +68,7 @@ public class ParityTests
         new("Selection", "See the games offered", ["GetMyNightAsync", "GetNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "See my picks", ["GetBallotAsync", "GetMyBallotAsync"], NightPage, ["get_my_picks"]),
         new("Selection", "Set my picks", ["SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_my_picks"]),
+        new("Selection", "Say which games on my picks I need taught or already know", ["GetBallotAsync", "GetMyBallotAsync", "SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_teach_answers"]),
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "See my nominations", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Nominate a game to host", ["NominateAsync"], HostCall, ["nominate_game"]),

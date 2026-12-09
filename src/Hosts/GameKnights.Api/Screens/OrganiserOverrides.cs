@@ -43,7 +43,7 @@ public sealed class OrganiserOverrides(IRegister register, IRankOfferedGames ran
             input.Ranks.Select(g => new GameId(g)).ToList(),
             input.Ok.Select(g => new GameId(g)).ToList(),
             input.No.Select(g => new GameId(g)).ToList(),
-            organiser, Channel.Proxy, ct);
+            organiser, Channel.Proxy, ct, TeachAnswers.Parse(input.Teach));
         if (!result.IsSuccess)
         {
             return OpenLinkScreen.Fail<BallotView>(result.Refusal!);
@@ -51,6 +51,6 @@ public sealed class OrganiserOverrides(IRegister register, IRankOfferedGames ran
 
         var b = result.Value!;
         return ApiResult<BallotView>.Success(new BallotView(
-            b.PersonId.Value, b.Ranks.Select(g => g.Value).ToList(), b.Ok.Select(g => g.Value).ToList(), b.No.Select(g => g.Value).ToList(), b.UpdatedAt));
+            b.PersonId.Value, b.Ranks.Select(g => g.Value).ToList(), b.Ok.Select(g => g.Value).ToList(), b.No.Select(g => g.Value).ToList(), b.UpdatedAt, TeachAnswers.ToText(b.Teach)));
     }
 }

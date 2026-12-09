@@ -32,6 +32,8 @@
         <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
         <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.FirstName can't come</button>
     </div>
+
+    <TeachAnswers Games="View.OfferedGames" NightId="View.GameNightId" PersonId="Who.Id" />
 </section>
 
 @code {

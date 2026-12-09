@@ -13,6 +13,7 @@ public sealed class Ballot
     private List<GameId> _ranks = [];
     private List<GameId> _ok = [];
     private List<GameId> _no = [];
+    private Dictionary<GameId, TeachAnswer> _teach = [];
 
     private Ballot() { }
 
@@ -22,6 +23,12 @@ public sealed class Ballot
     public IReadOnlyList<GameId> Ranks => _ranks;
     public IReadOnlyList<GameId> Ok => _ok;
     public IReadOnlyList<GameId> No => _no;
+
+    /// <summary>
+    /// The voter's "Needs a teach" or "Knows the game" per listed game (FR-016d): never needed, never set
+    /// by the system, and only for games ranked or ticked OK.
+    /// </summary>
+    public IReadOnlyDictionary<GameId, TeachAnswer> Teach => _teach;
     public Channel Channel { get; private set; }
     public bool IsProxy { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -33,7 +40,8 @@ public sealed class Ballot
     public Refusal? Cast(
         IParticipantChoicePolicy choice, SelectionClubSettings club,
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
-        IReadOnlySet<GameId> offered, Channel channel, bool isProxy, DateTimeOffset now)
+        IReadOnlySet<GameId> offered, Channel channel, bool isProxy, DateTimeOffset now,
+        IReadOnlyDictionary<GameId, TeachAnswer>? teach = null)
     {
         var refused = choice.Validate(ranks, ok, no, offered, club);
         if (refused is not null)
@@ -44,11 +52,22 @@ public sealed class Ballot
         _ranks = [.. ranks];
         _ok = [.. ok];
         _no = [.. no];
+        _teach = Listed(teach);
         Channel = channel;
         IsProxy = isProxy;
         UpdatedAt = now;
         return null;
     }
+
+    /// <summary>The teach answers for games on the ballot; an answer goes when its game leaves the ballot.</summary>
+    private Dictionary<GameId, TeachAnswer> Listed(IReadOnlyDictionary<GameId, TeachAnswer>? teach) =>
+        (teach ?? new Dictionary<GameId, TeachAnswer>())
+            .Where(kv => Enum.IsDefined(kv.Value) && (_ranks.Contains(kv.Key) || _ok.Contains(kv.Key)))
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
+
+    /// <summary>Teach answers for games still offered.</summary>
+    public IReadOnlyDictionary<GameId, TeachAnswer> EffectiveTeach(IReadOnlySet<GameId> offered) =>
+        _teach.Where(kv => offered.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
 
     /// <summary>Ranks with withdrawn games removed, so later choices move up.</summary>
     public IReadOnlyList<GameId> EffectiveRanks(IReadOnlySet<GameId> offered) => _ranks.Where(offered.Contains).ToList();

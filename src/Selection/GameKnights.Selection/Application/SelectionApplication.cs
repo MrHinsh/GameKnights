@@ -56,7 +56,7 @@ internal static class SelectionMap
     public static PhaseDto ToDto(this Phase p, DateTimeOffset now) =>
         new(p.Kind.ToDto(), p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
 
-    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt);
+    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach);
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
         n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink);
@@ -151,7 +151,7 @@ public sealed class RankOfferedGames(
 {
     public async Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, CancellationToken ct)
+        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null)
     {
         var isOrganiser = await context.IsOrganiserAsync(actor, ct);
         if (!isOrganiser)
@@ -194,7 +194,7 @@ public sealed class RankOfferedGames(
         ballot ??= Ballot.Start(nightId, person);
         var isProxy = isOrganiser && actor != person;
         var effectiveChannel = isProxy ? Channel.Proxy : channel;
-        var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now);
+        var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now, teach);
         if (refused is not null)
         {
             return refused;
@@ -206,7 +206,7 @@ public sealed class RankOfferedGames(
         }
 
         repo.Outbox.Add(new VotesChanged(nightId, person, actor, effectiveChannel,
-            JsonSerializer.Serialize(new { ranks = ballot.Ranks, ok = ballot.Ok, no = ballot.No })) { OccurredAt = context.Now });
+            JsonSerializer.Serialize(new { ranks = ballot.Ranks, ok = ballot.Ok, no = ballot.No, teach = ballot.Teach.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value.ToString()) })) { OccurredAt = context.Now });
         await repo.SaveAsync(ct);
         return Result<BallotDto>.Ok(ballot.ToDto());
     }

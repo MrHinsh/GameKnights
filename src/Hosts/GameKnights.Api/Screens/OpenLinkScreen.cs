@@ -261,7 +261,8 @@ public sealed class OpenLinkScreen(
             input.No.Select(g => new GameId(g)).ToList(),
             actor,
             channel,
-            ct);
+            ct,
+            TeachAnswers.Parse(input.Teach));
         return result.IsSuccess ? ApiResult<BallotView>.Success(ToView(result.Value!.PersonId, result.Value)) : Fail<BallotView>(result.Refusal!);
     }
 
@@ -388,5 +389,6 @@ public sealed class OpenLinkScreen(
             b?.Ranks.Select(g => g.Value).ToList() ?? [],
             b?.Ok.Select(g => g.Value).ToList() ?? [],
             b?.No.Select(g => g.Value).ToList() ?? [],
-            b?.UpdatedAt);
+            b?.UpdatedAt,
+            TeachAnswers.ToText(b?.Teach));
 }
