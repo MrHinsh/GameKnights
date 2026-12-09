@@ -78,10 +78,14 @@
     private bool Busy;
     private bool Live;
 
-    protected override void OnAfterRender(bool firstRender)
+    // The page says it is live only once the file box is wired up: InputFile sets up its listener in its
+    // own first after-render, which can run after this one. Yielding first lets that call go out before
+    // the render that marks the page live, so a file chosen at once is never lost.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            await Task.Yield();
             Live = true;
             StateHasChanged();
         }
