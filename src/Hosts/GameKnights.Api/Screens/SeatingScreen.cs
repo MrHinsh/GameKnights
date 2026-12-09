@@ -6,6 +6,7 @@ using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 using GameKnights.Api.Client;
 
 namespace GameKnights.Api.Screens;
@@ -19,6 +20,7 @@ public sealed class SeatingScreen(
     IMembershipQueries membership,
     ISelectionQueries selection,
     IArrangeSeating seating,
+    IRegister register,
     ISeatingQueries published,
     IPeopleQueries people,
     IGameQueries games,
@@ -74,8 +76,19 @@ public sealed class SeatingScreen(
     public Task<ApiResult<SeatingView>> SwapGameAsync(GameNightId night, int tableNo, Guid offerId, CancellationToken ct) =>
         ChangeAsync(organiser => seating.SwapGameAsync(night, tableNo, offerId, organiser, ct), ct);
 
+    /// <summary>Seat someone; a latecomer who hasn't signed up is signed up in the same step, by the organiser (audited as proxy).</summary>
     public Task<ApiResult<SeatingView>> SeatAsync(GameNightId night, PersonId person, int tableNo, CancellationToken ct) =>
-        ChangeAsync(organiser => seating.SeatAsync(night, person, tableNo, organiser, ct), ct);
+        ChangeAsync(async organiser =>
+        {
+            var seated = await seating.SeatAsync(night, person, tableNo, organiser, ct);
+            if (seated.IsSuccess || seated.Refusal!.Code != "not-registered")
+            {
+                return seated;
+            }
+
+            var signedUp = await register.RegisterAsync(night, person, organiser, Channel.Proxy, ct);
+            return signedUp.IsSuccess ? await seating.SeatAsync(night, person, tableNo, organiser, ct) : signedUp.Refusal!;
+        }, ct);
 
     public Task<ApiResult<SeatingView>> UnseatAsync(GameNightId night, PersonId person, CancellationToken ct) =>
         ChangeAsync(organiser => seating.UnseatAsync(night, person, organiser, ct), ct);

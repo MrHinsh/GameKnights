@@ -107,7 +107,7 @@ public sealed class BuildTablesTools
     }
 
     [McpServerTool(Name = "seat_person", Destructive = true, Idempotent = true)]
-    [Description("Organisers only. Seat or move a person to a table in the current night's draft, or unseat them by leaving tableNo out. A host stays at their own table; a full table refuses.")]
+    [Description("Organisers only. Seat or move a person to a table in the current night's draft, or unseat them by leaving tableNo out. Someone who hasn't signed up is signed up in the same step (a latecomer). A host stays at their own table; a full table refuses.")]
     public static async Task<SeatingView> SeatPerson(
         IClubApi api,
         [Description("The person's id, from get_build_tables.")] Guid personId,
