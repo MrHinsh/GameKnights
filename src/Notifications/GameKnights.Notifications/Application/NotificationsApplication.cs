@@ -24,7 +24,8 @@ public sealed class SendMessages(
     TimeProvider clock)
 {
     public async Task SendAsync(
-        Guid eventId, MessageKind kind, GameNightId nightId, IEnumerable<PersonId> candidates, DateTimeOffset? deadline, CancellationToken ct, DateOnly? movedFrom = null)
+        Guid eventId, MessageKind kind, GameNightId nightId, IEnumerable<PersonId> candidates, DateTimeOffset? deadline, CancellationToken ct, DateOnly? movedFrom = null,
+        Func<PersonId, string?>? extraFor = null)
     {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
@@ -55,7 +56,8 @@ public sealed class SendMessages(
                 continue;
             }
 
-            repo.Add(Message.Queue(eventId, person, kind, nightId, email, text.Subject, text.Body, link, clock.GetUtcNow()));
+            var body = extraFor?.Invoke(person) is { } extra ? text.Body.Insert(text.Body.IndexOf("\n\n", StringComparison.Ordinal) + 2, extra + "\n\n") : text.Body;
+            repo.Add(Message.Queue(eventId, person, kind, nightId, email, text.Subject, body, link, clock.GetUtcNow()));
             await repo.SaveAsync(ct);
         }
     }
@@ -199,11 +201,34 @@ public sealed class TellMembersPhaseClosingSoon(SendMessages send) : IDomainEven
     }
 }
 
-/// <summary>"Tables published" to everyone seated the first time; "your seat changed" to people moved later.</summary>
-public sealed class TellSeatedTablesPublished(SendMessages send) : IDomainEventHandler<TablesPublished>
+/// <summary>
+/// "Tables published" to everyone seated the first time; "your seat changed" to people moved later. Each
+/// message carries the tutorial link of the person's game when its host gave one (FR-012a, T170).
+/// </summary>
+public sealed class TellSeatedTablesPublished(SendMessages send, ISeatingQueries seating, ISelectionQueries selection) : IDomainEventHandler<TablesPublished>
 {
-    public async Task HandleAsync(TablesPublished e, CancellationToken cancellationToken) =>
-        await send.SendAsync(e.EventId, MessageRules.ForPublish(e.First), e.GameNightId, await send.AccountsAmongAsync(e.Changed, cancellationToken), null, cancellationToken);
+    public async Task HandleAsync(TablesPublished e, CancellationToken cancellationToken)
+    {
+        var tables = await seating.GetPublishedAsync(e.GameNightId, cancellationToken) ?? [];
+        var offered = await selection.GetOfferedGamesAsync(e.GameNightId, cancellationToken);
+        var tutorials = new Dictionary<PersonId, string>();
+        foreach (var t in tables)
+        {
+            var link = offered.Where(o => o.GameId == t.GameId).SelectMany(o => o.Hosts).FirstOrDefault(h => h.Host == t.Host)?.TutorialLink;
+            if (link is null)
+            {
+                continue;
+            }
+
+            foreach (var p in t.Seats.Append(t.Host))
+            {
+                tutorials[p] = link;
+            }
+        }
+
+        await send.SendAsync(e.EventId, MessageRules.ForPublish(e.First), e.GameNightId, await send.AccountsAmongAsync(e.Changed, cancellationToken), null, cancellationToken,
+            extraFor: p => tutorials.TryGetValue(p, out var l) ? $"Tutorial for your game: {l}" : null);
+    }
 }
 
 public sealed class ChannelPreferences(INotificationsRepository repo) : IChannelPreferences

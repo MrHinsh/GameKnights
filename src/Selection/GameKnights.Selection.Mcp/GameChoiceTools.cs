@@ -56,7 +56,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SearchGamesAsync(query, ct));
 
     [McpServerTool(Name = "get_my_nominations", ReadOnly = true, Idempotent = true)]
-    [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host (with player range and expansions).")]
+    [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host (with player range, expansions, how players learn it, its tutorial link, and needsTeach: how many voters said they need a teach for it, never who).")]
     public static async Task<HostCallView> GetMyNominations(IClubApi api, CancellationToken ct) =>
         Answer.From(await api.GetHostCallAsync(ct));
 

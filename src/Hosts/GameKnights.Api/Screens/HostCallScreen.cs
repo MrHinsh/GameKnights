@@ -53,6 +53,9 @@ public sealed class HostCallScreen(
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var mine = offered.SelectMany(o => o.Hosts.Where(h => h.Host == me).Select(h => (o.GameId, h))).ToList();
         var details = await games.GetManyAsync(mine.Select(m => m.GameId), ct);
+        // The count of voters who need a teach for each of the host's games, never who (FR-016d, T170).
+        IReadOnlyList<BallotDto> ballots = mine.Count == 0 ? [] : await selection.GetBallotsAsync(nightId, ct);
+        int NeedsTeach(GameId game) => ballots.Count(b => b.Teach is { } t && t.TryGetValue(game, out var a) && a == TeachAnswer.NeedsTeach);
 
         return ApiResult<HostCallView>.Success(new HostCallView(
             nightId.Value,
@@ -76,7 +79,8 @@ public sealed class HostCallScreen(
                         .ToList(),
                     Math.Max(details[m.GameId].MaxPlayers, m.h.Expansions.Select(e => e.MaxPlayers ?? 0).DefaultIfEmpty(0).Max()),
                     m.h.Teaching.ToString(),
-                    m.h.TutorialLink))
+                    m.h.TutorialLink,
+                    NeedsTeach(m.GameId)))
                 .OrderByDescending(m => m.Preferred).ThenBy(m => m.Game.Name)
                 .ToList()));
     }

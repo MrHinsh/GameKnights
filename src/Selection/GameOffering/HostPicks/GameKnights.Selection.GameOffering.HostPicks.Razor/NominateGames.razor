@@ -68,6 +68,7 @@
                         <button aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
                     }
                 </div>
+                <p class="note" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
                 <div class="row wrap">
                     <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>
                     <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />

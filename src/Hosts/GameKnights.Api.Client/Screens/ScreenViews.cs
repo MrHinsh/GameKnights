@@ -62,12 +62,13 @@ public sealed record SeatingView(
 
 /// <summary>
 /// One of the host's nominations: players within BGG's range, up to AllowedMax when a chosen BGG expansion
-/// supports more; Available is BGG's expansion list less those already added (FR-037).
+/// supports more; Available is BGG's expansion list less those already added (FR-037). NeedsTeach is how
+/// many voters said they need a teach for the game, with no names (FR-016d, T170).
 /// </summary>
 public sealed record MyNominationView(
     Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
     IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax,
-    string Teaching = "WatchVideo", string? TutorialLink = null);
+    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0);
 
 /// <summary>The organiser members screen: the club link (to copy or reset), accounts and name-only members.</summary>
 /// <summary>The club's one link, as a path (/n/{link}).</summary>

@@ -82,6 +82,7 @@ public class ParityTests
         new("Selection", "Add or remove an expansion", ["AddExpansionAsync", "RemoveExpansionAsync"], HostCall, ["add_expansion", "remove_expansion"]),
         new("Selection", "Say how players learn a nominated game", ["SetTeachingAsync"], HostCall, ["set_nomination_teaching"]),
         new("Selection", "Give a nominated game a tutorial link", ["SetTutorialLinkAsync"], HostCall, ["set_tutorial_link"]),
+        new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Nominate as a name-only member through the club link", ["GetHostCallAsync", "NominateAsync"],
             "/n/{Link}/nights/{NightId:guid}/host", [], NoToolBecause: NameOnly),
 
