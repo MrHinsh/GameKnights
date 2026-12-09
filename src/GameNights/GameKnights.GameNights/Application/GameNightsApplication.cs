@@ -89,7 +89,7 @@ internal static class NightOpener
 {
     public static GameNight Open(
         IGameNightRepository nights, ClubSettingsDto settings, PhaseSchedule schedule, DateOnly date, TimeOnly start, TimeOnly closing,
-        string venue, int tables, int? capacity, Guid? seriesId, string? name, DateTimeOffset now)
+        string venue, int? tables, int? capacity, Guid? seriesId, string? name, DateTimeOffset now)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var phases = schedule.For(date, start, zone);

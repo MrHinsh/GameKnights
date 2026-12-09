@@ -162,7 +162,7 @@ namespace GameKnights.Membership.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("ByHand");
 
-                    b.Property<int>("Tables")
+                    b.Property<int?>("Tables")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("TeachAllowanceMinutes")

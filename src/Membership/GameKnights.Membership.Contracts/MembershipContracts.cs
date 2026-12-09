@@ -26,7 +26,7 @@ public sealed record ClubSettingsDto(
     TimeOnly ClosingTime,
     string TimeZone,
     int AverageTableSize,
-    int Tables,
+    int? Tables,
     int TeachAllowanceMinutes,
     BordaWeights Borda,
     int MaxNominationsPerHost,

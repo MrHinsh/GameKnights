@@ -328,7 +328,7 @@ public sealed class ClubImport(
             }
 
             var recorded = await pastNights.RecordAsync(
-                new PastNight(night.Date, settings.StartTime, settings.ClosingTime, settings.Venue, Math.Max(settings.Tables, tables.Count), attendees), organiser, ct);
+                new PastNight(night.Date, settings.StartTime, settings.ClosingTime, settings.Venue, tables.Count, attendees), organiser, ct);
             if (!recorded.IsSuccess)
             {
                 t("Past nights").Added--;

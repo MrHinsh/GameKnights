@@ -16,7 +16,7 @@ public sealed record GameNightDto(
     TimeOnly StartTime,
     TimeOnly ClosingTime,
     string Venue,
-    int Tables,
+    int? Tables,
     int? Capacity,
     GameNightStatusDto Status,
     int Registered,
@@ -39,7 +39,7 @@ public interface IGameNightQueries
     Task<int> CountNightsRegisteredAsync(PersonId person, DateOnly upTo, CancellationToken ct);
 }
 
-public sealed record ScheduleGameNight(DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int Tables, int? Capacity);
+public sealed record ScheduleGameNight(DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int? Tables, int? Capacity);
 
 public interface IScheduleGameNight
 {
@@ -59,7 +59,7 @@ public sealed record GameNightOpened(
     TimeOnly StartTime,
     TimeOnly ClosingTime,
     string Venue,
-    int Tables,
+    int? Tables,
     int? Capacity,
     IReadOnlyList<PhaseTimesDto>? Phases = null,
     Guid? SeriesId = null) : DomainEvent;

@@ -78,7 +78,8 @@ public sealed class ClubSettings
     public DayOfWeek MeetingDay { get; set; } = DayOfWeek.Monday;
     public string TimeZone { get; set; } = "Europe/London";
     public int AverageTableSize { get; set; } = 4;
-    public int Tables { get; set; } = 12;
+    /// <summary>The table limit for new nights: the most games that can run; null (the default) means no limit.</summary>
+    public int? Tables { get; set; }
     /// <summary>The attendee limit for new nights; null (the default) means no limit (FR-011).</summary>
     public int? Capacity { get; set; }
     /// <summary>When phases open and close, counted from each night; empty means the organiser closes each (FR-009).</summary>

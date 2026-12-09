@@ -63,7 +63,8 @@ internal static class MembershipMap
         s.ClosingTime = c.ClosingTime ?? s.ClosingTime;
         s.TimeZone = c.TimeZone ?? s.TimeZone;
         s.AverageTableSize = c.AverageTableSize ?? s.AverageTableSize;
-        s.Tables = c.Tables ?? s.Tables;
+        // 0 clears the table limit: no limit is the default.
+        s.Tables = c.Tables is 0 ? null : c.Tables ?? s.Tables;
         // 0 clears the attendee limit: no limit is the default (FR-011).
         s.Capacity = c.Capacity is 0 ? null : c.Capacity ?? s.Capacity;
         s.PhaseSchedule = c.PhaseSchedule ?? s.PhaseSchedule;

@@ -46,7 +46,7 @@ namespace GameKnights.GameNights.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Tables")
+                    b.Property<int?>("Tables")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Venue")

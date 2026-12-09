@@ -48,7 +48,7 @@ public sealed class ClubDefaultsScreen(
 
         var done = await change.ChangeAsync(new ClubSettingsChange(
             Name: body.ClubName, Venue: body.Venue, MeetingDay: body.MeetingDay, StartTime: body.StartTime, ClosingTime: body.ClosingTime,
-            Tables: body.Tables, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",
+            Tables: body.Tables ?? 0, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",
             SelectionMode: body.SelectionMode is { } m ? modes.Get(m).Name : null,
             TableBuilding: body.TableBuilding is { } t ? strategies.Get(t).Name : null,
             Borda: body.Points, NewcomerNights: body.NewcomerNights), me, ct);

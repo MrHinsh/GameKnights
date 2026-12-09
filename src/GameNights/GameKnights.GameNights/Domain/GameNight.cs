@@ -26,7 +26,8 @@ public sealed class GameNight
     public TimeOnly StartTime { get; private set; }
     public TimeOnly ClosingTime { get; private set; }
     public string Venue { get; private set; } = "";
-    public int Tables { get; private set; }
+    /// <summary>The table limit: the most games that can run; null (the default) means no limit. It never limits players.</summary>
+    public int? Tables { get; private set; }
     /// <summary>The attendee limit; null (the default) means no limit, so nobody is ever turned away (FR-011).</summary>
     public int? Capacity { get; private set; }
     /// <summary>A one-off night's name, or the series' name.</summary>
@@ -37,7 +38,7 @@ public sealed class GameNight
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
 
     public static GameNight Schedule(
-        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int tables, int? capacity, Guid? seriesId = null, string? name = null) =>
+        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int? tables, int? capacity, Guid? seriesId = null, string? name = null) =>
         new()
         {
             Id = GameNightId.New(),
@@ -46,7 +47,7 @@ public sealed class GameNight
             StartTime = start,
             ClosingTime = closing,
             Venue = venue,
-            Tables = Math.Max(1, tables),
+            Tables = tables is > 0 ? tables : null,
             Capacity = capacity is { } c ? Math.Max(1, c) : null,
             Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
             Status = GameNightStatus.Open,
@@ -122,7 +123,7 @@ public sealed class GameNight
         StartTime = start ?? StartTime;
         ClosingTime = closing ?? ClosingTime;
         Venue = venue ?? Venue;
-        Tables = tables ?? Tables;
+        Tables = tables is 0 ? null : tables ?? Tables;
         Capacity = capacity is 0 ? null : capacity ?? Capacity;
     }
 

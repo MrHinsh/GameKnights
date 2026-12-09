@@ -69,7 +69,7 @@ else
     <section class="panel" aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
         <div class="fields">
-            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="1" @bind="Form.Tables" /><span class="note">Most games that can run on one night. It never limits players at a table.</span></div>
+            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night; empty means no limit. It never limits players at a table.</span></div>
             <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
             <div class="field"><label for="cnew">Newcomer nights</label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
         </div>
@@ -130,7 +130,7 @@ else
         public DayOfWeek MeetingDay { get; set; }
         public TimeOnly StartTime { get; set; }
         public TimeOnly ClosingTime { get; set; }
-        public int Tables { get; set; }
+        public int? Tables { get; set; }
         public int? Capacity { get; set; }
         public string PhaseSchedule { get; set; } = "";
         public string SelectionMode { get; set; } = "";
@@ -193,7 +193,7 @@ else
     private async Task Save()
     {
         var r = await Api.SaveClubDefaultsAsync(new ClubDefaultsView(Form!.ClubName, Form.Venue, Form.MeetingDay, Form.StartTime, Form.ClosingTime,
-            Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
+            Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
             new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights));
         if (r.Ok)

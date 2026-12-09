@@ -18,7 +18,7 @@ public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<s
 /// SelectionModes and TableBuildingStrategies list what can be chosen (read only).
 /// </summary>
 public sealed record ClubDefaultsView(
-    string ClubName, string Venue, DayOfWeek MeetingDay, TimeOnly StartTime, TimeOnly ClosingTime, int Tables, int? Capacity, string PhaseSchedule,
+    string ClubName, string Venue, DayOfWeek MeetingDay, TimeOnly StartTime, TimeOnly ClosingTime, int? Tables, int? Capacity, string PhaseSchedule,
     string? SelectionMode = null, string? TableBuilding = null, BordaWeights? Points = null,
     int? NewcomerNights = null,
     IReadOnlyList<OptionChoiceView>? SelectionModes = null, IReadOnlyList<OptionChoiceView>? TableBuildingStrategies = null);
