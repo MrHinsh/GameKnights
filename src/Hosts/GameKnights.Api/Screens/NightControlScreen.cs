@@ -108,8 +108,7 @@ public sealed class NightControlScreen(
             p.Kind.ToString(), PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
             p.Kind == PhaseKindDto.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
-                : $"{ballots.Count(b => b.Ranks.Count > 0)} of {night.Registered} signed up have picked"
-                    + (night.Capacity is { } cap ? $", limit {cap}" : ""),
+                : $"{ballots.Count(b => b.Ranks.Count > 0)} of {night.Registered} have picked",
             p.Locked)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
