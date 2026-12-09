@@ -230,7 +230,7 @@ public sealed class ManagePlacementRules(
     public async Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct) =>
         (await NewcomersAsync(await repo.GetAllAsync(ct), night, ct)).ToList();
 
-    /// <summary>Marked new, plus (for a night) those registered within their first NewcomerNights nights, less those marked not new.</summary>
+    /// <summary>Marked new, plus (for a night) members other than organisers within their first NewcomerNights nights, less those marked not new.</summary>
     private async Task<HashSet<PersonId>> NewcomersAsync(IReadOnlyDictionary<string, string> all, GameNightId? night, CancellationToken ct)
     {
         var result = Newcomers(all).ToHashSet();
@@ -244,7 +244,9 @@ public sealed class ManagePlacementRules(
         {
             foreach (var r in await nights.GetRegistrationsAsync(n, ct))
             {
-                if (await nights.CountNightsRegisteredAsync(r.PersonId, details.Date, ct) <= limit)
+                // New means new to the club: organisers run it, so they are never marked new automatically
+                // (an organiser can still mark one by hand).
+                if (await nights.CountNightsRegisteredAsync(r.PersonId, details.Date, ct) <= limit && !await IsOrganiserAsync(r.PersonId, ct))
                 {
                     result.Add(r.PersonId);
                 }

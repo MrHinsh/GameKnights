@@ -30,7 +30,11 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         await Assertions.Expect(organiser.GetByText("Name-only members can't be organisers")).ToBeVisibleAsync();
 
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Make Ellis Player organiser" }).ClickAsync();
-        await Assertions.Expect(accounts).ToContainTextAsync("Ellis PlayerOrganiser");
+        await Assertions.Expect(Role(accounts, "Ellis Player")).ToHaveTextAsync("Organiser");
+
+        // Organisers are not new to the club: no automatic New beside them.
+        await Assertions.Expect(Row(accounts, "Ellis Player").Locator(".badge")).ToHaveCountAsync(0);
+        await Assertions.Expect(Row(accounts, "Alex Organiser").Locator(".badge")).ToHaveCountAsync(0);
 
         // Ellis's next request carries the new role: the dashboard opens, and home shows the organiser pages.
         await ellis.ReloadAsync();
@@ -40,9 +44,14 @@ public class OrganiserRoleJourneyTests(RunningApp app)
 
         // Three organisers: Ellis steps down. Two left: neither may step down.
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Step Ellis Player down to member" }).ClickAsync();
-        await Assertions.Expect(accounts).ToContainTextAsync("Ellis PlayerMember");
+        await Assertions.Expect(Role(accounts, "Ellis Player")).ToHaveTextAsync("Member");
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Step Blair Organiser down to member" }).ClickAsync();
         await Assertions.Expect(organiser.GetByRole(AriaRole.Alert)).ToContainTextAsync("at least two organisers");
-        await Assertions.Expect(accounts).ToContainTextAsync("Blair OrganiserOrganiser");
+        await Assertions.Expect(Role(accounts, "Blair Organiser")).ToHaveTextAsync("Organiser");
     }
+
+    private static ILocator Row(ILocator list, string name) =>
+        list.GetByRole(AriaRole.Listitem).Filter(new() { HasTextRegex = new System.Text.RegularExpressions.Regex("^\\s*" + System.Text.RegularExpressions.Regex.Escape(name)) });
+
+    private static ILocator Role(ILocator list, string name) => Row(list, name).Locator(".meta");
 }

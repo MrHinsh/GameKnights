@@ -209,6 +209,18 @@ public class PlacementOverrideTests
     }
 
     [Fact]
+    public async Task Organisers_are_never_new_automatically_but_can_be_marked_new_by_hand()
+    {
+        _membership.Roles[_ann] = RoleDto.Organiser;
+
+        Assert.DoesNotContain(_ann, await _rules.GetNewcomersAsync(_night, Ct));
+        Assert.Contains(_ben, await _rules.GetNewcomersAsync(_night, Ct));
+
+        await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        Assert.Contains(_ann, await _rules.GetNewcomersAsync(_night, Ct));
+    }
+
+    [Fact]
     public async Task Someone_past_their_first_nights_is_not_new()
     {
         _membership.Settings = _membership.Settings! with { NewcomerNights = 1 };
