@@ -54,7 +54,7 @@ function Get-Auth0Findings([string]$ApplicationName, [string]$SiteUrl) {
 
     $client = @(Invoke-Auth0 Get 'clients?app_type=regular_web&fields=client_id,name,callbacks,allowed_logout_urls,web_origins&include_fields=true&per_page=100') |
         ForEach-Object { $_ } | Where-Object name -EQ $ApplicationName | Select-Object -First 1
-    $script:Auth0.ClientId = $client.client_id
+    $script:Auth0.ClientId = if ($client) { $client.client_id } else { $null }
 
     if (-not $client) {
         New-Finding 'Application' 'missing' "No Regular Web Application named '$ApplicationName'." {
