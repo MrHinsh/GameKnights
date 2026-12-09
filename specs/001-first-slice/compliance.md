@@ -113,9 +113,9 @@ strategies.
 
 | Req | What it says (short) | Status | Evidence | Missing |
 |---|---|---|---|---|
-| FR-019 | Night offers strategies; Democracy default By hand, Borda offered; STV unavailable | Contradicts | Spec: By hand and Borda as table building strategies, STV "show as unavailable". Code: a club-wide `ScoringMethod` Borda or STV (`MembershipApplication.cs:27,57`), STV registered and selectable (`Program.cs:72`); Borda only scores, it does not seat in rounds (`BordaScoring.cs`) | T100, T108, T131-T134 |
+| FR-019 | Night offers strategies; Democracy default By hand, Borda and STV offered (STV in slice 1, decided) | Built (43eab9c, 1220743) | `src/Seating/TableBuilding/` By hand, Borda, STV; Build tables strategy picker; MCP `choose_table_building_strategy`, `propose_tables`; `TableBuildingTests`, `StvTableBuildingTests`, `SeatingJourneyTests` | Strategy default per club on /organiser/club (board 11) |
 | FR-019a | Every strategy gives an adjustable draft; run several and compare; audited with seed | Not built | no `TablesBuilt`, no drafts | T134 |
-| FR-019b | (Feature 002) STV quota = max players, whole people | Contradicts | Spec quota is maximum players, surplus "as whole people". Code: quota from minimum, fractional transfer: `StvTests.A_game_reaching_its_own_minimum_runs_in_the_first_round`, `The_surplus_transfers_by_fractional_weights` | Remove or hide until T143 |
+| FR-019b | STV quota = host's max players, whole people, seeded draw | Built (43eab9c) | TableBuilding STV: quota max players, whole-person surplus, seed recorded in TablesBuilt audit; `StvTableBuildingTests` | Old `Selection/VoteScoring/Stv` project still registered, unused |
 | FR-020 | Same result whatever ballot order; seeded draws | Partial | `tests/Property/ScoringProperties.cs` (scoring only) | Table building order-independence (T137) |
 | FR-021 | Games and seats decided together; organiser sets number of games; table limit optional | Contradicts | Spec: "Neither the number of hosts nor the venue's number of tables fixes it." Code: `GamesThatRunTests.No_more_games_than_tables_best_scored_first`, `night.Tables` passed in `SelectionApplication.cs:446-448`. One game per host is right: `A_host_runs_only_their_preferred_game_when_both_qualify` | T145 |
 | FR-021a | Points per rank: club default, night customisable, snapshotted | Partial | `BordaTests.The_club_can_change_the_weights` | Per-night change and snapshot (T136) |
@@ -196,7 +196,7 @@ strategies.
 | US2-7 republish tells only changed | Built | E2E `Seat_publish_and_republish_tells_only_people_whose_seat_changed` |
 | US2-8 tables on link, first names | Built | `GameNightPage.razor:129-139`; E2E `Seat_publish_and_republish...` |
 | US2-9 compare drafts, adopt | Not built | - |
-| US2-10 STV warning on 3 ranks | Contradicts | STV is selectable now with no warning |
+| US2-10 STV warning on 3 ranks | Built | STV warns when a night allows 3 ranks or fewer (43eab9c) |
 | US2-11 to US2-14 placement rules | Not built (4) | - |
 | US3-1 nominate by name or link, details, hover | Partial | No mechanisms or description |
 | US3-2 fourth refused | Built | `NominationTests.A_host_may_nominate_up_to_the_limit_and_no_more` |
@@ -250,7 +250,7 @@ strategies.
 | Too few nominations alert | Not built | - |
 | More hosts than tables | Contradicts | Games capped by tables, organiser cannot change it |
 | Building a second time is another draft | Not built | Re-choosing replaces tables (`SeatingPlanTests.Choosing_the_games_again_keeps_seats_at_tables_that_still_run`) |
-| STV drop-outs, switch to STV | Deferred | Feature 002 |
+| STV drop-outs | Deferred | Feature 002 (STV itself is in slice 1) |
 | Host never opens vote screen: defaults stand | Not built | No host defaults |
 | Filters match nothing | Not built | No filters |
 | Fewer than two organisers | Built | `RoleChangeTests` |
@@ -262,7 +262,7 @@ strategies.
 
 - **T019** (capacity on GameNight): reworked in a408d79; capacity is optional, no refusal without a limit (FR-011).
 - **T020** (phase deadlines on GameNightOpened): reworked in a408d79; no coded close times (FR-009).
-- **T038, T042** (STV with minimum-players quota and fractional surplus): built and selectable; contradicts FR-019 and FR-019b (rework T143 open).
+- **T038, T042** (old STV in Selection): replaced by TableBuilding STV in 43eab9c (T143); the old project remains registered but unused.
 - **T042, T043** (vote scoring and "choose the games that run" in Selection): built; contradicts FR-016b and FR-021 (rework T132, T135 open).
 - **T048** (organiser seating screen with scores): built as the old screen; FR-022 needs T140.
 - **T052** (playing-time fit warning): built with the allowance always added; now contradicts FR-014 (T167 open).
