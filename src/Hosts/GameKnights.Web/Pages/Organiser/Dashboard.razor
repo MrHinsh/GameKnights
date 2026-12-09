@@ -14,6 +14,13 @@
     <h1>Dashboard</h1>
     <p class="problem" role="alert">@Error</p>
 }
+else if (NoNight is not null)
+{
+    @* No game night yet: an organiser can still set the club up, starting with its look. *@
+    <h1>Dashboard</h1>
+    <p>@NoNight</p>
+    @ClubLook
+}
 else if (View is null)
 {
     <h1>Dashboard</h1>
@@ -49,31 +56,36 @@ else
         </div>
     </section>
 
-    @if (Look is not null)
-    {
-        <section aria-labelledby="look">
-            <h2 id="look">Club look</h2>
-            <label for="theme">Theme</label>
-            <div class="row">
-                <select id="theme" @bind="Theme">
-                    @foreach (var t in Look.Themes)
-                    {
-                        <option value="@t">@ThemeName(t)</option>
-                    }
-                </select>
-                <button disabled="@(Theme == Look.Theme)" @onclick="SaveTheme">Use this theme</button>
-            </div>
-            <p class="note">Colours, fonts and the mark beside the club name on every page.</p>
-        </section>
-    }
+    @ClubLook
 }
 
 @code {
     private DashboardView? View;
     private string? Error;
+    private string? NoNight;
     private string? Status;
     private ClubLookView? Look;
     private string Theme = "";
+
+    private RenderFragment ClubLook => @<text>
+        @if (Look is not null)
+        {
+            <section aria-labelledby="look">
+                <h2 id="look">Club look</h2>
+                <label for="theme">Theme</label>
+                <div class="row">
+                    <select id="theme" @bind="Theme">
+                        @foreach (var t in Look.Themes)
+                        {
+                            <option value="@t">@ThemeName(t)</option>
+                        }
+                    </select>
+                    <button disabled="@(Theme == Look.Theme)" @onclick="SaveTheme">Use this theme</button>
+                </div>
+                <p class="note">Colours, fonts and the mark beside the club name on every page.</p>
+            </section>
+        }
+    </text>;
 
     protected override async Task OnInitializedAsync()
     {
@@ -81,13 +93,18 @@ else
         if (r.Ok)
         {
             View = r.Value;
-            Look = await Api.GetClubLookAsync();
-            Theme = Look.Theme;
+        }
+        else if (r.Code == "no-game-night")
+        {
+            NoNight = r.Message;
         }
         else
         {
             Error = r.Message;
+            return;
         }
+        Look = await Api.GetClubLookAsync();
+        Theme = Look.Theme;
     }
 
     private static string Describe(StageView s) => s.State switch
