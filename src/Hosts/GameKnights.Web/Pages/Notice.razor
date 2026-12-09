@@ -19,7 +19,7 @@
 
     protected override void OnParametersSet() => (Title, Message) = Code switch
     {
-        "invite-invalid" => ("Invite link not valid", "This invite link isn't valid any more. Ask an organiser for the latest one."),
+        "invite-invalid" or "link-invalid" => ("Link not valid", "This link isn't valid any more. The organisers may have reset it: ask them for the club's latest link."),
         "suspended" => ("Your membership is paused", "Your membership is suspended. Please talk to an organiser."),
         "already-set-up" => ("This club is already set up", "Ask an organiser for access."),
         "club-name-required" => ("Couldn't set up the club", "The club needs a name. Ask whoever deployed the site to set one."),
