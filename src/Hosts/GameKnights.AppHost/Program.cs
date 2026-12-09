@@ -1,4 +1,10 @@
 // Local development only: Bicep in infra/ is the source of truth for Azure.
+// Containers run on WSL Containers on Windows, never Docker Desktop, however the AppHost is started.
+if (OperatingSystem.IsWindows())
+{
+    Environment.SetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME", "wslc");
+}
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Azure SQL, the same resource the deploy creates. Locally it runs as a SQL Server container;

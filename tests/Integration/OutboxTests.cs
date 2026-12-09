@@ -27,7 +27,7 @@ public sealed class SqlServerApp : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         // WSL Containers on Windows; elsewhere (CI's Linux runners) Aspire's default, Docker.
-        if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME") is null)
+        if (OperatingSystem.IsWindows())
         {
             Environment.SetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME", "wslc");
         }
