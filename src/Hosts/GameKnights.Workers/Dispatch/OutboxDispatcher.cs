@@ -122,13 +122,15 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, OutboxContexts
         }
     }
 
-    /// <summary>The handler's own module DbContext: assembly "Membership.Application" → the Membership context.</summary>
-    private OutboxDbContextBase? InboxFor(IServiceProvider services, Type handler)
-    {
-        var module = handler.Assembly.GetName().Name!.Split('.')[0];
-        var contextType = contexts.Types.FirstOrDefault(t => t.Name.StartsWith(module, StringComparison.Ordinal));
-        return contextType is null ? null : (OutboxDbContextBase)services.GetRequiredService(contextType);
-    }
+    /// <summary>The handler's own capability DbContext: the context in the same assembly as the handler.</summary>
+    private OutboxDbContextBase? InboxFor(IServiceProvider services, Type handler) =>
+        InboxContextFor(contexts.Types, handler) is { } contextType
+            ? (OutboxDbContextBase)services.GetRequiredService(contextType)
+            : null;
+
+    /// <summary>Each capability is one assembly holding both its handlers and its DbContext.</summary>
+    public static Type? InboxContextFor(IReadOnlyList<Type> contextTypes, Type handler) =>
+        contextTypes.FirstOrDefault(t => t.Assembly == handler.Assembly);
 }
 
 /// <summary>Every module's DbContext with an outbox, in dependency order; the host lists them as it adds them.</summary>
