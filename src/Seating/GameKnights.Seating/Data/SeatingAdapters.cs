@@ -56,7 +56,47 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
                 .HasConversion(v => ToJson(v), v => FromJson(v) ?? new List<Table>(), TablesComparer).IsRequired();
             e.Property<List<Table>?>("_published").HasColumnName("Published")
                 .HasConversion(v => ToJson(v), v => FromJson(v), TablesComparer);
+            e.Ignore(p => p.Proposals);
+            e.Property<List<Proposal>>("_proposals").HasColumnName("Proposals")
+                .HasConversion(v => ProposalsToJson(v), v => ProposalsFromJson(v), ProposalsComparer).IsRequired();
+            e.Property(p => p.Points).HasConversion(v => PointsToText(v), v => PointsFromText(v));
         });
+    }
+
+    private sealed record ProposalRow(Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, List<TableRow> Tables, List<string> Warnings);
+
+    private static TableRow Row(TableDto t) => new(t.TableNo, t.GameId.Value, t.Host.Value, t.MinPlayers, t.MaxPlayers, t.Seats.Select(p => p.Value).ToList());
+
+    private static TableDto Dto(TableRow r) =>
+        new(r.TableNo, new GameId(r.GameId), new PersonId(r.Host), r.MinPlayers, r.MaxPlayers, r.Seats.Select(p => new PersonId(p)).ToList());
+
+    internal static string ProposalsToJson(List<Proposal> v) =>
+        JsonSerializer.Serialize(v.Select(p => new ProposalRow(p.Id, p.Strategy, p.GamesToRun, p.Seed, p.At, p.Tables.Select(Row).ToList(), p.Warnings.ToList())));
+
+    internal static List<Proposal> ProposalsFromJson(string json) =>
+        (string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<List<ProposalRow>>(json))?
+            .Select(r => new Proposal(r.Id, r.Strategy, r.GamesToRun, r.Seed, r.At, r.Tables.Select(Dto).ToList(), r.Warnings))
+            .ToList() ?? [];
+
+    private static readonly ValueComparer<List<Proposal>> ProposalsComparer = new(
+        (a, b) => ProposalsToJson(a!) == ProposalsToJson(b!),
+        v => ProposalsToJson(v).GetHashCode(StringComparison.Ordinal),
+        v => v.ToList());
+
+    /// <summary>A night's points as "first;second;third;ok", invariant; null for the club's.</summary>
+    internal static string? PointsToText(PointsPerRank? p) => p is null
+        ? null
+        : string.Join(';', new[] { p.First, p.Second, p.Third, p.Ok }.Select(d => d.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+    internal static PointsPerRank? PointsFromText(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        var d = text.Split(';').Select(s => decimal.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        return new PointsPerRank(d[0], d[1], d[2], d[3]);
     }
 }
 

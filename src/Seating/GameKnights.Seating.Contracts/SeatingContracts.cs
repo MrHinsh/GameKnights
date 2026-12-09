@@ -14,7 +14,14 @@ public sealed record SeatingDto(
     bool HasUnpublishedChanges,
     IReadOnlyList<PersonId> Unseated,
     IReadOnlyList<int> TablesBelowMinimum,
-    IReadOnlyList<string>? Warnings = null);
+    IReadOnlyList<string>? Warnings = null,
+    IReadOnlyList<ProposalDto>? Proposals = null,
+    int? GamesToRun = null,
+    PointsPerRank? NightPoints = null);
+
+/// <summary>A strategy's draft kept to compare (T134): its tables, who it leaves unseated and any warnings.</summary>
+public sealed record ProposalDto(
+    Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, IReadOnlyList<TableDto> Tables, IReadOnlyList<PersonId> Unseated, IReadOnlyList<string> Warnings);
 
 public sealed record PublishResultDto(bool First, IReadOnlyList<PersonId> Changed, IReadOnlyList<PersonId> Unseated, IReadOnlyList<int> TablesBelowMinimum);
 
@@ -42,6 +49,50 @@ public interface IArrangeSeating
     Task<Result<SeatingDto>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, PersonId organiser, CancellationToken ct);
     /// <summary>Run a table building strategy and take its proposal as the draft (FR-019a); <paramref name="gamesToRun"/> is the organiser's number of games, or null for the strategy to propose one (FR-021).</summary>
     Task<Result<SeatingDto>> BuildAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, CancellationToken ct);
+    /// <summary>Run a strategy and keep its draft as a proposal to compare, without changing the draft (FR-019a, T134).</summary>
+    Task<Result<SeatingDto>> ProposeAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, CancellationToken ct);
+    /// <summary>Make a kept proposal the draft (T134).</summary>
+    Task<Result<SeatingDto>> AdoptAsync(GameNightId night, Guid proposalId, PersonId organiser, CancellationToken ct);
+    /// <summary>Store the organiser's number of games to run; null clears it so a strategy proposes one (FR-021, T145).</summary>
+    Task<Result<SeatingDto>> SetGamesToRunAsync(GameNightId night, int? count, PersonId organiser, CancellationToken ct);
+    /// <summary>This night's points per rank; null returns to the club's (FR-021a, T146).</summary>
+    Task<Result<SeatingDto>> SetPointsAsync(GameNightId night, PointsPerRank? points, PersonId organiser, CancellationToken ct);
+    /// <summary>By hand: add a table for an offered game and its host.</summary>
+    Task<Result<SeatingDto>> AddTableAsync(GameNightId night, Guid offerId, PersonId organiser, CancellationToken ct);
+    /// <summary>By hand: drop a table; its people go back to not seated.</summary>
+    Task<Result<SeatingDto>> RemoveTableAsync(GameNightId night, int tableNo, PersonId organiser, CancellationToken ct);
+    /// <summary>By hand: change a table's game to another offer; its players stay.</summary>
+    Task<Result<SeatingDto>> SwapGameAsync(GameNightId night, int tableNo, Guid offerId, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>The organiser adopted a kept proposal as the draft.</summary>
+public sealed record ProposalAdopted(GameNightId GameNightId, string Strategy, Guid ProposalId, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(ProposalAdopted);
+    public string Subject => GameNightId.ToString();
+    public string? Before => null;
+    public string? After => $"{Strategy} draft {ProposalId}";
+}
+
+/// <summary>The organiser changed the night's table building settings: games to run or points per rank.</summary>
+public sealed record TableSettingsChanged(GameNightId GameNightId, string Setting, string? Value, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(TableSettingsChanged);
+    public string Subject => $"{GameNightId}/{Setting}";
+    public string? Before => null;
+    public string? After => Value ?? "club default";
+}
+
+/// <summary>The organiser added, dropped or changed the game of a draft table.</summary>
+public sealed record DraftTableChanged(GameNightId GameNightId, int TableNo, string Change, GameId? GameId, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(DraftTableChanged);
+    public string Subject => $"{GameNightId}/table {TableNo}";
+    public string? Before => null;
+    public string? After => GameId is { } g ? $"{Change} {g}" : Change;
 }
 
 /// <summary>A table building strategy the club offers.</summary>

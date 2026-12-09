@@ -201,7 +201,107 @@ public sealed class ArrangeSeating(
             return null;
         }, ct);
 
-    public async Task<Result<SeatingDto>> BuildAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, CancellationToken ct)
+    /// <summary>Run a strategy and take its draft at once: a proposal kept and adopted in one step.</summary>
+    public Task<Result<SeatingDto>> BuildAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, CancellationToken ct) =>
+        RunAsync(night, strategy, gamesToRun, organiser, adopt: true, ct);
+
+    public Task<Result<SeatingDto>> ProposeAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, CancellationToken ct) =>
+        RunAsync(night, strategy, gamesToRun, organiser, adopt: false, ct);
+
+    public Task<Result<SeatingDto>> AdoptAsync(GameNightId night, Guid proposalId, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, (plan, _) =>
+        {
+            var refused = plan.AdoptProposal(proposalId);
+            if (refused is null)
+            {
+                var strategy = plan.Proposals.First(p => p.Id == proposalId).Strategy;
+                repo.Outbox.Add(new ProposalAdopted(night, strategy, proposalId, organiser) { OccurredAt = clock.GetUtcNow() });
+            }
+
+            return Task.FromResult(refused);
+        }, ct);
+
+    public Task<Result<SeatingDto>> SetGamesToRunAsync(GameNightId night, int? count, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, async (plan, _) =>
+        {
+            if (count is < 1)
+            {
+                return Refuse.Invalid("games-to-run-invalid", "The number of games to run must be at least 1.");
+            }
+
+            var limit = (await InputAsync(plan, ct)).TableLimit;
+            if (count is { } c && limit is { } l && c > l)
+            {
+                return Refuse.Conflict("table-limit", $"The venue has {l} tables, so at most {l} games can run.");
+            }
+
+            plan.SetGamesToRun(count);
+            repo.Outbox.Add(new TableSettingsChanged(night, "GamesToRun", count?.ToString(System.Globalization.CultureInfo.InvariantCulture), organiser) { OccurredAt = clock.GetUtcNow() });
+            return null;
+        }, ct);
+
+    public Task<Result<SeatingDto>> SetPointsAsync(GameNightId night, PointsPerRank? points, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, (plan, _) =>
+        {
+            if (points is { } p && new[] { p.First, p.Second, p.Third, p.Ok }.Any(v => v < 0))
+            {
+                return Task.FromResult<Refusal?>(Refuse.Invalid("points-invalid", "Points can't be negative."));
+            }
+
+            plan.SetPoints(points);
+            repo.Outbox.Add(new TableSettingsChanged(night, "Points", points is { } q ? $"{q.First}/{q.Second}/{q.Third}/OK {q.Ok}" : null, organiser) { OccurredAt = clock.GetUtcNow() });
+            return Task.FromResult<Refusal?>(null);
+        }, ct);
+
+    public Task<Result<SeatingDto>> AddTableAsync(GameNightId night, Guid offerId, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, async (plan, _) =>
+        {
+            var input = await InputAsync(plan, ct);
+            if (input.Offers.FirstOrDefault(o => o.OfferId == offerId) is not { } o)
+            {
+                return Refuse.NotFound("offer-not-found", "That game isn't offered for this night.");
+            }
+
+            var refused = plan.AddTable(new TableGame(o.GameId, o.Host, o.MinPlayers, o.MaxPlayers), input.TableLimit);
+            if (refused is null)
+            {
+                repo.Outbox.Add(new DraftTableChanged(night, plan.Draft[^1].TableNo, "Added", o.GameId, organiser) { OccurredAt = clock.GetUtcNow() });
+            }
+
+            return refused;
+        }, ct);
+
+    public Task<Result<SeatingDto>> RemoveTableAsync(GameNightId night, int tableNo, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, (plan, _) =>
+        {
+            var refused = plan.RemoveTable(tableNo);
+            if (refused is null)
+            {
+                repo.Outbox.Add(new DraftTableChanged(night, tableNo, "Dropped", null, organiser) { OccurredAt = clock.GetUtcNow() });
+            }
+
+            return Task.FromResult(refused);
+        }, ct);
+
+    public Task<Result<SeatingDto>> SwapGameAsync(GameNightId night, int tableNo, Guid offerId, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, async (plan, _) =>
+        {
+            var input = await InputAsync(plan, ct);
+            if (input.Offers.FirstOrDefault(o => o.OfferId == offerId) is not { } o)
+            {
+                return Refuse.NotFound("offer-not-found", "That game isn't offered for this night.");
+            }
+
+            var refused = plan.SwapGame(tableNo, new TableGame(o.GameId, o.Host, o.MinPlayers, o.MaxPlayers));
+            if (refused is null)
+            {
+                repo.Outbox.Add(new DraftTableChanged(night, tableNo, "Game changed to", o.GameId, organiser) { OccurredAt = clock.GetUtcNow() });
+            }
+
+            return refused;
+        }, ct);
+
+    private async Task<Result<SeatingDto>> RunAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, bool adopt, CancellationToken ct)
     {
         IReadOnlyList<string> warnings = [];
         var result = await ChangeAsync(night, organiser, async (plan, chosen) =>
@@ -217,12 +317,20 @@ public sealed class ArrangeSeating(
                 return Refuse.Invalid("games-to-run-invalid", "The number of games to run must be at least 1.");
             }
 
+            // The organiser's stored number of games counts when none is given (T145).
+            var games = gamesToRun ?? plan.GamesToRun;
             // The seed comes from the night, so the same ballots give the same tables; it is in the audit trail.
             var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
-            var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = gamesToRun, Seed = seed });
-            plan.Adopt(proposal.Tables);
+            var now = clock.GetUtcNow();
+            var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = games, Seed = seed });
+            var kept = plan.Keep(option.Name, games, seed, now, proposal);
+            if (adopt)
+            {
+                plan.AdoptProposal(kept.Id);
+            }
+
             warnings = proposal.Warnings ?? [];
-            repo.Outbox.Add(new TablesBuilt(night, option.Name, gamesToRun, seed, organiser) { OccurredAt = clock.GetUtcNow() });
+            repo.Outbox.Add(new TablesBuilt(night, option.Name, games, seed, organiser) { OccurredAt = now });
             return null;
         }, ct);
         return result.IsSuccess ? Result<SeatingDto>.Ok(result.Value! with { Warnings = warnings }) : result;
@@ -248,7 +356,7 @@ public sealed class ArrangeSeating(
             await ParticipantsAsync(night, ct),
             plan.DraftView,
             tables is > 0 ? tables : null,
-            new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok),
+            plan.Points ?? new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok),
             MaxRanks: settings.MaxRanks);
     }
 
@@ -301,7 +409,8 @@ public sealed class ArrangeSeating(
 
     private async Task<Result<SeatingDto>> ViewAsync(SeatingPlan plan, ChosenSeatingOptions chosen, CancellationToken ct)
     {
-        var warnings = plan.Check(chosen.Approach, await ParticipantsAsync(plan.GameNightId, ct));
+        var participants = await ParticipantsAsync(plan.GameNightId, ct);
+        var warnings = plan.Check(chosen.Approach, participants);
         return Result<SeatingDto>.Ok(new SeatingDto(
             plan.GameNightId,
             plan.Draft.Select(t => t.ToDto()).ToList(),
@@ -309,7 +418,14 @@ public sealed class ArrangeSeating(
             plan.PublishedAt,
             plan.HasUnpublishedChanges,
             warnings.Unseated,
-            warnings.TablesBelowMinimum));
+            warnings.TablesBelowMinimum,
+            Proposals: plan.Proposals.Select(p =>
+            {
+                var seated = p.Tables.SelectMany(t => t.Seats).ToHashSet();
+                return new ProposalDto(p.Id, p.Strategy, p.GamesToRun, p.Seed, p.At, p.Tables, participants.Where(x => !seated.Contains(x)).ToList(), p.Warnings);
+            }).ToList(),
+            GamesToRun: plan.GamesToRun,
+            NightPoints: plan.Points));
     }
 }
 

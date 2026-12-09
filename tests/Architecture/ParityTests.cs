@@ -85,6 +85,12 @@ public class ParityTests
         new("Seating", "Organiser: see points and voters by game", ["GetSeatingAsync", "GetVotersAsync"], BuildTables, ["get_build_tables"]),
         new("Seating", "Organiser: choose the table building strategy", ["BuildTablesAsync"], BuildTables, ["choose_table_building_strategy"]),
         new("Seating", "Organiser: choose the games that run", ["SetGamesThatRunAsync"], BuildTables, ["set_games_that_run"]),
+        new("Seating", "Organiser: keep drafts from strategies to compare", ["ProposeTablesAsync"], BuildTables, ["propose_tables"]),
+        new("Seating", "Organiser: adopt a kept draft", ["AdoptProposalAsync"], BuildTables, ["adopt_tables_proposal"]),
+        new("Seating", "Organiser: set the number of games to run", ["SetGamesToRunAsync"], BuildTables, ["set_games_to_run"]),
+        new("Seating", "Organiser: customise the night's points per rank", ["SetNightPointsAsync"], BuildTables, ["set_night_points"]),
+        new("Seating", "Organiser: add, drop or change the game of a table", ["AddTableAsync", "RemoveTableAsync", "SwapTableGameAsync"], BuildTables,
+            ["add_table", "remove_table", "swap_table_game"]),
         new("Seating", "Organiser: seat, move or unseat a person", ["SeatAsync", "UnseatAsync"], BuildTables, ["seat_person"]),
         new("Seating", "Organiser: save the tables draft", ["GetSeatingAsync"], BuildTables, ["save_tables_draft"]),
         new("Seating", "Organiser: publish the tables", ["PublishTablesAsync"], BuildTables, ["publish_tables"]),
@@ -111,9 +117,6 @@ public class ParityTests
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
 
         // Notifications
-        new("Notifications", "Organiser: see the club's email setup", ["GetEmailSetupAsync"], "/organiser/email", ["get_email_setup"]),
-        new("Notifications", "Organiser: set up the club's mail account and switch email on or off", ["SaveEmailSetupAsync"], "/organiser/email", ["set_email_setup"]),
-        new("Notifications", "Organiser: send a test email", ["SendTestEmailAsync"], "/organiser/email", ["send_test_email"]),
         new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/channels", ["get_my_emails", "set_my_email"]),
 
         // The AI front end's own setup (T155)

@@ -37,4 +37,15 @@ public sealed record BuildTablesView(
     string DefaultStrategy,
     IReadOnlyList<OfferPointsView> Games,
     IReadOnlyList<UnseatedView> Unseated,
-    IReadOnlyList<string>? Warnings = null);
+    IReadOnlyList<string>? Warnings = null,
+    IReadOnlyList<ProposalView>? Proposals = null,
+    int? GamesToRun = null,
+    bool NightPoints = false);
+
+/// <summary>A kept draft from a strategy, to compare with others and adopt (T134).</summary>
+public sealed record ProposalView(
+    Guid Id, string Strategy, int? GamesToRun, DateTimeOffset At, IReadOnlyList<ProposalTableView> Tables, int Seated,
+    IReadOnlyList<string> Unseated, IReadOnlyList<string> Warnings, int FirstChoices);
+
+/// <summary>One table of a kept draft: its game, host and first names.</summary>
+public sealed record ProposalTableView(int TableNo, string GameName, string Host, IReadOnlyList<string> Players);

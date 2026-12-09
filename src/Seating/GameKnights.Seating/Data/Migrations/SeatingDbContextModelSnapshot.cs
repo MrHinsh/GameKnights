@@ -26,6 +26,12 @@ namespace GameKnights.Seating.Data.Migrations
                     b.Property<Guid>("GameNightId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("GamesToRun")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Points")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("TEXT");
 
@@ -33,6 +39,11 @@ namespace GameKnights.Seating.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("Draft");
+
+                    b.Property<string>("_proposals")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Proposals");
 
                     b.Property<string>("_published")
                         .HasColumnType("TEXT")

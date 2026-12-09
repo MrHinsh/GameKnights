@@ -31,6 +31,70 @@ public sealed class BuildTablesTools
         return Answer.From(await api.BuildTablesAsync(night.GameNightId, strategy, gamesToRun, ct));
     }
 
+    [McpServerTool(Name = "propose_tables", Destructive = false)]
+    [Description("Organisers only. Run a table building strategy ('ByHand', 'Borda' or 'Stv') on the current night and keep its draft to compare with others, without changing the draft. Each kept draft (proposalId, in get_build_tables under Build.Proposals) shows its tables, how many are seated, who is left unseated and how many got their 1st choice. Use adopt_tables_proposal to take one.")]
+    public static async Task<SeatingView> ProposeTables(
+        IClubApi api,
+        [Description("ByHand, Borda or Stv.")] string strategy,
+        [Description("How many games run; omit to use the night's number, or for the strategy to propose one.")] int? gamesToRun,
+        CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.ProposeTablesAsync(night.GameNightId, strategy, gamesToRun, ct));
+    }
+
+    [McpServerTool(Name = "adopt_tables_proposal", Destructive = true, Idempotent = true)]
+    [Description("Organisers only. Make a kept draft (from propose_tables) the current night's draft tables. Members see nothing until the tables are published.")]
+    public static async Task<SeatingView> AdoptProposal(
+        IClubApi api, [Description("The proposalId, from get_build_tables.")] Guid proposalId, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.AdoptProposalAsync(night.GameNightId, proposalId, ct));
+    }
+
+    [McpServerTool(Name = "set_games_to_run", Destructive = true, Idempotent = true)]
+    [Description("Organisers only. Store how many games run on the current night; strategies then build that many. Leave count out to let the strategy propose a number. Can't exceed a set table limit.")]
+    public static async Task<SeatingView> SetGamesToRun(
+        IClubApi api, [Description("How many games run; omit to clear.")] int? count, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.SetGamesToRunAsync(night.GameNightId, count, ct));
+    }
+
+    [McpServerTool(Name = "set_night_points", Destructive = true, Idempotent = true)]
+    [Description("Organisers only. Customise the points per rank for the current night only (the club's are the defaults): points for a 1st, 2nd and 3rd choice and for a game ticked OK. Leave them all out to go back to the club's points.")]
+    public static async Task<SeatingView> SetNightPoints(
+        IClubApi api, decimal? first, decimal? second, decimal? third, [Description("Points for a game ticked OK.")] decimal? ok, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var points = first is { } a && second is { } b && third is { } c && ok is { } o ? new PointsPerRank(a, b, c, o) : null;
+        return Answer.From(await api.SetNightPointsAsync(night.GameNightId, points, ct));
+    }
+
+    [McpServerTool(Name = "add_table", Destructive = true)]
+    [Description("Organisers only. Add a table to the current night's draft for an offered game (offerId from get_build_tables), with its host seated. A host runs one table; a set table limit caps the tables.")]
+    public static async Task<SeatingView> AddTable(IClubApi api, Guid offerId, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.AddTableAsync(night.GameNightId, offerId, ct));
+    }
+
+    [McpServerTool(Name = "remove_table", Destructive = true)]
+    [Description("Organisers only. Drop a table from the current night's draft; its people go back to not seated.")]
+    public static async Task<SeatingView> RemoveTable(IClubApi api, int tableNo, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.RemoveTableAsync(night.GameNightId, tableNo, ct));
+    }
+
+    [McpServerTool(Name = "swap_table_game", Destructive = true)]
+    [Description("Organisers only. Change a draft table's game to another offered game (offerId); the players stay and that game's host takes the table.")]
+    public static async Task<SeatingView> SwapTableGame(IClubApi api, int tableNo, Guid offerId, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.SwapTableGameAsync(night.GameNightId, tableNo, offerId, ct));
+    }
+
     [McpServerTool(Name = "set_games_that_run", Destructive = true, Idempotent = true)]
     [Description("Organisers only. Decide which offered games run on the current night: give every offerId that should run (from get_build_tables). Each gets a table with its host; games left out lose their table and its people go back to not seated. A host runs one game; a set table limit caps the number of games.")]
     public static async Task<SeatingView> SetGamesThatRun(

@@ -36,12 +36,13 @@ else
                 }
             </select>
             <label for="games">Games to run</label>
-            <input id="games" class="num" type="number" min="1" placeholder="Any" @bind="GamesToRun" />
+            <input id="games" class="num" type="number" min="1" placeholder="Any" value="@GamesToRun" disabled="@Busy" @onchange="SaveGamesToRun" />
             <button disabled="@Busy" @onclick="BuildAgain">Build again</button>
+            <button disabled="@Busy" @onclick="KeepDraft">Keep a draft to compare</button>
             <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
         </div>
     </div>
-    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. Nothing is shown to attendees until you publish.</p>
+    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like. Nothing is shown to attendees until you publish.</p>
     @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
     {
         <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
@@ -55,11 +56,55 @@ else
         <div class="warn" role="status"><p>@w</p></div>
     }
 
+    @if ((build.Proposals ?? []).Count > 0)
+    {
+        <section aria-labelledby="compare">
+            <h2 id="compare">Drafts to compare</h2>
+            <p class="note">Each kept draft is what its strategy would do. Your draft below doesn't change until you use one.</p>
+            <table class="scores">
+                <thead><tr><th scope="col">Strategy</th><th scope="col">Games</th><th scope="col">Seated</th><th scope="col">Got their 1st choice</th><th scope="col">Not seated</th><th scope="col">Tables</th><th scope="col"><span class="sr-only">Use</span></th></tr></thead>
+                <tbody>
+                    @foreach (var p in build.Proposals!)
+                    {
+                        <tr>
+                            <th scope="row">@p.Strategy<br /><span class="note">@p.At.ToLocalTime().ToString("HH:mm")</span></th>
+                            <td>@p.Tables.Count</td>
+                            <td>@p.Seated</td>
+                            <td>@p.FirstChoices</td>
+                            <td>@(p.Unseated.Count == 0 ? "Nobody" : string.Join(", ", p.Unseated))</td>
+                            <td>@string.Join(" · ", p.Tables.Select(t => $"{t.GameName} ({t.Players.Count})"))
+                                @foreach (var w in p.Warnings)
+                                {
+                                    <br /><span class="note">@w</span>
+                                }
+                            </td>
+                            <td><button disabled="@Busy" aria-label="@($"Use the {p.Strategy} draft from {p.At.ToLocalTime():HH:mm}")" @onclick="() => Adopt(p)">Use this draft</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+
     <section aria-labelledby="pts">
         <div class="row spread">
-            <h2 id="pts">Points and voters by game <span class="note">(@Pts(build.Points.First) for a 1st, @Pts(build.Points.Second) for a 2nd, @Pts(build.Points.Third) for a 3rd, @Pts(build.Points.Ok) for OK)</span></h2>
+            <h2 id="pts">Points and voters by game <span class="note">(@Pts(build.Points.First) for a 1st, @Pts(build.Points.Second) for a 2nd, @Pts(build.Points.Third) for a 3rd, @Pts(build.Points.Ok) for OK@(build.NightPoints ? ", this night only" : ""))</span></h2>
             <span class="note">@View.Tables.Count @(build.TableLimit is { } limit ? $"of {limit} tables used" : View.Tables.Count == 1 ? "game runs" : "games run")</span>
         </div>
+        <details>
+            <summary>Points for this night</summary>
+            <div class="row">
+                <label for="p1">1st</label><input id="p1" class="num" type="number" min="0" step="0.5" @bind="P1" />
+                <label for="p2">2nd</label><input id="p2" class="num" type="number" min="0" step="0.5" @bind="P2" />
+                <label for="p3">3rd</label><input id="p3" class="num" type="number" min="0" step="0.5" @bind="P3" />
+                <label for="pok">Ticked OK</label><input id="pok" class="num" type="number" min="0" step="0.5" @bind="POk" />
+                <button disabled="@Busy" @onclick="SavePoints">Save points</button>
+                @if (build.NightPoints)
+                {
+                    <button class="link" disabled="@Busy" @onclick="ClubPoints">Use the club's points</button>
+                }
+            </div>
+        </details>
         @if (build.Games.Count == 0)
         {
             <p class="empty">No games offered for this night yet.</p>
@@ -137,10 +182,34 @@ else
                                 <li class="drop note">Drop a name here</li>
                             }
                         </ul>
+                        <div class="row">
+                            <label for="@($"swap{t.TableNo}")" class="sr-only">Change table @t.TableNo's game</label>
+                            <select id="@($"swap{t.TableNo}")" disabled="@Busy" @onchange="e => Swap(t, e)">
+                                <option value="">Change game…</option>
+                                @foreach (var g in build.Games.Where(g => !g.Runs))
+                                {
+                                    <option value="@g.OfferId">@g.GameName (@g.Host.Name)</option>
+                                }
+                            </select>
+                            <button class="link" disabled="@Busy" aria-label="@($"Drop table {t.TableNo}")" @onclick="() => Drop(t)">Drop table</button>
+                        </div>
                         @* Placement-rule warnings go here once placement rules exist (T157, T159, T164). *@
                     </section>
                 }
             </div>
+            @if (build.Games.Any(g => !g.Runs))
+            {
+                <div class="row">
+                    <label for="addtable">Add a table</label>
+                    <select id="addtable" disabled="@Busy" @onchange="Add">
+                        <option value="">Choose a game…</option>
+                        @foreach (var g in build.Games.Where(g => !g.Runs))
+                        {
+                            <option value="@g.OfferId">@g.GameName (@g.Host.Name)</option>
+                        }
+                    </select>
+                </div>
+            }
         </section>
     </div>
 
@@ -228,7 +297,53 @@ else
         View = r.Value;
         Strategy = View?.Build.DefaultStrategy ?? Strategy;
         Error = r.Ok ? null : r.Message;
+        Sync();
     }
+
+    private decimal P1, P2, P3, POk;
+
+    /// <summary>The number of games and the points come from the saved night.</summary>
+    private void Sync()
+    {
+        if (View is null)
+        {
+            return;
+        }
+
+        GamesToRun = View.Build.GamesToRun;
+        (P1, P2, P3, POk) = (View.Build.Points.First, View.Build.Points.Second, View.Build.Points.Third, View.Build.Points.Ok);
+    }
+
+    private Task SaveGamesToRun(ChangeEventArgs e)
+    {
+        int? count = int.TryParse(e.Value?.ToString(), out var n) && n > 0 ? n : null;
+        return Run(() => Api.SetGamesToRunAsync(View!.GameNightId, count), count is null ? "The strategy proposes the number of games." : $"{count} games run.");
+    }
+
+    private Task KeepDraft()
+    {
+        var name = View!.Build.Strategies.FirstOrDefault(s => s.Name == Strategy)?.DisplayName ?? Strategy;
+        return Run(() => Api.ProposeTablesAsync(View!.GameNightId, Strategy, GamesToRun), $"{name} draft kept to compare.");
+    }
+
+    private Task Adopt(ProposalView p) => Run(() => Api.AdoptProposalAsync(View!.GameNightId, p.Id), $"Using the {p.Strategy} draft.");
+
+    private Task SavePoints() =>
+        Run(() => Api.SetNightPointsAsync(View!.GameNightId, new PointsPerRank(P1, P2, P3, POk)), "Points saved for this night.");
+
+    private Task ClubPoints() => Run(() => Api.SetNightPointsAsync(View!.GameNightId, null), "Back to the club's points.");
+
+    private Task Add(ChangeEventArgs e) =>
+        Guid.TryParse(e.Value?.ToString(), out var offer)
+            ? Run(() => Api.AddTableAsync(View!.GameNightId, offer), "Table added.")
+            : Task.CompletedTask;
+
+    private Task Drop(SeatingTableView t) => Run(() => Api.RemoveTableAsync(View!.GameNightId, t.TableNo), $"Table {t.TableNo} dropped.");
+
+    private Task Swap(SeatingTableView t, ChangeEventArgs e) =>
+        Guid.TryParse(e.Value?.ToString(), out var offer)
+            ? Run(() => Api.SwapTableGameAsync(View!.GameNightId, t.TableNo, offer), $"Table {t.TableNo}'s game changed.")
+            : Task.CompletedTask;
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -317,6 +432,7 @@ else
                 View = r.Value;
                 Published = null;
                 Status = done;
+                Sync();
             }
             else
             {

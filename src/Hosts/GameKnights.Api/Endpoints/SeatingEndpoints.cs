@@ -21,6 +21,18 @@ public static class SeatingEndpoints
     /// <summary>The table building strategy to run (ByHand, Borda or Stv) and the organiser's number of games, or null for the strategy to propose one.</summary>
     public sealed record BuildBody(string Strategy, int? GamesToRun = null);
 
+    /// <summary>The number of games to run; null clears it.</summary>
+    public sealed record GamesToRunBody(int? Count);
+
+    /// <summary>Points for 1st, 2nd and 3rd, and for OK; an empty body returns the night to the club's points.</summary>
+    public sealed record PointsBody(IReadOnlyList<decimal>? PerRank, decimal? Ok)
+    {
+        public PointsPerRank? ToPoints() => PerRank is { Count: 3 } r && Ok is { } ok ? new PointsPerRank(r[0], r[1], r[2], ok) : null;
+    }
+
+    /// <summary>An offer (nomination) by id.</summary>
+    public sealed record OfferBody(Guid OfferId);
+
     public static IEndpointRouteBuilder MapSeatingEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/game-nights/{id:guid}").WithTags("Organisers").DisableAntiforgery();
@@ -36,6 +48,27 @@ public static class SeatingEndpoints
 
         g.MapPost("/seating/build", async (Guid id, BuildBody body, SeatingScreen s, CancellationToken ct) =>
             Http.From(await s.BuildAsync(new GameNightId(id), body.Strategy, body.GamesToRun, ct)));
+
+        g.MapPost("/seating/proposals", async (Guid id, BuildBody body, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.ProposeAsync(new GameNightId(id), body.Strategy, body.GamesToRun, ct)));
+
+        g.MapPost("/seating/proposals/{pid:guid}/adopt", async (Guid id, Guid pid, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.AdoptAsync(new GameNightId(id), pid, ct)));
+
+        g.MapPut("/seating/games-to-run", async (Guid id, GamesToRunBody body, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.SetGamesToRunAsync(new GameNightId(id), body.Count, ct)));
+
+        g.MapPut("/seating/points", async (Guid id, PointsBody body, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.SetPointsAsync(new GameNightId(id), body.ToPoints(), ct)));
+
+        g.MapPost("/seating/tables", async (Guid id, OfferBody body, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.AddTableAsync(new GameNightId(id), body.OfferId, ct)));
+
+        g.MapDelete("/seating/tables/{tableNo:int}", async (Guid id, int tableNo, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.RemoveTableAsync(new GameNightId(id), tableNo, ct)));
+
+        g.MapPut("/seating/tables/{tableNo:int}/game", async (Guid id, int tableNo, OfferBody body, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.SwapGameAsync(new GameNightId(id), tableNo, body.OfferId, ct)));
 
         g.MapGet("/seating/draft", async (Guid id, SeatingScreen s, CancellationToken ct) => Http.From(await s.GetAsync(new GameNightId(id), ct)));
 

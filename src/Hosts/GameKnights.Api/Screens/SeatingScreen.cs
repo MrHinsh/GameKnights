@@ -51,6 +51,29 @@ public sealed class SeatingScreen(
     /// <summary>Run a table building strategy (By hand or Borda) and take its draft.</summary>
     public Task<ApiResult<SeatingView>> BuildAsync(GameNightId night, string strategy, int? gamesToRun, CancellationToken ct) =>
         ChangeAsync(organiser => seating.BuildAsync(night, strategy, gamesToRun, organiser, ct), ct);
+
+    /// <summary>Run a strategy and keep its draft to compare, leaving the draft as it is (T134).</summary>
+    public Task<ApiResult<SeatingView>> ProposeAsync(GameNightId night, string strategy, int? gamesToRun, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.ProposeAsync(night, strategy, gamesToRun, organiser, ct), ct);
+
+    public Task<ApiResult<SeatingView>> AdoptAsync(GameNightId night, Guid proposalId, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.AdoptAsync(night, proposalId, organiser, ct), ct);
+
+    public Task<ApiResult<SeatingView>> SetGamesToRunAsync(GameNightId night, int? count, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.SetGamesToRunAsync(night, count, organiser, ct), ct);
+
+    public Task<ApiResult<SeatingView>> SetPointsAsync(GameNightId night, PointsPerRank? points, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.SetPointsAsync(night, points, organiser, ct), ct);
+
+    public Task<ApiResult<SeatingView>> AddTableAsync(GameNightId night, Guid offerId, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.AddTableAsync(night, offerId, organiser, ct), ct);
+
+    public Task<ApiResult<SeatingView>> RemoveTableAsync(GameNightId night, int tableNo, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.RemoveTableAsync(night, tableNo, organiser, ct), ct);
+
+    public Task<ApiResult<SeatingView>> SwapGameAsync(GameNightId night, int tableNo, Guid offerId, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.SwapGameAsync(night, tableNo, offerId, organiser, ct), ct);
+
     public Task<ApiResult<SeatingView>> SeatAsync(GameNightId night, PersonId person, int tableNo, CancellationToken ct) =>
         ChangeAsync(organiser => seating.SeatAsync(night, person, tableNo, organiser, ct), ct);
 
@@ -154,7 +177,19 @@ public sealed class SeatingScreen(
             voters.Offers.Select(o => new OfferPointsView(
                 o.OfferId, tableName(o.GameId, o.Host), Person(o.Host), o.Points, o.Runs, Firsts(o.First), Firsts(o.Second), Firsts(o.Third), Firsts(o.Ok))).ToList(),
             s.Unseated.Select(p => new UnseatedView(Person(p), Picks(p))).ToList(),
-            s.Warnings ?? []);
+            s.Warnings ?? [],
+            (s.Proposals ?? []).Reverse().Select(p => new ProposalView(
+                p.Id,
+                voters.Strategies.FirstOrDefault(x => x.Name == p.Strategy)?.DisplayName ?? p.Strategy,
+                p.GamesToRun,
+                p.At,
+                p.Tables.Select(t => new ProposalTableView(t.TableNo, tableName(t.GameId, t.Host), First(t.Host), t.Seats.Select(First).ToList())).ToList(),
+                p.Tables.Sum(t => t.Seats.Count),
+                Firsts(p.Unseated),
+                p.Warnings,
+                p.Tables.Sum(t => t.Seats.Count(x => ballots.TryGetValue(x, out var b) && b.PlaceOf(t.GameId) == 0)))).ToList(),
+            s.GamesToRun,
+            s.NightPoints is not null);
 
         return new SeatingView(
             s.GameNightId.Value,
