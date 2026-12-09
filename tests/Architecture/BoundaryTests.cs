@@ -31,8 +31,29 @@ public class BoundaryTests
         ["GameKnights.SharedKernel.LiveUpdates.SignalR"] = [],
     };
 
-    /// <summary>The hosts: the only projects that wire options in (docs/design.md, Hosts).</summary>
-    private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers"];
+    /// <summary>
+    /// Options' own screens (.Razor) and AI tools (.Mcp). They are front ends, so the front-end rule
+    /// checks their references; like every option, only a host may reference them.
+    /// </summary>
+    private static readonly string[] OptionFrontEnds = ["GameKnights.Selection.HostSelection.Volunteer.Razor"];
+
+    /// <summary>
+    /// Front ends that use another front end's components, beyond Contracts, the SharedKernel and the
+    /// API client. Each is listed with its reason.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> FrontEndExceptions = new()
+    {
+        // The game night page shows the phase banner (Selection) and game cards (Library).
+        ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor"],
+        // The host call lists the host's nominations as game cards (Library).
+        ["GameKnights.Selection.HostSelection.Volunteer.Razor"] = ["GameKnights.Library.Razor"],
+    };
+
+    /// <summary>
+    /// The hosts: the only projects that wire options in (docs/design.md, Hosts). GameKnights.Web is
+    /// the screen host: it serves every .Razor project's pages, options' included.
+    /// </summary>
+    private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers", "GameKnights.Web"];
 
     private const string ApiClient = "GameKnights.Api.Client";
 
@@ -175,7 +196,7 @@ public class BoundaryTests
         var everythingElse = OurAssemblies().Where(a => !Hosts.Contains(a));
         foreach (var assembly in everythingElse)
         {
-            var bad = References(assembly).Where(Options.ContainsKey).ToList();
+            var bad = References(assembly).Where(r => Options.ContainsKey(r) || OptionFrontEnds.Contains(r)).ToList();
             Assert.True(bad.Count == 0, $"{assembly} references {string.Join(", ", bad)}; only the hosts reference options.");
         }
     }
@@ -195,9 +216,24 @@ public class BoundaryTests
         Assert.Contains(Web, FrontEnds());
         foreach (var frontEnd in FrontEnds())
         {
-            var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && !IsContracts(r)).ToList();
+            // The screen host serves every .Razor project, so it references them all.
+            var allowed = frontEnd == Web
+                ? FrontEnds().Where(f => f.EndsWith(".Razor", StringComparison.Ordinal)).ToHashSet()
+                : FrontEndExceptions.GetValueOrDefault(frontEnd, []).ToHashSet();
+            var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && !IsContracts(r) && !allowed.Contains(r)).ToList();
             Assert.True(bad.Count == 0, $"{frontEnd} references {string.Join(", ", bad)}; a front end reaches the app only through GameKnights.Api.Client.");
         }
+    }
+
+    [Fact]
+    public void Every_capability_with_screens_has_its_Razor_project()
+    {
+        foreach (var capability in new[] { "GameNights", "Selection", "Library", "Seating", "Membership", "Notifications" })
+        {
+            Assert.Contains($"GameKnights.{capability}.Razor", FrontEnds());
+        }
+
+        Assert.All(OptionFrontEnds, o => Assert.Contains(o, FrontEnds()));
     }
 
     [Fact]

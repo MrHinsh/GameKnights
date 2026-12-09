@@ -126,7 +126,8 @@ app.MapDefaultEndpoints();
 app.MapGameKnightsApi(useDevSignIn);
 app.MapLiveUpdates("/hubs/votes");
 app.MapRazorComponents<GameKnights.Web.App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    .AddAdditionalAssemblies([.. GameKnights.Web.ScreenAssemblies.All]);
 
 if (useDevSignIn && config.GetValue("Database:ResetOnStart", false))
 {

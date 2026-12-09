@@ -1,0 +1,21 @@
+using System.Reflection;
+
+namespace GameKnights.Web;
+
+/// <summary>
+/// The .Razor projects whose pages the screens serve: each capability's shared screens and each
+/// option's own. The Router and the host's component endpoints both read this list.
+/// </summary>
+public static class ScreenAssemblies
+{
+    public static IReadOnlyList<Assembly> All { get; } =
+    [
+        typeof(GameKnights.GameNights.Razor.Pages.OpenLink.GameNightPage).Assembly,
+        typeof(GameKnights.Selection.Razor.PhaseBanner).Assembly,
+        typeof(GameKnights.Selection.HostSelection.Volunteer.Razor.Pages.HostCall).Assembly,
+        typeof(GameKnights.Library.Razor.GameCard).Assembly,
+        typeof(GameKnights.Seating.Razor.Pages.Organiser.Seating).Assembly,
+        typeof(GameKnights.Membership.Razor.Pages.Organiser.Members).Assembly,
+        typeof(GameKnights.Notifications.Razor.Pages.Me.Channels).Assembly,
+    ];
+}

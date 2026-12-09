@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup><RootNamespace>GameKnights.Selection.HostSelection.Volunteer.Razor</RootNamespace></PropertyGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Hosts\GameKnights.Api.Client\GameKnights.Api.Client.csproj" />
+    <ProjectReference Include="..\..\..\..\Library\GameKnights.Library.Razor\GameKnights.Library.Razor.csproj" />
+  </ItemGroup>
+</Project>
