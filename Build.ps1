@@ -125,6 +125,8 @@ function Invoke-Test {
     Invoke-TestProject 'Unit'
     Invoke-TestProject 'Property'
     Invoke-TestProject 'Architecture'
+    # Deploy refuses to run unless the architecture checks (Screaming, Hexagonal, Modular Monolith) passed in this run.
+    $script:ArchitecturePassed = $true
     if ((Test-Command 'az') -and (Test-Path (Join-Path $Root 'infra/main.bicep'))) {
         Write-Step 'Test: Bicep lint'
         foreach ($file in 'main.bicep', 'vault.bicep') { Invoke-Native az @('bicep', 'lint', '--file', (Join-Path $Root "infra/$file")) }
@@ -143,6 +145,7 @@ function Invoke-E2E {
         if ($LASTEXITCODE -ne 0) { throw "Playwright browser install failed with exit code $LASTEXITCODE" }
     }
     Invoke-TestProject 'E2E'
+    $script:E2EPassed = $true
 }
 
 function Invoke-Package {
@@ -161,6 +164,9 @@ function Invoke-Deploy([switch]$WhatIf) {
     }
 
     Write-Step "Deploy: $Environment"
+    if (-not $script:ArchitecturePassed -or -not $script:E2EPassed) {
+        throw 'Deploy refused: the unit, property, architecture and end-to-end tests must all pass in this same run first.'
+    }
     if (-not $Yes) {
         $answer = Read-Host "Create or update $Environment in Azure and Auth0, and deploy the app? (y/N)"
         if ($answer -notin 'y', 'Y', 'yes') { throw 'Deploy cancelled.' }
