@@ -172,13 +172,12 @@ public sealed class Phase
             due.Add(PhaseAnnouncement.Closed);
         }
 
-        if (state == PhaseState.Open && Announced == PhaseState.Closed)
+        // A reopened phase is not announced again, open or closed: the organiser reopens to fix something,
+        // and a second "voting is open" would confuse everyone.
+        if (state > Announced)
         {
-            // Reopened by an organiser.
-            due.Add(PhaseAnnouncement.Opened);
+            Announced = state;
         }
-
-        Announced = state;
         return due;
     }
 

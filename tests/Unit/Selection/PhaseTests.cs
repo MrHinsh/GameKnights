@@ -132,6 +132,23 @@ public class PhaseTests
     }
 
     [Fact]
+    public async Task A_reopened_phase_is_not_announced_again()
+    {
+        await Open();
+        await _advance.AdvanceAsync(Ct);
+        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await _advance.AdvanceAsync(Ct);
+
+        await _control.ReopenAsync(_night, PhaseKindDto.HostCall, null, _organiser, Ct);
+        await _advance.AdvanceAsync(Ct);
+        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Single(_repo.Events.Events.OfType<PhaseOpened>(), e => e.Kind == PhaseKindDto.HostCall);
+        Assert.Single(_repo.Events.Events.OfType<PhaseClosed>(), e => e.Kind == PhaseKindDto.HostCall);
+    }
+
+    [Fact]
     public async Task Voting_can_be_opened_early_by_hand()
     {
         await Open();
