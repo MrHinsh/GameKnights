@@ -74,7 +74,14 @@ fact has exactly one owning module.
   principles and architecture rules and justifies any deviation.
 - Definition of done: a change is done when its rules have unit or property tests, the
   architecture tests pass, any affected journey passes end to end, migrations apply to a copy of
-  production data, and `./Build.ps1 -Target E2E` passes locally and in CI.
+  production data, and `./Build.ps1 -Target E2E` passes locally and in CI, and the deployed app
+  is usable for it: from a fresh deployment, a person can reach and use the change through the
+  app's own screens and links, with no seed data, database edits or hand-run scripts, and Martin
+  has tried it on the deployed site.
+- Work is ordered in vertical slices so the deployed app is usable after every slice. A slice is
+  built only when everything a person needs to reach it already works on a fresh deployment,
+  starting with how the first organiser gets in. Each slice is deployed and tried before the next
+  starts.
 
 ## Governance
 

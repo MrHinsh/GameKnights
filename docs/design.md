@@ -84,7 +84,7 @@ The club's primary organiser set these conditions for considering the app at all
 - **No AI in key parts:** registration, voting, scoring, host selection and seating are fixed rules that an organiser can explain. The taste model is optional, off by default, and only orders lists a member browses. It never decides who registers, which games run, who hosts or where anyone sits.
 - **Thoughtful tables:** the organiser places newer, less experienced players carefully, keeping them off heavy games with impatient players. The allocator has a newcomer rule (see Seating and table allocation), the organiser screen flags any newcomer at a heavy table, and the organiser always has the final say before publishing.
 - **Organisers can change anything, at any time:** an organiser can register, withdraw or move anyone after the registration window closes and after tables are published (see Roles and permissions). Organisers sign in; set-up and tables need an account.
-- **People see what others want:** the game night page lists the offered games with their hover cards and who has ranked each so far and at what position, first names only. Votes are open, as on the sign-up sheet. Members newer to the hobby can then see what the club is excited about.
+- **People see what others want:** the game night page lists the offered games with their hover cards, their host and who has ranked each so far and at what position, first names only, so people can choose by who else is playing or who hosts. It also lists everyone registered with their picks, the viewer first. Votes are open, as on the sign-up sheet. Members newer to the hobby can then see what the club is excited about.
 - **The organisers decide:** nothing changes for the club until the organisers choose to switch. The app runs beside the sheet first (see Adoption).
 
 ## Personas
@@ -369,7 +369,7 @@ Volunteer hosts → host picks (up to 3) → ranked choice (up to 3, matching th
    - Two hosts may nominate the same game; if it draws enough votes for two tables, both run, otherwise the host with the higher-scored other nomination runs that one.
    - A host can set their own minimum and maximum players, within BGG's range, and note expansions.
    - Nominations can be withdrawn or swapped until voting closes; votes on a withdrawn game move to the voter's next choice.
-3. **Vote:** participants rank their top K (default 3) and mark any other game OK or no. Votes can be changed until voting closes. Hosts vote too; if none of a host's games runs, they are seated by their own votes. A host can mark "happy to play instead", which lets Selection drop their game to balance tables. Participants who don't vote are seated by their ranking algorithm.
+3. **Vote:** participants rank their top K (default 3) and mark any other game OK or no. Votes can be changed until voting closes. Hosts vote too: a host's picks default to their own nominations, preferred game first, until they change them; if none of a host's games runs, they are seated by their own votes. A host can mark "happy to play instead", which lets Selection drop their game to balance tables. Participants who don't vote are seated by their ranking algorithm.
 4. **Allocate (not a phase):** the organiser builds tables from the vote scores: Selection scores the votes with the club's vote scoring policy (Borda weights, as the sheet's Vote Stats tab does today, or STV). The allocator proposes tables from those scores; the organiser adjusts, previews what each member will see, and publishes. Tables stay a draft, unseen by members, until the organiser clicks Publish, and the click sends the notices; there is no timed undo. Later changes stay a draft until Publish is clicked again, which notifies only the people whose seat changed. If no organiser publishes by the deadline, the club can choose to auto-publish the proposal.
 5. **After publishing (not a phase):** changes follow these proposed rules:
    - **Swap:** two players agree a swap in the app, or a player moves to an open seat; both happen without approval until the day-of cut-off.
@@ -455,7 +455,8 @@ Games are stored once in the Games module, with an internal GameId and the BGG i
 - Members link a BGG username; Library imports their collection (owned, want to play, ratings) through the `IMemberCollectionImport` port, and Games looks up game details through `IGameReference`.
 - A host nominates from their owned games, or searches BGG for anything else.
 - Requests queue through one throttled worker that respects BGG rate limits and retries on HTTP 202 ("try again shortly").
-- Cached per game: name, image, player count, best player count, playing time, weight, mechanics, BGG rating.
+- Cached per game: name, image, player count, best player count, playing time, weight, mechanics, description, BGG rating.
+- **Offered games:** the game night page and the vote screen can be searched by game, host or player, filtered by weight band, host and mechanics (several choices in each), and sorted by most wanted, host or name. Each game links to its BGG page and shows its mechanics and description on hover or focus, and on a tap on a phone.
 - The venue's closing time filters out games whose playing time won't fit.
 
 **Club library and game requests**
@@ -728,7 +729,7 @@ Most confidence comes from fast tests on the domain, because the rules (scoring,
 
 **Testability built in.** The allocator works on the game night's SeatingSnapshot with no database access, and breaks ties with a seeded, stable rule. Every outside service sits behind a port with an in-memory fake. Phases advance through one use case that tests can call directly.
 
-**Definition of done.** A change is done when its rules have unit or property tests, the architecture tests pass, any affected journey passes end to end, migrations apply to a copy of production data, and `./Build.ps1 -Target E2E` passes locally and in CI.
+**Definition of done.** A change is done when its rules have unit or property tests, the architecture tests pass, any affected journey passes end to end, migrations apply to a copy of production data, and `./Build.ps1 -Target E2E` passes locally and in CI, and the deployed app is usable for it: from a fresh deployment, a person can reach and use the change through the app's own screens and links, with no seed data, database edits or hand-run scripts, and Martin has tried it on the deployed site.
 
 ## Usability study plan
 
