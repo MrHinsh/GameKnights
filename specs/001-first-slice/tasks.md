@@ -189,21 +189,28 @@ signed out (quickstart 6–9).
 
 Step A, move with no change in behaviour (done in one go, with GameKnights-Design paused):
 
-- [ ] T113 Rename the solution, projects, namespaces and assemblies to `GameKnights.*`; `src/App` becomes `GameKnights.Host`, `src/Web` becomes `GameKnights.Web`; keep the Data Protection purpose strings of open-link tokens unchanged
-- [ ] T114 Fold each module's Domain, Application, Contracts and Adapters projects into one project `GameKnights.<Capability>` with Domain/, Application/, Contracts/ and Data/ folders, for People, Membership, Library (Games), GameNights, Selection, Seating, Notifications and the SharedKernel
-- [ ] T115 Move `src/Infrastructure/*` into option projects: `GameKnights.Games.Reference.Bgg`, `GameKnights.GameNights.Links.DataProtection`, `GameKnights.People.SignIn.Auth0` and `GameKnights.People.SignIn.Development`, `GameKnights.Notifications.Channels.Email`, `GameKnights.Selection.LiveVotes.SignalR`; delete the empty Entra project
-- [ ] T116 Rewrite the architecture tests for the new layout: layers kept apart by namespace inside a capability; capabilities reference only other capabilities' Contracts; options reference only their capability's Slots and the SharedKernel; only the Host references options, in `tests/Architecture/`
-- [ ] T117 Reset EF migrations to one initial migration per DbContext under the new names (nothing is live), update `infra/`, the AppHost, CI and docs/environment-setup.md, then deploy and sign in
+- [X] T113 Rename the solution, projects, namespaces and assemblies to `GameKnights.*`; `src/App` becomes `GameKnights.Host`, `src/Web` becomes `GameKnights.Web`; keep the Data Protection purpose strings of open-link tokens unchanged
+- [X] T114 Fold each module's Domain, Application, Contracts and Adapters projects into one project `GameKnights.<Capability>` with Domain/, Application/, Contracts/ and Data/ folders, for People, Membership, Library (Games), GameNights, Selection, Seating, Notifications and the SharedKernel
+- [X] T115 Move `src/Infrastructure/*` into option projects: `GameKnights.Games.Reference.Bgg`, `GameKnights.GameNights.Links.DataProtection`, `GameKnights.People.SignIn.Auth0` and `GameKnights.People.SignIn.Development`, `GameKnights.Notifications.Channels.Email`, `GameKnights.Selection.LiveVotes.SignalR`; delete the empty Entra project
+- [X] T116 Rewrite the architecture tests for the new layout: layers kept apart by namespace inside a capability; capabilities reference only other capabilities' Contracts; options reference only their capability's Slots and the SharedKernel; only the Host references options, in `tests/Architecture/`
+- [X] T117 Reset EF migrations to one initial migration per DbContext under the new names (nothing is live), update `infra/`, the AppHost, CI and docs/environment-setup.md, then deploy and sign in
 
-Step B, slots and the registry:
+Step A2, folders and the API seam (docs/design.md, Project layout; constitution, Architecture Rules):
 
-- [ ] T118 Add `GameKnights.<Capability>.Slots` for Selection, Seating, Notifications, People, Library and Tastes: slot interfaces, option description (name, How it works sentence, phases, needs and provides, scope), settings record base, and messages contract
-- [ ] T119 Option registry wired by name in the Host, and `OptionArea` in GameKnights.Web rendering each area's options with DynamicComponent from the area contract (night, viewer, acted-for, channel, the viewer's facts for the night, table or game)
-- [ ] T120 Open-link resolver in the Host that hands every option endpoint and area the night, the person acting and the channel
-- [ ] T121 Architecture tests: no shared screen names an option; an option not chosen for a night renders nothing; every option has a description, settings with defaults and a README, in `tests/Architecture/OptionTests.cs`
-- [ ] T122 Slot test kits every option must pass (settings defaults and snapshot round-trip; seating: seats never exceed a game's maximum), in `tests/GameKnights.<Capability>.Slots.TestKit/`
-- [ ] T123 `tools/New-Extension.ps1` creating an option skeleton and its test project, and `docs/extensions.md` for contributors
+- [ ] T125 Move into folders: `src/<Capability>/` with `GameKnights.<Capability>` and `.Contracts` split out (Contracts types and slot interfaces); options under `src/<Capability>/<Slot>/<Name>/`; hosts under `src/Hosts/`; one live-updates port in the SharedKernel with one SignalR adapter
+- [ ] T126 `GameKnights.Api` maps every capability's operations and owns sign-in, the open-link resolver, privacy and audit, and publishes the API description; `GameKnights.Api.Client` generated from it; `GameKnights.Workers` for the minute worker, daily job and outbox; Host runs Api, Web, Mcp and Workers together
+- [ ] T127 Screens call only `GameKnights.Api.Client`: move every Web page and component off capability code, split each capability's shared screens into `.Razor`
+- [ ] T128 Architecture tests: no front-end project references server code; options reference only their capability's `.Contracts` and the SharedKernel; only hosts reference options
+- [ ] T129 Deploy and try: sign in, organiser page, open link, through the API
 
+Step B, options and parity:
+
+- [ ] T118 Option description (name, How it works sentence, phases, needs and provides, scope), settings record base, journey list and messages contract in each capability's `.Contracts`
+- [ ] T119 Option registry wired by name in the hosts, and `OptionArea` in GameKnights.Web rendering each area's options with DynamicComponent from the area contract (night, viewer, acted-for, channel, the viewer's facts for the night, table or game)
+- [ ] T120 `GameKnights.Mcp` host over `GameKnights.Api.Client`, loading every `.Mcp` project's tools, resources and prompts; first tools for the open-link attendee journey and the organiser dashboard
+- [ ] T121 Architecture and parity tests: no shared screen names an option; an option not chosen for a night shows nothing in either front end; every journey moment is served by `.Razor` and `.Mcp` or marked with a reason, in `tests/GameKnights.Architecture.Tests/` and `tests/GameKnights.Parity.Tests/`
+- [ ] T122 Capability test kits every option must pass (settings defaults and snapshot round-trip; seating: seats never exceed a game's maximum)
+- [ ] T123 `tools/New-Extension.ps1` creating an option folder with its projects, test project and README; `./Build.ps1 -Target Docs` generating README parts with a test that fails when one is missing or stale; `docs/extensions.md` for contributors
 Step E, messages from options:
 
 - [ ] T124 Move Notifications' fixed message list into the options that own each message (`Messages/`), with Notifications sending through each member's channels; the organiser's WhatsApp text and member message settings list the night's options' messages
@@ -220,8 +227,8 @@ starts. Phases above group tasks by story; this list is the order they are built
 1. **The first organiser gets in.** T085, T086, T088. The setup link and first-organiser sign-in
    are built and were tried on the deployed site on 2026-12-09; club details in the flow, link
    expiry and T088 are still to do.
-2. **Into the GameKnights shape.** Step A (T113 to T117), deployed and tried: signing in, the
-   organiser page and the open link still work. Then step B (T118 to T123). No new behaviour.
+2. **Into the GameKnights shape.** Step A (T113 to T117, done), step A2 (T125 to T129) deployed
+   and tried through the API, then step B (T118 to T123). No new behaviour.
 3. **The organiser sets up the club, its series and nights, each with a selection mode.** T112
    (boards approved), T100, T101, T102, T103, T104, T105, T106, T111, then T069, T070, T073, built
    as options: club defaults, a Monday Democracy series and a one-off night, each opening with its
