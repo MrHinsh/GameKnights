@@ -93,8 +93,11 @@ public static class ApiSetup
         if (!useDevSignIn)
         {
             app.MapAuth0Endpoints();
-            app.MapFirstOrganiserLink();
         }
+
+        // Answers only when a setup token is configured (Key Vault on Azure), so development has none
+        // unless a test sets one; it signs in through Auth0 or, without it, the development sign-in.
+        app.MapFirstOrganiserLink();
 
         // Each capability's own operations, then the screens composed across capabilities.
         app.MapLibraryApi();

@@ -18,7 +18,7 @@ public static class FirstOrganiserLink
     public static IEndpointRouteBuilder MapFirstOrganiserLink(this IEndpointRouteBuilder app)
     {
         app.MapGet("/setup/{token}", async (string token, HttpContext http, IConfiguration config, IMembershipQueries membership,
-            ISetUpTheClub setUp, IPeopleQueries people, CancellationToken ct) =>
+            ISetUpTheClub setUp, IPeopleQueries people, IAuthenticationSchemeProvider schemes, CancellationToken ct) =>
         {
             var expected = config["Organiser:SetupToken"];
             if (string.IsNullOrWhiteSpace(expected) || expected.StartsWith("@Microsoft.KeyVault", StringComparison.Ordinal)
@@ -36,13 +36,13 @@ public static class FirstOrganiserLink
             if (claim is null || !Guid.TryParse(claim, out var id))
             {
                 // Sign in first, then come back here.
-                return Results.Challenge(new AuthenticationProperties { RedirectUri = $"/setup/{Uri.EscapeDataString(token)}" }, [Auth0SignIn.Scheme]);
+                return await SignInFirstAsync(token, schemes);
             }
 
             var person = await people.GetAsync(new PersonId(id), ct);
             if (person is null)
             {
-                return Results.Challenge(new AuthenticationProperties { RedirectUri = $"/setup/{Uri.EscapeDataString(token)}" }, [Auth0SignIn.Scheme]);
+                return await SignInFirstAsync(token, schemes);
             }
 
             var done = await setUp.SetUpAsync(person.Id, new ClubSettingsChange(Name: config["Club:Name"] ?? "Board game club"), ct);
@@ -56,5 +56,12 @@ public static class FirstOrganiserLink
             return Results.Redirect("/organiser");
         });
         return app;
+    }
+
+    /// <summary>Through Auth0 where it is set up; otherwise (development) the club's own sign-in page.</summary>
+    private static async Task<IResult> SignInFirstAsync(string token, IAuthenticationSchemeProvider schemes)
+    {
+        var back = new AuthenticationProperties { RedirectUri = $"/setup/{Uri.EscapeDataString(token)}" };
+        return await schemes.GetSchemeAsync(Auth0SignIn.Scheme) is not null ? Results.Challenge(back, [Auth0SignIn.Scheme]) : Results.Challenge(back);
     }
 }
