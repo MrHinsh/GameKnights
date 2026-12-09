@@ -15,7 +15,6 @@ namespace GameKnights.Api.Client;
 /// </summary>
 public partial interface IClubApi
 {
-    /// <summary>One club link, and every route names its night: there is no "link's own night".</summary>
     /// <summary>Be told each game's ranked count (game id → count) whenever it changes. Dispose to stop.</summary>
     IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
     // The club link as the full attendee system: every upcoming night, by night id (no account).

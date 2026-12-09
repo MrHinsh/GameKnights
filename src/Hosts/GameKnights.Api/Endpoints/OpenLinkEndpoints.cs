@@ -5,8 +5,8 @@ namespace GameKnights.Api.Endpoints;
 
 /// <summary>
 /// contracts/http-api.md "Open link (no account)": the club's link (an open link or the invite link) as
-/// the full attendee system. The routes without a night act on the link's own night; the routes under
-/// /nights/{nightId} act on any upcoming night.
+/// the full attendee system. There is one club link: every route that acts on a night names it
+/// (/nights/{nightId}), and any upcoming night can be named.
 /// </summary>
 public static class OpenLinkEndpoints
 {
