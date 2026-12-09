@@ -19,6 +19,7 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
 
     public DbSet<ChannelPreference> Preferences => Set<ChannelPreference>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<EmailSetup> EmailSetups => Set<EmailSetup>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -53,6 +54,16 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
             e.Property(m => m.Subject).HasMaxLength(300);
             e.HasIndex(m => new { m.Status, m.QueuedAt });
         });
+        modelBuilder.Entity<EmailSetup>(e =>
+        {
+            e.ToTable(TableName("EmailSetup"));
+            e.HasKey(s => s.Key);
+            e.Property(s => s.Key).ValueGeneratedNever();
+            e.Property(s => s.Host).HasMaxLength(253);
+            e.Property(s => s.From).HasMaxLength(320);
+            e.Property(s => s.UserName).HasMaxLength(320);
+            e.Property(s => s.ProtectedPassword).HasMaxLength(4000);
+        });
     }
 }
 
@@ -80,6 +91,28 @@ public sealed class NotificationsRepository(NotificationsDbContext db) : INotifi
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
+/// <summary>The club's one mail account row.</summary>
+public sealed class EmailSetupStore(NotificationsDbContext db) : IEmailSetupStore
+{
+    public Task<EmailSetup?> GetAsync(CancellationToken ct) => db.EmailSetups.FirstOrDefaultAsync(s => s.Key == EmailSetup.TheKey, ct);
+
+    public void Add(EmailSetup setup) => db.EmailSetups.Add(setup);
+
+    public IOutbox Outbox => db;
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
+/// <summary>Club secrets entered in the app, encrypted with the host's ASP.NET Core Data Protection keys.</summary>
+public sealed class DataProtectionSecrets(Microsoft.AspNetCore.DataProtection.IDataProtectionProvider provider) : ISecretProtector
+{
+    private readonly Microsoft.AspNetCore.DataProtection.IDataProtector _protector = provider.CreateProtector("GameKnights.Notifications.Smtp.v1");
+
+    public string Protect(string secret) => Microsoft.AspNetCore.DataProtection.DataProtectionCommonExtensions.Protect(_protector, secret);
+
+    public string Unprotect(string protectedSecret) => Microsoft.AspNetCore.DataProtection.DataProtectionCommonExtensions.Unprotect(_protector, protectedSecret);
+}
+
 public static class NotificationsModule
 {
     public static IServiceCollection AddNotificationsModule(this IServiceCollection services)
@@ -87,6 +120,11 @@ public static class NotificationsModule
         services.AddScoped<INotificationsRepository, NotificationsRepository>();
         services.AddScoped<IChannelPreferences, ChannelPreferences>();
         services.AddScoped<ISetMemberEmails, SetMemberEmails>();
+        services.AddScoped<IEmailSetupStore, EmailSetupStore>();
+        services.AddSingleton<ISecretProtector, DataProtectionSecrets>();
+        services.AddScoped<EmailSetupUseCases>();
+        services.AddScoped<IEmailSetup>(sp => sp.GetRequiredService<EmailSetupUseCases>());
+        services.AddScoped<ISmtpSettings>(sp => sp.GetRequiredService<EmailSetupUseCases>());
         services.AddScoped<SendMessages>();
         services.AddScoped<DeliverMessages>();
         services.AddScoped<IDomainEventHandler<PhaseOpened>, TellMembersPhaseOpened>();

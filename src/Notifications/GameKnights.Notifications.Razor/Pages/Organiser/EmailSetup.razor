@@ -1,0 +1,147 @@
+@page "/organiser/email"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>Email setup</PageTitle>
+
+<div aria-live="polite" class="sr-status">@Status</div>
+
+<h1>Email setup</h1>
+
+<p class="help" role="note"><strong>Help:</strong> The club sends its emails (voting open, tables published and the rest) through a mail account the club already has. Ask whoever runs that account for the server, port, user name and password, fill them in, switch email on and save. Then send yourself a test. Until email is on, nobody gets any. The password is stored encrypted and never shown again; leave it blank to keep the one saved.</p>
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (View is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <section aria-labelledby="account">
+        <h2 id="account">The club's mail account</h2>
+        <p class="note">Email is <strong>@(View.On ? "on" : "off")</strong>.</p>
+
+        <label for="email-on" class="row">
+            <input id="email-on" type="checkbox" role="switch" @bind="On" />
+            Send the club's emails
+        </label>
+
+        <label for="email-host">Mail server (SMTP)</label>
+        <input id="email-host" @bind="Host" maxlength="253" placeholder="smtp.example.org" autocomplete="off" />
+
+        <label for="email-port">Port</label>
+        <input id="email-port" type="number" min="1" max="65535" @bind="Port" />
+
+        <label for="email-from">From address</label>
+        <input id="email-from" type="email" @bind="From" maxlength="320" placeholder="club@example.org" />
+
+        <label for="email-user">User name</label>
+        <input id="email-user" @bind="UserName" maxlength="320" autocomplete="off" />
+
+        <label for="email-password">Password</label>
+        <input id="email-password" type="password" @bind="Password" autocomplete="new-password"
+               aria-describedby="password-note" />
+        <p class="note" id="password-note">@(View.HasPassword ? "A password is saved. Leave this blank to keep it." : "No password is saved.")</p>
+        @if (View.HasPassword)
+        {
+            <label for="email-forget" class="row">
+                <input id="email-forget" type="checkbox" @bind="ForgetPassword" />
+                Remove the saved password
+            </label>
+        }
+
+        <label for="email-ssl" class="row">
+            <input id="email-ssl" type="checkbox" @bind="UseSsl" />
+            Use a secure connection (TLS); most providers need it
+        </label>
+
+        <div class="row">
+            <button class="primary" disabled="@Busy" @onclick="Save">Save</button>
+            <button disabled="@(Busy || !View.On)" @onclick="Test">Send me a test email</button>
+        </div>
+        @if (TestResult is not null)
+        {
+            <p class="@(TestResult.Sent ? "note" : "problem")" role="status">@TestResult.Message</p>
+        }
+    </section>
+}
+
+@code {
+    private EmailSetupView? View;
+    private EmailTestView? TestResult;
+    private bool On;
+    private string Host = "";
+    private int Port = 587;
+    private string From = "";
+    private string? UserName;
+    private string? Password;
+    private bool ForgetPassword;
+    private bool UseSsl = true;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+
+    protected override async Task OnInitializedAsync() => Show(await Api.GetEmailSetupAsync(), null);
+
+    private async Task Save()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var password = ForgetPassword ? "" : string.IsNullOrEmpty(Password) ? null : Password;
+            Show(await Api.SaveEmailSetupAsync(new EmailSetupChange(On, Host, Port, From, UserName, password, UseSsl)), "Email setup saved.");
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task Test()
+    {
+        Busy = true;
+        Error = null;
+        TestResult = null;
+        try
+        {
+            var r = await Api.SendTestEmailAsync();
+            if (r.Ok)
+            {
+                TestResult = r.Value;
+                Status = r.Value!.Message;
+            }
+            else
+            {
+                Error = r.Message;
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private void Show(ApiResult<EmailSetupView> r, string? done)
+    {
+        if (!r.Ok)
+        {
+            Error = r.Message;
+            return;
+        }
+
+        View = r.Value!;
+        (On, Host, Port, From, UserName, UseSsl) = (View.On, View.Host, View.Port, View.From, View.UserName, View.UseSsl);
+        Password = null;
+        ForgetPassword = false;
+        Status = done;
+    }
+}

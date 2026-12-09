@@ -1,12 +1,15 @@
 using System.Net.Mail;
 using GameKnights.Notifications.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GameKnights.Notifications.Channels.Email;
 
-/// <summary>Where email goes. Off unless switched on: locally Aspire switches it on for smtp4dev;
-/// a deployment's organiser sets up SMTP in the app.</summary>
+/// <summary>
+/// Email from configuration, for development only: Aspire switches it on for smtp4dev. A deployment's
+/// organiser sets up the club's own mail account in the app (Notifications' EmailSetup), which wins.
+/// </summary>
 public sealed class EmailOptions
 {
     public bool Enabled { get; set; }
@@ -18,13 +21,16 @@ public sealed class EmailOptions
     public bool EnableSsl { get; set; }
 }
 
-/// <summary>Sends notifications as plain-text email over SMTP; while email is off, logs and sends nothing.</summary>
-public sealed class EmailChannel(IOptions<EmailOptions> options, Microsoft.Extensions.Logging.ILogger<EmailChannel> log) : INotificationChannel
+/// <summary>
+/// Sends notifications as plain-text email over SMTP: through the account an organiser set up in the app,
+/// or else the development configuration; while neither is on, logs and sends nothing.
+/// </summary>
+public sealed class EmailChannel(IOptions<EmailOptions> options, IServiceScopeFactory scopes, ILogger<EmailChannel> log) : INotificationChannel
 {
     public async Task SendAsync(OutgoingNotification notification, CancellationToken ct)
     {
-        var o = options.Value;
-        if (!o.Enabled)
+        var smtp = await SettingsAsync(ct);
+        if (smtp is null)
         {
             if (log.IsEnabled(LogLevel.Information))
             {
@@ -34,13 +40,27 @@ public sealed class EmailChannel(IOptions<EmailOptions> options, Microsoft.Exten
             return;
         }
 
-        using var client = new SmtpClient(o.SmtpHost, o.SmtpPort) { EnableSsl = o.EnableSsl };
-        if (!string.IsNullOrEmpty(o.UserName))
+        using var client = new SmtpClient(smtp.Host, smtp.Port) { EnableSsl = smtp.UseSsl };
+        if (!string.IsNullOrEmpty(smtp.UserName))
         {
-            client.Credentials = new System.Net.NetworkCredential(o.UserName, o.Password);
+            client.Credentials = new System.Net.NetworkCredential(smtp.UserName, smtp.Password);
         }
 
-        using var mail = new MailMessage(o.From, notification.Address, notification.Subject, notification.Body);
+        using var mail = new MailMessage(smtp.From, notification.Address, notification.Subject, notification.Body);
         await client.SendMailAsync(mail, ct);
+    }
+
+    private async Task<SmtpSettings?> SettingsAsync(CancellationToken ct)
+    {
+        using (var scope = scopes.CreateScope())
+        {
+            if (scope.ServiceProvider.GetService<ISmtpSettings>() is { } inApp && await inApp.GetAsync(ct) is { } set)
+            {
+                return set;
+            }
+        }
+
+        var o = options.Value;
+        return o.Enabled ? new SmtpSettings(o.SmtpHost, o.SmtpPort, o.From, o.UserName, o.Password, o.EnableSsl) : null;
     }
 }

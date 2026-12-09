@@ -111,6 +111,9 @@ public class ParityTests
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
 
         // Notifications
+        new("Notifications", "Organiser: see the club's email setup", ["GetEmailSetupAsync"], "/organiser/email", ["get_email_setup"]),
+        new("Notifications", "Organiser: set up the club's mail account and switch email on or off", ["SaveEmailSetupAsync"], "/organiser/email", ["set_email_setup"]),
+        new("Notifications", "Organiser: send a test email", ["SendTestEmailAsync"], "/organiser/email", ["send_test_email"]),
         new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/channels", ["get_my_emails", "set_my_email"]),
 
         // The AI front end's own setup (T155)
