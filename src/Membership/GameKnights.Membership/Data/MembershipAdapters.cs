@@ -132,7 +132,43 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
     public async Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct) =>
         await db.Audit.Select(a => a.Action).Distinct().OrderBy(a => a).ToListAsync(ct);
 
-    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    /// <summary>
+    /// Joining is done from two places that can race: straight away (the club import, the club link) and by
+    /// the handler of the name-only member's event. A person is a member once; if another writer got there
+    /// first, this one's new membership is dropped and the rest is saved.
+    /// </summary>
+    public async Task SaveAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            if (!await DropMembershipsAlreadyThereAsync(ct))
+            {
+                throw;
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    private async Task<bool> DropMembershipsAlreadyThereAsync(CancellationToken ct)
+    {
+        var dropped = false;
+        foreach (var entry in db.ChangeTracker.Entries<ClubMembership>().Where(e => e.State == EntityState.Added).ToList())
+        {
+            var person = entry.Entity.PersonId;
+            if (await db.Memberships.AsNoTracking().AnyAsync(m => m.PersonId == person, ct))
+            {
+                entry.State = EntityState.Detached;
+                dropped = true;
+            }
+        }
+
+        return dropped;
+    }
 }
 
 public static class MembershipModule
