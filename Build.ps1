@@ -23,10 +23,6 @@
     ./Build.ps1 -Target Test
 .EXAMPLE
     ./Build.ps1 -Target Deploy -Environment myclub
-.EXAMPLE
-    ./Build.ps1 -Target Deploy -Environment ssbg-sandbox -Scenario senario-democracy-01.json
-    Deploys, then resets the site's data and seeds it from tests/assets/senario-democracy-01.json. Only for an
-    environment whose settings file says "allowScenarios": true: it turns on development sign-in there.
 #>
 [CmdletBinding()]
 param(
@@ -40,11 +36,7 @@ param(
     [string]$Environment,
 
     # Skip the confirmation before Deploy (CI on main only).
-    [switch]$Yes,
-
-    # Deploy only: a test scenario from tests/assets to reset the site's data to. Without it, Deploy turns
-    # scenario seeding off again.
-    [string]$Scenario
+    [switch]$Yes
 )
 
 $ErrorActionPreference = 'Stop'
@@ -176,18 +168,6 @@ function Invoke-Deploy([switch]$WhatIf) {
     & $setup -Environment $Environment -NonInteractive:$Yes
 
     $settings = Get-Content (Join-Path $Root "infra/environments/$Environment.json") -Raw | ConvertFrom-Json
-    $seedDir = Join-Path $Artifacts 'app/seed'
-    Remove-Item $seedDir -Recurse -Force -ErrorAction SilentlyContinue
-    if ($Scenario) {
-        if (-not ($settings.PSObject.Properties['allowScenarios'] -and $settings.allowScenarios)) {
-            throw "$Environment does not allow test scenarios: set ""allowScenarios"": true in infra/environments/$Environment.json for a test site only."
-        }
-        $source = Join-Path $Root "tests/assets/$Scenario"
-        if (-not (Test-Path $source)) { throw "No scenario $Scenario in tests/assets." }
-        New-Item -ItemType Directory -Force $seedDir | Out-Null
-        Copy-Item $source $seedDir
-    }
-
     $zip = Join-Path $Artifacts 'app.zip'
     Compress-Archive -Path (Join-Path $Artifacts 'app/*') -DestinationPath $zip -Force
     # Setup may have just restarted the site, and the first zip deploy then often fails: try once more.
@@ -197,17 +177,6 @@ function Invoke-Deploy([switch]$WhatIf) {
         Write-Host '  first deploy attempt failed; retrying in 30 seconds' -ForegroundColor DarkYellow
         Start-Sleep -Seconds 30
         Invoke-Native az $deploy
-    }
-
-    # A scenario resets the data and seeds it on start; dev sign-in lets testers sign in as its people.
-    $scenarioSettings = 'Auth__UseDevelopmentSignIn', 'Database__ResetOnStart', 'Seed__Club', 'Seed__SheetFile'
-    if ($Scenario) {
-        Write-Host "  seeding $Environment from $Scenario (data reset on start, development sign-in on)" -ForegroundColor DarkYellow
-        Invoke-Native az @('webapp', 'config', 'appsettings', 'set', '-g', $settings.resourceGroup, '--name', $settings.name, '--output', 'none', '--settings',
-            'Auth__UseDevelopmentSignIn=true', 'Database__ResetOnStart=true', 'Seed__Club=Sheet', "Seed__SheetFile=seed/$Scenario")
-    }
-    else {
-        Invoke-Native az (@('webapp', 'config', 'appsettings', 'delete', '-g', $settings.resourceGroup, '--name', $settings.name, '--output', 'none', '--setting-names') + $scenarioSettings)
     }
 }
 
