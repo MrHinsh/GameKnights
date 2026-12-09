@@ -1,0 +1,107 @@
+@page "/organiser/members/{PersonId:guid}/settings"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>Member settings</PageTitle>
+
+<div aria-live="polite" class="sr-status">@Status</div>
+
+<p><a href="/organiser/members">Back to members</a></p>
+<h1>@(View is null ? "Member settings" : $"Settings for {View.Name}")</h1>
+
+<p class="help" role="note"><strong>Help:</strong> Change a member's settings for them when they ask you to. You can change their display name and, if they have an account, which emails they get. Their sign-in and email address stay theirs. Every change is recorded in the audit trail with your name.</p>
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (View is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <section aria-labelledby="name">
+        <h2 id="name">Display name</h2>
+        <label for="displayname">Name the club sees</label>
+        <div class="row">
+            <input id="displayname" @bind="NewName" @bind:event="oninput" maxlength="40" />
+            <button class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(NewName) || NewName.Trim() == View.Name)" @onclick="Rename">Save name</button>
+        </div>
+    </section>
+
+    <section aria-labelledby="emails">
+        <h2 id="emails">Emails</h2>
+        @if (!View.HasAccount)
+        {
+            <p class="note">@View.Name has no account, so the club sends them no email.</p>
+        }
+        else
+        {
+            <ul class="people" aria-label="Emails">
+                @foreach (var e in View.Emails)
+                {
+                    <li class="row spread">
+                        <label for="@($"email-{e.Kind}")">@e.Label</label>
+                        <input id="@($"email-{e.Kind}")" type="checkbox" role="switch" checked="@e.On" disabled="@Busy"
+                               @onchange="args => SetEmail(e, args.Value is true)" />
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public Guid PersonId { get; set; }
+
+    private MemberSettingsView? View;
+    private string? NewName;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+
+    protected override async Task OnParametersSetAsync() => Show(await Api.GetMemberSettingsAsync(PersonId), null);
+
+    private Task Rename()
+    {
+        var name = NewName!.Trim();
+        return Run(() => Api.RenameMemberAsync(PersonId, name), $"Name changed to {name}.");
+    }
+
+    private Task SetEmail(ChannelSettingView e, bool on) =>
+        Run(() => Api.SetMemberEmailAsync(PersonId, e.Kind, on), $"{e.Label} emails turned {(on ? "on" : "off")}.");
+
+    private async Task Run(Func<Task<ApiResult<MemberSettingsView>>> action, string done)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            Show(await action(), done);
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private void Show(ApiResult<MemberSettingsView> r, string? done)
+    {
+        if (r.Ok)
+        {
+            View = r.Value;
+            NewName = View!.Name;
+            Status = done;
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+}

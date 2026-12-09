@@ -86,6 +86,7 @@ public static class PeopleModule
         services.AddScoped<IAddNameOnlyMember, AddNameOnlyMember>();
         services.AddScoped<ISignIn, SignIn>();
         services.AddScoped<IMergePeople, MergePeople>();
+        services.AddScoped<IRenameMember, RenameMember>();
         return services;
     }
 }

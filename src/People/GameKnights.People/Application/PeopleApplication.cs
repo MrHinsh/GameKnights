@@ -112,6 +112,41 @@ public sealed class MergePeople(IPeopleRepository people, TimeProvider clock) : 
     }
 }
 
+public sealed class RenameMember(IPeopleRepository people, TimeProvider clock) : IRenameMember
+{
+    public async Task<Result<PersonSummary>> RenameAsync(PersonId person, string name, PersonId organiser, CancellationToken ct)
+    {
+        var invalid = DisplayNames.Validate(name);
+        if (invalid is not null)
+        {
+            return invalid;
+        }
+
+        var member = await people.GetAsync(person, ct);
+        if (member is null || member.MergedInto is not null)
+        {
+            return Refuse.NotFound("person-not-found", "That member no longer exists.");
+        }
+
+        var from = member.DisplayName;
+        if (DisplayNames.Clean(name) == from)
+        {
+            return Result<PersonSummary>.Ok(member.ToSummary());
+        }
+
+        if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is { } other && other.Id != member.Id)
+        {
+            return Refuse.Conflict("name-taken",
+                "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
+        }
+
+        member.Rename(name);
+        people.Outbox.Add(new MemberRenamed(member.Id, from, member.DisplayName, organiser, Channel.Proxy) { OccurredAt = clock.GetUtcNow() });
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(member.ToSummary());
+    }
+}
+
 public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
 {
     /// <summary>The person; a merged name-only member resolves to the account they were merged into.</summary>

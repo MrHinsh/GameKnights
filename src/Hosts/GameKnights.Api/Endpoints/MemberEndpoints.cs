@@ -15,6 +15,8 @@ public static class MemberEndpoints
 
     public sealed record MergeBody(Guid AccountId);
 
+    public sealed record EmailBody(string Kind, bool On);
+
     public static IEndpointRouteBuilder MapMemberEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").WithTags("Organisers").DisableAntiforgery();
@@ -38,6 +40,16 @@ public static class MemberEndpoints
 
         api.MapPost("/members/{id:guid}/step-down", async (Guid id, MembersScreen s, CancellationToken ct) =>
             Http.From(await s.StepDownAsync(new PersonId(id), ct)));
+
+        // FR-027a: an organiser changes a member's display name and emails for them, audited.
+        api.MapGet("/members/{id:guid}/settings", async (Guid id, MemberSettingsScreen s, CancellationToken ct) =>
+            Http.From(await s.GetAsync(new PersonId(id), ct)));
+
+        api.MapPut("/members/{id:guid}/name", async (Guid id, NameBody body, MemberSettingsScreen s, CancellationToken ct) =>
+            Http.From(await s.RenameAsync(new PersonId(id), body.Name, ct)));
+
+        api.MapPut("/members/{id:guid}/emails", async (Guid id, EmailBody body, MemberSettingsScreen s, CancellationToken ct) =>
+            Http.From(await s.SetEmailAsync(new PersonId(id), body.Kind, body.On, ct)));
 
         // "Sign in instead" from the club link: no sign-in needed to use the link (its page joins them by
         // name); ?signin=1 signs in first (the cookie challenge returns here), then joins with the account.

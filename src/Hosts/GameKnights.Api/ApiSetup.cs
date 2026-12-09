@@ -76,6 +76,7 @@ public static class ApiSetup
         services.AddScoped<HostCallScreen>();
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
+        services.AddScoped<MemberSettingsScreen>();
         services.AddScoped<DashboardScreen>();
         services.AddScoped<NightControlScreen>();
         services.AddScoped<MeScreen>();

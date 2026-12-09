@@ -145,6 +145,8 @@ public class NightChangeNoticeTests
     {
         private readonly List<ChannelPreference> _prefs = [];
         public List<Message> Queued { get; } = [];
+        public ListOutbox Events { get; } = new();
+        public GameKnights.SharedKernel.Events.IOutbox Outbox => Events;
 
         public Task<ChannelPreference?> GetPreferenceAsync(PersonId person, CancellationToken ct) => Task.FromResult(_prefs.FirstOrDefault(p => p.PersonId == person));
         public Task<IReadOnlyList<ChannelPreference>> GetPreferencesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) =>

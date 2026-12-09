@@ -13,5 +13,7 @@ public interface INotificationsRepository
     Task<bool> WasSentAsync(Guid eventId, PersonId person, CancellationToken ct);
     void Add(Message message);
     Task<IReadOnlyList<Message>> GetPendingAsync(int max, CancellationToken ct);
+    /// <summary>Events saved with the next SaveAsync.</summary>
+    GameKnights.SharedKernel.Events.IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }

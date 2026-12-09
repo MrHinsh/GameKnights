@@ -75,6 +75,8 @@ public sealed class NotificationsRepository(NotificationsDbContext db) : INotifi
     public async Task<IReadOnlyList<Message>> GetPendingAsync(int max, CancellationToken ct) =>
         (await db.Messages.Where(m => m.Status == MessageStatus.Pending).ToListAsync(ct)).OrderBy(m => m.QueuedAt).Take(max).ToList();
 
+    public GameKnights.SharedKernel.Events.IOutbox Outbox => db;
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
@@ -84,6 +86,7 @@ public static class NotificationsModule
     {
         services.AddScoped<INotificationsRepository, NotificationsRepository>();
         services.AddScoped<IChannelPreferences, ChannelPreferences>();
+        services.AddScoped<ISetMemberEmails, SetMemberEmails>();
         services.AddScoped<SendMessages>();
         services.AddScoped<DeliverMessages>();
         services.AddScoped<IDomainEventHandler<PhaseOpened>, TellMembersPhaseOpened>();

@@ -42,6 +42,25 @@ public interface IMergePeople
     Task<Result<PersonSummary>> MergeAsync(PersonId nameOnly, PersonId account, PersonId organiser, CancellationToken ct);
 }
 
+/// <summary>
+/// Driving port: an organiser changes a member's display name for them, signed-in members included
+/// (FR-027a). Their sign-in and email are not settings and stay theirs.
+/// </summary>
+public interface IRenameMember
+{
+    Task<Result<PersonSummary>> RenameAsync(PersonId person, string name, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>A member's display name changed for them by an organiser (FR-027a); audited with the organiser as actor.</summary>
+public sealed record MemberRenamed(PersonId PersonId, string From, string To, PersonId? Actor, Channel Channel)
+    : DomainEvent, IAuditableEvent
+{
+    public string Action => "MemberSettingsChanged";
+    public string Subject => PersonId.ToString();
+    public string? Before => $"name: {From}";
+    public string? After => $"name: {To}";
+}
+
 public sealed record NameOnlyMemberAdded(PersonId PersonId, string DisplayName, PersonId? Actor, Channel Channel)
     : DomainEvent, IAuditableEvent
 {
