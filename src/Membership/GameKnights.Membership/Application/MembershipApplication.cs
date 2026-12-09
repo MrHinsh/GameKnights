@@ -145,11 +145,7 @@ public sealed class SetUpTheClub(IMembershipRepository repo, TimeProvider clock)
             return Refuse.Gone("already-set-up", "This club is already set up. Ask an organiser for access.");
         }
 
-        if (string.IsNullOrWhiteSpace(details.Name))
-        {
-            return Refuse.Invalid("club-name-required", "Give the club a name.");
-        }
-
+        // The first organiser enters the club's name and details in the app afterwards (FR-035, FR-036).
         var refused = settings.Apply(details);
         if (refused is not null)
         {

@@ -223,8 +223,7 @@ $siteUrl = if ($customDomain) { "https://$customDomain" } else { "https://$name.
 
 Write-Step '3. Azure resources'
 $mainParameters = @(
-    "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName",
-    "clubName=$($settings.applicationName)"
+    "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName"
 )
 $outputs = $null
 if (-not $vaultName) {

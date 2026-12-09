@@ -17,6 +17,7 @@ namespace GameKnights.Tests.E2E;
 public sealed class FirstRunApp : IAsyncLifetime
 {
     public const string Token = "first-run-token-for-tests";
+    /// <summary>A club name in configuration, which setting up ignores: the name is entered in the app (FR-036).</summary>
     public const string ClubName = "First Run Club";
 
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-e2e-firstrun-{Guid.NewGuid():N}.db");
@@ -111,7 +112,7 @@ public class FirstRunTests(FirstRunApp app)
         Assert.Equal(RoleDto.Organiser, await app.RoleAsync(app.First));
         var settings = await app.SettingsAsync();
         Assert.True(settings.SetUpComplete);
-        Assert.Equal(FirstRunApp.ClubName, settings.Name);
+        Assert.NotEqual(FirstRunApp.ClubName, settings.Name);
 
         // Used once: the next person is refused and gets no role.
         var second = await (await app.Browser.NewContextAsync()).NewPageAsync();

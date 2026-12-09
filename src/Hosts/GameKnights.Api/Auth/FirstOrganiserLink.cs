@@ -45,7 +45,8 @@ public static class FirstOrganiserLink
                 return await SignInFirstAsync(token, schemes);
             }
 
-            var done = await setUp.SetUpAsync(person.Id, new ClubSettingsChange(Name: config["Club:Name"] ?? "Board game club"), ct);
+            // The club's name and every other setting are entered in the app, never at deploy (FR-036).
+            var done = await setUp.SetUpAsync(person.Id, new ClubSettingsChange(), ct);
             if (!done.IsSuccess)
             {
                 return Notice.Show(done.Refusal!.Code);
