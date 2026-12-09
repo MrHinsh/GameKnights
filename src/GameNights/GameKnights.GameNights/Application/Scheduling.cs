@@ -139,7 +139,7 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
-        var schedule = request.FitPhases ? PhaseSchedule.Parse(settings.PhaseSchedule) : PhaseSchedule.Manual;
+        var schedule = PhaseSchedule.Parse(settings.PhaseSchedule);
         var venue = string.IsNullOrWhiteSpace(request.Venue) ? settings.Venue : request.Venue.Trim();
         var capacity = request.Capacity is 0 ? null : request.Capacity ?? settings.Capacity;
         var night = NightOpener.Open(nights, settings, schedule, request.Date, request.StartTime ?? settings.StartTime,

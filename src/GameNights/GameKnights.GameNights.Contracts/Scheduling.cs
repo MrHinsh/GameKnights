@@ -43,15 +43,14 @@ public sealed record SeriesRequest(
     DateOnly? LastNight,
     IReadOnlyList<PhaseRuleDto>? PhaseSchedule);
 
-/// <summary>A one-off night. Empty times, venue and capacity come from the club; FitPhases uses the club's phase schedule.</summary>
+/// <summary>A one-off night. Empty times, venue and capacity come from the club; its phases follow the club's phase schedule.</summary>
 public sealed record OneOffNightRequest(
     DateOnly Date,
     TimeOnly? StartTime,
     TimeOnly? ClosingTime,
     string? Name,
     string? Venue,
-    int? Capacity,
-    bool FitPhases = true);
+    int? Capacity);
 
 public interface IScheduleNights
 {

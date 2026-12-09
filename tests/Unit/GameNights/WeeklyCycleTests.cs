@@ -188,6 +188,17 @@ public class WeeklyCycleTests
     }
 
     [Fact]
+    public async Task A_one_off_night_always_follows_the_clubs_phase_schedule()
+    {
+        _membership.Settings = Club(phaseSchedule: "Voting=/Sun 12:00");
+
+        await _schedule.CreateOneOffAsync(new OneOffNightRequest(new DateOnly(2026, 12, 22), null, null, null, null, null), _organiser, Ct);
+
+        var opened = Assert.Single(_nights.Events.Events.OfType<GameNightOpened>());
+        Assert.Equal(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero), opened.Phases!.Single(p => p.Phase == "Voting").ClosesAt);
+    }
+
+    [Fact]
     public void Schedule_times_follow_the_clocks_going_forward()
     {
         var schedule = PhaseSchedule.Parse("Voting=/Thu 23:00;HostCall=/Sun 12:00");

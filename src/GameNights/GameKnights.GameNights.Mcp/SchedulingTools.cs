@@ -45,7 +45,7 @@ public sealed class SchedulingTools
         Answer.From(await api.UnskipDateAsync(seriesId, date, ct));
 
     [McpServerTool(Name = "create_one_off_night")]
-    [Description("Organisers: a single night outside any series. Empty times, venue and attendee limit use the club's; fitPhases uses the club's phase schedule.")]
+    [Description("Organisers: a single night outside any series. Empty times, venue and attendee limit use the club's; its phases follow the club's phase schedule.")]
     public static async Task<GameNightDto> CreateOneOffNight(IClubApi api, OneOffNightRequest night, CancellationToken ct) =>
         Answer.From(await api.CreateOneOffNightAsync(night, ct));
 
