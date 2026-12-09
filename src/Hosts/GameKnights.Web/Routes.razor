@@ -1,17 +1,15 @@
-<Router AppAssembly="typeof(App).Assembly" AdditionalAssemblies="ScreenAssemblies.All">
+<Router AppAssembly="typeof(App).Assembly" AdditionalAssemblies="ScreenAssemblies.All" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Shared.MainLayout)">
             <NotAuthorized>
-                <h1>Sign in first</h1>
-                <p>This page is for club organisers. <a href="/auth/sign-in">Sign in</a> and try again.</p>
+                <div class="welcome">
+                    <div class="club-logo" aria-hidden="true"></div>
+                    <h1>Sign in first</h1>
+                    <p class="lead">This page is for club members. Sign in, then try again.</p>
+                    <p><a class="cta" href="/sign-in">Sign in</a></p>
+                </div>
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
-    <NotFound>
-        <LayoutView Layout="typeof(Shared.MainLayout)">
-            <h1>Page not found</h1>
-            <p>Check the link, or ask an organiser for the latest one.</p>
-        </LayoutView>
-    </NotFound>
 </Router>

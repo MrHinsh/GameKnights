@@ -51,7 +51,8 @@ public static class Auth0SignIn
                 // A sign-in method that fails at Auth0 shows a page, not a server error.
                 OnRemoteFailure = context =>
                 {
-                    context.Response.Redirect("/auth/sign-in-failed");
+                    // The screens' notice page, in the club's theme.
+                    context.Response.Redirect("/notice/sign-in-failed");
                     context.HandleResponse();
                     return Task.CompletedTask;
                 },
@@ -97,11 +98,8 @@ public static class Auth0SignIn
     {
         app.MapGet(SignInPath, (string? returnUrl) =>
             Results.Challenge(new AuthenticationProperties { RedirectUri = ReturnUrls.LocalOrHome(returnUrl) }, [Scheme]));
-        app.MapGet("/auth/sign-in-failed", () => Results.Content(
-            "<!doctype html><html lang=en><meta name=viewport content='width=device-width, initial-scale=1'><title>Sign-in didn't work</title>" +
-            "<link rel=stylesheet href='/_content/Web/app.css'><main><h1>Sign-in didn't work</h1>" +
-            "<p>That sign-in method didn't work. Go back to the link you used and try another way, such as an emailed code.</p></main>",
-            "text/html"));
+        // Older links to the failure page land on the themed notice.
+        app.MapGet("/auth/sign-in-failed", () => Results.Redirect("/notice/sign-in-failed"));
         return app;
     }
 }

@@ -11,8 +11,8 @@
             <form method="post" action="/auth/sign-out"><button class="link">Sign out</button></form>
         </Authorized>
         <NotAuthorized>
-            @* The dashboard asks for sign-in through whichever sign-in option is configured. *@
-            <a href="/organiser">Sign in</a>
+            @* Whichever sign-in option is configured, then back home (Api/Auth/SignInEndpoints.cs). *@
+            <a href="/sign-in">Sign in</a>
         </NotAuthorized>
     </AuthorizeView>
 </header>

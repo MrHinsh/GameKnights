@@ -1,4 +1,3 @@
-using System.Net;
 using GameKnights.Api.Auth;
 using GameKnights.Api.Screens;
 using GameKnights.Membership.Contracts;
@@ -39,7 +38,7 @@ public static class MemberEndpoints
         {
             if (!invitations.IsInvite(invite))
             {
-                return Page("Invite link not valid", "This invite link isn't valid. Ask an organiser for the latest one.", StatusCodes.Status404NotFound);
+                return Notice.Show("invite-invalid");
             }
 
             if (CurrentMember.Read(http.User) is not { } me || await people.GetAsync(me, ct) is not { } person)
@@ -50,7 +49,7 @@ public static class MemberEndpoints
             var joined = await invitations.JoinAsync(invite, me, ct);
             if (!joined.IsSuccess)
             {
-                return Page("Can't join", joined.Refusal!.Message, StatusCodes.Status403Forbidden);
+                return Notice.Show(joined.Refusal!.Code);
             }
 
             // Sign in again so the cookie carries the role.
@@ -60,10 +59,4 @@ public static class MemberEndpoints
 
         return app;
     }
-
-    private static IResult Page(string title, string message, int status) =>
-        Results.Content(
-            $"<!doctype html><html lang=en><meta name=viewport content='width=device-width, initial-scale=1'><title>{WebUtility.HtmlEncode(title)}</title>" +
-            $"<link rel=stylesheet href='/_content/Web/app.css'><main><h1>{WebUtility.HtmlEncode(title)}</h1><p>{WebUtility.HtmlEncode(message)}</p></main>",
-            "text/html", statusCode: status);
 }

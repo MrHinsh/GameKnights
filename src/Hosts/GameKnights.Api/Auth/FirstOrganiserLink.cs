@@ -29,7 +29,7 @@ public static class FirstOrganiserLink
 
             if ((await membership.GetClubSettingsAsync(ct)).SetUpComplete)
             {
-                return Page("This club is already set up", "Ask an organiser for access.");
+                return Notice.Show("already-set-up");
             }
 
             var claim = http.User.FindFirst(CurrentMember.PersonIdClaim)?.Value;
@@ -48,7 +48,7 @@ public static class FirstOrganiserLink
             var done = await setUp.SetUpAsync(person.Id, new ClubSettingsChange(Name: config["Club:Name"] ?? "Board game club"), ct);
             if (!done.IsSuccess)
             {
-                return Page("Couldn't set up the club", done.Refusal!.Message);
+                return Notice.Show(done.Refusal!.Code);
             }
 
             // New cookie, so the organiser role applies straight away.
@@ -57,10 +57,4 @@ public static class FirstOrganiserLink
         });
         return app;
     }
-
-    private static IResult Page(string title, string message) => Results.Content(
-        "<!doctype html><html lang=en><meta name=viewport content='width=device-width, initial-scale=1'>" +
-        $"<title>{System.Net.WebUtility.HtmlEncode(title)}</title><link rel=stylesheet href='/_content/Web/app.css'>" +
-        $"<main><h1>{System.Net.WebUtility.HtmlEncode(title)}</h1><p>{System.Net.WebUtility.HtmlEncode(message)}</p></main>",
-        "text/html");
 }

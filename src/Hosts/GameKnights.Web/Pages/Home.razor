@@ -1,18 +1,19 @@
 @page "/"
 @using Microsoft.AspNetCore.Components.Authorization
-<PageTitle>Game night</PageTitle>
+@inject IClubApi Api
+<PageTitle>@ClubName</PageTitle>
 
-<div class="home-head">
-    @* The club's logo when its theme has one (app.css). *@
-    <div class="club-logo" aria-hidden="true"></div>
-    <h1>Game night</h1>
-</div>
-@if (Joined)
-{
-    <p class="ok" role="status">Welcome, you've joined the club.</p>
-}
 <AuthorizeView>
     <Authorized>
+        <div class="home-head">
+            @* The club's logo when its theme has one (app.css). *@
+            <div class="club-logo" aria-hidden="true"></div>
+            <h1>Game night</h1>
+        </div>
+        @if (Joined)
+        {
+            <p class="ok" role="status">Welcome, you've joined the club.</p>
+        }
         @if (context.User.IsInRole("Member"))
         {
             <h2 id="yours">Your pages</h2>
@@ -37,7 +38,18 @@
         <p class="note">To register and vote, use the link your organisers shared in WhatsApp.</p>
     </Authorized>
     <NotAuthorized>
-        <p>Use the link your organisers shared in WhatsApp to register and vote. No account needed.</p>
+        @* The public welcome: the club's logo in the middle, then what to do (design canvas, Home). *@
+        <div class="welcome">
+            <div class="club-logo big" aria-hidden="true"></div>
+            <h1>@ClubName</h1>
+            <p class="lead">Sign up for game night and pick the games you'd like to play. No account needed.</p>
+            <ol class="steps">
+                <li><strong>Find the link</strong><span>The organisers post a link for each game night in the club's WhatsApp group.</span></li>
+                <li><strong>Add your name</strong><span>Open it, add your name and pick the games you'd like to play.</span></li>
+                <li><strong>Find your table</strong><span>When the tables are ready, the organisers share a link that shows where you're sitting.</span></li>
+            </ol>
+            <p class="note">Hosting or organising? <a href="/sign-in">Sign in</a></p>
+        </div>
     </NotAuthorized>
 </AuthorizeView>
 
@@ -45,4 +57,8 @@
     [SupplyParameterFromQuery(Name = "joined")] private int? JoinedFlag { get; set; }
 
     private bool Joined => JoinedFlag == 1;
+
+    private string ClubName = "Game night";
+
+    protected override async Task OnInitializedAsync() => ClubName = (await Api.GetClubLookAsync()).ClubName;
 }

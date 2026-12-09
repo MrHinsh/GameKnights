@@ -36,6 +36,11 @@ public static class SignInEndpoints
 
     public static IEndpointRouteBuilder MapSignInEndpoints(this IEndpointRouteBuilder app, bool development)
     {
+        // The site's one sign-in link: whichever sign-in option is configured, then back to returnUrl (home by default).
+        app.MapGet("/sign-in", (string? returnUrl) =>
+            Results.Challenge(new AuthenticationProperties { RedirectUri = ReturnUrls.LocalOrHome(returnUrl) },
+                [CookieAuthenticationDefaults.AuthenticationScheme]));
+
         app.MapPost("/auth/sign-out", async (HttpContext http, IAuthenticationSchemeProvider schemes) =>
         {
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
