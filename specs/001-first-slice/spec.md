@@ -39,6 +39,20 @@ reserve list are the second slice (feature 002) and are out of scope here.
   a draft until the organiser explicitly clicks "Publish"; notifications go out on that click.
   Later changes need another explicit "Publish", which notifies only people whose seat changed.
 
+### Session 2026-12-09 (from the design review)
+
+- Q: How should people choose games on the game night page? → A: By person and by game, with the
+  host shown. People may pick a game for who else is playing it or who hosts it, so each game keeps
+  the names of who picked it.
+- Q: What must each offered game show? → A: Name, image, BGG link, complexity, number of players
+  and rating, with BGG mechanisms and description on hover.
+- Q: Do hosts vote? → A: Yes. A host's picks default to their own nominations, in their order, until
+  they change them.
+- Q: Do a host's default picks count towards scores before the host confirms or changes them? → A:
+  Yes. Default picks are the host's ballot and count like any other.
+- Q: Can people narrow the offered games? → A: Yes: by complexity, host and BGG mechanisms, choosing
+  several of each.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Register and vote from one link, no account (Priority: P1)
@@ -126,7 +140,8 @@ game night page with image, player count, playing time and weight.
 
 1. **Given** the host call is open, **When** a signed-in member searches a game by name or pastes a
    BGG link, **Then** they can nominate it and it shows with image, players (and best count),
-   playing time, weight and BGG rating.
+   playing time, weight, BGG rating and a link to its BGG page, and its BGG mechanisms and
+   description on hover or focus.
 2. **Given** a host has 3 nominations, **When** they try to nominate a fourth, **Then** it is
    refused (limit is a club setting, default 3).
 3. **Given** a host with several nominations, **When** games are chosen, **Then** the host runs at
@@ -245,6 +260,10 @@ paper.
   and audited (principle III).
 - The open link leaks: the organiser replaces it; the old link stops working at once.
 - Too few nominations for the expected numbers: the organiser is alerted while the host call is open.
+- More hosts than tables (SSBG often has 13 hosts for 10 tables): only as many games run as there
+  are tables; hosts whose game doesn't run are seated by their own votes.
+- A host never opens the vote screen: their default picks (their own nominations) stand.
+- Filters that match no game: the list says so and offers to clear them.
 - Fewer than two organisers: the club cannot remove its second-to-last organiser.
 
 ## Requirements *(mandatory)*
@@ -284,7 +303,8 @@ paper.
 - **FR-012**: Signed-in members MUST be able to nominate up to N games (club setting, default 3)
   during the host call, found by name or BGG link, and mark one as preferred.
 - **FR-013**: Each offered game MUST show image, player count and best count, playing time, weight
-  and BGG rating, from cached BGG data.
+  and BGG rating, and link to its BGG page, from cached BGG data. Its BGG mechanisms and description
+  MUST show on hover and on keyboard focus, and on a phone from a tap.
 - **FR-014**: The system MUST warn, not block, when a game's playing time plus the teach allowance
   passes the venue's closing time.
 - **FR-015**: Hosts MUST be able to withdraw or swap nominations until voting closes; votes on a
@@ -295,15 +315,24 @@ paper.
 - **FR-016**: Participants MUST be able to rank up to K offered games (club setting, default 3,
   minimum 1) and mark others OK or no; games left unmarked are neither; ranking MUST work by drag
   and by buttons.
+- **FR-016a**: A host's picks MUST default to their own nominations, preferred game first, until the
+  host changes them; they count as the host's ballot in scoring, and the game night page MUST show
+  them as defaults.
 - **FR-017**: Participants MUST be able to change votes until voting closes.
 - **FR-018**: The game night page MUST show everyone registered and each person's ranked picks (1st, 2nd,
-  3rd), first names only, and, for each offered game, who ranked it and at what position, updating live.
+  3rd), first names only, and, for each offered game, its host and who ranked it and at what position,
+  updating live. The viewer's own row MUST come first, the list MUST be searchable by name or game,
+  and hosts MUST be marked as hosting.
+- **FR-018a**: On the game night page and the vote screen, people MUST be able to search the offered
+  games by game, host or player; filter them by complexity band, host and BGG mechanism, choosing
+  several in each (a game matches any choice within a filter and every filter used); and sort them by
+  most wanted, by host or by name. The list MUST say how many games are shown.
 - **FR-019**: The organiser MUST be able to choose Borda (default weights 3, 2, 1, 0.5 for a game
   explicitly ticked OK, and 0 for an unmarked game) or STV as the club's scoring method. Under STV
   a game's quota is its own minimum player count (the host's minimum, or BGG's if none is set).
 - **FR-020**: Scoring MUST give the same result whatever order ballots arrive in.
 - **FR-021**: Selection MUST decide the games that run from the scores, at most one game per host,
-  and only games that can reach their minimum players. When two of a host's nominations both
+  no more games than the game night has tables, and only games that can reach their minimum players. When two of a host's nominations both
   qualify, only the host's preferred one runs; if neither is preferred, the higher-scoring one runs.
 
 **Seating and publishing**
@@ -366,7 +395,7 @@ paper.
   phases.
 - **Phase**: host call or voting, with open and close times.
 - **Registration**: a member's place on a game night.
-- **Game**: a BGG game with cached details.
+- **Game**: a BGG game with cached details, its mechanisms and description included.
 - **Nomination**: a game a host offers to bring, with whose copy, preferred flag, player limits.
 - **Ballot**: a participant's ranked games and OK/no marks for one game night.
 - **Table and Seat**: seats for one game that runs, each held by one player.
@@ -398,7 +427,9 @@ paper.
 - When a participant's ranked and OK games don't run, the backup is their want-to-play list
   (arrives with the library in a later feature); in this slice the organiser seats them by hand.
 - No reserve list, swaps between players, check-in, guests, push notifications, library, requests,
-  ranking algorithms or hover-card ratings in this slice.
+  ranking algorithms or hover-card ratings in this slice. The hover in this slice shows only BGG's
+  mechanisms and description; members' ratings, notes and predicted scores come with the full hover
+  card in a later release.
 - Email is the only automatic channel; WhatsApp is reached only by text the organiser pastes.
 - BGG data is fetched through a cached, throttled lookup; each deployment has its own BGG access.
 - SSBG has two organisers with equal rights; the first comes from the one-time setup link.
