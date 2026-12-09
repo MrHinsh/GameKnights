@@ -71,8 +71,9 @@ public sealed class NotificationsRepository(NotificationsDbContext db) : INotifi
 
     public void Add(Message message) => db.Messages.Add(message);
 
+    // Ordered in memory: SQLite can't order by DateTimeOffset. Pending messages are few.
     public async Task<IReadOnlyList<Message>> GetPendingAsync(int max, CancellationToken ct) =>
-        await db.Messages.Where(m => m.Status == MessageStatus.Pending).OrderBy(m => m.QueuedAt).Take(max).ToListAsync(ct);
+        (await db.Messages.Where(m => m.Status == MessageStatus.Pending).ToListAsync(ct)).OrderBy(m => m.QueuedAt).Take(max).ToList();
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

@@ -41,6 +41,13 @@ public static class Auth0SignIn
             o.Events = new OpenIdConnectEvents
             {
                 OnTokenValidated = SignInMemberAsync,
+                // A sign-in method that fails at Auth0 shows a page, not a server error.
+                OnRemoteFailure = context =>
+                {
+                    context.Response.Redirect("/auth/sign-in-failed");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                },
                 // Auth0 ends its own session at /v2/logout, then returns to the club.
                 OnRedirectToIdentityProviderForSignOut = context =>
                 {
@@ -84,6 +91,11 @@ public static class Auth0SignIn
     {
         app.MapGet("/auth/sign-in", (string? returnUrl) =>
             Results.Challenge(new AuthenticationProperties { RedirectUri = SignInEndpoints.LocalOrHome(returnUrl) }, [Scheme]));
+        app.MapGet("/auth/sign-in-failed", () => Results.Content(
+            "<!doctype html><html lang=en><meta name=viewport content='width=device-width, initial-scale=1'><title>Sign-in didn't work</title>" +
+            "<link rel=stylesheet href='/_content/Web/app.css'><main><h1>Sign-in didn't work</h1>" +
+            "<p>That sign-in method didn't work. Go back to the link you used and try another way, such as an emailed code.</p></main>",
+            "text/html"));
         return app;
     }
 }

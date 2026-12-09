@@ -17,6 +17,7 @@ public sealed class RunningApp : IAsyncLifetime
     public string OpenLinkPath { get; private set; } = "";
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
+    public IServiceProvider Services => _factory.Services;
 
     public async ValueTask InitializeAsync()
     {
