@@ -118,6 +118,7 @@ services.AddScoped<OrganiserOverrides>();
 services.AddScoped<MembersScreen>();
 services.AddScoped<DashboardScreen>();
 services.AddScoped<ChannelsScreen>();
+services.AddScoped<ClubLookScreen>();
 services.AddScoped<IClubApi, ClubApi>();
 services.AddRazorComponents().AddInteractiveServerComponents();
 

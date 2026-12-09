@@ -1,69 +1,198 @@
-:root { --fg:#1b1b1f; --bg:#fafafa; --accent:#2e5aac; --ok:#2d7a3e; --no:#a33; --muted:#666; font-family: system-ui, sans-serif; color:var(--fg); background:var(--bg); }
-body { margin:0; }
-.skip { position:absolute; left:-999px; }
-.skip:focus { left:8px; top:8px; background:#fff; padding:4px; }
-.topbar { display:flex; gap:1rem; align-items:center; padding:.5rem 1rem; background:var(--accent); color:#fff; }
-.topbar a { color:#fff; text-decoration:none; font-weight:600; }
-main { max-width:40rem; margin:0 auto; padding:1rem; }
-.sr-status, .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
-.row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-.spread { justify-content:space-between; }
-button { min-height:44px; min-width:44px; padding:0 .8rem; border:1px solid #bbb; border-radius:6px; background:#fff; cursor:pointer; }
-button[aria-pressed="true"] { background:var(--accent); color:#fff; }
-button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-button.link { border:none; background:none; color:var(--accent); text-decoration:underline; }
-button:disabled { opacity:.5; cursor:default; }
-input, select { min-height:44px; font-size:1rem; padding:0 .5rem; }
-.problem { color:var(--no); }
-.ok { color:var(--ok); }
-.note, .meta { color:var(--muted); }
-.warn { color:var(--no); }
-.ranked { padding-left:0; list-style:none; }
-.ranked li { display:flex; gap:.5rem; align-items:center; padding:.3rem; border-bottom:1px solid #ddd; }
-.ranked .name { flex:1; }
-.games { list-style:none; padding:0; }
-.games > li { border:1px solid #ddd; border-radius:8px; margin:.5rem 0; padding:.5rem; background:#fff; }
-.games > li.ranked { border-color:var(--accent); }
-.games > li.ok { border-color:var(--ok); }
-.games > li.no { opacity:.6; }
-.card { display:flex; gap:.75rem; }
-.card img { width:72px; height:72px; object-fit:cover; border-radius:4px; }
-.card h3 { margin:0; }
-.facts span { margin-right:.6rem; }
-.sticky { position:sticky; bottom:0; background:var(--bg); padding:.5rem 0; }
-.scores { border-collapse:collapse; width:100%; }
-.scores th, .scores td { text-align:left; padding:.3rem; border-bottom:1px solid #ddd; }
-.scores tr.runs { font-weight:600; }
-.unseated, .table, .publish { border:1px solid #ddd; border-radius:8px; margin:.75rem 0; padding:.5rem; background:#fff; }
-.unseated ul, .table ul { list-style:none; padding:0; margin:0; }
-.unseated li, .table li { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; padding:.25rem 0; }
-.unseated li .name, .table li .name { flex:1; min-width:8rem; }
-.table h3 { margin:.2rem 0; }
-.table.short { border-color:var(--no); }
-.public-tables { padding-left:0; list-style:none; }
-.public-tables > li { border:1px solid #ddd; border-radius:8px; margin:.5rem 0; padding:.5rem; background:#fff; }
-.public-tables h3 { margin:0; }
-#tableslink { width:100%; }
+/*
+  One stylesheet for every page (AGENTS.md; docs/design.md, Layout and club theme).
+  Theme roles first: a theme sets only these. Everything below reads roles and never names a colour
+  or font, so a club's theme changes the look without touching the layout.
+*/
 
-/* Organiser dashboard: status pills, count tiles, reminder box. */
-.stages { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
-.stage { padding: .15rem .7rem; border-radius: 999px; background: #eceae4; font-size: .9rem; }
-.stage.open { background: #dbe8f8; color: #0c447c; }
-.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1.5rem; }
-.counts > div { background: #f1efe8; border-radius: 8px; padding: .6rem .9rem; }
-.counts dt { font-size: .85rem; color: #5f5e5a; }
-.counts dd { margin: 0; font-size: 1.5rem; font-weight: 500; }
-#remindertext { display: block; width: 100%; box-sizing: border-box; font: inherit; margin: .3rem 0 .5rem; }
+/* Neutral theme: for any club that hasn't chosen one. */
+:root {
+  --paper: #f6f6f4;        /* page background */
+  --surface: #ffffff;      /* cards, panels, inputs */
+  --surface-2: #ecece8;    /* quiet fills: tiles, chips */
+  --ink: #1b1b1f;          /* text on paper and surface */
+  --ink-muted: #5c5c63;    /* secondary text, at least 4.5:1 on paper */
+  --line: #d9d9d4;         /* borders */
+  --bar: #23262d;          /* header and dark panels */
+  --bar-ink: #ffffff;      /* text on the bar */
+  --accent: #2e5aac;       /* main accent: primary buttons, 1st pick */
+  --accent-ink: #ffffff;   /* text on the main accent */
+  --accent-2: #0f766e;     /* second accent: 2nd pick, open stages */
+  --accent-2-ink: #ffffff;
+  --link: #1d4fae;         /* links on paper and surface */
+  --focus: #1d4fae;
+  --font-head: system-ui, sans-serif;
+  --font-body: system-ui, sans-serif;
 
-/* The night: everyone's picks. */
-table.picks { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
-table.picks th, table.picks td { text-align: left; padding: .35rem .4rem; border-top: 1px solid #e3e1da; }
-table.picks thead th { font-weight: 500; font-size: .85rem; color: #5f5e5a; border-top: 0; }
+  /* Fixed for every theme: 3rd pick, warnings and errors (docs/design.md). */
+  --ok: #2d7a3e;
+  --warn: #8a4b00;
+  --warn-bg: #fff3df;
+  --no: #b42318;
+  --no-bg: #fdecea;
+  --radius: 10px;
+}
+
+/* SSBG theme. Ink on the yellow and the blue keeps text at AA contrast. */
+[data-theme="ssbg"] {
+  --paper: #f5f3ee;
+  --surface: #ffffff;
+  --surface-2: #ebe8e0;
+  --ink: #0b0b0b;
+  --ink-muted: #55524b;
+  --line: #dcd8cd;
+  --bar: #0b0b0b;
+  --bar-ink: #ffffff;
+  --accent: #fdb515;
+  --accent-ink: #0b0b0b;
+  --accent-2: #2b8fe0;
+  --accent-2-ink: #0b0b0b;
+  --link: #1767b5;
+  --focus: #1767b5;
+  --font-head: Outfit, "Segoe UI", system-ui, sans-serif;
+  --font-body: Inter, "Segoe UI", system-ui, sans-serif;
+}
+
+/* Base */
+html { font-family: var(--font-body); color: var(--ink); background: var(--paper); line-height: 1.45; }
+body { margin: 0; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; }
+h1 { font-size: 1.9rem; margin: .4rem 0 .6rem; letter-spacing: -.01em; }
+h2 { font-size: 1.3rem; margin: 1.8rem 0 .6rem; }
+h3 { font-size: 1.05rem; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; background: var(--surface); color: var(--ink); padding: .4rem .6rem; z-index: 10; }
+.sr-status, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Layout: the bar and the page column. */
+.topbar { display: flex; gap: 1rem; align-items: center; padding: .6rem 1.25rem; background: var(--bar); color: var(--bar-ink); }
+.topbar a, .topbar .link { color: var(--bar-ink); }
+.brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; font-family: var(--font-head); font-weight: 700; font-size: 1.1rem; margin-right: auto; }
+.brand .mark { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: .95rem; }
+.who { font-size: .9rem; opacity: .85; }
+.topbar form { margin: 0; }
+main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; }
+section { margin-bottom: 1.5rem; }
+
+/* Controls */
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .row.wrap { flex-wrap: wrap; }
-.pickers { color: #185fa5; }
+.spread { justify-content: space-between; }
+button { min-height: 44px; min-width: 44px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink-muted); }
+button[aria-pressed="true"] { background: var(--accent-2); color: var(--accent-2-ink); border-color: var(--accent-2); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.link { border: none; background: none; color: var(--link); text-decoration: underline; padding: 0 .4rem; }
+button.danger { color: var(--no); }
+button:disabled { opacity: .5; cursor: default; }
+input, select, textarea { min-height: 44px; font: inherit; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
+textarea { padding: .5rem .6rem; }
+input[type="checkbox"] { min-height: auto; width: 1.3rem; height: 1.3rem; accent-color: var(--accent-2); }
+label { display: inline-block; margin: .6rem 0 .25rem; font-weight: 500; }
+.row > label { margin: 0; }
+input[readonly] { width: 100%; background: var(--surface-2); }
+details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--link); }
 
-/* Host call: player range and expansions (FR-037). */
-input.num { width: 4.5rem; }
-.chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 1rem; background: #eef1fb; }
-.chip button.link { padding: 0 .2rem; min-height: auto; }
+/* Messages */
+.problem { color: var(--no); background: var(--no-bg); border-radius: 8px; padding: .5rem .75rem; }
+.warn { color: var(--warn); }
+div.warn { background: var(--warn-bg); border-radius: 8px; padding: .25rem .75rem; margin: .5rem 0; }
+.ok { color: var(--ok); }
+.note, .meta { color: var(--ink-muted); }
+.note { font-size: .92rem; }
+.empty { color: var(--ink-muted); font-style: italic; }
+
+/* The night: hero panel under the bar, and the phase. */
+.night { background: var(--bar); color: var(--bar-ink); border-radius: var(--radius); padding: .9rem 1.1rem; margin: .5rem 0 .75rem; }
+.night strong { font-family: var(--font-head); font-size: 1.15rem; }
+.phase { display: inline-block; padding: .3rem .9rem; border-radius: 999px; background: var(--surface-2); font-weight: 500; margin: 0 0 .5rem; }
+.phase.open { background: var(--accent-2); color: var(--accent-2-ink); }
+
+/* Pick pills: 1st the main accent, 2nd the second, 3rd outlined (docs/design.md). */
+.pill { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .6rem; border-radius: 999px; font-size: .88rem; font-weight: 500; border: 1.5px solid transparent; white-space: nowrap; }
+.pill.p1 { background: var(--accent); color: var(--accent-ink); }
+.pill.p2 { background: var(--accent-2); color: var(--accent-2-ink); }
+.pill.p3, .pill.p4 { background: var(--surface); color: var(--ink); border-color: var(--ink); }
+.picks .pill::before { font-weight: 700; }
+.picks .pill.p1::before { content: "1"; }
+.picks .pill.p2::before { content: "2"; }
+.picks .pill.p3::before { content: "3"; }
+.pills { display: flex; flex-wrap: wrap; gap: .3rem; }
+
+/* People and their picks. */
+table.picks { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 1rem; }
+table.picks th, table.picks td { text-align: left; padding: .45rem .7rem; border-top: 1px solid var(--line); vertical-align: middle; }
+table.picks thead th { font-weight: 500; font-size: .85rem; color: var(--ink-muted); border-top: 0; background: var(--surface-2); }
+table.picks tbody th { font-weight: 600; white-space: nowrap; }
+
+/* Offered games. */
+.games { list-style: none; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); }
+.games > li { border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem; background: var(--surface); }
+.games > li.ranked { border-color: var(--accent); }
+.games > li.ok { border-color: var(--ok); }
+.games > li.no { opacity: .6; }
+.card { display: flex; gap: .85rem; }
+.card img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; flex: none; }
+.card h3 { margin: 0 0 .3rem; }
+.card p { margin: .3rem 0; }
+.facts { display: flex; flex-wrap: wrap; gap: .3rem; }
+.facts span, .chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .55rem; border-radius: 999px; background: var(--surface-2); font-size: .85rem; }
+.chip button.link { padding: 0 .2rem; min-height: 32px; min-width: 32px; }
 .expansions { font-weight: normal; }
+.pickers { display: inline-flex; flex-wrap: wrap; gap: .3rem; vertical-align: middle; }
+input.num { width: 4.5rem; }
+.ranked { padding-left: 0; list-style: none; }
+.ranked li { display: flex; gap: .5rem; align-items: center; padding: .3rem; border-bottom: 1px solid var(--line); }
+.ranked .name { flex: 1; }
+.pos { font-family: var(--font-head); font-weight: 700; min-width: 2.5rem; }
+.sticky { position: sticky; bottom: 0; background: var(--paper); padding: .6rem 0; border-top: 1px solid var(--line); }
+
+/* Lists of people, links, search hits. */
+.people, .hits, .links { list-style: none; padding: 0; margin: .5rem 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.people > li, .hits > li, .links > li { padding: .45rem .8rem; border-top: 1px solid var(--line); }
+.people > li:first-child, .hits > li:first-child, .links > li:first-child { border-top: 0; }
+.links a { display: flex; align-items: center; min-height: 44px; font-weight: 500; }
+.confirm { background: var(--warn-bg); }
+
+/* Organiser dashboard: stages, count tiles, reminder. */
+.stages { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+.stage { padding: .2rem .8rem; border-radius: 999px; background: var(--surface-2); font-size: .9rem; }
+.stage.open { background: var(--accent-2); color: var(--accent-2-ink); }
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0 0 1.5rem; }
+.counts > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .9rem; }
+.counts dt { font-size: .85rem; color: var(--ink-muted); }
+.counts dd { margin: 0; font-family: var(--font-head); font-size: 1.7rem; font-weight: 700; }
+#remindertext { display: block; width: 100%; margin: .3rem 0 .5rem; }
+
+/* Seating: scores, the not-seated list, tables, publishing. */
+.scores { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.scores th, .scores td { text-align: left; padding: .4rem .7rem; border-top: 1px solid var(--line); }
+.scores thead th { background: var(--surface-2); font-weight: 500; font-size: .85rem; color: var(--ink-muted); border-top: 0; }
+.scores tr.runs { font-weight: 600; }
+.scores tr.runs td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.tables { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.unseated, .table, .publish { border: 1px solid var(--line); border-radius: var(--radius); margin: .75rem 0; padding: .6rem .8rem; background: var(--surface); }
+.table { margin: 0; border-top: 4px solid var(--accent); }
+.table.short { border-color: var(--no); border-top-color: var(--no); }
+.unseated { border-left: 4px solid var(--accent-2); }
+.unseated ul, .table ul { list-style: none; padding: 0; margin: 0; }
+.unseated li, .table li { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; padding: .25rem 0; }
+.unseated li .name, .table li .name { flex: 1; min-width: 8rem; }
+.table h3 { margin: .2rem 0; }
+.unseated h2, .publish h2 { margin-top: .2rem; }
+
+/* Published tables, as members see them. */
+.public-tables { padding-left: 0; list-style: none; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.public-tables > li { border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: .6rem .8rem; background: var(--surface); }
+.public-tables h3 { margin: 0 0 .2rem; }
+.public-tables p { margin: 0 0 .4rem; color: var(--ink-muted); }
+.public-tables ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
+.public-tables ul li { padding: .1rem .55rem; border-radius: 999px; background: var(--surface-2); font-size: .9rem; }
+
+@media (max-width: 40rem) {
+  main { padding: 1rem .8rem 3rem; }
+  h1 { font-size: 1.55rem; }
+  .counts { grid-template-columns: 1fr; }
+  .who { display: none; }
+}

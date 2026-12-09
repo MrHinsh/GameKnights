@@ -59,6 +59,13 @@ public interface IClubApi
     /// <summary>Organisers: where the current night stands, and the WhatsApp reminder text.</summary>
     Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default);
 
+    // The club's look, on every page (docs/design.md, Layout and club theme).
+
+    Task<ClubLookView> GetClubLookAsync(CancellationToken ct = default);
+
+    /// <summary>Organisers: choose the club's theme by name (neutral, ssbg).</summary>
+    Task<ApiResult<ClubLookView>> SetThemeAsync(string theme, CancellationToken ct = default);
+
     // The signed-in member's emails.
 
     Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default);
@@ -192,3 +199,6 @@ public sealed record DashboardView(
     string WhatsAppReminder);
 
 public sealed record ChannelSettingView(string Kind, string Label, bool On);
+
+/// <summary>The club's name and theme; Themes lists the ones an organiser can choose.</summary>
+public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<string> Themes);

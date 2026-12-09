@@ -15,6 +15,13 @@ public enum MembershipStatus
     Suspended,
 }
 
+/// <summary>The club's look: colours, fonts and logo (docs/design.md, Layout and club theme).</summary>
+public enum ClubTheme
+{
+    Neutral,
+    Ssbg,
+}
+
 public enum ScoringMethod
 {
     Borda,
@@ -73,6 +80,7 @@ public sealed class ClubSettings
     public decimal BordaOk { get; set; } = 0.5m;
     public int MaxNominationsPerHost { get; set; } = 3;
     public int MaxRanks { get; set; } = 3;
+    public ClubTheme Theme { get; set; } = ClubTheme.Neutral;
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
 }

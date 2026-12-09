@@ -56,6 +56,9 @@ as unavailable until then.
   Yes. Default picks are the host's ballot and count like any other.
 - Q: Can people narrow the offered games? → A: Yes: by complexity, host and BGG mechanisms, choosing
   several of each.
+- Q: How does a club get its own colours and logo in a public app other clubs also deploy? → A: Every
+  page shares one layout and reads its colours and fonts from theme roles. The first slice ships two
+  fixed themes, neutral and SSBG, and an organiser chooses one in the app.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -394,6 +397,10 @@ paper.
 - **FR-037**: A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
   range, and add expansions from BGG's expansion list or as free text. The game night page and seating
   MUST show the expansions with the game and use the host's player range.
+- **FR-038**: Every page MUST use the shared layout and take its colours, fonts and logo from the club's
+  theme (docs/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
+  theme; an organiser MUST be able to choose between them in the app, and a club that hasn't chosen
+  gets the neutral theme. Both MUST meet FR-033's contrast rules.
 
 **Audit and privacy**
 

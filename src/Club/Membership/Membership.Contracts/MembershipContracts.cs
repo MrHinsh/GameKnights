@@ -9,6 +9,12 @@ public enum RoleDto
     Organiser,
 }
 
+public enum ClubThemeDto
+{
+    Neutral,
+    Ssbg,
+}
+
 public enum ScoringMethodDto
 {
     Borda,
@@ -32,7 +38,8 @@ public sealed record ClubSettingsDto(
     BordaWeights Borda,
     int MaxNominationsPerHost,
     int MaxRanks,
-    bool SetUpComplete);
+    bool SetUpComplete,
+    ClubThemeDto Theme = ClubThemeDto.Neutral);
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
@@ -58,7 +65,8 @@ public sealed record ClubSettingsChange(
     int? TeachAllowanceMinutes = null,
     ScoringMethodDto? ScoringMethod = null,
     int? MaxNominationsPerHost = null,
-    int? MaxRanks = null);
+    int? MaxRanks = null,
+    ClubThemeDto? Theme = null);
 
 public interface IChangeClubSettings
 {

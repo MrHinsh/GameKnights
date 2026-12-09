@@ -22,7 +22,7 @@
                 }
                 else
                 {
-                    <span class="pickers"> · @Pickers()</span>
+                    <text> · </text><span class="pickers">@foreach (var g in PickerGroups()) {<span class="@($"pill p{Math.Min(g.Key, 4)}")">@Ordinals[Math.Min(g.Key, Ordinals.Length) - 1] @string.Join(", ", g.Select(p => p.FirstName))</span><span class="sr-only"> · </span>}</span>
                 }
             }
             @if (!Offered.FitsTheNight)
@@ -41,7 +41,6 @@
 
     private static readonly string[] Ordinals = ["1st", "2nd", "3rd", "4th", "5th"];
 
-    /// <summary>"1st Ellis, Frankie · 2nd Dana": who picked it, by position (FR-018).</summary>
-    private string Pickers() => string.Join(" · ", Offered.PickedBy.GroupBy(p => p.Position).OrderBy(g => g.Key)
-        .Select(g => $"{Ordinals[Math.Min(g.Key, Ordinals.Length) - 1]} {string.Join(", ", g.Select(p => p.FirstName))}"));
+    /// <summary>Who picked it, by position: pills reading "1st Ellis, Frankie", "2nd Dana" (FR-018).</summary>
+    private IEnumerable<IGrouping<int, PickerView>> PickerGroups() => Offered.PickedBy.GroupBy(p => p.Position).OrderBy(g => g.Key);
 }

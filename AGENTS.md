@@ -8,3 +8,6 @@ This repository is public, and other groups host their own copies.
 - Never overwrite or rewrite a file in `private/`. Read it first and change only the entry being
   added; never remove or blank a value someone else wrote.
 - At no time lose anything.
+- Every page uses the shared layout and the theme roles in src/Web/wwwroot/app.css, and follows the
+  design canvas. No page names a colour or font directly; a new page is not done until it matches the
+  design.

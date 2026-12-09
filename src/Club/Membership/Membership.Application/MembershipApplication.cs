@@ -26,7 +26,7 @@ internal static class MembershipMap
         s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.AverageTableSize, s.Tables,
         s.TeachAllowanceMinutes, s.ScoringMethod == ScoringMethod.Stv ? ScoringMethodDto.Stv : ScoringMethodDto.Borda,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
-        s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete);
+        s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
@@ -58,6 +58,11 @@ internal static class MembershipMap
 
         s.MaxNominationsPerHost = c.MaxNominationsPerHost ?? s.MaxNominationsPerHost;
         s.MaxRanks = c.MaxRanks ?? s.MaxRanks;
+        if (c.Theme is { } theme)
+        {
+            s.Theme = theme == ClubThemeDto.Ssbg ? ClubTheme.Ssbg : ClubTheme.Neutral;
+        }
+
         return null;
     }
 }

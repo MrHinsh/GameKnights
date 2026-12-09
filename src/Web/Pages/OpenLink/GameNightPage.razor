@@ -82,7 +82,16 @@ else
                 {
                     <tr>
                         <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")</th>
-                        <td>@(p.Picks.Count == 0 ? "no picks yet" : string.Join(" · ", p.Picks.Select(NameOf)))</td>
+                        <td>
+                            @if (p.Picks.Count == 0)
+                            {
+                                <span class="meta">no picks yet</span>
+                            }
+                            else
+                            {
+                                <span class="pills">@for (var i = 0; i < p.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@NameOf(p.Picks[i])</span>@if (i < p.Picks.Count - 1) {<span class="sr-only"> · </span>}}</span>
+                            }
+                        </td>
                         <td>
                             @if (CanEdit(p))
                             {

@@ -1,8 +1,9 @@
 @inherits LayoutComponentBase
+@inject IClubApi Api
 
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
-    <a class="brand" href="/">Game night</a>
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
     <AuthorizeView>
         <Authorized>
             <span class="who">@context.User.Identity?.Name</span>
@@ -13,3 +14,13 @@
 <main id="main" tabindex="-1">
     @Body
 </main>
+
+@code {
+    private string ClubName = "Game night";
+
+    /// <summary>Up to two capitals from the club's name, for the mark beside it ("Game night" → "GN").</summary>
+    private string Initials => string.Concat(ClubName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Where(w => char.IsLetterOrDigit(w[0])).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    protected override async Task OnInitializedAsync() => ClubName = (await Api.GetClubLookAsync()).ClubName;
+}

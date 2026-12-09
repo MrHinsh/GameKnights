@@ -5,7 +5,7 @@ using BoardGameClub.Web.Api;
 namespace BoardGameClub.App.Screens;
 
 /// <summary>The web UI's API, served in process by the same screens as the HTTP endpoints.</summary>
-public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, HostCallScreen hostCall, MembersScreen members, DashboardScreen dashboard, ChannelsScreen channels, RankedCountsFeed rankedCounts) : IClubApi
+public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, HostCallScreen hostCall, MembersScreen members, DashboardScreen dashboard, ChannelsScreen channels, ClubLookScreen look, RankedCountsFeed rankedCounts) : IClubApi
 {
     public Task<ApiResult<MembersView>> GetMembersAsync(CancellationToken ct = default) => members.GetAsync(ct);
 
@@ -80,6 +80,10 @@ public sealed class ClubApi(OpenLinkScreen openLink, SeatingScreen seating, Host
     public Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, CancellationToken ct = default) =>
         hostCall.RemoveExpansionAsync(new GameNightId(gameNightId), nominationId, name, ct);
     public Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default) => dashboard.GetAsync(ct);
+
+    public Task<ClubLookView> GetClubLookAsync(CancellationToken ct = default) => look.GetAsync(ct);
+
+    public Task<ApiResult<ClubLookView>> SetThemeAsync(string theme, CancellationToken ct = default) => look.SetThemeAsync(theme, ct);
 
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default) => channels.GetAsync(ct);
 

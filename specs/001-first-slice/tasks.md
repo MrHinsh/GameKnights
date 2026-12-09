@@ -153,6 +153,15 @@ signed out (quickstart 6–9).
 - [ ] T086 Build the first-run setup flow: sign in, become first organiser, enter club details and BGG token, then expire the link, in `src/Club/Membership/Membership.Application/SetUpTheClub.cs` and `src/Web/Pages/Setup/FirstRun.razor` (FR-035, FR-036)
 - [ ] T087 Store the BGG token encrypted (Data Protection) and read it at runtime in `src/Infrastructure/Bgg/BggTokenStore.cs`; remove it from configuration and Key Vault (FR-036)
 - [ ] T088 E2E test: fresh deployment, setup link, first organiser, link refused on second use, in `tests/E2E/FirstRunTests.cs`
+- [x] T091 Add EF Core migrations to Membership for SQLite, with a baseline for databases made before them, in `src/Club/Membership/Membership.Adapters/Migrations/` and `src/App/Persistence/Database.cs`; test in `tests/Integration/MembershipMigrationTests.cs`
+- [x] T092 Club theme setting (neutral, ssbg), read by every page's layout and chosen by organisers on the dashboard, in `src/App/Screens/ClubLookScreen.cs` (FR-038)
+- [x] T093 Theme roles and the two themes in `src/Web/wwwroot/app.css`; restyle the layout and every page to the design canvas (FR-038)
+- [ ] T094 Edit picks as its own screen with 1st/2nd/3rd buttons per game, OK and no marks, and a ranked list with button reordering (design canvas: Edit picks; FR-033, FR-016)
+- [ ] T095 Search, filters (complexity, host, mechanisms, several of each) and sort on the game night page and the vote screen, with a "no games match" message (FR-018a)
+- [ ] T096 Cache BGG mechanisms and description with each game; show them on hover, focus or tap, with the BGG link (FR-013)
+- [ ] T097 A host's picks default to their own nominations, count as their ballot and show as defaults until changed (FR-016a)
+- [ ] T098 Game night page people table: the viewer's row first, hosts marked, searchable (FR-018)
+- [ ] T099 Organiser: choose the club theme in a settings screen that checks contrast (docs/design.md, Layout and club theme), replacing the dashboard control
 
 ## Phase 11: Selection modes and policy seams (FR-039, FR-040, FR-041)
 

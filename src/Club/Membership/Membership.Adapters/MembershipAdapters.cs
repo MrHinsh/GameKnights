@@ -14,6 +14,9 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
 {
     public override string Schema => "membership";
 
+    /// <summary>Where SQLite records applied migrations; one table per module, as all share one file.</summary>
+    public const string MigrationsTable = "membership___Migrations";
+
     public DbSet<ClubSettings> Settings => Set<ClubSettings>();
     public DbSet<ClubMembership> Memberships => Set<ClubMembership>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -33,6 +36,7 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(s => s.TimeZone).HasMaxLength(64);
             e.Property(s => s.ScoringMethod).HasConversion<string>().HasMaxLength(8);
             e.Property(s => s.MeetingDay).HasConversion<string>().HasMaxLength(10);
+            e.Property(s => s.Theme).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ClubTheme.Neutral).HasSentinel(ClubTheme.Neutral);
             foreach (var p in new[] { nameof(ClubSettings.BordaFirst), nameof(ClubSettings.BordaSecond), nameof(ClubSettings.BordaThird), nameof(ClubSettings.BordaOk) })
             {
                 e.Property(p).HasPrecision(5, 2);

@@ -1,0 +1,75 @@
+using BoardGameClub.App.Persistence;
+using BoardGameClub.Membership.Adapters;
+using BoardGameClub.Membership.Domain;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+namespace BoardGameClub.Tests.Integration;
+
+/// <summary>
+/// A deployed SQLite database made before Membership had migrations keeps its data when the app
+/// starts, and gains the columns added since (the club theme).
+/// </summary>
+public sealed class MembershipMigrationTests : IDisposable
+{
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"membership-{Guid.NewGuid():N}.db");
+
+    private MembershipDbContext NewContext() => new(new DbContextOptionsBuilder<MembershipDbContext>()
+        .UseSqlite($"Data Source={_file}", s => s.MigrationsHistoryTable(MembershipDbContext.MigrationsTable))
+        .Options);
+
+    [Fact]
+    public async Task A_database_from_before_migrations_keeps_its_club_and_gains_the_theme()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var old = NewContext())
+        {
+            // The tables as the app made them before migrations: the baseline, with no history.
+            await old.GetService<IMigrator>().MigrateAsync("InitialCreate", ct);
+            await old.Database.ExecuteSqlRawAsync($"DROP TABLE \"{MembershipDbContext.MigrationsTable}\"", ct);
+            await old.Database.ExecuteSqlRawAsync(
+                "INSERT INTO membership_ClubSettings (Id, Name, Venue, StartTime, ClosingTime, MeetingDay, TimeZone, AverageTableSize, Tables, " +
+                "TeachAllowanceMinutes, ScoringMethod, BordaFirst, BordaSecond, BordaThird, BordaOk, MaxNominationsPerHost, MaxRanks, SetUpComplete) " +
+                "VALUES (1, 'Test club', 'The hall', '19:00:00', '23:00:00', 'Monday', 'Europe/London', 4, 10, 15, 'Borda', 3, 2, 1, 0.5, 3, 3, 1)", ct);
+        }
+
+        await using (var db = NewContext())
+        {
+            await Database.PrepareAsync(db, ct);
+        }
+
+        await using var after = NewContext();
+        var settings = await after.Settings.SingleAsync(ct);
+        Assert.Equal("Test club", settings.Name);
+        Assert.True(settings.SetUpComplete);
+        Assert.Equal(ClubTheme.Neutral, settings.Theme);
+        Assert.Empty(await after.Database.GetPendingMigrationsAsync(ct));
+
+        settings.Theme = ClubTheme.Ssbg;
+        await after.SaveChangesAsync(ct);
+        await using var reread = NewContext();
+        Assert.Equal(ClubTheme.Ssbg, (await reread.Settings.SingleAsync(ct)).Theme);
+    }
+
+    [Fact]
+    public async Task A_new_database_is_migrated_to_the_latest()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using (var db = NewContext())
+        {
+            await Database.PrepareAsync(db, ct);
+        }
+
+        await using var after = NewContext();
+        Assert.Empty(await after.Database.GetPendingMigrationsAsync(ct));
+        Assert.Equal(after.Database.GetMigrations(), await after.Database.GetAppliedMigrationsAsync(ct));
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        File.Delete(_file);
+    }
+}

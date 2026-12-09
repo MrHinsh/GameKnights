@@ -1,6 +1,7 @@
 using BoardGameClub.SharedKernel.Adapters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace BoardGameClub.App.Persistence;
@@ -31,7 +32,7 @@ public static class Database
             }
             else
             {
-                o.UseSqlite(sqlite);
+                o.UseSqlite(sqlite, s => s.MigrationsHistoryTable(typeof(TContext).Name.Replace("DbContext", "", StringComparison.Ordinal).ToLowerInvariant() + "___Migrations"));
             }
         });
         if (!ModuleContexts.Contains(typeof(TContext)))
@@ -50,24 +51,49 @@ public static class Database
         using var scope = services.CreateScope();
         foreach (var type in ModuleContexts)
         {
-            var db = (OutboxDbContextBase)scope.ServiceProvider.GetRequiredService(type);
-            var creator = db.GetInfrastructure().GetRequiredService<IRelationalDatabaseCreator>();
-            if (!await creator.ExistsAsync(ct))
-            {
-                await creator.CreateAsync(ct);
-            }
-
-            if (db.Database.GetMigrations().Any())
-            {
-                await db.Database.MigrateAsync(ct);
-                continue;
-            }
-
-            if (!await TablesExistAsync(db, ct))
-            {
-                await creator.CreateTablesAsync(ct);
-            }
+            await PrepareAsync((OutboxDbContextBase)scope.ServiceProvider.GetRequiredService(type), ct);
         }
+    }
+
+    /// <summary>Create, migrate or bring up to date one module's tables. Safe to run on every start.</summary>
+    public static async Task PrepareAsync(OutboxDbContextBase db, CancellationToken ct = default)
+    {
+        var creator = db.GetInfrastructure().GetRequiredService<IRelationalDatabaseCreator>();
+        if (!await creator.ExistsAsync(ct))
+        {
+            await creator.CreateAsync(ct);
+        }
+
+        // Modules with migrations (SQLite, as every deployment uses) are migrated; a database made
+        // before the module had migrations is first marked as holding the baseline, so nothing is lost.
+        if (db.Database.GetMigrations().Any() && db.Database.IsSqlite())
+        {
+            await BaselineAsync(db, ct);
+            await db.Database.MigrateAsync(ct);
+            return;
+        }
+
+        if (!await TablesExistAsync(db, ct))
+        {
+            await creator.CreateTablesAsync(ct);
+        }
+    }
+
+    /// <summary>
+    /// A database created from the model before migrations existed has the baseline's tables but no
+    /// history: record the first migration as applied so Migrate adds only what came after it.
+    /// </summary>
+    private static async Task BaselineAsync(OutboxDbContextBase db, CancellationToken ct)
+    {
+        if ((await db.Database.GetAppliedMigrationsAsync(ct)).Any() || !await TablesExistAsync(db, ct))
+        {
+            return;
+        }
+
+        var history = db.GetService<IHistoryRepository>();
+        await history.CreateIfNotExistsAsync(ct);
+        var version = typeof(DbContext).Assembly.GetName().Version?.ToString(3) ?? "10.0.0";
+        await db.Database.ExecuteSqlRawAsync(history.GetInsertScript(new HistoryRow(db.Database.GetMigrations().First(), version)), ct);
     }
 
     private static async Task<bool> TablesExistAsync(OutboxDbContextBase db, CancellationToken ct)

@@ -26,12 +26,14 @@ closed; 409 game night full; 410 link replaced or closed.
 | DELETE | /game-nights/{id}/nominations/{nid} | Member | Withdraw own nomination |
 | PUT | /game-nights/{id}/ballots/me | Member | Own ballot |
 | PUT | /me/channels | Member | Email on/off per message kind |
+| GET | /club/look | — | Club name and theme, for every page's layout |
 
 ## Organisers
 
 | Method | Path | Purpose |
 |---|---|---|
 | PUT | /club/settings | Club defaults: default venue, closing time, tables, default selection mode and stage settings |
+| PUT | /club/theme | { theme }: neutral or ssbg (FR-038) |
 | GET · POST | /series | List series; create one (recurrence, venue, times, tables, selection mode) |
 | PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night) |
 | POST | /game-nights | Create a one-off game night (date, venue, selection mode) |

@@ -1,9 +1,11 @@
+@inject IClubApi Api
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="@Look?.Theme">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2f5d50" />
+    @* The browser bar matches the theme's bar role (app.css). *@
+    <meta name="theme-color" content="@(Look?.Theme == "ssbg" ? "#0b0b0b" : "#23262d")" />
     <base href="/" />
     <link rel="stylesheet" href="@Assets["_content/Web/app.css"]" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -14,3 +16,9 @@
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 </html>
+
+@code {
+    private ClubLookView? Look;
+
+    protected override async Task OnInitializedAsync() => Look = await Api.GetClubLookAsync();
+}
