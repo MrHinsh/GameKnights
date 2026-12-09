@@ -21,8 +21,6 @@ public sealed record BordaWeights(decimal First, decimal Second, decimal Third, 
 public sealed record ClubSettingsDto(
     string Name,
     string Venue,
-    DayOfWeek MeetingDay,
-    TimeOnly StartTime,
     TimeOnly ClosingTime,
     string TimeZone,
     int AverageTableSize,
@@ -66,8 +64,6 @@ public interface IMembershipQueries
 public sealed record ClubSettingsChange(
     string? Name = null,
     string? Venue = null,
-    DayOfWeek? MeetingDay = null,
-    TimeOnly? StartTime = null,
     TimeOnly? ClosingTime = null,
     string? TimeZone = null,
     int? AverageTableSize = null,

@@ -123,11 +123,6 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<int>("MaxRanks")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("MeetingDay")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -151,9 +146,6 @@ namespace GameKnights.Membership.Data.Migrations
 
                     b.Property<bool>("SetUpComplete")
                         .HasColumnType("INTEGER");
-
-                    b.Property<TimeOnly>("StartTime")
-                        .HasColumnType("TEXT");
 
                     b.Property<string>("TableBuilding")
                         .IsRequired()

@@ -138,11 +138,17 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
             return Refuse.Invalid("date-in-past", "Choose today or a later date.");
         }
 
+        // The club has no usual start time: each series and one-off night sets its own.
+        if (request.StartTime is not { } start)
+        {
+            return Refuse.Invalid("start-time-required", "Choose when the night starts.");
+        }
+
         var settings = await membership.GetClubSettingsAsync(ct);
         var schedule = PhaseSchedule.Parse(settings.PhaseSchedule);
         var venue = string.IsNullOrWhiteSpace(request.Venue) ? settings.Venue : request.Venue.Trim();
         var capacity = request.Capacity is 0 ? null : request.Capacity ?? settings.Capacity;
-        var night = NightOpener.Open(nights, settings, schedule, request.Date, request.StartTime ?? settings.StartTime,
+        var night = NightOpener.Open(nights, settings, schedule, request.Date, start,
             request.ClosingTime ?? settings.ClosingTime, venue, settings.Tables, capacity, null, request.Name, Now);
         await nights.SaveAsync(ct);
         return Result<GameNightDto>.Ok(night.ToDto(Now));

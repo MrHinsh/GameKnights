@@ -73,9 +73,7 @@ public sealed class ClubSettings
     public int Id { get; private set; } = 1;
     public string Name { get; set; } = "";
     public string Venue { get; set; } = "";
-    public TimeOnly StartTime { get; set; } = new(19, 0);
     public TimeOnly ClosingTime { get; set; } = new(23, 0);
-    public DayOfWeek MeetingDay { get; set; } = DayOfWeek.Monday;
     public string TimeZone { get; set; } = "Europe/London";
     public int AverageTableSize { get; set; } = 4;
     /// <summary>The table limit for new nights: the most games that can run; null (the default) means no limit.</summary>

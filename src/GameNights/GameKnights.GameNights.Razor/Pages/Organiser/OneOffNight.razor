@@ -31,7 +31,7 @@
         <div class="field"><label for="olimit">Attendee limit</label><input id="olimit" type="number" min="0" @bind="Capacity" /><span class="note">Empty means the club's (no limit by default).</span></div>
         <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
         <div class="row">
-            <button class="primary" disabled="@(Date is null)" @onclick="Create">Create night</button>
+            <button class="primary" disabled="@(Date is null || Start is null)" @onclick="Create">Create night</button>
             <a class="button" href="/organiser/nights">Cancel</a>
         </div>
     </section>
@@ -52,8 +52,7 @@
         var defaults = await Api.GetClubDefaultsAsync();
         if (defaults.Ok)
         {
-            Start = defaults.Value!.StartTime;
-            End = defaults.Value.ClosingTime;
+            End = defaults.Value!.ClosingTime;
         }
     }
 

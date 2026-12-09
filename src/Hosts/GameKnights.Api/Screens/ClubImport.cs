@@ -116,14 +116,14 @@ public sealed class ClubImport(
         if (applyClubSettings)
         {
             var change = new ClubSettingsChange(
-                Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay, StartTime: club.Start, ClosingTime: club.Close,
+                Name: club.Name, Venue: club.Venue, ClosingTime: club.Close,
                 TimeZone: club.TimeZone, Tables: club.Tables, AverageTableSize: club.AverageTableSize,
                 MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks);
             if (dry)
             {
                 settings = settings with
                 {
-                    Name = club.Name, Venue = club.Venue, MeetingDay = club.MeetingDay, StartTime = club.Start, ClosingTime = club.Close,
+                    Name = club.Name, Venue = club.Venue, ClosingTime = club.Close,
                     TimeZone = club.TimeZone, Tables = club.Tables,
                 };
             }
@@ -262,7 +262,7 @@ public sealed class ClubImport(
         DateOnly? currentDate = null;
         if (file.Current is { } week)
         {
-            (currentId, currentDate) = await ImportCurrentAsync(week, settings, today, organiser, dry, Who, IsNameOnly, games, T, warnings, ct);
+            (currentId, currentDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, Who, IsNameOnly, games, T, warnings, ct);
         }
 
         var order = new[] { "Club settings", "Members", "Games", "Past nights", "Past tables", "This week's night", "Nominations", "Registrations", "Ballots" };
@@ -328,7 +328,7 @@ public sealed class ClubImport(
             }
 
             var recorded = await pastNights.RecordAsync(
-                new PastNight(night.Date, settings.StartTime, settings.ClosingTime, settings.Venue, tables.Count, attendees), organiser, ct);
+                new PastNight(night.Date, file.Club!.Start, settings.ClosingTime, settings.Venue, tables.Count, attendees), organiser, ct);
             if (!recorded.IsSuccess)
             {
                 t("Past nights").Added--;
@@ -365,12 +365,13 @@ public sealed class ClubImport(
     }
 
     private async Task<(Guid?, DateOnly?)> ImportCurrentAsync(
-        CurrentData week, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
+        CurrentData week, ClubData club, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
         Func<string?, PersonId?> who, Func<PersonId, bool> isNameOnly, Dictionary<int, GameDto> games, Func<string, Tally> t,
         List<string> warnings, CancellationToken ct)
     {
+        // The club has no usual weekday or start time: this week's night is on the file's.
         var date = today;
-        while (date.DayOfWeek != settings.MeetingDay)
+        while (date.DayOfWeek != club.MeetingDay)
         {
             date = date.AddDays(1);
         }
@@ -387,7 +388,7 @@ public sealed class ClubImport(
             if (!dry)
             {
                 var scheduled = await schedule.ScheduleAsync(
-                    new ScheduleGameNight(date, settings.StartTime, settings.ClosingTime, settings.Venue, settings.Tables, null), organiser, ct);
+                    new ScheduleGameNight(date, club.Start, settings.ClosingTime, settings.Venue, settings.Tables, null), organiser, ct);
                 if (!scheduled.IsSuccess)
                 {
                     warnings.Add($"This week's night ({date:yyyy-MM-dd}) could not be created: {scheduled.Refusal!.Message}");

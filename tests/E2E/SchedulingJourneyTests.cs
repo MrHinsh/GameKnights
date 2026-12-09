@@ -115,6 +115,9 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(organiser.Locator("[data-live=true]")).ToBeAttachedAsync();
         await organiser.GetByLabel("Name").FillAsync("First night");
         await organiser.GetByLabel("Date", new() { Exact = true }).FillAsync(date.ToString("yyyy-MM-dd"));
+        // The club has no usual start time: the night needs one before it can be created.
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" })).ToBeDisabledAsync();
+        await organiser.GetByLabel("Starts").FillAsync("19:00");
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
 
         // Night control: the host call is open until the organiser closes it; nobody is turned away.

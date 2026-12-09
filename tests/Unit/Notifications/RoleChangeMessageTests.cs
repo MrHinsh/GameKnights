@@ -20,7 +20,7 @@ public class RoleChangeMessageTests
     private readonly FakeMembership _membership = new()
     {
         Settings = new ClubSettingsDto(
-            "Dice Club", "The Hall", DayOfWeek.Monday, new TimeOnly(19, 0), new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
+            "Dice Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
             new BordaWeights(3, 2, 1, 0.5m), 3, 3, true),
     };
     private readonly Queue _messages = new();

@@ -47,7 +47,7 @@ public sealed class ClubDefaultsScreen(
         }
 
         var done = await change.ChangeAsync(new ClubSettingsChange(
-            Name: body.ClubName, Venue: body.Venue, MeetingDay: body.MeetingDay, StartTime: body.StartTime, ClosingTime: body.ClosingTime,
+            Name: body.ClubName, Venue: body.Venue, ClosingTime: body.ClosingTime,
             Tables: body.Tables ?? 0, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",
             SelectionMode: body.SelectionMode is { } m ? modes.Get(m).Name : null,
             TableBuilding: body.TableBuilding is { } t ? strategies.Get(t).Name : null,
@@ -56,7 +56,7 @@ public sealed class ClubDefaultsScreen(
     }
 
     private ClubDefaultsView View(ClubSettingsDto s) => new(
-        s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.Tables, s.Capacity, s.PhaseSchedule,
+        s.Name, s.Venue, s.ClosingTime, s.Tables, s.Capacity, s.PhaseSchedule,
         s.SelectionMode, s.TableBuilding, s.Borda, s.NewcomerNights,
         modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
         strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList());

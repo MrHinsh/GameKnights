@@ -26,7 +26,7 @@ public interface IMembershipRepository
 internal static class MembershipMap
 {
     public static ClubSettingsDto ToDto(this ClubSettings s) => new(
-        s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.AverageTableSize, s.Tables,
+        s.Name, s.Venue, s.ClosingTime, s.TimeZone, s.AverageTableSize, s.Tables,
         s.TeachAllowanceMinutes,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
@@ -58,8 +58,6 @@ internal static class MembershipMap
 
         s.Name = c.Name?.Trim() ?? s.Name;
         s.Venue = c.Venue?.Trim() ?? s.Venue;
-        s.MeetingDay = c.MeetingDay ?? s.MeetingDay;
-        s.StartTime = c.StartTime ?? s.StartTime;
         s.ClosingTime = c.ClosingTime ?? s.ClosingTime;
         s.TimeZone = c.TimeZone ?? s.TimeZone;
         s.AverageTableSize = c.AverageTableSize ?? s.AverageTableSize;

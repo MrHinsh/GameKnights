@@ -198,18 +198,15 @@
     private async Task New()
     {
         var defaults = await Api.GetClubDefaultsAsync();
-        var day = defaults.Value?.MeetingDay ?? DayOfWeek.Monday;
+        // The club has no usual weekday or start time: a new series starts from today, and the organiser sets both.
         var first = DateOnly.FromDateTime(DateTime.Today);
-        while (first.DayOfWeek != day)
-        {
-            first = first.AddDays(1);
-        }
+        var day = first.DayOfWeek;
 
         EditingId = null;
         Form = new SeriesForm
         {
             Weekday = day, FirstNight = first,
-            StartTime = defaults.Value?.StartTime ?? new(19, 0), ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
+            StartTime = new(19, 0), ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
         };
     }
 

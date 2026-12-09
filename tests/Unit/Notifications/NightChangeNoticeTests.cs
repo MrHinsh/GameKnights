@@ -33,7 +33,7 @@ public class NightChangeNoticeTests
     {
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _membership.Settings = new ClubSettingsDto(
-            "Club", "The Hall", DayOfWeek.Monday, new TimeOnly(19, 0), new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
+            "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
             new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
         _schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock);
         _send = new SendMessages(_messages, new Links(), _people, new GameNightQueries(_nights, _membership, _clock), _membership, _clock);
@@ -50,7 +50,7 @@ public class NightChangeNoticeTests
 
     private async Task<GameNightDto> NightWith(params PersonId[] registered)
     {
-        var night = (await _schedule.CreateOneOffAsync(new OneOffNightRequest(new DateOnly(2026, 12, 22), null, null, null, null, null), _organiser, Ct)).Value!;
+        var night = (await _schedule.CreateOneOffAsync(new OneOffNightRequest(new DateOnly(2026, 12, 22), new TimeOnly(19, 0), null, null, null, null), _organiser, Ct)).Value!;
         foreach (var p in registered)
         {
             _nights.All.Single().Register(p, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false);

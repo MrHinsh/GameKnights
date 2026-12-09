@@ -35,7 +35,7 @@ public class WeeklyCycleTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static ClubSettingsDto Club(string phaseSchedule = "", int? capacity = null) => new(
-        "Club", "The Hall", DayOfWeek.Monday, new TimeOnly(19, 0), new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
+        "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
         new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, Capacity: capacity, PhaseSchedule: phaseSchedule);
 
     private static SeriesRequest Mondays(string name = "Monday meetup", int every = 1, string? venue = null, IReadOnlyList<PhaseRuleDto>? schedule = null) =>
@@ -188,11 +188,19 @@ public class WeeklyCycleTests
     }
 
     [Fact]
+    public async Task A_one_off_night_needs_a_start_time_as_the_club_has_no_usual_one()
+    {
+        var refused = await _schedule.CreateOneOffAsync(new OneOffNightRequest(new DateOnly(2026, 12, 22), null, null, null, null, null), _organiser, Ct);
+
+        Assert.Equal("start-time-required", refused.Refusal!.Code);
+    }
+
+    [Fact]
     public async Task A_one_off_night_always_follows_the_clubs_phase_schedule()
     {
         _membership.Settings = Club(phaseSchedule: "Voting=/Sun 12:00");
 
-        await _schedule.CreateOneOffAsync(new OneOffNightRequest(new DateOnly(2026, 12, 22), null, null, null, null, null), _organiser, Ct);
+        await _schedule.CreateOneOffAsync(new OneOffNightRequest(new DateOnly(2026, 12, 22), new TimeOnly(19, 0), null, null, null, null), _organiser, Ct);
 
         var opened = Assert.Single(_nights.Events.Events.OfType<GameNightOpened>());
         Assert.Equal(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero), opened.Phases!.Single(p => p.Phase == "Voting").ClosesAt);

@@ -109,8 +109,8 @@ public static class SheetClub
         people[current.Organiser] = organiser;
         organiserId = organiser;
         await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(organiser, new ClubSettingsChange(
-            Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay,
-            StartTime: club.Start, ClosingTime: club.Close, TimeZone: club.TimeZone, Tables: club.Tables,
+            Name: club.Name, Venue: club.Venue,
+            ClosingTime: club.Close, TimeZone: club.TimeZone, Tables: club.Tables,
             AverageTableSize: club.AverageTableSize,
             MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks), ct);
 
