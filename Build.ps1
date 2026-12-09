@@ -166,7 +166,14 @@ function Invoke-Deploy([switch]$WhatIf) {
     $settings = Get-Content (Join-Path $Root "infra/environments/$Environment.json") -Raw | ConvertFrom-Json
     $zip = Join-Path $Artifacts 'app.zip'
     Compress-Archive -Path (Join-Path $Artifacts 'app/*') -DestinationPath $zip -Force
-    Invoke-Native az @('webapp', 'deploy', '-g', $settings.resourceGroup, '--name', $settings.name, '--src-path', $zip, '--type', 'zip')
+    # Setup may have just restarted the site, and the first zip deploy then often fails: try once more.
+    $deploy = @('webapp', 'deploy', '-g', $settings.resourceGroup, '--name', $settings.name, '--src-path', $zip, '--type', 'zip')
+    try { Invoke-Native az $deploy }
+    catch {
+        Write-Host '  first deploy attempt failed; retrying in 30 seconds' -ForegroundColor DarkYellow
+        Start-Sleep -Seconds 30
+        Invoke-Native az $deploy
+    }
 }
 
 function Invoke-Smoke {
