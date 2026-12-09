@@ -19,6 +19,7 @@ public sealed class AuditApp : IAsyncLifetime
     private WebApplicationFactory<Program> _factory = null!;
 
     public IServiceProvider Services => _factory.Services;
+    public string BaseUrl { get; private set; } = "";
 
     public ValueTask InitializeAsync()
     {
@@ -28,6 +29,7 @@ public sealed class AuditApp : IAsyncLifetime
             .UseSetting("Database:Sqlite", $"Data Source={_db}"));
         _factory.UseKestrel(0);
         _factory.StartServer();
+        BaseUrl = _factory.ClientOptions.BaseAddress.ToString().TrimEnd('/');
         return ValueTask.CompletedTask;
     }
 
