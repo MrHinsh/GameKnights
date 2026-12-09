@@ -78,7 +78,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.WithdrawNominationAsync(gameNightId, nominationId, ct));
 
     [McpServerTool(Name = "mark_preferred_nomination", Idempotent = true)]
-    [Description("Mark one of your nominations as the game you would most like to run on that night.")]
+    [Description("Mark one of your nominations as the game you would most like to run on that night. No game is preferred until you mark one, and withdrawing it leaves none preferred.")]
     public static async Task<HostCallView> MarkPreferred(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,

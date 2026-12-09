@@ -257,7 +257,7 @@ public sealed class Nominate(
             return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
         }
 
-        HostCall.Withdraw(nomination, all.Where(n => n.HostPersonId == nomination.HostPersonId && !n.Withdrawn).ToList());
+        HostCall.Withdraw(nomination);
         repo.Outbox.Add(new NominationWithdrawn(nightId, nomination.GameId, nomination.HostPersonId, actor) { OccurredAt = context.Now });
         await repo.SaveAsync(ct);
         return Result<bool>.Ok(true);

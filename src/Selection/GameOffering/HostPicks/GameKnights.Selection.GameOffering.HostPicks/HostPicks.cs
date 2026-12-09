@@ -12,7 +12,7 @@ public sealed record HostPicksSettings(int GamesPerHost = 3, int MaxExpansions =
 
 /// <summary>
 /// Each host picks the games they offer: up to the club's limit, within each game's player range,
-/// with exactly one preferred game, and with the expansions they will bring (FR-011 to FR-013, FR-037).
+/// with at most one preferred game, chosen by the host, and with the expansions they will bring (FR-011 to FR-013, FR-037).
 /// </summary>
 public sealed class HostPicks : IGameOfferingPolicy
 {
@@ -22,7 +22,7 @@ public sealed class HostPicks : IGameOfferingPolicy
 
     public OptionDescription Description { get; } = new(
         "Host picks",
-        "Each host nominates up to a few games they will bring, marks one as preferred, and sets the player range and expansions.",
+        "Each host nominates up to a few games they will bring, may mark one as preferred, and sets the player range and expansions.",
         []);
 
     public Type SettingsType => typeof(HostPicksSettings);
@@ -48,8 +48,8 @@ public sealed class HostPicks : IGameOfferingPolicy
             return Refuse.Invalid("players-out-of-range", $"Players must be within the game's range ({bgg.Min}–{bgg.Max}).");
         }
 
-        // The host's first game is their preferred one until they say otherwise.
-        return Result<NewOffer>.Ok(new NewOffer(lo, hi, preferred || hostsActive.Count == 0));
+        // Preferred only when the host says so: never by the order games were added.
+        return Result<NewOffer>.Ok(new NewOffer(lo, hi, preferred));
     }
 
     /// <summary>The most players allowed: BGG's maximum, or more when a chosen BGG expansion supports more.</summary>

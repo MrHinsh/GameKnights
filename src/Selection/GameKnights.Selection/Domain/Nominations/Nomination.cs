@@ -104,16 +104,8 @@ public static class HostCall
         return Result<Nomination>.Ok(nomination);
     }
 
-    /// <summary>Withdraw a nomination; if it was preferred, the host's next one becomes preferred.</summary>
-    public static void Withdraw(Nomination nomination, IReadOnlyList<Nomination> hostsActive)
-    {
-        var wasPreferred = nomination.Preferred;
-        nomination.Withdraw();
-        if (wasPreferred)
-        {
-            hostsActive.FirstOrDefault(n => n.Id != nomination.Id)?.SetPreferred(true);
-        }
-    }
+    /// <summary>Withdraw a nomination; no other game becomes preferred unless the host marks one.</summary>
+    public static void Withdraw(Nomination nomination) => nomination.Withdraw();
 
     public static void MarkPreferred(Nomination nomination, IReadOnlyList<Nomination> hostsActive)
     {

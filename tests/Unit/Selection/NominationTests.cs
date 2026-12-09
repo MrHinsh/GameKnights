@@ -53,13 +53,14 @@ public class NominationTests
     }
 
     [Fact]
-    public void The_first_nomination_is_preferred_and_exactly_one_stays_preferred()
+    public void No_game_is_preferred_until_the_host_says_so_and_at_most_one_is()
     {
         var active = new List<Nomination>();
         var first = Nominate(active).Value!;
         var second = Nominate(active).Value!;
-        Assert.True(first.Preferred);
+        Assert.False(first.Preferred);
         Assert.False(second.Preferred);
+        HostCall.MarkPreferred(first, active);
 
         var third = Nominate(active, preferred: true).Value!;
 
@@ -103,17 +104,17 @@ public class NominationTests
         Assert.Equal("players-out-of-range", Nominate([], min: min, max: max).Refusal!.Code);
 
     [Fact]
-    public void Withdrawing_the_preferred_game_makes_the_next_one_preferred()
+    public void Withdrawing_the_preferred_game_leaves_no_game_preferred_until_the_host_chooses()
     {
         var active = new List<Nomination>();
-        var first = Nominate(active).Value!;
+        var first = Nominate(active, preferred: true).Value!;
         var second = Nominate(active).Value!;
 
-        HostCall.Withdraw(first, active);
+        HostCall.Withdraw(first);
 
         Assert.True(first.Withdrawn);
         Assert.False(first.Preferred);
-        Assert.True(second.Preferred);
+        Assert.False(second.Preferred);
     }
 
     [Fact]
