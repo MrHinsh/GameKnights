@@ -6,16 +6,39 @@ signed in with that role. Errors use RFC 9457 problem details.
 
 ## Open link (no account)
 
+`{link}` is an open-link token or the club's invite token: either opens the full attendee system
+(decided 2026-12-09). The routes without `/nights/{nightId}` act on the link's own night (the
+invite's is the current night); those under `/nights/{nightId}` act on any upcoming night.
+
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | /n/{link} | Open | Game night page: offered games, everyone's ranked picks (first names), name list |
 | POST | /n/{link}/registrations | Open | Register `{ name }` or `{ personId }` (name-only only) |
 | DELETE | /n/{link}/registrations/{personId} | Open | Withdraw a name-only member |
-| PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId] }` |
+| GET · PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId] }` |
+| GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs), the names to pick from, whether the link is the invite or closed |
+| POST | /n/{link}/people | Open | Join as a name-only member `{ name }` (the invite link needs no sign-in) |
 | GET | /n/{link}/games/search?q= | Open | Search cached games, then BGG, to nominate without an account |
-| POST | /n/{link}/nominations/{personId} | Open | A name-only member offers to host: `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink? }` (decided 2026-12-09: hosts need no account) |
-| PUT · DELETE | /n/{link}/nominations/{personId}/{nid} | Open | Change a name-only host's nomination (preferred, player range, expansions, tutorial link) or withdraw it |
+| GET | /n/{link}/nights/{nightId} | Open | One upcoming night's page, as `GET /n/{link}` |
+| POST | /n/{link}/nights/{nightId}/registrations | Open | Register for that night `{ name }` or `{ personId }` |
+| DELETE | /n/{link}/nights/{nightId}/registrations/{personId} | Open | Withdraw from that night |
+| GET · PUT | /n/{link}/nights/{nightId}/ballots/{personId} | Open | That night's ballot |
+| GET | /n/{link}/nights/{nightId}/host-call/{personId} | Open | That night's host call and the person's own nominations |
+| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations | Open | A name-only member offers to host: `{ bggId, preferred, minPlayers?, maxPlayers? }` (decided 2026-12-09: hosts need no account) |
+| DELETE | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid} | Open | Withdraw a name-only host's nomination |
+| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/preferred | Open | Mark it preferred |
+| PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/players | Open | `{ minPlayers, maxPlayers }` (FR-037) |
+| POST · DELETE | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/expansions | Open | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
 | GET | /n/{link}/help/{screen} | Open | Plain-language help for a screen; needs no account (FR-033a) |
+
+**The attendee cookie (not under `/api`).** Opening `/n/{link}` in a browser sets the first-party
+cookie `club_link` (HttpOnly, Secure over HTTPS, SameSite=Lax, protected with Data Protection, one
+year, renewed on each visit) holding the link and, once given, the name-only member id.
+`GET /attend/remember?link=&person=&returnUrl=` records the name (name-only members only);
+`GET /attend/forget?returnUrl=` clears it ("Not you? Forget me on this device"). The home page sends
+a browser with a working cookie back to its link; the cookie holds the link token itself, so a
+replaced or closed link stops letting it in. A person acting through the link is always named in
+the path; an account holder's entries are refused through it (403 `account-holder`).
 
 Hosts do not need an account: the Member nomination operations below are the same operations for a
 signed-in host. A feature that needs an account is returned to an open-link caller as locked, with
@@ -29,7 +52,7 @@ registration is never refused for numbers); 410 link replaced or closed.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /join/{invite} | — | Invite landing, starts sign-in |
+| GET | /join/{invite} | — | Invite landing: signed in, joins with the account; otherwise goes to /n/{invite} to join by name, no sign-in; ?signin=1 ("Sign in instead") starts sign-in, then joins |
 | GET | /host-call | Member | The current night's host call and the member's own nominations, each with its points (a host sees the points for their own games only) |
 | GET | /games/search?q= | Member | Search cached games, then BGG |
 | POST | /game-nights/{id}/nominations | Member | `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink? }` |

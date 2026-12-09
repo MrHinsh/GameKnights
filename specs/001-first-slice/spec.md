@@ -178,8 +178,9 @@ above as history.
   game with more voters than it can seat, the Build tables screen lists the other members who own
   it, from the club library, so the organiser can ask one to host another table. The library is a
   later feature, so the list arrives with it.
-- Still open: whether a host without an account may nominate, or an organiser nominate for them;
-  whether the tutorial list and the newcomer flag are needed in this slice; and the exact close
+- Still open: whether a host without an account may nominate, or an organiser nominate for them
+  (*decided yes, 2026-12-09: a name-only member nominates through the link, and an organiser can
+  nominate for them*); whether the tutorial list and the newcomer flag are needed in this slice; and the exact close
   times for nominations, voting and registration. *All three answered later on 2026-12-09; see the
   next session.*
 
@@ -198,6 +199,18 @@ defaults; the earlier entries stay above as history.
   open link, and an organiser can nominate for them.
 - Q: What does a person without an account see of features that need one? → A: The feature is still
   shown, but locked and marked "Login required".
+- Q: What can a person do from the link? → A: Everything an attendee does. The open link (and the
+  invite link) is the full attendee system: it shows every upcoming game night, of every series and
+  one-offs, and the person can register for any, offer to host and nominate for any, and vote on any
+  whose voting is open, with no account. Their name is entered or picked once and remembered in
+  their browser. The invite link needs no sign-in: the person enters or picks their name and joins as
+  a name-only member; signing in is optional and only protects their own entries.
+- Q: What does the bare site address show? → A: The link is the key. A browser that came through the
+  club's link keeps a first-party cookie (protected, about a year, renewed on each visit, bound to
+  the link's current version) and gets straight in from the home page on later visits; replacing or
+  closing the link ends that. A browser with neither the cookie nor a link, and not signed in, sees
+  the club and a plain message to get the link from an organiser, plus "Sign in", and no game
+  nights or actions. "Not you? Forget me on this device" clears the cookie.
 - Q: Are tutorials and the newcomer flag in this slice? → A: Yes: a game tutorial link per table, and
   the newcomer flag.
 - Q: How much help does the app give? → A: Help is provided throughout. Assume participants have no
@@ -330,24 +343,30 @@ game night page with image, player count, playing time and weight.
 
 ---
 
-### User Story 4 - Sign in and join the club (Priority: P2)
+### User Story 4 - Join the club from the invite link, sign-in optional (Priority: P2)
 
-A new member opens the invite link, signs in with a one-time code sent to their email (or Google or
-Microsoft), and joins the club. An organiser can merge a name-only member into an account.
+A new member opens the invite link, sees the club, types their name (or picks it from the list of
+name-only members) and joins as a name-only member, landing on the list of game nights; no sign-in is
+asked for. "Sign in instead" is offered: signing in with a one-time code sent to their email (or
+Google or Microsoft) joins them with an account, which only protects their own entries. An organiser
+can merge a name-only member into an account.
 
 **Why this priority**: Organisers need accounts, but members, hosts included, can take part without
 one, so this follows the open-link stories.
 
-**Independent Test**: A tester opens the invite link, receives an email code, signs in and joins;
-no password is ever asked for.
+**Independent Test**: A tester with no account opens the invite link, types a name and joins, and
+sees the game nights; another chooses "Sign in instead", receives an email code, signs in and
+joins; no password is ever asked for.
 
 **Acceptance Scenarios**:
 
-1. **Given** an invite link, **When** a person signs in with an emailed one-time code, **Then** they
-   become a member without creating a password.
-2. **Given** a name-only member who later makes an account, **When** an organiser merges the two,
+1. **Given** an invite link, **When** a person with no account enters their name, **Then** they
+   become a name-only member and see every upcoming game night, with no sign-in.
+2. **Given** an invite link, **When** a person chooses "Sign in instead" and signs in with an
+   emailed one-time code, **Then** they become a member without creating a password.
+3. **Given** a name-only member who later makes an account, **When** an organiser merges the two,
    **Then** past registrations and votes belong to the account.
-3. **Given** an organiser, **When** they replace or close the open link, **Then** the old link stops
+4. **Given** an organiser, **When** they replace or close the open link, **Then** the old link stops
    working, or only signed-in members can make changes.
 
 ---
@@ -465,7 +484,15 @@ paper.
 
 - **FR-001**: Each game night MUST have one open link that lets anyone register a name, offer to
   host and nominate games, rank games, withdraw, and change the entries of name-only members,
-  without an account.
+  without an account. The open link (and the invite link) MUST be the full attendee system: it
+  MUST show every upcoming game night (all series and one-offs) and let the person register for,
+  nominate and host for, and vote on any of them. The person's name MUST be entered or picked once
+  and remembered in their browser (a name-only member id, never an account).
+- **FR-001c**: The link is the key. A browser that arrived through the link MUST keep a protected
+  first-party cookie, bound to the link's current version, that lets it in from the home page on
+  later visits; replacing or closing the link MUST end that. The bare site address, opened with
+  neither the cookie nor a link by someone not signed in, MUST show the club and a message to get
+  the link from an organiser, plus "Sign in", and no game nights or actions.
 - **FR-001b**: A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.
@@ -478,7 +505,8 @@ paper.
 - **FR-004**: Organisers MUST be able to replace or close the open link.
 - **FR-005**: Members MUST be able to sign in with a one-time email code, Google or Microsoft; the
   system MUST NOT store passwords.
-- **FR-006**: Organisers MUST be able to share an invite link, add a name-only member, register,
+- **FR-006**: The invite link MUST NOT require sign-in: a person enters or picks their name and
+  joins as a name-only member, with "Sign in instead" offered. Organisers MUST be able to share an invite link, add a name-only member, register,
   nominate and vote for them by proxy (marked and logged), and merge a name-only member into an
   account.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
@@ -507,7 +535,7 @@ paper.
 
 **Nominations**
 
-- **FR-012**: Members MUST be able to nominate up to N games (club setting, default 3)
+- **FR-012**: Members, name-only or with an account, MUST be able to nominate up to N games (club setting, default 3)
   during the host call, found by name or BGG link, and mark one as preferred. No account is needed:
   a name-only member MUST be able to nominate through the open link, and an organiser MUST be able
   to nominate for any member (proxy, marked and logged). A name-only host's nominations can be
