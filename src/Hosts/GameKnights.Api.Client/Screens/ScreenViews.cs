@@ -13,7 +13,8 @@ namespace GameKnights.Api.Client.Screens;
 /// <summary>An offered game; Expansions and the host's player range come from the nomination(s) (FR-037).</summary>
 public sealed record OfferedGameView(
     GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight, IReadOnlyList<PickerView> PickedBy,
-    IReadOnlyList<string>? Expansions = null, int? MinPlayers = null, int? MaxPlayers = null);
+    IReadOnlyList<string>? Expansions = null, int? MinPlayers = null, int? MaxPlayers = null,
+    string? Teaching = null, string? TutorialLink = null);
 
 /// <summary>One person coming, with their picks in order (FR-018, FR-032).</summary>
 public sealed record ParticipantView(Guid Id, string FirstName, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok);
@@ -59,7 +60,8 @@ public sealed record SeatingView(
 /// </summary>
 public sealed record MyNominationView(
     Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
-    IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax);
+    IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax,
+    string Teaching = "WatchVideo", string? TutorialLink = null);
 
 /// <summary>The organiser members screen: the club link (to copy or reset), accounts and name-only members.</summary>
 /// <summary>The club's one link, as a path (/n/{link}).</summary>

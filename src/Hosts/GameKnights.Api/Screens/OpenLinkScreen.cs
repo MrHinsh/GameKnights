@@ -129,12 +129,15 @@ public sealed class OpenLinkScreen(
                     ToView(g),
                     o.Hosts.Select(h => First(h.Host) is var n && n != "?" ? n : "a host").ToList(),
                     o.RankedCount,
-                    games.FitsTheNight(g, settings.TeachAllowanceMinutes, willingToTeach: false, details.StartTime, details.ClosingTime),
+                    games.FitsTheNight(g, settings.TeachAllowanceMinutes, willingToTeach: o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach), details.StartTime, details.ClosingTime),
                     pickedBy,
                     // The host's expansions and player range (FR-037); several hosts: all their expansions, the widest range.
                     o.Hosts.SelectMany(h => h.Expansions).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
                     o.Hosts.Count == 0 ? null : o.Hosts.Min(h => h.MinPlayers),
-                    o.Hosts.Count == 0 ? null : o.Hosts.Max(h => h.MaxPlayers));
+                    o.Hosts.Count == 0 ? null : o.Hosts.Max(h => h.MaxPlayers),
+                    // How it is learned (FR-012b): willing to teach when any host is; the first tutorial link given (FR-012a).
+                    (o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach) ? TeachingChoice.WillingToTeach : o.Hosts.Select(h => h.Teaching).FirstOrDefault()).Words(),
+                    o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null));
             })
             .OrderBy(o => o.Game.Name)
             .ToList();
@@ -299,6 +302,12 @@ public sealed class OpenLinkScreen(
 
     public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid night, Guid personId, Guid nominationId, string name, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.RemoveExpansionForAsync(n, nominationId, name, me, ct), ct);
+
+    public Task<ApiResult<HostCallView>> SetTeachingAsync(string link, Guid night, Guid personId, Guid nominationId, string teaching, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.SetTeachingForAsync(n, nominationId, teaching, me, ct), ct);
+
+    public Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid night, Guid personId, Guid nominationId, string? tutorialLink, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.SetTutorialLinkForAsync(n, nominationId, tutorialLink, me, ct), ct);
 
     private async Task<ApiResult<HostCallView>> AsHostAsync(
         string link, Guid night, Guid personId, Func<GameNightId, PersonId, Task<ApiResult<HostCallView>>> action, CancellationToken ct)

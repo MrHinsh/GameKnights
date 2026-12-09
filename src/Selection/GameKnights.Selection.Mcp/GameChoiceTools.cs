@@ -102,6 +102,24 @@ public sealed class GameChoiceTools
         [Description("The expansion's name, as shown in get_my_nominations.")] string name,
         CancellationToken ct) => Answer.From(await api.RemoveExpansionAsync(gameNightId, nominationId, name, ct));
 
+    [McpServerTool(Name = "set_nomination_teaching", Idempotent = true)]
+    [Description("Say how players learn one of your nominated games: WatchVideo (\"Watch a video\", the default), WillingToTeach (\"Willing to teach\": you teach at the table) or MustWatchVideo (\"Must watch a video\" before coming). A suggestion only; nothing is blocked by it.")]
+    public static async Task<HostCallView> SetNominationTeaching(
+        IClubApi api,
+        [Description("The night's gameNightId.")] Guid gameNightId,
+        [Description("The nominationId from get_my_nominations.")] Guid nominationId,
+        [Description("WatchVideo, WillingToTeach or MustWatchVideo.")] string teaching,
+        CancellationToken ct) => Answer.From(await api.SetTeachingAsync(gameNightId, nominationId, teaching, ct));
+
+    [McpServerTool(Name = "set_tutorial_link", Idempotent = true)]
+    [Description("Give a tutorial link (a video or rules walkthrough, starting https://) for one of your nominated games; players see it with the game and on the published tables. Pass an empty link to remove it.")]
+    public static async Task<HostCallView> SetTutorialLink(
+        IClubApi api,
+        [Description("The night's gameNightId.")] Guid gameNightId,
+        [Description("The nominationId from get_my_nominations.")] Guid nominationId,
+        [Description("The web address, or empty to remove it.")] string? tutorialLink,
+        CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, ct));
+
     [McpServerTool(Name = "get_my_picks", ReadOnly = true, Idempotent = true)]
     [Description("Your picks for a night: the games you ranked, in order, and the ones you are OK to play.")]
     public static async Task<MyPicks> GetMyPicks(

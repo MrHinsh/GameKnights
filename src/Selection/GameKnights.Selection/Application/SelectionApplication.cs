@@ -59,7 +59,7 @@ internal static class SelectionMap
     public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt);
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
-        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList());
+        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink);
 }
 
 /// <summary>The options the club's settings choose for each Selection slot (a snapshot per night is T101).</summary>
@@ -303,6 +303,12 @@ public sealed class Nominate(
 
     public Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct) =>
         Change(nightId, nominationId, actor, $"-{name}", (offering, n, bgg) => HostCall.RemoveExpansion(offering, n, bgg, name), ct);
+
+    public Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId actor, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, $"teaching {teaching}", (_, n, _) => HostCall.SetTeaching(n, teaching), ct);
+
+    public Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, $"tutorial {tutorialLink?.Trim() ?? "none"}", (_, n, _) => HostCall.SetTutorialLink(n, tutorialLink), ct);
 
     // The host, or an organiser, until voting closes (organisers any time), as for withdrawing.
     private async Task<Result<OfferedHostDto>> Change(

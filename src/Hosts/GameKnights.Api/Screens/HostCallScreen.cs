@@ -67,14 +67,16 @@ public sealed class HostCallScreen(
                     m.h.Preferred,
                     m.h.MinPlayers,
                     m.h.MaxPlayers,
-                    games.FitsTheNight(details[m.GameId], settings.TeachAllowanceMinutes, willingToTeach: false, night.StartTime, night.ClosingTime),
+                    games.FitsTheNight(details[m.GameId], settings.TeachAllowanceMinutes, willingToTeach: m.h.Teaching == TeachingChoice.WillingToTeach, night.StartTime, night.ClosingTime),
                     m.h.Expansions.Select(e => e.Name).ToList(),
                     (details[m.GameId].Expansions ?? [])
                         .Where(x => m.h.Expansions.All(e => e.BggId != x.BggId))
                         .Select(x => new ExpansionChoiceView(x.BggId, ShortName(details[m.GameId].Name, x.Name)))
                         .OrderBy(x => x.Name)
                         .ToList(),
-                    Math.Max(details[m.GameId].MaxPlayers, m.h.Expansions.Select(e => e.MaxPlayers ?? 0).DefaultIfEmpty(0).Max())))
+                    Math.Max(details[m.GameId].MaxPlayers, m.h.Expansions.Select(e => e.MaxPlayers ?? 0).DefaultIfEmpty(0).Max()),
+                    m.h.Teaching.ToString(),
+                    m.h.TutorialLink))
                 .OrderByDescending(m => m.Preferred).ThenBy(m => m.Game.Name)
                 .ToList()));
     }
@@ -118,6 +120,31 @@ public sealed class HostCallScreen(
     public async Task<ApiResult<HostCallView>> SetPlayersForAsync(GameNightId night, Guid nominationId, int minPlayers, int maxPlayers, PersonId me, CancellationToken ct)
     {
         var r = await nominate.SetPlayersAsync(night, nominationId, minPlayers, maxPlayers, me, ct);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    /// <summary>How the game is learned (FR-012b): WatchVideo, WillingToTeach or MustWatchVideo.</summary>
+    public Task<ApiResult<HostCallView>> SetTeachingAsync(GameNightId night, Guid nominationId, string teaching, CancellationToken ct) =>
+        AsMeAsync(me => SetTeachingForAsync(night, nominationId, teaching, me, ct));
+
+    public async Task<ApiResult<HostCallView>> SetTeachingForAsync(GameNightId night, Guid nominationId, string teaching, PersonId me, CancellationToken ct)
+    {
+        if (!Enum.TryParse<TeachingChoice>(teaching, ignoreCase: true, out var choice) || !Enum.IsDefined(choice))
+        {
+            return ApiResult<HostCallView>.Fail("teaching-unknown", "Choose WatchVideo, WillingToTeach or MustWatchVideo.");
+        }
+
+        var r = await nominate.SetTeachingAsync(night, nominationId, choice, me, ct);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    /// <summary>The host's tutorial link for the game (FR-012a); empty clears it.</summary>
+    public Task<ApiResult<HostCallView>> SetTutorialLinkAsync(GameNightId night, Guid nominationId, string? tutorialLink, CancellationToken ct) =>
+        AsMeAsync(me => SetTutorialLinkForAsync(night, nominationId, tutorialLink, me, ct));
+
+    public async Task<ApiResult<HostCallView>> SetTutorialLinkForAsync(GameNightId night, Guid nominationId, string? tutorialLink, PersonId me, CancellationToken ct)
+    {
+        var r = await nominate.SetTutorialLinkAsync(night, nominationId, tutorialLink, me, ct);
         return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 

@@ -75,6 +75,15 @@ namespace GameKnights.Selection.Data.Migrations
                     b.Property<bool>("Preferred")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Teaching")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TutorialLink")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("Withdrawn")
                         .HasColumnType("INTEGER");
 

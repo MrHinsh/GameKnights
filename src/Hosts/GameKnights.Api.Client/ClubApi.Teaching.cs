@@ -1,0 +1,33 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.SharedKernel;
+
+namespace GameKnights.Api.Client;
+
+/// <summary>
+/// How each nominated game is learned (FR-012b) and its tutorial link (FR-012a): set by the host,
+/// signed in or through the club link, or by an organiser for them. Nothing is refused because of them.
+/// </summary>
+public partial interface IClubApi
+{
+    /// <summary>"WatchVideo" (the default), "WillingToTeach" or "MustWatchVideo".</summary>
+    Task<ApiResult<HostCallView>> SetTeachingAsync(Guid gameNightId, Guid nominationId, string teaching, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> SetTeachingAsync(string link, Guid nightId, Guid personId, Guid nominationId, string teaching, CancellationToken ct = default);
+    /// <summary>A web address for a video or rules walkthrough; empty clears it.</summary>
+    Task<ApiResult<HostCallView>> SetTutorialLinkAsync(Guid gameNightId, Guid nominationId, string? tutorialLink, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid nightId, Guid personId, Guid nominationId, string? tutorialLink, CancellationToken ct = default);
+}
+
+public sealed partial class HttpClubApi
+{
+    public Task<ApiResult<HostCallView>> SetTeachingAsync(Guid gameNightId, Guid nominationId, string teaching, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/nominations/{nominationId}/teaching", new { teaching }, ct);
+
+    public Task<ApiResult<HostCallView>> SetTeachingAsync(string link, Guid nightId, Guid personId, Guid nominationId, string teaching, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Put, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/teaching", new { teaching }, ct);
+
+    public Task<ApiResult<HostCallView>> SetTutorialLinkAsync(Guid gameNightId, Guid nominationId, string? tutorialLink, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/nominations/{nominationId}/tutorial", new { tutorialLink }, ct);
+
+    public Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid nightId, Guid personId, Guid nominationId, string? tutorialLink, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Put, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/tutorial", new { tutorialLink }, ct);
+}

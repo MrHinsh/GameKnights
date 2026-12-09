@@ -54,6 +54,8 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.ToTable(TableName("Nomination"));
             e.HasKey(n => n.Id);
             e.HasIndex(n => n.GameNightId);
+            e.Property(n => n.Teaching).HasConversion<string>().HasMaxLength(16);
+            e.Property(n => n.TutorialLink).HasMaxLength(500);
             e.Ignore(n => n.Expansions);
             e.Property<List<NominationExpansion>>("_expansions")
                 .HasColumnName("Expansions")

@@ -4,7 +4,7 @@
     {
         <li>
             <h3>Table @t.TableNo: @t.GameName</h3>
-            <p>Hosted by @t.HostFirstName</p>
+            <p>Hosted by @t.HostFirstName@if (t.Teaching is not null) {<text> · @t.Teaching</text>}@if (t.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
             <ul aria-label="@($"Table {t.TableNo} players")">
                 @foreach (var name in t.FirstNames)
                 {

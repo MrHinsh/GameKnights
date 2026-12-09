@@ -22,7 +22,33 @@ public sealed record PhaseDto(PhaseKindDto Kind, DateTimeOffset? OpensAt, DateTi
 /// <summary>An expansion a host brings: from BGG (with its id) or free text.</summary>
 public sealed record ExpansionDto(int? BggId, string Name, int? MaxPlayers);
 
-public sealed record OfferedHostDto(Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers, IReadOnlyList<ExpansionDto> Expansions);
+/// <summary>How a nomination's game is learned (FR-012b): a suggestion only; nothing is refused or blocked because of it.</summary>
+public enum TeachingChoice
+{
+    /// <summary>"Watch a video": the default.</summary>
+    WatchVideo,
+
+    /// <summary>"Willing to teach": the host teaches at the table.</summary>
+    WillingToTeach,
+
+    /// <summary>"Must watch a video": players learn before they come.</summary>
+    MustWatchVideo,
+}
+
+/// <summary>Plain words for a teaching choice.</summary>
+public static class TeachingChoices
+{
+    public static string Words(this TeachingChoice choice) => choice switch
+    {
+        TeachingChoice.WillingToTeach => "Willing to teach",
+        TeachingChoice.MustWatchVideo => "Must watch a video",
+        _ => "Watch a video",
+    };
+}
+
+public sealed record OfferedHostDto(
+    Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers, IReadOnlyList<ExpansionDto> Expansions,
+    TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null);
 
 /// <summary>An offered game with the number of participants who ranked it (counts, never names).</summary>
 public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts, int RankedCount);
@@ -56,6 +82,10 @@ public interface INominate
     Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId actor, CancellationToken ct);
     Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct);
     Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct);
+    /// <summary>How the game is learned (FR-012b): the host or an organiser; never refused for its value.</summary>
+    Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId actor, CancellationToken ct);
+    /// <summary>The host's tutorial link for the game (FR-012a), or null to clear it: the host or an organiser.</summary>
+    Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct);
 }
 
 public interface IControlPhases

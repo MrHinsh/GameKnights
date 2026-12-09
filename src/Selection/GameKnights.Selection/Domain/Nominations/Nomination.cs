@@ -18,6 +18,12 @@ public sealed class Nomination
     public PersonId CopyOwnerPersonId { get; private set; }
     public bool Withdrawn { get; private set; }
 
+    /// <summary>How the game is learned (FR-012b); "Watch a video" until the host changes it.</summary>
+    public TeachingChoice Teaching { get; private set; } = TeachingChoice.WatchVideo;
+
+    /// <summary>The host's tutorial link for the game (FR-012a), when they gave one.</summary>
+    public string? TutorialLink { get; private set; }
+
     private List<NominationExpansion> _expansions = [];
 
     /// <summary>The expansions the host will bring, from BGG's list or as free text (FR-037).</summary>
@@ -33,6 +39,10 @@ public sealed class Nomination
         MinPlayers = min;
         MaxPlayers = max;
     }
+
+    internal void SetTeaching(TeachingChoice teaching) => Teaching = teaching;
+
+    internal void SetTutorialLink(string? link) => TutorialLink = link;
 
     internal void AddExpansion(NominationExpansion expansion) => _expansions.Add(expansion);
 
@@ -124,6 +134,37 @@ public static class HostCall
         }
 
         nomination.SetPlayers(players.Value!.Min, players.Value.Max);
+        return Result<bool>.Ok(true);
+    }
+
+    /// <summary>How the game is learned (FR-012b). Any of the three is accepted: it is a suggestion, never a block.</summary>
+    public static Result<bool> SetTeaching(Nomination nomination, TeachingChoice teaching)
+    {
+        if (!Enum.IsDefined(teaching))
+        {
+            return Refuse.Invalid("teaching-unknown", "Choose Watch a video, Willing to teach or Must watch a video.");
+        }
+
+        nomination.SetTeaching(teaching);
+        return Result<bool>.Ok(true);
+    }
+
+    /// <summary>The tutorial link (FR-012a): an http or https address, or empty to clear it.</summary>
+    public static Result<bool> SetTutorialLink(Nomination nomination, string? link)
+    {
+        var text = link?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            nomination.SetTutorialLink(null);
+            return Result<bool>.Ok(true);
+        }
+
+        if (text.Length > 500 || !Uri.TryCreate(text, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            return Refuse.Invalid("tutorial-link-invalid", "Paste a web address that starts with https://, such as a video's link.");
+        }
+
+        nomination.SetTutorialLink(uri.ToString());
         return Result<bool>.Ok(true);
     }
 

@@ -60,6 +60,19 @@
                     }
                     <button disabled="@(Busy || edit.Choice is null or "" || (edit.Choice == "other" && string.IsNullOrWhiteSpace(edit.Text)))" @onclick="() => AddExpansion(n, edit)">Add</button>
                 </div>
+                @* How the game is learned (FR-012b) and its tutorial link (FR-012a): suggestions, nothing is blocked. *@
+                <div class="row wrap" role="group" aria-label="@($"How players learn {n.Game.Name}")">
+                    <span>How players learn it:</span>
+                    @foreach (var (value, words) in TeachingChoices)
+                    {
+                        <button aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
+                    }
+                </div>
+                <div class="row wrap">
+                    <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>
+                    <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />
+                    <button disabled="@(Busy || (edit.Tutorial ?? "") == (n.TutorialLink ?? ""))" @onclick="() => SaveTutorial(n, edit)">Save link</button>
+                </div>
                 <p class="note">Shows on the night's page as "@n.Game.Name@string.Concat(n.Expansions.Select(x => $" + {x}")) · @n.MinPlayers–@n.MaxPlayers players".</p>
 
                 <div class="row">
@@ -166,7 +179,17 @@
         public int Max { get; set; }
         public string? Choice { get; set; }
         public string? Text { get; set; }
+        public string? Tutorial { get; set; }
     }
+
+    private static readonly (string Value, string Words)[] TeachingChoices =
+        [("WatchVideo", "Watch a video"), ("WillingToTeach", "Willing to teach"), ("MustWatchVideo", "Must watch a video")];
+
+    private Task SetTeaching(MyNominationView n, string value, string words) =>
+        Run(() => ByLink ? Api.SetTeachingAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, value) : Api.SetTeachingAsync(View.GameNightId, n.NominationId, value), $"{n.Game.Name}: {words}.");
+
+    private Task SaveTutorial(MyNominationView n, Edit e) =>
+        Run(() => ByLink ? Api.SetTutorialLinkAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Tutorial) : Api.SetTutorialLinkAsync(View.GameNightId, n.NominationId, e.Tutorial), string.IsNullOrWhiteSpace(e.Tutorial) ? $"Tutorial link removed from {n.Game.Name}." : $"Tutorial link saved for {n.Game.Name}.");
 
     private readonly Dictionary<Guid, Edit> Edits = [];
 
@@ -174,7 +197,7 @@
     {
         if (!Edits.TryGetValue(n.NominationId, out var e))
         {
-            Edits[n.NominationId] = e = new Edit { Min = n.MinPlayers, Max = n.MaxPlayers };
+            Edits[n.NominationId] = e = new Edit { Min = n.MinPlayers, Max = n.MaxPlayers, Tutorial = n.TutorialLink };
         }
 
         return e;

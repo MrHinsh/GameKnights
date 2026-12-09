@@ -106,6 +106,7 @@ public sealed class SeatingScreen(
         var voters = (await seating.GetVotersAsync(s.GameNightId, organiser, ct)).Value!;
         var gameNames = await GameNamesAsync(voters.Offers.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)), ct);
         var tableName = await TableNamesAsync(s.GameNightId, gameNames, ct);
+        var learn = await LearningAsync(s.GameNightId, ct);
         var names = await people.GetManyAsync(
             s.Draft.SelectMany(t => t.Seats.Append(t.Host)).Concat(s.Unseated).Concat(voters.Offers.Select(o => o.Host)).Concat(voters.Ballots.Select(b => b.Voter)), ct);
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
@@ -162,7 +163,7 @@ public sealed class SeatingScreen(
             build,
             s.Draft.Select(t => new SeatingTableView(
                 t.TableNo, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList(),
-                PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList())).ToList(),
+                PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList(), learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink)).ToList(),
             s.Unseated.Select(Person).ToList(),
             s.TablesBelowMinimum,
             await PublicAsync(s.GameNightId, s.Draft, ct),
@@ -176,8 +177,21 @@ public sealed class SeatingScreen(
         var tableName = await TableNamesAsync(nightId, await GameNamesAsync(tables.Select(t => t.GameId), ct), ct);
         var names = await people.GetManyAsync(tables.SelectMany(t => t.Seats.Append(t.Host)), ct);
         string First(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.FirstName(x.DisplayName) : "?";
+        var learn = await LearningAsync(nightId, ct);
         return tables.Select(t => new PublicTableView(
-            t.TableNo, tableName(t.GameId, t.Host), First(t.Host), t.Seats.Select(First).ToList())).ToList();
+            t.TableNo, tableName(t.GameId, t.Host), First(t.Host), t.Seats.Select(First).ToList(),
+            learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink)).ToList();
+    }
+
+    /// <summary>How a table's game is learned and its tutorial link, from its host's nomination (FR-012a, FR-012b).</summary>
+    private async Task<Func<GameId, PersonId, (string Teaching, string? TutorialLink)>> LearningAsync(GameNightId nightId, CancellationToken ct)
+    {
+        var offered = await selection.GetOfferedGamesAsync(nightId, ct);
+        return (game, host) =>
+        {
+            var nomination = offered.FirstOrDefault(o => o.GameId == game)?.Hosts.FirstOrDefault(h => h.Host == host);
+            return ((nomination?.Teaching ?? TeachingChoice.WatchVideo).Words(), nomination?.TutorialLink);
+        };
     }
 
     /// <summary>A table's game as "Game + Expansion", with the expansions its host brings (FR-037).</summary>

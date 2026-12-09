@@ -30,6 +30,11 @@
                 <span class="note"> · may run past closing time</span>
             }
         </p>
+        @if (Offered.Teaching is not null || Offered.TutorialLink is not null)
+        {
+            @* How the game is learned (FR-012b) and its tutorial (FR-012a). *@
+            <p class="meta">@Offered.Teaching@if (Offered.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
+        }
         <a href="@($"https://boardgamegeek.com/boardgame/{Offered.Game.BggId}")" target="_blank" rel="noopener">BGG page</a>
     </div>
 </article>

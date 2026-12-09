@@ -5,14 +5,14 @@ namespace GameKnights.Seating.Contracts;
 /// <summary>A draft table. <see cref="Notes"/> says, for each seat in order, why the person is there (Host, 1st, 2nd, 3rd, OK or nothing).</summary>
 public sealed record SeatingTableView(
     int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats,
-    decimal Points = 0, IReadOnlyList<string>? Notes = null)
+    decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null)
 {
     public bool Full => Seats.Count >= MaxPlayers;
     public bool BelowMinimum => Seats.Count < MinPlayers;
 }
 
-/// <summary>A table as members see it: game and first names only.</summary>
-public sealed record PublicTableView(int TableNo, string GameName, string HostFirstName, IReadOnlyList<string> FirstNames);
+/// <summary>A table as members see it: game and first names only, with how the game is learned and its tutorial link (FR-012a, FR-012b).</summary>
+public sealed record PublicTableView(int TableNo, string GameName, string HostFirstName, IReadOnlyList<string> FirstNames, string? Teaching = null, string? TutorialLink = null);
 
 public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum);
 

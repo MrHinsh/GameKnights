@@ -15,6 +15,12 @@ public static class NominationEndpoints
     /// <summary>An expansion from BGG's list (BggId) or free text (BggId null).</summary>
     public sealed record ExpansionBody(int? BggId, string Name);
 
+    /// <summary>How the game is learned (FR-012b): WatchVideo, WillingToTeach or MustWatchVideo.</summary>
+    public sealed record TeachingBody(string Teaching);
+
+    /// <summary>The host's tutorial link (FR-012a); empty or null clears it.</summary>
+    public sealed record TutorialBody(string? TutorialLink);
+
     public static IEndpointRouteBuilder MapNominationEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").WithTags("Members").DisableAntiforgery();
@@ -41,6 +47,19 @@ public static class NominationEndpoints
 
         api.MapDelete("/game-nights/{id:guid}/nominations/{nid:guid}/expansions", async (Guid id, Guid nid, string name, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.RemoveExpansionAsync(new GameNightId(id), nid, name, ct)));
+
+        api.MapPut("/game-nights/{id:guid}/nominations/{nid:guid}/teaching", async (Guid id, Guid nid, TeachingBody body, HostCallScreen s, CancellationToken ct) =>
+            Http.From(await s.SetTeachingAsync(new GameNightId(id), nid, body.Teaching, ct)));
+
+        api.MapPut("/game-nights/{id:guid}/nominations/{nid:guid}/tutorial", async (Guid id, Guid nid, TutorialBody body, HostCallScreen s, CancellationToken ct) =>
+            Http.From(await s.SetTutorialLinkAsync(new GameNightId(id), nid, body.TutorialLink, ct)));
+
+        // The same through the club link, for a host with no account (decided 2026-12-09).
+        var link = api.MapGroup("/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}");
+        link.MapPut("/teaching", async (string link, Guid nightId, Guid personId, Guid nid, TeachingBody body, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.SetTeachingAsync(link, nightId, personId, nid, body.Teaching, ct)));
+        link.MapPut("/tutorial", async (string link, Guid nightId, Guid personId, Guid nid, TutorialBody body, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.SetTutorialLinkAsync(link, nightId, personId, nid, body.TutorialLink, ct)));
 
         return app;
     }
