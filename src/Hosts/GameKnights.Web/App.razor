@@ -17,7 +17,7 @@
        without the live connection. Because an element with this id exists, Blazor (.NET 10) builds no box of
        its own; it only adds components-reconnect-show / -retrying / -failed / -rejected / -paused /
        -resume-failed / -hide to this one (app.css .reconnect covers each). *@
-    <div id="components-reconnect-modal" class="reconnect" role="status" aria-live="polite">
+    <div id="components-reconnect-modal" class="reconnect" role="status">
         <span class="mark" aria-hidden="true"></span>
         <span class="reconnect-trying">Reconnecting to @(Look?.ClubName ?? "the club")…</span>
         <span class="reconnect-failed">Lost connection. <button type="button" class="link" onclick="location.reload()">Reload page</button></span>
