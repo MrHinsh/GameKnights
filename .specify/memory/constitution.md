@@ -101,7 +101,7 @@ fact has exactly one owning module.
   is usable for it: from a fresh deployment, a person can reach and use the change through the
   app's own screens and links, with no seed data, database edits or hand-run scripts, and Martin
   has tried it on the deployed site.
-- Parity: every journey moment the change adds is an API operation, is served by the screens
+- Parity: every journey moment any change adds or changes is an API operation, is served by the screens
   (`.Razor`) and, for anyone with an account, by the MCP server (`.Mcp`), unless the journey list
   marks it otherwise with a reason; the parity test passes. People without an account use the
   screens through the club's link; the MCP server needs an account.
