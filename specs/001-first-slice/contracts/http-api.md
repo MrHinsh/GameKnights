@@ -141,6 +141,11 @@ and BGG plays. "Volunteer as Table Host" is the Raffle host selection strategy's
 own profile, for a name-only member through the open link, and for an organiser acting for either;
 none exists in this slice.
 
+Later features (decided 2026-12-09) add no operation in this slice: club night history (past
+nights with their tables, each table's game, host and players), the club library (paged, with
+search, filters and each game's owners; every list operation takes a page and returns the total)
+and the yearly summary for the club and for each member.
+
 ## Read-only tables link
 
 | Method | Path | Auth | Purpose |

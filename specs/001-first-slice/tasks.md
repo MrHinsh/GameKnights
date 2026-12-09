@@ -300,6 +300,16 @@ These tasks rework tasks that are ticked above (T037 to T043, T046, T048, T050).
 - [ ] T173 "Volunteer as Table Host" (feature 002, with Raffle; decided 2026-12-09): the Raffle host selection strategy's own member setting, the opt-in to the host raffle, in Raffle's own data; shown on every member's profile only while the club uses Raffle, through a profile area for strategy member settings (T119); a name-only member opts in on the open link, or an organiser sets it for them (proxy, audited); only members who opted in enter the draw; a test that a club not using Raffle shows no switch (T121)
 - [ ] T168 Docs for the new folders: when T161 to T163 and T171 create `src/Seating/PlacementRules/`, add its README and one per rule (T123 generates the code parts), and link them from `src/README.md`, `src/Seating/README.md` and the root README's Seating table
 
+## Phase 16: History, the library at scale and the yearly summary (decisions of 2026-12-09; later features, none in this slice)
+
+These tasks record decisions for later features so they are not lost; each moves to its own feature's tasks when that feature is specified. None is built in this slice.
+
+- [ ] T175 Club night history, first form (release 1, after this slice; proposed for Martin to confirm): a composed screen in `GameKnights.Api/Screens` listing past game nights from GameNights and, for each, Seating's final tables (game, host, players), newest first, a page at a time, searchable by game or person; members and organisers only, first names, "former member" for a deleted person; a privacy test (T077). Needs a query for a past night's final tables in `GameKnights.Seating.Contracts`
+- [ ] T176 Club night history from Play history (release 3): Play history answers "past nights" and "a past night's plays" from the Play records built from TablesFinalised and GameNightClosed (check-ins, corrections, second games, merged tables); the screen of T175 switches to that query and stops reading Seating for past nights
+- [ ] T177 Club library built for a large library (release 2, with the library feature; docs/design.md, Club library and game requests): the library read a page at a time with the total, search and filters (name, player count, playing time, weight, mechanics, owner) run in the database on indexed columns in Library's read model, owners as link rows with hidden collections left out, sorting by the viewer's ranking on the filtered set; a performance test seeded with 3,000 games (SSBG's library holds about 2,730) that a page of 50 with filters answers in under a second
+- [ ] T178 Collection sync within BGG's rate limits (release 2, with the library feature): imports as queued jobs through the one leased, throttled BGG worker (T053, research R7), never while a member waits; 202 and 429 retried with a growing wait; details fetched in batches and only for games missing or stale, behind nominations and searches in the queue; stale library games refreshed a share each night, oldest first; nightly sync staggered across members, one queued job per member; progress and failures shown to the member and to organisers; integration tests against recorded BGG responses, one for a 2,730-game first sync
+- [ ] T179 Yearly summary (release 4; the design's yearly stats): a summary of the year for the club and for each member, built from club night history and play history, owned by Play history; the organiser looks over and publishes the club's, with a title of their own, and it can be shared into WhatsApp (assumed, to confirm). Blocked on the open question: compare with the organiser's "SSBG Wrapped 2026" when it is released and decide which stats the app produces; no stat is to be built before that
+
 ## Order of work: usable slices
 
 The constitution's order of work rules here: each slice is built only when everything a person needs
@@ -341,7 +351,8 @@ starts. Phases above group tasks by story; this list is the order they are built
 - T130 comes before T135: the reload bug empties the draft once Selection stops choosing games.
 - T157 needs T131; T158 needs T101; T159 needs T132 to T134; T162 and T163 need T152; T163 and T167
   need T166. T170 needs T169; T171 needs T166 and T169; T172 waits for Play history; T173 waits
-  for Raffle.
+  for Raffle. T175 to T179 belong to later features (Phase 16); T176 needs Play history, T177 and
+  T178 the library feature, and T179 the decision on which stats.
 
 ## Parallel examples
 

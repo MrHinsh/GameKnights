@@ -178,6 +178,10 @@ the points for their own games only. It chooses no game and seats nobody.
 **SeatingPlan**: GameNightId, GamesToRun (optional; the number of games the organiser has set),
 Draft (tables), Published (tables, nullable), PublishedAt.
 - The draft's tables are the night's games that run: Seating owns them.
+- A past night's Published tables are kept, never cleared when the next night opens (decided
+  2026-12-09): club night history, a later feature, reads each past night's tables with game, host
+  and players from them until Play history owns that read (release 3). Nothing new is stored for
+  it, nor for the yearly summary (release 4), which is built from the same data.
 - The organiser decides how many games run (decided 2026-12-09). GamesToRun is empty until they set
   it on the Build tables screen; a strategy then proposes a number in its proposal. The number
   of hosts does not fix it. Where the night has a table limit (GameNight.Tables), GamesToRun cannot

@@ -319,6 +319,29 @@ is withdrawn.
   A name-only member has no profile: an organiser can set it for them, or they opt in on the open
   link. Raffle is feature 002, so the switch is not in this slice.
 
+### Session 2026-12-09 (history, the library and the yearly summary)
+
+These answers are about later features. They change nothing this slice builds; they are recorded
+here so the slice leaves room for them.
+
+- Q: Is there a club-wide view of past nights? → A: Yes: club night history. Past game nights, each
+  with its tables, each table's game, its host and its players. Play history covers this per
+  member; this is the club's view. Play history owns the read, from the plays it builds out of
+  TablesFinalised and GameNightClosed, in release 3. Proposed, for Martin to confirm: a simpler
+  first form in release 1, after this slice, composed from GameNights' past nights and Seating's
+  final tables, which this slice already keeps.
+- Q: How is the club's game library built, and how big may it be? → A: By syncing members' BGG
+  collections, with filters, and the owner or owners shown for each game. It must handle a large
+  library: SSBG's holds about 2,730 games. So it is read a page at a time, search and filters run
+  in the database, and sync goes through the one throttled BGG queue. It stays in release 2.
+- Q: Does the app make a yearly summary? → A: Yes, for each member and for the club, in the manner
+  of the "SSBG Wrapped" the organiser publishes by hand today ("SSBG Wrapped 2026" this year) and
+  wants to keep publishing. It is built from club night history and play history, and is the yearly
+  stats the design already planned for release 4.
+- Q: Which stats does it show? → A: Not decided. When "SSBG Wrapped 2026" is released, compare it
+  with what the app holds and decide. Assumed, to confirm: the organiser publishes the club's
+  summary, and it can be shared into WhatsApp.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Register and vote from one link, no account (Priority: P1)
@@ -1013,6 +1036,10 @@ paper.
   ranking algorithms or hover-card ratings in this slice. The hover in this slice shows only BGG's
   mechanisms and description; members' ratings, notes and predicted scores come with the full hover
   card in a later release.
+- No club night history, club library or yearly summary in this slice (decided 2026-12-09; tasks
+  T175 to T179 record them). This slice must keep what they will need: Seating keeps each night's
+  published tables with game, host and players, and no past night's tables are deleted when the
+  next night opens.
 - Email is the only automatic channel; WhatsApp is reached only by text the organiser pastes.
 - BGG data is fetched through a cached, throttled lookup; each deployment has its own BGG access.
 - SSBG has two organisers with equal rights; the first comes from the one-time setup link.

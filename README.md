@@ -17,8 +17,9 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **Table building**: the organiser builds the tables by hand or from a draft (Borda, STV), seeing every game's points and everyone who voted for it, then publishes them.
 - **Placement rules**: the organiser chooses rules about who may or should sit where, such as keeping two people apart or keeping newcomers off heavy games. They apply however the tables are built, and the organiser can override any of them on any seat.
 - **Teaching**: each host says how their game is learned: "Watch a video" (the default), "Willing to teach" or "Must watch a video". It is a suggestion and is never enforced. When voting, a player can say "Needs a teach" or "Knows the game" for each game they list; it is optional and always their own choice, and hosts see how many of their likely players need a teach.
-- **Games**: details from BoardGameGeek (BGG), a club library from members' collections, game requests and host suggestions.
+- **Games**: details from BoardGameGeek (BGG), a club library built by syncing members' BGG collections, with search, filters and each game's owners, made to cope with thousands of games, game requests and host suggestions.
 - **Players**: a ranking of the offered games that suits each member, ratings and notes, and play history.
+- **History**: club night history (every past night with its tables, and each table's game, host and players) and a yearly summary for the club and for each member, which the organiser publishes.
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
 - **No lock-in**: every night can be exported as CSV or a printable list and run on paper.
 
