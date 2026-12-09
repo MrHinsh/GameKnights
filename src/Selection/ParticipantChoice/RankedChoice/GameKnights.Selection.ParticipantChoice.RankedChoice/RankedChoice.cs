@@ -34,11 +34,7 @@ public sealed class RankedChoice : IParticipantChoicePolicy
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
         IReadOnlySet<GameId> offered, RankedChoiceSettings settings)
     {
-        if (ranks.Count < 1)
-        {
-            return Refuse.Invalid("rank-at-least-one", "Rank at least one game.");
-        }
-
+        // No ranked game is fine: some people put their name down without picking.
         if (ranks.Count > settings.MaxRanks)
         {
             return Refuse.Invalid("too-many-ranks", $"You can rank up to {settings.MaxRanks} games.");

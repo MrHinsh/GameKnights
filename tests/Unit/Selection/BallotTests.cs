@@ -30,8 +30,8 @@ public class BallotTests
     }
 
     [Fact]
-    public void At_least_one_game_must_be_ranked() =>
-        Assert.Equal("rank-at-least-one", Cast(New(), [])!.Code);
+    public void A_ballot_with_no_ranked_game_is_allowed_for_someone_who_signs_up_without_picking() =>
+        Assert.Null(Cast(New(), []));
 
     [Fact]
     public void No_more_than_the_rank_limit() =>
