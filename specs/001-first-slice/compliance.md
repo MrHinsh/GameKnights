@@ -81,14 +81,14 @@ strategies.
 |---|---|---|---|---|
 | FR-008 | Club defaults, any number of series, one-off nights | Built (a408d79, 94597c4) | Series, one-off nights, club defaults: API, screens /organiser/series, /organiser/nights/new, /organiser/club, MCP `SchedulingTools`, `ClubDefaultsTools`; `SchedulingJourneyTests`, `SeriesJourneyTests` | Series repeat weekly only; board 11 mode, table building, points and placement sections |
 | FR-009 | Next night opens itself; close by organiser (default) or schedule; no coded close time | Built (a408d79) | `PhaseTiming` removed; phases close by hand unless scheduled; next night of a series opens itself; time-travel tests | - |
-| FR-010 | Close, extend, reopen; skip, cancel, move | Built (94597c4) | Night control screen, `/api/game-nights/{id}/phases/{kind}/...`, MCP phase tools; `SchedulingJourneyTests` | No notices to people when a night is cancelled or moved (T072); unskip does not restore a cancelled night |
+| FR-010 | Close, extend, reopen; skip, cancel, move | Built (94597c4; 547651a: a reopened phase is not announced again) | Night control screen, `/api/game-nights/{id}/phases/{kind}/...`, MCP phase tools; `SchedulingJourneyTests`, `PhaseTests.A_reopened_phase_is_not_announced_again` | No notices to people when a night is cancelled or moved (T072); unskip does not restore a cancelled night |
 | FR-011 | No capacity by default; refuse only at a set limit | Built (a408d79) | Capacity is optional (`int?`); no refusal without a limit | Optional club attendee limit setting (T145) |
 
 ## Nominations
 
 | Req | What it says (short) | Status | Evidence | Missing |
 |---|---|---|---|---|
-| FR-012 | Up to N, by name or BGG link, preferred; name-only via link; organiser proxy | Partial | `OpenLinkEndpoints.cs:66-84`, `LinkHostCall.razor`, `GamesApplication.cs:41` (BGG link); `NominationTests.A_host_may_nominate_up_to_the_limit_and_no_more`, `The_limit_is_the_clubs_setting`; E2E `A_host_nominates_up_to_the_limit_and_sees_BGG_details` | Organiser nominating for another member, marked as proxy; T149 not ticked though largely built |
+| FR-012 | Up to N, by name or BGG link, preferred; name-only via link; organiser proxy | Partial (208edf6: no game is preferred until the host marks one; `NominationTests.No_game_is_preferred_until_the_host_says_so_and_at_most_one_is`) | `OpenLinkEndpoints.cs:66-84`, `LinkHostCall.razor`, `GamesApplication.cs:41` (BGG link); `NominationTests.A_host_may_nominate_up_to_the_limit_and_no_more`, `The_limit_is_the_clubs_setting`; E2E `A_host_nominates_up_to_the_limit_and_sees_BGG_details` | Organiser nominating for another member, marked as proxy; T149 not ticked though largely built |
 | FR-012a | Tutorial link per game, on page and table | Not built | no `Tutorial` anywhere in `src/` | T151 |
 | FR-012b | Teaching choice per nomination | Not built | no `Willing to teach` in `src/` | T166 |
 | FR-013 | Image, players, best, time, weight, rating, BGG link; mechanisms and description on hover | Partial | `GameCard.razor:9-33`; `BggAdapterTests.A_game_has_players_best_count_time_weight_rating_and_image` | Mechanisms and description not cached or shown (T096) |
@@ -151,7 +151,7 @@ strategies.
 |---|---|---|---|---|
 | FR-028 | Emails per phase with direct link; members turn types off | Built | `Messages.cs:6-116`, `NotificationsApplication.cs:44-144`, `EmailChannel.cs`, `Channels.razor`; `MessageRulesTests.A_member_who_turned_a_message_off_does_not_get_it`, `The_first_publish_tells_people_tables_are_published_and_later_ones_that_their_seat_changed` | "Closes soon" is always sent because every close is scheduled today (see FR-009) |
 | FR-029 | WhatsApp reminder with club link and deadline | Partial | `DashboardScreen.cs:84`, `DashboardEndpoints.cs:15`, `Dashboard.razor:49-53` | No test |
-| FR-030 | CSV and printable export | Built (07a603c) | `Csv.cs`, `ExportsScreen.cs`, `/exports/registrations.csv`, `/exports/tables.csv`, `PrintNight.razor`, MCP `export_*_csv`; `CsvExportTests`, `ExportJourneyTests` | - |
+| FR-030 | CSV and printable export | Built (07a603c; 1a27661: the printed sheet has names and picks only, the CSV keeps sign-up time and channel) | `Csv.cs`, `ExportsScreen.cs`, `/exports/registrations.csv`, `/exports/tables.csv`, `PrintNight.razor`, MCP `export_*_csv`; `CsvExportTests`, `ExportJourneyTests` | - |
 
 ## Deployment, settings and seams
 
@@ -160,7 +160,7 @@ strategies.
 | FR-034 | One command creates Azure and deploys; answers saved | Partial | `Setup-Environment.ps1`, `infra/main.bicep`, `Build.ps1` | Not verified; T080, T083, T084 unticked |
 | FR-035 | One-time setup link, first organiser, then dead | Partial | `/setup/{token}` `FirstOrganiserLink.cs:20-45` | Club details step in the app; no test (T086, T088) |
 | FR-036 | All settings in the app; BGG token encrypted | Partial | Theme only, `MembershipApi.cs:25` | Venue, time zone, series, BGG token screens; encryption (T087) |
-| FR-037 | Host player range and expansions | Built | `NominationExpansionTests` (8 tests), `NominationTests.Players_default_to_the_BGG_range`; `GameCard.razor:10` | - |
+| FR-037 | Host player range and expansions | Built (6697f29: BGG's range is the default, not a limit; removing an expansion keeps the range) | `NominationExpansionTests`, `NominationTests.Players_default_to_the_BGG_range`, `A_host_may_offer_more_or_fewer_players_than_BGG_says`; `GameCard.razor:10` | Whether a host may change range or expansions after voting closes: open (B23) |
 | FR-038 | Shared layout, two themes, organiser chooses | Partial | `Dashboard.razor:70-83`, `MembershipApi.cs:22-25` | No contrast check (T099); no test |
 | FR-039 | Any selection mode per series and night, snapshotted | Partial | `Modes/Democracy/Democracy.cs:14` | Per series and night choice, snapshot (T100, T101) |
 | FR-040 | Every extension point resolved by name from the night's snapshot | Partial | `OptionTests.Capabilities_resolve_options_only_through_their_slot_registries` | Resolved from club settings, not the night's snapshot; no table building, placement rule, host suggestion, ranking or analysis seams (T108-T111) |
@@ -279,3 +279,19 @@ strategies.
 - **T085** (setup link): `/setup/{token}` built in `FirstOrganiserLink.cs`, token from Key Vault via `Setup-Environment.ps1`.
 - **T080, T083, T084** (Bicep, setup and deploy targets): `infra/main.bicep`, `infra/vault.bicep`, `Setup-Environment.ps1` exist; not verified here.
 - **T150** ("Login required"): partly, three locked tiles on the club link page only.
+
+## Built beyond the spec, removed or changed (club-import, 2026-12-09)
+
+From the triage of what was built that the spec does not ask for. Each change has its tests.
+
+- Import (P13): never applies the file's club settings; the preview and the 20 MB limit stay (99f6093). The page marks itself live only once its file box is wired (0b9930d).
+- Build tables (P22, A8): no Save draft button or `save_tables_draft` tool; every change is already saved (8dbcf04).
+- Phases (B20): a reopened phase sends no second open or closed message (547651a).
+- Nominations (B25): no game is preferred until the host marks one (208edf6). Player range (B23): BGG's range is a default, not a limit (6697f29).
+- Membership (B5): the Suspended state nothing could set is gone, with migration `NoSuspendedStatus` (7e7dba8).
+- Ballots (B21): a ballot with no ranked game is accepted (8023b60).
+- Seating (B29): seating someone who hasn't signed up signs them up, by proxy (a7dad08; `LatecomerSeatingTests`).
+- Print the night (P24): no sign-up time or channel on paper (1a27661).
+- Infra (I12): the site no longer gets the right to write blobs (1c0b9a1).
+- Architecture: `ArchitectureStyleTests` proves Screaming Architecture, Hexagonal cores and Modular Monolith references; a breach fails the build (d424f42).
+- Not changed, waiting on Martin: A6/A7 (current-night addresses: Build tables and Nominate games need a way to choose the night), B9 (built-in defaults: needs first-run questions), I13 (SQL Server beside SQLite).
