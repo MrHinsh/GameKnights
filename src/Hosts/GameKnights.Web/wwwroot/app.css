@@ -1,3 +1,7 @@
+/* Self-hosted (SIL Open Font License, see fonts/*-OFL.txt); no third-party font requests. */
+@font-face { font-family: Inter; src: url('fonts/InterVariable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: Outfit; src: url('fonts/OutfitVariable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+
 /*
   One stylesheet for every page (AGENTS.md; docs/design.md, Layout and club theme).
   Theme roles first: a theme sets only these. Everything below reads roles and never names a colour
@@ -25,6 +29,7 @@
   --head-weight: 700;
   --logo: none;            /* the club's logo, from its theme folder; none shows initials */
   --logo-display: none;    /* block where the theme has a logo */
+  --mark-size: 2.4rem;     /* header mark; larger where the theme has a logo */
   --mark-ink: var(--accent-ink);
 
   /* Fixed for every theme: 3rd pick, warnings and errors (docs/design.md). */
@@ -59,6 +64,7 @@
   --head-weight: 800;
   --logo: url("themes/ssbg/logo.png");
   --logo-display: block;
+  --mark-size: 3.6rem;
   --mark-ink: transparent;
   --ok: #6fcf86;
   --warn: #f5b65a;
@@ -84,7 +90,7 @@ a { color: var(--link); }
 .topbar { display: flex; gap: 1rem; align-items: center; padding: .6rem 1.25rem; background: var(--bar); color: var(--bar-ink); }
 .topbar a, .topbar .link { color: var(--bar-ink); }
 .brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; font-family: var(--font-head); font-weight: 700; font-size: 1.1rem; margin-right: auto; }
-.brand .mark { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 8px; background: var(--logo) center / cover no-repeat, var(--accent); color: var(--mark-ink); font-size: .95rem; }
+.brand .mark { display: inline-grid; place-items: center; width: var(--mark-size); height: var(--mark-size); border-radius: 8px; background: var(--logo) center / contain no-repeat, var(--accent); color: var(--mark-ink); font-size: .95rem; }
 .club-logo { display: var(--logo-display); width: 9rem; aspect-ratio: 1; background: var(--logo) center / contain no-repeat; flex: none; }
 /* Centred pages: the public welcome, notices, not found, errors. With no logo the theme shows none. */
 .welcome { max-width: 36rem; margin: 2rem auto 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
