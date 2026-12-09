@@ -6,6 +6,6 @@
 
 **Interface:** `IGameOfferingPolicy` in `GameKnights.Selection.Contracts`.
 
-| Option | How it works |
+| Strategy | How it works |
 | --- | --- |
 | [HostPicks](HostPicks/README.md) | Each host nominates up to a few games they will bring, marks one as preferred, and sets the player range and expansions. |

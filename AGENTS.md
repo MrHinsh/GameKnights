@@ -11,3 +11,5 @@ This repository is public, and other groups host their own copies.
 - Every page uses the shared layout and the theme roles in src/Hosts/GameKnights.Web/wwwroot/app.css, and follows the
   design canvas. No page names a colour or font directly; a new page is not done until it matches the
   design.
+- Any change that reconciles `docs/` also updates every README.md it affects: the root README and
+  those under `src/`. The change isn't done until they agree.

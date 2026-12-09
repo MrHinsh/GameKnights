@@ -52,6 +52,13 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
     unseated list.
   - Each run publishes TablesBuilt (strategy, seed of any draw, actor) for the audit trail.
   - Democracy offers By hand and Borda, with Borda the default; STV joins them in feature 002.
+    Superseded later on 2026-12-09: By hand is the default, with Borda offered.
+  - Points on the shared screen (2026-12-09): organisers look at the points and at who voted while
+    seating, so the Build tables screen shows each game's points and Voters by game under every
+    strategy, By hand included. The points (3, 2, 1 and 0.5 for OK, SSBG's confirmed Vote Stats
+    values; the club sets the defaults and the organiser can customise them for a night, snapshotted
+    with it) are a view Seating works out; they choose no game. A host sees the
+    points for their own games. No free-text comment is collected.
 - **Rationale**: Players must end up at tables their own votes earned, so the games that run and the
   seats are decided together. The same ballots and seed always give the same tables (FR-020), the
   rules can be explained to members (principle II), and the draw is logged like the raffle's.
@@ -73,8 +80,16 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 
 - **Decision (2026-12-09)**: Seating decides the games that run at table building, with the seats.
   The limits stay: a host runs at most one game, a host's preferred game wins a tie between their
-  own nominations, there are no more games than tables, and Borda and STV run only games that can
-  reach their minimum. Selection publishes no chosen games.
+  own nominations, and Borda and STV run only games that can reach their minimum. Selection
+  publishes no chosen games.
+- **Decision (2026-12-09, capacity and the number of games)**: The organiser decides how many games
+  run. Borda and STV propose a number in their draft; the organiser sets or changes it on the Build
+  tables screen and builds again. The earlier fixed limit of no more games than tables is dropped: a
+  club may set a table limit (none by default), which caps the number of games and never the
+  players at a table (corrected later on 2026-12-09, replacing "the venue's tables are a guide"),
+  and games need not run with full tables. STV stops when the games
+  left are no more than that number and each has its minimum (R4's "fit the tables" reads so).
+  Capacity is unlimited by default; a club may set a limit, and only then is a registration refused.
 - **Rationale**: Spec FR-021 and the 2026-12-09 table building clarifications.
 - **Superseded decision (2026-12-07), kept as history**: After scoring, Selection ordered games by
   score and ran each if its host had not already got a running game, there was a table free, and
@@ -85,6 +100,12 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 - **Decision**: Minute worker calls "Advance due phases" (idempotent) using `TimeProvider`; daily
   job creates the next occurrence from the series RRULE in Europe/London.
 - **Rationale**: Survives restarts; tests move the clock, including BST changes.
+- **Decision (2026-12-09)**: Each series and night chooses how nominations, voting and registration
+  close: when the organiser decides (the default, and SSBG's way) or on a schedule. "Advance due
+  phases" closes only phases with a scheduled close; a manual phase has no deadline, and the phase
+  after it opens when the organiser closes it. No close time is fixed in code or shipped as a
+  default, so the static `PhaseTiming` (host call closes 5 days before the night, voting 4) goes.
+- **Rationale**: The organiser's answer of 2026-12-09: SSBG's organiser decides when each closes.
 
 ## R7. BGG access
 

@@ -6,7 +6,7 @@
 
 **Interface:** `IGameReference` (Library.Contracts).
 
-| Option | How it works |
+| Strategy | How it works |
 | --- | --- |
 | [Bgg](Bgg/README.md) | Reads the BGG XML API, politely spaced and retried. |
 | [Recorded](Recorded/README.md) | A recorded catalogue, so development and tests never call BGG. |

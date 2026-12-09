@@ -1,11 +1,9 @@
-# Seating: Approaches
+# Seating: Approaches (being replaced)
 
-**Decides:** how a night's tables come about and reach the members.
+This folder is old code that the table building rework replaces (tasks T130 to T145 in specs/001-first-slice/tasks.md). It is not an extension point in the design.
 
-**Who chooses:** the club, by name in its settings (`ClubSettings.SeatingApproach`, default AllocatorWithReview). A snapshot per night is still to come (tasks.md T101).
+**What the code does today:** `ISeatingApproach` in `GameKnights.Seating.Contracts` drafts the tables, lets the organiser adjust them and publishes them. The club's settings pick it by name (`ClubSettings.SeatingApproach`, default AllocatorWithReview).
 
-**Interface:** `ISeatingApproach` in `GameKnights.Seating.Contracts`.
-
-| Option | How it works |
-| --- | --- |
-| [AllocatorWithReview](AllocatorWithReview/README.md) | The tables are drafted, the organiser reviews and adjusts them, and members see them only once the organiser publishes. |
+| Folder | Today | Where it goes |
+| --- | --- | --- |
+| [AllocatorWithReview](AllocatorWithReview/README.md) | The tables are drafted, the organiser adjusts them, and members see them only once the organiser publishes. | Drafting becomes each table building strategy in `Seating/TableBuilding/` (T131 to T134); adjusting, adopting a draft and publishing become shared Build tables steps every strategy uses (T134, T140). |

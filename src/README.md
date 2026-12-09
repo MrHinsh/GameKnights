@@ -9,18 +9,20 @@ The app's code, one folder per capability. Folders use the club's words; every p
 - [Membership](Membership/README.md): the club, its settings and look, members and roles, invites.
 - [Library](Library/README.md): games (the cache of BGG data) and, later, collections; Games lives here for now.
 - [GameNights](GameNights/README.md): game nights, registrations, the reserve list and the open link.
-- [Selection](Selection/README.md): phases, the host call, nominations, votes and scoring.
-- [Seating](Seating/README.md): tables, seats, the draft plan and the published tables.
+- [Selection](Selection/README.md): phases, the host call, nominations and ballots. It scores nothing.
+- [Seating](Seating/README.md): table building (the games that run and who sits where), the draft plan and the published tables.
 - [Notifications](Notifications/README.md): messages to members through their chosen channels.
 - [SharedKernel](SharedKernel/README.md): ids, results, domain events, the outbox and the live-updates port.
 - [Hosts](Hosts/README.md): the API, the screens, the workers and the one deployable that runs them.
 
 Each capability folder holds `GameKnights.<Capability>` (Domain/, Application/, Data/ and Api/),
-`GameKnights.<Capability>.Contracts` (requests, responses, events, queries and slot interfaces) and,
-when it has screens, `GameKnights.<Capability>.Razor`. Slots are subfolders, `<Slot>/<Name>/`, one
-folder per option. The root [README](../README.md#extensions) explains the extension model and links every slot and option README.
+`GameKnights.<Capability>.Contracts` (requests, responses, events, queries and extension point interfaces) and,
+when it has screens, `GameKnights.<Capability>.Razor`. Each extension point is a subfolder, `<ExtensionPoint>/<Strategy>/`, with one
+folder per strategy. The root [README](../README.md#extension-points-and-strategies) lists every extension point and strategy.
 
-Slots with options today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Selection/VoteScoring](Selection/VoteScoring/README.md), [Seating/Approaches](Seating/Approaches/README.md), [Seating/Allocators](Seating/Allocators/README.md), [Seating/Analyses](Seating/Analyses/README.md) (none built), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
+Extension points with strategies today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Seating/Analyses](Seating/Analyses/README.md) (none built), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
+
+Table building (Seating) is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md). Until then the code is in older folders that will move to `Seating/TableBuilding/{ByHand,Borda,Stv,PlayersClaimSeats}`: [Selection/VoteScoring](Selection/VoteScoring/README.md), [Seating/Approaches](Seating/Approaches/README.md) and [Seating/Allocators](Seating/Allocators/README.md).
 
 ## How a request flows
 

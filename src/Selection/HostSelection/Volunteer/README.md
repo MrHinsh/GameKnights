@@ -12,7 +12,7 @@ Phases: Host call, opening when the game night opens and closing on the club's h
 
 ## Front ends
 
-`GameKnights.Selection.HostSelection.Volunteer.Razor`: the host call page (`/host-call`), with the night's game offering option in its "Offer games" area.
+`GameKnights.Selection.HostSelection.Volunteer.Razor`: the host call page (`/host-call`), with the night's game offering strategy in its "Offer games" area.
 
 ## Journey moments
 

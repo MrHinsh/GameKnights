@@ -6,6 +6,6 @@
 
 **Interface:** `INotificationChannel` (Notifications.Contracts).
 
-| Option | How it works |
+| Strategy | How it works |
 | --- | --- |
 | [Email](Email/README.md) | Sends email over SMTP; off until configured. |

@@ -13,7 +13,7 @@ Reads game details, searches and expansions from the BGG XML API, at most one ca
 | `Bgg:MinimumInterval` | 5 seconds |
 | `Bgg:Retries` | 4 |
 | `Bgg:RetryDelay` | 5 seconds |
-| `Bgg:UseRecordedStub` | true (set false to use this option) |
+| `Bgg:UseRecordedStub` | true (set false to use this strategy) |
 
 ## Front ends
 

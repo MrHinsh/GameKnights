@@ -1,12 +1,14 @@
-# Selection.VoteScoring: Borda
+# Selection.VoteScoring: Borda (being moved)
 
-## How it works
+This code moves to the Borda table building strategy in `Seating/TableBuilding/Borda/` (task T132 in specs/001-first-slice/tasks.md). There, points by rank decide the games, then players are seated 1st choices first, then 2nd, and so on. It needs stack-ranked ballots. Each game's points are shown on the Build tables screen under every strategy (T146).
 
-Each ranked game gets points by its place on the ballot (3, 2 and 1 by default) and half a point when ticked OK; the most points wins. Ties go to the game with more supporters, then by game id.
+## How it works today
+
+Each ranked game gets points by its place on the ballot (3, 2 and 1 by default) and half a point when ticked OK; the most points wins. Ties go to the game with more supporters, then by game id. Selection uses the scores to choose the games that run.
 
 ## Settings
 
-`BordaSettings`, from the club's settings:
+`BordaSettings`, from the club's settings (they become Seating's settings in T136):
 
 | Setting | Default |
 | --- | --- |

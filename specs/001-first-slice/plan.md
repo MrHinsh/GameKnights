@@ -8,8 +8,11 @@
 ## Summary
 
 Run SSBG's weekly Democracy cycle in the app: open-link registration and ranked voting with no
-account, email-code sign-in for hosts and organisers, nominations with cached BGG lookup, table
-building By hand or with Borda on a Build tables screen (Voters by game, drag and drop plus buttons)
+account, email-code sign-in for organisers and for members who want an account (hosts need none,
+decided 2026-12-09: they nominate through the open link), nominations with cached BGG lookup, a
+tutorial link per game, the newcomer flag, plain-language help on every screen, phases that close
+when the organiser decides or on a schedule, table
+building By hand or with Borda on a Build tables screen (each game's points and Voters by game under every strategy, drag and drop plus buttons)
 with an explicit Publish, a signed read-only tables link, email phase reminders plus a copyable
 WhatsApp reminder, and CSV and printable exports. Voting only collects ballots; the games that run
 and the seats are decided together at table building, in Seating. Built as the design doc's .NET

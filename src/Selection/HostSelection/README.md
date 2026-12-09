@@ -6,6 +6,6 @@
 
 **Interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`.
 
-| Option | How it works |
+| Strategy | How it works |
 | --- | --- |
 | [Volunteer](Volunteer/README.md) | Any member can volunteer to host while the host call is open; organisers can add a host at any time. |
