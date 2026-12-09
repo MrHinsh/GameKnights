@@ -192,7 +192,7 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | [Approaches](src/Seating/Approaches/README.md) (being replaced) | Merged into table building | The club (`SeatingApproach`) | [AllocatorWithReview](src/Seating/Approaches/AllocatorWithReview/README.md), Players claim seats (not built) |
 | [Allocators](src/Seating/Allocators/README.md) (being replaced) | Merged into table building | The approach (`Allocator`) | [Manual](src/Seating/Allocators/Manual/README.md) (becoming By hand) |
 | [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |
-| PlacementRules (not built) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which rules are on, their order, and an override on any seat | KeepApart (not built), NewcomersOffHeavyGames (not built), NewcomersAtTeachingTables (not built), NeedsATeachAtTeachingTables (not built), Fairness (not built) |
+| [PlacementRules](src/Seating/PlacementRules/README.md) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which rules are on, their order, and an override on any seat | [KeepApart](src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md), Fairness (not built) |
 
 ### Notifications
 
