@@ -322,6 +322,22 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .print-table { border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: .6rem .8rem; background: var(--surface); break-inside: avoid; }
 .print-table h3 { margin: 0 0 .2rem; }
 .print-table ol { margin: .3rem 0 0; padding-left: 1.4rem; }
+
+/* The reconnect banner (App.razor): replaces Blazor's default box. A slim bar across the top that waits
+   two seconds before it shows, so a brief drop goes unseen; the failure states show at once. */
+.reconnect { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; align-items: center; gap: .6rem; padding: .35rem 1rem; background: var(--bar); color: var(--bar-ink); border-bottom: 3px solid var(--accent); font-size: .95rem; }
+.reconnect .mark { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 6px; background: var(--logo) center / contain no-repeat, var(--accent); }
+.reconnect button.link { color: var(--bar-ink); min-height: 32px; }
+.reconnect > span:not(.mark) { display: none; }
+.reconnect.components-reconnect-show, .reconnect.components-reconnect-retrying { display: flex; animation: reconnect-wait 2s steps(1, end) both; }
+.reconnect.components-reconnect-show .reconnect-trying, .reconnect.components-reconnect-retrying .reconnect-trying { display: inline; }
+.reconnect.components-reconnect-failed, .reconnect.components-reconnect-paused, .reconnect.components-reconnect-resume-failed, .reconnect.components-reconnect-rejected { display: flex; animation: none; }
+.reconnect.components-reconnect-failed .reconnect-failed, .reconnect.components-reconnect-paused .reconnect-failed, .reconnect.components-reconnect-resume-failed .reconnect-failed { display: inline; }
+.reconnect.components-reconnect-failed .reconnect-trying, .reconnect.components-reconnect-paused .reconnect-trying, .reconnect.components-reconnect-resume-failed .reconnect-trying { display: none; }
+.reconnect.components-reconnect-rejected .reconnect-rejected { display: inline; }
+.reconnect.components-reconnect-rejected .reconnect-trying, .reconnect.components-reconnect-rejected .reconnect-failed { display: none; }
+.reconnect.components-reconnect-hide { display: none; }
+@keyframes reconnect-wait { from { visibility: hidden; } to { visibility: visible; } }
 @media print {
   :root, :root[data-theme] {
     color-scheme: light;
@@ -335,7 +351,7 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
     --accent-ink: #ffffff;
     --link: #000000;
   }
-  .skip, .topbar, .no-print, .sr-status { display: none !important; }
+  .skip, .topbar, .no-print, .sr-status, .reconnect { display: none !important; }
   main { padding: 0; max-width: none; }
   .print-section { break-inside: auto; }
   .print-section h2 { break-after: avoid; }

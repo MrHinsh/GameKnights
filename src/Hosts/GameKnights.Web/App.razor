@@ -13,6 +13,16 @@
 </head>
 <body>
     <Routes />
+    @* Replaces Blazor's default reconnect box: a slim themed banner, shown only after a couple of seconds
+       without the live connection. Because an element with this id exists, Blazor (.NET 10) builds no box of
+       its own; it only adds components-reconnect-show / -retrying / -failed / -rejected / -paused /
+       -resume-failed / -hide to this one (app.css .reconnect covers each). *@
+    <div id="components-reconnect-modal" class="reconnect" role="status" aria-live="polite">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="reconnect-trying">Reconnecting to @(Look?.ClubName ?? "the club")…</span>
+        <span class="reconnect-failed">Lost connection. <button type="button" class="link" onclick="location.reload()">Reload page</button></span>
+        <span class="reconnect-rejected">The site was updated. <button type="button" class="link" onclick="location.reload()">Reload page</button></span>
+    </div>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     @* The phone menu (MainLayout) closes when one of its links is chosen. *@
     <script>document.addEventListener('click', e => { const p = e.target.closest?.('[popover]:popover-open'); if (p && e.target.closest('a')) p.hidePopover(); });</script>
