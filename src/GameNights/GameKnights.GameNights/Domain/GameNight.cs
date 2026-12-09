@@ -140,6 +140,15 @@ public sealed class GameNight
 
     public void Cancel() => Status = GameNightStatus.Cancelled;
 
+    /// <summary>A cancelled night is back on (a skipped date unskipped); its registrations are kept.</summary>
+    public void Restore()
+    {
+        if (Status == GameNightStatus.Cancelled)
+        {
+            Status = GameNightStatus.Open;
+        }
+    }
+
     public void Close() => Status = GameNightStatus.Closed;
 
     public void Move(DateOnly date) => Date = date;

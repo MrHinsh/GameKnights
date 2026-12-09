@@ -109,7 +109,8 @@ public class WeeklyCycleTests
 
         var unskipped = (await _schedule.UnskipAsync(series.Id, new DateOnly(2026, 12, 7), _organiser, Ct)).Value!;
         Assert.Empty(unskipped.SkippedDates);
-        Assert.Single(OpenNights);
+        // The night the skip cancelled is back on, beside the next one that opened (T072).
+        Assert.Equal([new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 14)], OpenNights.Select(n => n.Date));
     }
 
     [Fact]

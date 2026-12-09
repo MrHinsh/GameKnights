@@ -26,6 +26,16 @@
     <p class="problem" role="alert">@Error</p>
 }
 
+@if (Notice is not null)
+{
+    <section class="panel" aria-labelledby="noticehead">
+        <h2 id="noticehead">Tell the WhatsApp group</h2>
+        <label for="noticetext" class="note">Everyone registered has been emailed. Paste this into the club's WhatsApp group too.</label>
+        <textarea id="noticetext" readonly rows="3">@Notice</textarea>
+        <div class="row"><button class="link" @onclick="() => Notice = null">Done</button></div>
+    </section>
+}
+
 @if (View is null)
 {
     @if (Error is null)
@@ -159,6 +169,7 @@ else
     private DateTime? NewClose;
     private DateOnly? MoveTo;
     private bool ConfirmCancel;
+    private string? Notice;
 
     protected override async Task OnInitializedAsync() => await Load(NightId);
 
@@ -248,6 +259,7 @@ else
         if (r.Ok)
         {
             Status = $"Moved to {MoveTo:dddd d MMMM}.";
+            Notice = r.Value!.WhatsAppNotice;
             MoveTo = null;
             await Load(id);
         }
@@ -264,6 +276,7 @@ else
         if (r.Ok)
         {
             Status = "Night cancelled.";
+            Notice = r.Value!.WhatsAppNotice;
             Nav.NavigateTo("/organiser/nights", replace: true);
             await Load(null);
         }

@@ -23,7 +23,8 @@ public sealed record GameNightDto(
     string? Name = null,
     Guid? SeriesId = null,
     bool RegistrationOpen = true,
-    DateTimeOffset? RegistrationClosesAt = null);
+    DateTimeOffset? RegistrationClosesAt = null,
+    string? WhatsAppNotice = null);
 
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);
 
@@ -78,6 +79,16 @@ public sealed record GameNightCancelled(GameNightId GameNightId, PersonId? Actor
     public string Subject => GameNightId.ToString();
     public string? Before => null;
     public string? After => null;
+}
+
+/// <summary>A night cancelled by skipping its date is back on, because the date was unskipped.</summary>
+public sealed record GameNightRestored(GameNightId GameNightId, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(GameNightRestored);
+    public string Subject => GameNightId.ToString();
+    public string? Before => "cancelled";
+    public string? After => "open";
 }
 
 public sealed record GameNightMoved(GameNightId GameNightId, DateOnly From, DateOnly To, PersonId? Actor) : DomainEvent, IAuditableEvent

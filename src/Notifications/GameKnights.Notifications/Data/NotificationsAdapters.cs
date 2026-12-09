@@ -89,6 +89,8 @@ public static class NotificationsModule
         services.AddScoped<IDomainEventHandler<PhaseOpened>, TellMembersPhaseOpened>();
         services.AddScoped<IDomainEventHandler<PhaseClosingSoon>, TellMembersPhaseClosingSoon>();
         services.AddScoped<IDomainEventHandler<TablesPublished>, TellSeatedTablesPublished>();
+        services.AddScoped<IDomainEventHandler<GameNightCancelled>, TellRegisteredNightCancelled>();
+        services.AddScoped<IDomainEventHandler<GameNightMoved>, TellRegisteredNightMoved>();
         return services;
     }
 }

@@ -93,12 +93,38 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
         return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, await TodayAsync(ct), ct));
     }
 
-    public Task<Result<GameNightSeriesDto>> UnskipAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct) =>
-        ChangeSeriesAsync(seriesId, organiser, "Unskipped", s =>
+    public async Task<Result<GameNightSeriesDto>> UnskipAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct)
+    {
+        var wasSkipped = false;
+        var result = await ChangeSeriesAsync(seriesId, organiser, "Unskipped", s =>
         {
+            wasSkipped = s.SkippedDates.Contains(date);
             s.Unskip(date);
             return null;
         }, ct, date);
+        if (!result.IsSuccess || !wasSkipped)
+        {
+            return result;
+        }
+
+        // The night the skip cancelled is back on, with its registrations (T072).
+        var restored = false;
+        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date == date && n.Status == GameNightStatus.Cancelled))
+        {
+            night.Restore();
+            nights.Outbox.Add(new GameNightRestored(night.Id, organiser) { OccurredAt = Now });
+            restored = true;
+        }
+
+        if (!restored)
+        {
+            return result;
+        }
+
+        await nights.SaveAsync(ct);
+        var series = await nights.GetSeriesAsync(seriesId, ct);
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, await TodayAsync(ct), ct));
+    }
 
     public async Task<Result<GameNightDto>> CreateOneOffAsync(OneOffNightRequest request, PersonId organiser, CancellationToken ct)
     {
@@ -122,8 +148,9 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
         return Result<GameNightDto>.Ok(night.ToDto(Now));
     }
 
-    public Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct) =>
-        ChangeNightAsync(nightId, organiser, n =>
+    public async Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct)
+    {
+        var result = await ChangeNightAsync(nightId, organiser, n =>
         {
             if (n.Status != GameNightStatus.Open)
             {
@@ -134,11 +161,14 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
             nights.Outbox.Add(new GameNightCancelled(n.Id, organiser) { OccurredAt = Now });
             return null;
         }, ct);
+        return await WithNoticeAsync(result, null, ct);
+    }
 
     public async Task<Result<GameNightDto>> MoveAsync(GameNightId nightId, DateOnly to, PersonId organiser, CancellationToken ct)
     {
         var today = await TodayAsync(ct);
-        return await ChangeNightAsync(nightId, organiser, n =>
+        DateOnly? movedFrom = null;
+        var result = await ChangeNightAsync(nightId, organiser, n =>
         {
             if (to < today)
             {
@@ -151,10 +181,24 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
             }
 
             var from = n.Date;
+            movedFrom = from;
             n.Move(to);
             nights.Outbox.Add(new GameNightMoved(n.Id, from, to, organiser) { OccurredAt = Now });
             return null;
         }, ct);
+        return await WithNoticeAsync(result, movedFrom, ct);
+    }
+
+    /// <summary>The text to post in the club's WhatsApp group after a cancel or a move (T072).</summary>
+    private async Task<Result<GameNightDto>> WithNoticeAsync(Result<GameNightDto> result, DateOnly? movedFrom, CancellationToken ct)
+    {
+        if (!result.IsSuccess)
+        {
+            return result;
+        }
+
+        var club = (await membership.GetClubSettingsAsync(ct)).Name;
+        return Result<GameNightDto>.Ok(result.Value! with { WhatsAppNotice = NightNotice.WhatsApp(club, result.Value!, movedFrom) });
     }
 
     public Task<Result<GameNightDto>> CloseRegistrationAsync(GameNightId nightId, PersonId organiser, CancellationToken ct) =>
@@ -259,6 +303,20 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
             : Refuse.Forbidden("organisers-only", "Only organisers can schedule game nights.");
 
     private async Task<DateOnly> TodayAsync(CancellationToken ct) => ClubClock.Today(await membership.GetClubSettingsAsync(ct), Now);
+}
+
+/// <summary>The WhatsApp text for a cancelled or moved night, for the organiser to paste into the group.</summary>
+public static class NightNotice
+{
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+    public static string WhatsApp(string club, GameNightDto night, DateOnly? movedFrom)
+    {
+        var day = night.Date.ToString("ddd d MMM", En);
+        return movedFrom is { } from
+            ? $"{club}: the game night on {from.ToString("ddd d MMM", En)} has moved to {day}, {night.StartTime.ToString("HH:mm", En)} at {night.Venue}. If you'd registered, you're still registered."
+            : $"{club}: the game night on {day} is cancelled. Sorry for the change; see the club link for the next one.";
+    }
 }
 
 /// <summary>The club's today, in its time zone.</summary>

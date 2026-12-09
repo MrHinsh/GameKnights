@@ -23,7 +23,8 @@ public sealed class SendMessages(
     IMembershipQueries membership,
     TimeProvider clock)
 {
-    public async Task SendAsync(Guid eventId, MessageKind kind, GameNightId nightId, IEnumerable<PersonId> candidates, DateTimeOffset? deadline, CancellationToken ct)
+    public async Task SendAsync(
+        Guid eventId, MessageKind kind, GameNightId nightId, IEnumerable<PersonId> candidates, DateTimeOffset? deadline, CancellationToken ct, DateOnly? movedFrom = null)
     {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
@@ -42,10 +43,10 @@ public sealed class SendMessages(
         var link = kind switch
         {
             MessageKind.NominationsOpen => links.HostCall(),
-            MessageKind.VotingOpen or MessageKind.VotingClosesSoon => await links.ClubLinkAsync(nightId, ct),
+            MessageKind.VotingOpen or MessageKind.VotingClosesSoon or MessageKind.NightCancelled or MessageKind.NightMoved => await links.ClubLinkAsync(nightId, ct),
             _ => await links.TablesLinkAsync(nightId, ct),
         };
-        var text = MessageText.For(kind, settings.Name, night.Date, night.StartTime, night.Venue, Local(deadline, settings.TimeZone), link, links.Channels());
+        var text = MessageText.For(kind, settings.Name, night.Date, night.StartTime, night.Venue, Local(deadline, settings.TimeZone), link, links.Channels(), movedFrom);
 
         foreach (var person in to)
         {
@@ -113,9 +114,10 @@ public static class MessageText
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
     public static (string Subject, string Body) For(
-        MessageKind kind, string club, DateOnly date, TimeOnly start, string venue, DateTime? deadline, string link, string channels)
+        MessageKind kind, string club, DateOnly date, TimeOnly start, string venue, DateTime? deadline, string link, string channels, DateOnly? movedFrom = null)
     {
         var day = date.ToString("dddd d MMMM", En);
+        var was = (movedFrom ?? date).ToString("dddd d MMMM", En);
         var by = deadline is { } d ? d.ToString("dddd HH:mm", En) : null;
         var (subject, lead, action) = kind switch
         {
@@ -127,6 +129,10 @@ public static class MessageText
                 $"Voting for {club} on {day} closes {by ?? "soon"}. If you haven't ranked your games yet, there's still time.", "Vote now"),
             MessageKind.TablesPublished => ($"Tables are up for {day}",
                 $"The tables for {club} on {day} are published. See which game you're playing and who with.", "See the tables"),
+            MessageKind.NightCancelled => ($"Cancelled: game night on {day}",
+                $"The {club} game night on {day} is cancelled. You were registered, so we're letting you know.", "See the next game night"),
+            MessageKind.NightMoved => ($"Moved: game night now on {day}",
+                $"The {club} game night on {was} has moved to {day}. Your registration moves with it.", "See the game night"),
             _ => ($"Your seat changed for {day}",
                 $"Your table for {club} on {day} has changed. See where you're sitting now.", "See the tables"),
         };
@@ -142,8 +148,30 @@ public static class MessageText
         MessageKind.VotingOpen => "Voting open",
         MessageKind.VotingClosesSoon => "Voting closes soon",
         MessageKind.TablesPublished => "Tables published",
+        MessageKind.NightCancelled => "Game night cancelled",
+        MessageKind.NightMoved => "Game night moved",
         _ => "Your seat changed",
     };
+}
+
+/// <summary>Everyone registered for a night hears when it is cancelled (FR-010, T072).</summary>
+public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQueries nights) : IDomainEventHandler<GameNightCancelled>
+{
+    public async Task HandleAsync(GameNightCancelled e, CancellationToken cancellationToken)
+    {
+        var registered = (await nights.GetRegistrationsAsync(e.GameNightId, cancellationToken)).Select(r => r.PersonId);
+        await send.SendAsync(e.EventId, MessageKind.NightCancelled, e.GameNightId, await send.AccountsAmongAsync(registered, cancellationToken), null, cancellationToken);
+    }
+}
+
+/// <summary>Everyone registered for a night hears when it moves to another date (FR-010, T072).</summary>
+public sealed class TellRegisteredNightMoved(SendMessages send, IGameNightQueries nights) : IDomainEventHandler<GameNightMoved>
+{
+    public async Task HandleAsync(GameNightMoved e, CancellationToken cancellationToken)
+    {
+        var registered = (await nights.GetRegistrationsAsync(e.GameNightId, cancellationToken)).Select(r => r.PersonId);
+        await send.SendAsync(e.EventId, MessageKind.NightMoved, e.GameNightId, await send.AccountsAmongAsync(registered, cancellationToken), null, cancellationToken, e.From);
+    }
 }
 
 /// <summary>"Nominations open" and "voting open" to every account-holding member.</summary>

@@ -10,6 +10,8 @@ public enum MessageKind
     VotingClosesSoon,
     TablesPublished,
     SeatChanged,
+    NightCancelled,
+    NightMoved,
 }
 
 /// <summary>The two phases a game night's messages follow.</summary>
