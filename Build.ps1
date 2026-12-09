@@ -45,7 +45,11 @@ $Root = $PSScriptRoot
 $Solution = Join-Path $Root 'GameKnights.slnx'
 $Artifacts = Join-Path $Root 'artifacts'
 
-function Write-Step([string]$Name) { Write-Host "`n=== $Name ===" -ForegroundColor Cyan }
+$BuildClock = [Diagnostics.Stopwatch]::StartNew()
+function Format-Duration([TimeSpan]$Span) { '{0:00}:{1:00}' -f [math]::Floor($Span.TotalMinutes), $Span.Seconds }
+function Write-Step([string]$Name) {
+    Write-Host "`n=== $Name === (started $(Get-Date -Format 'HH:mm:ss'), $(Format-Duration $BuildClock.Elapsed) in)" -ForegroundColor Cyan
+}
 
 function Invoke-Native {
     param([string]$File, [string[]]$Arguments)
@@ -206,7 +210,12 @@ switch ($Target) {
 }
 
 $last = [array]::IndexOf($pipeline, $Target)
-foreach ($step in $pipeline[0..$last]) {
+$timings = [System.Collections.Generic.List[object]]::new()
+$steps = $pipeline[0..$last]
+foreach ($step in $steps) {
+    $stepClock = [Diagnostics.Stopwatch]::StartNew()
+    Write-Host "`n>>> Stage $($timings.Count + 1) of $($steps.Count): $step" -ForegroundColor Magenta
+    try {
     switch ($step) {
         'Setup' { Invoke-Setup }
         'Restore' { Invoke-Restore }
@@ -219,5 +228,11 @@ foreach ($step in $pipeline[0..$last]) {
         'Deploy' { Invoke-Deploy }
         'Smoke' { Invoke-Smoke }
     }
+    }
+    finally {
+        $timings.Add([pscustomobject]@{ Stage = $step; Took = Format-Duration $stepClock.Elapsed })
+        Write-Host "<<< $step took $(Format-Duration $stepClock.Elapsed)" -ForegroundColor Magenta    }
 }
-Write-Host "`n$Target completed." -ForegroundColor Green
+Write-Host "`nStage timings:" -ForegroundColor Green
+$timings | Format-Table -AutoSize | Out-String | Write-Host
+Write-Host "$Target completed in $(Format-Duration $BuildClock.Elapsed)." -ForegroundColor Green
