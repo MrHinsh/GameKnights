@@ -20,7 +20,7 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 ## Shared screens
 
 - Build tables (`/organiser/build-tables`; the old `/organiser/seating` redirects here): the strategy, each game's points and voters with the Runs tickbox, the Not seated yet list, the tables, Save draft and Publish, and On paper: Print the night, Registrations CSV and Tables CSV (FR-030).
-- Print the night (`/organiser/nights/{nightId}/print`, organisers only): the published tables and everyone registered with their picks, with a print stylesheet that leaves out the top bar and buttons, so the night can run on paper if the app fails. Also linked from Night control.
+- Print the night (`/organiser/nights/{nightId}/print`, organisers only): the published tables and everyone registered with their picks (not when or how each signed up: the Registrations CSV keeps that), with a print stylesheet that leaves out the top bar and buttons, so the night can run on paper if the app fails. Also linked from Night control.
 - Tables: the published tables, on the club link's night page (`/n/{link}/nights/{nightId}`), first names only, no account needed.
 
 ## AI assistant tools (MCP)

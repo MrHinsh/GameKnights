@@ -69,7 +69,7 @@ else
         {
             <div class="table-wrap">
                 <table class="picks" aria-label="Registrations and picks">
-                    <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th scope="col">OK</th><th scope="col">Not for me</th><th scope="col">Registered</th></tr></thead>
+                    <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th scope="col">OK</th><th scope="col">Not for me</th></tr></thead>
                     <tbody>
                         @foreach (var r in Sheet.Registrations)
                         {
@@ -78,7 +78,6 @@ else
                                 <td>@(r.Ranked.Count == 0 ? "Didn't vote" : string.Join(", ", r.Ranked.Select((g, i) => $"{i + 1}. {g}")))</td>
                                 <td>@string.Join(", ", r.Ok)</td>
                                 <td>@string.Join(", ", r.No)</td>
-                                <td>@r.RegisteredAt · @r.Channel</td>
                             </tr>
                         }
                     </tbody>

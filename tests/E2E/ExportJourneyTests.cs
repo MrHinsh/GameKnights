@@ -43,6 +43,8 @@ public class ExportJourneyTests(RunningApp app)
         var picks = page.GetByRole(AriaRole.Table, new() { Name = "Registrations and picks" });
         await Assertions.Expect(picks.GetByRole(AriaRole.Row).Filter(new() { HasText = "Harper" })).ToContainTextAsync("1. CATAN");
         await Assertions.Expect(picks.GetByRole(AriaRole.Row).Filter(new() { HasText = "Gus" })).ToContainTextAsync("Didn't vote");
+        // The paper sheet has no sign-up details (when or how each person registered); the CSV keeps them.
+        await Assertions.Expect(picks.GetByRole(AriaRole.Columnheader)).ToHaveTextAsync(["Name", "Picks, in order", "OK", "Not for me"]);
         await page.EmulateMediaAsync(new() { Media = Media.Print });
         await Assertions.Expect(page.Locator("header.topbar")).ToBeHiddenAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Print" })).ToBeHiddenAsync();
