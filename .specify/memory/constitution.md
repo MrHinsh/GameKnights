@@ -58,15 +58,28 @@ fact has exactly one owning module.
 
 - One club per deployment, with its own database: no use case, query or domain event carries a
   club id.
-- Each capability is one project, `GameKnights.<Capability>`, with Domain, Application, Contracts
-  and Data folders that architecture tests keep apart. A capability references only other
-  capabilities' Contracts; Contracts reference only the SharedKernel.
-- Each capability offers its slots in `GameKnights.<Capability>.Slots`: its slot interfaces, the
-  named areas its screens offer and their contracts.
-- Each option is its own project, `GameKnights.<Capability>.<Slot>.<Name>`, holding its code,
-  settings, endpoints and screens. It references only its capability's Slots project and the
-  SharedKernel. No capability or other option references it; GameKnights.Host wires options by
-  name.
+- The API is the only way into the app. Every use case and query is an API operation of its
+  capability; sign-in, the open link, privacy and audit are enforced there. An option adds
+  operations only through its capability's slot, by exception.
+- The app has two front ends, both clients of the API and nothing else: the screens (UX for
+  people, `.Razor`) and the MCP server (UX for AI, `.Mcp`). Each is designed around the journeys
+  of the people it serves, not around API operations.
+- Each capability is a folder, `src/<Capability>/`, holding its core project (rules, use cases,
+  data and API endpoints), its `.Contracts` project (the only code shared across the API:
+  requests, responses, events, queries and the slot interfaces options implement), and its
+  `.Razor` and `.Mcp` front ends.
+- Each option is a folder, `src/<Capability>/<Slot>/<Name>/`, holding
+  `GameKnights.<Capability>.<Slot>.<Name>` (its rules, settings, messages, data and its journey
+  list) and `.Razor` and `.Mcp` projects when it has those journeys. Every journey moment is
+  served by both front ends unless marked otherwise with a reason; a parity test checks it.
+- No front-end project references server code; an option references only its capability's
+  `.Contracts` and the SharedKernel; only the hosts reference options. Architecture tests check
+  all three.
+- Hosts (API, Web, MCP, Workers and the one deployable) live under `src/Hosts/`; one deployable
+  until something needs more.
+- Every capability, slot and option folder has a README; the parts that describe code (settings,
+  phases, messages, journeys, the slot's options) are generated from it, and a test fails if one
+  is missing or out of date.
 - No option is chosen in code: a game night's settings snapshot names the option for every slot.
 - Options are contributed by pull request to this repository. Each must pass its slot's test kit
   and the architecture tests, and ships turned off until a club chooses it.
