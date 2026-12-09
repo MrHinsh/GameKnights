@@ -144,7 +144,7 @@ function Invoke-E2E {
 function Invoke-Package {
     Write-Step 'Package'
     Invoke-Native dotnet @('publish', (Join-Path $Root 'src/Hosts/GameKnights.Host/GameKnights.Host.csproj'), '-c', $Configuration,
-        '-o', (Join-Path $Artifacts 'app'), '/t:PublishContainer', '-p:ContainerArchiveOutputPath=' + (Join-Path $Artifacts 'app-image.tar.gz'))
+        '-o', (Join-Path $Artifacts 'app'), '/t:PublishContainer', ('-p:ContainerArchiveOutputPath=' + (Join-Path $Artifacts 'app-image.tar.gz')))
 }
 
 function Invoke-Deploy([switch]$WhatIf) {

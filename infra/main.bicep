@@ -99,6 +99,7 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
     keyVaultReferenceIdentity: 'SystemAssigned'
     siteConfig: {
       linuxFxVersion: 'DOTNETCORE|10.0'
+      appCommandLine: 'dotnet GameKnights.Host.dll'
       alwaysOn: true
       webSocketsEnabled: true
       http20Enabled: true

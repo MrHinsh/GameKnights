@@ -232,8 +232,8 @@ else {
     $common = @('-g', $settings.resourceGroup, '--name', "$name-main", '--template-file', (Join-Path $Infra 'main.bicep'),
         '--parameters') + $mainParameters
     if ($readOnly) {
-        $whatIf = Invoke-Az (@('deployment', 'group', 'what-if') + $common + @('--result-format', 'ResourceIdOnly', '--no-pretty-print', '-o', 'json')) | ConvertFrom-Json
-        foreach ($c in $whatIf.changes) {
+        $preview = Invoke-Az (@('deployment', 'group', 'what-if') + $common + @('--result-format', 'ResourceIdOnly', '--no-pretty-print', '-o', 'json')) | ConvertFrom-Json
+        foreach ($c in $preview.changes) {
             $state = switch ($c.changeType) { 'Create' { 'missing' } 'Modify' { 'different' } 'Delete' { 'different' } default { 'ok' } }
             Add-Finding 'Azure' ($c.resourceId -split '/')[-1] $state $c.changeType
         }
