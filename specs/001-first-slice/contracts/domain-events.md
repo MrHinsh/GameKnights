@@ -15,7 +15,7 @@ trail.
 | ClubLinkReset | Membership | the link's new version, actor (an organiser) | audit |
 | GameNightReminderDue | GameNights | gameNightId, kind | Notifications |
 | PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at, actor (the organiser for a manual close, the default; System for a scheduled one). PhaseClosingSoon and PhaseExtended only for a scheduled close | Notifications |
-| GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any, and its teaching choice), actor, channel (a name-only host nominates through the open link; an organiser by proxy) | Seating, Notifications, audit |
+| GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any, and its teaching choice), actor, channel (a name-only host nominates through the club link, channel OpenLink; an organiser by proxy) | Seating, Notifications, audit |
 | RegistrationClosed, RegistrationReopened | GameNights | gameNightId, actor (the organiser, or System for a scheduled close) | Notifications, audit |
 | MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (an organiser acting for the member), channel Proxy | audit |
 | VotesChanged | Selection | gameNightId, personId, channel | audit, live counts |
@@ -38,3 +38,12 @@ built; none exists in this slice.
 No event carries the games that run between modules. Seating decides them at table building,
 together with the seats, and reads ballots and offered games from Selection by query. The event
 Selection used to publish for them was removed on 2026-12-09.
+
+The one club link (decided 2026-12-09) removed GameNights' OpenLinkChanged: a night has no link of
+its own, and Membership publishes ClubLinkReset when an organiser resets the club's link. The
+channel is still named OpenLink in the code and the audit trail; it means the club link.
+
+Decided 2026-12-09 for later, with no event in this slice: RegistrationChanged will carry the
+answer (Going, Maybe or Can't make it; FR-048); joining or leaving the standing open table will be
+a seat change like any other (FR-047); and Raffle's RaffleDrawn (feature 002) will carry every
+entrant's ticket count at the draw, which the night page then shows (FR-049).

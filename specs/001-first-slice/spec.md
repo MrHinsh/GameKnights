@@ -12,7 +12,9 @@ without an account, and join by it) and email-code sign-in; game nights from one
 lookup; rank games; organiser chooses Borda or STV scoring; organiser screen with vote scores, the
 unseated list, manual drag-and-drop seating and publish; the tables on the club link for WhatsApp; email
 reminders and a ready-to-paste WhatsApp reminder carrying the club link; CSV and printable export of
-registrations and tables."
+registrations and tables." (The input as first given, on 2026-12-07; "Borda or STV scoring" and
+"vote scores" were replaced on 2026-12-09 by table building By hand or with Borda, with each game's
+points and Voters by game on the Build tables screen. See the Goal below and the Clarifications.)
 
 **Source of requirements**: `docs/design.md` (primary). Where this spec and the design doc differ,
 the design doc wins and this spec is corrected.
@@ -116,12 +118,12 @@ STV quota; the earlier entries stay above as history.
   2026-12-09 (organiser's answers).*
 - Q: Are Elected hosts in the first release? → A: No. When built, the Electoral College preset
   counts host ballots before table building, the one accepted exception.
-- Q: How many games does a host offer? → A: Under Sortition exactly 1, because they host one table;
-  under Democracy up to X, a setting.
+- Q: How many games does a host offer? → A: Under Sortition (feature 002, not in this slice)
+  exactly 1, because they host one table; under Democracy up to X, a setting.
 - Q: Which strategies does Democracy offer, and which is the default? → A: Borda is the default, with
   By hand and STV also offered (STV once feature 002 builds it). *Superseded later on 2026-12-09:
   By hand is the default; see Session 2026-12-09 (organiser's answers).*
-- Q: Under Players claim seats, what happens to anyone unclaimed at the cut-off? → A: They go on the
+- Q: Under Players claim seats (feature 002, not in this slice), what happens to anyone unclaimed at the cut-off? → A: They go on the
   organiser's unseated list (By hand is the default strategy for them).
 - Q: How is a table building run audited? → A: Seating publishes TablesBuilt with the strategy, the
   seed of any draw and the actor, and it is written to the audit trail.
@@ -255,7 +257,7 @@ out of the club settings; the earlier entries stay above as history.
   the person tries their next choice; soft rules order who gets a contested seat. STV: a hard rule
   means the person cannot stay at that game and transfers to their next choice; soft rules break
   ties for who stays at a full game, in the organiser's rule order, before the seeded draw. Players
-  claim seats: a hard rule refuses the claim with the reason; a soft rule is a hint.
+  claim seats (feature 002): a hard rule refuses the claim with the reason; a soft rule is a hint.
 - Q: What happens to what a strategy cannot satisfy? → A: It is listed on the draft for the
   organiser. Table analyses may report rule breaks.
 - Q: Which rules come first? → A: Keep-apart pairs (hard; an organiser admin list of pairs);
@@ -273,7 +275,7 @@ out of the club settings; the earlier entries stay above as history.
 - Q: Can the automatic flag be wrong? → A: Yes, in one known case. Without an account, identity
   rests on the device cookie and the name, so a returning member on a new device who types their
   name afresh gets a new person record and looks new. It is right when they pick their existing
-  name from the open link's name list, which matches their existing person record. A signed-in
+  name from the club link's name list, which matches their existing person record. A signed-in
   member is always matched to their own person record, so the false positive applies only to people
   taking part without an account. Mitigations: the name picker encourages picking an existing name;
   an organiser can unmark the newcomer or merge the duplicate person; and the flag never blocks the
@@ -287,7 +289,8 @@ out of the club settings; the earlier entries stay above as history.
   link is the video), "Willing to teach", or "Must watch a video". The labels are approved as
   written.
 - Q: Is the teaching choice enforced? → A: Never. It is a suggestion, shown on the game, the vote
-  screen, the game night page, the Build tables screen and the tables link. Time is not enforced
+  screen, the game night page, the Build tables screen and the published tables on the club link
+  (worded "the tables link" until the one club link, 2026-12-09). Time is not enforced
   either: at most a gentle hint (for example, a long game plus a teach may not finish), and nothing
   is blocked.
 
@@ -316,7 +319,7 @@ is withdrawn.
   (it was "Volunteer as Table Lead"). It is the opt-in to the host raffle and belongs to Sortition's
   Raffle host selection, not to every club: Raffle adds the switch to every member's profile when
   the club uses it, as a strategy adding its own member setting, and shows nothing when not chosen.
-  A name-only member has no profile: an organiser can set it for them, or they opt in on the open
+  A name-only member has no profile: an organiser can set it for them, or they opt in on the club
   link. Raffle is feature 002, so the switch is not in this slice.
 
 ### Session 2026-12-09 (history, the library and the yearly summary)
@@ -341,6 +344,96 @@ here so the slice leaves room for them.
 - Q: Which stats does it show? → A: Not decided. When "SSBG Wrapped 2026" is released, compare it
   with what the app holds and decide. Assumed, to confirm: the organiser publishes the club's
   summary, and it can be shared into WhatsApp.
+
+### Session 2026-12-09 (the club's look, as built)
+
+These entries record what was built on 2026-12-09 so the spec says what the slice does; the first
+one supersedes the light SSBG theme the design first described.
+
+- Q: What does the SSBG theme look like? → A: Dark, as in the design canvas: a black page
+  (#0b0b0b), white text, yellow (#fdb515) and blue (#2b8fe0) accents, and headings at weight 800.
+  The club's logo takes the place of its initials in the header and shows on the home page and on
+  the centred pages. The neutral theme has no logo and keeps the initials.
+- Q: What does someone who is not signed in see at the bare site address? → A: A public home page:
+  the club's logo in the middle, the club's name, "Sign up for game night and pick the games you'd
+  like to play. No account needed.", and three steps: Find the link, Add your name, Find your
+  table. The steps speak of the one club link: the organisers share it in the WhatsApp group, it
+  stays the same unless they reset it, and the same link shows where you're sitting.
+- Q: What does a person see when a link or sign-in can't go ahead, an address has nothing there, or
+  the server fails? → A: A page in the club's layout and theme, never a bare error: a notice that
+  says what happened, "Page not found", "Something went wrong" or "Sign in first", each with a way
+  on.
+- Q: How does a person sign in? → A: Through one address, `/sign-in`, whichever sign-in the
+  deployment uses; the header and the home page link to it.
+
+### Session 2026-12-09 (status colours, the open table, Maybe and raffle tickets)
+
+Four decisions. The first is in this slice. The other three are recorded here so they are not lost.
+None of the three is in this slice: the standing open table and raffle tickets are feature 002,
+with Sortition (confirmed by Martin on 2026-12-09: Sortition, Raffle, Players claim seats and
+"Volunteer as Table Host" are not in slice 1); which feature builds Maybe is still to confirm.
+
+- Q: Must OK, warning and error colours be identical in every theme? → A: No. The hues stay the
+  same in every theme, so their meaning does, but a dark theme may use lighter tints of them so they
+  read on black. This replaces "3rd pick, warnings and errors keep fixed colours".
+- Q: Can people play without a host or a chosen game? → A: Yes: a standing open table. It is a table
+  with no host and no game that any registered participant can join, for drop-ins and casual play.
+  It is a club or night setting, usable in any selection mode, and most relevant to Sortition and
+  Players claim seats. It sits alongside the walk-in and open-seat rules.
+- Q: Can a person say they might come? → A: Yes, where the club turns it on: it is an optional club
+  setting, off by default (decided later on 2026-12-09). A registration becomes Going, Maybe or Can't make
+  it, with the counts shown against capacity, for example "2/36 attending, 0 maybe". The details
+  were not answered. Proposed, to confirm: a Maybe does not hold a place, does not count towards
+  the hosts drawn (participants divided by the average table size) and earns no raffle ticket; a
+  Maybe can switch to Going at any time while places remain; and a Maybe is not seated until they
+  say Going.
+- Q: Can members see the raffle tickets? → A: Yes. Each member sees their own ticket count; the
+  night page explains in plain language how hosts are drawn, from the Raffle strategy's own
+  sentence; and everyone's ticket counts are shown once the draw is done. The design's promise to
+  "publish the ticket counts" is now a requirement. Raffle is feature 002.
+
+### Session 2026-12-09 (For sale)
+
+A later feature. It changes nothing this slice builds; it is recorded here so it is not lost.
+
+- Q: Can members sell games to each other through the app? → A: Yes: a For sale section. Everyone
+  can list games they want to sell, name-only members included, through the club link. For members
+  who signed in and added their BGG username, the app integrates with BGG's marketplace
+  (GeekMarket): it shows or imports their listings there and links to them. There are no payments
+  in the app: buyers and sellers deal directly.
+- Proposed, to confirm: a listing holds the game, a price or "offers", its condition, a short note
+  and the seller's first name, and nothing else; contact happens outside the app, in WhatsApp or
+  through an organiser; anyone with the club link, and signed-in members, see the list, visitors
+  do not; the seller removes a listing or marks it sold, an organiser can remove any, and a listing
+  expires after 60 days unless renewed; Library owns it, with an extension point for where listings
+  come from (In-app listings, BGG GeekMarket); release 2, with the library.
+- To check against BGG before building: BGG's XML API gives a member's "for trade" games in their
+  collection and a game's marketplace listings, but a user's own GeekMarket listings may have no
+  public API. Where BGG gives no data the app links out. Every BGG call goes through the one
+  throttled BGG queue.
+
+### Session 2026-12-09 (the spec against the code)
+
+The spec holds every decision of 2026-12-09; the code does not yet. `compliance.md` in this folder
+lists, requirement by requirement, what is built, and `tasks.md` marks each task that is partly
+built. In short, at the end of 2026-12-09:
+
+- **Built:** the one club link (join, register and vote by name, nominate with BGG search, the
+  cookie, reset), the same-name rule, account holders' entries protected, merge, organiser roles,
+  ranked ballots with OK marks, live picks, seating by drag and by buttons with an explicit
+  Publish that tells only people whose seat changed, the published tables on the club link, phase
+  emails and the WhatsApp reminder, the two themes, and the public home page, notices and sign-in.
+- **Built to the earlier design, which this spec has since replaced:** scoring in Selection with a
+  "decide the games that run" step (now table building in Seating: FR-016b, FR-019, FR-021);
+  close times fixed in code (now the organiser decides: FR-009); a capacity of tables × average
+  table size that refuses registrations (now none by default: FR-011); the teach allowance always
+  added, shown as a warning (now a gentle hint, only for "Willing to teach": FR-014); STV with a
+  minimum-players quota, selectable (now feature 002, quota the maximum: FR-019b).
+- **Not built:** series and creating a night in the app, phase controls on a screen, the Build
+  tables screen as specified (By hand, Voters by game, the number of games, drafts to compare),
+  placement rules, the teaching choice, teach answers, tutorial links, the newcomer flag, help on
+  every screen, organisers changing a member's settings, "no" marks and host default picks,
+  search and filters, exports, the audit trail viewer and the first-run club details.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -448,7 +541,7 @@ without signing in.
 ### User Story 3 - Host nominates games with BGG lookup (Priority: P1)
 
 During the host call, a member offers to host and nominates up to 3 games, found by name or BGG
-link, and marks one as preferred. No account is needed: a name-only member does it through the open
+link, and marks one as preferred. No account is needed: a name-only member does it through the club
 link, or an organiser does it for them. The game night page lists the offered games with
 their BGG details and who has ranked each, and at what position.
 
@@ -486,7 +579,7 @@ game night page with image, player count, playing time and weight.
 10. **Given** a new nomination, **When** the host does nothing more, **Then** its teaching choice
     is "Watch a video"; **When** the host, or an organiser for them, sets "Willing to teach" or
     "Must watch a video", **Then** that shows with the game on the vote screen, the game night page,
-    the Build tables screen and the tables link, and nobody is stopped from voting for it or being
+    the Build tables screen and the published tables on the club link, and nobody is stopped from voting for it or being
     seated at it (FR-012b).
 
 ---
@@ -523,6 +616,18 @@ joins; no password is ever asked for.
    for either, **Then** it is refused with "The club must keep at least two organisers"; with three,
    one can step down, themself included (FR-042). (MCP: the same journey moment as a tool once the
    MCP host exists, T120.)
+7. **Given** a browser that is not signed in and has neither the club link nor its cookie, **When**
+   it opens the bare site address, **Then** it shows the public home page: the club's logo and
+   name, "Sign up for game night and pick the games you'd like to play. No account needed.", the
+   three steps (Find the link, Add your name, Find your table), the message to get the link from an
+   organiser and "Sign in", and no game nights or actions (FR-001c, FR-001d).
+8. **Given** a club link that has been reset, **When** a person opens "Sign in instead" on the old
+   link, **Then** they land on a notice page in the club's theme that says the link is no longer
+   valid and to ask an organiser for the latest one, with a way back to the home page (FR-038a).
+9. **Given** an address with nothing there, **When** a person opens it, **Then** they see "Page not
+   found" in the club's layout, answered as not found (404); **Given** a page that needs an
+   account, **When** a person who is not signed in opens it, **Then** they see "Sign in first" with
+   a Sign in button (FR-038a).
 
 ---
 
@@ -650,6 +755,11 @@ paper.
 - A newcomer says "Knows the game" for a game: their answer counts for that game, so Newcomers at
   teaching tables does not prefer its table for them; Newcomers off heavy games is unchanged.
 - A voter's listed game is withdrawn, or they unlist it: its teach answer goes with it.
+- Someone opens an address with nothing there, or an old link after the club link was reset: they
+  get "Page not found" or the notice that the link is no longer valid, in the club's theme, with a
+  way back to the home page (FR-038a).
+- A theme has no logo (the neutral theme): the header keeps the club's initials and the centred
+  pages show no logo.
 
 ## Requirements *(mandatory)*
 
@@ -669,6 +779,14 @@ paper.
   later visits; resetting the link MUST end that. The bare site address, opened with
   neither the cookie nor a link by someone not signed in, MUST show the club and a message to get
   the link from an organiser, plus "Sign in", and no game nights or actions.
+- **FR-001d**: (Built 2026-12-09.) That public home page MUST be a centred page in the shared
+  layout and the club's theme: the club's logo where its theme has one, the club's name, the line
+  "Sign up for game night and pick the games you'd like to play. No account needed.", and three
+  steps. **Find the link**: the organisers share the club's link in the WhatsApp group, and it
+  stays the same unless they reset it. **Add your name**: open it, add your name and pick the games
+  you'd like to play. **Find your table**: when the tables are ready, open the same link to see
+  where you're sitting. It MUST offer "Sign in" for people who host or organise with an account.
+  A signed-in person sees their own pages there instead.
 - **FR-001b**: A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.
@@ -709,6 +827,28 @@ paper.
   refused when no limit is set. A club MAY set a limit (for the club, a series or one night); only
   then MUST registrations beyond it be refused with a clear message in this slice (the reserve list
   arrives in feature 002).
+- **FR-048**: (Decided 2026-12-09; not built in this slice as first written, where a registration
+  is Going or withdrawn. Which slice builds it is for Martin to confirm.) The Maybe answer MUST be
+  an optional club setting, off by default; with it off a person registers or withdraws as before
+  and no Maybe is offered or counted. With it on, a registration MUST be
+  one of Going, Maybe or Can't make it, and the person MUST be able to change it. The game night
+  page MUST show the counts, against the capacity limit where one is set, for example "2/36
+  attending, 0 maybe". Proposed, to confirm: a Maybe MUST NOT hold a place or count against a
+  capacity limit, MUST NOT count towards the number of hosts drawn, and MUST NOT earn a raffle
+  ticket; a Maybe MUST be able to switch to Going at any time while places remain; and a Maybe MUST
+  NOT be seated, by a strategy or on the unseated list, until they say Going.
+- **FR-047**: (Decided 2026-12-09; feature 002, with Sortition and Players claim
+  seats; not in this slice.) A club, series or night MUST be able to turn on a standing open table: a
+  table with no host and no game that any registered participant can join, for drop-ins and casual
+  play, under any selection mode. It sits alongside the walk-in and open-seat rules and replaces
+  neither. Proposed, to confirm: off by default; it is not one of the games that run, so a table
+  limit does not count it and no strategy seats anyone there on its own; a participant who is
+  Going joins or leaves it themself, and an organiser can seat anyone there.
+- **FR-049**: (Decided 2026-12-09; feature 002, with Raffle; not in this slice.) On a night that draws hosts by
+  raffle, each member MUST be able to see their own ticket count; the night page MUST explain in
+  plain language how hosts are drawn, taken from the Raffle strategy's own sentence and settings;
+  and once the draw is done the page MUST show every entrant's ticket count as it stood at the
+  draw. Before the draw a member sees only their own count.
 
 **Nominations**
 
@@ -724,8 +864,8 @@ paper.
 - **FR-012b**: Each nomination MUST have a teaching choice: "Watch a video" (the default, with the
   tutorial link as the video when one is given), "Willing to teach" or "Must watch a video". The
   host, or an organiser for them, MUST be able to set it, with or without an account. It MUST show
-  with the game on the vote screen, the game night page, the Build tables screen and the read-only
-  tables link. It is a suggestion only: the system MUST NOT refuse or block any vote, claim, seat
+  with the game on the vote screen, the game night page, the Build tables screen and the published
+  tables on the club link. It is a suggestion only: the system MUST NOT refuse or block any vote, claim, seat
   or nomination because of it, and MUST NOT require a tutorial link for any choice.
 - **FR-013**: Each offered game MUST show image, player count and best count, playing time, weight
   and BGG rating, and link to its BGG page, from cached BGG data. Its BGG mechanisms and description
@@ -751,7 +891,7 @@ paper.
   publishing, those seated at it) said "Needs a teach", as a count. Voters by game and the Build
   tables screen MUST show each voter's answer to organisers. The answer MUST NOT change any game's
   points, choose a game or block a vote, claim or seat. It is not shown beside people's picks on
-  the game night page or on the tables link.
+  the game night page or with the published tables on the club link.
 - **FR-016e**: (Later releases, with play history and BGG plays.) For a signed-in member the vote
   screen MUST be able to offer, beside the choice, how many times they have played the game and how
   long ago (for example "played twice, last 5 years ago"), and MAY add a suggestion. It is an offer
@@ -850,8 +990,10 @@ paper.
   which notifies only people whose seat changed. There is no timed undo.
 - **FR-025**: Publishing MUST warn about unseated participants, tables below minimum and seats
   that break a hard placement rule, without blocking.
-- **FR-026**: Published tables MUST be available through a signed, expiring, read-only link that
-  shows first names only and needs no sign-in.
+- **FR-026**: Published tables MUST be seen, read-only, by anyone with the club link, opened on the
+  night, showing first names only and needing no sign-in (reworded 2026-12-09 for the one club
+  link: it was "a signed, expiring, read-only link"; the club link is signed and does not expire,
+  it stops only when an organiser resets it).
 - **FR-027**: Organisers MUST be able to change any registration, vote result, host or seat at any
   time, including after deadlines and publishing.
 - **FR-027a**: Organisers MUST be able to change any member's settings for them, signed-in members
@@ -943,7 +1085,25 @@ paper.
 - **FR-038**: Every page MUST use the shared layout and take its colours, fonts and logo from the club's
   theme (docs/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
   theme; an organiser MUST be able to choose between them in the app, and a club that hasn't chosen
-  gets the neutral theme. Both MUST meet FR-033's contrast rules.
+  gets the neutral theme. Both MUST meet FR-033's contrast rules. The SSBG theme is dark, as in the
+  design canvas (2026-12-09): a black page, white text, yellow and blue accents and its logo, which
+  replaces the club's initials in the header and shows on the home page and the centred pages; the
+  neutral theme has no logo. The hues for OK, warnings and errors MUST be the same in every theme;
+  a dark theme MAY use lighter tints of them so they read on its background (decided 2026-12-09,
+  replacing "fixed colours in every theme").
+- **FR-038a**: (Built 2026-12-09.) When something cannot go ahead, the person MUST get a page in
+  the shared layout and the club's theme that says what happened in plain language and offers a way
+  on, never a bare error page:
+  - a **notice** (`/notice/{code}`; only the code travels in the address, and the page holds the
+    wording) for: a club link that is no longer valid; a suspended membership; a club that is
+    already set up; a club with no name at set-up; a sign-in that didn't work; and a plain fallback
+    for any other code;
+  - **Page not found**, for any address with nothing there, answered as not found (404);
+  - **Something went wrong** (`/error`), for a failure on the server;
+  - **Sign in first**, for a page that needs an account, with a Sign in button.
+- **FR-038b**: (Built 2026-12-09.) The site MUST have one sign-in address, `/sign-in`, that uses
+  whichever sign-in the deployment is configured with and returns the person to the page they were
+  going to, the home page by default. The header and the home page MUST link to it.
 
 **Audit and privacy**
 
@@ -1040,6 +1200,16 @@ paper.
   T175 to T179 record them). This slice must keep what they will need: Seating keeps each night's
   published tables with game, host and players, and no past night's tables are deleted when the
   next night opens.
+- The standing open table (FR-047), the Going, Maybe and Can't make it answers (FR-048) and visible
+  raffle tickets (FR-049) were decided on 2026-12-09 and are not built in this slice as it stands
+  (tasks T181 to T183 record them). The open table and raffle tickets are feature 002, with
+  Sortition; the Maybe answer is an optional club setting, off by default, and where it is built
+  is for Martin to confirm.
+- Sortition is not in this slice (confirmed 2026-12-09): raffle hosts, Players claim seats, the
+  "Volunteer as Table Host" setting, visible raffle tickets and the standing open table are all
+  feature 002. Where this spec describes them, it is to record a decision, not to build it here.
+- No For sale section in this slice (decided 2026-12-09 as a later feature, proposed for release
+  2 with the library; tasks T187 to T190 record it). Payments stay out of scope.
 - Email is the only automatic channel; WhatsApp is reached only by text the organiser pastes.
 - BGG data is fetched through a cached, throttled lookup; each deployment has its own BGG access.
 - SSBG has two organisers with equal rights; the first comes from the one-time setup link.

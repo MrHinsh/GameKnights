@@ -12,18 +12,20 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 
 ## What it does
 
-- **Game nights**: one-off or recurring, with an optional capacity limit, reserves and cancellations.
-- **Selection**: hosts are chosen, they offer games, and players vote, using a selection mode such as Democracy or Sortition.
+- **Game nights**: one-off or recurring, with an optional capacity limit, reserves and cancellations. A club can turn on a Maybe answer, so people say Going, Maybe or Can't make it (off by default), and a night can have a standing open table, with no host or game, for drop-ins *(both later)*.
+- **Selection**: hosts are chosen, they offer games, and players vote, using a selection mode such as Democracy or, later, Sortition.
 - **Table building**: the organiser builds the tables by hand or from a draft (Borda, STV), seeing every game's points and everyone who voted for it, then publishes them.
 - **Placement rules**: the organiser chooses rules about who may or should sit where, such as keeping two people apart or keeping newcomers off heavy games. They apply however the tables are built, and the organiser can override any of them on any seat.
 - **Teaching**: each host says how their game is learned: "Watch a video" (the default), "Willing to teach" or "Must watch a video". It is a suggestion and is never enforced. When voting, a player can say "Needs a teach" or "Knows the game" for each game they list; it is optional and always their own choice, and hosts see how many of their likely players need a teach.
 - **Games**: details from BoardGameGeek (BGG), a club library built by syncing members' BGG collections, with search, filters and each game's owners, made to cope with thousands of games, game requests and host suggestions.
+- **For sale** *(later)*: anyone in the club can list a game they want to sell, with a price or "offers", its condition and a note. Members with a BGG username also get a link to their listings on BGG's marketplace. Buyers and sellers deal directly; the app takes no payment.
+- **The club's look**: every page uses one layout and the club's theme (colours, fonts and logo), and the sign-in page is set to match.
 - **Players**: a ranking of the offered games that suits each member, ratings and notes, and play history.
 - **History**: club night history (every past night with its tables, and each table's game, host and players) and a yearly summary for the club and for each member, which the organiser publishes.
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
 - **No lock-in**: every night can be exported as CSV or a printable list and run on paper.
 
-No account is needed to register, vote or host. Features that need one are shown but locked and marked "Login required". Organisers can change anyone's entries and settings to help them, and every change is recorded.
+No account is needed to register, vote or host: the club has one link, the same every week until an organiser resets it, and anyone who has it can do all of that. Features that need one are shown but locked and marked "Login required". Organisers can change anyone's entries and settings to help them, and every change is recorded.
 
 ## How it works
 
@@ -69,7 +71,7 @@ An **extension point** is a place where the app can work in more than one way. A
 
 1. **Selection mode**: the whole recipe for a night, made from points 2 to 5.
    - Democracy: hosts volunteer, each offers up to X games, players vote, and the organiser builds the tables (By hand by default).
-   - Sortition: hosts are drawn by raffle, each brings 1 game, there's no vote, and players claim seats.
+   - Sortition *(later)*: hosts are drawn by raffle, each brings 1 game, there's no vote, and players claim seats.
    - Custom: the club's own saved mix of stage strategies.
    - Electoral College *(later)*: players vote for hosts, and the elected hosts pick the games.
    - Curated *(later)*: the organiser or a theme curator picks every game, and players vote.
@@ -79,7 +81,7 @@ An **extension point** is a place where the app can work in more than one way. A
    - Matchmaking *(later)*: no hosts; tables form from tastes, then an owner is asked to bring each game.
 2. **Host selection**: who hosts.
    - Volunteer: members put themselves forward.
-   - Raffle: X hosts are drawn at random, weighted by tickets earned by attending. It adds a "Volunteer as Table Host" switch to every member's profile, the opt-in to the draw, only when the club uses it; a member without an account opts in on the open link, or an organiser sets it for them.
+   - Raffle *(later)*: X hosts are drawn at random, weighted by tickets earned by attending. It adds a "Volunteer as Table Host" switch to every member's profile, the opt-in to the draw, only when the club uses it; a member without an account opts in on the club link, or an organiser sets it for them. Each member sees their own ticket count, the night page explains how hosts are drawn, and everyone's counts show once the draw is done.
    - Elected *(later)*: players vote for hosts, and the votes are counted when the host vote closes.
    - Rota *(later)*: hosts take turns in a fixed order.
    - None *(later)*: the night has no hosts.
@@ -96,7 +98,7 @@ An **extension point** is a place where the app can work in more than one way. A
    - By hand: the organiser picks the games and seats everyone. Works with any ballot.
    - Borda: points by rank decide the games, then players are seated 1st choices first, then 2nd, and so on. Stack-ranked ballots only.
    - STV: fills the most-wanted games first and passes their surplus on; when no game is full, drops the weakest. Stack-ranked ballots only; warns when players can rank 3 or fewer games.
-   - Players claim seats: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
+   - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.
 6. **Placement rules**: where a person may or should sit, on top of whichever table building strategy runs. Core: they change where people sit. Each rule is hard (must not be broken) or soft (a preference). The organiser chooses which rules apply and their order, and can override any rule on any seat.
@@ -140,6 +142,9 @@ An **extension point** is a place where the app can work in more than one way. A
     - Board Game Arena *(later)*, if it has an API.
 12. **Collection import**: where a member's games come from.
     - BGG collection: owned games, want-to-play games and ratings.
+13. **Sale listing sources** *(later)*: where the games in the For sale section come from.
+    - In-app listings: what members list themselves.
+    - BGG GeekMarket: what a member with a BGG username has for sale or trade on BGG, as far as BGG allows, with a link to it.
 
 Voters by game (open a game and see everyone who voted for it) is always on the Build tables screen; it is not an extension point.
 
@@ -159,6 +164,7 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | --- | --- | --- | --- |
 | [Reference](src/Library/Reference/README.md) | Where game details come from | The deployment | [Bgg](src/Library/Reference/Bgg/README.md), [Recorded](src/Library/Reference/Recorded/README.md), Board Game Arena (not built) |
 | Collection import | Where a member's games come from | The member | BGG collection (not built) |
+| Sale listing sources | Where games for sale come from | The club; a member for their own BGG listings | In-app listings, BGG GeekMarket (neither built) |
 
 ### GameNights
 
@@ -181,6 +187,7 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
+| [TableBuilding](src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](src/Seating/TableBuilding/Borda/README.md), Stv (feature 002) |
 | [Approaches](src/Seating/Approaches/README.md) (being replaced) | Merged into table building | The club (`SeatingApproach`) | [AllocatorWithReview](src/Seating/Approaches/AllocatorWithReview/README.md), Players claim seats (not built) |
 | [Allocators](src/Seating/Allocators/README.md) (being replaced) | Merged into table building | The approach (`Allocator`) | [Manual](src/Seating/Allocators/Manual/README.md) (becoming By hand) |
 | [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |

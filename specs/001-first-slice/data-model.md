@@ -12,7 +12,8 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 ## Membership
 
 **ClubSettings**: Name, DefaultVenue, ClosingTime, TimeZone (default Europe/London), AverageTableSize (4),
-TeachAllowanceMinutes, Theme (neutral | ssbg), DefaultSelectionMode (a SelectionMode; default the Democracy preset).
+TeachAllowanceMinutes, Theme (neutral | ssbg; each theme's colours are its block in `app.css`, with
+its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelectionMode (a SelectionMode; default the Democracy preset).
 - Club values are defaults only: each series and game night starts from them and can override them.
 - ClubSettings also holds ClubLinkVersion (default 1; decided 2026-12-09): the club's one link is a
   signed token naming this version. Resetting the link bumps it, so the old link and every attendee
@@ -71,6 +72,12 @@ night opens).
   Capacity and it is reached (reserves arrive in feature 002).
 - Changes through the club link are refused for Account persons. A night has no link of its own (its
   OpenLinkVersion and OpenLinkClosed were dropped on 2026-12-09): the club link opens every night.
+- Decided 2026-12-09 (FR-048; not built, and which slice builds it is to confirm): where the club
+  turns on the Maybe answer (ClubSettings.MaybeAnswer, bool, off by default; name proposed), a registration
+  will carry an Answer (Going | Maybe | CantMakeIt) in place of Withdrawn. Proposed, to confirm:
+  only Going counts against Capacity, towards the hosts drawn and for seating; a Maybe can become
+  Going while places remain; CantMakeIt is what withdrawing records. A migration will read every
+  stored registration as Going, or CantMakeIt where Withdrawn is set, so nothing is lost.
 
 ## Selection
 
@@ -78,7 +85,9 @@ night opens).
 HostSelection (Volunteer | Raffle), GameOffering (HostPicks | Curated), ParticipantChoice
 (RankedChoice | None), TableBuilding (the strategies offered, from ByHand | Borda | Stv |
 PlayersClaimSeats, and which is the default). Strategies are resolved by name from each module's
-registry; an unbuilt strategy is listed as unavailable. Checked for compatibility when saved: a
+registry; an unbuilt strategy is listed as unavailable. This slice builds Volunteer, HostPicks,
+RankedChoice, ByHand and Borda only: Raffle, PlayersClaimSeats (Sortition's strategies), Curated and
+Stv are feature 002, named here so the seams fit them. Checked for compatibility when saved: a
 ballot type rules out only the table building strategies that need a different ballot (Borda and Stv
 need RankedChoice; ByHand takes any ballot or none; PlayersClaimSeats needs none). Stv is not ruled
 out by MaxRanks; with MaxRanks of 3 or fewer it carries a warning.
@@ -107,7 +116,7 @@ is unanswered, the default; shown as "Needs a teach" and "Knows the game"; FR-01
 IsProxy, UpdatedAt.
 - Teach (decided 2026-12-09) holds entries only for games in Ranks or Ok; an entry goes when its
   game leaves the ballot or its nomination is withdrawn. Optional: a ballot saves with none. Only
-  the voter sets it (or whoever enters their ballot for them, as their proxy or through the open
+  the voter sets it (or whoever enters their ballot for them, as their proxy or through the club
   link); the system never writes it. It changes no points. Read by the voter, organisers and
   Seating; a host gets only a count for their own games.
 - Nothing is stored for the play data offer (FR-016e, later releases): it is read from Play history
@@ -128,8 +137,11 @@ ScoreResult was removed on 2026-12-09: Selection keeps no scores and no games th
 slice): PersonId, VolunteerAsTableHost (bool, default off; shown as "Volunteer as Table Host"),
 SetBy, Channel. The member's opt-in to the host raffle (decided 2026-12-09; it was "Volunteer as
 Table Lead" and a club-wide profile switch). It exists only while the club uses Raffle; a member
-with an account sets it on their profile, a NameOnly person on the open link, or an organiser for
+with an account sets it on their profile, a NameOnly person on the club link, or an organiser for
 either (proxy, audited).
+- Raffle's tickets (feature 002) are shown (decided 2026-12-09; FR-049): each member reads their own
+  count, and once the draw is done every entrant's count as it stood at the draw, which Raffle keeps
+  with the draw so the page and the audit trail agree (proposed, to confirm).
 
 ## Seating
 
@@ -152,7 +164,7 @@ resolved by name from Seating's registry; an unbuilt rule is listed as unavailab
 - Every change publishes PlacementRulesChanged for the audit trail.
 **KeepApartPair** (the Keep-apart pairs rule's data): Id, PersonA, PersonB, AddedBy, AddedAt.
 - Unordered and unique; a person cannot be paired with themself. Organisers only: no member, host
-  or open-link caller ever reads it, and a reason shown to them never names the pair.
+  or club link caller ever reads it, and a reason shown to them never names the pair.
 - Handles PersonDeleted (removes the person's pairs) and PeopleMerged (repoints them).
 **NewcomersOffHeavyGamesSettings**: WeightLimit (BGG weight, default 3.0). The rule keeps no data of
 its own: who is new comes from Membership's newcomer mark, the game's weight from Games and the
@@ -217,6 +229,11 @@ shared screen), BuiltAt.
   hard rules overridden (OverriddenRules), so the warning stays and the audit trail has it.
 - A strategy never seats a person where a hard rule blocks them; only an organiser's override
   does. The host's own seat is never blocked by a rule.
+- Standing open table (decided 2026-12-09; FR-047; feature 002, not in this slice): a Table
+  with no GameId and no HostPersonId, present when the night's setting is on (off by default,
+  proposed). It is not one of the games that run, so GamesToRun and GameNight.Tables do not count
+  it, MinPlayers does not apply and MaxPlayers is empty unless the organiser sets one. Until it is
+  built, every Table has a game and a host, as above.
 
 ## Notifications
 

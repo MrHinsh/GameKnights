@@ -5,15 +5,15 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 ## R1. Runtime and UI render modes
 
 - **Decision**: .NET 10 LTS. Blazor Web App: static server rendering with small interactive
-  islands for the open-link pages (fast first load on phones); interactive server mode for the
+  islands for the club link's pages (fast first load on phones); interactive server mode for the
   organiser's Build tables screen.
-- **Rationale**: The open link must load fast on a phone from WhatsApp (SC-001); WebAssembly's
+- **Rationale**: The club link must load fast on a phone from WhatsApp (SC-001); WebAssembly's
   download would slow the first visit. The Build tables screen is used on a laptop by two organisers,
   where a live server circuit is simplest.
 - **Alternatives**: Interactive WebAssembly everywhere (the doc's proposal for later MAUI reuse):
-  kept as the direction for shared components, but not on the open-link path in this slice.
+  kept as the direction for shared components, but not on the club link's path in this slice.
 
-## R2. Open link identity and same-name rule
+## R2. Club link identity and same-name rule (headed "Open link identity" until 2026-12-09)
 
 - **Decision** (revised 2026-12-09): the club has one link, a Data Protection–signed token naming the
   club link's version (held in Membership's ClubSettings), so an organiser can reset it (the old token,
@@ -27,8 +27,12 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 
 ## R3. Sign-in
 
-- **Decision**: Entra External ID through OIDC with email one-time passcode, Google and Microsoft.
-  Locally, a development sign-in picks a seeded member (Infrastructure/Development).
+- **Decision** (revised 2026-12-08): Auth0 through OIDC with email one-time passcode, Google and
+  Microsoft; each deployment uses its own Auth0 tenant, given in configuration
+  (`src/People/SignIn/Auth0/`). Locally, a development sign-in picks a seeded member
+  (`src/People/SignIn/Development/`). Every sign-in option starts at `/sign-in` (2026-12-09).
+- **Superseded decision (2026-12-07), kept as history**: Entra External ID through OIDC, with the
+  development sign-in in Infrastructure/Development.
 - **Rationale**: No passwords stored; free at this scale.
 - **Alternatives**: ASP.NET Core Identity with magic links (we would store and secure credentials).
 
@@ -112,13 +116,13 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 ## R7. BGG access
 
 - **Decision**: `IGameReference` adapter over the BGG XML API2 with the deployment's own
-  application token; one worker with a SQL lease, at most one request every 5 s, retries on 202
+  application token (given at setup and kept in Key Vault; FR-036 asks for it to be entered in the app and stored encrypted, T087, not built); one worker with a SQL lease, at most one request every 5 s, retries on 202
   and 429 with back-off; search results and things cached in Games' tables, refreshed after 7 days.
   Local development uses a recorded stub.
 - **Rationale**: BGG terms and rate limits; nominations still work from cached games when BGG is
   down (spec edge case).
 
-## R8. Publish, tables link and exports
+## R8. Publish, the tables on the club link and exports (headed "tables link" until 2026-12-09)
 
 - **Decision**: Seating keeps one plan per game night with a draft and a published version.
   "Publish" copies draft to published and publishes TablesPublished carrying the changed seats, so
@@ -134,6 +138,9 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
   Container Apps; the slice runs locally under Aspire until the organisers choose.
 - **Rationale**: Hosting does not change any spec behaviour; deferring keeps the constitution TODO
   honest.
+- **Decided since** (docs/design.md, Technology choices; as built by 2026-12-09): App Service B1.
+  `infra/main.bicep` defines it directly, with no parameter to switch, and the club's database is a
+  SQLite file in the web app's home folder, with no Azure SQL.
 
 ## R10. Drag and drop with buttons
 
@@ -148,6 +155,9 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
   (`ASPIRE_CONTAINER_RUNTIME=wslc`), not Docker Desktop. Integration tests start the AppHost's SQL
   resource through `Aspire.Hosting.Testing` and run the app in process against it. End-to-end tests
   run the app on SQLite and need no container.
+- **Noted 2026-12-09**: the deploy no longer creates Azure SQL (the deployed database is a SQLite
+  file), so the rationale below no longer holds: local runs and the integration tests use SQL
+  Server while the deployment uses SQLite. Whether local runs move to SQLite is for Martin to decide.
 - **Rationale**: Local runs and tests use the same resource the deploy creates. WSL Containers is
   built into Windows (WSL 3.0.4 or later) and Aspire 17 supports it directly.
 - **Alternatives considered**: Testcontainers (a second, separate way to start SQL Server); Docker

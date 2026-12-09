@@ -44,7 +44,7 @@ Anyone can take part from one link with just a name, as with the sheet. The club
 
 ## Technical
 
-- **Extension point interface:** `IGameNightLinks` (GameNights.Contracts), `ITableLinks` (Seating.Contracts), `IInviteLinks` (Membership.Contracts) and `IMessageLinks` (Notifications.Contracts).
+- **Extension point interface:** `IClubLinks` (Membership.Contracts), filled by `ClubLinkTokens`; `SetupLinkTokens` signs the setup link. Since the one club link (2026-12-09) there is no `IGameNightLinks`, `ITableLinks` or `IInviteLinks`. `IMessageLinks` (Notifications.Contracts), the links put into messages, is filled by the host (`GameKnights.Host/Links/MessageLinks.cs`).
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own; the key ring is the deployment's.

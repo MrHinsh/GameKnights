@@ -12,7 +12,7 @@ Developers and tests need to sign in as different members quickly, without a rea
 ## How it works
 
 1. A developer chooses Sign in.
-2. `/dev/sign-in` lists the seeded members, with a form for a new email.
+2. The app's one sign-in address, `/sign-in`, sends them to `/dev/sign-in`, which lists the seeded members, with a form for a new email.
 3. They pick a member, or enter an email.
 4. The club's `club` cookie is issued for that person.
 

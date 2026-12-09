@@ -1,7 +1,7 @@
 # HTTP API: First Slice
 
-Minimal API endpoints under `/api`, mapped by GameKnights.Api, all thin adapters over use cases; the API description is at `/openapi/v1.json` and GameKnights.Api.Client is the typed client over it. `{link}` is the club link's signed token;
-`{tables}` a signed tables token. Auth: **Open** = the club link's current token, **Member** / **Organiser** =
+Minimal API endpoints under `/api`, mapped by GameKnights.Api, all thin adapters over use cases; the API description is at `/openapi/v1.json` and GameKnights.Api.Client is the typed client over it. `{link}` is the club link's signed token
+(there is no tables token since 2026-12-09: the tables are on the club link). Auth: **Open** = the club link's current token, **Member** / **Organiser** =
 signed in with that role. Errors use RFC 9457 problem details.
 
 ## Club link (no account)
@@ -54,7 +54,7 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /join/{link} | — | The club link's sign-in landing: signed in, joins with the account; otherwise goes to /n/{link} to join by name, no sign-in; ?signin=1 ("Sign in instead") starts sign-in, then joins |
+| GET | /join/{link} | — | Not under `/api`. The club link's sign-in landing, kept only for "Sign in instead": signed in, joins with the account and goes to the home page; otherwise goes to /n/{link} to join by name, no sign-in; ?signin=1 ("Sign in instead") starts sign-in, then joins. A link that is not the club's current one, or a refused join, redirects to `/notice/{code}` (see Sign-in, notices and pages for what can't go ahead) |
 | GET | /host-call | Member | The current night's host call and the member's own nominations, each with its points (a host sees the points for their own games only) and how many of its likely players said "Needs a teach" (a count, no names; FR-016d) |
 | GET | /games/search?q= | Member | Search cached games, then BGG |
 | POST | /game-nights/{id}/nominations | Member | `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink?, teaching? }`; `teaching` defaults to `WatchVideo` |
@@ -64,7 +64,7 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | POST | /game-nights/{id}/nominations/{nid}/preferred | Member | Mark a nomination preferred |
 | PUT | /game-nights/{id}/nominations/{nid}/players | Member | `{ minPlayers, maxPlayers }` (FR-037) |
 | POST · DELETE | /game-nights/{id}/nominations/{nid}/expansions | Member | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
-| PUT | /game-nights/{id}/ballots/me | Member | Own ballot, with the same optional `teach` as the open-link ballot: "Needs a teach" (`NeedsTeach`) or "Knows the game" (`KnowsGame`) per listed game (FR-016d). The server never fills it in |
+| PUT | /game-nights/{id}/ballots/me | Member | Own ballot, with the same optional `teach` as the club link ballot: "Needs a teach" (`NeedsTeach`) or "Knows the game" (`KnowsGame`) per listed game (FR-016d). The server never fills it in |
 | GET · PUT | /me/channels | Member | Email on/off per message kind |
 | GET | /club/look | — | Club name and theme, for every page's layout |
 
@@ -109,6 +109,8 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | GET | /seating/current | Draft tables, the unseated list, each offered game's points, Voters by game and the strategies offered (with the default, By hand in Democracy) for the current night; the same under every strategy and before any is run |
 | GET | /game-nights/{id}/seating/voters | Points and Voters by game: each offered game's points, who voted for it, their rank for it, who marked it OK, each voter's teach answer and the game's count of "Needs a teach", who is new and whether they are seated; with the library (a later feature), the other owners of a game with more voters than seats |
 | POST · DELETE | /game-nights/{id}/seating/tables | By hand: add a table for an offered game and its host; drop a table |
+| PUT | /game-nights/{id}/seating/games-that-run | `{ offerIds }`: the Runs tickboxes on Build tables: the offers (nominations) that run, one table each with its host seated; tables already running keep their place and seats; 409 `one-game-per-host` when a host has two, 409 `table-limit` past the night's table limit; audited GamesThatRunSet. Built in slice 1 in place of `seating/tables` |
+| POST | /game-nights/{id}/seating/build | `{ strategy }` (`ByHand` or `Borda`): run a table building strategy and take its draft at once; audited TablesBuilt. Built in slice 1 in place of proposals and adopt (comparing proposals is T134) |
 | GET · PUT | /game-nights/{id}/seating/draft | Read and edit draft tables. Each seat comes back with its placement rule results (a hard rule's block as a warning, a soft rule's prefer as a hint, each with its reason) and each table with its game's teaching choice. A `PUT` that seats someone against a hard rule is never refused: the organiser can override any rule on any seat; the seat keeps its warning and the override is audited with the rule's name (FR-045a) |
 | GET | /game-nights/{id}/seating/check?personId=&tableNo= | What the night's placement rules say about seating this person at this table, before the organiser does it: each rule's verdict (allow, block or prefer) and reason |
 | POST | /game-nights/{id}/seating/publish | Publish (warnings returned, not blocking, seats that break a hard placement rule among them) |
@@ -124,12 +126,12 @@ as a view worked out by Seating, and a host gets the points for their own games 
 No operation takes a free-text comment.
 
 Placement rules (decided 2026-12-09). The organiser chooses which rules apply; no member or
-open-link operation changes them. A rule's own admin operations sit under
+club link operation changes them. A rule's own admin operations sit under
 `/seating/placement-rules/{name}/…` and are added through Seating's PlacementRules slot; the
 rules of this slice are `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (Players who need a teach at teaching tables; added 2026-12-09)
 (`Fairness` is listed as not built). No operation refuses an organiser because of a rule. Keep-apart
 pairs are returned to organisers only: every other caller gets a reason that does not name the pair.
-Every game returned by the open-link and member pages (`GET /n/{link}`, `GET /n/{link}/nights/{nightId}`,
+Every game returned by the club link and member pages (`GET /n/{link}`, `GET /n/{link}/nights/{nightId}`,
 `/host-call`) carries its teaching choice.
 
 Teach answers and the host switch (decided 2026-12-09). A voter's "Needs a teach" or "Knows the
@@ -138,7 +140,7 @@ count, and organisers get each answer with Voters by game. The play data offer f
 (times played and how long ago; FR-016e) has no operation in this slice: it comes with play history
 and BGG plays. "Volunteer as Table Host" is the Raffle host selection strategy's member setting
 (feature 002): its operations will be added through Selection's HostSelection slot, for a member's
-own profile, for a name-only member through the open link, and for an organiser acting for either;
+own profile, for a name-only member through the club link, and for an organiser acting for either;
 none exists in this slice.
 
 Later features (decided 2026-12-09) add no operation in this slice: club night history (past
@@ -146,11 +148,37 @@ nights with their tables, each table's game, host and players), the club library
 search, filters and each game's owners; every list operation takes a page and returns the total)
 and the yearly summary for the club and for each member.
 
-## Read-only tables link
+Later features decided 2026-12-09 that add no operation in this slice either: the standing open
+table (FR-047; joining and leaving it will be Seating operations, signed in and under
+`/n/{link}/nights/{nightId}`), the Going, Maybe and Can't make it answer on a registration (FR-048;
+the registration operations will take the answer and the night's page will return the counts) and
+visible raffle tickets (FR-049; added through Selection's HostSelection slot with Raffle).
+
+## Published tables (on the club link)
+
+There is no read-only tables link since 2026-12-09: `GET /t/{tables}`, its `/api/t/{tables}` and the
+signed tables token were removed when the one club link replaced them. The published tables come
+back with a night on the club link, `GET /n/{link}/nights/{nightId}` (or `GET /n/{link}` for the
+current night): first names only, each table with its game's teaching choice and its tutorial link
+when the host gave one. No placement rule result is shown there. `GET /n/{link}/nights` says
+whether each night's tables are published.
+
+## Sign-in, notices and pages for what can't go ahead (not under `/api`)
+
+Built 2026-12-09. These are addresses a browser opens, not API operations.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /t/{tables} | Signed token | Published tables, first names only, each with its game's teaching choice and its tutorial link when the host gave one. No placement rule result is shown here |
+| GET | /sign-in?returnUrl= | — | The site's one sign-in address: challenges with whichever sign-in the deployment is configured with (Auth0 at `/auth/sign-in`, or the development sign-in at `/dev/sign-in`), then returns to `returnUrl` when it is a local address, the home page by default. The header and the home page link to it |
+| GET | /join/{link} | — | See Members. Refusals redirect to `/notice/{code}`: `invite-invalid` when the link is not the club's current one, otherwise the join's own refusal code (for example `suspended`) |
+| GET | /setup/{token} | — | The one-time setup link (FR-035). Refusals redirect to `/notice/{code}`: `already-set-up` once the club is set up, otherwise the set-up's own refusal code (for example `club-name-required`) |
+| GET | /auth/sign-in-failed | — | Kept for older links: redirects to `/notice/sign-in-failed`. A sign-in method that fails at Auth0 goes straight to that notice |
+| GET | /notice/{code} | — | A page in the club's layout and theme that says what happened. Only the code travels in the address; the page holds the wording. Codes: `invite-invalid` (the link is not valid), `suspended` (membership suspended), `already-set-up`, `club-name-required`, `sign-in-failed`; any other code shows a plain fallback |
+| GET | any other page address | — | "Page not found" in the club's layout and theme, answered 404 |
+| GET | /error | — | "Something went wrong", where the host sends a request that failed on the server |
+
+A page that needs an account, opened by someone not signed in, shows "Sign in first" with a link to
+`/sign-in`.
 
 ## Live updates
 

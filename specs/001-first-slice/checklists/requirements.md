@@ -37,3 +37,7 @@
   rules, 0.5 points for OK) still need the organisers' confirmation; `/speckit-clarify` can raise
   them.
 - Same-name handling on the open link and the "undo publishing" window length are left to the plan.
+  (Both were settled since: FR-001a for same names, and an explicit Publish with no timed undo. "The
+  open link" is the club link since 2026-12-09.)
+- 2026-12-09: the spec was reconciled with the code. `compliance.md` lists what is built against
+  each requirement, and the spec's session "the spec against the code" summarises it.

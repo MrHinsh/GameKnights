@@ -13,10 +13,12 @@ Members who want an account should not need a new password. Auth0 lets them sign
 ## How it works
 
 1. A member chooses Sign in.
-2. The app sends them to the club's Auth0 page (`/auth/sign-in`).
+2. The app's one sign-in address, `/sign-in`, sends them on to the club's Auth0 page (`/auth/sign-in`), and brings them back to the page they wanted.
 3. They prove who they are by code, Google or Microsoft.
 4. Auth0 returns them to `/signin-oidc`. They are found or created by verified email, and the club's own `club` cookie is issued.
 5. Signing out also ends the Auth0 session.
+
+The Auth0 sign-in page wears the club's theme: `Setup-Environment.ps1` sets its colours and logo from the theme's `theme.json` (docs/environment-setup.md).
 
 ---
 
@@ -34,16 +36,16 @@ From configuration (the `Auth0` section):
 
 ### Organiser
 
-- Sign in → `/auth/sign-in`.
+- Sign in → `/sign-in`, then `/auth/sign-in`.
 
 ### Host
 
-- Sign in to nominate games → `/auth/sign-in`.
+- Sign in, if they want an account → `/sign-in`, then `/auth/sign-in`. Not needed to nominate games: the club link works without an account.
 
 ### Attendee
 
-- Sign in, if they want an account → `/auth/sign-in`. Not needed: the club link works without an account.
-- A failed sign-in → `/auth/sign-in-failed`.
+- Sign in, if they want an account → `/sign-in`, then `/auth/sign-in`. Not needed: the club link works without an account.
+- A failed sign-in → `/auth/sign-in-failed`, which shows the notice at `/notice/sign-in-failed`.
 
 ## Technical
 
