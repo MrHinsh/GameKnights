@@ -197,7 +197,10 @@ public sealed class ArrangeSeating(
             return null;
         }, ct);
 
-    /// <summary>Run a strategy and take its draft at once: a proposal kept and adopted in one step.</summary>
+    /// <summary>
+    /// Run a strategy and keep its draft. With no draft yet it becomes the draft at once; a draft already
+    /// there is never replaced: the new one is kept to compare until the organiser adopts it.
+    /// </summary>
     public Task<Result<SeatingDto>> BuildAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, CancellationToken ct) =>
         RunAsync(night, strategy, gamesToRun, organiser, adopt: true, ct);
 
@@ -320,12 +323,15 @@ public sealed class ArrangeSeating(
             var now = clock.GetUtcNow();
             var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = games, Seed = seed });
             var kept = plan.Keep(option.Name, games, seed, now, proposal);
-            if (adopt)
+            warnings = proposal.Warnings ?? [];
+            if (adopt && plan.Draft.Count == 0)
             {
                 plan.AdoptProposal(kept.Id);
             }
-
-            warnings = proposal.Warnings ?? [];
+            else if (adopt)
+            {
+                warnings = [.. warnings, $"The {option.Description.Name} draft is kept to compare; your tables stay as they are until you use it."];
+            }
             repo.Outbox.Add(new TablesBuilt(night, option.Name, games, seed, organiser) { OccurredAt = now });
             return null;
         }, ct);

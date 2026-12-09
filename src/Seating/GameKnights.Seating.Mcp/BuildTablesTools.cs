@@ -20,7 +20,7 @@ public sealed class BuildTablesTools
         Answer.From(await api.GetSeatingAsync(ct));
 
     [McpServerTool(Name = "choose_table_building_strategy", Destructive = true)]
-    [Description("Organisers only. Run a table building strategy on the current night: 'ByHand' keeps the draft as it is; 'Borda' replaces the draft with the games that have the most points and seats people by 1st, 2nd, 3rd choice and OK; 'Stv' fills each table up to its seat limit from people's highest choices still running, passing surplus on as whole people. Give gamesToRun to set how many games run, or leave it out for the strategy to propose a number. Returns any warnings. Members see nothing until the tables are published.")]
+    [Description("Organisers only. Run a table building strategy on the current night. With no tables yet its draft becomes the tables; with tables already, they are never replaced: the new draft is kept to compare (adopt_tables_proposal uses it). 'ByHand' proposes the tables as they are, to change by hand; 'Borda' runs the games that have the most points and seats people by 1st, 2nd, 3rd choice and OK; 'Stv' fills each table up to its seat limit from people's highest choices still running, passing surplus on as whole people. Give gamesToRun to set how many games run, or leave it out for the strategy to propose a number. Returns any warnings. Members see nothing until the tables are published.")]
     public static async Task<SeatingView> ChooseStrategy(
         IClubApi api,
         [Description("ByHand, Borda or Stv.")] string strategy,

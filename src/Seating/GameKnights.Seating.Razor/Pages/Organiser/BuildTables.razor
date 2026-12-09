@@ -42,7 +42,7 @@ else
             <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
         </div>
     </div>
-    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like. Turn placement rules on or off, or reorder them, for this night only; "Use the club's rules" goes back. Nothing is shown to attendees until you publish.</p>
+    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like; once you have tables, building again keeps the new draft to compare and your tables change only when you use one. Turn placement rules on or off, or reorder them, for this night only; "Use the club's rules" goes back. Nothing is shown to attendees until you publish.</p>
     @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
     {
         <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
@@ -376,16 +376,28 @@ else
         }
     }
 
-    /// <summary>By hand keeps the draft; another strategy drafts the games and seats, which the organiser then changes by hand.</summary>
+    /// <summary>
+    /// A strategy drafts the games and seats when there is no draft yet. With a draft, choosing a strategy
+    /// only chooses it: building never replaces the draft, so its result is kept to compare.
+    /// </summary>
     private async Task ChooseStrategy(ChangeEventArgs e)
     {
         Strategy = e.Value?.ToString() ?? "ByHand";
-        var name = View!.Build.Strategies.FirstOrDefault(s => s.Name == Strategy)?.DisplayName ?? Strategy;
-        await Run(() => Api.BuildTablesAsync(View!.GameNightId, Strategy, GamesToRun), $"{name} drafted the tables.");
+        if (View!.Tables.Count == 0)
+        {
+            await Build();
+        }
     }
 
     /// <summary>Build again with the chosen strategy and number of games (empty: the strategy proposes one).</summary>
-    private Task BuildAgain() => ChooseStrategy(new ChangeEventArgs { Value = Strategy });
+    private Task BuildAgain() => Build();
+
+    private Task Build()
+    {
+        var name = View!.Build.Strategies.FirstOrDefault(s => s.Name == Strategy)?.DisplayName ?? Strategy;
+        var hadDraft = View.Tables.Count > 0;
+        return Run(() => Api.BuildTablesAsync(View.GameNightId, Strategy, GamesToRun), hadDraft ? $"{name} draft kept to compare." : $"{name} drafted the tables.");
+    }
 
     private Task ToggleRuns(OfferPointsView game, bool runs)
     {

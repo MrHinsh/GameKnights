@@ -104,6 +104,22 @@ public class BuildTablesUseCaseTests
     }
 
     [Fact]
+    public async Task Building_takes_the_draft_only_when_there_is_none_and_never_replaces_one()
+    {
+        await _seating.SetGamesThatRunAsync(_night, [_azulOffer], _organiser, Ct);
+
+        var built = (await _seating.BuildAsync(_night, "Borda", 1, _organiser, Ct)).Value!;
+
+        Assert.Equal(_azul, Assert.Single(built.Draft).GameId);
+        var kept = Assert.Single(built.Proposals!);
+        Assert.Equal(_ark, Assert.Single(kept.Tables).GameId);
+        Assert.Contains(built.Warnings!, w => w.Contains("kept to compare", StringComparison.Ordinal));
+
+        var adopted = (await _seating.AdoptAsync(_night, kept.Id, _organiser, Ct)).Value!;
+        Assert.Equal(_ark, Assert.Single(adopted.Draft).GameId);
+    }
+
+    [Fact]
     public async Task The_stored_number_of_games_is_used_when_building_without_one()
     {
         var set = (await _seating.SetGamesToRunAsync(_night, 1, _organiser, Ct)).Value!;
