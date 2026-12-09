@@ -286,7 +286,10 @@ elseif ($outputs) {
         Add-Finding 'Keys' 'Organiser--SetupToken' 'created' 'first-organiser link'
     }
     $setupLink = "$siteUrl/setup/$(Get-Key 'Organiser--SetupToken')"
-    # The web app reads Key Vault references at start; restart so it picks up new values.
+    # App Service caches Key Vault references (a key that didn't exist yet stays unresolved), so
+    # refresh them, then restart so the web app picks up the new values.
+    $siteId = Invoke-Az @('webapp', 'show', '-g', $settings.resourceGroup, '--name', $outputs.siteName.value, '--query', 'id', '-o', 'tsv')
+    Invoke-Az @('rest', '--method', 'post', '--url', "https://management.azure.com$siteId/config/configreferences/appsettings/refresh?api-version=2022-03-01") -Quiet
     Invoke-Az @('webapp', 'restart', '-g', $settings.resourceGroup, '--name', $outputs.siteName.value) -Quiet
 }
 
