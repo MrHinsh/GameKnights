@@ -118,6 +118,47 @@ function Get-Auth0Findings([string]$ApplicationName, [string]$SiteUrl) {
             } @{ Id = $connection.id; On = $spec.Enabled }
         }
     }
+
+    Get-Auth0BrandingFinding $SiteUrl
+}
+
+<#
+.SYNOPSIS
+    The sign-in page wears the club's theme: the theme the live site reports (/api/club/look), with
+    the colours and logo from its theme.json beside app.css (themes/<theme>/theme.json, which keeps
+    the same values as the theme's block in app.css). The logo is used only once the site serves it.
+#>
+function Get-Auth0BrandingFinding([string]$SiteUrl) {
+    $look = try { Invoke-RestMethod "$SiteUrl/api/club/look" } catch { $null }
+    if (-not $look) { return New-Finding 'Branding' 'unknown' "couldn't read the club's theme from $SiteUrl/api/club/look" $null }
+
+    $themeFile = Join-Path $PSScriptRoot "../src/Hosts/GameKnights.Web/wwwroot/themes/$($look.theme)/theme.json"
+    if (-not (Test-Path $themeFile)) { return New-Finding 'Branding' 'unknown' "no theme.json for the '$($look.theme)' theme" $null }
+    $theme = Get-Content $themeFile -Raw | ConvertFrom-Json
+
+    $want = @{ colors = @{ primary = $theme.primary; page_background = $theme.pageBackground } }
+    $note = ''
+    if ($theme.logo) {
+        $logo = "$SiteUrl/_content/Web/themes/$($look.theme)/$($theme.logo)"
+        $served = try { (Invoke-WebRequest $logo -Method Head -UseBasicParsing).StatusCode -eq 200 } catch { $false }
+        if ($served) { $want.logo_url = $logo } else { $note = '; logo left out until the site serves it (deploy first)' }
+    }
+
+    $have = try { Invoke-Auth0 Get 'branding' } catch { $null }
+    if (-not $have) {
+        return New-Finding 'Branding' 'unknown' "couldn't read branding; the Management API application needs read:branding and update:branding$note" $null
+    }
+
+    $haveColors = $have.PSObject.Properties['colors']
+    $same = $haveColors -and $haveColors.Value.primary -eq $want.colors.primary -and
+        $haveColors.Value.page_background -eq $want.colors.page_background -and
+        (-not $want.ContainsKey('logo_url') -or $have.PSObject.Properties['logo_url'] -and $have.logo_url -eq $want.logo_url)
+    if ($same) { return New-Finding 'Branding' 'ok' "'$($look.theme)' theme$note" $null }
+
+    New-Finding 'Branding' 'different' "sign-in page should use the '$($look.theme)' theme$note" {
+        param($f)
+        Invoke-Auth0 Patch 'branding' $f.Data.Want | Out-Null
+    } @{ Want = $want }
 }
 
 function Get-Auth0ClientKeys {
