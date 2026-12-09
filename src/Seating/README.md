@@ -31,4 +31,4 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 
 - `where_am_i_sitting`: your table once the tables are published. (`TableTools`)
 - Organisers, the night on paper (`ExportTools`): `export_tables_csv`, the published tables as CSV text, one row per player. The print view has no tool: an assistant gets the same lists as CSV.
-- Organisers, Build tables (`BuildTablesTools`): `get_build_tables` (points and voters by game, strategies, draft tables, not seated yet), `choose_table_building_strategy` (By hand, Borda or STV, with the number of games if wanted), `set_games_that_run`, `seat_person`, `save_tables_draft` and `publish_tables`.
+- Organisers, Build tables (`BuildTablesTools`): `get_build_tables` (points and voters by game, strategies, draft tables, not seated yet), `choose_table_building_strategy` (By hand, Borda or STV, with the number of games if wanted), `set_games_that_run`, `seat_person`, `set_table` (a table's host and its fewest and most players; `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}`), `save_tables_draft` and `publish_tables`.

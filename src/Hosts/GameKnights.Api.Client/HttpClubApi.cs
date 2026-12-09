@@ -108,6 +108,9 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<SeatingView>> UnseatAsync(Guid gameNightId, Guid personId, CancellationToken ct = default) =>
         SendAsync<SeatingView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/seating/draft", new { personId, tableNo = (int?)null }, ct);
 
+    public Task<ApiResult<SeatingView>> SetTableAsync(Guid gameNightId, int tableNo, Guid hostId, int minPlayers, int maxPlayers, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/seating/draft/tables/{tableNo}", new { hostId, minPlayers, maxPlayers }, ct);
+
     public Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default) =>
         SendAsync<PublishView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/seating/publish", null, ct);
 

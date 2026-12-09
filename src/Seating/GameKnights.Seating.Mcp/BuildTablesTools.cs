@@ -120,6 +120,20 @@ public sealed class BuildTablesTools
             : await api.UnseatAsync(night.GameNightId, personId, ct));
     }
 
+    [McpServerTool(Name = "set_table", Destructive = true, Idempotent = true)]
+    [Description("Organisers only. Change a table in the current night's draft: who hosts it and its fewest and most players. The organiser has the final say; tables need not be full.")]
+    public static async Task<SeatingView> SetTable(
+        IClubApi api,
+        [Description("The table number, from get_build_tables.")] int tableNo,
+        [Description("The host's person id.")] Guid hostId,
+        [Description("The fewest players the table runs with.")] int minPlayers,
+        [Description("The most players the table seats.")] int maxPlayers,
+        CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, hostId, minPlayers, maxPlayers, ct));
+    }
+
     [McpServerTool(Name = "save_tables_draft", ReadOnly = true, Idempotent = true)]
     [Description("Organisers only. Every change to the draft is saved as it is made; this confirms the saved draft. Members can't see it until the tables are published.")]
     public static async Task<SeatingView> SaveDraft(IClubApi api, CancellationToken ct) =>
