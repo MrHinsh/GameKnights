@@ -21,7 +21,7 @@ In scope:
 - Host suggestions when offering games: requests, most popular, shelf of shame and more
 - A hover card per game: BGG summary plus each participant's rating and notes
 - Offered games ranked for each participant by an algorithm they pick
-- Seating and table analyses, with organiser override
+- Table building and table analyses, with organiser override
 - Play history: who played which game with whom, at which game night
 - Notifications at each phase
 
@@ -39,7 +39,7 @@ Ratified Dec 7, 2026. Every design decision must follow these five. Changing one
 
 ## Product goal and first release
 
-The first release has one goal: SSBG runs its whole Monday cycle (nominate, vote, seat, publish) in the app and retires the sheet. Everything else waits until that is true. The scope below is proposed and needs the organisers' agreement.
+The first release has one goal: SSBG runs its whole Monday cycle (nominate, vote, build tables, publish) in the app and retires the sheet. Everything else waits until that is true. The scope below is proposed and needs the organisers' agreement.
 
 **Problem.** The organiser seats about 50 people by hand every Thursday from free-text comments and vote columns. Other pains (judging unfamiliar games, missing the vote window, no view of demand) are hypotheses not yet checked with members.
 
@@ -55,15 +55,15 @@ The first release has one goal: SSBG runs its whole Monday cycle (nominate, vote
 | Weeks with no sheet fallback; swaps after publishing | Lagging | App data |
 | Member satisfaction | Lagging | A three-question poll in WhatsApp each month |
 
-**First slice (proposed).** Open link (register and vote without an account), invite link and email-code sign-in; one weekly game night; nominate with BGG lookup; rank games; the organiser chooses Borda or STV scoring (decided); organiser screen with vote scores, the unseated list, manual drag-and-drop seating and publish; a read-only tables link for WhatsApp; email reminders, and a ready-to-paste WhatsApp reminder that carries the open link; CSV and printable export of registrations and tables. The second slice adds the greedy allocator, Sortition (raffle and self-claim), curated offering and the reserve list. Both slices together are the first release, which is releases 1 and 2 under Difficulty, releases and risks.
+**First slice (proposed).** Open link (register and vote without an account), invite link and email-code sign-in; one weekly game night; nominate with BGG lookup; rank games; the organiser builds tables By hand or with Borda (decided 2026-12-09); the Build tables screen with Voters by game, Borda's points table, the unseated list, drag-and-drop seating and publish; a read-only tables link for WhatsApp; email reminders, and a ready-to-paste WhatsApp reminder that carries the open link; CSV and printable export of registrations and tables. The second slice adds STV table building, Sortition (raffle and Players claim seats), curated offering and the reserve list. Both slices together are the first release, which is releases 1 and 2 under Difficulty, releases and risks.
 
-**Not yet (proposed).** Every extension point ships with at least two options in the first release (decided; see Extension points; the second game reference source is still to choose), so the first release includes Democracy and Sortition, both vote scoring methods, the first three ranking algorithms, two host suggestion sources (Requests, Most popular) and two table analyses (Demand vs seats, Forecast tables). Everything in the Later ideas column waits, and so do: generated settings screens (the first release allows a fixed list of stage combinations), presets beyond Democracy and Sortition, play history beyond basic stats, and anything that needs it (Shelf of shame, Not played yet, mixing), the screen for keep-apart pairs (the allocator honours them from the start), club page theming and native apps.
+**Not yet (proposed).** Every extension point ships with at least two strategies in the first release (decided; see Extension points; the second game reference source is still to choose), so the first release includes Democracy and Sortition, four table building strategies (By hand, Borda, STV and Players claim seats), the first three ranking algorithms, two host suggestion sources (Requests, Most popular) and two table analyses (Demand vs seats, Forecast tables). Everything in the Later ideas column waits, and so do: generated settings screens (the first release allows a fixed list of stage combinations), presets beyond Democracy and Sortition, play history beyond basic stats, and anything that needs it (Shelf of shame, Not played yet, mixing), the screen for keep-apart pairs (table building honours them from the start), club page theming and native apps.
 
 **Riskiest assumptions and cheap tests**
 
 1. **Members will leave the sheet:** a clickable prototype, then the first slice with volunteers for a week.
 2. **Seating is the real pain:** shadow the organiser for one Thursday.
-3. **An allocator beats seating by hand:** run the greedy allocator on past sheet weeks and compare choice satisfaction with the tables actually played.
+3. **A table building strategy beats seating by hand:** run Borda and STV on past sheet weeks and compare choice satisfaction with the tables actually played.
 4. **Email reaches people in time:** compare clicks from email with clicks from WhatsApp links.
 5. **Members will link BGG:** a WhatsApp poll before building the library.
 
@@ -82,7 +82,7 @@ The club's primary organiser set these conditions for considering the app at all
   - The sheet stays available, read-only, as a fallback until the organisers retire it.
   - The code is open source, so the club's own coders can fix it.
 - **No AI in key parts:** registration, voting, scoring, host selection and seating are fixed rules that an organiser can explain. The taste model is optional, off by default, and only orders lists a member browses. It never decides who registers, which games run, who hosts or where anyone sits.
-- **Thoughtful tables:** the organiser places newer, less experienced players carefully, keeping them off heavy games with impatient players. The allocator has a newcomer rule (see Seating and table allocation), the organiser screen flags any newcomer at a heavy table, and the organiser always has the final say before publishing.
+- **Thoughtful tables:** the organiser places newer, less experienced players carefully, keeping them off heavy games with impatient players. Table building has a newcomer rule (see Table building), the organiser screen flags any newcomer at a heavy table, and the organiser always has the final say before publishing.
 - **Organisers can change anything, at any time:** an organiser can register, withdraw or move anyone after the registration window closes and after tables are published (see Roles and permissions). Organisers sign in; set-up and tables need an account.
 - **People see what others want:** the game night page lists the offered games with their hover cards, their host and who has ranked each so far and at what position, first names only, so people can choose by who else is playing or who hosts. It also lists everyone registered with their picks, the viewer first. Votes are open, as on the sign-up sheet. Members newer to the hobby can then see what the club is excited about.
 - **The organisers decide:** nothing changes for the club until the organisers choose to switch. The app runs beside the sheet first (see Adoption).
@@ -95,7 +95,7 @@ Three personas drive the design: the Participant, who wants a good game with goo
 | --- | --- | --- | --- |
 | Goal | Play a game they'll enjoy, with people they like | Run a full table of a game they own and can teach | Seat everyone fairly and keep the club running |
 | Key tasks | Register, rank games, request a game, check their table, cancel or swap | Nominate up to 3 games, see requests and votes, share a tutorial, see their table | Set up game nights and selection modes, open and close phases, build and publish tables, manage reserves |
-| Needs from the app | Hover card with ratings and notes; a ranking that fits their taste; reminders | Club library and request counts before nominating; table roster with BGG and BGA usernames | Allocator proposal with drag-and-drop override; unseated list; play history to mix people |
+| Needs from the app | Hover card with ratings and notes; a ranking that fits their taste; reminders | Club library and request counts before nominating; table roster with BGG and BGA usernames | A draft from the night's table building strategy, with drag-and-drop override; Voters by game; unseated list; play history to mix people |
 | Pain in the sheet today | Hard to judge unfamiliar games; easy to miss the voting phase | No view of demand before nominating | Seating by hand every week; reading free-text comments to find fits |
 | Main device | Phone | Phone | Laptop for seating; phone for quick changes |
 | Success looks like | Seated at a top-3 game most weeks | Table full, with players who chose the game | Tables published in minutes, few swaps needed |
@@ -149,8 +149,8 @@ The organiser sets the club up once, then each week watches the phases run and p
 | 2. Bring members in | Shares an invite link; adds members who have no account | Laptop | Worried members won't move | Invite link to paste into WhatsApp; members without accounts can be registered and voted for by proxy |
 | 3. Watch nominations | Checks enough games are offered | Dashboard | Watchful | Alert if nominations are too few for expected numbers |
 | 4. Watch votes | Sees registrations and votes | Dashboard | Watchful | Live counts; nudge to non-voters |
-| 5. Build tables | Runs the allocator and adjusts | Laptop, seating screen | Under time pressure | Proposed plan; unseated list; drag-and-drop; play history to mix people |
-| 6. Publish | Publishes tables | Seating screen | Relieved | Tables stay a draft until they click Publish; the click notifies everyone |
+| 5. Build tables | Runs a table building strategy and adjusts the draft | Laptop, Build tables screen | Under time pressure | A draft of games and seats; Voters by game; unseated list; drag-and-drop; play history to mix people |
+| 6. Publish | Publishes tables | Build tables screen | Relieved | Tables stay a draft until they click Publish; the click notifies everyone |
 | 7. Manage changes | Handles cancellations, reserves and swaps | Phone | Interrupted | Automatic reserve fill; only exceptions reach them |
 | 8. Game night | Checks people in; fixes last-minute gaps | Phone, venue | Busy | Live seating view; open-seat list |
 | 9. Review | Looks at attendance, popular games and fairness | Laptop, stats | Curious | Yearly stats and play history, replacing the sheet's stats tabs |
@@ -162,7 +162,7 @@ The organiser sets the club up once, then each week watches the phases run and p
 | First visit | Someone who saw the club on Facebook | Opens the club page, reads how it works, signs in by email code, registers, votes without linking BGG | Club page and "how it works" text; community ratings stand in for their own |
 | Reserve to seat | A member past capacity | Joins the reserve list; a seat opens; accepts from the email in one tap | Offer shows a clock time; optional auto-accept |
 | Walk-in | A rare guest on the night | The organiser or host adds them by name to an open seat | Open-seat list after the day-of cut-off; no account needed |
-| Moving from the sheet | Both SSBG organisers | Run the app alongside the sheet for two to four weeks, then switch off the sheet | Defaults match the sheet's cycle and Borda weights; R2 of the usability study |
+| Moving from the sheet | Both SSBG organisers | Run the app alongside the sheet for two to four weeks, then switch off the sheet | Defaults match the sheet's cycle and Borda points; R2 of the usability study |
 | Covering a week | The co-organiser | The organiser marks themselves away; the co-organiser publishes | Equal rights; auto-publish if no one acts |
 | A Sortition week | Any club choosing it | Hosts are raffled, each brings one game, players claim seats | Same screens with stages switched by the preset |
 | Host withdraws | A host who can't make it | Withdraws; another owner takes over, or players move to their next choice | Organiser re-publishes; only affected players are notified |
@@ -193,39 +193,39 @@ Features the app must keep, seen in the sheet's tabs:
 
 ## Domain model and boundaries
 
-The app is split into ten modules named after what the club does, each with its own rules, data and use cases. Each is one project, `GameKnights.<Capability>`, with Domain, Application (use cases), Contracts and Data folders, and offers its slots in `GameKnights.<Capability>.Slots`. Options, including the adapters for outside services (BGG, sign-in, email, push, live updates, image storage), are projects of their own, `GameKnights.<Capability>.<Slot>.<Name>` (see Project layout). Only GameKnights.Host (the one deployable) references options and wires them by name; endpoints that compose several capabilities live in Host/Screens.
+The app is split into ten modules named after what the club does, each with its own rules, data and use cases. Each is one project, `GameKnights.<Capability>`, with Domain, Application (use cases), Contracts and Data folders, and offers its slots in `GameKnights.<Capability>.Slots`. Strategies, including the adapters for outside services (BGG, sign-in, email, push, live updates, image storage), are projects of their own, `GameKnights.<Capability>.<Slot>.<Name>` (see Project layout). Only GameKnights.Host (the one deployable) references strategies and wires them by name; endpoints that compose several capabilities live in Host/Screens.
 
 &#91;embedded content: hexagonal architecture · 10 domain modules; the API, the two workers and the outbox dispatcher drive them; 7 driven adapters\]
 
-Selection modes (highlighted) is the main extension point: a mode is a preset of four stage policies (host selection, game offering, participant choice, seating), so a new option or preset needs no other module to change.
+Selection modes (highlighted) is the main extension point: a mode is a preset of four stage strategies (host selection, game offering, participant choice, table building), so a new strategy or preset needs no other module to change.
 
 | Module | Owns | Key rules |
 | --- | --- | --- |
 | People | Person, Profile (BGG and BGA usernames), sign-in identities | Identities merge by verified email; name-only members (no account) are merged into an account by an organiser; who can see each profile field |
 | Membership | Club details and settings, Club page, Membership, Role, keep-apart and sit-with pairs, Audit trail | Who may host, vote or organise; at least two organisers; suspension; writes the audit trail from other modules' auditable events |
 | GameNights | Game night, Game night series, Registration, Reserve list, Guest, Check-in | Capacity, recurrence, calendar exceptions, cancellations, attendance. Queries neither Selection nor Seating; publishes events they handle, and handles SeatReleased to offer the place to the next reserve |
-| Selection | Presets, the club's default selection mode, each series' and game night's selection mode, stage settings, Phases, Nominations, Votes, Vote scoring, Raffle tickets, Host suggestions | Owns and advances every phase; nomination and vote limits; Borda or STV scoring; raffle draw; decides when seat claiming opens |
-| Seating | Table, Seat, Seating plan, Seating snapshot, allocators, table analyses | The only module that writes seats; seats reserves and guests when GameNights publishes ReserveAccepted (after publication) or GuestAdded; player counts; host seated at own game; organiser override |
+| Selection | Presets, the club's default selection mode, each series' and game night's selection mode, stage settings, Phases, Nominations, Ballots, Raffle tickets, Host suggestions | Owns and advances every phase; nomination and vote limits; collects ballots and scores nothing; raffle draw; decides when seat claiming opens |
+| Seating | Table, Seat, Seating plan, the games that run, Seating snapshot, table building strategies, table analyses | The only module that writes seats; runs stage 4, table building, where the games that run and the seats are decided together from the ballots; seats reserves and guests when GameNights publishes ReserveAccepted (after publication) or GuestAdded; player counts; host seated at own game; organiser override |
 | Games | Game (GameId, with the BGG id as a reference), game cache | Cache freshness; playing-time fit, a pure rule given the game night's closing time |
 | Library | Collections (owned games, imported from BGG or built in the app), Club library, Club copy, Loan, Game request | Collection visibility; request routing to owners; loans; marks a request met when GamesOffered includes it |
 | Tastes | Rating, Note, Want to play, Ranking choice | The only store of ratings and want-to-play, including those imported from BGG; note privacy; per-person ranking |
 | Play history | Play, co-play counts | Game-night plays built only from the TablesFinalised and GameNightClosed payloads; plays members log themselves; corrections |
 | Notifications | Message, Channel preference | Top of the dependency order: handles events and is called by no module |
 
-Play history owns the Play record (game night, table, game, players, date) and co-play counts per pair of members. Game-night plays are built only from event payloads: TablesFinalised carries the final tables (Seating publishes it when it hears GameNightClosed, after every swap, move, reserve and guest) and GameNightClosed carries the check-ins; Play history builds the plays once it holds both, so only people who were there are recorded and Play history never queries Seating or GameNights. The host can then correct who played and what, including second games and merged tables (a table can have several plays); members can correct their own entries and log plays from outside game nights. It answers "who have I played with, and what", feeds the allocator's option to mix players, and feeds the Not played yet and Friends' ratings algorithms. It stays in the SQL database: at SSBG it is a few thousand rows a year, and co-play queries need joins.
+Play history owns the Play record (game night, table, game, players, date) and co-play counts per pair of members. Game-night plays are built only from event payloads: TablesFinalised carries the final tables (Seating publishes it when it hears GameNightClosed, after every swap, move, reserve and guest) and GameNightClosed carries the check-ins; Play history builds the plays once it holds both, so only people who were there are recorded and Play history never queries Seating or GameNights. The host can then correct who played and what, including second games and merged tables (a table can have several plays); members can correct their own entries and log plays from outside game nights. It answers "who have I played with, and what", feeds table building's choice to mix players, and feeds the Not played yet and Friends' ratings algorithms. It stays in the SQL database: at SSBG it is a few thousand rows a year, and co-play queries need joins.
 
 **Ownership rules.**
 
 - **Dependency direction:** queries go one way, in this order: People ← Membership ← Games ← Library ← Play history ← Tastes ← GameNights ← Selection ← Seating ← Notifications. A module may query only modules to its left, and no module calls Notifications. No module calls another module's use case: a change that spans modules is a chain of domain events, each handler committing on its own, or a screen in GameKnights.Host/Screens that calls each use case in turn (the screen holds no rules, and each step is idempotent, so a failed screen retries from its first incomplete step). A module may handle domain events from any module: the architecture test allows a reference to another module's Contracts for domain event types in any direction, and for queries only towards the left. A module references only other modules' Contracts projects, and Contracts reference only the SharedKernel (PersonId, GameId, GameNightId), so project references never form a cycle.
-- **Composed screens:** a screen that combines modules is composed in the API, not by one module calling another. Examples: the library sorted by a member's ranking, and the selection mode editor, which reads Seating's option descriptions and passes them to Selection's Choose a selection mode use case, where the compatibility rule lives; and a member's data export, which collects each module's answer to the same "a member's data" query. These endpoints live in GameKnights.Host/Screens.
-- **Phases:** Selection owns and advances the host call, raffle, host pick, voting and claiming phases, including due ones on the minute worker, and sets their deadlines when it hears GameNightOpened. GameNights owns each occurrence and its registration window, and creates the next occurrence on its daily job. Seating handles PhaseClosed for claiming to seat anyone unclaimed, and keeps its own publish deadline for auto-publish. GameNights publishes GameNightOpened, RegistrationChanged, ReserveAccepted, GuestAdded, AttendanceRecorded, GameNightCancelled, GameNightMoved and GameNightClosed. It queries neither Selection nor Seating; it handles SeatReleased to offer the place to the next reserve.
-- **Seats:** Seating is the only module that writes seats, through its own use cases (propose and publish tables; claim, release, swap, move and override a seat), by handling PhaseClosed for claiming (seating the unclaimed), and by handling ReserveAccepted (SeatReserve) and GuestAdded (SeatGuest). It opens claiming when Selection publishes ClaimingOpened.
+- **Composed screens:** a screen that combines modules is composed in the API, not by one module calling another. Examples: the library sorted by a member's ranking, and the selection mode editor, which reads Seating's strategy descriptions and passes them to Selection's Choose a selection mode use case, where the compatibility rule lives; and a member's data export, which collects each module's answer to the same "a member's data" query. These endpoints live in GameKnights.Host/Screens.
+- **Phases:** Selection owns and advances the host call, raffle, host pick, voting and claiming phases, including due ones on the minute worker, and sets their deadlines when it hears GameNightOpened. GameNights owns each occurrence and its registration window, and creates the next occurrence on its daily job. Seating handles PhaseClosed for claiming to place anyone unclaimed (on the unseated list by default), and keeps its own publish deadline for auto-publish. GameNights publishes GameNightOpened, RegistrationChanged, ReserveAccepted, GuestAdded, AttendanceRecorded, GameNightCancelled, GameNightMoved and GameNightClosed. It queries neither Selection nor Seating; it handles SeatReleased to offer the place to the next reserve.
+- **Seats:** Seating is the only module that writes seats, through its own use cases (propose and publish tables; claim, release, swap, move and override a seat), by handling PhaseClosed for claiming (placing the unclaimed), and by handling ReserveAccepted (SeatReserve) and GuestAdded (SeatGuest). It opens claiming when Selection publishes ClaimingOpened.
   - **Reserves:** a withdrawal publishes RegistrationChanged. GameNights knows whether tables are published from TablesPublished and TablesUnpublished. Before publication it offers the freed place to the next reserve at once, and Seating takes no action on ReserveAccepted: the reserve is now a participant and is seated with everyone else; after publishing, Seating releases the withdrawn member's seat and publishes SeatReleased, and GameNights then offers it. After publication, when a reserve accepts, Seating seats them (ReserveSeated) or, if the seat has gone, publishes ReserveNotSeated and GameNights puts them back at the top of the reserve list. GameNights' minute worker expires unanswered offers.
 - **Transactions:** each use case changes one module's data and commits in that module's DbContext only, together with its outbox. Domain events are dispatched from the outbox and handled idempotently (each handler records what it has processed in an inbox table, which the dispatcher's per-module adapter writes in the handler's own transaction). The dispatcher delivers each module's outbox in commit order. Name-only members never wait on that chain: Register, Add a guest and Rank offered games accept any PersonId that People knows, and check Membership only for account holders.
 - **One club per deployment:** each deployment serves exactly one club, with its own database, so no use case, query or domain event carries a club id and nothing filters rows by club. Another club runs its own deployment from the same code, configured rather than changed.
-- **One store per fact:** keep-apart and sit-with pairs are Membership data. CollectionImported carries owned games, ratings and want-to-play; Library keeps the owned games and Tastes keeps the ratings and want-to-play. Nominate a game can carry a game request id, and Library marks the request met when it hears GamesOffered. GamesChosen carries the games that run, so Selection alone decides them: it is published when voting closes (or when host picks close in Sortition), and again whenever an organiser drops or swaps a game. Each module owns its own settings and snapshots them when it hears GameNightOpened. Selection stores the selection mode, including which seating option applies; Seating owns the seating options themselves and reads the chosen one from Selection's settings snapshot. Values several modules use (average table size, time zone) are Membership's club settings, read by query.
+- **One store per fact:** keep-apart and sit-with pairs are Membership data. CollectionImported carries owned games, ratings and want-to-play; Library keeps the owned games and Tastes keeps the ratings and want-to-play. Nominate a game can carry a game request id, and Library marks the request met when it hears GamesOffered. Seating alone decides the games that run, together with the seats, when tables are built: Selection only collects ballots and scores nothing, and no module names the games that run before table building. An organiser adds, drops or swaps a game on the Build tables screen. Each module owns its own settings and snapshots them when it hears GameNightOpened. Selection stores the selection mode, including the table building strategies the night offers and which is its default; Seating owns the table building strategies themselves and reads them from Selection's settings snapshot. The organiser can run any of them that the collected ballots allow. Values several modules use (average table size, time zone) are Membership's club settings, read by query.
 - **Audit:** modules publish auditable events (role, settings and phase changes, raffle draws, organiser overrides, seat swaps by organisers, changes through the open link, and data requests). Each auditable event carries the actor and the channel (signed in, open link or proxy); Membership's handler writes them to the audit trail.
-- **Seating snapshot:** Seating defines SeatingSnapshot (registrations, votes and scores, offered games with player counts, hosts, tables, keep-apart and sit-with pairs, co-play counts, precomputed rule-based rankings (never the taste model), newcomer flags, game weights and Library's request counts) and builds it through published queries; the allocator and the table analyses see nothing else.
+- **Seating snapshot:** Seating defines SeatingSnapshot (registrations, ballots, offered games with player counts, hosts, tables, keep-apart and sit-with pairs, co-play counts, precomputed rule-based rankings (never the taste model), newcomer flags, game weights and Library's request counts) and builds it through published queries; the table building strategies and the table analyses see nothing else.
 
 Each module's contract with the others is its use cases, published events and queries, never its tables. The actor is in brackets:
 
@@ -234,8 +234,8 @@ Each module's contract with the others is its use cases, published events and qu
 | People | Sign in, Edit my profile, Delete my account (member, or an organiser for a flagged account); Add a name-only member (anyone with the open link, or an organiser or host adding a guest); Merge a name-only member into an account (organiser); Merge identities (automatic, on verified email); Flag inactive accounts (daily job) | None | NameOnlyMemberAdded, PersonDeleted, PeopleMerged | A person's profile, as a given viewer may see it; name-only members' names; a member's contact details (Notifications only) |
 | Membership | Set up the club (first organiser, through the one-time setup link); Join the club, Leave the club, Set sit-with pairs (member); Change a role, Suspend a member, Remove a member, Mark me away, Mark a member as new, Set keep-apart pairs, Edit the club page, Change club settings, Handle an export or deletion request (organiser) | NameOnlyMemberAdded; every auditable domain event (writes the audit trail); PersonDeleted, PeopleMerged | MemberJoined, MemberLeft, MemberRemoved, RoleChanged, PairsChanged, ClubSettingsChanged | Membership and role; newcomer marks; club settings; keep-apart and sit-with pairs (Seating only); audit trail (organisers) |
 | GameNights | Schedule a series, Edit a game night, Cancel or move a game night, Replace or close the open link, Register or withdraw a member (proxy), Close the game night (organiser); Check in, Add a guest (organiser or host); Register, Withdraw, Accept a reserve place (member, or anyone with the open link for a name-only member); Create the next occurrence (daily job); Expire reserve offers (minute worker) | HostsChosen and HostWithdrew (tonight's hosts), TablesPublished, TablesUnpublished, SeatReleased, ReserveNotSeated, GuestNotSeated, MemberLeft, MemberRemoved, PersonDeleted, PeopleMerged | GameNightOpened, RegistrationChanged, ReserveAccepted, GuestAdded, AttendanceRecorded, GameNightCancelled, GameNightMoved, GameNightClosed, GameNightEdited, OpenLinkChanged, GameNightReminderDue | Registrations, reserve order, capacity and number of tables, check-ins, closing time; the open link's status (the API resolves a link to its game night and channel before calling any use case) |
-| Selection | Choose a selection mode, Close, extend or reopen a phase, Drop or swap a game that runs, Vote for a member (proxy), Nudge non-voters (organiser); Offer to host, Withdraw as host, Nominate a game (optionally for a game request), Withdraw a nomination (member); Rank offered games (participant, or anyone with the open link for a name-only participant); Advance due phases (minute worker) | GameNightOpened (sets phase deadlines), RegistrationChanged, AttendanceRecorded (raffle tickets), TablesPublished and TablesUnpublished (lock and unlock phase changes), GameNightCancelled, GameNightMoved, PersonDeleted, PeopleMerged | PhaseOpened, PhaseClosed, HostsChosen, HostWithdrew, RaffleDrawn, GamesOffered, NominationWithdrawn, GamesChosen (the games that run), ClaimingOpened, NonVotersNudged, VotesChanged (actor and channel), SelectionModeChanged, PhaseExtended, PhaseClosingSoon | Current phase, hosts, offered games, vote scores, games that run, option descriptions; ballots (Seating only); a game night's settings snapshot (selection mode, stage settings and the seating option) |
-| Seating | Propose tables, Publish tables, Unpublish tables, Swap seats, Override a seat (organiser); Claim a seat, Release a seat (participant, signed in or through the open link); Swap seats with another player, Move to an open seat (player, signed in or through the open link, after publication, when the seating option allows); Auto-publish at the publish deadline (minute worker; later) | GamesChosen, ClaimingOpened, PhaseClosed (claiming: seats the unclaimed), HostWithdrew, NominationWithdrawn, RegistrationChanged (releases a withdrawn member's seat), ReserveAccepted (after publication), GuestAdded, GameNightOpened and GameNightMoved (settings snapshot and publish deadline), GameNightCancelled, GameNightClosed (finalises the tables), PersonDeleted, PeopleMerged | TablesPublished, TablesUnpublished, SeatChanged, SeatReleased, ReserveSeated, ReserveNotSeated, GuestNotSeated, TableBelowMinimum, TablesFinalised | Seating plan, open seats, a member's seat, option descriptions |
+| Selection | Choose a selection mode, Close, extend or reopen a phase, Vote for a member (proxy), Nudge non-voters (organiser); Offer to host, Withdraw as host, Nominate a game (optionally for a game request), Withdraw a nomination (member); Rank offered games (participant, or anyone with the open link for a name-only participant); Advance due phases (minute worker) | GameNightOpened (sets phase deadlines), RegistrationChanged, AttendanceRecorded (raffle tickets), TablesPublished and TablesUnpublished (lock and unlock phase changes), GameNightCancelled, GameNightMoved, PersonDeleted, PeopleMerged | PhaseOpened, PhaseClosed, HostsChosen, HostWithdrew, RaffleDrawn, GamesOffered, NominationWithdrawn, ClaimingOpened, NonVotersNudged, VotesChanged (actor and channel), SelectionModeChanged, PhaseExtended, PhaseClosingSoon | Current phase, hosts, offered games, strategy descriptions; ballots (Seating only); a game night's settings snapshot (selection mode, stage settings, and the table building strategies offered with their default) |
+| Seating | Build tables (run a table building strategy for a draft), Adopt a draft, Add, drop or swap a game that runs, Publish tables, Unpublish tables, Swap seats, Override a seat (organiser); Claim a seat, Release a seat (participant, signed in or through the open link); Swap seats with another player, Move to an open seat (player, signed in or through the open link, after publication, when the table building strategy allows); Auto-publish at the publish deadline (minute worker; later) | ClaimingOpened, PhaseClosed (claiming: places the unclaimed), HostWithdrew, NominationWithdrawn, RegistrationChanged (releases a withdrawn member's seat), ReserveAccepted (after publication), GuestAdded, GameNightOpened and GameNightMoved (settings snapshot and publish deadline), GameNightCancelled, GameNightClosed (finalises the tables), PersonDeleted, PeopleMerged | TablesBuilt (strategy, the seed of any draw, and actor, for the audit trail), TablesPublished, TablesUnpublished, SeatChanged, SeatReleased, ReserveSeated, ReserveNotSeated, GuestNotSeated, TableBelowMinimum, TablesFinalised | Seating plan, the games that run, open seats, a member's seat, strategy descriptions |
 | Games | Find a game (member); Refresh a game (minute worker, holding a lease) | None | GameUpdated | Game details, search, playing-time fit for a given closing time |
 | Library | Import my collection (member, and the daily job's nightly sync); Request a game, Back a request (member); Borrow or return a club copy (member); Add or lend a club copy (organiser); Reserve a club copy (organiser, or a host for the night they nominate it); Flag overdue loans (daily job) | GamesOffered (marks requests met), PersonDeleted, PeopleMerged | CollectionImported, GameRequested, RequestMet, LoanChanged | Owners of a game, club library, requests and request counts |
 | Tastes | Rate a game, Write a note, Mark want to play, Choose my ranking (member) | CollectionImported (ratings and want-to-play), PersonDeleted, PeopleMerged | RatingChanged, WantToPlayChanged | A member's ranked games, want-to-play counts; ratings and notes as a given viewer may see them |
@@ -265,19 +265,22 @@ One word for each thing, used everywhere in the app and this doc:
 | Registration | A member's place on a game night's list; to register | Sign-up, RSVP, booking |
 | Reserve | A member waiting for a place once a game night is full | Waitlist |
 | Selection mode | The four stage choices a game night runs: a preset, or the club's own combination; the club sets a default, and each series and each game night can choose another | Mode 1, Mode 2 |
-| Preset | A ready-made selection mode, shipped as an option in the Selection.Modes slot: Democracy or Sortition | Template |
-| Stage | One of the four choices a selection mode sets: host selection, game offering, participant choice, seating | Step |
-| Phase | A timed part of selection: host call, raffle, host pick, voting or claiming. Allocating and changes after publishing are not phases | Stage, release |
+| Preset | A ready-made selection mode, shipped as a strategy in the Selection.Modes slot: Democracy or Sortition | Template |
+| Stage | One of the four choices a selection mode sets: host selection, game offering, participant choice, table building | Step |
+| Phase | A timed part of selection: host call, raffle, host pick, voting or claiming. Table building and changes after publishing are not phases | Stage, release |
 | Registration window | When registration for a game night is open, owned by GameNights | Sign-up phase |
 | Offered game | A game on offer for a game night, nominated by a host or curated by an organiser |  |
 | Nomination | A game a host offers to bring |  |
-| Games that run | The offered games Selection chooses to put on tables | Hosted games |
+| Ballot | A participant's votes for one game night: for games now, for hosts later. Voting only collects ballots; they are assessed at table building | Vote score |
+| Games that run | The offered games put on tables, decided by Seating at table building, together with the seats | Hosted games |
+| Table building | Stage 4: deciding the games that run and seating everyone in one pass, as a draft the organiser adjusts and publishes. Seating is the module that does it | Allocating, table sorting, scoring |
 | Host suggestion | A game the app suggests a host could nominate, with a reason | Recommendation |
 | Table | Seats for one game on a game night | Group |
 | Seat | A place at a table, held by one player | Spot, slot |
 | Loan | A club copy a member has borrowed, with a due-back date | Check-out |
 | Release | One delivery of the app; releases 1 and 2 are the first release | Phase |
-| Policy | A rule choice inside a module, with named options | Strategy, plugin |
+| Extension point | A place where the app takes one of several named strategies: a rule choice inside a module, or a driven port to an outside service. Its folder in the code is a slot | Policy |
+| Strategy | One named way of doing an extension point's job, with its own settings, chosen by name and never by code | Policy, option, plugin, allocator |
 | Driving port | A use case, query or event handler a module offers, declared in its Contracts |  |
 | Driven port | An interface a module declares in Application for a dependency outside its rules, such as the database, sign-in or BGG | Gateway |
 | Domain event | A fact one module publishes for others; "event" on its own always means this | Message |
@@ -289,50 +292,48 @@ The use cases and queries in the contract table are the driving ports, named in 
 
 ## Extension points
 
-The system grows in two ways. **Policies** are rule choices inside a module: a club or member picks between named options, each a class registered by name with its own settings, and no other module changes. **Driven ports** are interfaces whose implementations reach outside the process; each has a real adapter and an in-memory fake for tests. Values such as "None" or "Manual" are settings of a policy, not separate implementations.
+The system grows through extension points, and every extension point has named strategies. Some are **rule choices** inside a module: a club or member picks between named strategies, each a class registered by name with its own settings, and no other module changes. The others are **driven ports**: interfaces whose strategies reach outside the process; each has a real adapter and an in-memory fake for tests. A value such as "None" is a setting of a strategy, not a separate implementation.
 
-Every option of every extension point is built and shipped together in its own folder, `src/<Capability>/<Slot>/<Name>/` (see Project layout), and has these parts:
+Every strategy of every extension point is built and shipped together in its own folder, `src/<Capability>/<Slot>/<Name>/` (see Project layout), and has these parts:
 
-- **Code:** the policy class in `GameKnights.<Capability>.<Slot>.<Name>`, registered by name.
+- **Code:** the strategy class in `GameKnights.<Capability>.<Slot>.<Name>`, registered by name.
 - **Description:** its name; a plain-language sentence for "How it works"; the phases it contributes, each with its opening and closing triggers; what it needs from and provides to other stages (for the compatibility check); and its scope (see below).
-- **Settings:** a typed settings record with defaults (for example, Host picks: games per host, time to pick, preferred game, player range, expansions), edited under the option it belongs to, and, for night-scoped options, snapshotted when the night opens.
-- **UX:** the pages and area components that option needs, in its `.Razor` project, and its MCP tools, resources and prompts, in its `.Mcp` project (for example, Host picks brings the host's Nominate games page; Ranked choice brings Edit picks; Allocator with review brings Compare table plans and the "Build tables" area on Seating). Both call the API through GameKnights.Api.Client only. An option that is not chosen for a game night shows none of its screens for that night.
-- **Operations:** the data and actions its front ends use are its capability's API operations; an option adds operations of its own only through its capability's slot, by exception, and GameKnights.Api maps them.
-- **Messages:** the message kinds it adds (for example, Self-claim: "claiming opens"; Raffle: "you've been drawn to host"), each with its email and push wording, its WhatsApp reminder text and the page it links to, declared against Notifications' Slots contract. Notifications sends them through each member's channels and preferences; the organiser's WhatsApp text and the member's message settings list the messages of the night's options.
-- **Data (when it keeps state):** its own tables and migrations, in its own DbContext against the deployment's database, named after the option (for example, Raffle's tickets). It never reads another option's or capability's tables.
+- **Settings:** a typed settings record with defaults (for example, Host picks: games per host, time to pick, preferred game, player range, expansions), edited under the strategy it belongs to, and, for night-scoped strategies, snapshotted when the night opens.
+- **UX:** the pages and area components that strategy needs, in its `.Razor` project, and its MCP tools, resources and prompts, in its `.Mcp` project (for example, Host picks brings the host's Nominate games page; Ranked choice brings Edit picks; Borda brings its points table, and STV its rounds, to the "Build tables" area on Seating). Both call the API through GameKnights.Api.Client only. A strategy that is not chosen for a game night shows none of its screens for that night.
+- **Operations:** the data and actions its front ends use are its capability's API operations; a strategy adds operations of its own only through its capability's slot, by exception, and GameKnights.Api maps them.
+- **Messages:** the message kinds it adds (for example, Players claim seats: "claiming opens"; Raffle: "you've been drawn to host"), each with its email and push wording, its WhatsApp reminder text and the page it links to, declared against Notifications' Slots contract. Notifications sends them through each member's channels and preferences; the organiser's WhatsApp text and the member's message settings list the messages of the night's strategies.
+- **Data (when it keeps state):** its own tables and migrations, in its own DbContext against the deployment's database, named after the strategy (for example, Raffle's tickets). It never reads another strategy's or capability's tables.
 
-**Scope.** Each slot declares who chooses its option, and its settings panel appears there: **night** (a series or one-off night: selection mode, stages, vote scoring, seating approach, allocators and analyses offered); **club** (club settings: host suggestion sources, what participants may see, email sending); **member** (profile: ranking algorithm, notification channels); **deployment** (configuration: game reference, sign-in). Only night-scoped settings are snapshotted per night.
+**Scope.** Each slot declares who chooses its strategy, and its settings panel appears there: **night** (a series or one-off night: selection mode, stages, and the table building strategies and analyses offered); **club** (club settings: host suggestion sources, what participants may see, email sending); **member** (profile: ranking algorithm, notification channels); **deployment** (configuration: game reference, sign-in). Only night-scoped settings are snapshotted per night.
 
-**Option screens.** Shared screens never name an option; options bring their own:
+**Strategy screens.** Shared screens never name a strategy; strategies bring their own:
 
-- **Shared screens every night has:** the game night page, the published tables and each table's page, the read-only tables link, the organiser's seating screen (override, move, swap, unseat, walk-ins and guests, publish and re-publish), the live seating view on the night, check-in, the phase timeline and controls, and exports and printing. They belong to their capabilities (GameNights, Selection, Seating) and read the night's final state, whatever options produced it.
-- **Pages:** an option can add whole pages with their own routes when it needs a journey of its own (for example, Self-claim adds the claim-a-seat page; Ranked choice adds Edit picks).
-- **Areas:** each shared screen offers named areas (for example, "Players choose" and "Build tables"). Each area's contract passes in: the game night; the viewer; the person being acted for (themself, a name-only member through the open link, or a member by proxy); the channel (signed in, open link or proxy); the viewer's facts for this night (organiser, host, participant, reserve or visitor); and, where the area belongs to one, the table or game. An area takes one option (a stage) or several (analyses, host suggestions), in the order the area states, and DynamicComponent renders each.
-- **Open link:** every attendee page and action of every option works through the open link (see Game nights, attendance and reserves). The Host resolves a link to its night, the person acting and the channel, and passes them to option endpoints and areas; an option never reads the link itself.
-- **Settings panel:** each option supplies the panel shown where its slot's scope puts it. Night panels show timings as weekday and time on a series and as dates on a one-off night.
-- **Look and access:** options build from GameKnights.Web's shared components and the club's theme roles, so every option meets the same accessibility rules and branding.
-- An option not chosen for a night shows none of its pages or components for that night.
+- **Shared screens every night has:** the game night page, the published tables and each table's page, the read-only tables link, the organiser's Build tables screen (Voters by game, add or drop a game, override, move, swap, unseat, walk-ins and guests, publish and re-publish), the live seating view on the night, check-in, the phase timeline and controls, and exports and printing. They belong to their capabilities (GameNights, Selection, Seating) and read the night's final state, whatever strategies produced it.
+- **Pages:** a strategy can add whole pages with their own routes when it needs a journey of its own (for example, Players claim seats adds the claim-a-seat page; Ranked choice adds Edit picks).
+- **Areas:** each shared screen offers named areas (for example, "Players choose" and "Build tables"). Each area's contract passes in: the game night; the viewer; the person being acted for (themself, a name-only member through the open link, or a member by proxy); the channel (signed in, open link or proxy); the viewer's facts for this night (organiser, host, participant, reserve or visitor); and, where the area belongs to one, the table or game. An area takes one strategy (a stage) or several (analyses, host suggestions), in the order the area states, and DynamicComponent renders each.
+- **Open link:** every attendee page and action of every strategy works through the open link (see Game nights, attendance and reserves). The Host resolves a link to its night, the person acting and the channel, and passes them to strategy endpoints and areas; a strategy never reads the link itself.
+- **Settings panel:** each strategy supplies the panel shown where its slot's scope puts it. Night panels show timings as weekday and time on a series and as dates on a one-off night.
+- **Look and access:** strategies build from GameKnights.Web's shared components and the club's theme roles, so every strategy meets the same accessibility rules and branding.
+- A strategy not chosen for a night shows none of its pages or components for that night.
 
-A selection mode is itself an option, in the Selection.Modes slot. Democracy and Sortition are its first two: each chooses the stage options it runs and their default settings, and may add rules, screens, settings and messages of its own. A Custom mode is the club's own saved choice of stage options and adds nothing else.
+A selection mode is itself a strategy, in the Selection.Modes slot. Democracy and Sortition are its first two: each chooses the stage strategies it runs and their default settings, and may add rules, screens, settings and messages of its own. A Custom mode is the club's own saved choice of stage strategies and adds nothing else.
 
-| Extension point | Policy or driven port | Kind (owner) | Who chooses | First release (at least two) | Later ideas |
+| Extension point | Interface | Kind (owner) | Who chooses | First release (at least two strategies) | Later ideas |
 | --- | --- | --- | --- | --- | --- |
-| Host selection | `HostSelectionPolicy` | Policy (Selection) | Organiser, via preset | Volunteer; Raffle | Elected; Rota; None |
-| Game offering | `GameOfferingPolicy` | Policy (Selection) | Organiser, via preset | Host picks; Curated (organiser sets the list) | From requests |
-| Participant choice | `ParticipantChoicePolicy` | Policy (Selection) | Organiser, via preset | Ranked choice; None | Approval; Points bidding |
-| Vote scoring | `VoteScoringPolicy` | Policy (Selection) | Organiser | Borda; STV |  |
-| Seating | `SeatingPolicy` | Policy (Seating) | Organiser, via preset | Allocator with review (auto-publish at a deadline is its setting, later); Self-claim | Draft |
-| Host suggestions | `HostSuggestionSource` | Policy (Selection) | Club turns sources on; host hides any | Requests; Most popular | Shelf of shame (needs play history); Fits tonight; Not seen lately; Right size; Newcomer-friendly; New on the shelf |
-| Ranking algorithms | `RankingPolicy` | Policy (Tastes) | Each participant | BGG community; My ratings; Similar to my favourites | Friends' ratings; Taste model; Not played yet |
-| Table analyses | `TableAnalysis` (returns data; may add its own component to an analyses area) | Policy (Seating) | Organiser; club sets what participants see | Demand vs seats; Forecast tables | Choice satisfaction; At risk; Mixing; Fairness; What-if |
-| Table allocators | `AllocatorPolicy` | Policy (Seating) | Organiser, per game night; several can be run and their plans compared | Greedy; Manual (organiser seats everyone from the unseated list) | OR-Tools optimiser, through `ISeatingSolver` |
+| Host selection | `HostSelectionStrategy` | Rule choice (Selection) | Organiser, via preset | Volunteer; Raffle | Elected (members vote for hosts; host ballots are counted when the host vote closes); Rota; None |
+| Game offering | `GameOfferingStrategy` | Rule choice (Selection) | Organiser, via preset | Host picks; Curated (organiser sets the list) | From requests |
+| Participant choice | `ParticipantChoiceStrategy` | Rule choice (Selection) | Organiser, via preset | Ranked choice (stack-ranked ballots for games); None | Approval; Points bidding; host ballots, with Elected |
+| Table building | `TableBuildingStrategy` | Rule choice (Seating) | Organiser, via preset: the night offers several with one as its default, and the organiser can run any the ballots allow and compare the drafts | By hand; Borda; STV; Players claim seats | Take turns; Optimiser (OR-Tools, through `ISeatingSolver`) |
+| Host suggestions | `HostSuggestionSource` | Rule choice (Selection) | Club turns sources on; host hides any | Requests; Most popular | Shelf of shame (needs play history); Fits tonight; Not seen lately; Right size; Newcomer-friendly; New on the shelf |
+| Ranking algorithms | `RankingStrategy` | Rule choice (Tastes) | Each participant | BGG community; My ratings; Similar to my favourites | Friends' ratings; Taste model; Not played yet |
+| Table analyses | `TableAnalysis` (returns data; may add its own component to an analyses area) | Rule choice (Seating) | Organiser; club sets what participants see | Demand vs seats; Forecast tables | Choice satisfaction; At risk; Mixing; Fairness; What-if |
 | Notification channels | `INotificationChannel` | Driven port (Notifications) | Each member | Email; web push | Native app push |
 | Game reference | `IGameReference` | Driven port (Games) | Deployment configuration | BGG XML API; second source to decide | Board Game Arena (no public API confirmed) |
 | Collection import | `IMemberCollectionImport` | Driven port (Library) | Each member | BGG collection (owned, want to play, ratings); second source to decide with the game reference |  |
 
-Selection modes (Democracy, Sortition and the possible presets under Selection modes) are options in the Selection.Modes slot, built from the four stage options; a Custom mode is a saved combination with nothing of its own.
+Selection modes (Democracy, Sortition and the possible presets under Selection modes) are strategies in the Selection.Modes slot, built from the four stage strategies; a Custom mode is a saved combination with nothing of its own.
 
-Every policy is chosen by settings, never by code: each option is registered by name, and the game night's settings snapshot names the option and its settings for each policy. No stage, preset or option is a fixed code path; an option not yet built is listed as unavailable, not removed from the model.
+Every strategy is chosen by settings, never by code: each is registered by name, and the game night's settings snapshot names the strategy and its settings for each extension point (for table building, the strategies the night offers and which is the default). No stage, preset or strategy is a fixed code path; a strategy not yet built is listed as unavailable, not removed from the model.
 
 Other driven ports. Every outside dependency sits behind a driven port that one module declares, with a fake in tests/Fakes. Application decides what each viewer may see; the live-update adapters only deliver it. Signed links and the random source run in process; OR-Tools and the taste model come later:
 
@@ -342,11 +343,11 @@ Other driven ports. Every outside dependency sits behind a driven port that one 
 | ILiveVotes | Selection | The SharedKernel's live-updates port (ILiveUpdates) over SignalR (GameKnights.SharedKernel.LiveUpdates.SignalR) | Deliver live vote counts; Selection's Application has already built each viewer's payload |
 | ILiveSeats | Seating | SignalR (GameKnights.Seating.LiveSeats.SignalR) | Deliver seat changes; Seating's Application has already built each viewer's payload |
 | IClubImageStore | Membership | Azure Blob Storage (GameKnights.Membership.ClubImages.BlobStorage) | Club page banner and logo |
-| IGameNightLinks, ITableLinks, IMessageLinks | GameNights, Seating, Notifications | ASP.NET Core Data Protection, one shared option (GameKnights.GameNights.Links.DataProtection) | Each game night's open link, the read-only tables link and expiring links in emails |
-| IRandomSource | Selection | Seeded random generator, logged (Selection's Adapters, in process) | Raffle draws that can be replayed and audited |
+| IGameNightLinks, ITableLinks, IMessageLinks | GameNights, Seating, Notifications | ASP.NET Core Data Protection, one shared strategy (GameKnights.GameNights.Links.DataProtection) | Each game night's open link, the read-only tables link and expiring links in emails |
+| IRandomSource | Selection, for the raffle; Seating declares its own for STV's tie-break draw | Seeded random generator, logged (each module's Adapters, in process) | Raffle draws and STV tie-break draws that can be replayed and audited |
 | IOutbox | Each module | Outbox table in the module's DbContext; the App's dispatcher delivers to handlers, which record each delivery in their inbox | Domain events saved in the same transaction and delivered at least once |
 | ILease | Games | Lease row in SQL (Games' Adapters) | Only one worker calls BGG at a time |
-| ISeatingSolver | Seating | Google OR-Tools (later) | Optimised seating |
+| ISeatingSolver | Seating | Google OR-Tools (later) | The Optimiser table building strategy |
 | ITasteModel | Tastes | The repo's taste model (later) | Predicted enjoyment |
 | Repositories | Each module, one per aggregate (the audit trail included) | EF Core, one DbContext per module, in the module's Adapters | Persistence |
 
@@ -359,7 +360,7 @@ Each deployment serves one club. Another club deploys its own copy from the open
 | Concern | Approach |
 | --- | --- |
 | Deployment | One club per deployment, with its own database: no club id on rows. Members' accounts, profiles (BGG and BGA usernames), collections, ratings, notes, plays, game nights, votes, seats, club copies, loans and settings all belong to that club's deployment. A person in two clubs has an account in each. |
-| Club settings | Club defaults that each series and game night starts from and can override: default venue and closing time, default selection mode, Selection's settings (modes offered, phase timing, nomination and vote limits), each mode's own settings (such as Democracy's vote weights per rank), notification defaults |
+| Club settings | Club defaults that each series and game night starts from and can override: default venue and closing time, default selection mode, Selection's settings (modes offered, phase timing, nomination and vote limits), each strategy's own settings (such as Borda's points per rank), notification defaults |
 | Roles | Member and organiser (hosts are chosen per game night); the first organiser is whoever opens the one-time setup link that Deploy prints, signs in and completes club setup in the app |
 | Data protection | UK GDPR: a privacy notice for each deployment, consent per notification channel, member data export and deletion |
 | Operations | Application Insights monitoring and alerts, automated database backups, a status page, a support route for club organisers |
@@ -369,50 +370,52 @@ Each deployment serves one club. Another club deploys its own copy from the open
 
 ## Selection modes
 
-A selection mode is a named preset of four stages. Each stage is a policy with interchangeable options, and each option has its own settings, so a club can pick a preset, change its settings, or compose its own. The club sets a default mode; each series and each game night can choose any other mode, so one club can run a Democracy night on Monday and a different mode on Thursday. Selection runs the stages in order and owns their phases; GameNights only supplies registrations and check-ins, and Seating writes the seats.
+A selection mode is a named preset of four stages. Each stage is an extension point with interchangeable strategies, and each strategy has its own settings, so a club can pick a preset, change its settings, or compose its own. The club sets a default mode; each series and each game night can choose any other mode, so one club can run a Democracy night on Monday and a different mode on Thursday. Selection runs the stages in order and owns their phases; GameNights only supplies registrations and check-ins, and Seating writes the seats. Voting only collects ballots: nothing is scored until stage 4, table building, where the games that run and the seats are decided together, so players end up at tables their own votes earned.
 
-| Stage | Policy | Options |
+| Stage | Extension point | Strategies |
 | --- | --- | --- |
-| 1. Host selection | `HostSelectionPolicy` | Volunteer · Raffle · Elected · Rota · None |
-| 2. Game offering | `GameOfferingPolicy` | Host picks (up to N games, optional time limit) · Curated by organiser · From requests |
-| 3. Participant choice | `ParticipantChoicePolicy` | Ranked choice (up to N, or unlimited) · Approval (tick every game you'd play) · Points bidding · None |
-| 4. Seating | `SeatingPolicy` (owned by Seating) | Allocator, then organiser review · Allocator, auto-publish · Self-claim seats · Draft |
+| 1. Host selection | `HostSelectionStrategy` | Volunteer · Raffle · Elected · Rota · None |
+| 2. Game offering | `GameOfferingStrategy` | Host picks (up to N games, optional time limit) · Curated by organiser · From requests |
+| 3. Participant choice | `ParticipantChoiceStrategy` | Ranked choice (up to N, or unlimited) · Approval (tick every game you'd play) · Points bidding · None |
+| 4. Table building | `TableBuildingStrategy` (owned by Seating) | By hand · Borda · STV · Players claim seats · Take turns · Optimiser |
+
+Hosts may be voted for or not; games are picked by voting or by hosts; then tables are built.
 
 How the stages fit together:
 
-- **Phases:** each stage option declares the phases it contributes (host call, raffle, host pick, voting, claiming), each with an opening trigger (a time or the previous phase closing) and a closing trigger (deadline, quota met, or organiser action). Selection owns every phase's timing and state, including phases a Seating option declares, such as claiming. The organiser dashboard draws the night's timeline from the declared phases, with close early, extend and reopen on each, so no screen is written for one mode's steps.
-- **Compatibility:** each option declares what it needs and what it provides. For example, self-claim seating needs hosts and games from earlier stages. A club's combination is checked when saved, so an unworkable mix can't be published.
-- **Settings:** each option declares a typed settings record with defaults. Later, the settings screen is generated from it, so a new option brings its own settings without new UI work; the first release has hand-built screens for its fixed stage combinations. Nothing a club might reasonably vary is hard-coded (see Settings below). Each game night keeps a snapshot of its settings when it opens, so a change applies from the next game night. The settings screen leads with the preset and a plain-language summary; advanced settings are collapsed and validated as they are typed.
-- **Per game night:** a game night's mode and settings come from its series (or, for a one-off night, are set on the night), which start from the club's defaults; the organiser can change them for that night until it opens, when they are snapshotted. Once a night is open its mode is fixed; within it the organiser can still close, extend or reopen phases, change a setting the option marks as changeable while open, and override any registration, choice or seat. To switch mode, the organiser cancels the night and creates a one-off night in its place.
+- **Phases:** each stage strategy declares the phases it contributes (host call, raffle, host pick, voting, claiming), each with an opening trigger (a time or the previous phase closing) and a closing trigger (deadline, quota met, or organiser action). Selection owns every phase's timing and state, including phases a Seating strategy declares, such as claiming. The organiser dashboard draws the night's timeline from the declared phases, with close early, extend and reopen on each, so no screen is written for one mode's steps.
+- **Compatibility:** each strategy declares what it needs and what it provides. For example, Players claim seats needs hosts and games from earlier stages. The ballot type and table building are separate choices: a ballot type only rules out the strategies that need a different ballot. By hand works with any ballot or none; Borda and STV need stack-ranked ballots; Players claim seats needs no ballot. STV is not held back by the rank limit: when STV is chosen or run on a night whose maximum ranks is 3 or fewer, the organiser is warned that it will likely leave many people unseated, and is pointed to raising the limit. A club's combination is checked when saved, so an unworkable mix can't be published.
+- **Settings:** each strategy declares a typed settings record with defaults. Later, the settings screen is generated from it, so a new strategy brings its own settings without new UI work; the first release has hand-built screens for its fixed stage combinations. Nothing a club might reasonably vary is hard-coded (see Settings below). Each game night keeps a snapshot of its settings when it opens, so a change applies from the next game night. The settings screen leads with the preset and a plain-language summary; advanced settings are collapsed and validated as they are typed.
+- **Per game night:** a game night's mode and settings come from its series (or, for a one-off night, are set on the night), which start from the club's defaults; the organiser can change them for that night until it opens, when they are snapshotted. Once a night is open its mode is fixed; within it the organiser can still close, extend or reopen phases, change a setting the strategy marks as changeable while open, override any registration, choice or seat, and build tables with any strategy the night offers that the collected ballots allow. A night offers several table building strategies with one as its default, not a single fixed one: the organiser can run more than one and compare the drafts, and can switch to STV once voting has closed (STV then ignores any OK marks on the ballots). To switch mode, the organiser cancels the night and creates a one-off night in its place.
 - **Outcome:** whatever the combination, the result is the same: the games that run and a seating plan.
 
 ### Democracy
 
-Volunteer hosts → host picks (up to 3) → ranked choice (up to 3, matching the sheet) → allocator with organiser review. This is the club's current process; both limits are settings.
+Volunteer hosts → host picks (up to 3) → ranked choice (up to 3, matching the sheet) → table building, with Borda as the default and By hand and STV also offered, as a draft the organiser adjusts and publishes. This is the club's current process; both limits and the table building strategies are settings.
 
 1. **Register:** members register for the game night; registration, not voting, holds a place; check-in on the night records attendance. Registrations beyond the game night's capacity join the reserve list (see Game nights, attendance and reserves).
 2. **Host call:** any member nominates up to N games to host (default 3) and marks one as preferred. Each nomination records whose copy is coming. Proposed rules:
    - A host runs at most one game; the preferred game wins a tie between their nominations.
-   - Two hosts may nominate the same game; if it draws enough votes for two tables, both run, otherwise the host with the higher-scored other nomination runs that one.
+   - Two hosts may nominate the same game; if it draws enough votes for two tables, both run, otherwise the host with the better-supported other nomination runs that one.
    - A host can set their own minimum and maximum players, within BGG's range, and note expansions.
    - Nominations can be withdrawn or swapped until voting closes; votes on a withdrawn game move to the voter's next choice.
-3. **Vote:** participants rank their top K (default 3) and mark any other game OK or no. Votes can be changed until voting closes. Hosts vote too: a host's picks default to their own nominations, preferred game first, and count as their ballot until they change them; if none of a host's games runs, they are seated by their own votes. A host can mark "happy to play instead", which lets Selection drop their game to balance tables. Participants who don't vote are seated by their ranking algorithm.
-4. **Allocate (not a phase):** the organiser builds tables from the vote scores: Selection scores the votes with the club's vote scoring policy (Borda weights, as the sheet's Vote Stats tab does today, or STV). The organiser can run any of the table allocators on the night's seating snapshot (what hosts offered and what people chose), compare the proposed plans with the table analyses, pick one, adjust it, previews what each member will see, and publishes. Tables stay a draft, unseen by members, until the organiser clicks Publish, and the click sends the notices; there is no timed undo. Later changes stay a draft until Publish is clicked again, which notifies only the people whose seat changed. If no organiser publishes by the deadline, the club can choose to auto-publish the proposal.
+3. **Vote:** participants rank their top K (default 3) and mark any other game OK or no. Only on a night that starts as STV are the OK and no marks hidden: voters list just the games they want, in order, and are never made to rank them all. Voting only collects ballots; nothing is scored while it is open or when it closes. Votes can be changed until voting closes. Hosts vote too: a host's picks default to their own nominations, preferred game first, and count as their ballot until they change them; if none of a host's games runs, they are seated by their own votes. A host can mark "happy to play instead", which lets table building drop their game to balance tables. Participants who don't vote are placed last by Borda's seating step, by their ranking algorithm; under STV and By hand they go on the unseated list for the organiser.
+4. **Build tables (not a phase):** once voting has closed, the organiser opens the Build tables screen and runs a table building strategy, the night's default or another it offers, on the seating snapshot (what hosts offered and what people chose). The strategy decides the games that run and seats everyone in one pass, and its result is a draft. The organiser can run more than one strategy, compare the drafts with the table analyses, pick one, adjust it, preview what each member will see, and publish. Tables stay a draft, unseen by members, until the organiser clicks Publish, and the click sends the notices; there is no timed undo. Later changes stay a draft until Publish is clicked again, which notifies only the people whose seat changed. If no organiser publishes by the deadline, the club can choose to auto-publish the draft.
 5. **After publishing (not a phase):** changes follow these proposed rules:
    - **Swap:** two players agree a swap in the app, or a player moves to an open seat; both happen without approval until the day-of cut-off.
    - **Cancel:** the seat goes to the first person on the reserve list, who has a set time to accept.
    - **Host withdraws:** another owner of the game can take over; otherwise the table's players get their next choice and the organiser re-publishes.
-   - **Table below minimum:** the organiser is alerted with options: fill from reserves, merge with another table, or ask Selection to swap the table's game for one that fits.
+   - **Table below minimum:** the organiser is alerted with options: fill from reserves, merge with another table, or swap the table's game for one that fits.
    - **On the night:** after the cut-off, open seats are shown to walk-ins and late registrations.
 
 ### Sortition
 
-Raffle hosts → host picks (1 game, time-limited) → no vote → self-claim seats, with the allocator seating anyone left at the cut-off.
+Raffle hosts → host picks (exactly 1 game, time-limited) → no ballot → Players claim seats, with anyone left at the cut-off placed by the strategy its settings name.
 
 1. **Register:** as in Democracy; only registered participants enter the draw.
 2. **Raffle:** hosts are drawn by weighted lottery. Each attendance since a member last hosted adds a ticket; being drawn resets their tickets to 1. The number of hosts drawn is participants divided by the club's average table size (default 4), rounded up. Members can opt out of hosting for a week.
-3. **Host pick:** each drawn host picks a game they can bring, within a time limit set by the club (default 24 hours), and is notified when drawn. Declining or timing out keeps their tickets and passes the place to the next name in the draw. The two options never reference each other: the game offering option publishes HostPickDeclined or HostPickTimedOut, defined in Selection's Slots contract, and the host selection option handles it.
-4. **Claiming:** a notice goes out when claiming opens. Participants claim seats up to each game's player count and can change their claim until the cut-off. Anyone unclaimed at the cut-off is seated by the allocator chosen in Self-claim's settings (Greedy by default, from the Allocators slot), so being offline at opening never leaves a member without a seat.
+3. **Host pick:** each drawn host picks exactly one game they can bring, because they host one table, within a time limit set by the club (default 24 hours), and is notified when drawn. Declining or timing out keeps their tickets and passes the place to the next name in the draw. The two strategies never reference each other: the game offering strategy publishes HostPickDeclined or HostPickTimedOut, defined in Selection's Slots contract, and the host selection strategy handles it.
+4. **Claiming:** a notice goes out when claiming opens. Participants claim seats up to each game's player count and can change their claim until the cut-off. Anyone unclaimed at the cut-off is placed by the table building strategy chosen in the settings of Players claim seats, from those that need no ballot. The default is By hand: they go on the organiser's unseated list (decided 2026-12-09), so being offline at opening never leaves a member forgotten.
 
 The raffle is pure domain logic with an injected random source, so draws are repeatable in tests and auditable afterwards.
 
@@ -420,13 +423,13 @@ The raffle is pure domain logic with an injected random source, so draws are rep
 
 Ranked choice lets members rank as many offered games as the club allows; the limit of 3 comes from the sheet's three vote columns and is a setting, not a rule.
 
-- **Limit:** "up to N" (default 3, matching the sheet) or unlimited, with at least 1. Fuller rankings give the allocator more to work with, so fewer people are seated at games they didn't choose.
-- **Unranked games:** every offered game is in one of three states: ranked, OK (would play) or no (won't play). Games left unmarked are neither OK nor no and score nothing; when none of a member's chosen games runs, their want-to-play list is the backup and the organiser has the final say. This replaces the sheet's free-text "also happy to play" comments.
-- **Scoring:** the organiser chooses Borda count or single transferable vote, as a club default that each series and game night can override. Borda is the default (1st choice 3 points, 2nd 2, 3rd 1, 0.5 for a game explicitly marked OK and 0 for an unmarked game, matching the sheet's Vote Stats tab, where a comment mention scores 0.5): points are totalled and the highest-scoring games run, favouring broadly liked games. STV counts in rounds: each ballot backs its highest remaining choice, a game that reaches its quota (the game's own minimum player count: the host's minimum, or BGG's if none is set) runs and its surplus transfers, and the weakest game is dropped and its ballots transfer. STV is proportional, so a few members who all want a niche game can still get a table, and each ballot ends backing a game that runs. Table minimum and maximum players still apply after either method.
+- **Limit:** "up to N" (default 3, matching the sheet) or unlimited, with at least 1. Fuller rankings give table building more to work with, so fewer people are seated at games they didn't choose.
+- **Unranked games:** every offered game is in one of three states: ranked, OK (would play) or no (won't play). Games left unmarked are neither OK nor no and score nothing; when none of a member's chosen games runs, their want-to-play list is the backup and the organiser has the final say. This replaces the sheet's free-text "also happy to play" comments. A night that starts as STV hides the OK and no marks: its ballot is the stack-ranked list of wanted games only.
+- **Counting:** voting only collects ballots. They are assessed later, at table building, by whichever strategy the organiser runs: By hand, Borda or STV (see Table building). Nothing is scored at voting time, and the same ballots can be run through more than one strategy.
 
 ### Host suggestions
 
-When offering games, a host sees suggestions from several sources, each an option of `HostSuggestionSource` in Selection. Selection's use case gathers the host's games, requests, tastes and plays through published queries into a suggestion snapshot, so each source stays a pure rule. A source ranks the host's own games, plus requested games they could borrow, with a one-line reason. The club chooses which sources are on; the host can hide any.
+When offering games, a host sees suggestions from several sources, each a strategy of `HostSuggestionSource` in Selection. Selection's use case gathers the host's games, requests, tastes and plays through published queries into a suggestion snapshot, so each source stays a pure rule. A source ranks the host's own games, plus requested games they could borrow, with a one-line reason. The club chooses which sources are on; the host can hide any.
 
 | Source | Suggests | Data |
 | --- | --- | --- |
@@ -449,29 +452,33 @@ Every value a club might reasonably vary is a setting with a default; none is fi
 | Host selection: Raffle | Hosts drawn | Participants ÷ average table size, rounded up |
 | Host selection: Raffle | Tickets per attendance; ticket value after hosting | 1; 1 |
 | Host selection: Raffle | Weekly opt-out allowed; declining keeps tickets | Yes; yes |
-| Game offering: Host picks | Games per host; time limit to pick | 3; none (24 hours in Sortition) |
+| Game offering: Host picks | Games per host; time limit to pick | Up to 3 in Democracy; exactly 1 in Sortition, where each drawn host hosts one table. No time limit; 24 hours in Sortition |
 | Game offering: Host picks | Duplicate nominations allowed | Yes |
 | Participant choice: Ranked | Maximum ranks; minimum ranks | 3; 1 |
-| Participant choice: Ranked | Scoring method; weight per rank | Organiser's choice: Borda (default; 3, 2, 1 for 1st to 3rd, 0.5 for a game marked OK, 0 unmarked) or STV |
-| Seating | Auto-publish and its deadline, a setting of Allocator with review (later) | Off |
+| Participant choice: Ranked | OK and no marks | Shown; hidden only on a night that starts as STV |
+| Table building | Strategies offered; the default | Democracy: By hand, Borda and STV, with Borda the default. Sortition: Players claim seats |
+| Table building: Borda | Points per rank; points for a game marked OK | 3, 2, 1 for 1st to 3rd and 0 for 4th and lower; 0.5 for OK, 0 unmarked |
+| Table building: STV | Seat limit per game (the quota); final tie-break; low-rank warning | The game's maximum players; a seeded draw, logged; warn when the night's maximum ranks is 3 or fewer |
+| Table building: Players claim seats | Strategy for anyone unclaimed at the cut-off | By hand: they go on the organiser's unseated list |
+| Table building | Auto-publish and its deadline (later) | Off |
 | Club | Average table size; capacity | 4; tables × average table size |
 | Club | Reserve accept time; day-of cut-off | 12 hours; set by club |
 | Club | Teach allowance; forecast visible during voting | Set by club; club choice |
 | People | Account retention | 2 years |
 
-Each setting has one owning module. Host selection, game offering, participant choice, phase lengths (claiming included) and vote limits are Selection's; auto-publish is Seating's; account retention is People's; the other Club rows are Membership's club settings, which other modules read by query.
+Each setting has one owning module. Host selection, game offering, participant choice, phase lengths (claiming included) and vote limits are Selection's; the table building strategies, their settings and auto-publish are Seating's; account retention is People's; the other Club rows are Membership's club settings, which other modules read by query.
 
 ### Possible presets
 
 These use the same four stages and need no other module to change.
 
-- **Electoral College:** members vote for hosts; elected hosts pick the games.
+- **Electoral College:** members vote for hosts; elected hosts pick the games. Host ballots are counted when the host vote closes, before table building, because the elected hosts must then offer games: the one accepted exception to assessing ballots only at table building. Elected hosts are not in the first release.
 - **Curated:** the organiser or a theme-night curator picks every game; participants rank them.
 - **Rota:** hosts take turns from a fixed rota.
 - **Auction:** participants get points each week and bid them on games; unspent points carry over.
-- **Draft:** participants pick seats in turn, those who missed out recently first.
+- **Take turns:** participants pick seats in turn, those who missed out recently first.
 - **Matchmaking:** no hosts; tables are formed from members' tastes, then an owner is asked to bring each game.
-- **Open tables:** hosts list games and players join any table, with no vote or allocator.
+- **Open tables:** hosts list games and players join any table, with no vote, by Players claim seats.
 
 ## Games, library, hover card and ranking
 
@@ -513,7 +520,7 @@ One compact card per game, in three rows:
 
 **Ranking algorithms**
 
-Each participant picks the algorithm that orders the offered games for them. Each one is an option of `RankingPolicy` in Tastes: it takes a participant and a list of games, and returns a ranked list with a score and reason per game.
+Each participant picks the algorithm that orders the offered games for them. Each one is a strategy of `RankingStrategy` in Tastes: it takes a participant and a list of games, and returns a ranked list with a score and reason per game.
 
 | Algorithm | Ranks by | Needs |
 | --- | --- | --- |
@@ -526,39 +533,76 @@ Each participant picks the algorithm that orders the offered games for them. Eac
 
 The taste model can reuse the prediction model in this repository (`systems/prediction`), optional and off by default, wrapped behind ITasteModel.
 
-## Seating and table allocation
+## Table building
 
-The allocator proposes a seating plan and the organiser has the final say. Allocators are options of `AllocatorPolicy` in Seating and work only on a `SeatingSnapshot`, so the greedy first version can later be replaced by an optimiser behind `ISeatingSolver` without touching the modes.
+Table building is stage 4 of every selection mode, and Seating owns it. It decides the games that run and seats everyone in one pass, so each player ends up at a table their own votes earned. Voting only collects ballots; nothing is scored before table building. Each way of building tables is a strategy of `TableBuildingStrategy`: it works only on a `SeatingSnapshot` and produces a draft. Organisers always have the final say: they adjust any draft and publish it.
 
-Inputs, all from the SeatingSnapshot: participants and their ranked votes, games marked OK, rule-based rankings (each member's chosen ranking algorithm, never the taste model) for members who didn't vote, newcomer flags, game weights, the offered games with min, max and best player counts, hosts (always seated at their own game), the number of tables at the venue, and optionally play history, so a club can choose to mix people who rarely play together. Keep-apart pairs are a hard rule. So is the newcomer rule: a member who is new (marked by an organiser, or automatically for their first three game nights) is not placed at a game heavier than the club's newcomer weight limit (BGG weight, default 3.0) unless they ranked it, and is preferred at tables whose host has offered to teach; both values are Seating settings, and Membership keeps the newcomer mark; sit-with requests and recent fairness (people who missed their top 3 in recent weeks get priority) are soft preferences.
+| Strategy | Ballots it needs | How it builds tables | When |
+| --- | --- | --- | --- |
+| By hand | Any, or none | The organiser picks the games that run and seats everyone | First slice |
+| Borda | Stack-ranked | Points per rank pick the games that run; players are then seated in rounds by their own choices | First slice |
+| STV | Stack-ranked | A single transferable vote count in which a game's seat limit is its quota, and the voters left backing a game are its players | Second slice |
+| Players claim seats | None | Each host brings one game and participants claim the seats themselves (Sortition) | Second slice |
+| Take turns | None | Participants pick seats in turn, those who missed out recently first | Later |
+| Optimiser | Stack-ranked | Seating stated as an assignment problem (maximise total preference, subject to seat limits and minimum counts) and solved with Google OR-Tools, which has a .NET package, behind `ISeatingSolver` | Later |
 
-Version 1, greedy:
+**Ballot and strategy are separate choices.** A ballot type only rules out the strategies that need a different ballot, so stack-ranked voting with By hand is valid.
 
-1. Take the games that run from the snapshot, as Selection decided (GamesChosen) (by vote score, keeping only as many as there are hosts and tables, and dropping any that can't reach their minimum player count).
+**Several strategies, one default.** A night offers several table building strategies with one as its default, not a single fixed one. The organiser can run any of them that the collected ballots allow, run more than one, compare the drafts with the table analyses and adopt one. A night can switch to STV once voting has closed; STV then ignores any OK marks on the ballots.
+
+**STV and few ranks.** STV is not restricted by the rank limit. When STV is chosen for a night, or run on one, whose maximum ranks is 3 or fewer, the organiser is warned that STV will likely leave many people unseated, with a suggestion to raise the limit. The organiser can go ahead and place the unseated by hand.
+
+**Voters by game** (organiser feedback): on the Build tables screen, under every strategy, the organiser can open any game and see everyone who voted for it, with each person's rank for it and whether they are already seated, and seat them from there. This replicates how organisers sort tables from the sheet today.
+
+**Rules every strategy keeps.** A host is seated at their own game and runs at most one game; when two of a host's nominations could run, their preferred one does. No more games run than the game night has tables. No table exceeds its maximum. Two hosts may bring the same game as two tables. A table below its minimum, or anyone left unseated, is a warning to the organiser, not a block.
+
+Inputs, all from the SeatingSnapshot: participants and their ballots (ranked games, and games marked OK where the night has them), rule-based rankings (each member's chosen ranking algorithm, never the taste model) for members who didn't vote, newcomer flags, game weights, the offered games with min, max and best player counts, hosts (always seated at their own game), the number of tables at the venue, and optionally play history, so a club can choose to mix people who rarely play together. Keep-apart pairs are a hard rule. So is the newcomer rule: a member who is new (marked by an organiser, or automatically for their first three game nights) is not placed at a game heavier than the club's newcomer weight limit (BGG weight, default 3.0) unless they ranked it, and is preferred at tables whose host has offered to teach; both values are Seating settings, and Membership keeps the newcomer mark; sit-with requests and recent fairness (people who missed their top 3 in recent weeks get priority) are soft preferences. How STV's count applies these rules is still to decide (see Open questions).
+
+### By hand
+
+The organiser picks the games that run from the offered games, each as a table with its host, and seats everyone from the unseated list and from Voters by game. It works with any ballot or none. It replaces the earlier idea of a "Manual" vote scoring, which is dropped.
+
+### Borda
+
+Stack-ranked ballots only. Borda is a table building strategy, not just a view of the votes. Its points match the sheet's Vote Stats tab: 1st choice 3 points, 2nd 2, 3rd 1, 4th and lower 0, 0.5 for a game explicitly marked OK (the sheet scores a comment mention 0.5) and 0 for an unmarked game. The points per rank are settings. Points are totalled per game, which favours broadly liked games, and the points table is shown on the Build tables screen. Borda then builds the draft:
+
+1. The games that run are the highest-scoring ones, keeping only as many as there are hosts and tables, and dropping any that can't reach their minimum player count.
 2. Seat each host at their own game.
 3. Seat participants in rounds: everyone's first choice where seats remain, then second, then third, then games marked OK, then the game closest to their taste by their ranking algorithm.
 4. Balance tables towards each game's best player count; flag anyone left unseated.
 
-Version 2 states seating as an assignment problem (maximise total preference, subject to seat limits and minimum counts) and solves it with Google OR-Tools, which has a .NET package.
+### STV
+
+Stack-ranked ballots only. On a night that starts as STV, voters list only the games they want, in order: there is no forced full ranking and there are no OK or no marks. It is real single transferable vote, worked from the top:
+
+1. Count first choices: each ballot backs its highest choice still open.
+2. A game that reaches its seat limit is set. The quota is the game's maximum players (the host's maximum, or BGG's if none is set). Its surplus transfers to those voters' next choices.
+3. Only when no game reaches its limit is the weakest game dropped, and its voters transfer to their next choices.
+4. Stop when the games left fit the tables and each has its minimum.
+
+A surplus moves as whole people, never as fractions. The host stays. Those who ranked the game higher stay: voters who reached it by a transfer move on first. Those with no other open choice stay. Remaining ties are settled by a seeded draw, which is logged so it can be replayed and audited. A voter with no listed game left goes on the unseated list for the organiser. The voters left backing a game are its players, so the result of the count is the draft, and STV shows its rounds on the Build tables screen. Each host's offer is counted as its own table, so two hosts bringing the same game are two tables. STV is proportional, so a few members who all want a niche game can still get a table. When STV runs on ballots collected for another strategy, it ignores their OK marks.
+
+### Players claim seats
+
+No ballot. Each host brings one game, and participants claim seats up to each game's player count until the cut-off (see Sortition).
 
 ### Analyses and forecasts
 
-How votes are scored is Selection's `VoteScoringPolicy` (Borda or STV). How the night is shaping up is a `TableAnalysis` policy in Seating: it reads only the SeatingSnapshot and returns data only; the UI decides whether to show it as a chart, table or seating view. The organiser picks which analyses guide seating; any participant can see the ones the club makes visible.
+Ballots are assessed only by the table building strategies: Borda shows its points table and STV its rounds on the Build tables screen, and Voters by game is there under every strategy, so there is no separate extension point for views of the votes. How the night is shaping up is a `TableAnalysis` strategy in Seating: it reads only the SeatingSnapshot and returns data only; the UI decides whether to show it as a chart, table or seating view. The organiser picks which analyses guide table building, and uses them to compare the drafts of different strategies; any participant can see the ones the club makes visible.
 
 | Analysis | Shows | Main reader |
 | --- | --- | --- |
-| Vote scores (from Selection) | Each game's score from ranked votes, under the club's vote scoring policy (Borda, the sheet's Vote Stats method, or STV) | Organiser |
 | Demand vs seats | Votes and requests per game against its min and max player counts | Organiser, hosts |
-| Forecast tables | The allocator run on the votes so far, updated live as votes arrive | Everyone |
+| Forecast tables | The night's default table building strategy run on the ballots so far, updated live as votes arrive; nothing to show when the default is By hand | Everyone |
 | Choice satisfaction | Share of people forecast to get their first, second or third choice | Organiser |
 | At risk | People unlikely to get any of their top 3, so they can add "also happy to play" games | Organiser, that participant |
 | Mixing | How often forecast tablemates have played together, from play history | Organiser |
 | Fairness over time | Who has repeatedly missed their top 3, sat in reserve or not hosted, across recent weeks | Organiser |
-| What-if (later) | The effect of changing vote weights or analysis settings on past game nights, before applying them | Organiser |
+| What-if (later) | The effect of changing a strategy's settings (such as Borda's points) or analysis settings on past game nights, before applying them | Organiser |
 
 A live forecast can change how people vote, for example piling onto a table that looks safe. So participants see the forecast only after voting closes by default; a club can turn it on during voting.
 
-The organiser's seating screen keeps what the Admin tab gives today: unseated participants, comments that mention a nominated game, drag-and-drop between tables, and a publish button.
+The organiser's Build tables screen keeps what the Admin tab gives today: unseated participants, comments that mention a nominated game, drag-and-drop between tables, and a publish button.
 
 ## Club page
 
@@ -566,7 +610,7 @@ The club has a public-facing home page that organisers customise, replacing the 
 
 - **Look:** a banner image and the club theme (logo, colours and fonts; see Layout and club theme), uploaded and set by organisers.
 - **About:** a short description, what kinds of games are played, the venue with address and map link, meeting day and times, and cost (for SSBG: free).
-- **How it works:** a short explanation of each game night, put together from the plain-language sentence of each option the night uses, and editable by organisers.
+- **How it works:** a short explanation of each game night, put together from the plain-language sentence of each strategy the night uses, and editable by organisers.
 - **Links:** WhatsApp group (by request), Facebook group, BGG guild, contact email.
 - **Game nights:** the current night of each series and any one-off game nights. A series' next night appears only once its current one closes, so members always see one night per series to act on. In between, the page shows "Next night: registration opens" with the date and time.
 - **Library:** a browsable view of the club library, for members.
@@ -595,7 +639,7 @@ The app's look has two parts, kept apart so any club can use the same screens wi
 
 Each game night carries its own venue, closing time, number of tables and capacity, copied from the series (or the club's defaults, for a one-off night or a series that sets none) and editable per date, so a venue change or a short night affects only that game night. The rules below are proposals until the organisers confirm them.
 
-**Open link (decided).** Members can take part without an account or signing in, as with the sheet today. Each game night has one open link that organisers share in WhatsApp. An attendee can do everything they need for that night through it, whatever options the night uses: register a name, make their choices (for example rank the offered games), claim or release a seat, swap or move seats, accept a reserve place, withdraw, see their table, and change the entries of anyone who has no account. Every option's attendee pages and actions work through the open link, and the Host resolves the link to the night, the person acting and the channel before calling them. Registrations by people who have an account can be changed only by that person, signed in, or by an organiser. Hosting, nominating and seeing members' profiles need an account. People without an account are name-only members: People keeps their name and nothing else, and Membership records them as a member when it hears NameOnlyMemberAdded, so a returning name-only member picks their name from a list each week. When one later makes an account, an organiser merges the two. Every change through the open link is recorded in the audit trail. Organisers can replace the link if it leaks, or close it so that only signed-in members can make changes.
+**Open link (decided).** Members can take part without an account or signing in, as with the sheet today. Each game night has one open link that organisers share in WhatsApp. An attendee can do everything they need for that night through it, whatever strategies the night uses: register a name, make their choices (for example rank the offered games), claim or release a seat, swap or move seats, accept a reserve place, withdraw, see their table, and change the entries of anyone who has no account. Every strategy's attendee pages and actions work through the open link, and the Host resolves the link to the night, the person acting and the channel before calling them. Registrations by people who have an account can be changed only by that person, signed in, or by an organiser. Hosting, nominating and seeing members' profiles need an account. People without an account are name-only members: People keeps their name and nothing else, and Membership records them as a member when it hears NameOnlyMemberAdded, so a returning name-only member picks their name from a list each week. When one later makes an account, an organiser merges the two. Every change through the open link is recorded in the audit trail. Organisers can replace the link if it leaks, or close it so that only signed-in members can make changes.
 
 - **Calendar exceptions:** the organiser can skip, cancel or move a single date in a series. Registered members are notified, and the next date's phases run as normal.
 - **Capacity:** a headcount per game night, defaulting to tables × average table size. Registrations beyond it join the reserve list.
@@ -605,7 +649,7 @@ Each game night carries its own venue, closing time, number of tables and capaci
 - **Check-in:** the organiser or host marks who arrived. Check-in, not registration, is attendance: it is stored per game night and feeds play records, raffle tickets, stats and no-show counts.
 - **No-shows:** the organiser sees repeat no-shows; any consequence is a club decision, not an automatic rule.
 - **Too few hosts:** the organiser is alerted while the host call is open. Options: extend the host call, invite owners of requested games to host, or lower capacity.
-- **Phase control:** the organiser can close a phase early, extend it, or reopen it before tables are published, from the phase timeline on the dashboard, for every phase any option declares.
+- **Phase control:** the organiser can close a phase early, extend it, or reopen it before tables are published, from the phase timeline on the dashboard, for every phase any strategy declares.
 - **One-off game nights:** a game night outside any series, with its own venue, date and selection mode (or none, for trips and conventions).
 
 ## Members, roles and privacy
@@ -618,8 +662,8 @@ Any member can host; organisers run the club; privacy defaults keep personal dat
 - **Organiser changes at any time:** an organiser can register, withdraw or move anyone (seating them with Override a seat), after the registration window closes and after tables are published. Each change is audited, and only the people affected are notified.
 - **Co-organisers and handover:** the club has at least two organisers with equal rights (SSBG has a co-organiser), so a week never depends on one person. An organiser can mark themselves away, and the club's auto-publish setting covers weeks when no one acts.
 - **Joining:** by invite link, with optional organiser approval. The organiser can add a member who has no account and register them and vote for them (for people without a smartphone); proxy votes are marked and logged. If that person later makes an account, an organiser merges the two records.
-- **Member management:** organisers can suspend or remove a member, and record pairs to keep apart, which only organisers see and the allocator respects.
-- **Sit-with requests:** members can name people they'd like to sit with; the allocator treats this as a soft preference.
+- **Member management:** organisers can suspend or remove a member, and record pairs to keep apart, which only organisers see and table building respects.
+- **Sit-with requests:** members can name people they'd like to sit with; table building treats this as a soft preference.
 - **Audit trail:** organiser overrides, phase changes, settings and role changes, raffle draws and data requests are logged with who and when.
 
 **Privacy defaults (proposed)**
@@ -656,7 +700,7 @@ Phases advance on timers, and every phase change raises a domain event that the 
 
 - **Recurrence:** a club can have several game night series, each holding an iCalendar RRULE (for example, weekly on Monday at 19:00) and its own venue and selection mode. Each series sets when its next night opens: by default when the previous night closes (open on close), or a set number of days ahead. GameNights opens it (on the previous night's close, or from the daily job) and publishes GameNightOpened; Selection then sets its phase deadlines.
 - **Phase timers:** each phase's open and close times are stored in the club's time zone (a club setting; Europe/London for SSBG). Every minute an "advance due phases" use case opens and closes whatever is due; running it twice does nothing extra, so a restart or a duplicate trigger is safe. The organiser can also close a phase early.
-- **Messages:** "nominations open", "voting open", "voting closes soon", "you've been drawn to host" (Sortition), "tables published", "your seat changed", "your table was cancelled", "you're not seated yet", "a seat is offered to you" (reserves), "this date is cancelled or moved", and day-of reminders. Options add their own (for example, Self-claim's "claiming opens"; see Extension points). Messages cover the workflow only; conversation stays in WhatsApp.
+- **Messages:** "nominations open", "voting open", "voting closes soon", "you've been drawn to host" (Sortition), "tables published", "your seat changed", "your table was cancelled", "you're not seated yet", "a seat is offered to you" (reserves), "this date is cancelled or moved", and day-of reminders. Strategies add their own (for example, Players claim seats' "claiming opens"; see Extension points). Messages cover the workflow only; conversation stays in WhatsApp.
 - **Channels:** each behind `INotificationChannel`: email first, then web push. On iPhone, web push works only once the app is added to the Home Screen (iOS 16.4 or later), so the app prompts members to install it; native apps later add store push notifications. WhatsApp is not used: its per-message fees are too high at this scale. Organisers can paste the game night link, or a copyable tables summary or a ready-made reminder carrying the open link (the only reminder name-only members get, as they have no email), into the club's WhatsApp groups. Game night and table links open read-only without signing in, showing first names only.
 - **Calendar:** each game night offers an .ics file so it shows in members' own calendars.
 - **Channel choices:** members choose their channels and which messages they get.
@@ -668,7 +712,7 @@ The app is a .NET modular monolith on Azure: one deployable unit with strict mod
 | Concern | Choice | Why |
 | --- | --- | --- |
 | Language and runtime | C# on .NET (current LTS) | Microsoft stack; one language from domain to UI |
-| Web UI | One Blazor Web App on Blazor Server (decided), served by the same host as the API, responsive and installable as a progressive web app (PWA). Screens run on the server, so an option keeps its rules, endpoints and screens in one project. If native iOS and Android apps come later, the screens they need move into their own Razor class libraries then | One UI codebase and one deployable for web and phone; no separate static site to host. On touch screens the hover card opens as a bottom sheet from an info button |
+| Web UI | One Blazor Web App on Blazor Server (decided), served by the same host as the API, responsive and installable as a progressive web app (PWA). Screens run on the server, so a strategy keeps its rules, endpoints and screens in one project. If native iOS and Android apps come later, the screens they need move into their own Razor class libraries then | One UI codebase and one deployable for web and phone; no separate static site to host. On touch screens the hover card opens as a bottom sheet from an info button |
 | API | ASP.NET Core minimal APIs | Thin adapters over use cases |
 | Real-time updates | SignalR inside the App; Azure SignalR Service only if the app is scaled out | Live votes and seat changes during the voting and claiming phases; each update is filtered by what that viewer may see |
 | Data | SQLite with EF Core, one file per deployment in the site's home folder; each module has its own DbContext and migrations (schemas on SQL Server only) | Relational data and joins (co-play counts) at no cost beyond the App Service plan. Azure SQL's free offer was rejected: the background workers read the database every few seconds and the site is always on, so it never pauses and the monthly allowance runs out, after which it pauses or bills. Trade-offs: one site instance only; SQLite is not tested on network storage, which App Service's home folder is; the file is backed up to the deployment's storage account. |
@@ -684,16 +728,16 @@ The app is a .NET modular monolith on Azure: one deployable unit with strict mod
 
 Project layout screams what the app does, not how it is built. Folders carry the club's words; every project and namespace starts with GameKnights and matches its folder path.
 
-- **The API is the only way in.** Every use case and query is an API operation of its capability; sign-in, the open link, privacy and audit are enforced there. An option adds its own operations only through its capability's slot, by exception.
+- **The API is the only way in.** Every use case and query is an API operation of its capability; sign-in, the open link, privacy and audit are enforced there. A strategy adds its own operations only through its capability's slot, by exception.
 - **Two front ends**, both clients of the API through `GameKnights.Api.Client` and nothing else: the screens (UX for people, `.Razor`) and the MCP server (UX for AI, `.Mcp`). Each is designed around the journeys of the people it serves, with its own tools, resources and prompts for MCP and its own pages and areas for screens; neither mirrors API operations one to one.
-- **A capability** is a folder, `src/<Capability>/`, holding `GameKnights.<Capability>` (rules, use cases, data and its API endpoints, with Domain/, Application/, Data/ and Api/ folders kept apart by architecture tests), `GameKnights.<Capability>.Contracts` (the only code shared across the API: requests, responses, events, queries and the slot interfaces options implement), and its `.Razor` and `.Mcp` front ends for the capability's shared journeys.
-- **A slot** is a folder inside its capability, `src/<Capability>/<Slot>/`, holding one folder per option.
-- **An option** is a folder, `src/<Capability>/<Slot>/<Name>/`, holding `GameKnights.<Capability>.<Slot>.<Name>` (its rules, settings, messages, data, description and journey list, `Journey.cs`), and `.Razor` and `.Mcp` projects when it has those journeys. An outside-service adapter (BGG, email, Auth0) is an option with only the first project.
-- **Parity:** every journey moment in an option's or capability's journey list is served by both front ends unless marked otherwise with a reason; `GameKnights.Parity.Tests` checks it.
-- **References:** no front-end project references server code; an option references only its capability's `.Contracts` and the SharedKernel, never another option; only the hosts reference options, and the host wires each slot's options by name.
+- **A capability** is a folder, `src/<Capability>/`, holding `GameKnights.<Capability>` (rules, use cases, data and its API endpoints, with Domain/, Application/, Data/ and Api/ folders kept apart by architecture tests), `GameKnights.<Capability>.Contracts` (the only code shared across the API: requests, responses, events, queries and the slot interfaces strategies implement), and its `.Razor` and `.Mcp` front ends for the capability's shared journeys.
+- **A slot** is a folder inside its capability, `src/<Capability>/<Slot>/`, holding one folder per strategy.
+- **A strategy** is a folder, `src/<Capability>/<Slot>/<Name>/`, holding `GameKnights.<Capability>.<Slot>.<Name>` (its rules, settings, messages, data, description and journey list, `Journey.cs`), and `.Razor` and `.Mcp` projects when it has those journeys. An outside-service adapter (BGG, email, Auth0) is a strategy with only the first project.
+- **Parity:** every journey moment in a strategy's or capability's journey list is served by both front ends unless marked otherwise with a reason; `GameKnights.Parity.Tests` checks it.
+- **References:** no front-end project references server code; a strategy references only its capability's `.Contracts` and the SharedKernel, never another strategy; only the hosts reference strategies, and the host wires each slot's strategies by name.
 - **Hosts** live under `src/Hosts/`: the API, Web, MCP and Workers hosts, and the one deployable that runs them together until something needs more.
-- **READMEs:** every capability, slot and option folder has one. The parts that describe code (settings, phases, messages, journeys, the slot's table of options) are generated by `./Build.ps1 -Target Docs`; a test fails if a README is missing or out of date.
-- Only options in the first release have projects; later options get one when someone builds them.
+- **READMEs:** every capability, slot and strategy folder has one. The parts that describe code (settings, phases, messages, journeys, the slot's table of strategies) are generated by `./Build.ps1 -Target Docs`; a test fails if a README is missing or out of date.
+- Only strategies in the first release have projects; later strategies get one when someone builds them.
 
 **How the screens reach the API.** In the one deployable, GameKnights.Web calls GameKnights.Api over HTTP through GameKnights.Api.Client, at `Api:BaseAddress` or, by default, the app's own address on loopback. A Blazor Server circuit has no browser request to copy a cookie from, so the Web host seals the circuit's signed-in member into a five-minute `club` cookie with the cookie handler's own Data Protection keys and sends it on that server-to-server call only; it never reaches the browser. With nobody signed in nothing is sent, so the open link reaches the API anonymously. Live updates are not HTTP: the screens watch the SharedKernel's live-updates port in process, and browsers use the SignalR hub at `/hubs/votes`; a Web host split from the API would watch that hub instead.
 
@@ -732,36 +776,34 @@ src/
     HostSelection/Volunteer/  HostSelection/Raffle/
     GameOffering/HostPicks/  GameOffering/Curated/
     ParticipantChoice/RankedChoice/  ParticipantChoice/NoChoice/
-    VoteScoring/Borda/  VoteScoring/Stv/
     HostSuggestions/Requests/  HostSuggestions/MostPopular/
   Seating/                                    GameKnights.Seating  .Contracts  .Razor  .Mcp
-                                              shared screens: tables, table page, organiser seating,
+                                              shared screens: tables, table page, Build tables,
                                               live view, exports
-    Approaches/AllocatorWithReview/  Approaches/SelfClaim/
-      SelfClaim/  GameKnights.Seating.Approaches.SelfClaim        rules, settings, messages, data,
-                                                                  Journey.cs, README.md
-                  GameKnights.Seating.Approaches.SelfClaim.Razor  settings panel, areas, claim page
-                  GameKnights.Seating.Approaches.SelfClaim.Mcp    tools, resources, prompts
-    Allocators/Greedy/  Allocators/Manual/
+    TableBuilding/ByHand/  TableBuilding/Borda/  TableBuilding/Stv/  TableBuilding/PlayersClaimSeats/
+      PlayersClaimSeats/  GameKnights.Seating.TableBuilding.PlayersClaimSeats        rules, settings, messages,
+                                                                                    data, Journey.cs, README.md
+                  GameKnights.Seating.TableBuilding.PlayersClaimSeats.Razor  settings panel, areas, claim page
+                  GameKnights.Seating.TableBuilding.PlayersClaimSeats.Mcp    tools, resources, prompts
     Analyses/DemandVsSeats/  Analyses/ForecastTables/
   Notifications/                              GameKnights.Notifications  .Contracts  .Razor  .Mcp
     Channels/Email/  Channels/WebPush/
-tests/             A test project beside each capability and option where it has rules of its own;
+tests/             A test project beside each capability and strategy where it has rules of its own;
                    GameKnights.<Capability>.TestKit per capability's slots; GameKnights.Architecture.Tests,
                    GameKnights.Parity.Tests, GameKnights.Privacy.Tests (against the API),
                    GameKnights.EndToEnd.Tests (one journey per selection mode, on both front ends);
                    Fakes/ holds the in-memory fake for every slot
 ```
 
-To add an option, run `./tools/New-Extension.ps1 -Capability <Capability> -Slot <Slot> -Name <Name> [-Razor] [-Mcp]`: it creates the option's folder, its projects, its test project and its README; nothing outside that folder changes except the solution file.
+To add a strategy, run `./tools/New-Extension.ps1 -Capability <Capability> -Slot <Slot> -Name <Name> [-Razor] [-Mcp]`: it creates the strategy's folder, its projects, its test project and its README; nothing outside that folder changes except the solution file.
 
-**Contributing options.** Anyone can contribute an option, and contributions come into this repository first:
+**Contributing strategies.** Anyone can contribute a strategy, and contributions come into this repository first:
 
-- **How:** a pull request adding one option folder, `src/<Capability>/<Slot>/<Name>/`, with its tests.
-- **Guide:** `docs/extensions.md` explains each slot, its interface in `.Contracts`, the settings record, journey list, messages, screens, MCP tools and the README, with Democracy's options as worked examples.
-- **Checks:** each capability has a test kit every option of its slots must pass (for example, seating: seats never exceed a game's maximum; every option: settings have defaults and round-trip through a night's snapshot). Architecture tests prove the references above, that no shared screen names an option, and that an option not chosen for a night shows nothing in either front end. The parity test checks its journey list. The privacy test matrix covers every API operation, signed in and through the open link, and each selection mode has an end-to-end journey for an attendee on the open link. Review uses a checklist: accessibility (WCAG 2.2 AA, a button for every drag), theme roles only, privacy defaults, plain-language README, MCP tools that confirm before acting for someone else, and no new outside dependency without approval.
-- **Shipping:** a merged option ships with the app and is off until a club chooses it for a night, a series or as its default; an unfinished option can be merged as unavailable.
-- **Later:** options published as separate packages that a deployment adds by configuration, without changing this repository. The Contracts projects and test kits are designed so that needs no rewrite. Development stand-ins (the dev sign-in and the recorded BGG stub) are options too, for example `src/People/SignIn/Development/`.
+- **How:** a pull request adding one strategy folder, `src/<Capability>/<Slot>/<Name>/`, with its tests.
+- **Guide:** `docs/extensions.md` explains each slot, its interface in `.Contracts`, the settings record, journey list, messages, screens, MCP tools and the README, with Democracy's strategies as worked examples.
+- **Checks:** each capability has a test kit every strategy of its slots must pass (for example, seating: seats never exceed a game's maximum; every strategy: settings have defaults and round-trip through a night's snapshot). Architecture tests prove the references above, that no shared screen names a strategy, and that a strategy not chosen for a night shows nothing in either front end. The parity test checks its journey list. The privacy test matrix covers every API operation, signed in and through the open link, and each selection mode has an end-to-end journey for an attendee on the open link. Review uses a checklist: accessibility (WCAG 2.2 AA, a button for every drag), theme roles only, privacy defaults, plain-language README, MCP tools that confirm before acting for someone else, and no new outside dependency without approval.
+- **Shipping:** a merged strategy ships with the app and is off until a club chooses it for a night, a series or as its default; an unfinished strategy can be merged as unavailable.
+- **Later:** strategies published as separate packages that a deployment adds by configuration, without changing this repository. The Contracts projects and test kits are designed so that needs no rewrite. Development stand-ins (the dev sign-in and the recorded BGG stub) are strategies too, for example `src/People/SignIn/Development/`.
 
 **Local development with .NET Aspire:** `./Build.ps1 -Target Run` starts the Aspire AppHost, which runs the web app, API and workers alongside local stand-ins for the cloud services:
 
@@ -796,27 +838,27 @@ GitHub Actions signs in to Azure with OpenID Connect (federated credentials), so
 
 ## Test strategy
 
-Most confidence comes from fast tests on the domain, because the rules (scoring, seating, phases, privacy) are where mistakes would hurt a club night. Slower tests cover what only real infrastructure can show.
+Most confidence comes from fast tests on the domain, because the rules (table building, phases, privacy) are where mistakes would hurt a club night. Slower tests cover what only real infrastructure can show.
 
 | Layer | What it proves | Runs in |
 | --- | --- | --- |
 | Unit | Each rule in the domain and use cases, with fakes for every port | `Test` |
 | Property-based | Invariants hold for thousands of random game nights and votes (below) | `Test` |
-| Architecture | Domain and Application reference no EF Core, ASP.NET Core or SignalR; a capability references only other capabilities' Contracts and the SharedKernel, following the dependency direction; Contracts reference only other Contracts and the SharedKernel; front ends (Web, `.Razor`, `.Mcp`) reference only Contracts, the SharedKernel and GameKnights.Api.Client; an option references only its capability's Contracts and the SharedKernel, with listed exceptions; only the hosts reference options; each use case writes to one DbContext | `Test` |
+| Architecture | Domain and Application reference no EF Core, ASP.NET Core or SignalR; a capability references only other capabilities' Contracts and the SharedKernel, following the dependency direction; Contracts reference only other Contracts and the SharedKernel; front ends (Web, `.Razor`, `.Mcp`) reference only Contracts, the SharedKernel and GameKnights.Api.Client; a strategy references only its capability's Contracts and the SharedKernel, with listed exceptions; only the hosts reference strategies; each use case writes to one DbContext | `Test` |
 | Integration | Each module against SQL Server in a container: migrations, outbox, inbox | `IntegrationTest` |
 | End to end | A handful of Playwright journeys through the real app started by Aspire | `E2E` |
 | Smoke | The deployed app signs in, reads BGG and sends email | `Smoke` |
 | Performance | The vote-close spike for SSBG | `Perf`, on demand |
 
-**Property tests.** For any input, the allocator seats nobody twice, keeps every table within its minimum and maximum, respects keep-apart pairs, never gives a seat to someone who didn't register, and returns the same answer for the same input and seed. Borda and STV give the same winners whatever order ballots arrive in, and a withdrawn game's votes always move to the next choice.
+**Property tests.** For any input, every table building strategy that seats people seats nobody twice, keeps every table within its minimum and maximum, respects keep-apart pairs, never gives a seat to someone who didn't register, and returns the same answer for the same input and seed. Borda and STV build the same tables whatever order ballots arrive in, given the same seed for STV's draw, and a withdrawn game's votes always move to the next choice.
 
-**Golden master on metrics.** Past weeks from the sheet, anonymised, are replayed through the app. The test compares outcome measures (share of people seated at a game they ranked, unseated count, table fill) rather than exact seating, so a better allocator passes and a worse one fails.
+**Golden master on metrics.** Past weeks from the sheet, anonymised, are replayed through the app. The test compares outcome measures (share of people seated at a game they ranked, unseated count, table fill) rather than exact seating, so a better strategy passes and a worse one fails.
 
 **Time-travel tests.** The clock is injected through `TimeProvider`, so a test can run a whole week (host call, vote, close, publish, reserve offer expiry, check-in) in milliseconds, including the clocks changing for British Summer Time.
 
 **Privacy tests.** The privacy defaults table becomes a test matrix: for each kind of data, each role, name-only members and visitors, the test asserts what is visible, including in live updates and signed links.
 
-**Testability built in.** The allocator works on the game night's SeatingSnapshot with no database access, and breaks ties with a seeded, stable rule. Every outside service sits behind a port with an in-memory fake. Phases advance through one use case that tests can call directly.
+**Testability built in.** Table building strategies work on the game night's SeatingSnapshot with no database access, and break ties with a seeded, stable rule: STV's final draw uses a seeded random source and is logged. Every outside service sits behind a port with an in-memory fake. Phases advance through one use case that tests can call directly.
 
 **Definition of done.** A change is done when its rules have unit or property tests, the architecture tests pass, any affected journey passes end to end, migrations apply to a copy of production data, and `./Build.ps1 -Target E2E` passes locally and in CI, and the deployed app is usable for it: from a fresh deployment, a person can reach and use the change through the app's own screens and links, with no seed data, database edits or hand-run scripts, and Martin has tried it on the deployed site.
 
@@ -826,7 +868,7 @@ Each round uses real SSBG members on their own phones, with five or so people pe
 
 | Round | When | Who | What is tested | Passes when |
 | --- | --- | --- | --- | --- |
-| R0 | Before building | 5 SSBG members, both organisers | Clickable mock-ups of voting and the organiser's seating screen | Everyone can rank three games and find their table without help |
+| R0 | Before building | 5 SSBG members, both organisers | Clickable mock-ups of voting and the organiser's Build tables screen | Everyone can rank three games and find their table without help |
 | R1 | First slice built | Both SSBG organisers | Seating last month's real weeks from the sheet data | Publishing takes no longer than in the sheet |
 | R2 | First slice | SSBG, run alongside the sheet for 3 weeks | The whole Monday cycle | Voting takes under 2 minutes; no week falls back to the sheet |
 | R3 | Before switching off the sheet | First-time visitors, members without BGG, members without a smartphone | Joining, signing in by email code, voting by proxy | Every task completed; nobody needs the WhatsApp group to explain it |
@@ -866,11 +908,11 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 
 **Releases**, each one usable on its own:
 
-1. **Replace the sheet for SSBG:** everything the sheet does today, so no one loses anything. People and profiles with BGG and BGA usernames; co-organisers; the open link for name-only members, invite links and member import (a one-off script that calls Add a name-only member); recurring game nights with calendar exceptions; Democracy and Sortition with phase timers, Borda or STV scoring, manual and greedy allocators, self-claim and organiser override; reserve list, swaps, guests, walk-ins and check-in; BGG lookup; email and web push notifications; CSV and printable export of registrations and tables, so a night can run on paper if the app is down; basic stats (attendance from check-ins and the games that ran, as a composed screen); import of the sheet's history where names can be matched (a one-off script that calls the use cases).
+1. **Replace the sheet for SSBG:** everything the sheet does today, so no one loses anything. People and profiles with BGG and BGA usernames; co-organisers; the open link for name-only members, invite links and member import (a one-off script that calls Add a name-only member); recurring game nights with calendar exceptions; Democracy and Sortition with phase timers, table building By hand, with Borda, with STV and by Players claim seats, and organiser override; reserve list, swaps, guests, walk-ins and check-in; BGG lookup; email and web push notifications; CSV and printable export of registrations and tables, so a night can run on paper if the app is down; basic stats (attendance from check-ins and the games that ran, as a composed screen); import of the sheet's history where names can be matched (a one-off script that calls the use cases).
 2. **Help the players:** hover card, linked BGG collections and want-to-play sync, in-app ratings, club library and game requests, the first three ranking algorithms, host suggestions (Requests, Most popular), privacy settings, and the first table analyses (demand vs seats, forecast tables). Releases 1 and 2 together are the first release.
 3. **Automate:** auto-publish, play history recorded at the close of each night (with Shelf of shame and Not played yet), fairness and mixing analyses, sit-with and keep-apart preferences, audit trail viewer.
 4. **Extend:** more presets, ranking algorithms and analyses, yearly stats, native iOS and Android apps if the installable web app falls short.
-5. **Open source:** a deploy guide and one-command setup (Bicep and Build.ps1) so another club can run its own copy; OR-Tools allocator.
+5. **Open source:** a deploy guide and one-command setup (Bicep and Build.ps1) so another club can run its own copy; the Optimiser table building strategy (OR-Tools).
 
 **Later:** special game nights (trips, conventions); what-if previews for analysis settings; whole-club data export; an offline table list for poor signal at the venue.
 
@@ -889,8 +931,11 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 - [ ] Confirm the proposed rules in Democracy (host call and after publishing), Game nights, attendance and reserves, and the privacy defaults table, including the 2-year retention period.
 - [x] Licence: MIT (decided). BGG access: each deployment registers and configures its own BGG application token, entered in the app (decided).
 - [ ] Set an alert on the web app's storage use; act when it passes 80% of the plan's 10 GB.
-- [ ] Confirm the first-release scope: the First slice, and the second option added to Game offering (Curated) and Table allocators (Manual).
+- [ ] Confirm the first-release scope: the First slice, and the second strategy added to Game offering (Curated).
 - [ ] Choose a second game reference source (not manual entry).
-- [ ] Confirm the greedy allocator is in the second slice, as proposed.
+- [x] Table building (decided 2026-12-09): extension points have strategies; the four stages stay, with stage 4 named Table building; voting only collects ballots; the games that run and the seats are decided together at table building, which Seating owns; By hand and Borda are in the first slice and STV in the second; STV's quota is the game's maximum players and its final tie-break is a logged, seeded draw; Borda gives 4th and lower ranks 0; OK and no marks are hidden only on nights that start as STV; a night offers several strategies with a default; STV is not restricted by the rank limit but warns at 3 ranks or fewer; there is no separate extension point for views of the votes; Elected hosts wait. Also decided 2026-12-09: Democracy's default is Borda, with By hand and STV also offered; under Players claim seats, anyone unclaimed at the cut-off goes on the organiser's unseated list (By hand); Seating publishes TablesBuilt for the audit trail; STV counts each host's offer as its own table; participants who don't vote are placed last by their ranking algorithm under Borda, and go on the unseated list under STV and By hand.
+- [ ] Next ratification: principle 2 and the organiser requirement "No AI in key parts" still list "scoring" among the fixed rules; change it to "table building". The constitution's principle II needs the same change, and its Architecture Rules still use the old word for a strategy.
+- [ ] Decide how STV's count applies keep-apart pairs, the newcomer rule, sit-with requests and recent fairness; until then the organiser adjusts the draft.
+- [ ] Module name: keep "Seating", or rename it now that it also decides the games that run ("Tables" is the candidate; "TableBuilding" names only the stage).
 - [x] UI render mode: Blazor Server (decided).
 - [ ] Confirm always-on App Service B1 hosting.

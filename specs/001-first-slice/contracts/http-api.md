@@ -42,9 +42,9 @@ closed; 409 game night full; 410 link replaced or closed.
 | PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night) |
 | POST | /game-nights | Create a one-off game night (date, venue, selection mode) |
 | PUT | /game-nights/{id}/settings | Change a night's venue, tables or selection mode before it opens |
-| GET | /selection/options | Every stage option by name, with its settings and whether it is built |
-| POST | /game-nights/{id}/seating/proposals | Run a named allocator on the night's seating snapshot |
-| GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare plans |
+| GET | /selection/strategies | Every stage strategy by name, with its settings and whether it is built |
+| POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, seats, unseated, and the strategy's own view); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer |
+| GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts |
 | POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft |
 | POST | /game-nights/{id}/cancel · /move | Calendar exceptions |
 | POST | /game-nights/{id}/open-link/replace · /close | Open-link control |
@@ -53,14 +53,18 @@ closed; 409 game night full; 410 link replaced or closed.
 | PUT | /game-nights/{id}/registrations/{personId} · /ballots/{personId} | Proxy / override |
 | GET | /dashboard | Where the current night stands, and the WhatsApp reminder |
 | GET | /members | Invite link, open link, members and name-only members |
-| GET | /seating/current | Scores, draft tables and the unseated list for the current night |
-| GET | /game-nights/{id}/scores | Scores and games that run |
-| POST | /game-nights/{id}/games-that-run | Score the votes and choose the games that run |
+| GET | /seating/current | Draft tables, the unseated list, Voters by game and the strategies offered for the current night |
+| GET | /game-nights/{id}/seating/voters | Voters by game: who voted for each offered game, their rank for it and whether they are seated |
+| POST · DELETE | /game-nights/{id}/seating/tables | By hand: add a table for an offered game and its host; drop a table |
 | GET · PUT | /game-nights/{id}/seating/draft | Read and edit draft tables |
 | POST | /game-nights/{id}/seating/publish | Publish (warnings returned, not blocking) |
 | GET | /game-nights/{id}/reminder/whatsapp | Ready-to-paste text with open link |
 | GET | /game-nights/{id}/export/registrations.csv · /tables.csv · /print | Exports |
 | GET | /audit | Audit trail |
+
+Nothing is scored at voting time, so there is no scores operation and no operation that chooses the
+games that run on its own: table building decides them with the seats (the two earlier operations
+were removed on 2026-12-09).
 
 ## Read-only tables link
 

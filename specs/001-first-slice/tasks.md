@@ -10,6 +10,11 @@ every rule, architecture tests, and end-to-end journeys.
 Module paths are `src/Club/<Module>/<Module>.<Layer>/` (Layer = Domain, Application, Contracts,
 Adapters).
 
+**Vocabulary (2026-12-09)**: extension points have strategies, and stage 4 is Table building, owned
+by the Seating module. Ticked tasks keep the words they were built under, as a record: where one
+says "policy" or "option" it means a strategy, and where one says scoring, scores or "games that
+run" in Selection it describes what Phase 13 reworks.
+
 ## Phase 1: Setup
 
 - [X] T001 Create solution `BoardGameClub.sln` and folders `src/Club`, `src/Infrastructure`, `src/Web`, `src/App`, `src/AppHost`, `src/ServiceDefaults`, `tests`, `infra` per plan.md
@@ -61,7 +66,9 @@ the organiser sees them (quickstart 1–3).
 - [X] T035 [US1] Build the open-link page: name picker/new name, Register, rank with drag and Up/Down buttons, OK/no marks in `src/Web/Pages/OpenLink/GameNightPage.razor` — *Usable from slice 2*
 - [X] T036 [US1] E2E journey "register and vote in under 60 s" in `tests/E2E/OpenLinkJourneyTests.cs` — *Usable from slice 2*
 
-## Phase 4: User Story 2 — Organiser seats everyone and publishes tables (P1)
+## Phase 4: User Story 2 — Organiser builds tables and publishes them (P1)
+
+**Reworked by Phase 13 (2026-12-09)**: scoring at voting time and Selection's games that run give way to table building in Seating. The lines below record what was built.
 
 **Goal**: scores, games that run, manual seating, explicit Publish, read-only tables link.
 **Independent test**: with seeded ballots, score, seat by hand, publish, open the tables link
@@ -144,7 +151,7 @@ signed out (quickstart 6–9).
 
 - [ ] T077 [P] Privacy test matrix: everyone's picks visible on the open link with first names only, account holders' entries unchangeable through it, first names on tables link (FR-032) in `tests/Integration/PrivacyTests.cs`
 - [ ] T078 [P] Accessibility checks (axe) on every page in `tests/E2E/AccessibilityTests.cs`
-- [ ] T079 [P] Golden master: replay anonymised past sheet weeks; Borda matches Vote Stats (SC-005) in `tests/Integration/GoldenMasterTests.cs`
+- [ ] T079 [P] Golden master: replay anonymised past sheet weeks; Borda's points match Vote Stats (SC-005) in `tests/Integration/GoldenMasterTests.cs`
 - [ ] T080 [P] Bicep for SQL, Storage, Communication Services, App Insights, Key Vault and a hosting switch (research R9) in `infra/main.bicep`
 - [ ] T081 Vote-close spike test in `tests/Perf/VoteCloseSpike.cs`
 - [ ] T083 Add `-Target Setup` to `Build.ps1`: check .NET SDK, WSL Containers, Azure CLI and `az login`, with fix instructions (FR-034)
@@ -156,35 +163,35 @@ signed out (quickstart 6–9).
 - [x] T091 Add EF Core migrations to Membership for SQLite, with a baseline for databases made before them, in `src/Club/Membership/Membership.Adapters/Migrations/` and `src/App/Persistence/Database.cs`; test in `tests/Integration/MembershipMigrationTests.cs`
 - [x] T092 Club theme setting (neutral, ssbg), read by every page's layout and chosen by organisers on the dashboard, in `src/App/Screens/ClubLookScreen.cs` (FR-038)
 - [x] T093 Theme roles and the two themes in `src/Web/wwwroot/app.css`; restyle the layout and every page to the design canvas (FR-038)
-- [ ] T094 Edit picks as its own screen with 1st/2nd/3rd buttons per game, OK and no marks, and a ranked list with button reordering (design canvas: Edit picks; FR-033, FR-016)
+- [ ] T094 Edit picks as its own screen with 1st/2nd/3rd buttons per game, OK and no marks (hidden on a night that starts as STV, T142), and a ranked list with button reordering (design canvas: Edit picks; FR-033, FR-016)
 - [ ] T095 Search, filters (complexity, host, mechanisms, several of each) and sort on the game night page and the vote screen, with a "no games match" message (FR-018a)
 - [ ] T096 Cache BGG mechanisms and description with each game; show them on hover, focus or tap, with the BGG link (FR-013)
 - [ ] T097 A host's picks default to their own nominations, count as their ballot and show as defaults until changed (FR-016a)
 - [ ] T098 Game night page people table: the viewer's row first, hosts marked, searchable (FR-018)
 - [ ] T099 Organiser: choose the club theme in a settings screen that checks contrast (docs/design.md, Layout and club theme), replacing the dashboard control
 
-## Phase 11: Selection modes and policy seams (FR-039, FR-040, FR-041)
+## Phase 11: Selection modes and strategy seams (FR-039, FR-040, FR-041)
 
-**Goal**: every extension point is a policy chosen by name from the night's settings snapshot; Democracy is one preset.
-**Independent test**: two nights with different modes and scoring run side by side; an architecture test finds no option chosen outside a registry.
+**Goal**: every extension point takes a strategy chosen by name from the night's settings snapshot; Democracy is one preset.
+**Independent test**: two nights with different modes and table building strategies run side by side; an architecture test finds no strategy chosen outside a registry.
 
-- [ ] T100 Policy registry per owning module and `SelectionMode` with presets Democracy and Sortition, compatibility check, club default, per series and per night (data-model.md SelectionMode, ClubSettings.DefaultSelectionMode) in `src/Club/Selection/Selection.Domain/Modes/`
+- [ ] T100 Strategy registry per owning module and `SelectionMode` with presets Democracy (table building: By hand and Borda offered, Borda the default; STV joins them in feature 002) and Sortition, compatibility check (a ballot type rules out only the table building strategies that need a different ballot), club default, per series and per night (data-model.md SelectionMode, ClubSettings.DefaultSelectionMode) in `src/Club/Selection/Selection.Domain/Modes/`
 - [ ] T101 Snapshot each module's settings on GameNightOpened (data-model.md GameNight.SelectionMode) and read only the snapshot afterwards, replacing live club-settings reads in `src/Club/Selection/` and `src/Club/Seating/`
-- [ ] T102 Phases contributed by stage options with timings from the snapshot, replacing the fixed HostCall/Voting pair, `PhaseKind` enum and static `PhaseTiming` (data-model.md Phase.Kind) in `src/Club/Selection/Selection.Application/Phases/`
-- [ ] T103 `HostSelectionPolicy`: Volunteer built; Raffle listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
-- [ ] T104 `GameOfferingPolicy`: Host picks built; Curated listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
-- [ ] T105 `ParticipantChoicePolicy`: Ranked choice and None, in `src/Club/Selection/Selection.Domain/Stages/`
-- [ ] T106 `VoteScoringPolicy` chosen by name from the snapshot (Borda with weights, STV), replacing the ternary in `src/Club/Selection/Selection.Application/SelectionApplication.cs`
-- [ ] T107 `SeatingPolicy`: Allocator with review built; Self-claim listed as unavailable, in `src/Club/Seating/Seating.Domain/`
-- [ ] T108 Seating snapshot (docs/design.md, Seating snapshot) and `AllocatorPolicy` with Greedy and Manual; the organiser runs several and adopts one (FR-041) in `src/Club/Seating/`
-- [ ] T109 `TableAnalysis` with Demand vs seats and Forecast tables, shown per proposal to compare plans, in `src/Club/Seating/`
-- [ ] T110 `HostSuggestionSource` and `RankingPolicy` seams with their registries; options listed as unavailable until the library and Tastes features build them
-- [ ] T111 Architecture test: every extension point's option is resolved through its registry from the night's snapshot, in `tests/Architecture/PolicyTests.cs`
-- [ ] T112 Design boards for club defaults, series editor, one-off night, selection-mode picker and allocator comparison, approved before T073 and the seating comparison screen
+- [ ] T102 Phases contributed by stage strategies with timings from the snapshot, replacing the fixed HostCall/Voting pair, `PhaseKind` enum and static `PhaseTiming` (data-model.md Phase.Kind) in `src/Club/Selection/Selection.Application/Phases/`
+- [ ] T103 `HostSelectionStrategy`: Volunteer built; Raffle listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
+- [ ] T104 `GameOfferingStrategy`: Host picks built; Curated listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
+- [ ] T105 `ParticipantChoiceStrategy`: Ranked choice and None; voting only collects ballots, in `src/Club/Selection/Selection.Domain/Stages/`
+- [ ] T106 Void (2026-12-09): nothing is scored at voting time, so there is no extension point to choose a scoring method from. The ternary it was to replace in `src/Selection/GameKnights.Selection/Application/SelectionApplication.cs` is removed by T135
+- [ ] T107 Merged into T108 (2026-12-09): stage 4 is Table building, one extension point
+- [ ] T108 Seating snapshot (docs/design.md, Seating snapshot) and `TableBuildingStrategy` resolved by name from the night's snapshot, which names the strategies offered and their default: By hand and Borda built (T131 to T134), STV and Players claim seats listed as unavailable; the organiser runs any the ballots allow, compares the proposals and adopts one (FR-019, FR-019a, FR-041) in `src/Seating/TableBuilding/`
+- [ ] T109 `TableAnalysis` with Demand vs seats and Forecast tables, shown per proposal to compare the drafts of different strategies, in `src/Seating/Analyses/`
+- [ ] T110 `HostSuggestionSource` and `RankingStrategy` seams with their registries; strategies listed as unavailable until the library and Tastes features build them
+- [ ] T111 Architecture test: every extension point's strategy is resolved through its registry from the night's snapshot, in `tests/Architecture/StrategyTests.cs`
+- [ ] T112 Design boards for club defaults, series editor, one-off night, selection-mode picker and the Build tables screen (T139), approved before T073 and T140
 
 ## Phase 12: Into the GameKnights shape (docs/design.md, Project layout; constitution, Architecture Rules)
 
-**Goal**: the code follows the approved layout before any more features are built, so every option lands in its own project.
+**Goal**: the code follows the approved layout before any more features are built, so every strategy lands in its own project.
 **Independent test**: every existing test passes unchanged in behaviour after each step; the architecture tests enforce the new rules; the deployed app still signs in, opens the organiser page and serves the open link.
 
 Step A, move with no change in behaviour (done in one go, with GameKnights-Design paused):
@@ -204,20 +211,42 @@ Step A2, folders and the API seam (docs/design.md, Project layout; constitution,
   - Finished the layout: each capability's shared screens in `GameKnights.<Capability>.Razor` (GameNights, Selection, Library, Seating, Membership, Notifications) and the host call in `src/Selection/HostSelection/Volunteer/GameKnights.Selection.HostSelection.Volunteer.Razor`, served by GameKnights.Web through `ScreenAssemblies`; single-capability endpoints in `src/<Capability>/GameKnights.<Capability>/Api/` (`MapLibraryApi`, `MapMembershipApi`, `MapNotificationsApi`), cross-capability screens left in GameKnights.Api; responses in each capability's Contracts and `ApiResult` in the SharedKernel; sign-in options in `src/People/SignIn/Auth0/` and `src/People/SignIn/Development/` using `IClubPrincipals`; hand-written READMEs for `src/`, `src/Hosts/` and every capability, slot and option folder (generated from T123)
 - [ ] T129 Deploy and try: sign in, organiser page, open link, through the API
 
-Step B, options and parity:
+Step B, strategies and parity:
 
-- [ ] T118 Option description (name, How it works sentence, phases, needs and provides, scope), settings record base, journey list and messages contract in each capability's `.Contracts`
-- [ ] T119 Option registry wired by name in the hosts, and `OptionArea` in GameKnights.Web rendering each area's options with DynamicComponent from the area contract (night, viewer, acted-for, channel, the viewer's facts for the night, table or game)
+- [ ] T118 Strategy description (name, How it works sentence, phases, needs and provides, scope), settings record base, journey list and messages contract in each capability's `.Contracts`
+- [ ] T119 Strategy registry wired by name in the hosts, and `StrategyArea` in GameKnights.Web rendering each area's strategies with DynamicComponent from the area contract (night, viewer, acted-for, channel, the viewer's facts for the night, table or game)
 - [ ] T120 `GameKnights.Mcp` host over `GameKnights.Api.Client`, loading every `.Mcp` project's tools, resources and prompts; first tools for the open-link attendee journey and the organiser dashboard
-- [ ] T121 Architecture and parity tests: no shared screen names an option; an option not chosen for a night shows nothing in either front end; every journey moment is served by `.Razor` and `.Mcp` or marked with a reason, in `tests/GameKnights.Architecture.Tests/` and `tests/GameKnights.Parity.Tests/`
-- [ ] T122 Capability test kits every option must pass (settings defaults and snapshot round-trip; seating: seats never exceed a game's maximum)
-- [ ] T123 `tools/New-Extension.ps1` creating an option folder with its projects, test project and README; `./Build.ps1 -Target Docs` generating README parts with a test that fails when one is missing or stale; `docs/extensions.md` for contributors
-Step E, messages from options:
+- [ ] T121 Architecture and parity tests: no shared screen names a strategy; a strategy not chosen for a night shows nothing in either front end; every journey moment is served by `.Razor` and `.Mcp` or marked with a reason, in `tests/GameKnights.Architecture.Tests/` and `tests/GameKnights.Parity.Tests/`
+- [ ] T122 Capability test kits every strategy must pass (settings defaults and snapshot round-trip; seating: seats never exceed a game's maximum)
+- [ ] T123 `tools/New-Extension.ps1` creating a strategy folder with its projects, test project and README; `./Build.ps1 -Target Docs` generating README parts with a test that fails when one is missing or stale; `docs/extensions.md` for contributors
+Step E, messages from strategies:
 
-- [ ] T124 Move Notifications' fixed message list into the options that own each message (`Messages/`), with Notifications sending through each member's channels; the organiser's WhatsApp text and member message settings list the night's options' messages
+- [ ] T124 Move Notifications' fixed message list into the strategies that own each message (`Messages/`), with Notifications sending through each member's channels; the organiser's WhatsApp text and member message settings list the messages of the night's strategies
 
-With Phase 12 done, Phase 11's tasks build in the new layout: T100 to T106 as options under `GameKnights.Selection.*`, T107 to T109 under `GameKnights.Seating.*`, and their paths above are read in that layout.
+With Phase 12 done, Phase 11's tasks build in the new layout: T100 to T105 as strategies under `GameKnights.Selection.*`, T108, T109 and Phase 13 under `GameKnights.Seating.*`, and their paths above are read in that layout.
 - [ ] T082 Run every quickstart.md scenario and record results in `specs/001-first-slice/quickstart.md`
+
+## Phase 13: Table building (decisions of 2026-12-09; spec FR-016b, FR-019 to FR-022, FR-041)
+
+**Goal**: voting only collects ballots; Seating decides the games that run and the seats together, by a table building strategy; By hand and Borda in this slice.
+**Independent test**: with seeded ballots and no games chosen, build tables By hand and with Borda, compare the two, adopt one, adjust it and publish; reloading the Build tables screen keeps every table.
+
+These tasks rework tasks that are ticked above (T037 to T043, T046, T048, T050). Those stay ticked, as a record of what was built.
+
+- [ ] T130 [US2] Fix the reload bug first: `ArrangeSeating.LoadAsync` re-reads Selection's games that run on every load and calls `SetGames` when they differ, so once Selection stops choosing games each load would empty the draft. Seating keeps its own table list: remove that read and the `LayOutTablesForChosenGames` handler, with a unit test that a reload keeps hand-picked tables, in `src/Seating/GameKnights.Seating/Application/SeatingApplication.cs`
+- [ ] T131 [US2] `TableBuildingStrategy` contract in `GameKnights.Seating.Contracts` (ballots, host offers with their seat limits, and tables in; a proposal of tables, unseated and the strategy's own view out), and the rules every strategy keeps (rework of T040, T043): move `GamesThatRunRule` and `tests/Unit/Selection/GamesThatRunTests.cs` to Seating, keyed by host offer, without the STV "elected" branch
+- [ ] T132 [US2] Borda as a table building strategy (rework of T037, T042): move `BordaScoring.Points` and `tests/Unit/Selection/BordaTests.cs` to `src/Seating/TableBuilding/Borda/`; add the seating step (hosts, then rounds by first, second and third choice, then OK) with unit tests; 4th and lower ranks stay 0; participants with no ballot stay on the unseated list in this slice (Borda places them last by their ranking algorithm once the ranking algorithms are built)
+- [ ] T133 [US2] By hand as a table building strategy: add a table for an offered game and its host, drop a table, swap a table's game, on `SeatingPlan`, with unit tests beside `tests/Unit/Seating/SeatingPlanTests.cs` (extends T041, T044, T045)
+- [ ] T134 [US2] "Build tables" and "Adopt a draft" use cases in Seating: run a named strategy on the night's ballots and offers for a proposal, keep several proposals to compare, adopt one as the draft, and publish the auditable TablesBuilt event (strategy, seed, actor); ballots and offers are read through `ISelectionQueries`
+- [ ] T135 [US2] Remove scoring and the games that run from Selection (rework of T042, T043): `Scorer`, `ChooseGamesThatRun`, `ChosenGame`, `IChooseGamesThatRun`, the `GamesChosen` event, `RunningGameDto`, `ScoreSheetDto`, `GetScoreSheetAsync`, `GetGamesThatRunAsync` and `Domain/VoteScoring/`; a migration that drops the `ChosenGames` table after checking the deployed database holds nothing that must be kept; fix the fake in `tests/Unit/Selection/PublishRankedCountsTests.cs`
+- [ ] T136 [US2] Move the table building settings out of Membership: the Borda weights in `ClubSettings` become Seating's settings (points per rank, OK points), and `ScoringMethod` becomes the default table building strategy in the selection mode that Selection stores (strategies offered and their default), carried over by migration so no stored value is lost; update `tests/Integration/MembershipMigrationTests.cs`
+- [ ] T137 [US2] Property tests (rework of T039): Borda builds the same tables whatever order ballots or games arrive in; no strategy seats anyone twice or exceeds a table's maximum, in `tests/Property/`
+- [ ] T138 [US2] API (rework of T046): remove the scores read and `POST /games-that-run`; add build tables, proposals and adopt, add and drop a table, and Voters by game, per contracts/http-api.md, in `SeatingScreen.cs`, `SeatingEndpoints.cs` and `GameKnights.Api.Client`
+- [ ] T139 Design board for the Build tables screen (strategies offered, Voters by game, the strategy's own view, add or drop a game, comparing proposals), approved before T140
+- [ ] T140 [US2] Build tables screen (rework of T048): replace the scores table and the "Decide the games that run" button with the strategies offered and Build tables, Borda's points table, Voters by game with seat-from-here, and add or drop a table; keep the unseated list, drag and "Move to table…", preview and Publish, in `src/Hosts/GameKnights.Web/Pages/Organiser/Seating.razor`
+- [ ] T141 [US2] E2E journey (rework of T050): build tables By hand and with Borda, open a game in Voters by game, adopt, publish, re-publish notifies only changed, in `tests/E2E/SeatingJourneyTests.cs`
+- [ ] T142 [US1] The vote screen and `RankOfferedGames` read the night's ballot settings from the snapshot, and hide the OK and no marks on a night that starts as STV (FR-016b); needs T101
+- [ ] T143 STV as a table building strategy (feature 002; rework of T038, T042): quota is the seat limit; whole-person surplus (host stays, ranked-higher stay, no-other-choice stay, then a seeded, logged draw); the weakest is dropped only when no game reaches its limit; stop when the games left fit the tables with their minimums; voters with no game left, and participants who didn't vote, go to the unseated list; each host's offer is its own table; OK marks ignored; a warning when the night's maximum ranks is 3 or fewer; its rounds view; a seeded random source declared by Seating; rewrite `tests/Unit/Selection/StvTests.cs` and the STV property (same ballots and seed, same tables). Listed as unavailable until then
 
 ## Order of work: usable slices
 
@@ -231,24 +260,27 @@ starts. Phases above group tasks by story; this list is the order they are built
 2. **Into the GameKnights shape.** Step A (T113 to T117, done), step A2 (T125 to T129) deployed
    and tried through the API, then step B (T118 to T123). No new behaviour.
 3. **The organiser sets up the club, its series and nights, each with a selection mode.** T112
-   (boards approved), T100, T101, T102, T103, T104, T105, T106, T111, then T069, T070, T073, built
-   as options: club defaults, a Monday Democracy series and a one-off night, each opening with its
+   (boards approved), T100, T101, T102, T103, T104, T105, T111, then T069, T070, T073, built
+   as strategies: club defaults, a Monday Democracy series and a one-off night, each opening with its
    own snapshot and its phase timeline on the dashboard. Makes US1 (open link, registering, voting)
    usable.
 4. **Hosts sign in and nominate games.** T087, then US3 and US4 as built.
-5. **Phases run on time and the organiser seats and publishes.** T071, T072, T107, T108, T109: the
-   shared seating screens, allocators run and compared per night, then adjusted and published.
-   Makes US2 usable.
-6. **Reminders.** T124, then US5: every message comes from the option that owns it.
+5. **Phases run on time and the organiser builds tables and publishes.** T071, T072, then Phase 13
+   (T130 first, T131 to T142), T108, T109: the Build tables screen, By hand and Borda run and
+   compared per night, then adjusted and published. Makes US2 usable.
+6. **Reminders.** T124, then US5: every message comes from the strategy that owns it.
 7. **The night runs without the app.** T074, T075, T076.
 8. **Polish.** T077 to T084, T110, T082 last.
-9. **Other modes.** Sortition's Raffle, Self-claim and Curated (feature 002), each made with
+9. **Other modes.** Sortition's Raffle, Players claim seats (anyone unclaimed at the cut-off goes on
+   the organiser's unseated list) and Curated, and STV table building
+   (T143) (feature 002), each made with
    `New-Extension.ps1`, so SSBG's Thursday series can use its own mode.
 ## Dependencies
 
 - Setup → Foundational → slices in the order above. A slice starts only once the slice before it
   has been deployed and tried.
-- T079 needs US2.
+- T079 needs US2 and T132.
+- T130 comes before T135: the reload bug empties the draft once Selection stops choosing games.
 
 ## Parallel examples
 

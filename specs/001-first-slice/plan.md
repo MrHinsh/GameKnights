@@ -8,18 +8,20 @@
 ## Summary
 
 Run SSBG's weekly Democracy cycle in the app: open-link registration and ranked voting with no
-account, email-code sign-in for hosts and organisers, nominations with cached BGG lookup, Borda or
-STV scoring, an organiser seating screen (drag and drop plus buttons) with an explicit Publish, a
-signed read-only tables link, email phase reminders plus a copyable WhatsApp reminder, and CSV and
-printable exports. Built as the design doc's .NET modular monolith, but only the seven modules this
-slice needs; the allocator, Sortition, reserves, library and tastes wait for later features.
+account, email-code sign-in for hosts and organisers, nominations with cached BGG lookup, table
+building By hand or with Borda on a Build tables screen (Voters by game, drag and drop plus buttons)
+with an explicit Publish, a signed read-only tables link, email phase reminders plus a copyable
+WhatsApp reminder, and CSV and printable exports. Voting only collects ballots; the games that run
+and the seats are decided together at table building, in Seating. Built as the design doc's .NET
+modular monolith, but only the seven modules this slice needs; STV table building, Sortition,
+reserves, library and tastes wait for later features.
 
 ## Technical Context
 
 **Language/Version**: C# 14 on .NET 10 (current LTS)
 
 **Primary Dependencies**: ASP.NET Core minimal APIs; Blazor Web App (interactive server render
-mode for the organiser seating screen, static SSR plus small interactive islands for the open-link
+mode for the organiser's Build tables screen, static SSR plus small interactive islands for the open-link
 pages); EF Core 10 (SQL Server provider); SignalR (live vote counts only); .NET Aspire (local);
 Entra External ID (OIDC, email one-time code, Google, Microsoft); Azure Communication Services
 Email; ASP.NET Core Data Protection (signed links)
@@ -50,7 +52,7 @@ worker; WCAG 2.2 AA; every drag has buttons
 | Rule | How this plan meets it | Status |
 |---|---|---|
 | I. No harder than the sheet | Open link: name (or pick from list) → Register → rank; no sign-in screen on that path | Pass |
-| II. Rules, not AI | Borda and STV are pure, deterministic domain functions; seating is manual; no AI anywhere | Pass |
+| II. Rules, not AI | Table building strategies are pure domain functions that give the same tables for the same ballots and seed; By hand is the organiser's own choice; no AI anywhere | Pass |
 | III. Organisers have the final say | Organiser use cases override registrations, votes, hosts and seats at any time; all auditable events go to Membership's audit trail | Pass |
 | IV. Keep data small, keep it fixable | Name-only = name; account = name + email; no passwords; CSV and print exports | Pass |
 | V. Named after the club's work | Modules People, Membership, GameNights, Selection, Seating, Games, Notifications; BGG, sign-in, email behind driven ports | Pass |
@@ -99,21 +101,22 @@ src/
     Reference/Bgg/  Reference/Recorded/   GameKnights.Games.Reference.* (names kept for the Games split)
   GameNights/                       … (series, game night, registration, open link); .Razor: game night page
     Links/DataProtection/
-  Selection/                        … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv);
+  Selection/                        … (phases, nominations, ballots; it scores nothing);
                                     .Razor: phase banner
     HostSelection/Volunteer/        GameKnights.Selection.HostSelection.Volunteer.Razor (host call page)
-  Seating/                          … (tables, seats, draft vs published plan); .Razor: seating, tables link
+  Seating/                          … (tables, seats, the games that run, draft vs published plan); .Razor: Build tables, tables link
+    TableBuilding/ByHand/  TableBuilding/Borda/
   Notifications/                    … (messages, channel preferences); .Razor: my emails
     Channels/Email/
   Hosts/
     GameKnights.Api/                Maps each capability's Api/ and the screens composed across
                                     capabilities (Screens/, Endpoints/); club cookie sign-in with the
-                                    sign-in options, open link, privacy; /openapi/v1.json
+                                    sign-in strategies, open link, privacy; /openapi/v1.json
     GameKnights.Api.Client/         IClubApi and HttpClubApi; views of cross-capability screens (Screens/);
                                     each capability's responses are in its Contracts
     GameKnights.Web/                Screen host: App, Routes, layout, Home, dashboard; serves every .Razor
     GameKnights.Workers/            Outbox dispatcher, minute worker, message worker
-    GameKnights.Host/               The deployable: composes Api, Web and Workers, the database and options
+    GameKnights.Host/               The deployable: composes Api, Web and Workers, the database and strategies
     GameKnights.AppHost/            Aspire
     GameKnights.ServiceDefaults/
 tests/

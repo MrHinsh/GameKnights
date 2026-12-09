@@ -17,13 +17,13 @@ registrations and tables."
 **Source of requirements**: `docs/design.md` (primary). Where this spec and the design doc differ,
 the design doc wins and this spec is corrected.
 
-**Goal**: SSBG runs its whole weekly cycle (nominate, vote, seat, publish) in the app, beside the
-sheet, so the sheet can later be retired. Every stage, scoring, seating and allocator choice in
-docs/design.md is a policy chosen per game night from settings, never a fixed code path. This
-slice builds the seams for every extension point and the options Democracy needs (volunteer hosts,
-host picks, ranked choice, Borda and STV, allocator with organiser review, greedy and manual
-allocators); Sortition's options, curated offering and the reserve list are feature 002 and show
-as unavailable until then.
+**Goal**: SSBG runs its whole weekly cycle (nominate, vote, build tables, publish) in the app, beside
+the sheet, so the sheet can later be retired. Every stage and table building choice in docs/design.md
+is a strategy of an extension point, chosen per game night from settings, never a fixed code path.
+This slice builds the seams for every extension point and the strategies Democracy needs (volunteer
+hosts, host picks, ranked choice, and table building By hand and with Borda); STV table building,
+Sortition's strategies, curated offering and the reserve list are feature 002 and show as
+unavailable until then.
 
 ## Clarifications
 
@@ -38,7 +38,8 @@ as unavailable until then.
 - Q: How are two people with the same name told apart on the open link? → A: A new name that
   matches an existing one must add an initial or nickname; the name list shows these.
 - Q: Under STV, how many votes does a game need to run? → A: Each game's own minimum player
-  count (the host's minimum, or BGG's if the host set none).
+  count (the host's minimum, or BGG's if the host set none). *Superseded 2026-12-09: the quota is
+  the game's maximum players; see Session 2026-12-09 (table building).*
 - Q: How long should the organiser have to undo publishing? → A: No timed undo window. Tables stay
   a draft until the organiser explicitly clicks "Publish"; notifications go out on that click.
   Later changes need another explicit "Publish", which notifies only people whose seat changed.
@@ -59,6 +60,70 @@ as unavailable until then.
 - Q: How does a club get its own colours and logo in a public app other clubs also deploy? → A: Every
   page shares one layout and reads its colours and fonts from theme roles. The first slice ships two
   fixed themes, neutral and SSBG, and an organiser chooses one in the app.
+
+### Session 2026-12-09 (table building)
+
+These answers replace vote scoring with table building. They supersede the 2026-12-07 answer on the
+STV quota; the earlier entries stay above as history.
+
+- Q: What do extension points hold? → A: Strategies. "Policy" and "option" are no longer used for
+  them.
+- Q: Do the four stages change? → A: No: host selection, game offering, participant choice, and
+  stage 4, now called Table building (it was Seating). The module keeps the name Seating.
+- Q: When are votes scored? → A: Never at voting time. Voting only collects ballots; they are
+  assessed later, at table building. Ballots may later be for hosts as well as games.
+- Q: Who decides the games that run? → A: Table building, together with the seats, so players end
+  up at tables their own votes earned. Seating owns the games that run; Selection publishes no
+  chosen games.
+- Q: Which table building strategies are there? → A: By hand (the organiser picks the games and
+  seats everyone; any ballot or none), Borda and STV (stack-ranked ballots only) and Players claim
+  seats (no ballot). Later: Take turns and the Optimiser. By hand replaces the idea of a "Manual"
+  vote scoring.
+- Q: Are the ballot type and table building one choice? → A: No. A ballot type only rules out the
+  strategies that need a different ballot; stack-ranked voting with By hand is valid.
+- Q: Under STV, how many votes does a game need? → A: Its seat limit: the quota is the game's
+  maximum players. The count works from the top: first choices are counted; a game reaching its
+  limit is set and its surplus transfers; only when no game reaches its limit is the weakest
+  dropped; it stops when the games left fit the tables and each has its minimum.
+- Q: How does an STV surplus move? → A: As whole people. The host stays; those who ranked the game
+  higher stay (voters who reached it by a transfer move first); those with no other open choice
+  stay; remaining ties go to a seeded draw that is logged.
+- Q: What does an STV ballot hold? → A: Only the games the voter wants, in order: no forced full
+  ranking and no OK or no marks. A voter with no listed game left goes on the unseated list for the
+  organiser. The OK and no marks are hidden only on nights that start as STV; every other night
+  keeps them, so Borda's 0.5 for OK and the sheet match stand.
+- Q: What do 4th and lower ranks score under Borda? → A: 0.
+- Q: How does Borda seat people? → A: In rounds: hosts at their own game, then everyone's first
+  choice where seats remain, then second, then third, then games marked OK.
+- Q: Which strategies are in this slice? → A: By hand and Borda. STV and Players claim seats are
+  feature 002.
+- Q: Is a night tied to one strategy? → A: No. A night offers several strategies with one as its
+  default. The organiser can run any that the collected ballots allow, run more than one, compare
+  the drafts and adopt one. A night can switch to STV once voting has closed; STV then ignores any
+  OK marks. Every strategy produces a draft the organiser adjusts and publishes.
+- Q: Is STV restricted when voters have few ranks? → A: No. When STV is chosen or run on a night
+  whose maximum ranks is 3 or fewer, the organiser is warned that STV will likely leave many people
+  unseated and is pointed to raising the limit.
+- Q: What must the Build tables screen show under every strategy? → A: Voters by game: open a game
+  and see everyone who voted for it, as organisers do on the sheet today.
+- Q: Is there a separate extension point for views of the votes? → A: No. Borda shows its points
+  table and STV its rounds; Voters by game is on the shared screen.
+- Q: Are Elected hosts in the first release? → A: No. When built, the Electoral College preset
+  counts host ballots before table building, the one accepted exception.
+- Q: How many games does a host offer? → A: Under Sortition exactly 1, because they host one table;
+  under Democracy up to X, a setting.
+- Q: Which strategies does Democracy offer, and which is the default? → A: Borda is the default, with
+  By hand and STV also offered (STV once feature 002 builds it).
+- Q: Under Players claim seats, what happens to anyone unclaimed at the cut-off? → A: They go on the
+  organiser's unseated list (By hand is the default strategy for them).
+- Q: How is a table building run audited? → A: Seating publishes TablesBuilt with the strategy, the
+  seed of any draw and the actor, and it is written to the audit trail.
+- Q: How does STV count two hosts who bring the same game? → A: Each host's offer is its own table,
+  with its own quota.
+- Q: Where do participants who don't vote go? → A: Under Borda they are placed last, by their ranking
+  algorithm. Under STV and By hand they go on the unseated list for the organiser.
+- Still open: how STV's count applies keep-apart pairs, the newcomer rule, sit-with requests and
+  recent fairness. Until that is decided the organiser adjusts the draft.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -94,30 +159,34 @@ and votes.
 
 ---
 
-### User Story 2 - Organiser seats everyone and publishes tables (Priority: P1)
+### User Story 2 - Organiser builds tables and publishes them (Priority: P1)
 
-After voting closes, the organiser opens the organiser screen on a laptop, sees each game's vote
-score under the club's chosen scoring method (Borda or STV), the games that run, and the list of
-participants not yet seated. They drag participants onto tables (with button alternatives),
-preview, and publish. Everyone gets a "tables published" message and a read-only tables link the
-organiser pastes into WhatsApp.
+After voting closes, the organiser opens the Build tables screen on a laptop. Nothing has been scored
+yet: table building decides the games that run and the seats together. By hand, the organiser picks
+the games that run and drags participants onto tables (with button alternatives), opening any game
+to see everyone who voted for it. With Borda, the screen shows each game's points and a draft of
+games and seats, which the organiser adjusts. They preview and publish. Everyone gets a "tables
+published" message and a read-only tables link the organiser pastes into WhatsApp.
 
 **Why this priority**: Seating by hand from vote columns and comments is the organiser's main pain
 and the vision's core promise (minutes, not an evening). With story 1 it completes the weekly cycle.
 
-**Independent Test**: With a game night holding registrations and votes, an organiser scores the
-votes, seats every participant by hand, publishes, and a member opens the tables link without
-signing in.
+**Independent Test**: With a game night holding registrations and votes, an organiser builds tables
+By hand and again with Borda, adjusts the draft, publishes, and a member opens the tables link
+without signing in.
 
 **Acceptance Scenarios**:
 
-1. **Given** voting has closed, **When** the organiser opens the organiser screen, **Then** they see
-   each offered game's score under the club's scoring method and which games run.
-2. **Given** the club uses Borda with default weights, **When** votes are scored, **Then** 1st, 2nd
-   and 3rd choices score 3, 2 and 1, a game ticked OK scores 0.5 and an unmarked game scores 0,
-   matching the sheet.
-3. **Given** the club uses STV, **When** votes are scored, **Then** games that reach their quota (their own minimum player count) run,
-   surpluses transfer, and the weakest game is dropped and its ballots transfer, in rounds.
+1. **Given** voting has closed, **When** the organiser opens the Build tables screen, **Then** nothing
+   has been scored or chosen yet, and they see the offered games, the unseated list and, for any
+   game, everyone who voted for it with their rank for it (Voters by game).
+2. **Given** the organiser builds tables with Borda and default points, **When** the draft appears,
+   **Then** 1st, 2nd and 3rd choices score 3, 2 and 1, a game ticked OK scores 0.5, and 4th and lower
+   ranks and unmarked games score 0, matching the sheet; the points table is shown, and the draft
+   holds the games that run with players seated in rounds by their own choices.
+3. **Given** the organiser builds tables By hand, **When** they pick an offered game and its host,
+   **Then** it becomes a table with the host seated, and they seat everyone else; this works with
+   ranked ballots or with none.
 4. **Given** participants not yet seated, **When** the organiser places them on tables, **Then** each
    is removed from the unseated list, each host sits at their own game, and no table exceeds its
    maximum players.
@@ -129,6 +198,11 @@ signing in.
    draft until they click "Publish" again, which notifies only people whose seat changed.
 8. **Given** published tables, **When** a person opens the read-only tables link without signing
    in, **Then** they see each table's game and players by first name only.
+9. **Given** drafts from more than one table building strategy, **When** the organiser compares
+   them, **Then** they can adopt one, adjust it and publish it.
+10. **Given** STV is chosen or run on a night whose maximum ranks is 3 or fewer, **When** the
+    organiser picks it, **Then** they are warned that it will likely leave many people unseated and
+    are pointed to raising the limit, and may still go ahead.
 
 ---
 
@@ -151,9 +225,9 @@ game night page with image, player count, playing time and weight.
    description on hover or focus.
 2. **Given** a host has 3 nominations, **When** they try to nominate a fourth, **Then** it is
    refused (limit is a club setting, default 3).
-3. **Given** a host with several nominations, **When** games are chosen, **Then** the host runs at
+3. **Given** a host with several nominations, **When** tables are built, **Then** the host runs at
    most one game, and their preferred game wins a tie between their own nominations.
-4. **Given** a host withdraws a nomination before voting closes, **When** votes are scored,
+4. **Given** a host withdraws a nomination before voting closes, **When** tables are built,
    **Then** votes on the withdrawn game move to each voter's next choice.
 5. **Given** a game whose playing time plus the teach allowance runs past the venue's closing time,
    **When** it is nominated, **Then** the host is warned but may proceed.
@@ -259,11 +333,12 @@ paper.
 
 - Two people with the same name use the open link: a new name that matches an existing member's
   name is refused until the person adds an initial or nickname, and the name list shows it.
-- A host's game is not chosen: the host is seated by their own votes like any participant.
+- A host's game does not run: the host is seated by their own votes like any participant.
 - Two hosts nominate the same game: both run if votes support two tables; otherwise the host whose
-  other nomination scored higher runs that one.
-- A participant registers but never votes: they appear in the unseated list for the organiser to
-  place (rule-based ranking for non-voters arrives with the allocator in feature 002).
+  other nomination is better supported runs that one.
+- A participant registers but never votes: under By hand and STV they go on the unseated list for
+  the organiser to place. Under Borda they are placed last, by their ranking algorithm; the ranking
+  algorithms arrive in a later feature, so in this slice Borda leaves them on the unseated list too.
 - BGG is slow or unavailable: nominating from games already looked up still works, and the host is
   told to retry a new search.
 - An organiser changes a registration, vote or seat after a deadline or after publishing: allowed
@@ -272,6 +347,10 @@ paper.
 - Too few nominations for the expected numbers: the organiser is alerted while the host call is open.
 - More hosts than tables (SSBG often has 13 hosts for 10 tables): only as many games run as there
   are tables; hosts whose game doesn't run are seated by their own votes.
+- The organiser builds tables a second time, or with another strategy: the new result is another
+  draft to compare; the adopted draft changes only when they adopt one.
+- Under STV (feature 002) every game a voter listed drops out: they go on the unseated list for the
+  organiser. A night switched to STV after voting has closed ignores the OK marks on its ballots.
 - A host never opens the vote screen: their default picks (their own nominations) stand.
 - Filters that match no game: the list says so and offers to clear them.
 - Fewer than two organisers: the club cannot remove its second-to-last organiser.
@@ -323,14 +402,18 @@ paper.
 - **FR-015**: Hosts MUST be able to withdraw or swap nominations until voting closes; votes on a
   withdrawn game MUST move to each voter's next choice.
 
-**Voting and scoring**
+**Voting and table building**
 
 - **FR-016**: Participants MUST be able to rank up to K offered games (club setting, default 3,
   minimum 1) and mark others OK or no; games left unmarked are neither; ranking MUST work by drag
   and by buttons.
 - **FR-016a**: A host's picks MUST default to their own nominations, preferred game first, until the
-  host changes them; they count as the host's ballot in scoring, and the game night page MUST show
+  host changes them; they count as the host's ballot at table building, and the game night page MUST show
   them as defaults.
+- **FR-016b**: Voting MUST only collect ballots. Nothing is scored and no game is chosen while
+  voting is open or when it closes; ballots are assessed at table building (FR-019 to FR-021). On a
+  night that starts as STV (feature 002) the OK and no marks MUST be hidden, so the ballot is the
+  ranked list of wanted games only; every other night keeps them.
 - **FR-017**: Participants MUST be able to change votes until voting closes.
 - **FR-018**: The game night page MUST show everyone registered and each person's ranked picks (1st, 2nd,
   3rd), first names only, and, for each offered game, its host and who ranked it and at what position,
@@ -340,17 +423,41 @@ paper.
   games by game, host or player; filter them by complexity band, host and BGG mechanism, choosing
   several in each (a game matches any choice within a filter and every filter used); and sort them by
   most wanted, by host or by name. The list MUST say how many games are shown.
-- **FR-019**: The organiser MUST be able to choose Borda (default weights 3, 2, 1, 0.5 for a game
-  explicitly ticked OK, and 0 for an unmarked game) or STV as the club's scoring method. Under STV
-  a game's quota is its own minimum player count (the host's minimum, or BGG's if none is set).
-- **FR-020**: Scoring MUST give the same result whatever order ballots arrive in.
-- **FR-021**: Selection MUST decide the games that run from the scores, at most one game per host,
-  no more games than the game night has tables, and only games that can reach their minimum players. When two of a host's nominations both
-  qualify, only the host's preferred one runs; if neither is preferred, the higher-scoring one runs.
+- **FR-019**: Each night MUST offer one or more table building strategies, with one as its default,
+  chosen by the organiser; Democracy's default is Borda, with By hand also offered (and STV once
+  feature 002 builds it). This slice builds By hand (the organiser picks the games that run and
+  seats everyone; any ballot or none) and Borda (stack-ranked ballots only; default points 3, 2, 1
+  for 1st to 3rd, 0 for 4th and lower, 0.5 for a game explicitly ticked OK and 0 for an unmarked
+  game; it picks the games that run by points, then seats hosts at their own game and participants
+  in rounds by first, second and third choice, then games ticked OK). STV and Players claim seats
+  are feature 002 and show as unavailable. A ballot type rules out only the strategies that need a
+  different ballot.
+- **FR-019a**: Every strategy MUST produce a draft that the organiser can adjust and publish. The
+  organiser MUST be able to run any strategy the night offers that its collected ballots allow, and
+  to run more than one and compare the drafts (FR-041). Each run MUST be recorded in the audit trail
+  with its strategy, the seed of any draw and the actor.
+- **FR-019b**: (Feature 002.) Under STV a game's quota MUST be its seat limit, its maximum players
+  (the host's maximum, or BGG's if none is set); a surplus MUST move as whole people; a final tie
+  MUST go to a logged, seeded draw; a voter with no listed game left MUST go on the unseated list;
+  each host's offer MUST count as its own table; and OK marks MUST be ignored. STV MUST NOT be restricted by the rank limit: when it is chosen or
+  run on a night whose maximum ranks is 3 or fewer, the organiser MUST be warned that it will likely
+  leave many people unseated and pointed to raising the limit. A night MUST be able to switch to
+  STV once voting has closed.
+- **FR-020**: Table building MUST give the same result whatever order ballots arrive in; where a
+  strategy draws lots, the same ballots and the same seed MUST give the same result.
+- **FR-021**: Table building MUST decide the games that run together with the seats: at most one
+  game per host, no more games than the game night has tables, and, under Borda and STV, only games
+  that can reach their minimum players. When two of a host's nominations both qualify, only the
+  host's preferred one runs; if neither is preferred, the higher-scoring one runs. Seating owns the
+  games that run, and Selection publishes no chosen games. By hand the organiser picks them, within
+  the same limits of one game per host and the night's tables.
 
 **Seating and publishing**
 
-- **FR-022**: The organiser screen MUST show vote scores, the games that run, and the unseated list.
+- **FR-022**: The Build tables screen MUST show, under every strategy, the games that run, the
+  unseated list and Voters by game: for any offered game, everyone who voted for it, each person's
+  rank for it and whether they are already seated, with a way to seat them from there. Borda MUST
+  also show its points table.
 - **FR-023**: The organiser MUST be able to seat participants by drag and drop and by buttons; each
   host MUST be seated at their own game; no table may exceed its maximum.
 - **FR-024**: Tables MUST stay a draft, unseen by members, until the organiser explicitly clicks
@@ -384,19 +491,19 @@ paper.
 - **FR-036**: Club settings (name, default venue, time zone, game night series, BGG token and all others) MUST be
   entered and changed in the app, never at deploy time; the BGG token MUST be stored encrypted.
 - **FR-039**: Each series and each game night MUST be able to use any selection mode (a preset or a
-  combination of the four stage options) and its own stage settings, defaulting from the club; a
+  combination of the four stage strategies) and its own stage settings, defaulting from the club; a
   game night's mode and settings MUST be snapshotted when it opens, and later changes apply from the
-  next night. Options not yet built MUST be listed as unavailable.
+  next night. Strategies not yet built MUST be listed as unavailable.
 - **FR-040**: Every extension point in docs/design.md (host selection, game offering, participant
-  choice, vote scoring, seating, host suggestions, ranking algorithms, table analyses, table
-  allocators) MUST be a policy chosen by name from the game night's settings snapshot; no option may
-  be selected by a fixed code path.
-- **FR-041**: For each game night the organiser MUST be able to run any available table allocator on
-  the night's seating snapshot, compare the proposed plans with the table analyses, pick one, adjust
-  it and publish.
+  choice, table building, host suggestions, ranking algorithms, table analyses) MUST take a strategy
+  chosen by name from the game night's settings snapshot; no strategy may be selected by a fixed
+  code path.
+- **FR-041**: For each game night the organiser MUST be able to run any available table building
+  strategy that the night's ballots allow on the night's seating snapshot, compare the drafts with
+  the table analyses, pick one, adjust it and publish.
 - **FR-037**: A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
-  range, and add expansions from BGG's expansion list or as free text. The game night page and seating
-  MUST show the expansions with the game and use the host's player range.
+  range, and add expansions from BGG's expansion list or as free text. The game night page and the
+  Build tables screen MUST show the expansions with the game and use the host's player range.
 - **FR-038**: Every page MUST use the shared layout and take its colours, fonts and logo from the club's
   theme (docs/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
   theme; an organiser MUST be able to choose between them in the app, and a club that hasn't chosen
@@ -418,19 +525,24 @@ paper.
   zone, average table size, default selection mode and stage settings.
 - **Member**: a person in the club, either name-only (name) or with an account (name, email); role
   member or organiser.
-- **Selection mode**: a preset or a combination of the four stage options, with each option's
-  settings; set as a club default, per series and per game night.
+- **Selection mode**: a preset or a combination of the four stage strategies, with each strategy's
+  settings, the table building strategies the night offers and which is the default; set as a club
+  default, per series and per game night.
 - **Game night series**: a recurrence game nights are created from; a club can have several, each
   with its own venue, times, tables and selection mode.
 - **Game night**: one dated occurrence, from a series or one-off, with its venue, closing time,
   capacity, tables, open link, phases and settings snapshot (selection mode and stage settings).
-- **Phase**: a timed part of selection contributed by the night's stage options (for Democracy: host
+- **Phase**: a timed part of selection contributed by the night's stage strategies (for Democracy: host
   call and voting), with open and close times.
 - **Registration**: a member's place on a game night.
 - **Game**: a BGG game with cached details, its mechanisms and description included.
 - **Nomination**: a game a host offers to bring, with whose copy, preferred flag, player limits.
-- **Ballot**: a participant's ranked games and OK/no marks for one game night.
-- **Table and Seat**: seats for one game that runs, each held by one player.
+- **Ballot**: a participant's ranked games and OK/no marks for one game night, collected by voting
+  and assessed only at table building.
+- **Table and Seat**: seats for one game that runs, each held by one player. The tables of a night
+  are its games that run, decided at table building.
+- **Table building strategy**: one way of deciding the games that run and the seats (By hand, Borda;
+  later STV, Players claim seats); a night offers several with a default.
 - **Audit entry**: who did what, when, through which channel.
 
 ## Success Criteria *(mandatory)*
@@ -443,19 +555,19 @@ paper.
   their self-timed baseline on the sheet.
 - **SC-003**: During the parallel run, at least 80% of participants register and vote in the app for
   two consecutive weeks.
-- **SC-004**: Every week of the parallel run completes nominate → vote → seat → publish with no
+- **SC-004**: Every week of the parallel run completes nominate → vote → build tables → publish with no
   sheet fallback needed.
-- **SC-005**: Borda results on past sheet weeks match the sheet's Vote Stats tab exactly.
+- **SC-005**: Borda's points on past sheet weeks match the sheet's Vote Stats tab exactly.
 - **SC-006**: 100% of open-link changes, proxy actions and organiser overrides appear in the audit
   trail.
 - **SC-007**: Members rate the app at least as easy as the sheet in the monthly three-question poll.
 
 ## Assumptions
 
-- Defaults follow the sheet: Tuesday host call, Wednesday voting, Thursday seating, Monday 19:00–23:00
+- Defaults follow the sheet: Tuesday host call, Wednesday voting, Thursday table building, Monday 19:00–23:00
   night; all deadlines are club settings.
-- Selection mode is chosen per series and per game night (FR-039). This slice builds the options
-  Democracy uses; Sortition's options (raffle hosts, self-claim seats) and curated offering arrive in
+- Selection mode is chosen per series and per game night (FR-039). This slice builds the strategies
+  Democracy uses; STV table building, Sortition's strategies (raffle hosts, Players claim seats) and curated offering arrive in
   feature 002 behind the same seams.
 - When a participant's ranked and OK games don't run, the backup is their want-to-play list
   (arrives with the library in a later feature); in this slice the organiser seats them by hand.
