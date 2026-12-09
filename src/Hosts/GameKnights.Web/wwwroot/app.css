@@ -306,3 +306,30 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .scores td.points { font-family: var(--font-head); font-weight: var(--head-weight); }
 .table li.seat { background: var(--surface-2); border-radius: 8px; padding: .3rem .6rem; margin-bottom: .3rem; }
 .table li.drop { box-shadow: inset 0 0 0 2px var(--line); border-radius: 8px; padding: .4rem .6rem; }
+
+/* The night on paper (FR-030): the print view, and every page printed. Printing uses the neutral
+   theme's roles whatever the club's theme, so dark themes print dark ink on white paper. */
+.print-tables { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin-bottom: 1rem; }
+.print-table { border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: .6rem .8rem; background: var(--surface); break-inside: avoid; }
+.print-table h3 { margin: 0 0 .2rem; }
+.print-table ol { margin: .3rem 0 0; padding-left: 1.4rem; }
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light;
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #ffffff;
+    --ink: #000000;
+    --ink-muted: #333333;
+    --line: #8c8c8c;
+    --accent: #000000;
+    --accent-ink: #ffffff;
+    --link: #000000;
+  }
+  .skip, .topbar, .no-print, .sr-status { display: none !important; }
+  main { padding: 0; max-width: none; }
+  .print-section { break-inside: auto; }
+  .print-section h2 { break-after: avoid; }
+  table.picks tr { break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+}

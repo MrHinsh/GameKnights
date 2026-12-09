@@ -48,6 +48,8 @@ and are designed around journeys rather than one per API operation.
 | `seat_person` | Seating | Organisers: seat, move or unseat a person in the draft | `PUT /api/game-nights/{id}/seating/draft` |
 | `save_tables_draft` | Seating | Organisers: confirm the saved draft (every change is saved as made) | `GET /api/seating/current` |
 | `publish_tables` | Seating | Organisers: publish the draft; later publishes tell only people whose seat changed | `POST /api/game-nights/{id}/seating/publish` |
+| `export_registrations_csv` | GameNights | Organisers: everyone registered for a night with their picks, as CSV text (FR-030) | `GET /api/game-nights/{id}/exports/registrations.csv` |
+| `export_tables_csv` | Seating | Organisers: a night's published tables as CSV text, one row per player (FR-030). The print view has no tool: an assistant gets the same lists as CSV | `GET /api/game-nights/{id}/exports/tables.csv` |
 | `get_club_link`, `reset_club_link` (confirm) | Membership | Organisers: the club link, and resetting it | `GET /api/club-link`, `POST /api/club-link/reset` |
 | `list_members` | Membership | Organisers: accounts and name-only members | `GET /api/members` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |

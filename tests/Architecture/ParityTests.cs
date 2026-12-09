@@ -86,6 +86,12 @@ public class ParityTests
         new("Seating", "Organiser: save the tables draft", ["GetSeatingAsync"], BuildTables, ["save_tables_draft"]),
         new("Seating", "Organiser: publish the tables", ["PublishTablesAsync"], BuildTables, ["publish_tables"]),
 
+        // The night on paper (FR-030): the CSV downloads are links on Build tables and Night control.
+        new("GameNights", "Organiser: export registrations with votes as CSV", ["ExportRegistrationsCsvAsync"], "/organiser/nights", ["export_registrations_csv"]),
+        new("Seating", "Organiser: export the tables as CSV", ["ExportTablesCsvAsync"], BuildTables, ["export_tables_csv"]),
+        new("Seating", "Organiser: print the night's tables and registrations", ["GetNightSheetAsync"], "/organiser/nights/{NightId:guid}/print", [],
+            NoToolBecause: "A print stylesheet is web-only; an assistant gets the same lists as CSV text (export_registrations_csv, export_tables_csv)."),
+
         // Membership
         new("Membership", "Organiser: see and copy the club link", ["GetClubLinkAsync"], Members, ["get_club_link"]),
         new("Membership", "Organiser: reset the club link", ["ResetClubLinkAsync"], Members, ["reset_club_link"]),

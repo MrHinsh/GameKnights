@@ -132,6 +132,22 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task An_organiser_exports_the_night_as_CSV_text()
+    {
+        await using var client = await ConnectAsync("Alex Organiser");
+        var registrations = (await CallAsync(client, "export_registrations_csv", new() { ["gameNightId"] = app.CurrentNight.Value })).GetString()!;
+        Assert.StartsWith("Name,Registered at,Through,1st,2nd,3rd", registrations, StringComparison.Ordinal);
+        Assert.Contains("Harper", registrations, StringComparison.Ordinal);
+
+        var tables = (await CallAsync(client, "export_tables_csv", new() { ["gameNightId"] = app.CurrentNight.Value })).GetString()!;
+        Assert.StartsWith("Table,Game,Host,Player,Role", tables, StringComparison.Ordinal);
+
+        await using var member = await ConnectAsync("Dana Player");
+        var refused = await member.CallToolAsync("export_registrations_csv", new Dictionary<string, object?> { ["gameNightId"] = app.CurrentNight.Value }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(refused.IsError);
+    }
+
+    [Fact]
     public async Task Without_a_token_the_server_refuses_and_points_to_its_metadata()
     {
         using var http = new HttpClient();

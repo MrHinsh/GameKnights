@@ -27,3 +27,4 @@ Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `Gam
 
 - `list_upcoming_nights`, `get_night`, `register_for_night`, `withdraw_from_night` (`NightTools`), and the read-only resource `club://nights/upcoming`.
 - Organisers: `get_organiser_dashboard` (`OrganiserNightTools`).
+- Organisers, the night on paper (`ExportTools`): `export_registrations_csv`, everyone registered for a night with their picks, as CSV text (FR-030).

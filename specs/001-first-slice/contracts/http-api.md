@@ -128,7 +128,8 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | GET | /game-nights/{id}/seating/check?personId=&tableNo= | What the night's placement rules say about seating this person at this table, before the organiser does it: each rule's verdict (allow, block or prefer) and reason |
 | POST | /game-nights/{id}/seating/publish | Publish (warnings returned, not blocking, seats that break a hard placement rule among them) |
 | GET | /game-nights/{id}/reminder/whatsapp | Ready-to-paste text with the club link, opened on the night |
-| GET | /game-nights/{id}/export/registrations.csv · /tables.csv · /print | Exports |
+| GET | /game-nights/{id}/exports | The night on paper (FR-030), organisers only: `{ gameNightId, clubName, nightName, date, startTime, closingTime, venue, registrations: [{ name, registeredAt, channel, ranked, ok, no }], tablesPublished, tables: [{ tableNo, game, host, players }] }`, names in full, times in the club's time zone, a table's players host first. The print view (`/organiser/nights/{id}/print`) shows it |
+| GET | /game-nights/{id}/exports/registrations.csv · /tables.csv | CSV downloads, UTF-8 with a byte order mark: registrations with votes (Name, Registered at, Through, 1st, 2nd, 3rd and further ranks, OK, Not for me) and the published tables, one row per player (Table, Game, Host, Player, Role; only the header until published). A field that starts with `=`, `+`, `-`, `@` or a tab is kept as text with a leading apostrophe. 403 `organisers-only`, 404 `night-not-found`. Built in slice 1 (in place of `/export/…`) |
 | GET | /audit | Audit trail |
 
 No game is chosen at voting time, so there is no operation that chooses the games that run on its

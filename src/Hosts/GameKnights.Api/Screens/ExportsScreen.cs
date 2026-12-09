@@ -1,0 +1,145 @@
+using System.Globalization;
+using GameKnights.Api.Auth;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Library.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+
+namespace GameKnights.Api.Screens;
+
+/// <summary>
+/// The night on paper (FR-030, US7): registrations with votes and the published tables, for the print view
+/// and as CSV, so the night can run without the app. Organisers only. Composes GameNights, Selection,
+/// Seating, People and Games.
+/// </summary>
+public sealed class ExportsScreen(
+    IGameNightQueries nights,
+    ISelectionQueries selection,
+    ISeatingQueries seating,
+    IPeopleQueries people,
+    IGameQueries games,
+    IMembershipQueries membership,
+    CurrentMember current)
+{
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
+    private static readonly string[] RegistrationColumns = ["Name", "Registered at", "Through"];
+    private static readonly string[] TableColumns = ["Table", "Game", "Host", "Player", "Role"];
+
+    public async Task<ApiResult<NightSheetView>> GetAsync(Guid nightId, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } me || await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
+        {
+            return ApiResult<NightSheetView>.Fail("organisers-only", "Only organisers can export a night.");
+        }
+
+        var id = new GameNightId(nightId);
+        if (await nights.GetAsync(id, ct) is not { } night)
+        {
+            return ApiResult<NightSheetView>.Fail("night-not-found", "There's no such game night.");
+        }
+
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        var registrations = await nights.GetRegistrationsAsync(id, ct);
+        var ballots = (await selection.GetBallotsAsync(id, ct)).ToDictionary(b => b.PersonId);
+        var offered = await selection.GetOfferedGamesAsync(id, ct);
+        var tables = await seating.GetPublishedAsync(id, ct);
+
+        var gameIds = ballots.Values.SelectMany(b => b.Ranks.Concat(b.Ok).Concat(b.No))
+            .Concat(tables?.Select(t => t.GameId) ?? []).Distinct().ToList();
+        var gameNames = (await games.GetManyAsync(gameIds, ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+        var names = await people.GetManyAsync(
+            registrations.Select(r => r.PersonId).Concat(tables?.SelectMany(t => t.Seats.Append(t.Host)) ?? []), ct);
+
+        string Name(PersonId p) => names.TryGetValue(p, out var x) ? x.DisplayName : "Unknown";
+        string Game(GameId g) => gameNames.GetValueOrDefault(g, "Unknown game");
+        List<string> Games(IEnumerable<GameId> ids) => ids.Select(Game).ToList();
+
+        string TableGame(TableDto t)
+        {
+            var expansions = offered.FirstOrDefault(o => o.GameId == t.GameId)?.Hosts.FirstOrDefault(h => h.Host == t.Host)?.Expansions ?? [];
+            return expansions.Count == 0 ? Game(t.GameId) : $"{Game(t.GameId)} + {string.Join(" + ", expansions.Select(e => e.Name))}";
+        }
+
+        var rows = registrations
+            .Select(r =>
+            {
+                var b = ballots.GetValueOrDefault(r.PersonId);
+                return new RegistrationRowView(
+                    Name(r.PersonId),
+                    TimeZoneInfo.ConvertTime(r.RegisteredAt, zone).ToString("yyyy-MM-dd HH:mm", En),
+                    ChannelName(r.Channel),
+                    b is null ? [] : Games(b.Ranks),
+                    b is null ? [] : Games(b.Ok),
+                    b is null ? [] : Games(b.No));
+            })
+            .OrderBy(r => r.Name, StringComparer.CurrentCulture)
+            .ToList();
+
+        var sheetTables = (tables ?? []).OrderBy(t => t.TableNo)
+            .Select(t => new SheetTableView(t.TableNo, TableGame(t), Name(t.Host), t.Seats.Where(s => s != t.Host).Prepend(t.Host).Select(Name).ToList()))
+            .ToList();
+
+        return ApiResult<NightSheetView>.Success(new NightSheetView(
+            night.Id.Value, settings.Name, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, rows, tables is not null, sheetTables));
+    }
+
+    /// <summary>Registrations with votes: one row per person, up to the club's ranks, then OK and not for me.</summary>
+    public async Task<ApiResult<CsvFile>> RegistrationsCsvAsync(Guid nightId, CancellationToken ct)
+    {
+        var sheet = await GetAsync(nightId, ct);
+        if (!sheet.Ok)
+        {
+            return ApiResult<CsvFile>.Fail(sheet.Code!, sheet.Message!);
+        }
+
+        var s = sheet.Value!;
+        var ranks = Math.Max(3, s.Registrations.Select(r => r.Ranked.Count).DefaultIfEmpty(0).Max());
+        var header = RegistrationColumns
+            .Concat(Enumerable.Range(1, ranks).Select(Ordinal))
+            .Concat(["OK", "Not for me"]);
+        var rows = s.Registrations.Select(r => new[] { r.Name, r.RegisteredAt, r.Channel }
+            .Concat(Enumerable.Range(0, ranks).Select(i => i < r.Ranked.Count ? r.Ranked[i] : ""))
+            .Concat([string.Join("; ", r.Ok), string.Join("; ", r.No)]));
+        return ApiResult<CsvFile>.Success(new CsvFile($"registrations-{s.Date:yyyy-MM-dd}.csv", Csv.Write(rows.Prepend(header))));
+    }
+
+    /// <summary>The published tables: one row per player, the host first at each table.</summary>
+    public async Task<ApiResult<CsvFile>> TablesCsvAsync(Guid nightId, CancellationToken ct)
+    {
+        var sheet = await GetAsync(nightId, ct);
+        if (!sheet.Ok)
+        {
+            return ApiResult<CsvFile>.Fail(sheet.Code!, sheet.Message!);
+        }
+
+        var s = sheet.Value!;
+        var rows = s.Tables.SelectMany(t => t.Players.Select(p => new[] { t.TableNo.ToString(En), t.Game, t.Host, p, p == t.Host ? "Host" : "" }));
+        return ApiResult<CsvFile>.Success(new CsvFile($"tables-{s.Date:yyyy-MM-dd}.csv",
+            Csv.Write(rows.Prepend(TableColumns))));
+    }
+
+    private static string Ordinal(int n) => n switch
+    {
+        1 => "1st",
+        2 => "2nd",
+        3 => "3rd",
+        _ => $"{n}th",
+    };
+
+    /// <summary>How a change reached the app, in words.</summary>
+    public static string ChannelName(Channel channel) => channel switch
+    {
+        Channel.SignedIn => "Signed in",
+        Channel.OpenLink => "Club link",
+        Channel.Proxy => "Organiser",
+        _ => "The app",
+    };
+}
+
+/// <summary>A CSV export: its download name and text.</summary>
+public sealed record CsvFile(string FileName, string Text);

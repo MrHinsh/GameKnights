@@ -1,0 +1,103 @@
+@page "/organiser/nights/{NightId:guid}/print"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject IClubApi Api
+
+@* The night on paper (FR-030, US7): the tables and everyone's picks, laid out for printing (app.css, print). *@
+<PageTitle>Print the night</PageTitle>
+
+@if (Sheet is null)
+{
+    <h1>Print the night</h1>
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    else
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">@Sheet.ClubName · @(Sheet.NightName ?? "Game night")</p>
+            <h1>@Sheet.Date.ToString("dddd d MMMM yyyy")</h1>
+            <p class="meta">@Sheet.StartTime.ToString("HH:mm")–@Sheet.ClosingTime.ToString("HH:mm") · @Sheet.Venue</p>
+        </div>
+        <div class="row no-print">
+            <a class="button" href="@HttpClubApi.RegistrationsCsvPath(Sheet.GameNightId)" download>Registrations CSV</a>
+            <a class="button" href="@HttpClubApi.TablesCsvPath(Sheet.GameNightId)" download>Tables CSV</a>
+            <button class="primary" onclick="window.print()">Print</button>
+        </div>
+    </div>
+    <p class="help no-print" role="note"><strong>Help:</strong> If the app is down on the night, run it from this page on paper: print it, or download the CSV files and open them in a spreadsheet. It shows the published tables and everyone registered with their picks.</p>
+
+    <section class="print-section" aria-labelledby="print-tables">
+        <h2 id="print-tables">Tables</h2>
+        @if (!Sheet.TablesPublished)
+        {
+            <p class="empty">The tables aren't published yet.</p>
+        }
+        else
+        {
+            <div class="print-tables">
+                @foreach (var t in Sheet.Tables)
+                {
+                    <section class="print-table" aria-labelledby="@($"pt{t.TableNo}")">
+                        <h3 id="@($"pt{t.TableNo}")">Table @t.TableNo: @t.Game</h3>
+                        <p class="meta">Host: @t.Host · @t.Players.Count @(t.Players.Count == 1 ? "player" : "players")</p>
+                        <ol aria-label="@($"Table {t.TableNo} players")">
+                            @foreach (var p in t.Players)
+                            {
+                                <li>@p</li>
+                            }
+                        </ol>
+                    </section>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="print-section" aria-labelledby="print-registrations">
+        <h2 id="print-registrations">Registrations and picks (@Sheet.Registrations.Count)</h2>
+        @if (Sheet.Registrations.Count == 0)
+        {
+            <p class="empty">No one has registered.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="picks" aria-label="Registrations and picks">
+                    <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th scope="col">OK</th><th scope="col">Not for me</th><th scope="col">Registered</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Sheet.Registrations)
+                        {
+                            <tr>
+                                <th scope="row">@r.Name</th>
+                                <td>@(r.Ranked.Count == 0 ? "Didn't vote" : string.Join(", ", r.Ranked.Select((g, i) => $"{i + 1}. {g}")))</td>
+                                <td>@string.Join(", ", r.Ok)</td>
+                                <td>@string.Join(", ", r.No)</td>
+                                <td>@r.RegisteredAt · @r.Channel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public Guid NightId { get; set; }
+
+    private NightSheetView? Sheet;
+    private string? Error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var r = await Api.GetNightSheetAsync(NightId);
+        Sheet = r.Value;
+        Error = r.Ok ? null : r.Message;
+    }
+}

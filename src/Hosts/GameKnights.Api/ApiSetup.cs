@@ -79,6 +79,7 @@ public static class ApiSetup
         services.AddScoped<DashboardScreen>();
         services.AddScoped<NightControlScreen>();
         services.AddScoped<MeScreen>();
+        services.AddScoped<ExportsScreen>();
         services.AddOpenApi();
         return services;
     }
@@ -105,6 +106,7 @@ public static class ApiSetup
         app.MapDashboardEndpoints();
         app.MapNightControlEndpoints();
         app.MapMeEndpoints();
+        app.MapExportEndpoints();
         app.MapOpenApi();
         // Unknown API paths answer as an API (ProblemDetails 404), not with the themed HTML not-found page.
         app.Map("/api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found"));

@@ -193,6 +193,16 @@ else
             <input id="tableslink" readonly value="@(Nav.BaseUri.TrimEnd('/') + View.TablesLink)" />
         }
     </section>
+
+    <section aria-labelledby="paper" class="publish">
+        <h2 id="paper">On paper</h2>
+        <p class="note">In case the app fails on the night: print the published tables and everyone's picks, or download them as CSV for a spreadsheet.</p>
+        <div class="row">
+            <a class="button" href="@($"/organiser/nights/{View.GameNightId}/print")">Print the night</a>
+            <a class="button" href="@HttpClubApi.RegistrationsCsvPath(View.GameNightId)" download>Registrations CSV</a>
+            <a class="button" href="@HttpClubApi.TablesCsvPath(View.GameNightId)" download>Tables CSV</a>
+        </div>
+    </section>
 }
 
 @code {
