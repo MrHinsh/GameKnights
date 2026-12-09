@@ -111,13 +111,17 @@ $name = $settings.name
 
 # --- Azure sign-in and resource group ---------------------------------------------------------
 
+$secretsPath = if ($SecretsFile) { $SecretsFile } else { Join-Path $Root "private/$Environment.secrets.json" }
+$fileSecrets = if (Test-Path $secretsPath) { Get-Content $secretsPath -Raw | ConvertFrom-Json } else { $null }
+if (-not $Subscription -and $fileSecrets -and $fileSecrets.PSObject.Properties['Azure--Subscription']) { $Subscription = $fileSecrets.'Azure--Subscription' }
+
 Write-Step "Azure: $($settings.resourceGroup)"
 & az account show *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Not signed in to Azure. Run: az login' }
 if ($Subscription) { Invoke-Az @('account', 'set', '--subscription', $Subscription) -Quiet }
 $account = Invoke-Az @('account', 'show', '--query', 'name', '-o', 'tsv')
 Write-Host "  Subscription: $account"
-if (-not $NonInteractive -and (Read-Host 'Use this subscription? (y/N)') -notin 'y', 'Y', 'yes') { throw 'Stopped. Sign in to the right one (az account set) or pass -Subscription.' }
+if (-not $Subscription -and -not $NonInteractive -and (Read-Host 'Use this subscription? (y/N)') -notin 'y', 'Y', 'yes') { throw 'Stopped. Sign in to the right one (az account set) or pass -Subscription.' }
 $me = Invoke-Az @('account', 'show', '--query', 'user', '-o', 'json') | ConvertFrom-Json
 $deployerType = if ($me.type -eq 'servicePrincipal') { 'ServicePrincipal' } else { 'User' }
 $deployerId = if ($deployerType -eq 'User') {
@@ -189,8 +193,6 @@ function Set-Key([string]$Name, [string]$Value) {
     finally { Remove-Item $file -Force }
 }
 
-$secretsPath = if ($SecretsFile) { $SecretsFile } else { Join-Path $Root "private/$Environment.secrets.json" }
-$fileSecrets = if (Test-Path $secretsPath) { Get-Content $secretsPath -Raw | ConvertFrom-Json } else { $null }
 foreach ($k in $keys) {
     if ($present -contains $k.Name) { Add-Finding 'Keys' $k.Name 'ok' $k.Why; continue }
     if ($readOnly) { Add-Finding 'Keys' $k.Name 'missing' $k.Why; continue }

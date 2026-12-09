@@ -42,7 +42,8 @@ fact has exactly one owning module.
 
 - C# on .NET (current LTS), a modular monolith: one deployable with strict module boundaries.
 - One Blazor Web App, responsive and installable as a PWA; ASP.NET Core minimal APIs.
-- Azure SQL with EF Core, one DbContext, schema and migrations per module.
+- SQLite with EF Core, one database file per deployment; one DbContext and migrations per module.
+  SQL Server remains supported for local development and integration tests.
 - Sign-in through Entra External ID (Google, Microsoft or an email code); no password storage.
 - Email through Azure Communication Services; SignalR for live updates.
 - BGG data through a cached, throttled adapter, refreshed on a schedule, never on page load.
