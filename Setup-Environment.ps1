@@ -202,6 +202,8 @@ foreach ($k in $keys) {
         # Listed but blank in the file: deliberately left out, so don't ask.
         if (-not $given) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (blank in $secretsPath)"; continue }
     }
+    # Never prompting: a key someone has to give stays missing, as a skipped setting does above.
+    if (-not $given -and $k.Prompt -and $NonInteractive) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (not asked: -NonInteractive)"; continue }
     $value = if ($given) { $given } elseif ($k.Prompt) { Read-Answer "$($k.Prompt) (Enter to skip for now)" -Secret }
              else { -join ((48..57) + (65..90) + (97..122) + 33, 35, 37, 43 | Get-Random -Count 32 | ForEach-Object { [char]$_ }) }
     if (-not $value) { Add-Finding 'Keys' $k.Name 'missing' "$($k.Why) (skipped)"; continue }
