@@ -2,9 +2,7 @@ using GameKnights.GameNights.Application;
 using GameKnights.GameNights.Domain;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
-using GameKnights.Seating.Allocators.Manual;
 using GameKnights.Seating.Application;
-using GameKnights.Seating.Approaches.AllocatorWithReview;
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.Domain;
 using GameKnights.Seating.PlacementRules.KeepApart;
@@ -66,9 +64,6 @@ public class PlacementOverrideTests
         var queries = new GameNightQueries(_nights, _membership, _clock);
         _rules = new ManagePlacementRules(_settings, _membership, queries, _selection, new Games(), registry, _clock);
         var options = new SeatingOptions(
-            _membership,
-            new OptionRegistry<ISeatingApproach>([new AllocatorWithReview()]),
-            new OptionRegistry<IAllocator>([new ManualAllocator()]),
             new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()]));
         _seating = new ArrangeSeating(_plans, _membership, queries, _selection, options, _clock, _rules);
     }

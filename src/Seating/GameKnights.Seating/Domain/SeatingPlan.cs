@@ -207,9 +207,9 @@ public sealed class SeatingPlan
 
     public IReadOnlyList<TableDto>? PublishedView => _published?.Select(ToDto).ToList();
 
-    /// <summary>Lay out one table per game that runs, as the allocator does it.</summary>
-    public void SetGames(IAllocator allocator, IReadOnlyList<TableGame> games) =>
-        _draft = FromDtos(allocator.LayOut(games.Select(g => new TableGameDto(g.GameId, g.Host, g.MinPlayers, g.MaxPlayers)).ToList(), DraftView));
+    /// <summary>Lay out one table per game that runs, keeping what it can of the draft.</summary>
+    public void SetGames(IReadOnlyList<TableGame> games) =>
+        _draft = FromDtos(HandSeating.LayOut(games.Select(g => new TableGameDto(g.GameId, g.Host, g.MinPlayers, g.MaxPlayers)).ToList(), DraftView));
 
     /// <summary>Take a strategy's proposal as the draft.</summary>
     public void Adopt(IReadOnlyList<TableDto> tables) => _draft = FromDtos(tables);
@@ -220,13 +220,13 @@ public sealed class SeatingPlan
     public Table? TableOf(PersonId person) => _draft.FirstOrDefault(t => t.Seats.Contains(person));
 
     /// <summary>Seat a person at a table, moving them if they already sit elsewhere.</summary>
-    public Refusal? Seat(IAllocator allocator, PersonId person, int tableNo) => Apply(allocator.Seat(DraftView, person, tableNo));
+    public Refusal? Seat(PersonId person, int tableNo) => Apply(HandSeating.Seat(DraftView, person, tableNo));
 
-    public Refusal? Unseat(IAllocator allocator, PersonId person) => Apply(allocator.Unseat(DraftView, person));
+    public Refusal? Unseat(PersonId person) => Apply(HandSeating.Unseat(DraftView, person));
 
     /// <summary>Organiser override: change a table's host and player limits (FR-027).</summary>
-    public Refusal? OverrideTable(IAllocator allocator, int tableNo, PersonId host, int minPlayers, int maxPlayers) =>
-        Apply(allocator.OverrideTable(DraftView, tableNo, host, minPlayers, maxPlayers));
+    public Refusal? OverrideTable(int tableNo, PersonId host, int minPlayers, int maxPlayers) =>
+        Apply(HandSeating.OverrideTable(DraftView, tableNo, host, minPlayers, maxPlayers));
 
     /// <summary>Participants with no seat, in the order given.</summary>
     public IReadOnlyList<PersonId> Unseated(IEnumerable<PersonId> participants)
@@ -235,14 +235,14 @@ public sealed class SeatingPlan
         return participants.Where(p => !seated.Contains(p)).Distinct().ToList();
     }
 
-    /// <summary>What publishing would warn about, as the seating approach reviews it.</summary>
-    public SeatingReview Check(ISeatingApproach approach, IEnumerable<PersonId> participants) =>
-        approach.Review(DraftView, participants.ToList());
+    /// <summary>What publishing would warn about: anyone unseated and any table short of its minimum.</summary>
+    public SeatingReview Check(IEnumerable<PersonId> participants) =>
+        HandSeating.Review(DraftView, participants.ToList());
 
     /// <summary>Copy the draft to the published tables. Warns, never blocks.</summary>
-    public SeatingPublication Publish(ISeatingApproach approach, IEnumerable<PersonId> participants, DateTimeOffset now)
+    public SeatingPublication Publish(IEnumerable<PersonId> participants, DateTimeOffset now)
     {
-        var publication = approach.Publish(DraftView, PublishedView, participants.ToList());
+        var publication = HandSeating.Publish(DraftView, PublishedView, participants.ToList());
         _published = _draft.Select(t => t.Copy()).ToList();
         PublishedAt = now;
         return publication;

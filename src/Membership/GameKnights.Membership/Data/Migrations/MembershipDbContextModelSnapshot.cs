@@ -89,13 +89,6 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Allocator")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(64)
-                        .HasColumnType("TEXT")
-                        .HasDefaultValue("Manual");
-
                     b.Property<int>("AverageTableSize")
                         .HasColumnType("INTEGER");
 
@@ -148,13 +141,6 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<string>("PhaseSchedule")
                         .IsRequired()
                         .HasColumnType("TEXT");
-
-                    b.Property<string>("SeatingApproach")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(64)
-                        .HasColumnType("TEXT")
-                        .HasDefaultValue("AllocatorWithReview");
 
                     b.Property<string>("SelectionMode")
                         .IsRequired()

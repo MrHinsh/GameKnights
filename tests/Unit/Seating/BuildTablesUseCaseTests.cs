@@ -1,9 +1,7 @@
 using GameKnights.GameNights.Application;
 using GameKnights.GameNights.Domain;
 using GameKnights.Membership.Contracts;
-using GameKnights.Seating.Allocators.Manual;
 using GameKnights.Seating.Application;
-using GameKnights.Seating.Approaches.AllocatorWithReview;
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.Domain;
 using GameKnights.Seating.TableBuilding.Borda;
@@ -61,9 +59,6 @@ public class BuildTablesUseCaseTests
             new BallotDto(_ben, [_ark], [_azul], [], Channel.OpenLink, false, _clock.GetUtcNow()),
         ];
         var options = new SeatingOptions(
-            _membership,
-            new OptionRegistry<ISeatingApproach>([new AllocatorWithReview()]),
-            new OptionRegistry<IAllocator>([new ManualAllocator()]),
             new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()]));
         _seating = new ArrangeSeating(_plans, _membership, new GameNightQueries(_nights, _membership, _clock), _selection, options, _clock);
     }

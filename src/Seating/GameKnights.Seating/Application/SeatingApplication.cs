@@ -25,30 +25,17 @@ internal static class SeatingMap
 
 }
 
-/// <summary>The options the club's settings choose for Seating's slots (a snapshot per night is T101).</summary>
-public sealed record ChosenSeatingOptions(ISeatingApproach Approach, IAllocator Allocator, IReadOnlyCollection<ITableBuildingStrategy> Strategies);
+/// <summary>The table building strategies registered (a snapshot per night is T101).</summary>
+public sealed record ChosenSeatingOptions(IReadOnlyCollection<ITableBuildingStrategy> Strategies);
 
-/// <summary>
-/// Resolves the seating approach and its allocator by the names the club's settings give, through
-/// each slot's registry. Seating never names or creates an option itself.
-/// </summary>
-public sealed class SeatingOptions(
-    IMembershipQueries membership,
-    OptionRegistry<ISeatingApproach> approaches,
-    OptionRegistry<IAllocator> allocators,
-    OptionRegistry<ITableBuildingStrategy> strategies)
+/// <summary>The table building strategies, through their slot's registry. Seating never names or creates an option itself.</summary>
+public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strategies)
 {
-    public async Task<ChosenSeatingOptions> ChosenAsync(CancellationToken ct)
-    {
-        var s = await membership.GetClubSettingsAsync(ct);
-        var club = new SeatingClubSettings(s.SeatingApproach, s.Allocator);
-        var approach = approaches.Get(club.Approach);
-        return new ChosenSeatingOptions(approach, allocators.Get(approach.AllocatorFor(club)), strategies.All);
-    }
+    public Task<ChosenSeatingOptions> ChosenAsync(CancellationToken ct) => Task.FromResult(new ChosenSeatingOptions(strategies.All));
 }
 
 /// <summary>
-/// Seat people and publish, through the night's seating approach and allocator. Reads the games that run from Selection and the participants
+/// Seat people by hand and publish. Reads the games that run from Selection and the participants
 /// from GameNights; writes only the Seating plan.
 /// </summary>
 public sealed class ArrangeSeating(
@@ -78,7 +65,7 @@ public sealed class ArrangeSeating(
             }
 
             var overridden = await OverriddenAsync(plan, person, tableNo, ct);
-            var refused = plan.Seat(chosen.Allocator, person, tableNo);
+            var refused = plan.Seat(person, tableNo);
             if (refused is null)
             {
                 repo.Outbox.Add(new SeatChanged(night, person, tableNo, organiser, overridden) { OccurredAt = clock.GetUtcNow() });
@@ -91,7 +78,7 @@ public sealed class ArrangeSeating(
         ChangeAsync(night, organiser, (plan, chosen) =>
         {
             var wasSeated = plan.TableOf(person) is not null;
-            var refused = plan.Unseat(chosen.Allocator, person);
+            var refused = plan.Unseat(person);
             if (refused is null && wasSeated)
             {
                 repo.Outbox.Add(new SeatChanged(night, person, null, organiser) { OccurredAt = clock.GetUtcNow() });
@@ -103,7 +90,7 @@ public sealed class ArrangeSeating(
     public Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, (plan, chosen) =>
         {
-            var refused = plan.OverrideTable(chosen.Allocator, tableNo, host, minPlayers, maxPlayers);
+            var refused = plan.OverrideTable(tableNo, host, minPlayers, maxPlayers);
             if (refused is null)
             {
                 repo.Outbox.Add(new TableOverridden(night, tableNo, host, minPlayers, maxPlayers, organiser) { OccurredAt = clock.GetUtcNow() });
@@ -129,7 +116,7 @@ public sealed class ArrangeSeating(
 
         var participants = await ParticipantsAsync(night, ct);
         var now = clock.GetUtcNow();
-        var published = plan.Publish(chosen.Approach, participants, now);
+        var published = plan.Publish(participants, now);
         repo.Outbox.Add(new TablesPublished(night, published.First, published.Changed, organiser) { OccurredAt = now });
         await repo.SaveAsync(ct);
         return Result<PublishResultDto>.Ok(new PublishResultDto(
@@ -205,7 +192,7 @@ public sealed class ArrangeSeating(
                 .Distinct()
                 .Select(o => new TableGame(o.GameId, o.Host, o.MinPlayers, o.MaxPlayers))
                 .ToList();
-            plan.SetGames(chosen.Allocator, ordered);
+            plan.SetGames(ordered);
             repo.Outbox.Add(new GamesThatRunSet(night, ordered.Select(g => g.GameId).ToList(), organiser) { OccurredAt = clock.GetUtcNow() });
             return null;
         }, ct);
@@ -452,7 +439,7 @@ public sealed class ArrangeSeating(
     private async Task<Result<SeatingDto>> ViewAsync(SeatingPlan plan, ChosenSeatingOptions chosen, CancellationToken ct)
     {
         var participants = await ParticipantsAsync(plan.GameNightId, ct);
-        var warnings = plan.Check(chosen.Approach, participants);
+        var warnings = plan.Check(participants);
         return Result<SeatingDto>.Ok(new SeatingDto(
             plan.GameNightId,
             plan.Draft.Select(t => t.ToDto()).ToList(),

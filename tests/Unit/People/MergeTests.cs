@@ -1,8 +1,6 @@
 using GameKnights.GameNights.Domain;
 using GameKnights.Membership.Domain;
 using GameKnights.People.Domain;
-using GameKnights.Seating.Allocators.Manual;
-using GameKnights.Seating.Approaches.AllocatorWithReview;
 using GameKnights.Seating.Domain;
 using GameKnights.Selection.Domain.Votes;
 using GameKnights.SharedKernel;
@@ -16,8 +14,6 @@ namespace GameKnights.Tests.Unit.People;
 /// </summary>
 public class MergeTests
 {
-    private static readonly ManualAllocator Hand = new();
-    private static readonly AllocatorWithReview Review = new();
 
     private static readonly DateTimeOffset Now = new(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
 
@@ -102,9 +98,9 @@ public class MergeTests
         var other = PersonId.New();
         var game = GameId.New();
         var plan = SeatingPlan.Start(GameNightId.New());
-        plan.SetGames(Hand, [new TableGame(game, from, 2, 4)]);
-        plan.Seat(Hand, other, 1);
-        plan.Publish(Review, [from, other], Now);
+        plan.SetGames([new TableGame(game, from, 2, 4)]);
+        plan.Seat(other, 1);
+        plan.Publish([from, other], Now);
 
         plan.Repoint(from, to);
 
@@ -119,9 +115,9 @@ public class MergeTests
         var from = PersonId.New();
         var to = PersonId.New();
         var plan = SeatingPlan.Start(GameNightId.New());
-        plan.SetGames(Hand, [new TableGame(GameId.New(), PersonId.New(), 2, 4), new TableGame(GameId.New(), PersonId.New(), 2, 4)]);
-        plan.Seat(Hand, from, 1);
-        plan.Seat(Hand, to, 2);
+        plan.SetGames([new TableGame(GameId.New(), PersonId.New(), 2, 4), new TableGame(GameId.New(), PersonId.New(), 2, 4)]);
+        plan.Seat(from, 1);
+        plan.Seat(to, 2);
 
         plan.Repoint(from, to);
 

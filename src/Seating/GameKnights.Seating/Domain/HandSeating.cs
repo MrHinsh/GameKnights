@@ -1,32 +1,22 @@
 using GameKnights.Seating.Contracts;
 using GameKnights.SharedKernel;
-using GameKnights.SharedKernel.Options;
 
-namespace GameKnights.Seating.Allocators.Manual;
-
-/// <summary>Manual's settings. It has none: the organiser seats everyone by hand.</summary>
-public sealed record ManualSettings;
+namespace GameKnights.Seating.Domain;
 
 /// <summary>
-/// The organiser seats people by hand. Each game that runs gets a table with its host at it; a host
-/// sits at their own table, a person holds at most one seat, and no table exceeds its maximum.
+/// By hand: the organiser seats, moves and unseats people and changes tables; each game that runs gets
+/// a table with its host at it, a host sits at their own table, a person holds at most one seat, and no
+/// table exceeds its maximum. Publishing warns about anyone unseated and any table short of its
+/// minimum, and never blocks (FR-024, FR-025, FR-027). Strategies only propose a draft; every change
+/// after that is by hand.
 /// </summary>
-public sealed class ManualAllocator : IAllocator
+internal static class HandSeating
 {
-    public string Name => "Manual";
-
-    public OptionDescription Description { get; } = new(
-        "By hand",
-        "Each game that runs gets a table with its host; the organiser seats, moves and unseats people by hand.",
-        []);
-
-    public Type SettingsType => typeof(ManualSettings);
-
     /// <summary>
     /// One table per game that runs, in order. Seats at a table whose game and host still run are
     /// kept; everyone else returns to the unseated list.
     /// </summary>
-    public IReadOnlyList<TableDto> LayOut(IReadOnlyList<TableGameDto> games, IReadOnlyList<TableDto> draft)
+    public static IReadOnlyList<TableDto> LayOut(IReadOnlyList<TableGameDto> games, IReadOnlyList<TableDto> draft)
     {
         var tables = new List<TableDto>();
         var hosts = games.Select(g => g.Host).ToHashSet();
@@ -47,7 +37,7 @@ public sealed class ManualAllocator : IAllocator
     }
 
     /// <summary>Seat a person at a table, moving them if they already sit elsewhere.</summary>
-    public Result<IReadOnlyList<TableDto>> Seat(IReadOnlyList<TableDto> draft, PersonId person, int tableNo)
+    public static Result<IReadOnlyList<TableDto>> Seat(IReadOnlyList<TableDto> draft, PersonId person, int tableNo)
     {
         var table = draft.FirstOrDefault(t => t.TableNo == tableNo);
         if (table is null)
@@ -77,7 +67,7 @@ public sealed class ManualAllocator : IAllocator
             : t).ToList());
     }
 
-    public Result<IReadOnlyList<TableDto>> Unseat(IReadOnlyList<TableDto> draft, PersonId person)
+    public static Result<IReadOnlyList<TableDto>> Unseat(IReadOnlyList<TableDto> draft, PersonId person)
     {
         var current = TableOf(draft, person);
         if (current is null)
@@ -94,7 +84,7 @@ public sealed class ManualAllocator : IAllocator
     }
 
     /// <summary>Organiser override: change a table's host and player limits (FR-027).</summary>
-    public Result<IReadOnlyList<TableDto>> OverrideTable(IReadOnlyList<TableDto> draft, int tableNo, PersonId host, int minPlayers, int maxPlayers)
+    public static Result<IReadOnlyList<TableDto>> OverrideTable(IReadOnlyList<TableDto> draft, int tableNo, PersonId host, int minPlayers, int maxPlayers)
     {
         var table = draft.FirstOrDefault(t => t.TableNo == tableNo);
         if (table is null)
@@ -128,4 +118,26 @@ public sealed class ManualAllocator : IAllocator
     private static TableDto? TableOf(IReadOnlyList<TableDto> draft, PersonId person) => draft.FirstOrDefault(t => t.Seats.Contains(person));
 
     private static Refusal HostStays => Refuse.Conflict("host-stays", "A host sits at their own table. Change the table's host first.");
+
+    public static SeatingReview Review(IReadOnlyList<TableDto> draft, IReadOnlyList<PersonId> participants)
+    {
+        var seated = draft.SelectMany(t => t.Seats).ToHashSet();
+        return new SeatingReview(
+            participants.Where(p => !seated.Contains(p)).Distinct().ToList(),
+            draft.Where(t => t.Seats.Count < t.MinPlayers).Select(t => t.TableNo).ToList());
+    }
+
+    /// <summary>Who to tell: everyone seated the first time, else only those whose table or game changed.</summary>
+    public static SeatingPublication Publish(IReadOnlyList<TableDto> draft, IReadOnlyList<TableDto>? published, IReadOnlyList<PersonId> participants)
+    {
+        var before = published is null ? [] : Seats(published);
+        var after = Seats(draft);
+        var changed = after.Keys.Concat(before.Keys).Distinct()
+            .Where(p => !before.TryGetValue(p, out var b) || !after.TryGetValue(p, out var a) || a != b)
+            .ToList();
+        return new SeatingPublication(published is null, changed, Review(draft, participants));
+    }
+
+    private static Dictionary<PersonId, (int TableNo, GameId GameId)> Seats(IEnumerable<TableDto> tables) =>
+        tables.SelectMany(t => t.Seats.Select(p => (p, t))).ToDictionary(x => x.p, x => (x.t.TableNo, x.t.GameId));
 }

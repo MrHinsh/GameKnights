@@ -70,8 +70,6 @@
   <Folder Name="/src/Seating/">
     <Project Path="src/Seating/GameKnights.Seating.Mcp/GameKnights.Seating.Mcp.csproj" />
     <Project Path="src/Seating/GameKnights.Seating.Razor/GameKnights.Seating.Razor.csproj" />
-    <Project Path="src/Seating/Allocators/Manual/GameKnights.Seating.Allocators.Manual/GameKnights.Seating.Allocators.Manual.csproj" />
-    <Project Path="src/Seating/Approaches/AllocatorWithReview/GameKnights.Seating.Approaches.AllocatorWithReview/GameKnights.Seating.Approaches.AllocatorWithReview.csproj" />
     <Project Path="src/Seating/GameKnights.Seating.Contracts/GameKnights.Seating.Contracts.csproj" />
     <Project Path="src/Seating/GameKnights.Seating/GameKnights.Seating.csproj" />
     <Project Path="src/Seating/TableBuilding/Borda/GameKnights.Seating.TableBuilding.Borda/GameKnights.Seating.TableBuilding.Borda.csproj" />

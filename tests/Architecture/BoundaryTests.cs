@@ -35,9 +35,7 @@ public class BoundaryTests
         ["GameKnights.Selection.HostSelection.Volunteer"] = ["Selection"],
         ["GameKnights.Selection.GameOffering.HostPicks"] = ["Selection"],
         ["GameKnights.Selection.ParticipantChoice.RankedChoice"] = ["Selection"],
-        // Seating's options: the approach and the allocator it drafts with.
-        ["GameKnights.Seating.Approaches.AllocatorWithReview"] = ["Seating"],
-        ["GameKnights.Seating.Allocators.Manual"] = ["Seating"],
+        // Seating's options: table building strategies and placement rules.
         ["GameKnights.Seating.TableBuilding.ByHand"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Borda"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Stv"] = ["Seating"],

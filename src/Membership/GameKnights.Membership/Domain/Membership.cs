@@ -92,10 +92,6 @@ public sealed class ClubSettings
     public int MaxRanks { get; set; } = 3;
     /// <summary>The selection mode option, by name; Democracy is how the club has always chosen games.</summary>
     public string SelectionMode { get; set; } = "Democracy";
-    /// <summary>The seating approach option, by name.</summary>
-    public string SeatingApproach { get; set; } = "AllocatorWithReview";
-    /// <summary>The allocator option the seating approach drafts tables with, by name.</summary>
-    public string Allocator { get; set; } = "Manual";
     /// <summary>The table building strategy a night's Build tables opens with, by name (FR-019; board 11).</summary>
     public string TableBuilding { get; set; } = "ByHand";
     /// <summary>A person is new to the club for their first this many game nights (FR-022b).</summary>

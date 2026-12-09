@@ -34,8 +34,6 @@ public sealed record ClubSettingsDto(
     bool SetUpComplete,
     ClubThemeDto Theme = ClubThemeDto.Neutral,
     string SelectionMode = "Democracy",
-    string SeatingApproach = "AllocatorWithReview",
-    string Allocator = "Manual",
     int? Capacity = null,
     string PhaseSchedule = "",
     string TableBuilding = "ByHand",
