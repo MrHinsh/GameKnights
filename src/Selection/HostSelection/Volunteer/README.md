@@ -2,14 +2,19 @@
 
 ## How it works
 
-During the host call, any signed-in member volunteers to host by nominating games, up to the club's limit, and sets the players each runs for and any expansions. Whoever nominates a game that runs hosts its table.
+Any member can volunteer to host while the host call is open; organisers can add a host at any time. Whoever offers a game that runs hosts its table.
+
+Phases: Host call, opening when the game night opens and closing on the club's host-call deadline.
 
 ## Settings
 
-| Setting | Default |
-| --- | --- |
-| Games per host (club settings) | 3 |
+`VolunteerSettings`: none yet.
 
 ## Front ends
 
-`GameKnights.Selection.HostSelection.Volunteer.Razor`: the host call page (`/host-call`).
+`GameKnights.Selection.HostSelection.Volunteer.Razor`: the host call page (`/host-call`), with the night's game offering option in its "Offer games" area.
+
+## Journey moments
+
+- A member opens the host call (`/host-call`) and volunteers by offering games while it is open.
+- An organiser adds a host after the host call has closed.

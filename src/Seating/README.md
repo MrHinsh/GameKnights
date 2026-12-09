@@ -14,4 +14,10 @@ None of its own yet; its operations are in the cross-capability screens of `Game
 
 ## Slots
 
-None yet.
+Each slot's option is chosen by name from the club's settings and resolved through the slot's `OptionRegistry`; Seating never names an option.
+
+| Slot | What it decides |
+| --- | --- |
+| [Approaches](Approaches/README.md) | How a night's tables come about and reach the members |
+| [Allocators](Allocators/README.md) | How people are put at tables |
+| [Analyses](Analyses/README.md) | What is shown beside a draft (none built yet) |
