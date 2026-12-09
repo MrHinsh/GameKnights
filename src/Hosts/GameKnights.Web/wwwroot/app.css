@@ -258,6 +258,8 @@ input.num { width: 4.5rem; }
 .panel.editing { box-shadow: inset 0 0 0 2px var(--accent); }
 .fields { display: flex; flex-wrap: wrap; gap: 1rem; }
 .field { display: flex; flex-direction: column; flex: 1 1 12rem; }
+/* A field straight inside a panel (a column) keeps its own height; the 12rem basis is for fields side by side. */
+.panel > .field { flex: none; }
 .field label { margin: 0 0 .3rem; font-weight: 600; }
 .plain { margin: 0; background: var(--surface-2); border-radius: var(--radius); padding: .7rem 1rem; }
 .narrow { max-width: 46rem; margin: 0 auto; }

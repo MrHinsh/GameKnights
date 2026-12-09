@@ -73,4 +73,36 @@ public class PhoneMenuJourneyTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeInViewportAsync();
         Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
     }
+
+    [Fact]
+    public async Task After_series_and_then_one_off_night_the_menu_links_and_back_still_work()
+    {
+        var page = await PhoneAsync("Alex Organiser", "/organiser/nights");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "Series" }).TapAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "One-off night" }).TapAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        // The form's fields sit under each other at their own height, not 12rem apart.
+        var name = await page.GetByLabel("Name").BoundingBoxAsync();
+        var date = await page.GetByLabel("Date", new() { Exact = true }).BoundingBoxAsync();
+        Assert.True(date!.Y - name!.Y < 120, $"Name and Date are {date.Y - name.Y}px apart.");
+
+        await OpenMenuAndTapAsync(page, "Members");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Members", Exact = true })).ToBeVisibleAsync();
+
+        await page.GoBackAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await page.GoBackAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
+
+        await OpenMenuAndTapAsync(page, "Nights");
+        await page.WaitForURLAsync(app.BaseUrl + "/organiser/nights");
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "One-off night" })).ToBeVisibleAsync();
+    }
 }
