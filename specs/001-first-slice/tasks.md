@@ -182,6 +182,33 @@ signed out (quickstart 6–9).
 - [ ] T111 Architecture test: every extension point's option is resolved through its registry from the night's snapshot, in `tests/Architecture/PolicyTests.cs`
 - [ ] T112 Design boards for club defaults, series editor, one-off night, selection-mode picker and allocator comparison, approved before T073 and the seating comparison screen
 
+## Phase 12: Into the GameKnights shape (docs/design.md, Project layout; constitution, Architecture Rules)
+
+**Goal**: the code follows the approved layout before any more features are built, so every option lands in its own project.
+**Independent test**: every existing test passes unchanged in behaviour after each step; the architecture tests enforce the new rules; the deployed app still signs in, opens the organiser page and serves the open link.
+
+Step A, move with no change in behaviour (done in one go, with GameKnights-Design paused):
+
+- [ ] T113 Rename the solution, projects, namespaces and assemblies to `GameKnights.*`; `src/App` becomes `GameKnights.Host`, `src/Web` becomes `GameKnights.Web`; keep the Data Protection purpose strings of open-link tokens unchanged
+- [ ] T114 Fold each module's Domain, Application, Contracts and Adapters projects into one project `GameKnights.<Capability>` with Domain/, Application/, Contracts/ and Data/ folders, for People, Membership, Library (Games), GameNights, Selection, Seating, Notifications and the SharedKernel
+- [ ] T115 Move `src/Infrastructure/*` into option projects: `GameKnights.Games.Reference.Bgg`, `GameKnights.GameNights.Links.DataProtection`, `GameKnights.People.SignIn.Auth0` and `GameKnights.People.SignIn.Development`, `GameKnights.Notifications.Channels.Email`, `GameKnights.Selection.LiveVotes.SignalR`; delete the empty Entra project
+- [ ] T116 Rewrite the architecture tests for the new layout: layers kept apart by namespace inside a capability; capabilities reference only other capabilities' Contracts; options reference only their capability's Slots and the SharedKernel; only the Host references options, in `tests/Architecture/`
+- [ ] T117 Reset EF migrations to one initial migration per DbContext under the new names (nothing is live), update `infra/`, the AppHost, CI and docs/environment-setup.md, then deploy and sign in
+
+Step B, slots and the registry:
+
+- [ ] T118 Add `GameKnights.<Capability>.Slots` for Selection, Seating, Notifications, People, Library and Tastes: slot interfaces, option description (name, How it works sentence, phases, needs and provides, scope), settings record base, and messages contract
+- [ ] T119 Option registry wired by name in the Host, and `OptionArea` in GameKnights.Web rendering each area's options with DynamicComponent from the area contract (night, viewer, acted-for, channel, the viewer's facts for the night, table or game)
+- [ ] T120 Open-link resolver in the Host that hands every option endpoint and area the night, the person acting and the channel
+- [ ] T121 Architecture tests: no shared screen names an option; an option not chosen for a night renders nothing; every option has a description, settings with defaults and a README, in `tests/Architecture/OptionTests.cs`
+- [ ] T122 Slot test kits every option must pass (settings defaults and snapshot round-trip; seating: seats never exceed a game's maximum), in `tests/GameKnights.<Capability>.Slots.TestKit/`
+- [ ] T123 `tools/New-Extension.ps1` creating an option skeleton and its test project, and `docs/extensions.md` for contributors
+
+Step E, messages from options:
+
+- [ ] T124 Move Notifications' fixed message list into the options that own each message (`Messages/`), with Notifications sending through each member's channels; the organiser's WhatsApp text and member message settings list the night's options' messages
+
+With Phase 12 done, Phase 11's tasks build in the new layout: T100 to T106 as options under `GameKnights.Selection.*`, T107 to T109 under `GameKnights.Seating.*`, and their paths above are read in that layout.
 - [ ] T082 Run every quickstart.md scenario and record results in `specs/001-first-slice/quickstart.md`
 
 ## Order of work: usable slices
@@ -191,21 +218,24 @@ to reach it already works on a fresh deployment, and each is deployed and tried 
 starts. Phases above group tasks by story; this list is the order they are built and tried in.
 
 1. **The first organiser gets in.** T085, T086, T088. The setup link and first-organiser sign-in
-   are built (`src/App/Auth/FirstOrganiserLink.cs`) and were tried on the deployed site on
-   2026-12-09; club details in the flow, link expiry and T088 are still to do.
-2. **The organiser sets up the club, its series and nights, each with a selection mode.** T112
-   (boards approved), T100, T101, T102, T103, T104, T105, T106, T111, then T069, T070, T073: club
-   defaults, a Monday Democracy series and a one-off night, each night opening with its own snapshot.
-   Makes slice 2's ticked tasks (US1: open link, registering, voting) usable.
-3. **Hosts sign in and nominate games.** T087, then US3 and US4 as built. Makes their ticked tasks
+   are built and were tried on the deployed site on 2026-12-09; club details in the flow, link
+   expiry and T088 are still to do.
+2. **Into the GameKnights shape.** Step A (T113 to T117), deployed and tried: signing in, the
+   organiser page and the open link still work. Then step B (T118 to T123). No new behaviour.
+3. **The organiser sets up the club, its series and nights, each with a selection mode.** T112
+   (boards approved), T100, T101, T102, T103, T104, T105, T106, T111, then T069, T070, T073, built
+   as options: club defaults, a Monday Democracy series and a one-off night, each opening with its
+   own snapshot and its phase timeline on the dashboard. Makes US1 (open link, registering, voting)
    usable.
-4. **Phases run on time and the organiser seats and publishes.** T071, T072, T107, T108, T109:
-   allocators run and compared per night, then adjusted and published. Makes US2 usable.
-5. **Reminders.** Makes US5 usable.
-6. **The night runs without the app.** T074, T075, T076.
-7. **Polish.** T077 to T084, T110, T082 last.
-8. **Other modes.** Sortition's options and curated offering (feature 002) plug into the seams from
-   slice 2, so a second series (SSBG's Thursday) can use its own mode.
+4. **Hosts sign in and nominate games.** T087, then US3 and US4 as built.
+5. **Phases run on time and the organiser seats and publishes.** T071, T072, T107, T108, T109: the
+   shared seating screens, allocators run and compared per night, then adjusted and published.
+   Makes US2 usable.
+6. **Reminders.** T124, then US5: every message comes from the option that owns it.
+7. **The night runs without the app.** T074, T075, T076.
+8. **Polish.** T077 to T084, T110, T082 last.
+9. **Other modes.** Sortition's Raffle, Self-claim and Curated (feature 002), each made with
+   `New-Extension.ps1`, so SSBG's Thursday series can use its own mode.
 ## Dependencies
 
 - Setup → Foundational → slices in the order above. A slice starts only once the slice before it
