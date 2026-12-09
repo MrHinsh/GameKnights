@@ -92,7 +92,7 @@ public sealed class MembershipQueries(IMembershipRepository repo) : IMembershipQ
     public async Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct)
     {
         var m = await repo.GetMembershipAsync(person, ct);
-        return m is { Status: MembershipStatus.Active } ? m.Role.ToDto() : null;
+        return m?.Role.ToDto();
     }
 
     public async Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>
@@ -115,7 +115,7 @@ public sealed class ChangeClubSettings(IMembershipRepository repo, TimeProvider 
     public async Task<Result<ClubSettingsDto>> ChangeAsync(ClubSettingsChange change, PersonId organiser, CancellationToken ct)
     {
         var member = await repo.GetMembershipAsync(organiser, ct);
-        if (member is not { Role: Role.Organiser, Status: MembershipStatus.Active })
+        if (member is not { Role: Role.Organiser })
         {
             return Refuse.Forbidden("organisers-only", "Only organisers can change club settings.");
         }
@@ -175,9 +175,7 @@ public sealed class JoinTheClub(IMembershipRepository repo, TimeProvider clock) 
         var existing = await repo.GetMembershipAsync(person, ct);
         if (existing is not null)
         {
-            return existing.Status == MembershipStatus.Suspended
-                ? Refuse.Forbidden("suspended", "Your membership is suspended. Please talk to an organiser.")
-                : Result<RoleDto>.Ok(existing.Role.ToDto());
+            return Result<RoleDto>.Ok(existing.Role.ToDto());
         }
 
         repo.Add(ClubMembership.Join(person, Role.Member, clock.GetUtcNow()));
@@ -192,7 +190,7 @@ public sealed class ChangeRole(IMembershipRepository repo, IPeopleQueries people
     public async Task<Result<RoleDto>> ChangeAsync(PersonId person, RoleDto role, PersonId organiser, CancellationToken ct)
     {
         var actor = await repo.GetMembershipAsync(organiser, ct);
-        if (actor is not { Role: Role.Organiser, Status: MembershipStatus.Active })
+        if (actor is not { Role: Role.Organiser })
         {
             return Refuse.Forbidden("organisers-only", "Only organisers can change roles.");
         }
@@ -210,10 +208,8 @@ public sealed class ChangeRole(IMembershipRepository repo, IPeopleQueries people
         }
 
         var refused = to == Role.Organiser
-            ? OrganiserRule.CanBecomeOrganiser((await people.GetAsync(person, ct))?.Kind == PersonKindDto.Account, target.Status)
-            : target.Status == MembershipStatus.Active
-                ? OrganiserRule.CanStopBeingOrganiser((await repo.GetActiveOrganisersAsync(ct)).Count)
-                : null;
+            ? OrganiserRule.CanBecomeOrganiser((await people.GetAsync(person, ct))?.Kind == PersonKindDto.Account)
+            : OrganiserRule.CanStopBeingOrganiser((await repo.GetActiveOrganisersAsync(ct)).Count);
         if (refused is not null)
         {
             return refused;

@@ -42,5 +42,5 @@ public sealed class ClubLink(IClubLinks links, IMembershipRepository repo, IJoin
             : Refuse.NotFound("invite-invalid", "This link isn't valid any more. Ask an organiser for the latest one.");
 
     private async Task<bool> IsOrganiserAsync(PersonId person, CancellationToken ct) =>
-        await repo.GetMembershipAsync(person, ct) is { Role: Role.Organiser, Status: MembershipStatus.Active };
+        await repo.GetMembershipAsync(person, ct) is { Role: Role.Organiser };
 }

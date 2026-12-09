@@ -74,11 +74,6 @@ namespace GameKnights.Membership.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("TEXT");
-
                     b.HasKey("PersonId");
 
                     b.ToTable("membership_Membership", (string)null);

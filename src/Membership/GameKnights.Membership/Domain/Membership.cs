@@ -9,12 +9,6 @@ public enum Role
     Organiser,
 }
 
-public enum MembershipStatus
-{
-    Active,
-    Suspended,
-}
-
 /// <summary>The club's look: colours, fonts and logo (docs/design.md, Layout and club theme).</summary>
 public enum ClubTheme
 {
@@ -29,17 +23,13 @@ public sealed class ClubMembership
 
     public PersonId PersonId { get; private set; }
     public Role Role { get; private set; }
-    public MembershipStatus Status { get; private set; }
     public DateTimeOffset JoinedAt { get; private set; }
 
     public static ClubMembership Join(PersonId person, Role role, DateTimeOffset now) =>
-        new() { PersonId = person, Role = role, Status = MembershipStatus.Active, JoinedAt = now };
+        new() { PersonId = person, Role = role, JoinedAt = now };
 
     public void ChangeRole(Role role) => Role = role;
 
-    public void Suspend() => Status = MembershipStatus.Suspended;
-
-    public void Reinstate() => Status = MembershipStatus.Active;
 }
 
 /// <summary>
@@ -55,13 +45,11 @@ public static class OrganiserRule
         _ => null,
     };
 
-    /// <summary>An organiser signs in, so only a person with an account who is an active member can be one.</summary>
-    public static Refusal? CanBecomeOrganiser(bool hasAccount, MembershipStatus status) =>
+    /// <summary>An organiser signs in, so only a person with an account can be one.</summary>
+    public static Refusal? CanBecomeOrganiser(bool hasAccount) =>
         !hasAccount
             ? Refuse.Invalid("organiser-needs-account", "Only someone with an account can be an organiser. Ask them to sign in first.")
-            : status != MembershipStatus.Active
-                ? Refuse.Conflict("suspended", "This member is suspended, so they can't be an organiser.")
-                : null;
+            : null;
 }
 
 /// <summary>

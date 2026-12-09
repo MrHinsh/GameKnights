@@ -49,7 +49,6 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.ToTable(TableName("Membership"));
             e.HasKey(m => m.PersonId);
             e.Property(m => m.Role).HasConversion<string>().HasMaxLength(16);
-            e.Property(m => m.Status).HasConversion<string>().HasMaxLength(16);
         });
         modelBuilder.Entity<AuditEntry>(e =>
         {
@@ -83,7 +82,7 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
         db.Memberships.FirstOrDefaultAsync(m => m.PersonId == person, ct);
 
     public async Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
-        await db.Memberships.Where(m => m.Role == Role.Organiser && m.Status == MembershipStatus.Active).ToListAsync(ct);
+        await db.Memberships.Where(m => m.Role == Role.Organiser).ToListAsync(ct);
 
     public void Add(ClubMembership membership) => db.Memberships.Add(membership);
 
