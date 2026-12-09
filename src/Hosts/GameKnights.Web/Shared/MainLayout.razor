@@ -21,10 +21,6 @@
                     <NavLink href="/host-call">Nominate games</NavLink>
                 </nav>
             }
-            else
-            {
-                <a href="/organiser">Dashboard</a>
-            }
             <span class="who">@context.User.Identity?.Name</span>
             <form method="post" action="/auth/sign-out"><button class="link">Sign out</button></form>
         </Authorized>

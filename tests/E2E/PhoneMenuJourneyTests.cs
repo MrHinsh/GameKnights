@@ -63,11 +63,11 @@ public class PhoneMenuJourneyTests(RunningApp app)
     }
 
     [Fact]
-    public async Task On_a_phone_someone_who_is_not_an_organiser_reaches_the_dashboard_and_sign_out()
+    public async Task On_a_phone_someone_who_is_not_an_organiser_has_no_menu_or_dashboard_link_and_reaches_sign_out()
     {
         var page = await PhoneAsync("Dana Player", "/sign-in");
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Menu" })).ToHaveCountAsync(0);
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Dashboard" })).ToBeInViewportAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Dashboard" })).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeInViewportAsync();
         Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
     }
