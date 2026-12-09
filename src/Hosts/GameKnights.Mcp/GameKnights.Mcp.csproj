@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>GameKnights.Mcp</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GameKnights.Api.Client\GameKnights.Api.Client.csproj" />
+    <!-- Every .Mcp project: the AI front end's tools, resources and prompts (McpAssemblies lists them). -->
+    <ProjectReference Include="..\..\People\GameKnights.People.Mcp\GameKnights.People.Mcp.csproj" />
+    <ProjectReference Include="..\..\GameNights\GameKnights.GameNights.Mcp\GameKnights.GameNights.Mcp.csproj" />
+    <ProjectReference Include="..\..\Selection\GameKnights.Selection.Mcp\GameKnights.Selection.Mcp.csproj" />
+    <ProjectReference Include="..\..\Seating\GameKnights.Seating.Mcp\GameKnights.Seating.Mcp.csproj" />
+    <ProjectReference Include="..\..\Membership\GameKnights.Membership.Mcp\GameKnights.Membership.Mcp.csproj" />
+    <ProjectReference Include="..\..\Notifications\GameKnights.Notifications.Mcp\GameKnights.Notifications.Mcp.csproj" />
+  </ItemGroup>
+</Project>

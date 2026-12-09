@@ -1,0 +1,147 @@
+using System.Net;
+using System.Text.Json;
+using GameKnights.People.Contracts;
+using GameKnights.People.SignIn.Development;
+using GameKnights.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// The MCP server (T120): an AI assistant's journeys through /mcp with a development access token, over
+/// the real HTTP transport, against the running app and the sample club.
+/// </summary>
+[Collection(AppCollection.Name)]
+public class McpJourneyTests(RunningApp app)
+{
+    private async Task<PersonId> AccountAsync(string name)
+    {
+        using var scope = app.Services.CreateScope();
+        var accounts = await scope.ServiceProvider.GetRequiredService<IPeopleQueries>().GetAccountsAsync(default);
+        return accounts.First(a => a.DisplayName == name).Id;
+    }
+
+    private async Task<McpClient> ConnectAsync(string name)
+    {
+        var token = DevelopmentToken.For(await AccountAsync(name));
+        var transport = new HttpClientTransport(new HttpClientTransportOptions
+        {
+            Endpoint = new Uri(app.BaseUrl + "/mcp"),
+            TransportMode = HttpTransportMode.StreamableHttp,
+            AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + token },
+        });
+        return await McpClient.CreateAsync(transport, cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<JsonElement> CallAsync(McpClient client, string tool, Dictionary<string, object?>? args = null)
+    {
+        var result = await client.CallToolAsync(tool, args ?? [], cancellationToken: TestContext.Current.CancellationToken);
+        var text = string.Concat(result.Content.OfType<TextContentBlock>().Select(t => t.Text));
+        Assert.True(result.IsError != true, $"{tool} failed: {text}");
+        return text.StartsWith('{') || text.StartsWith('[') ? JsonDocument.Parse(text).RootElement : JsonSerializer.SerializeToElement(text);
+    }
+
+    private static async Task<(Guid First, Guid Second)> NightsAsync(McpClient client)
+    {
+        var nights = (await CallAsync(client, "list_upcoming_nights")).GetProperty("nights");
+        return (nights[0].GetProperty("gameNightId").GetGuid(), nights[1].GetProperty("gameNightId").GetGuid());
+    }
+
+    [Fact]
+    public async Task An_account_holder_lists_nights_and_registers_and_withdraws()
+    {
+        await using var client = await ConnectAsync("Ellis Player");
+        var me = await CallAsync(client, "who_am_i");
+        Assert.Equal("Ellis Player", me.GetProperty("name").GetString());
+
+        var (first, second) = await NightsAsync(client);
+        var nights = (await CallAsync(client, "list_upcoming_nights")).GetProperty("nights");
+        Assert.True(nights[0].GetProperty("youAreComing").GetBoolean());
+        Assert.False(nights[1].GetProperty("youAreComing").GetBoolean());
+        Assert.NotEqual(first, second);
+
+        await CallAsync(client, "register_for_night", new() { ["gameNightId"] = second });
+        nights = (await CallAsync(client, "list_upcoming_nights")).GetProperty("nights");
+        Assert.True(nights[1].GetProperty("youAreComing").GetBoolean());
+
+        await CallAsync(client, "withdraw_from_night", new() { ["gameNightId"] = second });
+        nights = (await CallAsync(client, "list_upcoming_nights")).GetProperty("nights");
+        Assert.False(nights[1].GetProperty("youAreComing").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_host_finds_a_game_on_BGG_and_nominates_it()
+    {
+        await using var client = await ConnectAsync("Casey Host");
+        var (_, second) = await NightsAsync(client);
+
+        var hits = await CallAsync(client, "search_games", new() { ["query"] = "https://boardgamegeek.com/boardgame/9209/ticket-to-ride" });
+        var bggId = hits[0].GetProperty("bggId").GetInt32();
+        Assert.Equal(9209, bggId);
+
+        var call = await CallAsync(client, "nominate_game", new() { ["gameNightId"] = second, ["bggId"] = bggId, ["preferred"] = true });
+        Assert.Contains(call.GetProperty("mine").EnumerateArray(), n => n.GetProperty("game").GetProperty("name").GetString() == "Ticket to Ride");
+    }
+
+    [Fact]
+    public async Task A_member_sees_the_games_offered_and_sets_their_picks()
+    {
+        await using var client = await ConnectAsync("Dana Player");
+        var (first, _) = await NightsAsync(client);
+
+        var offered = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first });
+        Assert.True(offered.GetProperty("votingOpen").GetBoolean());
+        var wingspan = offered.GetProperty("games").EnumerateArray().First(g => g.GetProperty("name").GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+
+        var picks = await CallAsync(client, "set_my_picks", new()
+        {
+            ["gameNightId"] = first,
+            ["ranked"] = new[] { wingspan.GetProperty("gameId").GetGuid() },
+            ["ok"] = Array.Empty<Guid>(),
+        });
+        Assert.StartsWith("Wingspan", picks.GetProperty("ranked")[0].GetString(), StringComparison.Ordinal);
+
+        var again = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first });
+        Assert.Equal(1, again.GetProperty("ranked").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task A_member_asks_where_they_are_sitting_before_the_tables_are_published()
+    {
+        await using var client = await ConnectAsync("Dana Player");
+        var table = await CallAsync(client, "where_am_i_sitting");
+        Assert.False(table.GetProperty("tablesPublished").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, table.GetProperty("table").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_member_cannot_use_organiser_tools()
+    {
+        await using var client = await ConnectAsync("Dana Player");
+        var result = await client.CallToolAsync("list_members", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(result.IsError);
+    }
+
+    [Fact]
+    public async Task Without_a_token_the_server_refuses_and_points_to_its_metadata()
+    {
+        using var http = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, app.BaseUrl + "/mcp")
+        {
+            Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Accept.ParseAdd("application/json");
+        request.Headers.Accept.ParseAdd("text/event-stream");
+        using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains("resource_metadata", response.Headers.WwwAuthenticate.ToString(), StringComparison.Ordinal);
+
+        // A club link is not a key to the MCP server, and neither is a made-up token.
+        using var bad = new HttpRequestMessage(HttpMethod.Post, app.BaseUrl + "/mcp") { Content = new StringContent("{}") };
+        bad.Headers.Authorization = new("Bearer", "dev-" + Guid.NewGuid());
+        using var refused = await http.SendAsync(bad, TestContext.Current.CancellationToken);
+        Assert.True(refused.StatusCode == HttpStatusCode.Unauthorized, $"{refused.StatusCode}: {await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)} {refused.Headers.WwwAuthenticate}");
+    }
+}

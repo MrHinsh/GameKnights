@@ -23,6 +23,10 @@ public static class DevelopmentSignIn
 
     public static IServiceCollection AddDevelopmentSignIn(this IServiceCollection services) => services.AddSingleton<DevAccounts>();
 
+    /// <summary>The development access token (Bearer dev-{personId}) for the MCP server.</summary>
+    public static AuthenticationBuilder AddDevelopmentToken(this AuthenticationBuilder auth) =>
+        auth.AddScheme<AuthenticationSchemeOptions, DevelopmentToken>(DevelopmentToken.SchemeName, "Development token", null);
+
     public static IEndpointRouteBuilder MapDevelopmentSignIn(this IEndpointRouteBuilder app)
     {
         app.MapGet(SignInPath, async (IPeopleQueries people, DevAccounts accounts, string? returnUrl, CancellationToken ct) =>

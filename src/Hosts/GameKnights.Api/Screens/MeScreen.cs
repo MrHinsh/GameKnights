@@ -1,0 +1,88 @@
+using GameKnights.Api.Auth;
+using GameKnights.Api.Client.Screens;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+
+namespace GameKnights.Api.Screens;
+
+/// <summary>
+/// The signed-in account holder's own journey, with no club link to hand: who they are, the upcoming
+/// nights, registering or withdrawing, their picks and where they sit. An account is the key here, so
+/// the club's current link is supplied inside the API and the person always acts as themselves (the
+/// signed-in channel); the MCP server's tools use these operations. Composes; holds no rules.
+/// </summary>
+public sealed class MeScreen(
+    CurrentMember current,
+    IPeopleQueries people,
+    IMembershipQueries membership,
+    IClubLink clubLink,
+    IGameNightQueries nights,
+    ISeatingQueries seating,
+    SeatingScreen seatingScreen,
+    OpenLinkScreen openLink)
+{
+    public async Task<ApiResult<MeView>> GetAsync(CancellationToken ct)
+    {
+        if (await AccountAsync(ct) is not { } me)
+        {
+            return MembersOnly<MeView>();
+        }
+
+        var role = await membership.GetRoleAsync(me.Id, ct);
+        return ApiResult<MeView>.Success(new MeView(me.Id.Value, me.DisplayName, role?.ToString()));
+    }
+
+    public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(CancellationToken ct) =>
+        AsMeAsync((link, _) => openLink.GetNightsAsync(link, ct), ct);
+
+    public Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, CancellationToken ct) =>
+        AsMeAsync((link, _) => openLink.GetAsync(link, night, ct), ct);
+
+    public Task<ApiResult<PersonView>> RegisterAsync(Guid night, CancellationToken ct) =>
+        AsMeAsync((link, me) => openLink.RegisterExistingAsync(link, night, me.Id.Value, ct), ct);
+
+    public Task<ApiResult<bool>> WithdrawAsync(Guid night, CancellationToken ct) =>
+        AsMeAsync((link, me) => openLink.WithdrawAsync(link, night, me.Id.Value, ct), ct);
+
+    public Task<ApiResult<BallotView>> GetBallotAsync(Guid night, CancellationToken ct) =>
+        AsMeAsync((link, me) => openLink.GetBallotAsync(link, night, me.Id.Value, ct), ct);
+
+    public Task<ApiResult<BallotView>> SaveBallotAsync(Guid night, BallotInput ballot, CancellationToken ct) =>
+        AsMeAsync((link, me) => openLink.SaveBallotAsync(link, night, me.Id.Value, ballot, ct), ct);
+
+    /// <summary>Where the person sits on a night, once its tables are published.</summary>
+    public async Task<ApiResult<MyTableView>> GetMyTableAsync(Guid night, CancellationToken ct)
+    {
+        if (await AccountAsync(ct) is not { } me)
+        {
+            return MembersOnly<MyTableView>();
+        }
+
+        var nightId = new GameNightId(night);
+        if (await nights.GetAsync(nightId, ct) is not { } details)
+        {
+            return ApiResult<MyTableView>.Fail("night-not-found", "There is no game night with that id.");
+        }
+
+        if (await seating.GetPublishedAsync(nightId, ct) is not { } tables)
+        {
+            return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, false, null, false));
+        }
+
+        var mine = tables.FirstOrDefault(t => t.Host == me.Id || t.Seats.Contains(me.Id));
+        var shown = mine is null ? null : (await seatingScreen.PublishedTablesAsync(nightId, ct))?.FirstOrDefault(t => t.TableNo == mine.TableNo);
+        return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, true, shown, mine?.Host == me.Id));
+    }
+
+    private async Task<ApiResult<T>> AsMeAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
+        await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();
+
+    private async Task<PersonSummary?> AccountAsync(CancellationToken ct) =>
+        await current.GetPersonIdAsync() is { } id && await people.GetAsync(id, ct) is { Kind: PersonKindDto.Account } p ? p : null;
+
+    private static ApiResult<T> MembersOnly<T>() => ApiResult<T>.Fail("members-only", "Sign in with your account first.");
+}

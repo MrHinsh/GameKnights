@@ -1,0 +1,24 @@
+using GameKnights.Api.Screens;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+
+namespace GameKnights.Api.Endpoints;
+
+/// <summary>contracts/http-api.md: the signed-in account holder's own journey (Members), used by the MCP server.</summary>
+public static class MeEndpoints
+{
+    public static IEndpointRouteBuilder MapMeEndpoints(this IEndpointRouteBuilder app)
+    {
+        var api = app.MapGroup("/api/me").WithTags("Members").DisableAntiforgery();
+
+        api.MapGet("/", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAsync(ct)));
+        api.MapGet("/nights", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetNightsAsync(ct)));
+        api.MapGet("/nights/{id:guid}", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.GetNightAsync(id, ct)));
+        api.MapPut("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.RegisterAsync(id, ct)));
+        api.MapDelete("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.WithdrawAsync(id, ct)));
+        api.MapGet("/nights/{id:guid}/ballot", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.GetBallotAsync(id, ct)));
+        api.MapPut("/nights/{id:guid}/ballot", async (Guid id, BallotInput body, MeScreen s, CancellationToken ct) => Http.From(await s.SaveBallotAsync(id, body, ct)));
+        api.MapGet("/nights/{id:guid}/table", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.GetMyTableAsync(id, ct)));
+        return app;
+    }
+}

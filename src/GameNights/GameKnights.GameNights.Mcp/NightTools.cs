@@ -1,0 +1,71 @@
+using System.ComponentModel;
+using GameKnights.Api.Client;
+using GameKnights.Api.Client.Screens;
+using ModelContextProtocol.Server;
+
+namespace GameKnights.GameNights.Mcp;
+
+/// <summary>Game nights for an AI assistant: the upcoming nights, and coming to one or not.</summary>
+[McpServerToolType]
+public sealed class NightTools
+{
+    /// <summary>One upcoming night as an assistant reads it.</summary>
+    public sealed record NightSummary(
+        Guid GameNightId, DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue,
+        int? Capacity, int Registered, bool YouAreComing, bool HostCallOpen, bool VotingOpen, bool TablesPublished);
+
+    public sealed record UpcomingNights(string ClubName, IReadOnlyList<NightSummary> Nights);
+
+    [McpServerTool(Name = "list_upcoming_nights", ReadOnly = true, Idempotent = true)]
+    [Description("Every upcoming game night of the club, soonest first: date, times, venue, places taken, whether you are coming, and which stage is open (host call for nominating games, voting for picks, tables published). Use a night's gameNightId with the other tools.")]
+    public static async Task<UpcomingNights> ListUpcomingNights(IClubApi api, CancellationToken ct)
+    {
+        var view = Answer.From(await api.GetMyNightsAsync(ct));
+        return new UpcomingNights(view.ClubName, view.Nights.Select(n => Summary(n, view.SignedInAs)).ToList());
+    }
+
+    [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
+    [Description("One game night in full: the games offered with their hosts, who is coming with their picks (first names only), the most games you may rank, and the tables once published.")]
+    public static async Task<OpenLinkView> GetNight(
+        IClubApi api,
+        [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
+        CancellationToken ct) => Answer.From(await api.GetMyNightAsync(gameNightId, ct));
+
+    [McpServerTool(Name = "register_for_night", Idempotent = true)]
+    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Refused when the night is full or registration has closed.")]
+    public static async Task<string> RegisterForNight(
+        IClubApi api,
+        [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
+        CancellationToken ct)
+    {
+        var me = Answer.From(await api.RegisterMeAsync(gameNightId, ct));
+        return $"{me.Name} is registered for the night {gameNightId}.";
+    }
+
+    [McpServerTool(Name = "withdraw_from_night", Destructive = true, Idempotent = true)]
+    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it.")]
+    public static async Task<string> WithdrawFromNight(
+        IClubApi api,
+        [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
+        CancellationToken ct)
+    {
+        Answer.From(await api.WithdrawMeAsync(gameNightId, ct));
+        return $"You are withdrawn from the night {gameNightId}.";
+    }
+
+    private static NightSummary Summary(AttendeeNightView n, Guid? me) => new(
+        n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
+        me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished);
+}
+
+/// <summary>The upcoming nights as a read-only resource, for assistants that read context before acting.</summary>
+[McpServerResourceType]
+public sealed class NightResources
+{
+    [McpServerResource(UriTemplate = "club://nights/upcoming", Name = "upcoming_nights", MimeType = "application/json")]
+    [Description("The club's upcoming game nights and whether you are coming to each (same as list_upcoming_nights).")]
+    public static async Task<string> UpcomingNights(IClubApi api, CancellationToken ct) =>
+        System.Text.Json.JsonSerializer.Serialize(await NightTools.ListUpcomingNights(api, ct), Json);
+
+    private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
+}

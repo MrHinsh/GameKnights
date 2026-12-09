@@ -13,7 +13,7 @@ namespace GameKnights.Api.Client;
 /// The front ends' only way into the app: the API's operations as one typed interface, implemented
 /// over HTTP by <see cref="HttpClubApi"/>.
 /// </summary>
-public interface IClubApi
+public partial interface IClubApi
 {
     Task<ApiResult<OpenLinkView>> GetOpenLinkAsync(string link, CancellationToken ct = default);
     /// <summary>Register a new name-only member (or re-register an existing one by name).</summary>

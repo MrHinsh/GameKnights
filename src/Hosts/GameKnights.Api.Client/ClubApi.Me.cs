@@ -1,0 +1,53 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.People.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+
+namespace GameKnights.Api.Client;
+
+/// <summary>
+/// The signed-in account holder's own journey, with no club link: who they are, the upcoming nights,
+/// registering, their picks and their table. The MCP server's tools use these (account holders only).
+/// </summary>
+public partial interface IClubApi
+{
+    /// <summary>Who is signed in, and their role in the club.</summary>
+    Task<ApiResult<MeView>> GetMeAsync(CancellationToken ct = default);
+    /// <summary>Every upcoming night, and which ones the signed-in person is coming to (SignedInAs is in RegisteredIds).</summary>
+    Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(CancellationToken ct = default);
+    /// <summary>One night in full: offered games, who is coming and their picks, published tables.</summary>
+    Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default);
+    Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default);
+    Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default);
+    Task<ApiResult<BallotView>> GetMyBallotAsync(Guid nightId, CancellationToken ct = default);
+    Task<ApiResult<BallotView>> SaveMyBallotAsync(Guid nightId, BallotInput ballot, CancellationToken ct = default);
+    /// <summary>Where the signed-in person sits on a night, once its tables are published.</summary>
+    Task<ApiResult<MyTableView>> GetMyTableAsync(Guid nightId, CancellationToken ct = default);
+}
+
+public sealed partial class HttpClubApi
+{
+    public Task<ApiResult<MeView>> GetMeAsync(CancellationToken ct = default) =>
+        SendAsync<MeView>(HttpMethod.Get, "api/me", null, ct);
+
+    public Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(CancellationToken ct = default) =>
+        SendAsync<AttendeeNightsView>(HttpMethod.Get, "api/me/nights", null, ct);
+
+    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default) =>
+        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}", null, ct);
+
+    public Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default) =>
+        SendAsync<PersonView>(HttpMethod.Put, $"api/me/nights/{nightId}/registration", null, ct);
+
+    public Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Delete, $"api/me/nights/{nightId}/registration", null, ct);
+
+    public Task<ApiResult<BallotView>> GetMyBallotAsync(Guid nightId, CancellationToken ct = default) =>
+        SendAsync<BallotView>(HttpMethod.Get, $"api/me/nights/{nightId}/ballot", null, ct);
+
+    public Task<ApiResult<BallotView>> SaveMyBallotAsync(Guid nightId, BallotInput ballot, CancellationToken ct = default) =>
+        SendAsync<BallotView>(HttpMethod.Put, $"api/me/nights/{nightId}/ballot", ballot, ct);
+
+    public Task<ApiResult<MyTableView>> GetMyTableAsync(Guid nightId, CancellationToken ct = default) =>
+        SendAsync<MyTableView>(HttpMethod.Get, $"api/me/nights/{nightId}/table", null, ct);
+}

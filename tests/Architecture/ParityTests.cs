@@ -1,0 +1,176 @@
+using System.Reflection;
+using GameKnights.Api.Client;
+
+namespace GameKnights.Tests.Architecture;
+
+/// <summary>
+/// Parity (constitution, Architecture Rules; docs/design.md, Project layout): every journey moment is an
+/// API operation, served by the screens and, for anyone with an account, by the MCP server, unless the
+/// journey list marks it otherwise with a reason.
+///
+/// How to add a journey moment (for every change that adds a screen, an MCP tool or an API operation):
+/// 1. Add the operation to IClubApi (GameKnights.Api.Client) and its endpoint in GameKnights.Api.
+/// 2. Serve it on the screens (a page in a .Razor project, its route below) and in the MCP server (a
+///    [McpServerTool] in the capability's or option's .Mcp project, its name below). See src/README.md.
+/// 3. Add one Moment to <see cref="Journeys"/>: capability, what the person does, the IClubApi
+///    operation(s), the page route, the tool name(s). Where a front end truly cannot serve it, put null
+///    and give the reason (for example: name-only members have no account, so no MCP).
+/// The tests fail when a moment names something that does not exist, lacks a front end without a reason,
+/// or when a page or tool exists that no moment names.
+/// </summary>
+public class ParityTests
+{
+    /// <summary>One thing a person does. Screen is a page route; Tools are MCP tool names.</summary>
+    public sealed record Moment(
+        string Capability, string What, string[] Api,
+        string? Screen, string[] Tools,
+        string? NoScreenBecause = null, string? NoToolBecause = null)
+    {
+        public override string ToString() => $"{Capability}: {What}";
+    }
+
+    private const string NightPage = "/n/{Link}/nights/{NightId:guid}";
+    private const string LinkPage = "/n/{Link}";
+    private const string HostCall = "/host-call";
+    private const string Members = "/organiser/members";
+    private const string NameOnly = "Name-only members have no account; the MCP server needs one (no MCP through the club link).";
+
+    /// <summary>The journey list: every moment live today.</summary>
+    public static readonly Moment[] Journeys =
+    [
+        // People
+        new("People", "See who I am signed in as", ["GetMeAsync"], null, ["who_am_i"],
+            NoScreenBecause: "Every page shows the signed-in name in the shared layout's top bar."),
+
+        // GameNights
+        new("GameNights", "See the upcoming nights", ["GetAttendeeNightsAsync", "GetMyNightsAsync"], LinkPage, ["list_upcoming_nights"]),
+        new("GameNights", "Open one night", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
+        new("GameNights", "Register for a night", ["RegisterExistingAsync", "RegisterMeAsync"], NightPage, ["register_for_night"]),
+        new("GameNights", "Withdraw from a night", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
+        new("GameNights", "Join by name through the club link", ["JoinByNameAsync", "RegisterNewNameAsync"], LinkPage, [], NoToolBecause: NameOnly),
+        new("GameNights", "Organiser: the night at a glance", ["GetDashboardAsync"], "/organiser", ["get_organiser_dashboard"]),
+
+        // Selection
+        new("Selection", "See the games offered", ["GetMyNightAsync", "GetNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "See my picks", ["GetBallotAsync", "GetMyBallotAsync"], NightPage, ["get_my_picks"]),
+        new("Selection", "Set my picks", ["SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_my_picks"]),
+        new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
+        new("Selection", "See my nominations", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
+        new("Selection", "Nominate a game to host", ["NominateAsync"], HostCall, ["nominate_game"]),
+        new("Selection", "Withdraw a nomination", ["WithdrawNominationAsync"], HostCall, ["withdraw_nomination"]),
+        new("Selection", "Mark a nomination preferred", ["MarkPreferredAsync"], HostCall, ["mark_preferred_nomination"]),
+        new("Selection", "Set a nomination's players", ["SetPlayersAsync"], HostCall, ["set_nomination_players"]),
+        new("Selection", "Add or remove an expansion", ["AddExpansionAsync", "RemoveExpansionAsync"], HostCall, ["add_expansion", "remove_expansion"]),
+        new("Selection", "Nominate as a name-only member through the club link", ["GetHostCallAsync", "NominateAsync"],
+            "/n/{Link}/nights/{NightId:guid}/host", [], NoToolBecause: NameOnly),
+
+        // Seating
+        new("Seating", "See where I am sitting", ["GetMyTableAsync", "GetNightAsync"], NightPage, ["where_am_i_sitting"]),
+        new("Seating", "Organiser: build and publish the tables", ["GetSeatingAsync", "SeatAsync", "UnseatAsync", "PublishTablesAsync"],
+            "/organiser/seating", [], NoToolBecause: "Build tables is being reworked now; its organiser MCP tools land with that change."),
+
+        // Membership
+        new("Membership", "Organiser: see and copy the club link", ["GetClubLinkAsync"], Members, ["get_club_link"]),
+        new("Membership", "Organiser: reset the club link", ["ResetClubLinkAsync"], Members, ["reset_club_link"]),
+        new("Membership", "Organiser: see the members", ["GetMembersAsync"], Members, ["list_members"]),
+        new("Membership", "Organiser: add a name-only member", ["AddNameOnlyMemberAsync"], Members, ["add_name_only_member"]),
+        new("Membership", "Organiser: merge a name-only member into an account", ["MergeAsync"], Members, ["merge_name_only_member"]),
+        new("Membership", "Organiser: make someone an organiser", ["MakeOrganiserAsync"], Members, ["make_organiser"]),
+        new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
+        new("Membership", "Organiser: choose the club's theme", ["SetThemeAsync"], "/organiser", ["set_club_theme"]),
+
+        // Notifications
+        new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/channels", ["get_my_emails", "set_my_email"]),
+
+        // The AI front end's own setup (T155)
+        new("People", "Set up an AI assistant", [], "/me/ai-assistant", [],
+            NoToolBecause: "MCP setup instructions are only meaningful on the web: an assistant needs them before it can connect."),
+    ];
+
+    /// <summary>Pages that are not a journey moment, each with its reason.</summary>
+    private static readonly Dictionary<string, string> PagesWithoutAMoment = new()
+    {
+        ["/"] = "The home page: links into the journeys.",
+        ["/error"] = "The error page.",
+        ["/not-found"] = "The not-found page.",
+        ["/{*path:nonfile}"] = "The not-found page for any unknown path.",
+        ["/notice/{Code}"] = "Plain notices (link reset, sign-in failed) that end a journey.",
+    };
+
+    private static IEnumerable<Assembly> ScreenAssemblies() => GameKnights.Web.ScreenAssemblies.All.Append(typeof(GameKnights.Web.ScreenAssemblies).Assembly);
+
+    private static HashSet<string> Routes() =>
+        ScreenAssemblies().SelectMany(a => a.GetTypes())
+            .SelectMany(t => t.GetCustomAttributesData())
+            .Where(a => a.AttributeType.FullName == "Microsoft.AspNetCore.Components.RouteAttribute")
+            .Select(a => (string)a.ConstructorArguments[0].Value!)
+            .ToHashSet();
+
+    private static HashSet<string> Tools() =>
+        GameKnights.Mcp.McpAssemblies.All.SelectMany(a => a.GetTypes())
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
+            .SelectMany(m => m.GetCustomAttributesData())
+            .Where(a => a.AttributeType.FullName == "ModelContextProtocol.Server.McpServerToolAttribute")
+            .Select(a => a.NamedArguments.FirstOrDefault(n => n.MemberName == "Name").TypedValue.Value as string)
+            .OfType<string>()
+            .ToHashSet();
+
+    public static TheoryData<string> MomentNames() => [.. Journeys.Select(j => j.ToString())];
+
+    private static Moment Find(string name) => Journeys.Single(j => j.ToString() == name);
+
+    [Theory]
+    [MemberData(nameof(MomentNames))]
+    public void Every_moment_is_an_API_operation(string moment)
+    {
+        var m = Find(moment);
+        var operations = typeof(IClubApi).GetMethods().Select(x => x.Name).ToHashSet();
+        Assert.True(m.Api.Length > 0 || m.NoToolBecause is not null, $"{m} names no API operation.");
+        Assert.All(m.Api, op => Assert.True(operations.Contains(op), $"{m}: IClubApi has no {op}."));
+    }
+
+    [Theory]
+    [MemberData(nameof(MomentNames))]
+    public void Every_moment_is_on_the_screens_or_says_why_not(string moment)
+    {
+        var m = Find(moment);
+        if (m.Screen is null)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(m.NoScreenBecause), $"{m} has no screen and no reason.");
+            return;
+        }
+
+        Assert.True(Routes().Contains(m.Screen), $"{m}: no page has the route {m.Screen}.");
+    }
+
+    [Theory]
+    [MemberData(nameof(MomentNames))]
+    public void Every_moment_is_in_the_MCP_server_or_says_why_not(string moment)
+    {
+        var m = Find(moment);
+        if (m.Tools.Length == 0)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(m.NoToolBecause), $"{m} has no MCP tool and no reason.");
+            return;
+        }
+
+        var tools = Tools();
+        Assert.All(m.Tools, t => Assert.True(tools.Contains(t), $"{m}: no .Mcp project has the tool {t}."));
+    }
+
+    [Fact]
+    public void Every_page_is_a_journey_moment()
+    {
+        var named = Journeys.Select(j => j.Screen).OfType<string>().Concat(PagesWithoutAMoment.Keys).ToHashSet();
+        var stray = Routes().Where(r => !named.Contains(r)).ToList();
+        Assert.True(stray.Count == 0, $"Pages no journey moment names: {string.Join(", ", stray)}. Add each to ParityTests.Journeys with its MCP tool.");
+    }
+
+    [Fact]
+    public void Every_MCP_tool_is_a_journey_moment()
+    {
+        var named = Journeys.SelectMany(j => j.Tools).ToHashSet();
+        var stray = Tools().Where(t => !named.Contains(t)).ToList();
+        Assert.True(stray.Count == 0, $"MCP tools no journey moment names: {string.Join(", ", stray)}. Add each to ParityTests.Journeys.");
+    }
+}

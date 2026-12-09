@@ -1,0 +1,88 @@
+using GameKnights.Api.Client;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.AspNetCore.Authentication;
+using ModelContextProtocol.Authentication;
+
+namespace GameKnights.Mcp;
+
+/// <summary>
+/// The MCP server: the AI front end at /mcp (Streamable HTTP), for account holders only (docs/design.md,
+/// MCP for account holders). It serves every .Mcp project's tools, resources and prompts; tools reach the
+/// app through GameKnights.Api.Client, as the screens do, carrying the caller's account to the API.
+/// </summary>
+public static class McpSetup
+{
+    public const string Path = "/mcp";
+
+    /// <summary>Who may use /mcp: a person with an account, proven by an access token (never the club link).</summary>
+    public const string Policy = "mcp-account-holders";
+
+    /// <summary>
+    /// The scheme /mcp authenticates with: it forwards to the bearer scheme the deployment signs in with
+    /// (tokenScheme: Auth0's access tokens, or the development token locally) and challenges with the MCP
+    /// scheme, which answers 401 with the protected resource metadata (MCP authorization spec).
+    /// </summary>
+    public const string Scheme = "mcp-token";
+
+    /// <param name="tokenScheme">The bearer scheme that turns an access token into the club's claims.</param>
+    /// <param name="authorizationServer">The OAuth authorization server clients get tokens from (the Auth0 tenant), if any.</param>
+    public static IServiceCollection AddGameKnightsMcp(this IServiceCollection services, AuthenticationBuilder authentication, string tokenScheme, Uri? authorizationServer)
+    {
+        authentication
+            .AddPolicyScheme(Scheme, "MCP access token", o =>
+            {
+                o.ForwardAuthenticate = tokenScheme;
+                o.ForwardChallenge = McpAuthenticationDefaults.AuthenticationScheme;
+                o.ForwardForbid = McpAuthenticationDefaults.AuthenticationScheme;
+            })
+            .AddMcp(o => o.Events.OnResourceMetadataRequest = context =>
+            {
+                var request = context.HttpContext.Request;
+                context.ResourceMetadata = new ProtectedResourceMetadata
+                {
+                    Resource = $"{request.Scheme}://{request.Host}{request.PathBase}{Path}",
+                    AuthorizationServers = authorizationServer is null ? [] : [authorizationServer.ToString()],
+                    ScopesSupported = ["openid", "profile", "email"],
+                    ResourceName = "Game Knights club",
+                };
+                return Task.CompletedTask;
+            });
+
+        services.AddAuthorizationBuilder().AddPolicy(Policy, p => p
+            .AddAuthenticationSchemes(Scheme)
+            .RequireAuthenticatedUser()
+            .RequireClaim(AccountClaim));
+
+        var mcp = services.AddMcpServer(o => o.ServerInfo = new() { Name = "Game Knights", Version = "1.0" })
+            // Stateless: each call is its own HTTP request, so the caller's token is checked on every call.
+            .WithHttpTransport(o => o.Stateless = true);
+        foreach (var assembly in McpAssemblies.All)
+        {
+            mcp.WithToolsFromAssembly(assembly).WithResourcesFromAssembly(assembly).WithPromptsFromAssembly(assembly);
+        }
+
+        services.AddScoped<ForwardAccessToken>();
+        return services;
+    }
+
+    /// <summary>The club's person id claim: only a person the club knows may use the MCP server.</summary>
+    public const string AccountClaim = "person_id";
+
+    public static IEndpointConventionBuilder MapGameKnightsMcp(this IEndpointRouteBuilder app) =>
+        app.MapMcp(Path).RequireAuthorization(Policy).DisableAntiforgery();
+
+    /// <summary>True when the request being served is an MCP call: its API calls carry the token's account.</summary>
+    public static bool IsMcpRequest(HttpContext? http) => http?.Request.Path.StartsWithSegments(Path) == true;
+
+    /// <summary>The API identity for the request: the MCP caller's account on /mcp, otherwise the screens' own.</summary>
+    public static IApiIdentity IdentityFor<TScreens>(IServiceProvider services)
+        where TScreens : IApiIdentity =>
+        IsMcpRequest(services.GetRequiredService<IHttpContextAccessor>().HttpContext)
+            ? services.GetRequiredService<ForwardAccessToken>()
+            : services.GetRequiredService<TScreens>();
+}

@@ -71,7 +71,7 @@ public class BoundaryTests
     /// The hosts: the only projects that wire options in (docs/design.md, Hosts). GameKnights.Web is
     /// the screen host: it serves every .Razor project's pages, options' included.
     /// </summary>
-    private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers", "GameKnights.Web"];
+    private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers", "GameKnights.Web", McpHost];
 
     private const string ApiClient = "GameKnights.Api.Client";
 
@@ -89,6 +89,9 @@ public class BoundaryTests
 
     private const string SharedKernel = "GameKnights.SharedKernel";
     private const string Web = "GameKnights.Web";
+
+    /// <summary>The MCP server host: serves every .Mcp project's tools, as Web serves every .Razor project.</summary>
+    private const string McpHost = "GameKnights.Mcp";
     private const string Host = "GameKnights.Host";
 
     private static string AssemblyOf(string capability) => $"GameKnights.{capability}";
@@ -238,7 +241,9 @@ public class BoundaryTests
             // The screen host serves every .Razor project, so it references them all.
             var allowed = frontEnd == Web
                 ? FrontEnds().Where(f => f.EndsWith(".Razor", StringComparison.Ordinal)).ToHashSet()
-                : FrontEndExceptions.GetValueOrDefault(frontEnd, []).ToHashSet();
+                : frontEnd == McpHost
+                    ? FrontEnds().Where(f => f != McpHost && f.EndsWith(".Mcp", StringComparison.Ordinal)).ToHashSet()
+                    : FrontEndExceptions.GetValueOrDefault(frontEnd, []).ToHashSet();
             var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && !IsContracts(r) && !allowed.Contains(r)).ToList();
             Assert.True(bad.Count == 0, $"{frontEnd} references {string.Join(", ", bad)}; a front end reaches the app only through GameKnights.Api.Client.");
         }
@@ -250,6 +255,11 @@ public class BoundaryTests
         foreach (var capability in new[] { "GameNights", "Selection", "Library", "Seating", "Membership", "Notifications" })
         {
             Assert.Contains($"GameKnights.{capability}.Razor", FrontEnds());
+        }
+
+        foreach (var capability in new[] { "People", "GameNights", "Selection", "Seating", "Membership" })
+        {
+            Assert.Contains($"GameKnights.{capability}.Mcp", FrontEnds());
         }
 
         Assert.All(OptionFrontEnds, o => Assert.Contains(o, FrontEnds()));

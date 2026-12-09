@@ -1,0 +1,48 @@
+@page "/me/ai-assistant"
+@using Microsoft.AspNetCore.Components.Authorization
+@inject NavigationManager Nav
+
+<PageTitle>Use with your AI assistant</PageTitle>
+
+@* T155 (docs/design.md, MCP setup on the screens): how to connect an AI assistant to the club's MCP server. *@
+<h1>Use with your AI assistant</h1>
+<p class="help"><strong>Help:</strong> connect an AI assistant (one that supports MCP servers) to the club, then ask it in your own words, for example "Am I coming on Thursday?" or "Rank Wingspan first for me".</p>
+
+<AuthorizeView>
+    <Authorized>
+        <p class="lead">Your assistant acts as you, with your account. It sees and changes only what you can on these pages.</p>
+        <ol class="steps" aria-label="Setup steps">
+            <li><strong>Copy the server address</strong><span><code>@ServerUrl</code></span></li>
+            <li><strong>Add it to your assistant</strong><span>In your assistant's settings, add a custom connector or MCP server, choose "Streamable HTTP" if asked, and paste the address.</span></li>
+            <li><strong>Sign in when asked</strong><span>Your assistant opens the club's sign-in. Use the same email you sign in with here.</span></li>
+        </ol>
+        <h2 id="can-do">What it can do</h2>
+        <ul aria-labelledby="can-do">
+            <li>Tell you who you're signed in as, and list the upcoming nights.</li>
+            <li>Register you for a night, or withdraw you.</li>
+            <li>Show the games offered, and set your picks while voting is open.</li>
+            <li>Find a game on BoardGameGeek and nominate it while the host call is open.</li>
+            <li>Tell you where you're sitting once the tables are published.</li>
+            <li>Turn club emails on or off.</li>
+            @if (context.User.IsInRole("Organiser"))
+            {
+                <li>For organisers: the night's dashboard, the club link, members and who organises. It asks you to confirm before changing anything for someone else.</li>
+            }
+        </ul>
+        <p class="note">Your assistant never uses the club link: it always needs your account.</p>
+    </Authorized>
+    <NotAuthorized>
+        <div class="tile locked" aria-disabled="true">
+            <strong>Use with your AI assistant</strong>
+            <span class="badge">Login required</span>
+            <span>An AI assistant acts as you, so it needs an account. The club link is enough for the screens, but not for an assistant.</span>
+        </div>
+        <p><a class="button primary" href="/sign-in?returnUrl=%2Fme%2Fai-assistant">Create an account</a></p>
+        <p class="note">Already have one? <a href="/sign-in?returnUrl=%2Fme%2Fai-assistant">Sign in</a></p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    /// <summary>The club's MCP server: this site's /mcp.</summary>
+    private string ServerUrl => Nav.BaseUri.TrimEnd('/') + "/mcp";
+}

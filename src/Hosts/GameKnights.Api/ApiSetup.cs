@@ -39,6 +39,16 @@ public static class ApiSetup
                 // down (FR-042) gets the new role on their next request; a changed role reissues the cookie.
                 o.Events.OnValidatePrincipal = RoleRefresh.ValidateAsync;
             });
+        // Access tokens for the MCP server (account holders only): Auth0's in Azure, a development token locally.
+        if (useDevSignIn)
+        {
+            authentication.AddDevelopmentToken();
+        }
+        else
+        {
+            authentication.AddAuth0AccessToken(config);
+        }
+
         services.AddAuthorization();
         services.AddScoped<CurrentMember>();
         services.AddScoped<ICurrentMember>(sp => sp.GetRequiredService<CurrentMember>());
@@ -54,6 +64,9 @@ public static class ApiSetup
         return services;
     }
 
+    /// <summary>The bearer scheme that turns an MCP caller's access token into the club's claims.</summary>
+    public static string AccessTokenScheme(bool useDevSignIn) => useDevSignIn ? DevelopmentToken.SchemeName : Auth0AccessToken.Scheme;
+
     /// <summary>The screens composed across capabilities and the API description.</summary>
     public static IServiceCollection AddGameKnightsApi(this IServiceCollection services)
     {
@@ -63,6 +76,7 @@ public static class ApiSetup
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
         services.AddScoped<DashboardScreen>();
+        services.AddScoped<MeScreen>();
         services.AddOpenApi();
         return services;
     }
@@ -86,6 +100,7 @@ public static class ApiSetup
         app.MapNominationEndpoints();
         app.MapMemberEndpoints();
         app.MapDashboardEndpoints();
+        app.MapMeEndpoints();
         app.MapOpenApi();
         // Unknown API paths answer as an API (ProblemDetails 404), not with the themed HTML not-found page.
         app.Map("/api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found"));

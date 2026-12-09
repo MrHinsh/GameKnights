@@ -37,6 +37,9 @@ using GameKnights.Seating.Allocators.Manual;
 using GameKnights.Api.Client;
 using GameKnights.Host;
 using GameKnights.Web.Api;
+using GameKnights.Mcp;
+using GameKnights.People.SignIn.Auth0;
+using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -113,9 +116,14 @@ if (config.GetValue("Workers:Enabled", true))
 services.AddGameKnightsSignIn(config, useDevSignIn);
 services.AddGameKnightsApi();
 
+// The AI front end: the MCP server at /mcp, for account holders signed in with an access token (docs/design.md, MCP for account holders).
+services.AddGameKnightsMcp(new AuthenticationBuilder(services), ApiSetup.AccessTokenScheme(useDevSignIn), Auth0AccessToken.Authority(config));
+
 // The screens' front end: calls the API over HTTP as the signed-in member (docs/design.md, Project layout).
 services.AddCascadingAuthenticationState();
-services.AddScoped<IApiIdentity, ForwardSignIn>();
+// The MCP server forwards its caller's account instead (McpSetup.IdentityFor).
+services.AddScoped<ForwardSignIn>();
+services.AddScoped<IApiIdentity>(McpSetup.IdentityFor<ForwardSignIn>);
 // One pooled handler with no cookie jar (each call carries only its own member) and no retries, so a
 // write is never sent twice; not from the client factory, whose defaults add a retrying handler.
 services.AddSingleton(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
@@ -144,6 +152,7 @@ app.MapStaticAssets();
 app.MapDefaultEndpoints();
 app.MapGameKnightsApi(useDevSignIn);
 app.MapLiveUpdates("/hubs/votes");
+app.MapGameKnightsMcp();
 app.MapRazorComponents<GameKnights.Web.App>()
     .AddInteractiveServerRenderMode()
     .AddAdditionalAssemblies([.. GameKnights.Web.ScreenAssemblies.All]);

@@ -17,7 +17,7 @@ namespace GameKnights.Api.Client;
 /// as the API's problem details: the "code" extension and the title become <see cref="ApiResult{T}"/>'s
 /// Code and Message. Live ranked counts arrive through the live-updates port, not HTTP.
 /// </summary>
-public sealed class HttpClubApi(HttpClient http, IApiIdentity identity, ILiveUpdates live) : IClubApi
+public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, ILiveUpdates live) : IClubApi
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

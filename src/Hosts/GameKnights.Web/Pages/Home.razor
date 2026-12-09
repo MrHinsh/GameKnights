@@ -20,6 +20,7 @@
             <ul class="tiles" aria-labelledby="yours">
                 <li><a class="tile accent-2" href="/host-call"><strong>Nominate games</strong><span>Offer the games you'll host</span></a></li>
                 <li><a class="tile" href="/me/channels"><strong>Your emails</strong><span>Choose what we send you</span></a></li>
+                <li><a class="tile" href="/me/ai-assistant"><strong>Use with your AI assistant</strong><span>Set up an assistant to do this for you</span></a></li>
             </ul>
             @if (context.User.IsInRole("Organiser"))
             {
@@ -51,6 +52,7 @@
                 <li><strong>Find your table</strong><span>When the tables are ready, open the same link to see where you're sitting.</span></li>
             </ol>
             <p class="note">Hosting or organising? <a href="/sign-in">Sign in</a></p>
+            <a class="tile locked" href="/me/ai-assistant"><strong>Use with your AI assistant</strong><span class="badge">Login required</span><span>Needs an account: create one to connect an assistant</span></a>
         </div>
     </NotAuthorized>
 </AuthorizeView>
