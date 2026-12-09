@@ -120,6 +120,7 @@ public static class NotificationsModule
         services.AddScoped<INotificationsRepository, NotificationsRepository>();
         services.AddScoped<IChannelPreferences, ChannelPreferences>();
         services.AddScoped<ISetMemberEmails, SetMemberEmails>();
+        services.AddScoped<IDomainEventHandler<GameKnights.Membership.Contracts.RoleChanged>, TellPersonRoleChanged>();
         services.AddScoped<IEmailSetupStore, EmailSetupStore>();
         services.AddSingleton<ISecretProtector, DataProtectionSecrets>();
         services.AddScoped<EmailSetupUseCases>();

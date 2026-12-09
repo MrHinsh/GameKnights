@@ -12,6 +12,7 @@ public enum MessageKind
     SeatChanged,
     NightCancelled,
     NightMoved,
+    RoleChanged,
 }
 
 /// <summary>The two phases a game night's messages follow.</summary>

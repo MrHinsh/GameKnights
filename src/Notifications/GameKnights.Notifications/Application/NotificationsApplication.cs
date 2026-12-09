@@ -150,6 +150,7 @@ public static class MessageText
         MessageKind.TablesPublished => "Tables published",
         MessageKind.NightCancelled => "Game night cancelled",
         MessageKind.NightMoved => "Game night moved",
+        MessageKind.RoleChanged => "Your role in the club",
         _ => "Your seat changed",
     };
 }
