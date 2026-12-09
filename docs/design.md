@@ -322,11 +322,11 @@ Other driven ports. Every outside dependency sits behind a driven port that one 
 
 | Driven port | Owner | Real adapter | Purpose |
 | --- | --- | --- | --- |
-| IIdentifyMembers | People | Auth0 over OpenID Connect (Infrastructure/Auth0) | Sign-in and verified email |
-| ILiveVotes | Selection | SignalR (Infrastructure/SignalR) | Deliver live vote counts; Selection's Application has already built each viewer's payload |
-| ILiveSeats | Seating | SignalR (Infrastructure/SignalR) | Deliver seat changes; Seating's Application has already built each viewer's payload |
-| IClubImageStore | Membership | Azure Blob Storage (Infrastructure/BlobStorage) | Club page banner and logo |
-| IGameNightLinks, ITableLinks, IMessageLinks | GameNights, Seating, Notifications | ASP.NET Core Data Protection, one shared adapter (Infrastructure/DataProtection) | Each game night's open link, the read-only tables link and expiring links in emails |
+| IIdentifyMembers | People | Auth0 over OpenID Connect (GameKnights.People.SignIn.Auth0) | Sign-in and verified email |
+| ILiveVotes | Selection | SignalR (GameKnights.Selection.LiveVotes.SignalR) | Deliver live vote counts; Selection's Application has already built each viewer's payload |
+| ILiveSeats | Seating | SignalR (GameKnights.Seating.LiveSeats.SignalR) | Deliver seat changes; Seating's Application has already built each viewer's payload |
+| IClubImageStore | Membership | Azure Blob Storage (GameKnights.Membership.ClubImages.BlobStorage) | Club page banner and logo |
+| IGameNightLinks, ITableLinks, IMessageLinks | GameNights, Seating, Notifications | ASP.NET Core Data Protection, one shared option (GameKnights.GameNights.Links.DataProtection) | Each game night's open link, the read-only tables link and expiring links in emails |
 | IRandomSource | Selection | Seeded random generator, logged (Selection's Adapters, in process) | Raffle draws that can be replayed and audited |
 | IOutbox | Each module | Outbox table in the module's DbContext; the App's dispatcher delivers to handlers, which record each delivery in their inbox | Domain events saved in the same transaction and delivered at least once |
 | ILease | Games | Lease row in SQL (Games' Adapters) | Only one worker calls BGG at a time |
@@ -666,43 +666,56 @@ The app is a .NET modular monolith on Azure: one deployable unit with strict mod
 | Tests | xUnit, property-based tests, architecture tests and Playwright; see Test strategy | Enforces the hexagonal boundaries |
 | CI/CD | GitHub Actions calling Build.ps1 | Matches the existing repository host; CI runs exactly what a developer runs locally |
 
-Project layout follows the domain, so the solution names the business under src/Club/, with the technology in the folders beside it:
+Project layout screams what the app does, not how it is built. Every folder, project and namespace has the same name, starting with GameKnights, and there is one rule:
+
+- `GameKnights.<Capability>` is one capability's core: its rules, use cases, data, the contracts other capabilities may use, and the slots it offers. Each is one project, with Domain/, Application/, Contracts/ and Data/ folders inside it; architecture tests keep those layers apart by namespace.
+- `GameKnights.<Capability>.<Slot>.<Name>` is one option plugged into one of that capability's slots, whether a choice a club or game night makes (an allocator, a selection mode) or an outside service (BGG, email). Each is one project holding its code, its screens and its settings. It references only its capability's Contracts and the SharedKernel, never another option; the capability never references its options, and GameKnights.Host wires each slot's options by name.
 
 ```text
 Build.ps1          Single entry point: build, test, package, deploy
 infra/             Bicep: main.bicep, modules/, one .bicepparam per deployment
 src/
-  Club/            What the club does: one folder per module, each with four
-                   projects: Domain/, Application/ (use cases and event
-                   handlers), Contracts/ (driving ports, domain events,
-                   queries, commands) and Adapters/ (persistence, endpoints)
-    SharedKernel/  PersonId, GameId, GameNightId
-    People/
-    Membership/
-    GameNights/    Registration, reserves, check-in, open link
-    Selection/     Stages/HostSelection, Stages/GameOffering,
-                   Stages/ParticipantChoice, Presets/, VoteScoring/,
-                   HostSuggestions/, Phases/, Nominations/, Votes/, Raffle/
-    Seating/       Allocators/, Analyses/, Snapshot/
-    Games/
-    Library/
-    Tastes/        Ranking/
-    PlayHistory/
-    Notifications/
-  Infrastructure/  Adapters for outside services: Bgg/, Auth0/, SignalR/,
-                   BlobStorage/, Email/, Push/, DataProtection/;
-                   Development/ holds the dev sign-in and the recorded BGG stub;
-                   locally the Email adapter points at an SMTP catcher
-  Web/             Shared Razor class library (web now, MAUI later)
-  App/             The one deployable: web app, API, SignalR, workers and the
-                   outbox dispatcher; the only project that wires driven
-                   ports to adapters; Screens/ composes endpoints that span
-                   modules
-  AppHost/         .NET Aspire orchestration for local development
-  ServiceDefaults/ Shared telemetry, health checks and resilience
-tests/             Unit, Property, Architecture, Integration, E2E, Perf;
-                   Fakes/ holds the in-memory fake for every driven port
+  GameKnights.SharedKernel/                         PersonId, GameId, GameNightId, events, outbox
+  GameKnights.People/
+  GameKnights.People.SignIn.Auth0/
+  GameKnights.Membership/
+  GameKnights.Membership.ClubImages.BlobStorage/
+  GameKnights.Games/
+  GameKnights.Games.Reference.Bgg/
+  GameKnights.Library/
+  GameKnights.Library.CollectionImport.Bgg/
+  GameKnights.PlayHistory/
+  GameKnights.Tastes/
+  GameKnights.Tastes.Ranking.BggCommunity/         .MyRatings, .SimilarToFavourites
+  GameKnights.GameNights/                          series, one-off nights, registration, reserves, check-in, open link
+  GameKnights.GameNights.Links.DataProtection/
+  GameKnights.Selection/                           phases, nominations, votes, raffle, slot registries
+  GameKnights.Selection.Modes.Democracy/           .Sortition
+  GameKnights.Selection.HostSelection.Volunteer/   .Raffle
+  GameKnights.Selection.GameOffering.HostPicks/    .Curated
+  GameKnights.Selection.ParticipantChoice.RankedChoice/   .NoChoice
+  GameKnights.Selection.VoteScoring.Borda/         .Stv
+  GameKnights.Selection.HostSuggestions.Requests/  .MostPopular
+  GameKnights.Selection.LiveVotes.SignalR/
+  GameKnights.Seating/                             tables, seats, plans, seating snapshot
+  GameKnights.Seating.Approaches.AllocatorWithReview/   .SelfClaim
+  GameKnights.Seating.Allocators.Greedy/           .Manual
+  GameKnights.Seating.Analyses.DemandVsSeats/      .ForecastTables
+  GameKnights.Seating.LiveSeats.SignalR/
+  GameKnights.Notifications/
+  GameKnights.Notifications.Channels.Email/        .WebPush
+  GameKnights.Web/                                 Shared Razor class library: the screens (web now, MAUI later)
+  GameKnights.Host/                                The one deployable: web app, API, SignalR, workers, outbox
+                                                   dispatcher; wires every slot; Screens/ composes endpoints
+                                                   that span capabilities
+  GameKnights.AppHost/                             .NET Aspire orchestration for local development
+  GameKnights.ServiceDefaults/                     Shared telemetry, health checks and resilience
+tests/             One test project per capability (GameKnights.Selection.Tests) and per
+                   option where it has rules of its own; GameKnights.Architecture.Tests,
+                   GameKnights.EndToEnd.Tests; Fakes/ holds the in-memory fake for every slot
 ```
+
+To add an option, create `GameKnights.<Capability>.<Slot>.<Name>` with its policy class, settings record and settings panel; nothing else changes. Development stand-ins (the dev sign-in and the recorded BGG stub) are options too, for example `GameKnights.People.SignIn.Development`.
 
 **Local development with .NET Aspire:** `./Build.ps1 -Target Run` starts the Aspire AppHost, which runs the web app, API and workers alongside local stand-ins for the cloud services:
 
