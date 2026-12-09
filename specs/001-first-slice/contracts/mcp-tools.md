@@ -31,6 +31,18 @@ and are designed around journeys rather than one per API operation.
 | `register_for_night` | GameNights | Register yourself for a night | `PUT /api/me/nights/{id}/registration` |
 | `withdraw_from_night` | GameNights | Withdraw yourself from a night | `DELETE /api/me/nights/{id}/registration` |
 | `get_organiser_dashboard` | GameNights | Organisers: the current night at a glance and the WhatsApp reminder | `GET /api/dashboard` |
+| `list_series` | GameNights | Organisers: the club's series (nights that repeat): how each repeats, its skipped dates, phase schedule and next night | `GET /api/series` |
+| `create_series`, `edit_series` | GameNights | Organisers: set up or change nights that repeat every 1 to 8 weeks on a weekday; empty venue, attendee limit or phase schedule use the club's; a new series' next night opens at once, and nights already open keep their settings | `POST /api/series`, `PUT /api/series/{id}` |
+| `end_series` (confirm) | GameNights | Organisers: end a series, so no more of its nights open | `POST /api/series/{id}/end` |
+| `skip_date`, `unskip_date` | GameNights | Organisers: no night on a date of a series (a night already open then is cancelled and the next date opens), or put the date back | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` |
+| `create_one_off_night` | GameNights | Organisers: a single night outside any series; empty times, venue and attendee limit use the club's | `POST /api/game-nights` |
+| `move_night` | GameNights | Organisers: move a night to another date; sign-ups and votes stay | `POST /api/game-nights/{id}/move` |
+| `cancel_night` (confirm) | GameNights | Organisers: cancel a night; it leaves the club link | `POST /api/game-nights/{id}/cancel` |
+| `get_night_control` | GameNights | Organisers: the upcoming nights (skipped dates too) and, for one night (default: the next), each phase: open, closed or not open yet, when, and its counts | `GET /api/night-control` |
+| `close_phase` | GameNights | Organisers: close the host call, voting or registration of a night now; closing the host call opens voting | `POST /api/game-nights/{id}/phases/{kind}/close` |
+| `open_phase` | GameNights | Organisers: open a phase that has not opened yet, now | `POST …/phases/{kind}/open` |
+| `reopen_phase` | GameNights | Organisers: reopen a closed phase until a time, or until closed by hand; not after tables are published | `POST …/phases/{kind}/reopen` |
+| `extend_phase` | GameNights | Organisers: give an open phase a new closing time, or keep it open until closed by hand | `POST …/phases/{kind}/extend` |
 | `list_offered_games` | Selection | The games offered on a night, with BGG details and ranked counts | `GET /api/me/nights/{id}` |
 | `get_my_picks` | Selection | Your ranked and OK games for a night | `GET /api/me/nights/{id}/ballot` |
 | `set_my_picks` | Selection | Replace your picks while voting is open | `PUT /api/me/nights/{id}/ballot` |
@@ -57,7 +69,13 @@ and are designed around journeys rather than one per API operation.
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
 | `set_club_theme` | Membership | Organisers: the club's theme | `PUT /api/club/theme` |
+| `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday, times, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
 | `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/channels` |
+
+The scheduling tools (`SchedulingTools` in `GameKnights.GameNights.Mcp`) and the club defaults tools
+(`ClubDefaultsTools` in `GameKnights.Membership.Mcp`) were added on 2026-12-09 (94597c4). A phase is
+`HostCall`, `Voting` or `Registration`; dates are `yyyy-MM-dd` and a closing time carries its UTC
+offset. The bodies and refusals are in contracts/http-api.md, Scheduling, as built.
 
 
 ## Resources

@@ -8,7 +8,7 @@ The club meets on set nights, and people need to say they are coming. GameNights
 
 Game nights and series, registrations, the reserve list, guests and check-in. The club link is Membership's.
 
-Built so far: a game night and its registrations. Series, the reserve list, guests and check-in are not built, and a night can be made only by the seed data. Decided 2026-12-09 and not built: a registration's answer of Going, Maybe or Can't make it, with counts against capacity (spec FR-048, task T182).
+Built so far: game nights and their registrations; series (nights that repeat every 1 to 8 weeks on a weekday, with skipped dates), whose next night opens by itself; one-off nights; moving and cancelling a night; the registration window (close, reopen, extend); and the phase schedule, which says when each phase opens and closes, counted back from the night. With no schedule, the default, nothing closes until an organiser closes it. There is no attendee limit unless the club, a series or a night sets one. The reserve list, guests and check-in are not built; nor are a selection mode or a table limit per series or night, changing an open night's venue, times or limit, and telling people when a night is cancelled or moved. Decided 2026-12-09 and not built: a registration's answer of Going, Maybe or Can't make it, with counts against capacity (spec FR-048, task T182).
 
 Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `GameKnights.GameNights.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.GameNights.Razor` (screens).
 
@@ -20,6 +20,31 @@ Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `Gam
 
 - The club link (`/n/{link}`, one link for the club, the same until an organiser resets it): the full attendee system with no account. It lists every upcoming night (all series and one-offs); the person types or picks their name once, then registers for, withdraws from, votes on (the "Players choose" area) and nominates for any night, and sees its tables once published (`/n/{link}/nights/{nightId}`, or `?night=`).
 - The attendee cookie: the link is the key. Opening the link sets a first-party cookie (`club_link`: HttpOnly, SameSite=Lax, protected with Data Protection, one year, renewed on each visit) holding the link and, once given, the name-only member id. A later visit to the home page goes straight back in; resetting the link ends that, because the cookie holds the link token itself. "Not you? Forget me on this device" clears it. A browser with neither the cookie nor a link, not signed in, sees only the message to get the link from an organiser.
+- Nights (`/organiser/nights`, organisers): the upcoming nights, skipped series dates among them, and Night control for one of them: the host call, voting and registration, each open, closed or not open yet, with its counts. The organiser closes a phase now, opens one early, extends it to a time or until closed by hand, reopens it, and moves or cancels the night. Host call and voting can't change once tables are published. The phases themselves are Selection's; this screen is composed in the API (`NightControlScreen`).
+- Series (`/organiser/series`, organisers): the list of series and the editor: name, weekday, every how many weeks, times, first and last night, venue, attendee limit and its own phase schedule or the club's; skip a date or put it back; end the series. Creating a series opens its next night at once.
+- One-off night (`/organiser/nights/new`, organisers): a single night outside any series, using the club's times, venue, limit and phase schedule unless told otherwise.
+- The club's defaults for new nights are on Membership's Club settings screen (`/organiser/club`), which uses this capability's phase schedule editor (`PhaseScheduleEditor`).
+
+## Journeys
+
+Each moment is an API operation, a page and an MCP tool, listed in `tests/Architecture/ParityTests.cs`; the routes and bodies are in [contracts/http-api.md](../../specs/001-first-slice/contracts/http-api.md) (Scheduling, as built).
+
+| Moment | API operation | Page | MCP tool |
+| --- | --- | --- | --- |
+| See the series | `GET /api/series` | `/organiser/series` | `list_series` |
+| Create or edit a series | `POST /api/series`, `PUT /api/series/{id}` | `/organiser/series` | `create_series`, `edit_series` |
+| End a series | `POST /api/series/{id}/end` | `/organiser/series` | `end_series` |
+| Skip or unskip a series date | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` | `/organiser/series` | `skip_date`, `unskip_date` |
+| Create a one-off night | `POST /api/game-nights` | `/organiser/nights/new` | `create_one_off_night` |
+| See each phase of a night | `GET /api/night-control` | `/organiser/nights` | `get_night_control` |
+| Close, open, reopen or extend a phase | `POST /api/game-nights/{id}/phases/{kind}/close`, `/open`, `/reopen`, `/extend` | `/organiser/nights` | `close_phase`, `open_phase`, `reopen_phase`, `extend_phase` |
+| Move a night | `POST /api/game-nights/{id}/move` | `/organiser/nights` | `move_night` |
+| Cancel a night | `POST /api/game-nights/{id}/cancel` | `/organiser/nights` | `cancel_night` |
+| Export registrations with votes as CSV | `GET /api/game-nights/{id}/exports/registrations.csv` | `/organiser/nights` | `export_registrations_csv` |
+
+The tables CSV (`export_tables_csv`) and the print view (`/organiser/nights/{id}/print`, no tool) are Seating's moments, and the audit trail (`/organiser/audit`, `get_audit_log`) is Membership's; Night control links to all three exports under "On paper".
+
+The minute worker opens each active series' next night once the series has no open night from today on; running it twice opens nothing more.
 
 ## AI assistant tools (MCP)
 
@@ -28,3 +53,4 @@ Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `Gam
 - `list_upcoming_nights`, `get_night`, `register_for_night`, `withdraw_from_night` (`NightTools`), and the read-only resource `club://nights/upcoming`.
 - Organisers: `get_organiser_dashboard` (`OrganiserNightTools`).
 - Organisers, the night on paper (`ExportTools`): `export_registrations_csv`, everyone registered for a night with their picks, as CSV text (FR-030).
+- Organisers, scheduling (`SchedulingTools`): `list_series`, `create_series`, `edit_series`, `end_series`, `skip_date`, `unskip_date`, `create_one_off_night`, `move_night`, `cancel_night`, `get_night_control`, `close_phase`, `open_phase`, `reopen_phase`, `extend_phase`. `end_series` and `cancel_night` need `confirm=true`.

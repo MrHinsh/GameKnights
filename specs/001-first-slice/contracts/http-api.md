@@ -85,15 +85,15 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 
 | Method | Path | Purpose |
 |---|---|---|
-| PUT | /club/settings | Club defaults: default venue, closing time, optional table limit (none by default), optional capacity limit (none by default), how phases and registration close (manual by default, or scheduled), default points per rank, newcomer nights (how many of a person's first game nights flag them as new; default 3), default selection mode and stage settings. The newcomer weight limit left this operation on 2026-12-09: it is the setting of the placement rule Newcomers off heavy games |
+| PUT | /club/settings | Club defaults: default venue, closing time, optional table limit (none by default), optional capacity limit (none by default), how phases and registration close (manual by default, or scheduled), default points per rank, newcomer nights (how many of a person's first game nights flag them as new; default 3), default selection mode and stage settings. The newcomer weight limit left this operation on 2026-12-09: it is the setting of the placement rule Newcomers off heavy games. Not built under this path: the part that is built is `GET · PUT /club/defaults` (see Scheduling, as built) |
 | PUT | /club/theme | { theme }: neutral or ssbg (FR-038) |
-| GET · POST | /series | List series; create one (recurrence, venue, times, table limit, how each phase and registration closes, selection mode) |
-| PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night) |
-| POST | /game-nights | Create a one-off game night (date, venue, selection mode) |
-| PUT | /game-nights/{id}/settings | Change a night's venue, table limit, capacity limit, how its phases and registration close, or selection mode before it opens |
+| GET · POST | /series | List series; create one (recurrence, venue, times, table limit, how each phase and registration closes, selection mode). Built without the table limit and the selection mode (see Scheduling, as built) |
+| PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night). Built as `PUT /series/{id}` to change and `POST /series/{id}/end` to end; there is no `DELETE` (see Scheduling, as built) |
+| POST | /game-nights | Create a one-off game night (date, venue, selection mode). Built without the selection mode (see Scheduling, as built) |
+| PUT | /game-nights/{id}/settings | Change a night's venue, table limit, capacity limit, how its phases and registration close, or selection mode before it opens. Not built: an open night's phases are changed through Night control |
 | PUT | /game-nights/{id}/seating/games-to-run | `{ count }`: the organiser sets or changes how many games run, up to the night's table limit where one is set; cleared, the strategy proposes the number |
 | PUT | /game-nights/{id}/seating/points | `{ perRank: [3, 2, 1], ok: 0.5 }`: customise the points for this night; the club's values are the defaults (FR-021a) |
-| POST | /game-nights/{id}/registration/close · /reopen | Close or reopen registration by hand (the default way it closes) |
+| POST | /game-nights/{id}/registration/close · /reopen | Close or reopen registration by hand (the default way it closes). Built, with `/extend` (see Scheduling, as built) |
 | POST · PUT · DELETE | /game-nights/{id}/nominations/for/{personId} | Nominate, change or withdraw for any member, proxy, marked and audited (FR-012) |
 | PUT | /members/{personId}/new | `{ isNew }`: mark or unmark a member as new, over the automatic flag; `{ isNew: null }` returns them to the automatic flag (FR-022b) |
 | GET | /seating/placement-rules | The organiser's standing list: every placement rule by name, with its kind (hard or soft), its help text, whether it is built, whether it is on, its place in the order and its settings (FR-043, FR-044) |
@@ -109,10 +109,10 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, their number as set by the organiser or else proposed by the strategy, seats, unseated, and the strategy's own view); the night's placement rules are applied on top of the strategy, and the proposal returns each seat's rule results and the list of what the strategy could not satisfy, each with the rule and its reason (FR-045); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer |
 | GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts |
 | POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft |
-| POST | /game-nights/{id}/cancel · /move | Calendar exceptions |
+| POST | /game-nights/{id}/cancel · /move | Calendar exceptions. Built (see Scheduling, as built) |
 | GET | /club-link | The club link, as a path (`/n/{link}`) |
 | POST | /club-link/reset | Reset the club link: a new link; the old link and every cookie bound to it stop working; audited ClubLinkReset. Returns the members view |
-| POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close |
+| POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close. Built, with `/open` and with `Registration` as a kind (see Scheduling, as built) |
 | POST | /people/name-only · /people/{id}/merge | Add and merge name-only members |
 | POST | /members/{personId}/make-organiser | Make a member with an account an organiser; a name-only member is refused (`organiser-needs-account`); audited RoleChanged (FR-042). Returns the members view |
 | POST | /members/{personId}/step-down | Step an organiser down to member, the caller included; refused when it would leave no organiser (`organisers-last`) or, with two or more, fewer than two (`organisers-minimum`, 409); audited RoleChanged (FR-042). Returns the members view |
@@ -167,6 +167,82 @@ table (FR-047; joining and leaving it will be Seating operations, signed in and 
 `/n/{link}/nights/{nightId}`), the Going, Maybe and Can't make it answer on a registration (FR-048;
 the registration operations will take the answer and the night's page will return the counts) and
 visible raffle tickets (FR-049; added through Selection's HostSelection slot with Raffle).
+
+## Scheduling, as built (organisers; FR-008 to FR-011)
+
+Built on 2026-12-09 (a408d79, 94597c4). Every operation here is for a signed-in organiser: without
+sign-in it is refused with 400 `sign-in-required` (`GET /night-control` answers 403 `organisers-only`),
+and for anyone else with 403 `organisers-only`. Each change is audited. Of the refusals named below,
+`night-not-open`, `phase-closed`, `phase-not-pending` and `tables-published` are 409,
+`series-not-found`, `night-not-found` and `phase-not-found` are 404, and the rest are 400. The typed client is `ClubApi.Nights.cs` in GameKnights.Api.Client; the routes
+are mapped in `GameNightsApi.cs` (GameNights), `NightControlEndpoints.cs` (GameKnights.Api) and
+`MembershipApi.cs` (Membership). Dates are `yyyy-MM-dd`, times of day `HH:mm`, and a moment
+(`until`) carries its UTC offset.
+
+A **phase schedule** is a list of `{ phase, opens?, closes? }`, where `phase` is `HostCall`, `Voting`
+or `Registration` and `opens` and `closes` are each `{ day, time }`: a weekday and a time, taken as
+the last one at or before the night starts, in the club's time zone. A phase with no `closes` stays
+open until an organiser closes it; with no `opens` it opens when the phase before it closes (the
+host call, at once). An empty schedule means every phase closes by hand, which is the default.
+
+**Series** (nights that repeat)
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | /series | — | Every series, active ones first: how it repeats (also as an iCalendar weekly `RRULE`), its skipped dates, its phase schedule, its next night and whether it has ended |
+| POST | /series | `{ name, weekday, everyWeeks, startTime, closingTime, venue?, capacity?, firstNight, lastNight?, phaseSchedule? }` | Create a series that meets every `everyWeeks` weeks (1 to 8) on `weekday`; `firstNight` must fall on that weekday. An empty `venue`, `capacity` (the attendee limit) or `phaseSchedule` uses the club's. Its next night opens at once. Refused with `series-invalid` and the reason |
+| PUT | /series/{id} | As `POST /series` | Change a series. Nights already open keep what they opened with. `series-not-found`, `series-invalid` |
+| POST | /series/{id}/end | — | End a series: no more of its nights open; nights already open stay |
+| POST | /series/{id}/skipped | `{ date }` | No night on that date. A night already open on it is cancelled and the series' next date opens. `not-a-series-date` when the series doesn't meet then |
+| DELETE | /series/{id}/skipped/{date} | — | Put a skipped date back |
+
+Each returns the series (the list, for `GET`).
+
+**Nights**
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| POST | /game-nights | `{ date, startTime?, closingTime?, name?, venue?, capacity?, fitPhases? }` | Create a one-off night, outside any series. Empty times, venue and attendee limit use the club's (`capacity: 0` means no limit for this night); `fitPhases` (true when left out) uses the club's phase schedule, false leaves every phase to be closed by hand. `date-in-past` for a date before today |
+| POST | /game-nights/{id}/cancel | — | Cancel an open night; it leaves the club link. `night-not-open` when it is already closed or cancelled |
+| POST | /game-nights/{id}/move | `{ date }` | Move an open night to another date; registrations and votes stay. `date-in-past`, `night-not-open` |
+| POST | /game-nights/{id}/registration/close | — | Close registration now. Organisers can still add people |
+| POST | /game-nights/{id}/registration/reopen | `{ until? }` | Reopen registration until a time, or with no `until` until it is closed by hand. `reopen-in-past` |
+| POST | /game-nights/{id}/registration/extend | `{ until }` | Give registration a new closing time. `until-required`, `close-in-past` |
+
+Each returns the night; an unknown night is `night-not-found`. The three registration routes have no
+operation of their own in the typed client: the screens and the MCP tools change registration through
+the phase routes below, with `Registration` as the kind.
+
+**Night control**
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | /night-control?night={id} | — | The upcoming nights, skipped series dates among them, and for one night (the next when `night` is left out) each phase: host call, voting and registration, whether it is pending, open or closed, when it opens or closes in the club's time zone, its count line (hosts and games offered, how many have picked, how many signed up against the limit) and whether it is locked because tables are published |
+| POST | /game-nights/{id}/phases/{kind}/close | — | Close the phase now; the next phase opens. A phase that hadn't opened opens and closes at once. `phase-closed` when it is already closed |
+| POST | /game-nights/{id}/phases/{kind}/open | — | Open a phase that hasn't opened yet, now. `phase-not-pending` otherwise |
+| POST | /game-nights/{id}/phases/{kind}/reopen | `{ until? }` | Reopen a closed phase until a time, or with no `until` until it is closed by hand. `reopen-in-past` |
+| POST | /game-nights/{id}/phases/{kind}/extend | `{ until? }` | Give an open phase a new closing time, or with no `until` leave it open until it is closed by hand; a phase that opens when this one closes moves with it. `close-before-open` |
+
+`{kind}` is `HostCall`, `Voting` or `Registration` (any case); anything else is `phase-not-found`.
+The body may be left out. For `Registration` the same four actions act on the night's registration
+window: `open` is the same as `reopen`, and `extend` with no `until` leaves it open until closed by
+hand. Host call and voting changes are refused with `tables-published` once tables are published.
+Each returns the night control view for that night, as `GET /night-control` does.
+
+**Club defaults** (what a new night starts from)
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | /club/defaults | — | `{ clubName, venue, meetingDay, startTime, closingTime, tables, capacity?, phaseSchedule }`: the club's name, venue, usual weekday, times, table limit, attendee limit (empty means none) and phase schedule |
+| PUT | /club/defaults | The same | Save them; returns them as saved. Nights already open keep theirs; a series with no venue, attendee limit or phase schedule of its own takes the club's for its next night. `capacity` empty or 0 means no attendee limit |
+
+Here `phaseSchedule` is text, one part per phase separated by `;`, each `Phase=opens/closes` with a
+three-letter weekday and a time, either side optional: for example
+`HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00`. Empty text means every phase closes by hand.
+
+Not built here: a selection mode or a table limit on a series or a night, changing an open night's
+venue, times or limits (`/game-nights/{id}/settings`), and telling people when a night is cancelled
+or moved.
 
 ## Published tables (on the club link)
 

@@ -24,6 +24,7 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **History**: club night history (every past night with its tables, and each table's game, host and players) and a yearly summary for the club and for each member, which the organiser publishes.
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
 - **No lock-in**: every night can be exported as CSV or a printable list and run on paper.
+- **Audit trail**: organisers see who did what, when and how.
 
 No account is needed to register, vote or host: the club has one link, the same every week until an organiser resets it, and anyone who has it can do all of that. Features that need one are shown but locked and marked "Login required". With an account, you can also use the club from an AI assistant: its MCP server at `https://<your site>/mcp` lets the assistant see nights, register, nominate, vote and find your table for you ("Use with your AI assistant" in your pages says how to connect). Organisers can change anyone's entries and settings to help them, and every change is recorded.
 

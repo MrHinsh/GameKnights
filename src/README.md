@@ -6,11 +6,11 @@ The app's code, one folder per capability. Folders use the club's words; every p
 ## Capabilities
 
 - [People](People/README.md): who someone is: person, profile and sign-in identities.
-- [Membership](Membership/README.md): the club, its settings and look, members and roles, the club link.
+- [Membership](Membership/README.md): the club, its settings and look, members and roles, the club link, and the audit trail organisers read (`/organiser/audit`).
 - [Library](Library/README.md): games (the cache of BGG data) and, later, collections; Games lives here for now.
-- [GameNights](GameNights/README.md): game nights, registrations and the reserve list.
+- [GameNights](GameNights/README.md): series, one-off nights, game nights and their registrations, the phase schedule and, later, the reserve list.
 - [Selection](Selection/README.md): phases, the host call, nominations and ballots. It scores nothing.
-- [Seating](Seating/README.md): table building (the games that run and who sits where), placement rules (who may or should sit where), the draft plan and the published tables.
+- [Seating](Seating/README.md): table building (the games that run and who sits where), placement rules (who may or should sit where), the draft plan and the published tables. A night's registrations and tables can be exported as CSV or printed, so it can run on paper (the registrations export is GameNights', the tables export and print view are Seating's).
 - [Notifications](Notifications/README.md): messages to members through their chosen channels.
 - [SharedKernel](SharedKernel/README.md): ids, results, domain events, the outbox and the live-updates port.
 - [Hosts](Hosts/README.md): the API, the screens, the MCP server, the workers and the one deployable that runs them.
@@ -20,9 +20,9 @@ Each capability folder holds `GameKnights.<Capability>` (Domain/, Application/, 
 when it has screens, `GameKnights.<Capability>.Razor`, and its MCP tools in `GameKnights.<Capability>.Mcp`. Each extension point is a subfolder, `<ExtensionPoint>/<Strategy>/`, with one
 folder per strategy. The root [README](../README.md#extension-points-and-strategies) lists every extension point and strategy.
 
-Extension points with strategies today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Seating/Analyses](Seating/Analyses/README.md) (none built), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
+Extension points with strategies today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Seating/TableBuilding](Seating/TableBuilding/README.md) (By hand, Borda and STV), [Seating/Analyses](Seating/Analyses/README.md) (none built), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
 
-Table building (Seating) is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md). Until then the code is in older folders that will move to `Seating/TableBuilding/{ByHand,Borda,Stv,PlayersClaimSeats}`: [Selection/VoteScoring](Selection/VoteScoring/README.md), [Seating/Approaches](Seating/Approaches/README.md) and [Seating/Allocators](Seating/Allocators/README.md).
+Table building (Seating) is being reworked (tasks T130 to T146 in specs/001-first-slice/tasks.md). `Seating/TableBuilding/{ByHand,Borda,Stv}` are built and are what the Build tables screen runs; `PlayersClaimSeats` is not built. The older folders are still in the code until the rework is finished: [Selection/VoteScoring](Selection/VoteScoring/README.md) (Borda and STV scoring, superseded and no longer used to build tables; removal is T135), and [Seating/Approaches](Seating/Approaches/README.md) and [Seating/Allocators](Seating/Allocators/README.md) (still used for seating by hand and publishing; being replaced).
 
 Placement rules (Seating) are specified but not built (tasks T157 to T164 in specs/001-first-slice/tasks.md): rules about where a person may or should sit, chosen by the organiser and applied on top of whichever table building strategy runs. They will follow the same pattern, one folder per rule in `Seating/PlacementRules/<Name>/`: `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (task T171) first, then `Fairness`. No folder exists yet.
 

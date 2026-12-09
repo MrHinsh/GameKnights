@@ -6,7 +6,7 @@ Seating about 50 people by hand took an organiser an evening. Seating decides wh
 
 ## What it owns
 
-Tables, seats, the draft and the published tables; the organiser's overrides; and, once built, the placement rules, which are on and in what order, and each rule's own data (such as the keep-apart pairs). Table building is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md).
+Tables, seats, the draft and the published tables; the organiser's overrides; and, once built, the placement rules, which are on and in what order, and each rule's own data (such as the keep-apart pairs). Table building is being reworked (tasks T130 to T146 in specs/001-first-slice/tasks.md). Built so far: By hand (the default), Borda and STV as table building strategies, each game's points and voters by place under every strategy, the organiser's number of games, and a table limit that caps games and never players. A strategy's draft is taken at once; keeping several drafts to compare is not built. Seating by hand and publishing still go through the older Approaches and Allocators.
 
 Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKnights.Seating.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Seating.Razor` (screens).
 
@@ -30,3 +30,4 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 
 - `where_am_i_sitting`: your table once the tables are published. (`TableTools`)
 - Organisers, the night on paper (`ExportTools`): `export_tables_csv`, the published tables as CSV text, one row per player. The print view has no tool: an assistant gets the same lists as CSV.
+- Organisers, Build tables (`BuildTablesTools`): `get_build_tables` (points and voters by game, strategies, draft tables, not seated yet), `choose_table_building_strategy` (By hand, Borda or STV, with the number of games if wanted), `set_games_that_run`, `seat_person`, `save_tables_draft` and `publish_tables`.

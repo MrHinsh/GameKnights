@@ -435,6 +435,37 @@ built. In short, at the end of 2026-12-09:
   every screen, organisers changing a member's settings, "no" marks and host default picks,
   search and filters, exports, the audit trail viewer and the first-run club details.
 
+The three lists above describe the code at 9e42d87. Later the same day (at 94597c4) these lines
+no longer hold, and `tasks.md` has the detail:
+
+- **FR-008 to FR-011 no longer contradict the code** (a408d79, 94597c4). Organisers set up the
+  club's defaults, any number of weekly series (every 1 to 8 weeks, with skipped dates) and one-off
+  nights in the app; each series' next night opens by itself; no close time is fixed in code: a
+  phase or registration closes when the organiser closes it unless the club or the series has a
+  phase schedule; phases are closed, opened, extended and reopened, and nights moved or cancelled,
+  from Night control; there is no attendee limit unless the club sets one. Still missing there: a
+  selection mode per series and night and the settings snapshot (FR-008; T100, T101), the notices
+  for a cancelled or moved night (T072), and "closes soon" is still a fixed 3 hours before a
+  scheduled close (T148).
+- **Build tables is built in part** (43eab9c): By hand (the default), Borda and STV are table
+  building strategies in Seating, with each game's points, Voters by game and the organiser's
+  number of games; STV, with the seat limit as its quota and surplus moved as whole people, is
+  offered in slice 1 (Martin, 2026-12-09). The scoring in Selection is no longer used to build
+  tables and is still to be removed (T135). Not built: drafts to compare (T134), placement rules,
+  teach answers and the newcomer flag.
+- **The MCP server is built** (087565e, 4401d93): every screen's moment has its API operation and
+  its tool, checked by the parity test.
+
+- **Exports and the print view are built** (07a603c; FR-030, User Story 7): organisers download a
+  night's registrations with votes and its published tables as CSV, or print both, from Build tables
+  and Night control.
+- **The audit trail viewer is built** (25e3582; FR-031): organisers read it at `/organiser/audit`,
+  filtered by night, person, kind and dates. Still missing: a test that club link votes, proxy
+  changes and seat overrides each reach the trail (SC-006).
+
+`compliance.md` was written against 9e42d87 and still says "Not built" or "Contradicts" for FR-008
+to FR-011.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Register and vote from one link, no account (Priority: P1)
