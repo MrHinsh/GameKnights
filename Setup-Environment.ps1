@@ -10,7 +10,7 @@
       1. Key Vault          vault.bicep, so keys have somewhere to go first
       2. Keys               any missing key is asked for (or generated) and stored in the vault
       3. Azure              main.bicep: web app (App Service B1), storage, monitoring
-      4. Auth0              the application and its sign-in methods (Management API)
+      4. Auth0              the application, its sign-in methods and the MCP API (Management API)
       5. App settings       Auth0 and database keys written to the vault for the web app
 
     -WhatIf shows what would change and changes nothing. -Validate does the same and fails

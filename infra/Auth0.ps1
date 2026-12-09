@@ -119,7 +119,30 @@ function Get-Auth0Findings([string]$ApplicationName, [string]$SiteUrl) {
         }
     }
 
+    Get-Auth0McpApiFinding $SiteUrl
     Get-Auth0BrandingFinding $SiteUrl
+}
+
+<#
+.SYNOPSIS
+    The API an AI assistant's MCP access tokens are issued for. Its identifier is the site's /mcp address,
+    which main.bicep sets as Auth0__Audience on the web app. Created when missing; an existing one is
+    left as it is (its identifier can't change), and nothing secret is read or written.
+#>
+function Get-Auth0McpApiFinding([string]$SiteUrl) {
+    $identifier = "$SiteUrl/mcp"
+    $apis = @(Invoke-Auth0 Get 'resource-servers?per_page=100') | ForEach-Object { $_ }
+    if ($apis | Where-Object identifier -EQ $identifier) {
+        return New-Finding 'MCP API' 'ok' $identifier $null
+    }
+    New-Finding 'MCP API' 'missing' "No API with identifier $identifier (AI assistants can't get tokens)." {
+        param($f)
+        Invoke-Auth0 Post 'resource-servers' @{
+            name = $f.Data.Name; identifier = $f.Data.Identifier; signing_alg = 'RS256'
+            # Long enough for an assistant session; the refresh token renews it.
+            token_lifetime = 86400; allow_offline_access = $true; skip_consent_for_verifiable_first_party_clients = $true
+        } | Out-Null
+    } @{ Identifier = $identifier; Name = "Game Knights MCP ($(([uri]$SiteUrl).Host))" }
 }
 
 <#
