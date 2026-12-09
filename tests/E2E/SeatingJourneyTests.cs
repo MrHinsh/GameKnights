@@ -31,7 +31,8 @@ public partial class SeatingJourneyTests(RunningApp app)
         // Points and voters by game, before anything runs: Dana, Ellis and Harper, and Casey's default picks as its host (FR-016a).
         var points = page.GetByRole(AriaRole.Table);
         var catan = points.GetByRole(AriaRole.Row).Filter(new() { HasText = "CATAN" });
-        await Assertions.Expect(catan).ToContainTextAsync("11.5");
+        // 3 points each for Casey (a host's default picks rank their own nomination 1st), Dana and Harper, 2 for Ellis; nobody ticked it OK.
+        await Assertions.Expect(catan.Locator("td.points")).ToHaveTextAsync(new Regex(@"^\s*11\s*$"));
         await Assertions.Expect(catan).ToContainTextAsync("Casey, Dana, Harper · Ellis");
         await Assertions.Expect(page.GetByText("No tables yet.")).ToBeVisibleAsync();
 
