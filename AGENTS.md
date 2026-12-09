@@ -17,3 +17,4 @@ This repository is public, and other groups host their own copies.
   adds or changes its API operation and its MCP tool, unless the journey list exempts that moment with a
   reason. The parity test must pass on every commit.
 - Everything that runs containers uses WSL Containers (`wslc`), never Docker Desktop.
+- No feature goes to Martin until it is tested and validated: its automated tests pass, and it has been used by hand on the deployed site with real data, on a phone as well as a desktop where it is a screen.
