@@ -291,11 +291,20 @@ The use cases and queries in the contract table are the driving ports, named in 
 
 The system grows in two ways. **Policies** are rule choices inside a module: a club or member picks between named options, each a class registered by name with its own settings, and no other module changes. **Driven ports** are interfaces whose implementations reach outside the process; each has a real adapter and an in-memory fake for tests. Values such as "None" or "Manual" are settings of a policy, not separate implementations.
 
-Every option of every extension point has three parts, built and shipped together:
+Every option of every extension point has four parts, built and shipped together in its own project (`GameKnights.<Capability>.<Slot>.<Name>`):
 
 - **Code:** the policy class, registered by name.
 - **UX:** the screens or screen parts that option needs (for example, Host picks brings the host's Nominate games screen; Ranked choice brings Edit picks; Allocator with review brings Compare table plans and Seating). An option that is not chosen for a game night shows none of its screens for that night.
 - **Settings:** a typed settings record with defaults (for example, Host picks: games per host, time to pick, preferred game, player range, expansions), edited on the game night or series screen under the option it belongs to, and snapshotted when the night opens.
+- **Endpoints:** the data and actions its screens use, in the option's own project; GameKnights.Host only maps them.
+
+**Option screens.** Shared screens never name an option; options bring their own:
+
+- **Pages:** an option can add whole pages with their own routes when it needs a journey of its own (for example, Self-claim adds the claim-a-seat page).
+- **Areas:** each shared screen in GameKnights.Web offers named areas, each with a fixed contract for what it passes in (the game night, the viewer and their role). The night's chosen option fills each area with its own component, rendered with Blazor's DynamicComponent.
+- **Settings panel:** each option supplies the panel shown under its slot on the weekly and one-off night pages.
+- **Look and access:** options build from GameKnights.Web's shared components and the club's theme roles, so every option meets the same accessibility rules and branding.
+- An option not chosen for a night shows none of its pages or components for that night.
 
 A preset such as Democracy is only a saved choice of options and their settings; it adds no code, screens or settings of its own.
 
