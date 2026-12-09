@@ -3,21 +3,21 @@ using GameKnights.Host.Endpoints;
 using GameKnights.Host.Persistence;
 using GameKnights.Host.Screens;
 using GameKnights.Host.Workers;
-using GameKnights.GameNights.Adapters;
+using GameKnights.GameNights.Data;
 using GameKnights.GameNights.Application;
-using GameKnights.Games.Adapters;
-using GameKnights.Games.Application;
+using GameKnights.Library.Data;
+using GameKnights.Library.Application;
 using GameKnights.Infrastructure.Bgg;
 using GameKnights.Infrastructure.DataProtection;
 using GameKnights.Infrastructure.Development;
-using GameKnights.Membership.Adapters;
-using GameKnights.Notifications.Adapters;
+using GameKnights.Membership.Data;
+using GameKnights.Notifications.Data;
 using GameKnights.Infrastructure.Email;
-using GameKnights.People.Adapters;
+using GameKnights.People.Data;
 using GameKnights.Infrastructure.SignalR;
-using GameKnights.Seating.Adapters;
+using GameKnights.Seating.Data;
 using GameKnights.Seating.Application;
-using GameKnights.Selection.Adapters;
+using GameKnights.Selection.Data;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel.Events;
@@ -156,7 +156,7 @@ if (useDevSignIn && config.GetValue("Database:ResetOnStart", false))
 {
     // Development only: there are no migrations, so new columns need a fresh database.
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Adapters.SelectionDbContext>().Database.EnsureDeletedAsync();
+    await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>().Database.EnsureDeletedAsync();
 }
 
 await Database.EnsureCreatedAsync(app.Services);

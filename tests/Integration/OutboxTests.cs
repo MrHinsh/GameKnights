@@ -2,7 +2,7 @@ extern alias apphost;
 
 using GameKnights.Host.Dispatch;
 using GameKnights.Membership.Contracts;
-using GameKnights.People.Adapters;
+using GameKnights.People.Data;
 using GameKnights.People.Contracts;
 using GameKnights.SharedKernel.Events;
 using Microsoft.AspNetCore.Hosting;

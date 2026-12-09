@@ -1,0 +1,129 @@
+using GameKnights.Library.Application;
+using GameKnights.Library.Contracts;
+using GameKnights.Library.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Data;
+using GameKnights.SharedKernel.Events;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GameKnights.Library.Data;
+
+/// <summary>A lease row: whoever holds it until it expires may call BGG.</summary>
+public sealed class LeaseRow
+{
+    public string Name { get; set; } = "";
+    public string Holder { get; set; } = "";
+    public DateTimeOffset ExpiresAt { get; set; }
+}
+
+public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : OutboxDbContextBase(options)
+{
+    public override string Schema => "games";
+
+    public DbSet<Game> Games => Set<Game>();
+    public DbSet<LeaseRow> Leases => Set<LeaseRow>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<Game>(e =>
+        {
+            e.ToTable(TableName("Game"));
+            e.HasKey(g => g.Id);
+            e.HasIndex(g => g.BggId).IsUnique();
+            e.Property(g => g.Name).HasMaxLength(300);
+            e.Property(g => g.ImageUrl).HasMaxLength(500);
+            e.Ignore(g => g.Expansions);
+            e.Property<List<ExpansionLink>>("_expansions")
+                .HasColumnName("Expansions")
+                .HasConversion(
+                    v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                    v => System.Text.Json.JsonSerializer.Deserialize<List<ExpansionLink>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ExpansionLink>(),
+                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ExpansionLink>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
+            e.Property(g => g.Weight).HasPrecision(4, 2);
+            e.Property(g => g.BggRating).HasPrecision(4, 2);
+        });
+        modelBuilder.Entity<LeaseRow>(e =>
+        {
+            e.ToTable(TableName("Lease"));
+            e.HasKey(l => l.Name);
+        });
+    }
+}
+
+public sealed class GameRepository(GamesDbContext db) : IGameRepository
+{
+    public IOutbox Outbox => db;
+
+    public Task<Game?> GetAsync(GameId id, CancellationToken ct) => db.Games.FirstOrDefaultAsync(g => g.Id == id, ct);
+
+    public Task<Game?> FindByBggIdAsync(int bggId, CancellationToken ct) => db.Games.FirstOrDefaultAsync(g => g.BggId == bggId, ct);
+
+    public async Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
+        await db.Games.Where(g => ids.Contains(g.Id)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct) =>
+        await db.Games.Where(g => g.Name.Contains(text)).OrderBy(g => g.Name).Take(take).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct)
+    {
+        var cutoff = now - Game.StaleAfter;
+        var all = await db.Games.ToListAsync(ct);
+        return all.Where(g => g.FetchedAt < cutoff).OrderBy(g => g.FetchedAt).Take(take).ToList();
+    }
+
+    public void Add(Game game) => db.Games.Add(game);
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
+/// <summary>Lease row in SQL so only one worker calls BGG at a time.</summary>
+public sealed class SqlLease(GamesDbContext db, TimeProvider clock) : ILease
+{
+    private static readonly string Holder = $"{Environment.MachineName}:{Environment.ProcessId}";
+
+    public async Task<bool> TryAcquireAsync(string name, TimeSpan duration, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var row = await db.Leases.FirstOrDefaultAsync(l => l.Name == name, ct);
+        if (row is null)
+        {
+            db.Leases.Add(new LeaseRow { Name = name, Holder = Holder, ExpiresAt = now + duration });
+        }
+        else if (row.Holder == Holder || row.ExpiresAt < now)
+        {
+            row.Holder = Holder;
+            row.ExpiresAt = now + duration;
+        }
+        else
+        {
+            return false;
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            return false;
+        }
+    }
+}
+
+public static class GamesModule
+{
+    public static IServiceCollection AddGamesModule(this IServiceCollection services)
+    {
+        services.AddScoped<IGameRepository, GameRepository>();
+        services.AddScoped<IGameQueries, GameQueries>();
+        services.AddScoped<IFindAGame, FindAGame>();
+        services.AddScoped<ILease, SqlLease>();
+        services.AddScoped<RefreshGames>();
+        return services;
+    }
+}

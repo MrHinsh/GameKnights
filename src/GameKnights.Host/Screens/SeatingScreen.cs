@@ -1,6 +1,6 @@
 using GameKnights.Host.Auth;
 using GameKnights.GameNights.Contracts;
-using GameKnights.Games.Contracts;
+using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.Seating.Application;

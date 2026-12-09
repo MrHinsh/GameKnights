@@ -1,5 +1,5 @@
-using GameKnights.Games.Application;
-using GameKnights.Games.Domain;
+using GameKnights.Library.Application;
+using GameKnights.Library.Domain;
 
 namespace GameKnights.Infrastructure.Development;
 

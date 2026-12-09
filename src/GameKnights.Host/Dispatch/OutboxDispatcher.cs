@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using GameKnights.Host.Persistence;
-using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Data;
 using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 

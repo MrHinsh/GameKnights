@@ -1,4 +1,4 @@
-using GameKnights.Games.Application;
+using GameKnights.Library.Application;
 using GameKnights.Selection.Contracts;
 
 namespace GameKnights.Host.Workers;

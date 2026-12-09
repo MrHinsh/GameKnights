@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>GameKnights.Notifications</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
+    <ProjectReference Include="..\GameKnights.People\GameKnights.People.csproj" />
+    <ProjectReference Include="..\GameKnights.Membership\GameKnights.Membership.csproj" />
+    <ProjectReference Include="..\GameKnights.GameNights\GameKnights.GameNights.csproj" />
+    <ProjectReference Include="..\GameKnights.Selection\GameKnights.Selection.csproj" />
+    <ProjectReference Include="..\GameKnights.Seating\GameKnights.Seating.csproj" />
+  </ItemGroup>
+</Project>

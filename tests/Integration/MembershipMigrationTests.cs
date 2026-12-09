@@ -1,5 +1,5 @@
 using GameKnights.Host.Persistence;
-using GameKnights.Membership.Adapters;
+using GameKnights.Membership.Data;
 using GameKnights.Membership.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

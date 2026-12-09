@@ -1,4 +1,4 @@
-using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;

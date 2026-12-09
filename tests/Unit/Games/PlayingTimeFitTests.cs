@@ -1,4 +1,4 @@
-using GameKnights.Games.Domain;
+using GameKnights.Library.Domain;
 
 namespace GameKnights.Tests.Unit.Games;
 

@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using GameKnights.Games.Application;
-using GameKnights.Games.Domain;
+using GameKnights.Library.Application;
+using GameKnights.Library.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
