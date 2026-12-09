@@ -64,6 +64,13 @@ public static class Database
             await creator.CreateAsync(ct);
         }
 
+        // EF Core creates SQLite files in WAL mode, which needs shared memory that App Service's network
+        // file share cannot give, and corrupts the file there. The rollback journal works on any share.
+        if (db.Database.IsSqlite())
+        {
+            await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=DELETE;", ct);
+        }
+
         // Modules with migrations (SQLite, as every deployment uses) are migrated; a database made
         // before the module had migrations is first marked as holding the baseline, so nothing is lost.
         if (db.Database.GetMigrations().Any() && db.Database.IsSqlite())
