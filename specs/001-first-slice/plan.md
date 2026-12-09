@@ -85,25 +85,33 @@ specs/001-first-slice/
 Build.ps1
 infra/                       main.bicep, modules/, dev.bicepparam, prod.bicepparam
 src/
+  README.md                         capabilities in one line each; how a request flows
   SharedKernel/
-    GameKnights.SharedKernel/       PersonId, GameId, GameNightId, events, outbox (Data/ for the EF base),
+    GameKnights.SharedKernel/       PersonId, GameId, GameNightId, Result, ApiResult and its HTTP mapping
+                                    (Api/), current-member port, events, outbox (Data/ for the EF base),
                                     live-updates port (LiveUpdates/)
     LiveUpdates/SignalR/            GameKnights.SharedKernel.LiveUpdates.SignalR (hub at /hubs/votes)
-  People/                           GameKnights.People (Domain/, Application/, Data/), GameKnights.People.Contracts
-  Membership/                       … (club settings, roles, audit trail)
-  Library/                          … (BGG cache, playing-time fit; the design's Games)
+  People/                           GameKnights.People (Domain/, Application/, Data/; Api/ where a
+                                    capability has operations of its own), GameKnights.People.Contracts
+    SignIn/Auth0/  SignIn/Development/   GameKnights.People.SignIn.Auth0, .Development
+  Membership/                       … (club settings and look, roles, audit trail); .Razor: members page
+  Library/                          … (BGG cache, playing-time fit; the design's Games); .Razor: game card
     Reference/Bgg/  Reference/Recorded/   GameKnights.Games.Reference.* (names kept for the Games split)
-  GameNights/                       … (series, game night, registration, open link)
+  GameNights/                       … (series, game night, registration, open link); .Razor: game night page
     Links/DataProtection/
-  Selection/                        … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv)
-  Seating/                          … (tables, seats, draft vs published plan)
-  Notifications/                    … (messages, channel preferences)
+  Selection/                        … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv);
+                                    .Razor: phase banner
+    HostSelection/Volunteer/        GameKnights.Selection.HostSelection.Volunteer.Razor (host call page)
+  Seating/                          … (tables, seats, draft vs published plan); .Razor: seating, tables link
+  Notifications/                    … (messages, channel preferences); .Razor: my emails
     Channels/Email/
   Hosts/
-    GameKnights.Api/                Every capability's HTTP operations; Screens/ for composed views; Auth0
-                                    and development sign-in, open link, privacy; /openapi/v1.json
-    GameKnights.Api.Client/         Typed client over the API, with the response types the screens use
-    GameKnights.Web/                Shared Razor class library; calls only the API client
+    GameKnights.Api/                Maps each capability's Api/ and the screens composed across
+                                    capabilities (Screens/, Endpoints/); club cookie sign-in with the
+                                    sign-in options, open link, privacy; /openapi/v1.json
+    GameKnights.Api.Client/         IClubApi and HttpClubApi; views of cross-capability screens (Screens/);
+                                    each capability's responses are in its Contracts
+    GameKnights.Web/                Screen host: App, Routes, layout, Home, dashboard; serves every .Razor
     GameKnights.Workers/            Outbox dispatcher, minute worker, message worker
     GameKnights.Host/               The deployable: composes Api, Web and Workers, the database and options
     GameKnights.AppHost/            Aspire
