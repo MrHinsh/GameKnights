@@ -6,7 +6,7 @@ A club has members, organisers and its own look. Membership holds who belongs an
 
 ## What it owns
 
-The club's details, settings and look (name, theme); the club's defaults for new nights (venue, usual weekday, times, table limit, an optional attendee limit and an optional phase schedule; with none, every phase closes by hand; the selection mode, table building default, points per rank and newcomer nights); members and roles; the club link; the audit trail.
+The club's details, settings and look (name, theme); the club's defaults for new nights (venue, usual weekday, times, an optional table limit (none by default), an optional attendee limit and an optional phase schedule; with none, every phase closes by hand; the selection mode, table building default, points per rank and newcomer nights); members and roles; the club link; the audit trail.
 
 Projects: `GameKnights.Membership` (Domain/, Application/, Data/ and Api/), `GameKnights.Membership.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Membership.Razor` (screens).
 
