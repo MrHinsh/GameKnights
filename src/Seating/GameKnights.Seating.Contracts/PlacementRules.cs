@@ -159,7 +159,11 @@ public interface IManagePlacementRules
     Task<Result<IReadOnlyList<KeepApartPairDto>>> RemovePairAsync(Guid pairId, PersonId organiser, CancellationToken ct);
     /// <summary>Mark or unmark someone as new (FR-022b); returns everyone marked.</summary>
     Task<Result<IReadOnlyList<PersonId>>> SetNewcomerAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct);
-    Task<IReadOnlyList<PersonId>> GetNewcomersAsync(CancellationToken ct);
+    /// <summary>
+    /// Who is new: with no night, the people an organiser marked new; with a night, also everyone registered
+    /// for it within their first NewcomerNights game nights, less anyone an organiser marked not new (FR-022b).
+    /// </summary>
+    Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct);
     /// <summary>The night's rules that are on, in order, ready to check seats.</summary>
     Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct);
 }

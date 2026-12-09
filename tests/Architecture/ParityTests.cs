@@ -116,6 +116,8 @@ public class ParityTests
         new("Membership", "Organiser: see and copy the club link", ["GetClubLinkAsync"], Members, ["get_club_link"]),
         new("Membership", "Organiser: reset the club link", ["ResetClubLinkAsync"], Members, ["reset_club_link"]),
         new("Membership", "Organiser: see the members", ["GetMembersAsync"], Members, ["list_members"]),
+        new("Membership", "Organiser: see who is new to the club and mark or unmark them", ["GetMembersAsync", "SetNewcomerAsync"], Members, ["list_members", "mark_newcomer"]),
+        new("Membership", "Organiser: set how many first nights someone counts as new", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Membership", "Organiser: add a name-only member", ["AddNameOnlyMemberAsync"], Members, ["add_name_only_member"]),
         new("Membership", "Organiser: merge a name-only member into an account", ["MergeAsync"], Members, ["merge_name_only_member"]),
         new("Membership", "Organiser: make someone an organiser", ["MakeOrganiserAsync"], Members, ["make_organiser"]),

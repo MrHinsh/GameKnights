@@ -19,6 +19,8 @@ public sealed class MembersScreen(
     IMembershipQueries membership,
     IClubLink clubLink,
     IChangeRole changeRole,
+    GameKnights.Seating.Contracts.IManagePlacementRules placement,
+    GameKnights.GameNights.Contracts.IGameNightQueries nights,
     CurrentMember current)
 {
     public async Task<ApiResult<MembersView>> GetAsync(CancellationToken ct)
@@ -30,14 +32,17 @@ public sealed class MembersScreen(
         }
 
         var link = await clubLink.GetAsync(organiser.Value, ct);
+        // New to the club, judged for the coming night: their first nights, or as an organiser marked them.
+        var current = await nights.GetCurrentAsync(ct);
+        var isNew = (await placement.GetNewcomersAsync(current?.Id, ct)).ToHashSet();
         var roles = new List<MemberView>();
         foreach (var a in await people.GetAccountsAsync(ct))
         {
             var role = await membership.GetRoleAsync(a.Id, ct);
-            roles.Add(new MemberView(a.Id.Value, a.DisplayName, true, role?.ToString()));
+            roles.Add(new MemberView(a.Id.Value, a.DisplayName, true, role?.ToString(), isNew.Contains(a.Id)));
         }
 
-        var nameOnly = (await people.GetNameOnlyMembersAsync(ct)).Select(p => new MemberView(p.Id.Value, p.DisplayName, false, "Member")).ToList();
+        var nameOnly = (await people.GetNameOnlyMembersAsync(ct)).Select(p => new MemberView(p.Id.Value, p.DisplayName, false, "Member", isNew.Contains(p.Id))).ToList();
         return ApiResult<MembersView>.Success(new MembersView(
             Path(link.Value!),
             roles,

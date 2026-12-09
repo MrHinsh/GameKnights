@@ -71,6 +71,7 @@ else
         <div class="fields">
             <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="1" @bind="Form.Tables" /><span class="note">Most games that can run on one night. It never limits players at a table.</span></div>
             <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
+            <div class="field"><label for="cnew">Newcomer nights</label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
         </div>
     </section>
 
@@ -135,6 +136,7 @@ else
         public decimal Second { get; set; }
         public decimal Third { get; set; }
         public decimal Ok { get; set; }
+        public int NewcomerNights { get; set; } = 3;
     }
 
     private IReadOnlyList<OptionChoiceView> Modes = [];
@@ -179,6 +181,7 @@ else
             Tables = d.Tables, Capacity = d.Capacity, PhaseSchedule = d.PhaseSchedule,
             SelectionMode = d.SelectionMode ?? "", TableBuilding = d.TableBuilding ?? "",
             First = d.Points?.First ?? 3, Second = d.Points?.Second ?? 2, Third = d.Points?.Third ?? 1, Ok = d.Points?.Ok ?? 0.5m,
+            NewcomerNights = d.NewcomerNights ?? 3,
         };
     }
 
@@ -189,7 +192,7 @@ else
         var r = await Api.SaveClubDefaultsAsync(new ClubDefaultsView(Form!.ClubName, Form.Venue, Form.MeetingDay, Form.StartTime, Form.ClosingTime,
             Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
-            new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok)));
+            new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights));
         if (r.Ok)
         {
             Fill(r.Value!);

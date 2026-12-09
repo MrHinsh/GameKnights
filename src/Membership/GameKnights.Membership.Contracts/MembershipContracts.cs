@@ -45,7 +45,8 @@ public sealed record ClubSettingsDto(
     string Allocator = "Manual",
     int? Capacity = null,
     string PhaseSchedule = "",
-    string TableBuilding = "ByHand");
+    string TableBuilding = "ByHand",
+    int NewcomerNights = 3);
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
@@ -89,7 +90,8 @@ public sealed record ClubSettingsChange(
     string? PhaseSchedule = null,
     string? SelectionMode = null,
     string? TableBuilding = null,
-    BordaWeights? Borda = null);
+    BordaWeights? Borda = null,
+    int? NewcomerNights = null);
 
 public interface IChangeClubSettings
 {

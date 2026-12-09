@@ -185,6 +185,10 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
         var night = await nights.GetAsync(id, ct);
         return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
     }
+
+    public async Task<int> CountNightsRegisteredAsync(PersonId person, DateOnly upTo, CancellationToken ct) =>
+        (await nights.GetWithPersonAsync(person, ct))
+            .Count(n => n.Date <= upTo && n.Status != GameNightStatus.Cancelled && n.Active.Any(r => r.PersonId == person));
 }
 
 /// <summary>When an organiser merges a name-only member, repoint their registrations, past ones included.</summary>

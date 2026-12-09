@@ -140,6 +140,11 @@ namespace GameKnights.Membership.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("NewcomerNights")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(3);
+
                     b.Property<string>("PhaseSchedule")
                         .IsRequired()
                         .HasColumnType("TEXT");

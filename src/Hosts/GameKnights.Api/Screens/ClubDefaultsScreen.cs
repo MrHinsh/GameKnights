@@ -51,13 +51,13 @@ public sealed class ClubDefaultsScreen(
             Tables: body.Tables, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",
             SelectionMode: body.SelectionMode is { } m ? modes.Get(m).Name : null,
             TableBuilding: body.TableBuilding is { } t ? strategies.Get(t).Name : null,
-            Borda: body.Points), me, ct);
+            Borda: body.Points, NewcomerNights: body.NewcomerNights), me, ct);
         return done.IsSuccess ? ApiResult<ClubDefaultsView>.Success(View(done.Value!)) : OpenLinkScreen.Fail<ClubDefaultsView>(done.Refusal!);
     }
 
     private ClubDefaultsView View(ClubSettingsDto s) => new(
         s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.Tables, s.Capacity, s.PhaseSchedule,
-        s.SelectionMode, s.TableBuilding, s.Borda,
+        s.SelectionMode, s.TableBuilding, s.Borda, s.NewcomerNights,
         modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
         strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList());
 

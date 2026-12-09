@@ -105,6 +105,8 @@ public sealed class ClubSettings
     public string Allocator { get; set; } = "Manual";
     /// <summary>The table building strategy a night's Build tables opens with, by name (FR-019; board 11).</summary>
     public string TableBuilding { get; set; } = "ByHand";
+    /// <summary>A person is new to the club for their first this many game nights (FR-022b).</summary>
+    public int NewcomerNights { get; set; } = 3;
     public ClubTheme Theme { get; set; } = ClubTheme.Neutral;
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }

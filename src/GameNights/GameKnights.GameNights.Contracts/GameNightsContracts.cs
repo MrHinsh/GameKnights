@@ -36,6 +36,9 @@ public interface IGameNightQueries
     /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>
     Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
+
+    /// <summary>How many game nights, not cancelled, the person is registered for up to and including the date (FR-022b).</summary>
+    Task<int> CountNightsRegisteredAsync(PersonId person, DateOnly upTo, CancellationToken ct);
 }
 
 public sealed record ScheduleGameNight(DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int Tables, int? Capacity);

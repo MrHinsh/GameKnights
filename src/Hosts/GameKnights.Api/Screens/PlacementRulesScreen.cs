@@ -57,7 +57,7 @@ public sealed class PlacementRulesScreen(IManagePlacementRules rules, IPeopleQue
             return OpenLinkScreen.Fail<PlacementRulesView>((list.Refusal ?? pairs.Refusal)!);
         }
 
-        var newcomers = await rules.GetNewcomersAsync(ct);
+        var newcomers = await rules.GetNewcomersAsync(null, ct);
         var everyone = (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct))
             .GroupBy(p => p.Id).Select(g => g.First()).ToList();
         var names = everyone.ToDictionary(p => p.Id);

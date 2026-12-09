@@ -52,8 +52,9 @@ else
             @foreach (var p in View.NameOnly)
             {
                 <li class="row spread">
-                    <span>@p.Name</span>
+                    <span>@p.Name@if (p.IsNew) {<text> </text><span class="badge">New</span>}</span>
                     <span class="row">
+                        <button disabled="@Busy" aria-label="@NewLabel(p)" @onclick="() => ToggleNew(p)">@(p.IsNew ? "Not new" : "Mark new")</button>
                         <a href="@($"/organiser/members/{p.Id}/settings")" aria-label="@($"Settings for {p.Name}")">Settings</a>
                         <button disabled aria-label="@($"Make {p.Name} organiser")" aria-describedby="needs-account">Make organiser</button>
                         <select aria-label="@($"Account to merge {p.Name} into")" @bind="MergeTarget[p.Id]">
@@ -101,7 +102,8 @@ else
             @foreach (var a in View.Accounts)
             {
                 <li class="row spread">
-                    <span>@a.Name</span><span class="row"><span class="meta">@(a.Role ?? "Not joined")</span>
+                    <span>@a.Name@if (a.IsNew) {<text> </text><span class="badge">New</span>}</span><span class="row"><span class="meta">@(a.Role ?? "Not joined")</span>
+                        <button disabled="@Busy" aria-label="@NewLabel(a)" @onclick="() => ToggleNew(a)">@(a.IsNew ? "Not new" : "Mark new")</button>
                         <a href="@($"/organiser/members/{a.Id}/settings")" aria-label="@($"Settings for {a.Name}")">Settings</a>
                         @if (a.Role == "Organiser")
                         {
@@ -118,7 +120,7 @@ else
     </section>
 }
 
-<p class="help" role="note"><strong>Help:</strong> Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. Use "Settings" to change a member's name or emails for them; the change is recorded in the audit trail. "Make organiser" gives someone with an account the organiser's pages.</p>
+<p class="help" role="note"><strong>Help:</strong> Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. Use "Settings" to change a member's name or emails for them; the change is recorded in the audit trail. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club defaults), and "Mark new" or "Not new" overrides that; Build tables and the newcomer placement rules use it.</p>
 
 @code {
     private MembersView? View;
@@ -172,6 +174,29 @@ else
     {
         await Run(() => Api.MergeAsync(p.Id, into.Id), $"{p.Name} merged into {into.Name}.");
         Confirming = null;
+    }
+
+    private static string NewLabel(MemberView m) => m.IsNew ? $"{m.Name} is no longer new" : $"Mark {m.Name} new to the club";
+
+    private async Task ToggleNew(MemberView m)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await Api.SetNewcomerAsync(m.Id, !m.IsNew);
+            if (!r.Ok)
+            {
+                Error = r.Message;
+                return;
+            }
+
+            Show(await Api.GetMembersAsync(), m.IsNew ? $"{m.Name} is no longer new." : $"{m.Name} marked new.");
+        }
+        finally
+        {
+            Busy = false;
+        }
     }
 
     private Task MakeOrganiser(MemberView a) => Run(() => Api.MakeOrganiserAsync(a.Id), $"{a.Name} is now an organiser.");

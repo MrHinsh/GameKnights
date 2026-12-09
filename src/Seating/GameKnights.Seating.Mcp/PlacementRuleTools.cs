@@ -51,7 +51,7 @@ public sealed class PlacementRuleTools
         Answer.From(await api.RemoveKeepApartPairAsync(pairId, ct));
 
     [McpServerTool(Name = "mark_newcomer", Idempotent = true)]
-    [Description("Mark someone as new to the club, or not. Newcomers show on Build tables, and the newcomer placement rules use the mark. Organisers only.")]
+    [Description("Mark someone as new to the club, or not. Everyone is new for their first game nights (newcomerNights in get_club_defaults); this mark overrides that either way, for example for a returning member flagged by mistake. Newcomers show on Build tables and Members (isNew in list_members), and the newcomer placement rules use them. Organisers only.")]
     public static async Task<PlacementRulesView> MarkNewcomer(IClubApi api, Guid personId, bool isNew, CancellationToken ct) =>
         Answer.From(await api.SetNewcomerAsync(personId, isNew, ct));
 }

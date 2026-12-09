@@ -27,7 +27,7 @@ public sealed class OrganiserTools
         confirm ? Answer.From(await api.ResetClubLinkAsync(ct)) : throw new McpException("Not reset: ask the person to confirm, then call again with confirm=true.");
 
     [McpServerTool(Name = "list_members", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: the club's members with accounts (and their roles) and the name-only members who come through the club link.")]
+    [Description("Organisers: the club's members with accounts (and their roles) and the name-only members who come through the club link; isNew says who is new to the club for the coming night (change it with mark_newcomer).")]
     public static async Task<MembersView> ListMembers(IClubApi api, CancellationToken ct) => Answer.From(await api.GetMembersAsync(ct));
 
     [McpServerTool(Name = "add_name_only_member")]

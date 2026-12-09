@@ -30,13 +30,13 @@ internal static class MembershipMap
         s.TeachAllowanceMinutes, s.ScoringMethod == ScoringMethod.Stv ? ScoringMethodDto.Stv : ScoringMethodDto.Borda,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
-        s.SelectionMode, s.SeatingApproach, s.Allocator, s.Capacity, s.PhaseSchedule, s.TableBuilding);
+        s.SelectionMode, s.SeatingApproach, s.Allocator, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
     public static Refusal? Apply(this ClubSettings s, ClubSettingsChange c)
     {
-        if (c.AverageTableSize is < 2 or > 12 || c.Tables is < 1 or > 100 || c.MaxRanks is < 1 or > 20 || c.MaxNominationsPerHost is < 1 or > 10 || c.Capacity is < 0)
+        if (c.AverageTableSize is < 2 or > 12 || c.Tables is < 1 or > 100 || c.MaxRanks is < 1 or > 20 || c.MaxNominationsPerHost is < 1 or > 10 || c.Capacity is < 0 || c.NewcomerNights is < 0 or > 52)
         {
             return Refuse.Invalid("settings-out-of-range", "One of the settings is outside its allowed range.");
         }
@@ -77,6 +77,7 @@ internal static class MembershipMap
         s.MaxRanks = c.MaxRanks ?? s.MaxRanks;
         s.SelectionMode = c.SelectionMode ?? s.SelectionMode;
         s.TableBuilding = c.TableBuilding ?? s.TableBuilding;
+        s.NewcomerNights = c.NewcomerNights ?? s.NewcomerNights;
         if (c.Borda is { } points)
         {
             (s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk) = (points.First, points.Second, points.Third, points.Ok);

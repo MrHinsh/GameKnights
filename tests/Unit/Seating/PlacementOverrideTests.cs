@@ -181,4 +181,44 @@ public class PlacementOverrideTests
         public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(Ballots.FirstOrDefault(b => b.PersonId == person));
         public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Ballots);
     }
+
+    [Fact]
+    public async Task Everyone_is_new_for_their_first_nights_and_an_organisers_unmark_or_mark_overrides_it()
+    {
+        // Each of them has registered for this one night: within the club's first 3.
+        var newcomers = await _rules.GetNewcomersAsync(_night, Ct);
+        Assert.Contains(_ann, newcomers);
+
+        // A false positive (say, a returning member on a new device): the organiser unmarks them, and it sticks.
+        await _rules.SetNewcomerAsync(_ann, false, _organiser, Ct);
+        Assert.DoesNotContain(_ann, await _rules.GetNewcomersAsync(_night, Ct));
+        Assert.Contains(_ben, await _rules.GetNewcomersAsync(_night, Ct));
+
+        await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        Assert.Contains(_ann, await _rules.GetNewcomersAsync(_night, Ct));
+        Assert.Equal(2, _settings.Events.Events.OfType<NewcomerMarkChanged>().Count());
+    }
+
+    [Fact]
+    public async Task With_no_newcomer_nights_only_people_marked_new_are_new()
+    {
+        _membership.Settings = _membership.Settings! with { NewcomerNights = 0 };
+        await _rules.SetNewcomerAsync(_ben, true, _organiser, Ct);
+
+        Assert.Equal([_ben], await _rules.GetNewcomersAsync(_night, Ct));
+    }
+
+    [Fact]
+    public async Task Someone_past_their_first_nights_is_not_new()
+    {
+        _membership.Settings = _membership.Settings! with { NewcomerNights = 1 };
+        var earlier = GameNight.Schedule(new DateOnly(2026, 11, 30), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null);
+        earlier.Register(_ann, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false);
+        _nights.Add(earlier);
+
+        var newcomers = await _rules.GetNewcomersAsync(_night, Ct);
+
+        Assert.DoesNotContain(_ann, newcomers);
+        Assert.Contains(_ben, newcomers);
+    }
 }

@@ -42,6 +42,7 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(s => s.SeatingApproach).HasMaxLength(64).HasDefaultValue("AllocatorWithReview");
             e.Property(s => s.Allocator).HasMaxLength(64).HasDefaultValue("Manual");
             e.Property(s => s.TableBuilding).HasMaxLength(64).HasDefaultValue("ByHand");
+            e.Property(s => s.NewcomerNights).HasDefaultValue(3).HasSentinel(-1);
             foreach (var p in new[] { nameof(ClubSettings.BordaFirst), nameof(ClubSettings.BordaSecond), nameof(ClubSettings.BordaThird), nameof(ClubSettings.BordaOk) })
             {
                 e.Property(p).HasPrecision(5, 2);

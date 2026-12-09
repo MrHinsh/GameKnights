@@ -53,6 +53,7 @@ public sealed class ManagePlacementRules(
 {
     private const string StandingKey = "rules";
     private const string NewcomersKey = "newcomers";
+    private const string NotNewKey = "not-newcomers";
     private const string KeepApart = "KeepApart";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -210,11 +211,15 @@ public sealed class ManagePlacementRules(
             return NotOrganiser<IReadOnlyList<PersonId>>();
         }
 
-        var marked = Newcomers(await repo.GetAllAsync(ct)).ToHashSet();
-        var changed = isNew ? marked.Add(person) : marked.Remove(person);
+        var all = await repo.GetAllAsync(ct);
+        var marked = Newcomers(all).ToHashSet();
+        var notNew = People(all, NotNewKey).ToHashSet();
+        // The organiser's mark is over the automatic flag: marking new or not new sets one and clears the other.
+        var changed = isNew ? marked.Add(person) | notNew.Remove(person) : marked.Remove(person) | notNew.Add(person);
         if (changed)
         {
             await repo.SetAsync(NewcomersKey, JsonSerializer.Serialize(marked.Select(p => p.Value), Json), ct);
+            await repo.SetAsync(NotNewKey, JsonSerializer.Serialize(notNew.Select(p => p.Value), Json), ct);
             repo.Outbox.Add(new NewcomerMarkChanged(person, isNew, organiser) { OccurredAt = clock.GetUtcNow() });
             await repo.SaveAsync(ct);
         }
@@ -222,7 +227,33 @@ public sealed class ManagePlacementRules(
         return Result<IReadOnlyList<PersonId>>.Ok(marked.ToList());
     }
 
-    public async Task<IReadOnlyList<PersonId>> GetNewcomersAsync(CancellationToken ct) => Newcomers(await repo.GetAllAsync(ct));
+    public async Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct) =>
+        (await NewcomersAsync(await repo.GetAllAsync(ct), night, ct)).ToList();
+
+    /// <summary>Marked new, plus (for a night) those registered within their first NewcomerNights nights, less those marked not new.</summary>
+    private async Task<HashSet<PersonId>> NewcomersAsync(IReadOnlyDictionary<string, string> all, GameNightId? night, CancellationToken ct)
+    {
+        var result = Newcomers(all).ToHashSet();
+        if (night is not { } n || await nights.GetAsync(n, ct) is not { } details)
+        {
+            return result;
+        }
+
+        var limit = (await membership.GetClubSettingsAsync(ct)).NewcomerNights;
+        if (limit > 0)
+        {
+            foreach (var r in await nights.GetRegistrationsAsync(n, ct))
+            {
+                if (await nights.CountNightsRegisteredAsync(r.PersonId, details.Date, ct) <= limit)
+                {
+                    result.Add(r.PersonId);
+                }
+            }
+        }
+
+        result.ExceptWith(People(all, NotNewKey));
+        return result;
+    }
 
     public async Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct)
     {
@@ -237,7 +268,7 @@ public sealed class ManagePlacementRules(
         var weights = (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Weight);
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
-            Newcomers(all).ToHashSet(),
+            await NewcomersAsync(all, night, ct),
             ballots.GroupBy(b => b.Voter).ToDictionary(g => g.Key, g => g.First()),
             on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(SettingsKey(r.Name))),
             on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(DataKey(r.Name))));
@@ -327,9 +358,11 @@ public sealed class ManagePlacementRules(
     private Task SavePairsAsync(IEnumerable<KeepApartPairDto> pairs, CancellationToken ct) =>
         repo.SetAsync(DataKey(KeepApart), JsonSerializer.Serialize(new PairsData { Pairs = pairs.Select(p => new PairRow(p.Id, p.PersonA.Value, p.PersonB.Value)).ToList() }, Json), ct);
 
-    private static List<PersonId> Newcomers(IReadOnlyDictionary<string, string> all)
+    private static List<PersonId> Newcomers(IReadOnlyDictionary<string, string> all) => People(all, NewcomersKey);
+
+    private static List<PersonId> People(IReadOnlyDictionary<string, string> all, string key)
     {
-        var text = all.GetValueOrDefault(NewcomersKey);
+        var text = all.GetValueOrDefault(key);
         return string.IsNullOrWhiteSpace(text) ? [] : (JsonSerializer.Deserialize<List<Guid>>(text, Json) ?? []).Select(g => new PersonId(g)).ToList();
     }
 
@@ -359,7 +392,7 @@ public sealed class RepointPlacementData(IPlacementSettingsRepository repo) : ID
     {
         var all = await repo.GetAllAsync(cancellationToken);
         var (from, to) = (domainEvent.From.Value.ToString(), domainEvent.To.Value.ToString());
-        foreach (var key in new[] { "rule:KeepApart:data", "newcomers" })
+        foreach (var key in new[] { "rule:KeepApart:data", "newcomers", "not-newcomers" })
         {
             if (all.TryGetValue(key, out var text) && text.Contains(from, StringComparison.OrdinalIgnoreCase))
             {

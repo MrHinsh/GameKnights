@@ -469,7 +469,7 @@ public sealed class ArrangeSeating(
             GamesToRun: plan.GamesToRun,
             NightPoints: plan.Points,
             SeatRules: await SeatRulesAsync(plan, ct),
-            Newcomers: placement is null ? null : await placement.GetNewcomersAsync(ct)));
+            Newcomers: placement is null ? null : await placement.GetNewcomersAsync(plan.GameNightId, ct)));
     }
 }
 
