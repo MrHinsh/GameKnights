@@ -100,6 +100,7 @@ public class ParityTests
         ["/not-found"] = "The not-found page.",
         ["/{*path:nonfile}"] = "The not-found page for any unknown path.",
         ["/notice/{Code}"] = "Plain notices (link reset, sign-in failed) that end a journey.",
+        ["/organiser/seating"] = "The old seating address: redirects to Build tables.",
     };
 
     private static IEnumerable<Assembly> ScreenAssemblies() => GameKnights.Web.ScreenAssemblies.All.Append(typeof(GameKnights.Web.ScreenAssemblies).Assembly);
@@ -113,7 +114,6 @@ public class ParityTests
 
     private static HashSet<string> Tools() =>
         GameKnights.Mcp.McpAssemblies.All.SelectMany(a => a.GetTypes())
-        ["/organiser/seating"] = "The old seating address: redirects to Build tables.",
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
             .SelectMany(m => m.GetCustomAttributesData())
             .Where(a => a.AttributeType.FullName == "ModelContextProtocol.Server.McpServerToolAttribute")

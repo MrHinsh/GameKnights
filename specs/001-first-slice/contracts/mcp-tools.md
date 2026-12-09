@@ -42,6 +42,12 @@ and are designed around journeys rather than one per API operation.
 | `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |
 | `add_expansion`, `remove_expansion` | Selection | Expansions you'll bring | `POST`/`DELETE …/nominations/{nid}/expansions` |
 | `where_am_i_sitting` | Seating | Your table once published (default: your next night) | `GET /api/me/nights/{id}/table` |
+| `get_build_tables` | Seating | Organisers: the current night's Build tables: points and voters by game, strategies, draft tables, not seated yet | `GET /api/seating/current` |
+| `choose_table_building_strategy` | Seating | Organisers: run By hand, Borda or STV, optionally with the number of games | `POST /api/game-nights/{id}/seating/build` |
+| `set_games_that_run` | Seating | Organisers: the offers that run, one table each | `PUT /api/game-nights/{id}/seating/games-that-run` |
+| `seat_person` | Seating | Organisers: seat, move or unseat a person in the draft | `PUT /api/game-nights/{id}/seating/draft` |
+| `save_tables_draft` | Seating | Organisers: confirm the saved draft (every change is saved as made) | `GET /api/seating/current` |
+| `publish_tables` | Seating | Organisers: publish the draft; later publishes tell only people whose seat changed | `POST /api/game-nights/{id}/seating/publish` |
 | `get_club_link`, `reset_club_link` (confirm) | Membership | Organisers: the club link, and resetting it | `GET /api/club-link`, `POST /api/club-link/reset` |
 | `list_members` | Membership | Organisers: accounts and name-only members | `GET /api/members` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
@@ -50,8 +56,6 @@ and are designed around journeys rather than one per API operation.
 | `set_club_theme` | Membership | Organisers: the club's theme | `PUT /api/club/theme` |
 | `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/channels` |
 
-Organiser table building (Build tables) gets its tools with its rework; the parity test's journey list
-says so until then.
 
 ## Resources
 
