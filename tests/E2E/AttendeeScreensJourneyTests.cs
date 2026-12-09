@@ -17,6 +17,8 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("Help:");
 
         var games = page.Locator("ul.games > li");
+        // Wait for the offered games to render before counting them.
+        await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
         var total = await games.CountAsync();
         Assert.True(total > 1, "The sample night offers several games.");
 
