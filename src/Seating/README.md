@@ -13,6 +13,7 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 ## Extension points
 
 - [TableBuilding](TableBuilding/README.md): how a night's games and seats are drafted: By hand (default), Borda and STV.
+- [PlacementRules](PlacementRules/README.md): rules on top of every strategy, hard or soft, chosen and ordered by the organiser: Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables.
 - [Approaches](Approaches/README.md): how tables are drafted and published (being replaced).
 - [Allocators](Allocators/README.md): how people are put at tables (being replaced).
 - [Analyses](Analyses/README.md): what is shown beside a draft.

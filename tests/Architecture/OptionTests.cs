@@ -26,6 +26,10 @@ public class OptionTests
         ("Seating", "TableBuilding", "ByHand"),
         ("Seating", "TableBuilding", "Borda"),
         ("Seating", "TableBuilding", "Stv"),
+        ("Seating", "PlacementRules", "KeepApart"),
+        ("Seating", "PlacementRules", "NewcomersOffHeavyGames"),
+        ("Seating", "PlacementRules", "NewcomersAtTeachingTables"),
+        ("Seating", "PlacementRules", "NeedsATeachAtTeachingTables"),
     ];
 
     /// <summary>The capabilities with slots, and the projects that are their own code.</summary>

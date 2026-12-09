@@ -170,6 +170,10 @@ else
                                 var isHost = p.Id == t.Host.Id;
                                 <li class="seat" draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id">
                                     <span class="name"><strong>@p.Name</strong> <span class="note">@note</span></span>
+                                    @foreach (var r in (t.Rules ?? []).Where(r => r.PersonId == p.Id))
+                                    {
+                                        <span class="@(r.Warning ? "warn" : "note")" role="@(r.Warning ? "alert" : null)" title="@r.Rule">@(r.Warning ? "Breaks " : "")@r.Reason</span>
+                                    }
                                     @if (!isHost)
                                     {
                                         <MoveTo Person="p" Tables="View.Tables" OnMove="Seat" />

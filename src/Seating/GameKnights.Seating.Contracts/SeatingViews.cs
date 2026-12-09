@@ -5,7 +5,8 @@ namespace GameKnights.Seating.Contracts;
 /// <summary>A draft table. <see cref="Notes"/> says, for each seat in order, why the person is there (Host, 1st, 2nd, 3rd, OK or nothing).</summary>
 public sealed record SeatingTableView(
     int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats,
-    decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null)
+    decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null,
+    IReadOnlyList<SeatRuleView>? Rules = null)
 {
     public bool Full => Seats.Count >= MaxPlayers;
     public bool BelowMinimum => Seats.Count < MinPlayers;
@@ -49,3 +50,32 @@ public sealed record ProposalView(
 
 /// <summary>One table of a kept draft: its game, host and first names.</summary>
 public sealed record ProposalTableView(int TableNo, string GameName, string Host, IReadOnlyList<string> Players);
+
+/// <summary>A placement rule's result on one seat: a hard rule's warning or a soft rule's hint (FR-045).</summary>
+public sealed record SeatRuleView(Guid PersonId, string Rule, bool Warning, string Reason);
+
+/// <summary>One placement rule as the organiser sees it (FR-044): built or not, on or off, its place and settings.</summary>
+public sealed record PlacementRuleView(
+    string Name, string DisplayName, string Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings);
+
+/// <summary>Two people kept apart (FR-046). Organisers only.</summary>
+public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);
+
+/// <summary>
+/// The Placement rules page (/organiser/placement-rules): the club's rules in order, or one night's when
+/// <see cref="GameNightId"/> is set and <see cref="NightHasOwnRules"/> says whether it overrides the club's;
+/// the Keep-apart pairs, the people marked new and everyone to choose from.
+/// </summary>
+public sealed record PlacementRulesView(
+    IReadOnlyList<PlacementRuleView> Rules,
+    IReadOnlyList<KeepApartPairView> Pairs,
+    IReadOnlyList<PersonView> Newcomers,
+    IReadOnlyList<PersonView> People,
+    Guid? GameNightId = null);
+
+/// <summary>Body of PUT placement-rules: the rules in order, each on or off.</summary>
+public sealed record PlacementRulesInput(IReadOnlyList<PlacementRuleChoice> Rules);
+
+public sealed record KeepApartPairInput(Guid PersonA, Guid PersonB);
+
+public sealed record NewcomerInput(bool IsNew);

@@ -17,6 +17,21 @@ namespace GameKnights.Seating.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("GameKnights.Seating.Application.PlacementSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("seating_PlacementSetting", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.Seating.Domain.SeatingPlan", b =>
                 {
                     b.Property<Guid>("Id")

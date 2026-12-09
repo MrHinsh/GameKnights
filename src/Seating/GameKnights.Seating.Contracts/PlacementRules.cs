@@ -1,0 +1,165 @@
+using System.Text.Json;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using GameKnights.SharedKernel.Options;
+
+namespace GameKnights.Seating.Contracts;
+
+/// <summary>A hard rule must not be broken (strategies never break it; the organiser may); a soft rule is a preference.</summary>
+public enum PlacementRuleKind
+{
+    Hard,
+    Soft,
+}
+
+/// <summary>What a rule says about one person at one table.</summary>
+public enum PlacementVerdict
+{
+    Allow,
+    Block,
+    Prefer,
+}
+
+/// <summary>
+/// A rule's answer: its verdict, a plain-language reason for organisers, and a neutral reason for anyone
+/// who may not see the rule's data (a Keep-apart pair is never named to them; FR-044).
+/// </summary>
+public sealed record PlacementCheck(PlacementVerdict Verdict, string Reason = "", string NeutralReason = "")
+{
+    public static readonly PlacementCheck Allowed = new(PlacementVerdict.Allow);
+
+    public static PlacementCheck Block(string reason, string neutral) => new(PlacementVerdict.Block, reason, neutral);
+
+    public static PlacementCheck Prefer(string reason) => new(PlacementVerdict.Prefer, reason, reason);
+}
+
+/// <summary>The table a rule checks: its game, host, the game's BGG weight and whether its host is willing to teach.</summary>
+public sealed record PlacementTable(GameId GameId, PersonId Host, decimal Weight, bool WillingToTeach, IReadOnlyList<PersonId> Seated);
+
+/// <summary>
+/// What every rule reads (FR-044): the newcomer marks, the ballots with their teach answers, and each
+/// rule's settings and data as the organiser stored them (JSON), by rule name.
+/// </summary>
+public sealed record PlacementSnapshot(
+    IReadOnlySet<PersonId> Newcomers,
+    IReadOnlyDictionary<PersonId, VoterBallot> Ballots,
+    IReadOnlyDictionary<string, string?> Settings,
+    IReadOnlyDictionary<string, string?> Data)
+{
+    public static readonly PlacementSnapshot Empty = new(
+        new HashSet<PersonId>(), new Dictionary<PersonId, VoterBallot>(), new Dictionary<string, string?>(), new Dictionary<string, string?>());
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>A rule's settings, or its defaults when none are stored.</summary>
+    public T SettingsFor<T>(string rule) where T : new() =>
+        Settings.TryGetValue(rule, out var s) && !string.IsNullOrWhiteSpace(s) ? JsonSerializer.Deserialize<T>(s, Json) ?? new T() : new T();
+
+    /// <summary>A rule's own data, or empty.</summary>
+    public T DataFor<T>(string rule) where T : new() =>
+        Data.TryGetValue(rule, out var s) && !string.IsNullOrWhiteSpace(s) ? JsonSerializer.Deserialize<T>(s, Json) ?? new T() : new T();
+
+    public bool IsNew(PersonId person) => Newcomers.Contains(person);
+
+    /// <summary>The person's teach answer for a game: true "Needs a teach", false "Knows the game", null unanswered.</summary>
+    public bool? NeedsTeach(PersonId person, GameId game) =>
+        Ballots.TryGetValue(person, out var b) && b.Teach is { } t && t.TryGetValue(game, out var needs) ? needs : null;
+
+    public bool Ranked(PersonId person, GameId game) => Ballots.TryGetValue(person, out var b) && b.PlaceOf(game) is not null;
+}
+
+/// <summary>
+/// Slot: a placement rule (docs/design.md, Placement rules; FR-044), applied on top of every table building
+/// strategy. One check: person, table and snapshot in; allow, block or prefer with its reasons out.
+/// </summary>
+public interface IPlacementRule : IOption
+{
+    PlacementRuleKind Kind { get; }
+
+    /// <summary>Plain-language help for the organiser's admin page.</summary>
+    string Help { get; }
+
+    PlacementCheck Check(PersonId person, PlacementTable table, PlacementSnapshot snapshot);
+}
+
+/// <summary>One rule's result on a seat.</summary>
+public sealed record PlacementResult(string Rule, PlacementRuleKind Kind, PlacementVerdict Verdict, string Reason, string NeutralReason);
+
+/// <summary>Every rule that is on for the night, in the organiser's order, with what it says.</summary>
+public interface IPlacementRules
+{
+    /// <summary>What each rule says about seating the person at this game with this host; allows are left out.</summary>
+    IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated);
+
+    /// <summary>True when a hard rule that is on blocks the seat.</summary>
+    bool Blocks(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) =>
+        Check(person, game, host, seated).Any(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block });
+
+    /// <summary>
+    /// How strongly the soft rules prefer the seat: earlier rules in the organiser's order weigh more;
+    /// 0 when no soft rule prefers it.
+    /// </summary>
+    int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated);
+}
+
+/// <summary>No rules: every seat allowed, nothing preferred.</summary>
+public sealed class NoPlacementRules : IPlacementRules
+{
+    public static readonly NoPlacementRules Instance = new();
+
+    public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => [];
+
+    public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => 0;
+}
+
+/// <summary>A rule as the organiser's admin page lists it.</summary>
+public sealed record PlacementRuleDto(string Name, string DisplayName, PlacementRuleKind Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings);
+
+/// <summary>One entry of the organiser's list: a rule by name and whether it is on, in order.</summary>
+public sealed record PlacementRuleChoice(string Name, bool On);
+
+/// <summary>A Keep-apart pair (organisers only).</summary>
+public sealed record KeepApartPairDto(Guid Id, PersonId PersonA, PersonId PersonB);
+
+/// <summary>The organiser turned rules on or off, reordered them, or changed one's settings, for the club or one night.</summary>
+public sealed record PlacementRulesChanged(string Scope, string Change, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(PlacementRulesChanged);
+    public string Subject => Scope;
+    public string? Before => null;
+    public string? After => Change;
+}
+
+/// <summary>An organiser marked or unmarked someone as new to the club (FR-022b).</summary>
+public sealed record NewcomerMarkChanged(PersonId PersonId, bool IsNew, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(NewcomerMarkChanged);
+    public string Subject => PersonId.ToString();
+    public string? Before => null;
+    public string? After => IsNew ? "new" : "not new";
+}
+
+/// <summary>The organiser's placement rules (FR-043 to FR-046a): organisers only, every change audited.</summary>
+public interface IManagePlacementRules
+{
+    /// <summary>Every rule with its kind, help, whether it is built and on, its place and settings.</summary>
+    Task<Result<IReadOnlyList<PlacementRuleDto>>> GetAsync(PersonId organiser, CancellationToken ct);
+    /// <summary>Turn rules on or off and order them (the list's order).</summary>
+    Task<Result<IReadOnlyList<PlacementRuleDto>>> ChooseAsync(IReadOnlyList<PlacementRuleChoice> choices, PersonId organiser, CancellationToken ct);
+    /// <summary>A rule's own settings, as JSON (for example {"weightLimit":3.0}).</summary>
+    Task<Result<IReadOnlyList<PlacementRuleDto>>> SetSettingsAsync(string rule, string settings, PersonId organiser, CancellationToken ct);
+    /// <summary>The rules for one night: its own list when the organiser set one, else the club's.</summary>
+    Task<Result<IReadOnlyList<PlacementRuleDto>>> GetNightAsync(GameNightId night, PersonId organiser, CancellationToken ct);
+    /// <summary>Override the list for one night; null returns the night to the club's list.</summary>
+    Task<Result<IReadOnlyList<PlacementRuleDto>>> SetNightAsync(GameNightId night, IReadOnlyList<PlacementRuleChoice>? choices, PersonId organiser, CancellationToken ct);
+    Task<Result<IReadOnlyList<KeepApartPairDto>>> GetPairsAsync(PersonId organiser, CancellationToken ct);
+    Task<Result<IReadOnlyList<KeepApartPairDto>>> AddPairAsync(PersonId a, PersonId b, PersonId organiser, CancellationToken ct);
+    Task<Result<IReadOnlyList<KeepApartPairDto>>> RemovePairAsync(Guid pairId, PersonId organiser, CancellationToken ct);
+    /// <summary>Mark or unmark someone as new (FR-022b); returns everyone marked.</summary>
+    Task<Result<IReadOnlyList<PersonId>>> SetNewcomerAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct);
+    Task<IReadOnlyList<PersonId>> GetNewcomersAsync(CancellationToken ct);
+    /// <summary>The night's rules that are on, in order, ready to check seats.</summary>
+    Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct);
+}

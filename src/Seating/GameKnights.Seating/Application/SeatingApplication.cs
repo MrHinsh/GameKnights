@@ -52,7 +52,8 @@ public sealed class SeatingOptions(
 /// from GameNights; writes only the Seating plan.
 /// </summary>
 public sealed class ArrangeSeating(
-    ISeatingRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection, SeatingOptions options, TimeProvider clock)
+    ISeatingRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection, SeatingOptions options, TimeProvider clock,
+    IManagePlacementRules? placement = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -76,10 +77,11 @@ public sealed class ArrangeSeating(
                 return Refuse.Conflict("not-registered", "Only people registered for the game night can be seated.");
             }
 
+            var overridden = await OverriddenAsync(plan, person, tableNo, ct);
             var refused = plan.Seat(chosen.Allocator, person, tableNo);
             if (refused is null)
             {
-                repo.Outbox.Add(new SeatChanged(night, person, tableNo, organiser) { OccurredAt = clock.GetUtcNow() });
+                repo.Outbox.Add(new SeatChanged(night, person, tableNo, organiser, overridden) { OccurredAt = clock.GetUtcNow() });
             }
 
             return refused;
@@ -346,7 +348,7 @@ public sealed class ArrangeSeating(
             .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred)))
             .ToList();
         var ballots = (await selection.GetBallotsAsync(night, ct))
-            .Select(b => new VoterBallot(b.PersonId, b.Ranks, b.Ok))
+            .Select(b => new VoterBallot(b.PersonId, b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach)))
             .ToList();
         var settings = await membership.GetClubSettingsAsync(ct);
         var tables = (await nights.GetAsync(night, ct))?.Tables;
@@ -357,7 +359,40 @@ public sealed class ArrangeSeating(
             plan.DraftView,
             tables is > 0 ? tables : null,
             plan.Points ?? new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok),
-            MaxRanks: settings.MaxRanks);
+            MaxRanks: settings.MaxRanks,
+            Rules: placement is null ? null : await placement.ForNightAsync(night, ballots, ct));
+    }
+
+    /// <summary>The hard rules a seat breaks, named for the audit trail (FR-045a); null when none.</summary>
+    private async Task<string?> OverriddenAsync(SeatingPlan plan, PersonId person, int tableNo, CancellationToken ct)
+    {
+        var table = plan.DraftView.FirstOrDefault(t => t.TableNo == tableNo);
+        if (placement is null || table is null)
+        {
+            return null;
+        }
+
+        var rules = (await InputAsync(plan, ct)).PlacementRules;
+        var broken = rules.Check(person, table.GameId, table.Host, table.Seats.Where(p => p != person).ToList())
+            .Where(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block })
+            .Select(r => r.Rule)
+            .ToList();
+        return broken.Count == 0 ? null : string.Join(", ", broken);
+    }
+
+    /// <summary>Each seated person's rule results at their table: a hard rule's block as a warning, a soft rule's prefer as a hint.</summary>
+    private async Task<IReadOnlyList<SeatRulesDto>> SeatRulesAsync(SeatingPlan plan, CancellationToken ct)
+    {
+        if (placement is null)
+        {
+            return [];
+        }
+
+        var rules = (await InputAsync(plan, ct)).PlacementRules;
+        return plan.DraftView
+            .SelectMany(t => t.Seats.Where(p => p != t.Host).Select(p => new SeatRulesDto(t.TableNo, p, rules.Check(p, t.GameId, t.Host, t.Seats.Where(s => s != p).ToList()))))
+            .Where(s => s.Results.Count > 0)
+            .ToList();
     }
 
     private async Task<Result<SeatingDto>> ChangeAsync(
@@ -425,7 +460,9 @@ public sealed class ArrangeSeating(
                 return new ProposalDto(p.Id, p.Strategy, p.GamesToRun, p.Seed, p.At, p.Tables, participants.Where(x => !seated.Contains(x)).ToList(), p.Warnings);
             }).ToList(),
             GamesToRun: plan.GamesToRun,
-            NightPoints: plan.Points));
+            NightPoints: plan.Points,
+            SeatRules: await SeatRulesAsync(plan, ct),
+            Newcomers: placement is null ? null : await placement.GetNewcomersAsync(ct)));
     }
 }
 

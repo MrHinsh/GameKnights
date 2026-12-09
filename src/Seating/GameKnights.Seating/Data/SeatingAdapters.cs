@@ -20,6 +20,8 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
 
     public DbSet<SeatingPlan> Plans => Set<SeatingPlan>();
 
+    public DbSet<PlacementSetting> PlacementSettings => Set<PlacementSetting>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
     /// <summary>How a table is stored: one JSON array of tables per draft or published copy.</summary>
@@ -42,6 +44,12 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<PlacementSetting>(e =>
+        {
+            e.ToTable(TableName("PlacementSetting"));
+            e.HasKey(s => s.Key);
+            e.Property(s => s.Key).HasMaxLength(200);
+        });
         modelBuilder.Entity<SeatingPlan>(e =>
         {
             e.ToTable(TableName("SeatingPlan"));
@@ -113,6 +121,41 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
+/// <summary>Placement rule data: one row per key (FR-043).</summary>
+public sealed class PlacementSettingsRepository(SeatingDbContext db) : IPlacementSettingsRepository
+{
+    public IOutbox Outbox => db;
+
+    public async Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct)
+    {
+        // Loaded and tracked, so changes not saved yet are read back (Local leaves out removed rows).
+        await db.PlacementSettings.LoadAsync(ct);
+        return db.PlacementSettings.Local.ToDictionary(s => s.Key, s => s.Value);
+    }
+    public async Task SetAsync(string key, string? value, CancellationToken ct)
+    {
+        await db.PlacementSettings.LoadAsync(ct);
+        var row = db.PlacementSettings.Local.FirstOrDefault(s => s.Key == key);
+        if (value is null)
+        {
+            if (row is not null)
+            {
+                db.PlacementSettings.Remove(row);
+            }
+        }
+        else if (row is null)
+        {
+            db.PlacementSettings.Add(new PlacementSetting(key, value));
+        }
+        else
+        {
+            row.Set(value);
+        }
+    }
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
 public static class SeatingModule
 {
     public static IServiceCollection AddSeatingModule(this IServiceCollection services)
@@ -123,6 +166,9 @@ public static class SeatingModule
         services.AddScoped<SeatingOptions>();
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
+        services.AddScoped<IPlacementSettingsRepository, PlacementSettingsRepository>();
+        services.AddScoped<IManagePlacementRules, ManagePlacementRules>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointPlacementData>();
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointMergedSeats>();
         return services;
     }

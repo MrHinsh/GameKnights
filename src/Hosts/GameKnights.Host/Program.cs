@@ -81,6 +81,11 @@ services.AddSingleton<IAllocator, ManualAllocator>();
 services.AddSingleton<ITableBuildingStrategy, ByHand>();
 services.AddSingleton<ITableBuildingStrategy, Borda>();
 services.AddSingleton<ITableBuildingStrategy, Stv>();
+// Placement rules (FR-044): the organiser turns them on and orders them.
+services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.KeepApart.KeepApart>();
+services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames.NewcomersOffHeavyGames>();
+services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables.NewcomersAtTeachingTables>();
+services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables.NeedsATeachAtTeachingTables>();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();

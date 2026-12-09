@@ -51,7 +51,7 @@ public sealed class Stv : ITableBuildingStrategy
             foreach (var p in participants.Where(p => !hosting.Contains(p) && !seated.Contains(p)))
             {
                 var table = ballots[p].Ranks
-                    .Select(g => open.Where(o => o.GameId == g).OrderBy(o => backers[o].Count).ThenBy(o => o.OfferId).FirstOrDefault())
+                    .Select(g => open.Where(o => o.GameId == g && !input.PlacementRules.Blocks(p, o.GameId, o.Host, backers[o])).OrderBy(o => backers[o].Count).ThenBy(o => o.OfferId).FirstOrDefault())
                     .FirstOrDefault(o => o is not null);
                 table.AddTo(backers, p);
             }

@@ -51,4 +51,4 @@ From BordaSettings:
 - **Messages:** none.
 - **Data:** none of its own.
 - **Projects:** GameKnights.Seating.TableBuilding.Borda (core).
-- **Status:** built. Placement rules (T159) are not applied yet: no placement rules exist in code.
+- **Status:** built. Hard placement rules keep a person from a seat (they get their next choice); soft rules order who gets a contested seat.

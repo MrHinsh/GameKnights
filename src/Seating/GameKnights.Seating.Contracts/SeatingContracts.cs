@@ -17,7 +17,12 @@ public sealed record SeatingDto(
     IReadOnlyList<string>? Warnings = null,
     IReadOnlyList<ProposalDto>? Proposals = null,
     int? GamesToRun = null,
-    PointsPerRank? NightPoints = null);
+    PointsPerRank? NightPoints = null,
+    IReadOnlyList<SeatRulesDto>? SeatRules = null,
+    IReadOnlyList<PersonId>? Newcomers = null);
+
+/// <summary>What the night's placement rules say about one seated person at their table (FR-045).</summary>
+public sealed record SeatRulesDto(int TableNo, PersonId PersonId, IReadOnlyList<PlacementResult> Results);
 
 /// <summary>A strategy's draft kept to compare (T134): its tables, who it leaves unseated and any warnings.</summary>
 public sealed record ProposalDto(
@@ -139,14 +144,18 @@ public sealed record TablesPublished(GameNightId GameNightId, bool First, IReadO
     public string? After => string.Join(",", Changed);
 }
 
-/// <summary>An organiser seated, moved or unseated someone in the draft (null table = unseated).</summary>
-public sealed record SeatChanged(GameNightId GameNightId, PersonId PersonId, int? TableNo, PersonId? Actor) : DomainEvent, IAuditableEvent
+/// <summary>
+/// An organiser seated, moved or unseated someone in the draft (null table = unseated). <see cref="OverriddenRules"/>
+/// names the hard placement rules the seat breaks, which the organiser overrode (FR-045a).
+/// </summary>
+public sealed record SeatChanged(GameNightId GameNightId, PersonId PersonId, int? TableNo, PersonId? Actor, string? OverriddenRules = null) : DomainEvent, IAuditableEvent
 {
     public Channel Channel => Channel.SignedIn;
     public string Action => nameof(SeatChanged);
     public string Subject => $"{GameNightId}/{PersonId}";
     public string? Before => null;
-    public string? After => TableNo?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unseated";
+    public string? After => (TableNo?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unseated")
+        + (OverriddenRules is null ? "" : $" (overrides {OverriddenRules})");
 }
 
 /// <summary>An organiser changed a table's host or player limits.</summary>

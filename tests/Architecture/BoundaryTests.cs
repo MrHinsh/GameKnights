@@ -43,6 +43,10 @@ public class BoundaryTests
         ["GameKnights.Seating.TableBuilding.ByHand"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Borda"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Stv"] = ["Seating"],
+        ["GameKnights.Seating.PlacementRules.KeepApart"] = ["Seating"],
+        ["GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames"] = ["Seating"],
+        ["GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables"] = ["Seating"],
+        ["GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables"] = ["Seating"],
         // The SharedKernel's own live-updates port: no capability at all.
         ["GameKnights.SharedKernel.LiveUpdates.SignalR"] = [],
     };

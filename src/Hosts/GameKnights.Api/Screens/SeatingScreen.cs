@@ -167,6 +167,15 @@ public sealed class SeatingScreen(
             return b.PlaceOf(t.GameId) is { } i && i < 3 ? places[i] : b.Ok.Contains(t.GameId) ? "OK" : "";
         }
 
+        // Placement rules on each seat (FR-045): a hard rule's block is a warning, a soft rule's prefer a hint; newcomers flagged (FR-022b).
+        var newcomers = (s.Newcomers ?? []).ToHashSet();
+        IReadOnlyList<SeatRuleView> SeatRules(int tableNo) =>
+        [
+            .. (s.SeatRules ?? []).Where(r => r.TableNo == tableNo).SelectMany(r => r.Results.Select(x =>
+                new SeatRuleView(r.PersonId.Value, x.Rule, x.Verdict == PlacementVerdict.Block, x.Reason))),
+            .. s.Draft.First(t => t.TableNo == tableNo).Seats.Where(newcomers.Contains).Select(p => new SeatRuleView(p.Value, "Newcomer", false, "New to the club")),
+        ];
+
         decimal PointsOf(GameId g) => voters.Offers.FirstOrDefault(o => o.GameId == g)?.Points ?? 0;
 
         var build = new BuildTablesView(
@@ -198,7 +207,8 @@ public sealed class SeatingScreen(
             build,
             s.Draft.Select(t => new SeatingTableView(
                 t.TableNo, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList(),
-                PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList(), learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink)).ToList(),
+                PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList(), learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink,
+                SeatRules(t.TableNo))).ToList(),
             s.Unseated.Select(Person).ToList(),
             s.TablesBelowMinimum,
             await PublicAsync(s.GameNightId, s.Draft, ct),

@@ -83,6 +83,11 @@ public class ParityTests
 
         // Seating
         new("Seating", "See where I am sitting", ["GetMyTableAsync", "GetNightAsync"], NightPage, ["where_am_i_sitting"]),
+        new("Seating", "Organiser: turn placement rules on or off and order them", ["GetPlacementRulesAsync", "SetPlacementRulesAsync"], "/organiser/placement-rules", ["get_placement_rules", "set_placement_rules"]),
+        new("Seating", "Organiser: change a placement rule's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/placement-rules", ["set_placement_rule_settings"]),
+        new("Seating", "Organiser: keep two people apart", ["AddKeepApartPairAsync", "RemoveKeepApartPairAsync"], "/organiser/placement-rules", ["add_keep_apart_pair", "remove_keep_apart_pair"]),
+        new("Seating", "Organiser: mark someone new to the club", ["SetNewcomerAsync"], "/organiser/placement-rules", ["mark_newcomer"]),
+        new("Seating", "Organiser: change one night's placement rules", ["SetPlacementRulesAsync", "ClearNightPlacementRulesAsync"], "/organiser/placement-rules", ["set_placement_rules", "clear_night_placement_rules"]),
         new("Seating", "Organiser: see points and voters by game", ["GetSeatingAsync", "GetVotersAsync"], BuildTables, ["get_build_tables"]),
         new("Seating", "Organiser: choose the table building strategy", ["BuildTablesAsync"], BuildTables, ["choose_table_building_strategy"]),
         new("Seating", "Organiser: choose the games that run", ["SetGamesThatRunAsync"], BuildTables, ["set_games_that_run"]),

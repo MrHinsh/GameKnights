@@ -41,6 +41,19 @@
     <Project Path="src/GameNights/GameKnights.GameNights/GameKnights.GameNights.csproj" />
     <Project Path="src/GameNights/Links/DataProtection/GameKnights.GameNights.Links.DataProtection/GameKnights.GameNights.Links.DataProtection.csproj" />
   </Folder>
+  <Folder Name="/src/Seating/PlacementRules/" />
+  <Folder Name="/src/Seating/PlacementRules/KeepApart/">
+    <Project Path="src/Seating/PlacementRules/KeepApart/GameKnights.Seating.PlacementRules.KeepApart/GameKnights.Seating.PlacementRules.KeepApart.csproj" />
+  </Folder>
+  <Folder Name="/src/Seating/PlacementRules/NeedsATeachAtTeachingTables/">
+    <Project Path="src/Seating/PlacementRules/NeedsATeachAtTeachingTables/GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables/GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables.csproj" />
+  </Folder>
+  <Folder Name="/src/Seating/PlacementRules/NewcomersAtTeachingTables/">
+    <Project Path="src/Seating/PlacementRules/NewcomersAtTeachingTables/GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables/GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables.csproj" />
+  </Folder>
+  <Folder Name="/src/Seating/PlacementRules/NewcomersOffHeavyGames/">
+    <Project Path="src/Seating/PlacementRules/NewcomersOffHeavyGames/GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames/GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames.csproj" />
+  </Folder>
   <Folder Name="/src/Selection/">
     <Project Path="src/Selection/GameKnights.Selection.Mcp/GameKnights.Selection.Mcp.csproj" />
     <Project Path="src/Selection/GameKnights.Selection.Razor/GameKnights.Selection.Razor.csproj" />

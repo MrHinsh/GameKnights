@@ -60,8 +60,11 @@ public sealed record PointsPerRank(decimal First = 3, decimal Second = 2, decima
 /// <summary>One host's offer of a game for the night, with the seats it has.</summary>
 public sealed record HostOfferDto(Guid OfferId, GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers, bool Preferred);
 
-/// <summary>A participant's ballot as table building reads it.</summary>
-public sealed record VoterBallot(PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok)
+/// <summary>
+/// A participant's ballot as table building reads it. <see cref="Teach"/> is the voter's teach answer per
+/// listed game: true "Needs a teach", false "Knows the game" (FR-016d); it never changes points.
+/// </summary>
+public sealed record VoterBallot(PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyDictionary<GameId, bool>? Teach = null)
 {
     /// <summary>Whether the voter ranked the game or ticked it OK.</summary>
     public bool Supports(GameId game) => Ranks.Contains(game) || Ok.Contains(game);
@@ -95,8 +98,12 @@ public sealed record TableBuildingInput(
     PointsPerRank Points,
     int? GamesToRun = null,
     int Seed = 0,
-    int? MaxRanks = null)
+    int? MaxRanks = null,
+    IPlacementRules? Rules = null)
 {
+    /// <summary>The night's placement rules (FR-045): none when not given.</summary>
+    public IPlacementRules PlacementRules => Rules ?? NoPlacementRules.Instance;
+
     /// <summary>The most games that may run: the organiser's number and the table limit, whichever is lower; null when neither is set.</summary>
     public int? MostGames => (GamesToRun is > 0 ? GamesToRun : null, TableLimit is > 0 ? TableLimit : null) switch
     {

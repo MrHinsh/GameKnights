@@ -34,12 +34,16 @@ public sealed class Borda : ITableBuildingStrategy
         var ballots = input.Ballots.ToDictionary(b => b.Voter);
         var voters = input.Participants.Distinct().Where(p => !hosts.Contains(p) && ballots.ContainsKey(p)).ToList();
 
-        // Rounds: 1st choices, 2nd, 3rd, then OK.
+        var rules = input.PlacementRules;
+        var blocked = new List<(PersonId Person, string Text)>();
+
+        // Rounds: 1st choices, 2nd, 3rd, then OK. In each round the soft placement rules, in the
+        // organiser's order, go first for a contested seat (FR-045); a seat a hard rule blocks is skipped.
         for (var place = 0; place < 3; place++)
         {
-            foreach (var p in voters.Where(p => !seated.Contains(p)))
+            foreach (var p in BySoftRules(voters.Where(p => !seated.Contains(p) && ballots[p].Ranks.Count > place), p => ballots[p].Ranks[place], tables, rules))
             {
-                if (ballots[p].Ranks.Count > place && TrySeat(tables, ballots[p].Ranks[place], p))
+                if (TrySeat(tables, ballots[p].Ranks[place], p, rules, blocked))
                 {
                     seated.Add(p);
                 }
@@ -48,13 +52,15 @@ public sealed class Borda : ITableBuildingStrategy
 
         foreach (var p in voters.Where(p => !seated.Contains(p)))
         {
-            if (ballots[p].Ok.Any(g => TrySeat(tables, g, p)))
+            if (ballots[p].Ok.Any(g => TrySeat(tables, g, p, rules, blocked)))
             {
                 seated.Add(p);
             }
         }
 
-        return new TableProposal(tables.Select(t => t.ToDto()).ToList());
+        // What the strategy could not satisfy: people a hard rule kept from a seat they wanted and who stayed unseated.
+        var warnings = blocked.Where(b => !seated.Contains(b.Person)).Select(b => b.Text).Distinct().ToList();
+        return new TableProposal(tables.Select(t => t.ToDto()).ToList(), warnings);
     }
 
     /// <summary>The offers that run, best scored first.</summary>
@@ -88,12 +94,32 @@ public sealed class Borda : ITableBuildingStrategy
         return input.MostGames is int most ? running.Take(most).ToList() : running;
     }
 
-    private static bool TrySeat(List<Seats> tables, GameId game, PersonId person)
+    private static bool TrySeat(List<Seats> tables, GameId game, PersonId person, IPlacementRules rules, List<(PersonId Person, string Text)> blocked)
     {
-        var table = tables.FirstOrDefault(t => t.Offer.GameId == game && t.People.Count < t.Offer.MaxPlayers);
+        var open = tables.Where(t => t.Offer.GameId == game && t.People.Count < t.Offer.MaxPlayers).ToList();
+        var table = open
+            .Where(t => !rules.Blocks(person, game, t.Offer.Host, t.People))
+            .OrderByDescending(t => rules.Preference(person, game, t.Offer.Host, t.People))
+            .FirstOrDefault();
+        if (table is null && open.Count > 0)
+        {
+            foreach (var r in rules.Check(person, game, open[0].Offer.Host, open[0].People).Where(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block }))
+            {
+                blocked.Add((person, $"{r.Rule}: {r.Reason}"));
+            }
+        }
+
         table?.People.Add(person);
         return table is not null;
     }
+
+    /// <summary>A round's people with the soft rules' preferred first (stable otherwise).</summary>
+    private static List<PersonId> BySoftRules(IEnumerable<PersonId> people, Func<PersonId, GameId> wants, List<Seats> tables, IPlacementRules rules) =>
+        people.Select((p, i) => (p, i))
+            .OrderByDescending(x => tables.Where(t => t.Offer.GameId == wants(x.p)).Select(t => rules.Preference(x.p, t.Offer.GameId, t.Offer.Host, t.People)).DefaultIfEmpty(0).Max())
+            .ThenBy(x => x.i)
+            .Select(x => x.p)
+            .ToList();
 
     private sealed class Seats(int tableNo, HostOfferDto offer)
     {

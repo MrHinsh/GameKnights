@@ -1,0 +1,50 @@
+# NewcomersOffHeavyGames (Seating › PlacementRules)
+
+## Why it exists
+
+A first night at the club at a heavy game nobody warned you about is a poor welcome.
+
+## What it allows
+
+- Organisers keep people new to the club off heavy games they did not choose.
+- Organisers set the weight limit.
+
+## How it works
+
+1. A person is new when an organiser has marked them new on the Members screen.
+2. The rule blocks a newcomer from a game whose BoardGameGeek weight is at the limit or above, unless they ranked that game themselves.
+3. A host is never moved from their own game.
+
+---
+
+## Settings
+
+From NewcomersOffHeavyGamesSettings:
+
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| WeightLimit | The BoardGameGeek weight at or above which newcomers are kept off a game they did not rank | 3.0 |
+
+## Journeys
+
+### Organiser
+
+- Turn it on or off, order it and set the weight limit → Placement rules (/organiser/placement-rules), PUT /api/seating/placement-rules/NewcomersOffHeavyGames/settings; MCP set_placement_rule_settings.
+- Mark someone new → Members (/organiser/members), PUT /api/members/{personId}/new; MCP mark_newcomer.
+
+### Host
+
+- None.
+
+### Attendee
+
+- None.
+
+## Technical
+
+- **Extension point interface:** IPlacementRule in GameKnights.Seating.Contracts (hard).
+- **Phases:** none.
+- **Messages:** none.
+- **Data:** none of its own; it reads the newcomer marks and the games' weights.
+- **Projects:** GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames (core).
+- **Status:** built.

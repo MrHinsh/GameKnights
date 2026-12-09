@@ -1,0 +1,48 @@
+# NeedsATeachAtTeachingTables (Seating › PlacementRules)
+
+## Why it exists
+
+Someone who says they need a teach should sit where the host will give one.
+
+## What it allows
+
+- When there is a choice, people who said Needs a teach for a game are seated at a table of that game whose host is willing to teach.
+
+## How it works
+
+1. The rule reads the voter's teach answer on their ballot (FR-016d).
+2. It prefers a person who said Needs a teach for the game at a table of that game whose nomination says Willing to teach.
+3. A preference only: nobody is kept off a table by it.
+
+---
+
+## Settings
+
+From NeedsATeachAtTeachingTablesSettings:
+
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| None | No settings or data of its own | — |
+
+## Journeys
+
+### Organiser
+
+- Turn it on or off and order it → Placement rules (/organiser/placement-rules), PUT /api/seating/placement-rules; MCP set_placement_rules.
+
+### Host
+
+- Say Willing to teach on a nomination → the host call (/host-call); MCP set_nomination_teaching.
+
+### Attendee
+
+- Say Needs a teach or Knows the game for each game on their picks → the picks screen on the club link; MCP set_teach_answers.
+
+## Technical
+
+- **Extension point interface:** IPlacementRule in GameKnights.Seating.Contracts (soft).
+- **Phases:** none.
+- **Messages:** none.
+- **Data:** none of its own; it reads the ballots' teach answers.
+- **Projects:** GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables (core).
+- **Status:** built.
