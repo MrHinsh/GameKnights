@@ -176,17 +176,26 @@ signed out (quickstart 6–9).
 **Independent test**: two nights with different modes and table building strategies run side by side; an architecture test finds no strategy chosen outside a registry.
 
 - [ ] T100 Strategy registry per owning module and `SelectionMode` with presets Democracy (table building: By hand and Borda offered, Borda the default; STV joins them in feature 002) and Sortition, compatibility check (a ballot type rules out only the table building strategies that need a different ballot), club default, per series and per night (data-model.md SelectionMode, ClubSettings.DefaultSelectionMode) in `src/Club/Selection/Selection.Domain/Modes/`
+  - Partial (2026-12-09): `ISelectionMode` and an `OptionRegistry` per slot, resolved by name from `ClubSettings.SelectionMode`; Democracy built in `src/Selection/Modes/Democracy/`. Remaining: Sortition, the compatibility check, per-series and per-night choice.
 - [ ] T101 Snapshot each module's settings on GameNightOpened (data-model.md GameNight.SelectionMode) and read only the snapshot afterwards, replacing live club-settings reads in `src/Club/Selection/` and `src/Club/Seating/`
+  - Remaining: no per-night settings snapshot exists yet; options are read from the club's live settings (`ClubSettings.SelectionMode`, `ScoringMethod`, `SeatingApproach`, `Allocator`).
 - [ ] T102 Phases contributed by stage strategies with timings from the snapshot, replacing the fixed HostCall/Voting pair, `PhaseKind` enum and static `PhaseTiming` (data-model.md Phase.Kind) in `src/Club/Selection/Selection.Application/Phases/`
+  - Remaining: options describe their phases (Volunteer: Host call; RankedChoice: Voting), but Selection still creates the fixed pair.
 - [ ] T103 `HostSelectionStrategy`: Volunteer built; Raffle listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
+  - Partial (2026-12-09): `IHostSelectionPolicy` with Volunteer in `src/Selection/HostSelection/Volunteer/`. Remaining: Raffle listed as unavailable.
 - [ ] T104 `GameOfferingStrategy`: Host picks built; Curated listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
+  - Partial (2026-12-09): `IGameOfferingPolicy` with Host picks in `src/Selection/GameOffering/HostPicks/` (nominate area in its .Razor). Remaining: Curated listed as unavailable.
 - [ ] T105 `ParticipantChoiceStrategy`: Ranked choice and None; voting only collects ballots, in `src/Club/Selection/Selection.Domain/Stages/`
+  - Partial (2026-12-09): `IParticipantChoicePolicy` with Ranked choice in `src/Selection/ParticipantChoice/RankedChoice/` (edit picks in its .Razor). Remaining: None.
 - [ ] T106 Void (2026-12-09): nothing is scored at voting time, so there is no extension point to choose a scoring method from. The ternary it was to replace in `src/Selection/GameKnights.Selection/Application/SelectionApplication.cs` is removed by T135
 - [ ] T107 Merged into T108 (2026-12-09): stage 4 is Table building, one extension point
 - [ ] T108 Seating snapshot (docs/design.md, Seating snapshot) and `TableBuildingStrategy` resolved by name from the night's snapshot, which names the strategies offered and their default: By hand and Borda built (T131 to T134), STV and Players claim seats listed as unavailable; the organiser runs any the ballots allow, compares the proposals and adopts one (FR-019, FR-019a, FR-041) in `src/Seating/TableBuilding/`
+  - Partial (2026-12-09): today's seating is `ISeatingApproach` AllocatorWithReview with `IAllocator` Manual (`src/Seating/Approaches/`, `src/Seating/Allocators/`), and vote scoring Borda and Stv are options in `src/Selection/VoteScoring/`. Remaining: the snapshot, offering several strategies and comparing proposals.
 - [ ] T109 `TableAnalysis` with Demand vs seats and Forecast tables, shown per proposal to compare the drafts of different strategies, in `src/Seating/Analyses/`
+  - Partial (2026-12-09): `ITableAnalysis` slot in Seating.Contracts; Demand vs seats and Forecast tables not built.
 - [ ] T110 `HostSuggestionSource` and `RankingStrategy` seams with their registries; strategies listed as unavailable until the library and Tastes features build them
 - [ ] T111 Architecture test: every extension point's strategy is resolved through its registry from the night's snapshot, in `tests/Architecture/StrategyTests.cs`
+  - Partial (2026-12-09): `tests/Architecture/OptionTests.cs` checks no capability code names an option and options are taken only through registries. Remaining: from the night's snapshot (T101).
 - [ ] T112 Design boards for club defaults, series editor, one-off night, selection-mode picker and the Build tables screen (T139), approved before T073 and T140
 
 ## Phase 12: Into the GameKnights shape (docs/design.md, Project layout; constitution, Architecture Rules)

@@ -101,11 +101,17 @@ src/
     Reference/Bgg/  Reference/Recorded/   GameKnights.Games.Reference.* (names kept for the Games split)
   GameNights/                       … (series, game night, registration, open link); .Razor: game night page
     Links/DataProtection/
-  Selection/                        … (phases, nominations, ballots; it scores nothing);
+  Selection/                        … (phases, nominations, ballots, games that run; resolves each slot's option by name);
                                     .Razor: phase banner
-    HostSelection/Volunteer/        GameKnights.Selection.HostSelection.Volunteer.Razor (host call page)
-  Seating/                          … (tables, seats, the games that run, draft vs published plan); .Razor: Build tables, tables link
-    TableBuilding/ByHand/  TableBuilding/Borda/
+    Modes/Democracy/                GameKnights.Selection.Modes.Democracy (preset naming each stage's option)
+    HostSelection/Volunteer/        GameKnights.Selection.HostSelection.Volunteer, .Razor (host call page)
+    GameOffering/HostPicks/         GameKnights.Selection.GameOffering.HostPicks, .Razor (nominate area)
+    ParticipantChoice/RankedChoice/ GameKnights.Selection.ParticipantChoice.RankedChoice, .Razor (edit picks area)
+    VoteScoring/Borda/  VoteScoring/Stv/   GameKnights.Selection.VoteScoring.*
+  Seating/                          … (tables, seats, draft vs published plan); .Razor: Build tables, tables link
+    Approaches/AllocatorWithReview/ GameKnights.Seating.Approaches.AllocatorWithReview
+    Allocators/Manual/              GameKnights.Seating.Allocators.Manual
+    Analyses/                       slot only (ITableAnalysis); no analysis built yet
   Notifications/                    … (messages, channel preferences); .Razor: my emails
     Channels/Email/
   Hosts/
