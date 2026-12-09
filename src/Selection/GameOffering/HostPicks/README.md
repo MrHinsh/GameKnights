@@ -46,7 +46,7 @@ From `HostPicksSettings`:
 ### Attendee
 
 - See the offered games → the game night page on the club's link (`/n/{link}`, any upcoming night). Works without an account.
-- Offer to host → the same "Offer games" area from the club's link, as a name-only member. Works without an account.
+- Nominate games (which is what makes a person a host in Democracy; there is no "offer to host" step, decided 2026-12-09) → the same area from the club's link, as a name-only member. Works without an account.
 
 ## Technical
 
