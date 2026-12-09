@@ -130,6 +130,33 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
   }
 }
 
+// The site's own logs: what the app writes to the console, its application logs and every HTTP request,
+// written to files on the site and sent to the workspace above (AppServiceConsoleLogs, AppServiceAppLogs,
+// AppServiceHTTPLogs).
+resource siteLogs 'Microsoft.Web/sites/config@2023-12-01' = {
+  parent: site
+  name: 'logs'
+  properties: {
+    applicationLogs: { fileSystem: { level: 'Information' } }
+    httpLogs: { fileSystem: { enabled: true, retentionInDays: 3, retentionInMb: 35 } }
+    detailedErrorMessages: { enabled: true }
+    failedRequestsTracing: { enabled: false }
+  }
+}
+
+resource siteDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: site
+  name: 'to-${logs.name}'
+  properties: {
+    workspaceId: logs.id
+    logs: [
+      { category: 'AppServiceConsoleLogs', enabled: true }
+      { category: 'AppServiceAppLogs', enabled: true }
+      { category: 'AppServiceHTTPLogs', enabled: true }
+    ]
+  }
+}
+
 // Built-in role ids.
 var keyVaultSecretsUser = '4633458b-17de-408a-b874-0445c86b69e6'
 var storageBlobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
