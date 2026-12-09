@@ -42,7 +42,7 @@ else
             <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
         </div>
     </div>
-    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like. Nothing is shown to attendees until you publish.</p>
+    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like. Turn placement rules on or off, or reorder them, for this night only; "Use the club's rules" goes back. Nothing is shown to attendees until you publish.</p>
     @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
     {
         <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
@@ -85,6 +85,12 @@ else
             </table>
         </section>
     }
+
+    <section aria-labelledby="nightrules">
+        <h2 id="nightrules">This night's placement rules</h2>
+        <p class="note">The club's rules apply unless you change them here, for this night only. Seats show the rules they break or meet.</p>
+        <PlacementRulesPicker NightId="View.GameNightId" Legend="Placement rules for this night" Changed="RulesChanged" />
+    </section>
 
     <section aria-labelledby="pts">
         <div class="row spread">
@@ -305,6 +311,18 @@ else
     }
 
     private decimal P1, P2, P3, POk;
+
+    /// <summary>The night's rules changed: reload, so each seat's warnings and hints follow.</summary>
+    private async Task RulesChanged(string done)
+    {
+        var r = await Api.GetSeatingAsync();
+        if (r.Ok)
+        {
+            View = r.Value;
+        }
+
+        Status = done;
+    }
 
     /// <summary>The number of games and the points come from the saved night.</summary>
     private void Sync()
