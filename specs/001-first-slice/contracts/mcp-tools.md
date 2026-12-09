@@ -68,15 +68,48 @@ and are designed around journeys rather than one per API operation.
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
+| `get_member_settings` | Membership | Organisers: a member's display name and, for account holders, which emails they get (FR-027a) | `GET /api/members/{id}/settings` |
+| `rename_member` (confirm) | Membership | Organisers: change a member's display name for them; audited with the organiser as actor | `PUT /api/members/{id}/name` |
+| `set_member_email` (confirm) | Membership | Organisers: turn one kind of email on or off for a member with an account; audited with the organiser as actor | `PUT /api/members/{id}/emails` |
 | `set_club_theme` | Membership | Organisers: the club's theme | `PUT /api/club/theme` |
 | `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday, times, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
 | `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/channels` |
+| `get_email_setup` | Notifications | Organisers: the club's mail account (server, port, from address, user name, whether a password is stored) and whether email is on; the password is never shown | `GET /api/club/email` |
+| `set_email_setup` (confirm) | Notifications | Organisers: change the club's mail account or switch email on or off. It keeps the stored password: a password is never sent through an assistant, and the organiser types it on the Email setup screen | `PUT /api/club/email` |
+| `send_test_email` | Notifications | Organisers: send a test email to your own address through the club's mail account | `POST /api/club/email/test` |
 
 The scheduling tools (`SchedulingTools` in `GameKnights.GameNights.Mcp`) and the club defaults tools
 (`ClubDefaultsTools` in `GameKnights.Membership.Mcp`) were added on 2026-12-09 (94597c4). A phase is
 `HostCall`, `Voting` or `Registration`; dates are `yyyy-MM-dd` and a closing time carries its UTC
 offset. The bodies and refusals are in contracts/http-api.md, Scheduling, as built.
 
+The member settings tools (`MemberSettingsTools` in `GameKnights.Membership.Mcp`, 770e82f) and the
+email setup tools (`EmailSetupTools` in `GameKnights.Notifications.Mcp`, 6880742) were added on
+2026-12-09. Their bodies and refusals are in contracts/http-api.md, Member settings and email setup,
+as built. The role-change email (fc006b7) has no tool of its own: it follows `make_organiser` and
+`step_down_organiser`, and a member turns it off with `set_my_email`.
+
+## System admin area, planned (not built)
+
+Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to T196): a
+System admin area, separate from the organiser screens, holding Theme, Email setup, Import, Export
+and Backup. Each moment has its screen, its API operation and its tool, unless the journey list
+exempts it with a reason; no exemption is decided. The Theme and Email setup tools are built and
+decided, with their names as they are. None of the other tools below exists, and each of their
+names is a placeholder to confirm. To confirm: who may use them (the owner only, or organisers
+too), and which slice or release.
+
+| Tool (name to confirm) | What it does | API operation (to confirm) | State |
+| --- | --- | --- | --- |
+| `set_club_theme` (with `get_club_themes`, which reads the themes) | Theme (FR-051, decided): choose the club's theme. The tools exist; their page moves into the System admin area (T099, T192) | `PUT /api/club/theme`, `GET /api/club/themes` | Tools built; the move is not |
+| `get_email_setup`, `set_email_setup`, `send_test_email` | Email setup (FR-051a, decided): the club's own SMTP account set in the app, off by default, with a test send. The tools exist; their page moves into the System admin area (T196, T192) | `GET`/`PUT /api/club/email`, `POST /api/club/email/test` | Tools built; the move is not |
+| `import_club_data` | Import: load the club's history from the club import file (contracts/club-import.md) | `POST /api/import` | Not built (T193) |
+| `export_club_data` | Export: the whole club's data, not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`). Format to confirm | `GET /api/export` | Not built (T194) |
+| `list_backups` | Backup: see the backups | `GET /api/backups` | Not built (T195) |
+| `take_backup` | Backup: take one now | `POST /api/backups` | Not built (T195) |
+| `restore_backup` | Backup: restore one. How a restore is made safe is to confirm | `POST /api/backups/{id}/restore` | Not built (T195) |
+
+Whether sign-in setup or the BGG token get tools here is not decided.
 
 ## Resources
 

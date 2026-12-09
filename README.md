@@ -25,6 +25,7 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
 - **No lock-in**: every night can be exported as CSV or a printable list and run on paper.
 - **Audit trail**: organisers see who did what, when and how.
+- **System admin** *(later; decided 2026-12-09)*: an area separate from the organiser screens, holding Theme, Email setup, Import (the club's history, for example from its sign-up sheet), Export (the whole club's data) and Backup (see backups, take one now, restore). Theme and Email setup are built, as organiser pages today, and move there; Import, Export and Backup are not built. Who may use the area is to confirm. See [docs/design.md](docs/design.md#system-admin-area).
 
 No account is needed to register, vote or host: the club has one link, the same every week until an organiser resets it, and anyone who has it can do all of that. Features that need one are shown but locked and marked "Login required". With an account, you can also use the club from an AI assistant: its MCP server at `https://<your site>/mcp` lets the assistant see nights, register, nominate, vote and find your table for you ("Use with your AI assistant" in your pages says how to connect). Organisers can change anyone's entries and settings to help them, and every change is recorded.
 

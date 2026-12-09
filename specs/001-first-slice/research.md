@@ -45,7 +45,7 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
   - Borda (this slice): points 3, 2, 1 by rank, 0 for 4th and lower, 0.5 for explicitly OK, 0
     unmarked; games run by points; hosts are seated, then participants in rounds by first, second
     and third choice, then OK games.
-  - STV (feature 002): real STV from the top. A game's quota is its seat limit (maximum players). A
+  - STV (in this slice since 2026-12-09; first planned for feature 002): real STV from the top. A game's quota is its seat limit (maximum players). A
     game reaching it is set and its surplus transfers as whole people: the host stays, those who
     ranked it higher stay, those with no other open choice stay, and remaining ties go to a seeded
     draw that is logged. Only when no game reaches its limit is the weakest dropped. It stops when
@@ -58,7 +58,8 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
     unseated list.
   - Each run publishes TablesBuilt (strategy, seed of any draw, actor) for the audit trail.
   - Democracy offers By hand and Borda, with Borda the default; STV joins them in feature 002.
-    Superseded later on 2026-12-09: By hand is the default, with Borda offered.
+    Superseded later on 2026-12-09: By hand is the default, with Borda offered, and STV is in this
+    slice too, built and offered.
   - Points on the shared screen (2026-12-09): organisers look at the points and at who voted while
     seating, so the Build tables screen shows each game's points and Voters by game under every
     strategy, By hand included. The points (3, 2, 1 and 0.5 for OK, SSBG's confirmed Vote Stats

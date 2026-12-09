@@ -6,7 +6,9 @@ Members need to be told when to act and where they sit, without checking the app
 
 ## What it owns
 
-Messages and each member's channel choices.
+Messages, each member's channel choices, and the club's email setup: the club's own mail account, which an organiser enters in the app. Its password is stored encrypted (Data Protection), never shown again and never in the deployment's configuration.
+
+Besides the messages for each step of a night, it tells a person when another organiser makes them an organiser or steps them down ("You're now an organiser of …", "You're no longer an organiser of …"), unless they turned that email off. Nobody is told about a change they made themselves.
 
 Projects: `GameKnights.Notifications` (Domain/, Application/, Data/ and Api/), `GameKnights.Notifications.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Notifications.Razor` (screens).
 
@@ -16,10 +18,12 @@ Projects: `GameKnights.Notifications` (Domain/, Application/, Data/ and Api/), `
 
 ## Shared screens
 
-- Your emails (`/me/channels`): a member chooses which emails they get.
+- Your emails (`/me/channels`): a member chooses which emails they get. An organiser can change them for a member who asks, from Members (see [Membership](../Membership/README.md)); that change is in the audit trail with the organiser's name.
+- Email setup (`/organiser/email`, organisers; Email in the organiser menu): the organiser enters the club's mail account (server, port, from address, user name, password), switches email on and sends themself a test. Email is off until this is done, and nobody gets any until then. A blank password keeps the one saved. Each change is in the audit trail, without the password. Read and saved through `GET` and `PUT /api/club/email`; the test is `POST /api/club/email/test`. Decided 2026-12-09, not built: this page moves to the System admin area, which is separate from the organiser screens (FR-051a; tasks T196 and T192; docs/design.md, System admin area). Who may use that area is to confirm.
 
 ## AI assistant tools (MCP)
 
 `GameKnights.Notifications.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
 
 - `get_my_emails`, `set_my_email`: which club emails you get. (`EmailTools`)
+- Organisers: `get_email_setup`, `set_email_setup`, `send_test_email`: the club's mail account, whether email is on, and a test email to yourself. A password is never sent through an assistant: `set_email_setup` keeps the stored one, and the organiser types it on the Email setup screen. (`EmailSetupTools`)
