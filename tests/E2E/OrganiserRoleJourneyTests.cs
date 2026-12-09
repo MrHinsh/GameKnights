@@ -32,9 +32,9 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Make Ellis Player organiser" }).ClickAsync();
         await Assertions.Expect(Role(accounts, "Ellis Player")).ToHaveTextAsync("Organiser");
 
-        // Organisers are not new to the club: no automatic New beside them.
-        await Assertions.Expect(Row(accounts, "Ellis Player").Locator(".badge")).ToHaveCountAsync(0);
-        await Assertions.Expect(Row(accounts, "Alex Organiser").Locator(".badge")).ToHaveCountAsync(0);
+        // Everyone is new for their first nights, organisers included (FR-022b): the role does not change it.
+        await Assertions.Expect(Row(accounts, "Ellis Player").Locator(".badge")).ToHaveTextAsync("New");
+        await Assertions.Expect(Row(accounts, "Alex Organiser").Locator(".badge")).ToHaveTextAsync("New");
 
         // Ellis's next request carries the new role: the dashboard opens, and home shows the organiser pages.
         await ellis.ReloadAsync();
