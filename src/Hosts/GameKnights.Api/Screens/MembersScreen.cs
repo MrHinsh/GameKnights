@@ -1,5 +1,4 @@
 using GameKnights.Api.Auth;
-using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
@@ -9,19 +8,16 @@ using GameKnights.Api.Client;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// The organiser members screen (FR-004, FR-006): the invite link, the current night's open link
-/// (replace or close), adding name-only members, merging one into an account, and making a member an organiser or stepping one
+/// The organiser members screen (FR-001, FR-004, FR-006): the club's one link (copy or reset), adding name-only members, merging one into an account, and making a member an organiser or stepping one
 /// down (FR-042). Composes People,
-/// Membership and GameNights; the rules live in the modules.
+/// Membership; the rules live in the modules.
 /// </summary>
 public sealed class MembersScreen(
     IPeopleQueries people,
     IAddNameOnlyMember addNameOnly,
     IMergePeople merge,
     IMembershipQueries membership,
-    IInvitations invitations,
-    IGameNightQueries nights,
-    IManageOpenLink openLink,
+    IClubLink clubLink,
     IChangeRole changeRole,
     CurrentMember current)
 {
@@ -33,8 +29,7 @@ public sealed class MembersScreen(
             return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
         }
 
-        var invite = await invitations.GetInviteAsync(organiser.Value, ct);
-        var night = await nights.GetCurrentAsync(ct);
+        var link = await clubLink.GetAsync(organiser.Value, ct);
         var roles = new List<MemberView>();
         foreach (var a in await people.GetAccountsAsync(ct))
         {
@@ -44,8 +39,7 @@ public sealed class MembersScreen(
 
         var nameOnly = (await people.GetNameOnlyMembersAsync(ct)).Select(p => new MemberView(p.Id.Value, p.DisplayName, false, "Member")).ToList();
         return ApiResult<MembersView>.Success(new MembersView(
-            "/join/" + invite.Value,
-            night is null ? null : new OpenLinkControlView(night.Id.Value, night.Date, "/n/" + await nights.GetOpenLinkTokenAsync(night.Id, ct), night.OpenLinkClosed),
+            Path(link.Value!),
             roles,
             nameOnly));
     }
@@ -74,7 +68,21 @@ public sealed class MembersScreen(
         return merged.IsSuccess ? await GetAsync(ct) : OpenLinkScreen.Fail<MembersView>(merged.Refusal!);
     }
 
-    public async Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(GameNightId night, CancellationToken ct)
+    /// <summary>The club's one link, as a path (/n/{link}).</summary>
+    public async Task<ApiResult<ClubLinkView>> GetClubLinkAsync(CancellationToken ct)
+    {
+        var organiser = await OrganiserAsync(ct);
+        if (!organiser.Ok)
+        {
+            return ApiResult<ClubLinkView>.Fail(organiser.Code!, organiser.Message!);
+        }
+
+        var link = await clubLink.GetAsync(organiser.Value, ct);
+        return link.IsSuccess ? ApiResult<ClubLinkView>.Success(new ClubLinkView(Path(link.Value!))) : OpenLinkScreen.Fail<ClubLinkView>(link.Refusal!);
+    }
+
+    /// <summary>Reset the club link: a new link; the old one and every browser it remembered stop working.</summary>
+    public async Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct)
     {
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
@@ -82,21 +90,11 @@ public sealed class MembersScreen(
             return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
         }
 
-        var replaced = await openLink.ReplaceAsync(night, organiser.Value, ct);
-        return replaced.IsSuccess ? await GetAsync(ct) : OpenLinkScreen.Fail<MembersView>(replaced.Refusal!);
+        var reset = await clubLink.ResetAsync(organiser.Value, ct);
+        return reset.IsSuccess ? await GetAsync(ct) : OpenLinkScreen.Fail<MembersView>(reset.Refusal!);
     }
 
-    public async Task<ApiResult<MembersView>> CloseOpenLinkAsync(GameNightId night, CancellationToken ct)
-    {
-        var organiser = await OrganiserAsync(ct);
-        if (!organiser.Ok)
-        {
-            return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
-        }
-
-        var closed = await openLink.CloseAsync(night, organiser.Value, ct);
-        return closed.IsSuccess ? await GetAsync(ct) : OpenLinkScreen.Fail<MembersView>(closed.Refusal!);
-    }
+    private static string Path(string token) => "/n/" + Uri.EscapeDataString(token);
 
     /// <summary>Make a member with an account an organiser (FR-042).</summary>
     public Task<ApiResult<MembersView>> MakeOrganiserAsync(PersonId person, CancellationToken ct) => ChangeRoleAsync(person, RoleDto.Organiser, ct);
@@ -120,7 +118,7 @@ public sealed class MembersScreen(
 
         // An organiser who stepped themself down can no longer read the members screen.
         return person == organiser.Value && role == RoleDto.Member
-            ? ApiResult<MembersView>.Success(new MembersView("", null, [], []))
+            ? ApiResult<MembersView>.Success(new MembersView("", [], []))
             : await GetAsync(ct);
     }
 

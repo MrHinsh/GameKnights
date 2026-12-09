@@ -1,77 +1,41 @@
 using System.Globalization;
-using GameKnights.GameNights.Contracts;
-using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace GameKnights.GameNights.Links.DataProtection;
 
 /// <summary>
-/// Signed open-link tokens. The token names the game night and the link version, so an organiser
-/// replacing the link (bumping the version) makes older tokens stop working.
+/// The club link's token: signed, non-expiring, naming the link's version (one club per deployment),
+/// so an organiser resetting the link (bumping the version) makes older tokens stop working. Version 1
+/// keeps the invite link's payload, so a link already shared stays valid until the first reset.
 /// </summary>
-public sealed class GameNightLinks(IDataProtectionProvider provider) : IGameNightLinks
+public sealed class ClubLinkTokens(IDataProtectionProvider provider) : GameKnights.Membership.Contracts.IClubLinks
 {
-    private readonly IDataProtector _protector = provider.CreateProtector("BoardGameClub.OpenLink.v1");
+    private const string Payload = "club-invite";
+    private readonly IDataProtector _protector = provider.CreateProtector("BoardGameClub.InviteLink.v1");
 
-    public string Create(GameNightId night, int version) =>
-        WebEncoders.Base64UrlEncode(_protector.Protect(System.Text.Encoding.UTF8.GetBytes($"{night.Value:N}:{version}")));
+    public string Create(int version) =>
+        WebEncoders.Base64UrlEncode(_protector.Protect(System.Text.Encoding.UTF8.GetBytes(
+            version == 1 ? Payload : $"{Payload}:{version.ToString(CultureInfo.InvariantCulture)}")));
 
-    public (GameNightId Night, int Version)? Read(string token)
+    public int? Read(string token)
     {
         try
         {
             var text = System.Text.Encoding.UTF8.GetString(_protector.Unprotect(WebEncoders.Base64UrlDecode(token)));
-            var parts = text.Split(':');
-            return parts.Length == 2 && Guid.TryParseExact(parts[0], "N", out var id) && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var v)
-                ? (new GameNightId(id), v)
+            if (text == Payload)
+            {
+                return 1;
+            }
+
+            return text.StartsWith(Payload + ":", StringComparison.Ordinal)
+                && int.TryParse(text.AsSpan(Payload.Length + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var v)
+                ? v
                 : null;
         }
         catch (Exception e) when (e is FormatException or System.Security.Cryptography.CryptographicException)
         {
             return null;
-        }
-    }
-}
-
-/// <summary>Signed, expiring read-only tables links (Seating's ITableLinks is wired by the App).</summary>
-public sealed class TableLinkTokens(IDataProtectionProvider provider) : GameKnights.Seating.Contracts.ITableLinks
-{
-    private readonly ITimeLimitedDataProtector _protector = provider.CreateProtector("BoardGameClub.TablesLink.v1").ToTimeLimitedDataProtector();
-
-    public string Create(GameNightId night, DateTimeOffset expires) =>
-        WebEncoders.Base64UrlEncode(_protector.Protect(night.Value.ToByteArray(), expires));
-
-    public GameNightId? Read(string token)
-    {
-        try
-        {
-            return new GameNightId(new Guid(_protector.Unprotect(WebEncoders.Base64UrlDecode(token), out _)));
-        }
-        catch (Exception e) when (e is FormatException or System.Security.Cryptography.CryptographicException or ArgumentException)
-        {
-            return null;
-        }
-    }
-}
-
-/// <summary>The club's invite link: a signed, non-expiring token (one club per deployment).</summary>
-public sealed class InviteLinkTokens(IDataProtectionProvider provider) : GameKnights.Membership.Contracts.IInviteLinks
-{
-    private const string Payload = "club-invite";
-    private readonly IDataProtector _protector = provider.CreateProtector("BoardGameClub.InviteLink.v1");
-
-    public string Create() => WebEncoders.Base64UrlEncode(_protector.Protect(System.Text.Encoding.UTF8.GetBytes(Payload)));
-
-    public bool IsValid(string token)
-    {
-        try
-        {
-            return System.Text.Encoding.UTF8.GetString(_protector.Unprotect(WebEncoders.Base64UrlDecode(token))) == Payload;
-        }
-        catch (Exception e) when (e is FormatException or System.Security.Cryptography.CryptographicException)
-        {
-            return false;
         }
     }
 }

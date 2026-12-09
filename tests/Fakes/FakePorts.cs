@@ -56,21 +56,6 @@ public sealed class RecordingNotificationChannel : INotificationChannel
     }
 }
 
-/// <summary>Unsigned table links "night|expiresTicks", checked against a clock.</summary>
-public sealed class PlainTableLinks(TimeProvider clock) : ITableLinks
-{
-    public string Create(GameNightId night, DateTimeOffset expires) => $"{night.Value}|{expires.UtcTicks}";
-
-    public GameNightId? Read(string token)
-    {
-        var parts = token.Split('|');
-        return parts.Length == 2 && Guid.TryParse(parts[0], out var g) && long.TryParse(parts[1], out var ticks)
-               && clock.GetUtcNow().UtcTicks < ticks
-            ? new GameNightId(g)
-            : null;
-    }
-}
-
 public sealed class RecordingLiveVotes : ILiveVotes
 {
     public List<(GameNightId Night, IReadOnlyList<RankedCount> Counts)> Published { get; } = [];

@@ -19,13 +19,9 @@ public sealed record GameNightDto(
     int Tables,
     int Capacity,
     GameNightStatusDto Status,
-    bool OpenLinkClosed,
     int Registered);
 
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);
-
-/// <summary>What an open-link token resolves to.</summary>
-public sealed record OpenLinkTarget(GameNightId GameNightId, bool Closed);
 
 public interface IGameNightQueries
 {
@@ -35,9 +31,6 @@ public interface IGameNightQueries
     /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>
     Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
-    /// <summary>Resolve an open link to its game night; refuses replaced or unknown links.</summary>
-    Task<Result<OpenLinkTarget>> ResolveOpenLinkAsync(string token, CancellationToken ct);
-    Task<string> GetOpenLinkTokenAsync(GameNightId id, CancellationToken ct);
 }
 
 public sealed record ScheduleGameNight(DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int Tables, int? Capacity);
@@ -49,15 +42,9 @@ public interface IScheduleGameNight
 
 public interface IRegister
 {
-    /// <summary>Register a person. Through the open link only name-only members may be changed.</summary>
+    /// <summary>Register a person. Through the club link only name-only members may be changed.</summary>
     Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
-}
-
-public interface IManageOpenLink
-{
-    Task<Result<string>> ReplaceAsync(GameNightId nightId, PersonId organiser, CancellationToken ct);
-    Task<Result<bool>> CloseAsync(GameNightId nightId, PersonId organiser, CancellationToken ct);
 }
 
 public sealed record GameNightOpened(
@@ -76,15 +63,6 @@ public sealed record RegistrationChanged(GameNightId GameNightId, PersonId Perso
     public string Subject => $"{GameNightId}/{PersonId}";
     public string? Before => null;
     public string? After => Registered ? "registered" : "withdrawn";
-}
-
-public sealed record OpenLinkChanged(GameNightId GameNightId, bool Closed, PersonId? Actor) : DomainEvent, IAuditableEvent
-{
-    public Channel Channel => Channel.SignedIn;
-    public string Action => Closed ? "OpenLinkClosed" : "OpenLinkReplaced";
-    public string Subject => GameNightId.ToString();
-    public string? Before => null;
-    public string? After => null;
 }
 
 public sealed record GameNightCancelled(GameNightId GameNightId, PersonId? Actor) : DomainEvent, IAuditableEvent

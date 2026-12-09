@@ -31,12 +31,6 @@ namespace GameKnights.GameNights.Data.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("OpenLinkClosed")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("OpenLinkVersion")
-                        .HasColumnType("INTEGER");
-
                     b.Property<Guid?>("SeriesId")
                         .HasColumnType("TEXT");
 

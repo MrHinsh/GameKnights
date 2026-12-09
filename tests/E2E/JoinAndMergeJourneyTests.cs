@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Story 4: a new person opens the invite link, chooses "Sign in instead", signs in (the development sign-in stands in for the
+/// Story 4: a new person opens the club link, chooses "Sign in instead", signs in (the development sign-in stands in for the
 /// identity provider's email code) and joins; an organiser adds a name-only member and merges them into
 /// that account.
 /// </summary>
@@ -11,17 +11,17 @@ namespace GameKnights.Tests.E2E;
 public class JoinAndMergeJourneyTests(RunningApp app)
 {
     [Fact]
-    public async Task A_new_person_joins_through_the_invite_and_an_organiser_merges_a_name_only_member_into_them()
+    public async Task A_new_person_joins_through_the_club_link_and_an_organiser_merges_a_name_only_member_into_them()
     {
         var organiser = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await organiser.GotoAsync(app.BaseUrl + "/organiser/members");
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(organiser.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var invite = await organiser.GetByRole(AriaRole.Textbox, new() { Name = "Invite link" }).InputValueAsync();
+        var clubLink = await organiser.GetByRole(AriaRole.Textbox, new() { Name = "Club link", Exact = true }).InputValueAsync();
 
-        // A new person with an account: the invite asks only for a name; they choose "Sign in instead", then join.
+        // A new person with an account: the club link asks only for a name; they choose "Sign in instead", then join.
         var robin = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await robin.GotoAsync(invite);
+        await robin.GotoAsync(clubLink);
         await robin.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).ClickAsync();
         await robin.GetByLabel("Email").FillAsync("robin@example.com");
         await robin.GetByLabel("Name").FillAsync("Robin Rookie");

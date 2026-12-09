@@ -87,17 +87,36 @@ public interface IJoinTheClub
     Task<Result<RoleDto>> JoinAsync(PersonId person, CancellationToken ct);
 }
 
-/// <summary>Driving port: the club's invite link. Opening it and signing in makes you a member.</summary>
-public interface IInvitations
+/// <summary>
+/// Driving port: the club's one link (docs/design.md, Club link). It stays the same until an organiser
+/// resets it, and grants everything that needs no sign-in; opening it and signing in makes you a member.
+/// </summary>
+public interface IClubLink
 {
-    /// <summary>The invite link token, for organisers to share.</summary>
-    Task<Result<string>> GetInviteAsync(PersonId organiser, CancellationToken ct);
+    /// <summary>The current club link token, for organisers to share.</summary>
+    Task<Result<string>> GetAsync(PersonId organiser, CancellationToken ct);
 
-    /// <summary>True when the token is the club's invite.</summary>
-    bool IsInvite(string token);
+    /// <summary>Reset the link: a new token; the old link and every cookie bound to it stop working.</summary>
+    Task<Result<string>> ResetAsync(PersonId organiser, CancellationToken ct);
 
-    /// <summary>Join the club through the invite; already a member is fine.</summary>
+    /// <summary>True when the token is the club's current link.</summary>
+    Task<bool> IsCurrentAsync(string token, CancellationToken ct);
+
+    /// <summary>The current token, for links in messages (no role check: the message goes to members).</summary>
+    Task<string> GetTokenAsync(CancellationToken ct);
+
+    /// <summary>Join the club through the link; already a member is fine.</summary>
     Task<Result<RoleDto>> JoinAsync(string token, PersonId person, CancellationToken ct);
+}
+
+/// <summary>An organiser reset the club link. Audited.</summary>
+public sealed record ClubLinkReset(PersonId? Actor, int Version) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(ClubLinkReset);
+    public string Subject => "club-link";
+    public string? Before => (Version - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string? After => Version.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 /// <summary>

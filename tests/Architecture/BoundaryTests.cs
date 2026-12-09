@@ -23,9 +23,9 @@ public class BoundaryTests
         // The Games capability is not yet split from Library, so Games.* options plug into Library's Contracts.
         ["GameKnights.Games.Reference.Bgg"] = ["Library"],
         ["GameKnights.Games.Reference.Recorded"] = ["Library"],
-        // Exception: one Data Protection option implements three capabilities' link slots (IGameNightLinks,
-        // ITableLinks, IInviteLinks) with one key ring (docs/design.md, extension points).
-        ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Seating", "Membership"],
+        // Exception: the Links slot's Data Protection option sits under GameNights but signs Membership's club
+        // link (IClubLinks), the one link the club shares (docs/design.md, extension points).
+        ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Membership"],
         ["GameKnights.Notifications.Channels.Email"] = ["Notifications"],
         // Sign-in options build the club's cookie through People.Contracts' IClubPrincipals, so they need no Membership.
         ["GameKnights.People.SignIn.Auth0"] = ["People"],

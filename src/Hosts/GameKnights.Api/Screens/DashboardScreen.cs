@@ -81,7 +81,7 @@ public sealed class DashboardScreen(
             { Kind: PhaseKindDto.HostCall } h => $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
             _ => "Add your name if you're coming.",
         };
-        var link = open?.Kind == PhaseKindDto.HostCall ? links.HostCall() : await links.OpenLinkAsync(night.Id, ct);
+        var link = open?.Kind == PhaseKindDto.HostCall ? links.HostCall() : await links.ClubLinkAsync(night.Id, ct);
         return $"Game night {day}, {night.StartTime.ToString("HH:mm", En)} at {night.Venue}. {next} {link}";
     }
 }

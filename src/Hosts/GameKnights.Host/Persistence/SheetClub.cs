@@ -116,7 +116,7 @@ public static class SheetClub
         }
 
         await dispatcher.DispatchPendingAsync(ct);
-        var link = await nights.GetOpenLinkTokenAsync(night.Id, ct);
+        var link = await sp.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(ct);
         return new SampleClub.Seeded(night.Id, link, organiser, organiser, [.. people.Values], []);
     }
 }

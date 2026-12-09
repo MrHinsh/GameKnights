@@ -111,7 +111,7 @@ public static class MembershipModule
         services.AddScoped<ISetUpTheClub, SetUpTheClub>();
         services.AddScoped<IJoinTheClub, JoinTheClub>();
         services.AddScoped<IChangeRole, ChangeRole>();
-        services.AddScoped<IInvitations, Membership.Application.Joining.Invitations>();
+        services.AddScoped<IClubLink, Membership.Application.Joining.ClubLink>();
         services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();
         services.AddScoped<IDomainEventHandler<NameOnlyMemberAdded>, RecordNameOnlyMember>();
         services.AddScoped<IDomainEventHandler<PeopleMerged>, EndMergedMembership>();

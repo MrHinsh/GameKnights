@@ -29,10 +29,6 @@ public sealed class GameNight
     public int Tables { get; private set; }
     public int Capacity { get; private set; }
     public GameNightStatus Status { get; private set; }
-    /// <summary>Bumped when an organiser replaces the open link; older links stop working.</summary>
-    public int OpenLinkVersion { get; private set; } = 1;
-    /// <summary>When closed, only signed-in members can make changes.</summary>
-    public bool OpenLinkClosed { get; private set; }
     public IReadOnlyList<Registration> Registrations => _registrations;
 
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
@@ -94,14 +90,6 @@ public sealed class GameNight
         reg.Withdraw(now);
         return null;
     }
-
-    public void ReplaceOpenLink()
-    {
-        OpenLinkVersion++;
-        OpenLinkClosed = false;
-    }
-
-    public void CloseOpenLink() => OpenLinkClosed = true;
 
     public void Cancel() => Status = GameNightStatus.Cancelled;
 

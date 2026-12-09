@@ -11,8 +11,8 @@ using GameKnights.Api.Client.Screens;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// The club's link as the full attendee system, with no account: an open link (or the invite link)
-/// shows every upcoming game night, and anyone with it can register a name, rank games, offer to host
+/// The club link as the full attendee system, with no account: the club's one link shows every
+/// upcoming game night (and, once published, each night's tables), and anyone with it can register a name, rank games, offer to host
 /// and nominate, withdraw, and change entries of name-only members, on any of those nights. The link is
 /// resolved here to the night(s), the person acting and the channel before the capabilities' use cases
 /// are called. Composes People, GameNights, Selection and Games; holds no rules.
@@ -26,17 +26,17 @@ public sealed class OpenLinkScreen(
     IAddNameOnlyMember addNameOnly,
     IRegister register,
     IRankOfferedGames rank,
-    IInvitations invitations,
+    IClubLink clubLink,
+    SeatingScreen seatingScreen,
     IFindAGame find,
     HostCallScreen hostCall,
     CurrentMember current)
 {
-    /// <summary>What a link gives access to: its own night (an open link) or the current one (the invite).</summary>
-    private sealed record LinkAccess(GameNightId? DefaultNight, bool Closed, bool IsInvite);
+    /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
+    private sealed record LinkAccess(GameNightId? DefaultNight);
 
-    /// <summary>True when the link works and is not closed: a browser that came through it may come back.</summary>
-    public async Task<bool> IsUsableLinkAsync(string link, CancellationToken ct) =>
-        await ResolveLinkAsync(link, ct) is { IsSuccess: true } r && !r.Value!.Closed;
+    /// <summary>True when the link is the club's current link: a browser that came through it may come back.</summary>
+    public Task<bool> IsUsableLinkAsync(string link, CancellationToken ct) => clubLink.IsCurrentAsync(link, ct);
 
     /// <summary>Every upcoming game night, of every series and one-offs.</summary>
     public async Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string link, CancellationToken ct)
@@ -56,13 +56,12 @@ public sealed class OpenLinkScreen(
             list.Add(new AttendeeNightView(
                 n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
                 phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
-                registrations.Select(r => r.PersonId.Value).ToList()));
+                registrations.Select(r => r.PersonId.Value).ToList(),
+                await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null));
         }
 
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
             settings.Name,
-            access.Value!.IsInvite,
-            access.Value.Closed,
             list,
             (await people.GetNameOnlyMembersAsync(ct)).Select(ToView).ToList(),
             await SignedInAccountAsync(ct)));
@@ -71,8 +70,8 @@ public sealed class OpenLinkScreen(
     /// <summary>Join through the link as a name-only member, without registering for a night.</summary>
     public async Task<ApiResult<PersonView>> AddNameAsync(string link, string name, CancellationToken ct)
     {
-        var access = await ResolveWritableAsync(link, null, Channel.OpenLink, ct);
-        if (!access.IsSuccess && access.Refusal!.Code != "night-not-found")
+        var access = await ResolveLinkAsync(link, ct);
+        if (!access.IsSuccess)
         {
             return Fail<PersonView>(access.Refusal!);
         }
@@ -91,7 +90,7 @@ public sealed class OpenLinkScreen(
             return Fail<OpenLinkView>(target.Refusal!);
         }
 
-        var (nightId, closed) = target.Value;
+        var nightId = target.Value;
         var details = (await nights.GetAsync(nightId, ct))!;
         var settings = await membership.GetClubSettingsAsync(ct);
         var phases = await selection.GetPhasesAsync(nightId, ct);
@@ -149,14 +148,14 @@ public sealed class OpenLinkScreen(
             details.Venue,
             details.Capacity,
             details.Registered,
-            closed,
             phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
             offeredViews,
             nameOnly.Select(ToView).ToList(),
             registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => ToView(names[r.PersonId])).ToList(),
             settings.MaxRanks,
             participants,
-            await SignedInAccountAsync(ct)));
+            await SignedInAccountAsync(ct),
+            await seatingScreen.PublishedTablesAsync(nightId, ct)));
     }
 
     public Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, string name, CancellationToken ct) =>
@@ -164,7 +163,7 @@ public sealed class OpenLinkScreen(
 
     public async Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid? night, string name, CancellationToken ct)
     {
-        var nightId = await ResolveWritableAsync(link, night, Channel.OpenLink, ct);
+        var nightId = await ResolveNightAsync(link, night, ct);
         if (!nightId.IsSuccess)
         {
             return Fail<PersonView>(nightId.Refusal!);
@@ -187,7 +186,7 @@ public sealed class OpenLinkScreen(
     public async Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid? night, Guid personId, CancellationToken ct)
     {
         var (actor, channel) = await ActorForAsync(personId);
-        var nightId = await ResolveWritableAsync(link, night, channel, ct);
+        var nightId = await ResolveNightAsync(link, night, ct);
         if (!nightId.IsSuccess)
         {
             return Fail<PersonView>(nightId.Refusal!);
@@ -208,7 +207,7 @@ public sealed class OpenLinkScreen(
     public async Task<ApiResult<bool>> WithdrawAsync(string link, Guid? night, Guid personId, CancellationToken ct)
     {
         var (actor, channel) = await ActorForAsync(personId);
-        var nightId = await ResolveWritableAsync(link, night, channel, ct);
+        var nightId = await ResolveNightAsync(link, night, ct);
         if (!nightId.IsSuccess)
         {
             return Fail<bool>(nightId.Refusal!);
@@ -235,7 +234,7 @@ public sealed class OpenLinkScreen(
             return ApiResult<BallotView>.Fail("person-not-found", "We don't know that name.");
         }
 
-        var ballot = await selection.GetBallotAsync(target.Value.Night, person.Id, ct);
+        var ballot = await selection.GetBallotAsync(target.Value, person.Id, ct);
         return ApiResult<BallotView>.Success(ToView(person.Id, ballot));
     }
 
@@ -245,7 +244,7 @@ public sealed class OpenLinkScreen(
     public async Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid? night, Guid personId, BallotInput input, CancellationToken ct)
     {
         var (actor, channel) = await ActorForAsync(personId);
-        var nightId = await ResolveWritableAsync(link, night, channel, ct);
+        var nightId = await ResolveNightAsync(link, night, ct);
         if (!nightId.IsSuccess)
         {
             return Fail<BallotView>(nightId.Refusal!);
@@ -281,40 +280,31 @@ public sealed class OpenLinkScreen(
     }
 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, read: true, (n, me) => hostCall.GetForAsync(n, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me) => hostCall.GetForAsync(n, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, read: false, (n, me) => hostCall.NominateForAsync(n, bggId, preferred, minPlayers, maxPlayers, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me) => hostCall.NominateForAsync(n, bggId, preferred, minPlayers, maxPlayers, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid night, Guid personId, Guid nominationId, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, read: false, (n, me) => hostCall.WithdrawForAsync(n, nominationId, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me) => hostCall.WithdrawForAsync(n, nominationId, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid night, Guid personId, Guid nominationId, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, read: false, (n, me) => hostCall.MarkPreferredForAsync(n, nominationId, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me) => hostCall.MarkPreferredForAsync(n, nominationId, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid night, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, read: false, (n, me) => hostCall.SetPlayersForAsync(n, nominationId, minPlayers, maxPlayers, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me) => hostCall.SetPlayersForAsync(n, nominationId, minPlayers, maxPlayers, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> AddExpansionAsync(string link, Guid night, Guid personId, Guid nominationId, int? bggId, string name, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, read: false, (n, me) => hostCall.AddExpansionForAsync(n, nominationId, bggId, name, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me) => hostCall.AddExpansionForAsync(n, nominationId, bggId, name, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid night, Guid personId, Guid nominationId, string name, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, read: false, (n, me) => hostCall.RemoveExpansionForAsync(n, nominationId, name, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me) => hostCall.RemoveExpansionForAsync(n, nominationId, name, me, ct), ct);
 
     private async Task<ApiResult<HostCallView>> AsHostAsync(
-        string link, Guid night, Guid personId, bool read, Func<GameNightId, PersonId, Task<ApiResult<HostCallView>>> action, CancellationToken ct)
+        string link, Guid night, Guid personId, Func<GameNightId, PersonId, Task<ApiResult<HostCallView>>> action, CancellationToken ct)
     {
         var (_, channel) = await ActorForAsync(personId);
-        Result<GameNightId> target;
-        if (read)
-        {
-            var seen = await ResolveNightAsync(link, night, ct);
-            target = seen.IsSuccess ? Result<GameNightId>.Ok(seen.Value.Night) : seen.Refusal!;
-        }
-        else
-        {
-            target = await ResolveWritableAsync(link, night, channel, ct);
-        }
+        var target = await ResolveNightAsync(link, night, ct);
 
         if (!target.IsSuccess)
         {
@@ -335,7 +325,7 @@ public sealed class OpenLinkScreen(
         return await action(target.Value, person.Id);
     }
 
-    /// <summary>A signed-in member changing their own entries acts as themselves; anyone else acts through the open link.</summary>
+    /// <summary>A signed-in member changing their own entries acts as themselves; anyone else acts through the club link.</summary>
     private async Task<(PersonId? Actor, Channel Channel)> ActorForAsync(Guid personId)
     {
         var me = await current.GetPersonIdAsync();
@@ -345,22 +335,14 @@ public sealed class OpenLinkScreen(
     private async Task<Guid?> SignedInAccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await people.GetAsync(me, ct) is { Kind: PersonKindDto.Account } p ? p.Id.Value : null;
 
-    /// <summary>An open link resolves to its night (refusing replaced or unknown links); the invite link to the current night.</summary>
-    private async Task<Result<LinkAccess>> ResolveLinkAsync(string link, CancellationToken ct)
-    {
-        if (invitations.IsInvite(link))
-        {
-            return Result<LinkAccess>.Ok(new LinkAccess((await nights.GetCurrentAsync(ct))?.Id, false, true));
-        }
+    /// <summary>The club link gives access to every upcoming night; its default night is the current one. Reset or unknown links are refused.</summary>
+    private async Task<Result<LinkAccess>> ResolveLinkAsync(string link, CancellationToken ct) =>
+        await clubLink.IsCurrentAsync(link, ct)
+            ? Result<LinkAccess>.Ok(new LinkAccess((await nights.GetCurrentAsync(ct))?.Id))
+            : Refuse.NotFound("link-invalid", "This link isn't valid any more. Ask an organiser for the club's latest link.");
 
-        var target = await nights.ResolveOpenLinkAsync(link, ct);
-        return target.IsSuccess
-            ? Result<LinkAccess>.Ok(new LinkAccess(target.Value!.GameNightId, target.Value.Closed, false))
-            : target.Refusal!;
-    }
-
-    /// <summary>The night asked for (any upcoming night) or, with none, the link's own night.</summary>
-    private async Task<Result<(GameNightId Night, bool Closed)>> ResolveNightAsync(string link, Guid? night, CancellationToken ct)
+    /// <summary>The night asked for (any upcoming night) or, with none, the current night.</summary>
+    private async Task<Result<GameNightId>> ResolveNightAsync(string link, Guid? night, CancellationToken ct)
     {
         var access = await ResolveLinkAsync(link, ct);
         if (!access.IsSuccess)
@@ -376,27 +358,13 @@ public sealed class OpenLinkScreen(
                 return Refuse.NotFound("night-not-found", "That game night isn't coming up.");
             }
 
-            return Result<(GameNightId, bool)>.Ok((id, access.Value.Closed));
+            return Result<GameNightId>.Ok(id);
         }
 
-        return access.Value!.DefaultNight is { } own
-            ? Result<(GameNightId, bool)>.Ok((own, access.Value.Closed))
+        return access.Value!.DefaultNight is { } current
+            ? Result<GameNightId>.Ok(current)
             : Refuse.NotFound("night-not-found", "There is no game night coming up.");
     }
-
-    private async Task<Result<GameNightId>> ResolveWritableAsync(string link, Guid? night, Channel channel, CancellationToken ct)
-    {
-        var target = await ResolveNightAsync(link, night, ct);
-        if (!target.IsSuccess)
-        {
-            return target.Refusal!;
-        }
-
-        return target.Value.Closed && channel == Channel.OpenLink
-            ? Refuse.Forbidden("open-link-closed", "The organisers have closed this link. Please sign in to make changes.")
-            : Result<GameNightId>.Ok(target.Value.Night);
-    }
-
     internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r.Code, r.Message);
 
     internal static string FirstName(string displayName) => displayName.Split(' ', 2)[0];

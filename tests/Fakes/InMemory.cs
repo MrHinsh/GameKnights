@@ -87,16 +87,11 @@ public sealed class FakeMembership : IMembershipQueries
         Task.FromResult<IReadOnlyList<AuditEntryDto>>([]);
 }
 
-/// <summary>Unsigned links for tests: "night:version".</summary>
-public sealed class PlainLinks : IGameNightLinks
+/// <summary>Unsigned club links for tests: "club:version".</summary>
+public sealed class PlainClubLinks : IClubLinks
 {
-    public string Create(GameNightId night, int version) => $"{night.Value}:{version}";
+    public string Create(int version) => $"club:{version}";
 
-    public (GameNightId Night, int Version)? Read(string token)
-    {
-        var parts = token.Split(':');
-        return parts.Length == 2 && Guid.TryParse(parts[0], out var g) && int.TryParse(parts[1], out var v)
-            ? (new GameNightId(g), v)
-            : null;
-    }
+    public int? Read(string token) =>
+        token.StartsWith("club:", StringComparison.Ordinal) && int.TryParse(token.AsSpan(5), out var v) ? v : null;
 }

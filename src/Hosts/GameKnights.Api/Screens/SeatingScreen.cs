@@ -11,7 +11,7 @@ using GameKnights.Api.Client;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// The organiser seating screen and the read-only tables link (FR-022 to FR-026). Composes
+/// The organiser seating screen and the published tables members see through the club link (FR-022 to FR-026). Composes
 /// GameNights, Selection, Seating, People and Games; the rules live in the modules.
 /// </summary>
 public sealed class SeatingScreen(
@@ -23,7 +23,7 @@ public sealed class SeatingScreen(
     ISeatingQueries published,
     IPeopleQueries people,
     IGameQueries games,
-    ITableLinks tableLinks,
+    IClubLink clubLink,
     CurrentMember current)
 {
     public async Task<ApiResult<SeatingView>> GetCurrentAsync(CancellationToken ct)
@@ -85,35 +85,13 @@ public sealed class SeatingScreen(
             r.First, r.Changed.Select(Name).Order(StringComparer.CurrentCulture).ToList(), r.Unseated.Select(Name).ToList(), r.TablesBelowMinimum));
     }
 
-    /// <summary>The tables members see through the signed link: first names only, no sign-in.</summary>
-    public async Task<ApiResult<PublicTablesView>> GetPublishedAsync(string token, CancellationToken ct)
-    {
-        if (tableLinks.Read(token) is not { } nightId)
-        {
-            return ApiResult<PublicTablesView>.Fail("link-invalid", "This tables link has expired or is not valid. Ask an organiser for the latest one.");
-        }
+    /// <summary>A night's published tables as members see them through the club link: first names only, no sign-in; null until published.</summary>
+    public async Task<IReadOnlyList<PublicTableView>?> PublishedTablesAsync(GameNightId nightId, CancellationToken ct) =>
+        await published.GetPublishedAsync(nightId, ct) is { } tables ? await PublicAsync(nightId, tables, ct) : null;
 
-        var night = await nights.GetAsync(nightId, ct);
-        var tables = await published.GetPublishedAsync(nightId, ct);
-        if (night is null || tables is null)
-        {
-            return ApiResult<PublicTablesView>.Fail("not-published", "The tables haven't been published yet. Check back later.");
-        }
-
-        var settings = await membership.GetClubSettingsAsync(ct);
-        return ApiResult<PublicTablesView>.Success(new PublicTablesView(
-            settings.Name, night.Date, night.StartTime, night.Venue, await PublicAsync(nightId, tables, ct)));
-    }
-
-    /// <summary>A signed link to a night's tables, valid until a week after the night ends (research R8).</summary>
-    public async Task<string> TablesLinkAsync(GameNightDto night, CancellationToken ct)
-    {
-        var settings = await membership.GetClubSettingsAsync(ct);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        var ends = night.Date.ToDateTime(night.ClosingTime);
-        var expires = new DateTimeOffset(ends, zone.GetUtcOffset(ends)).AddDays(7);
-        return "/t/" + tableLinks.Create(night.Id, expires);
-    }
+    /// <summary>Where members see a night's tables: the club link, opened on that night.</summary>
+    public async Task<string> TablesLinkAsync(GameNightDto night, CancellationToken ct) =>
+        $"/n/{Uri.EscapeDataString(await clubLink.GetTokenAsync(ct))}/nights/{night.Id.Value}";
 
     private async Task<ApiResult<SeatingView>> ChangeAsync(Func<PersonId, Task<Result<SeatingDto>>> change, CancellationToken ct)
     {

@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <PageTitle>Members</PageTitle>
 
@@ -23,38 +24,30 @@
 }
 else
 {
-    <section aria-labelledby="invite">
-        <h2 id="invite">Invite link</h2>
-        <p class="note">Share this with people who should join. They sign in with their email and become members.</p>
-        <label for="invitelink">Invite link</label>
-        <input id="invitelink" readonly value="@Absolute(View.InviteLink)" />
-    </section>
-
-    @if (View.OpenLink is { } link)
-    {
-        <section aria-labelledby="open">
-            <h2 id="open">Open link for @link.Date.ToString("dddd d MMMM")</h2>
-            <p class="note">
-                @(link.Closed
-                    ? "Closed: the link still shows the night, but only signed-in members can make changes."
-                    : "Anyone with this link can register and vote without an account.")
-            </p>
-            <label for="openlink">Open link (for WhatsApp)</label>
-            <input id="openlink" readonly value="@Absolute(link.Link)" />
-            <div class="row">
-                <button disabled="@Busy" @onclick="() => Replace(link.GameNightId)">Replace link</button>
-                @if (!link.Closed)
-                {
-                    <button disabled="@Busy" @onclick="() => Close(link.GameNightId)">Close link</button>
-                }
+    <section aria-labelledby="clublink">
+        <h2 id="clublink">Club link</h2>
+        <p class="note">The club's one link, for the WhatsApp group. Anyone with it can see every game night, register, vote, host and nominate, and see the tables, without an account. It stays the same unless you reset it.</p>
+        <label for="clublinkvalue">Club link</label>
+        <div class="row">
+            <input id="clublinkvalue" readonly value="@Absolute(View.ClubLink)" />
+            <button disabled="@Busy" @onclick="Copy">Copy</button>
+            <button disabled="@Busy" @onclick="() => ConfirmingReset = true">Reset link</button>
+        </div>
+        @if (ConfirmingReset)
+        {
+            <div class="confirm" role="group" aria-label="Confirm reset">
+                <p>Reset the club link? The old link stops working at once, and so does every device it remembered. Share the new link in the WhatsApp group.</p>
+                <div class="row">
+                    <button class="primary" disabled="@Busy" @onclick="Reset">Yes, reset</button>
+                    <button disabled="@Busy" @onclick="() => ConfirmingReset = false">Cancel</button>
+                </div>
             </div>
-            <p class="note">Replacing stops the old link working at once, and reopens a closed link. Share the new one.</p>
-        </section>
-    }
+        }
+    </section>
 
     <section aria-labelledby="nameonly">
         <h2 id="nameonly">Name-only members (@View.NameOnly.Count)</h2>
-        <p class="note">People who registered through the open link without an account. When one makes an account, merge them so their registrations and votes move to it.</p>
+        <p class="note">People who registered through the club link without an account. When one makes an account, merge them so their registrations and votes move to it.</p>
         <ul class="people" aria-label="Name-only members">
             @foreach (var p in View.NameOnly)
             {
@@ -147,9 +140,27 @@ else
 
     private Guid Target(Guid id) => MergeTarget.TryGetValue(id, out var t) ? t : Guid.Empty;
 
-    private Task Replace(Guid night) => Run(() => Api.ReplaceOpenLinkAsync(night), "Open link replaced. The old link no longer works.");
+    private bool ConfirmingReset;
 
-    private Task Close(Guid night) => Run(() => Api.CloseOpenLinkAsync(night), "Open link closed.");
+    private async Task Copy()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Absolute(View!.ClubLink));
+            Status = "Club link copied.";
+        }
+        catch (JSException)
+        {
+            // The browser refused the clipboard: the link is still there to select and copy.
+            Status = "Couldn't copy. Select the link and copy it.";
+        }
+    }
+
+    private async Task Reset()
+    {
+        await Run(() => Api.ResetClubLinkAsync(), "Club link reset. The old link no longer works; share the new one.");
+        ConfirmingReset = false;
+    }
 
     private MemberView? Confirming;
 
@@ -164,7 +175,7 @@ else
     private async Task StepDown(MemberView a)
     {
         await Run(() => Api.StepDownAsync(a.Id), $"{a.Name} is now a member.");
-        if (Error is null && View is { InviteLink: "" })
+        if (Error is null && View is { ClubLink: "" })
         {
             // You stepped yourself down: the organiser pages are no longer yours.
             Nav.NavigateTo("/", forceLoad: true);

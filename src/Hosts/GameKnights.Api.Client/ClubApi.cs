@@ -24,7 +24,7 @@ public interface IClubApi
     Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default);
     /// <summary>Be told each game's ranked count (game id → count) whenever it changes. Dispose to stop.</summary>
     IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
-    // The club's link as the full attendee system: every upcoming night, by night id (no account).
+    // The club link as the full attendee system: every upcoming night, by night id (no account).
 
     /// <summary>Every upcoming game night the link opens, and the names to pick from.</summary>
     Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, CancellationToken ct = default);
@@ -72,7 +72,7 @@ public interface IClubApi
 
     // Members (signed-in organisers only).
 
-    /// <summary>Invite link, the current night's open link, members and name-only members.</summary>
+    /// <summary>The club link, members and name-only members.</summary>
     Task<ApiResult<MembersView>> GetMembersAsync(CancellationToken ct = default);
     Task<ApiResult<MembersView>> AddNameOnlyMemberAsync(string name, CancellationToken ct = default);
     /// <summary>Merge a name-only member into an account; their registrations and votes move to it.</summary>
@@ -81,13 +81,10 @@ public interface IClubApi
     Task<ApiResult<MembersView>> MakeOrganiserAsync(Guid personId, CancellationToken ct = default);
     /// <summary>Step an organiser down to member, yourself included; the club keeps its organiser minimum (FR-042).</summary>
     Task<ApiResult<MembersView>> StepDownAsync(Guid personId, CancellationToken ct = default);
-    /// <summary>Replace the open link: the old one stops working at once.</summary>
-    Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(Guid gameNightId, CancellationToken ct = default);
-    /// <summary>Close the open link: it still shows the night, but only signed-in members can make changes.</summary>
-    Task<ApiResult<MembersView>> CloseOpenLinkAsync(Guid gameNightId, CancellationToken ct = default);
-
-    /// <summary>The published tables behind a signed tables link, first names only. No sign-in.</summary>
-    Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default);
+    /// <summary>The club's one link, as a path (/n/{link}).</summary>
+    Task<ApiResult<ClubLinkView>> GetClubLinkAsync(CancellationToken ct = default);
+    /// <summary>Reset the club link: the old link, and every browser it remembered, stop working at once.</summary>
+    Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct = default);
 
     /// <summary>Organisers: where the current night stands, and the WhatsApp reminder text.</summary>
     Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default);

@@ -144,14 +144,11 @@ public sealed class HttpClubApi(HttpClient http, IApiIdentity identity, ILiveUpd
     public Task<ApiResult<MembersView>> StepDownAsync(Guid personId, CancellationToken ct = default) =>
         SendAsync<MembersView>(HttpMethod.Post, $"api/members/{personId}/step-down", null, ct);
 
-    public Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(Guid gameNightId, CancellationToken ct = default) =>
-        SendAsync<MembersView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/open-link/replace", null, ct);
+    public Task<ApiResult<ClubLinkView>> GetClubLinkAsync(CancellationToken ct = default) =>
+        SendAsync<ClubLinkView>(HttpMethod.Get, "api/club-link", null, ct);
 
-    public Task<ApiResult<MembersView>> CloseOpenLinkAsync(Guid gameNightId, CancellationToken ct = default) =>
-        SendAsync<MembersView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/open-link/close", null, ct);
-
-    public Task<ApiResult<PublicTablesView>> GetPublishedTablesAsync(string token, CancellationToken ct = default) =>
-        SendAsync<PublicTablesView>(HttpMethod.Get, $"api/t/{Seg(token)}", null, ct);
+    public Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Post, "api/club-link/reset", null, ct);
 
     public Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default) =>
         SendAsync<DashboardView>(HttpMethod.Get, "api/dashboard", null, ct);

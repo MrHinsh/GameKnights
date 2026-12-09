@@ -27,14 +27,14 @@ public sealed record OpenLinkView(
     string Venue,
     int Capacity,
     int Registered,
-    bool LinkClosed,
     IReadOnlyList<PhaseView> Phases,
     IReadOnlyList<OfferedGameView> OfferedGames,
     IReadOnlyList<PersonView> KnownNames,
     IReadOnlyList<PersonView> RegisteredPeople,
     int MaxRanks,
     IReadOnlyList<ParticipantView> Participants,
-    Guid? SignedInAs)
+    Guid? SignedInAs,
+    IReadOnlyList<PublicTableView>? Tables = null)
 {
     public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
 }
@@ -62,7 +62,11 @@ public sealed record MyNominationView(
     Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
     IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax);
 
-public sealed record MembersView(string InviteLink, OpenLinkControlView? OpenLink, IReadOnlyList<MemberView> Accounts, IReadOnlyList<MemberView> NameOnly);
+/// <summary>The organiser members screen: the club link (to copy or reset), accounts and name-only members.</summary>
+/// <summary>The club's one link, as a path (/n/{link}).</summary>
+public sealed record ClubLinkView(string Link);
+
+public sealed record MembersView(string ClubLink, IReadOnlyList<MemberView> Accounts, IReadOnlyList<MemberView> NameOnly);
 
 public sealed record HostCallView(
     Guid GameNightId,
@@ -80,19 +84,16 @@ public sealed record DashboardView(
     string WhatsAppReminder);
 
 /// <summary>
-/// The club's link as the full attendee system (docs/design.md, Open link): every upcoming game night,
-/// the names to pick from, and whether the link is the invite link. Usable is false once the link is
-/// closed (changes then need signing in).
+/// The club link as the full attendee system (docs/design.md, Club link): every upcoming game night and
+/// the names to pick from.
 /// </summary>
 public sealed record AttendeeNightsView(
     string ClubName,
-    bool IsInvite,
-    bool LinkClosed,
     IReadOnlyList<AttendeeNightView> Nights,
     IReadOnlyList<PersonView> KnownNames,
     Guid? SignedInAs);
 
-/// <summary>One upcoming game night on the link's list; RegisteredIds says who is coming (names show on its page).</summary>
+/// <summary>One upcoming game night on the link's list; RegisteredIds says who is coming (names show on its page); TablesPublished says its tables can be seen.</summary>
 public sealed record AttendeeNightView(
     Guid GameNightId,
     DateOnly Date,
@@ -102,7 +103,8 @@ public sealed record AttendeeNightView(
     int Capacity,
     int Registered,
     IReadOnlyList<PhaseView> Phases,
-    IReadOnlyList<Guid> RegisteredIds)
+    IReadOnlyList<Guid> RegisteredIds,
+    bool TablesPublished = false)
 {
     public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
     public bool HostCallOpen => Phases.Any(p => p.Kind == "HostCall" && p.State == "Open");

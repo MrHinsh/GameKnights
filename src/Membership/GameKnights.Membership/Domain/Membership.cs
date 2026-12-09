@@ -102,6 +102,11 @@ public sealed class ClubSettings
     public ClubTheme Theme { get; set; } = ClubTheme.Neutral;
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
+
+    /// <summary>The club link's version; resetting the link bumps it, so older links and cookies stop working.</summary>
+    public int ClubLinkVersion { get; private set; } = 1;
+
+    public void ResetClubLink() => ClubLinkVersion++;
 }
 
 /// <summary>Who did what, when and through which channel.</summary>

@@ -3,8 +3,8 @@
 @inject IAttendeePassReader Pass
 @inject NavigationManager Navigation
 @*
-    The link is the key (docs/design.md, Open link). A browser that came through the club's link before,
-    and whose link still works, goes straight back to it from the home page. Anyone else who isn't signed
+    The link is the key (docs/design.md, Club link). A browser that came through the club link before,
+    and whose link has not been reset since, goes straight back to it from the home page. Anyone else who isn't signed
     in sees the message to get the link from an organiser; nothing here shows game nights or actions.
 *@
 @if (ShowMessage)
@@ -27,7 +27,7 @@
         if (Pass.Read() is { } pass)
         {
             var nights = await Api.GetAttendeeNightsAsync(pass.Link);
-            if (nights.Ok && !nights.Value!.LinkClosed)
+            if (nights.Ok)
             {
                 Navigation.NavigateTo("/n/" + Uri.EscapeDataString(pass.Link));
                 return;

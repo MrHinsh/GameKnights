@@ -18,7 +18,7 @@ namespace GameKnights.Host.Persistence;
 /// </summary>
 public static class SampleClub
 {
-    public sealed record Seeded(GameNightId NightId, string OpenLink, PersonId OrganiserA, PersonId OrganiserB, IReadOnlyList<PersonId> Accounts, IReadOnlyList<PersonId> NameOnly);
+    public sealed record Seeded(GameNightId NightId, string ClubLink, PersonId OrganiserA, PersonId OrganiserB, IReadOnlyList<PersonId> Accounts, IReadOnlyList<PersonId> NameOnly);
 
     public static async Task<Seeded?> SeedAsync(IServiceProvider services, CancellationToken ct = default)
     {
@@ -126,7 +126,7 @@ public static class SampleClub
             new ScheduleGameNight(date.AddDays(7), new TimeOnly(19, 0), new TimeOnly(23, 0), "The Library Room, 2 Church Lane", 6, null), a, ct);
 
         await dispatcher.DispatchPendingAsync(ct);
-        var link =await nights.GetOpenLinkTokenAsync(night.Id, ct);
+        var link = await sp.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(ct);
         return new Seeded(night.Id, link, a, b, members, nameOnly);
     }
 }

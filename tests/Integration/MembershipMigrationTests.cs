@@ -10,7 +10,7 @@ namespace GameKnights.Tests.Integration;
 
 /// <summary>
 /// A SQLite database made from the model, with no migration history, keeps its data when the app
-/// starts: it is marked as holding the initial migration, and the theme default applies.
+/// starts: it is marked as holding the initial migration, and the theme and club link defaults apply.
 /// </summary>
 public sealed class MembershipMigrationTests : IDisposable
 {
@@ -45,6 +45,8 @@ public sealed class MembershipMigrationTests : IDisposable
         Assert.Equal("Test club", settings.Name);
         Assert.True(settings.SetUpComplete);
         Assert.Equal(ClubTheme.Neutral, settings.Theme);
+        // The club's one link exists at once: version 1, the invite link already shared.
+        Assert.Equal(1, settings.ClubLinkVersion);
         Assert.Empty(await after.Database.GetPendingMigrationsAsync(ct));
 
         settings.Theme = ClubTheme.Ssbg;

@@ -118,6 +118,9 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<TimeOnly>("ClosingTime")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("ClubLinkVersion")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("MaxNominationsPerHost")
                         .HasColumnType("INTEGER");
 

@@ -75,9 +75,6 @@ services.AddSingleton<IAllocator, ManualAllocator>();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();
-services.AddSingleton<IGameNightLinks, GameNightLinks>();
-services.AddSingleton<TableLinkTokens>();
-services.AddSingleton<ITableLinks>(sp => sp.GetRequiredService<TableLinkTokens>());
 
 // Live updates: one SignalR hub for clients, and in-process watchers for server-rendered pages.
 services.AddSignalRLiveUpdates();
@@ -91,7 +88,7 @@ services.Configure<EmailOptions>(config.GetSection("Email"));
 services.AddSingleton<GameKnights.Notifications.Contracts.INotificationChannel, EmailChannel>();
 services.AddScoped<GameKnights.Notifications.Contracts.IMessageLinks, MessageLinks>();
 services.AddSingleton<SetupLinkTokens>();
-services.AddSingleton<GameKnights.Membership.Contracts.IInviteLinks, InviteLinkTokens>();
+services.AddSingleton<GameKnights.Membership.Contracts.IClubLinks, ClubLinkTokens>();
 if (config.GetValue("Bgg:UseRecordedStub", true))
 {
     services.AddSingleton<IGameReference, RecordedBggStub>();
@@ -139,7 +136,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
-// The link is the key: remember a browser that came through the club's link (docs/design.md, Open link).
+// The link is the key: remember a browser that came through the club link (docs/design.md, Club link).
 app.UseAttendeeCookie();
 app.UseAntiforgery();
 app.MapStaticAssets();
@@ -169,11 +166,11 @@ if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
 
     await SampleClub.SeedAsync(app.Services);
     using var scope = app.Services.CreateScope();
-    var nights = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>();
-    if (await nights.GetCurrentAsync(default) is { } current && app.Logger.IsEnabled(LogLevel.Warning))
+    if (app.Logger.IsEnabled(LogLevel.Warning))
     {
-        // Every start, so developers can find the link without digging (the WhatsApp reminder comes in US5).
-        app.Logger.LogWarning("Development: open link for {Date} is /n/{Link}", current.Date, await nights.GetOpenLinkTokenAsync(current.Id, default));
+        // Every start, so developers can find the link without digging.
+        var link = await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(default);
+        app.Logger.LogWarning("Development: the club link is /n/{Link}", link);
     }
 }
 

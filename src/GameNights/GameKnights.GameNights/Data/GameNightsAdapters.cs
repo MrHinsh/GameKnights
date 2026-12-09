@@ -70,7 +70,6 @@ public static class GameNightsModule
         services.AddScoped<IGameNightQueries, GameNightQueries>();
         services.AddScoped<IScheduleGameNight, ScheduleGameNightUseCase>();
         services.AddScoped<IRegister, RegisterUseCase>();
-        services.AddScoped<IManageOpenLink, ManageOpenLink>();
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedRegistrations>();
         return services;
     }

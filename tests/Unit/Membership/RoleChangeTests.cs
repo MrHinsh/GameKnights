@@ -118,14 +118,15 @@ public class RoleChangeTests
     }
 }
 
-/// <summary>Memberships held in memory for the role rules.</summary>
+/// <summary>Memberships and the club's settings held in memory for the role and club link rules.</summary>
 internal sealed class InMemoryMemberships : IMembershipRepository
 {
     public List<ClubMembership> All { get; } = [];
     public ListOutbox Events { get; } = new();
     public IOutbox Outbox => Events;
 
-    public Task<ClubSettings> GetSettingsAsync(CancellationToken ct) => Task.FromResult(new ClubSettings());
+    public ClubSettings Settings { get; } = new();
+    public Task<ClubSettings> GetSettingsAsync(CancellationToken ct) => Task.FromResult(Settings);
     public Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(m => m.PersonId == person));
     public Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ClubMembership>>(All.Where(m => m is { Role: Role.Organiser, Status: MembershipStatus.Active }).ToList());

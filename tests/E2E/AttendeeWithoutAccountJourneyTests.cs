@@ -8,9 +8,10 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// The club's link is the full attendee system, with no account (docs/design.md, Open link; spec FR-001,
-/// FR-001c, FR-006): every upcoming night, register for any, vote, nominate, join by name through the
-/// invite, and come back from the home page on the same browser. Every journey here runs with no account.
+/// The club's one link is the full attendee system, with no account (docs/design.md, Club link; spec FR-001,
+/// FR-001c, FR-006): every upcoming night, register for any, vote, nominate, see the tables, join by name,
+/// and come back from the home page on the same browser, until an organiser resets the link. Every
+/// journey here runs with no account.
 /// </summary>
 [Collection(AppCollection.Name)]
 public class AttendeeWithoutAccountJourneyTests(RunningApp app)
@@ -24,14 +25,14 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
     private static string When(GameNightDto n) => n.Date.ToString("dddd d MMMM", CultureInfo.InvariantCulture);
 
     [Fact]
-    public async Task The_open_link_lists_every_night_and_a_newcomer_registers_for_two_votes_and_nominates_with_search()
+    public async Task The_one_club_link_lists_every_night_and_a_newcomer_registers_for_two_votes_on_one_and_nominates_on_another()
     {
         var nights = await UpcomingAsync();
         Assert.True(nights.Count >= 2, "The sample club has two upcoming nights.");
         var (first, second) = (nights[0], nights[1]);
 
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + app.OpenLinkPath);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
 
         // Every upcoming night is listed.
@@ -40,7 +41,7 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await Assertions.Expect(list).ToContainTextAsync(When(first));
         await Assertions.Expect(list).ToContainTextAsync(When(second));
 
-        // Register for the link's own night by typing a name, then vote on it.
+        // Register for the first night by typing a name, then vote on it.
         await page.GetByLabel("Not on the list? Type your name").FillAsync("Rowan");
         await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Rowan's picks" })).ToBeVisibleAsync();
@@ -65,7 +66,7 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your games (1 of 3)" })).ToBeVisibleAsync();
 
         // Features that need an account are shown, locked.
-        await page.GotoAsync(app.BaseUrl + app.OpenLinkPath);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         var locked = page.GetByRole(AriaRole.List, new() { Name = "With an account" });
         await Assertions.Expect(locked).ToContainTextAsync("Your emails");
         await Assertions.Expect(locked).ToContainTextAsync("Login required");
@@ -81,17 +82,10 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
     }
 
     [Fact]
-    public async Task A_new_person_joins_through_the_invite_with_just_a_name_and_lands_on_the_nights()
+    public async Task A_new_person_opens_the_club_link_joins_with_just_a_name_and_lands_on_the_nights()
     {
-        string invite;
-        using (var scope = app.Services.CreateScope())
-        {
-            var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(TestContext.Current.CancellationToken))[0];
-            invite = (await scope.ServiceProvider.GetRequiredService<IInvitations>().GetInviteAsync(organiser, TestContext.Current.CancellationToken)).Value!;
-        }
-
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + "/join/" + invite);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await WaitUntilLive(page);
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" })).ToBeVisibleAsync();
         await page.GetByLabel("Your name", new() { Exact = true }).FillAsync("Sasha Newcomer");
@@ -115,30 +109,33 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
     }
 
     [Fact]
-    public async Task A_cookie_from_a_replaced_link_no_longer_lets_the_browser_in()
+    public async Task Resetting_the_club_link_stops_the_old_link_and_the_cookie_it_set()
     {
-        var nights = await UpcomingAsync();
-        var last = nights[^1];
-        string link;
-        using (var scope = app.Services.CreateScope())
-        {
-            link = await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetOpenLinkTokenAsync(last.Id, TestContext.Current.CancellationToken);
-        }
-
+        var old = app.ClubLinkPath;
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + "/n/" + link);
+        await page.GotoAsync(app.BaseUrl + old);
         await page.GotoAsync(app.BaseUrl + "/");
         Assert.Contains("/n/", page.Url);
 
         using (var scope = app.Services.CreateScope())
         {
             var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(TestContext.Current.CancellationToken))[0];
-            Assert.True((await scope.ServiceProvider.GetRequiredService<IManageOpenLink>().ReplaceAsync(last.Id, organiser, TestContext.Current.CancellationToken)).IsSuccess);
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IClubLink>().ResetAsync(organiser, TestContext.Current.CancellationToken)).IsSuccess);
         }
 
+        Assert.False(app.IsCurrentClubLink(old));
+
+        // The old cookie no longer lets the browser in.
         await page.GotoAsync(app.BaseUrl + "/");
         await Assertions.Expect(page.GetByText("Get the link from an organiser")).ToBeVisibleAsync();
         Assert.DoesNotContain("/n/", page.Url);
+
+        // The old link itself is refused, and its API too; the new link works.
+        await page.GotoAsync(app.BaseUrl + old);
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("isn't valid");
+        using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api" + old + "/nights", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api" + app.ClubLinkPath + "/nights", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     private static Task WaitUntilLive(IPage page) =>

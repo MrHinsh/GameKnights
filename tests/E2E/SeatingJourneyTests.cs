@@ -5,8 +5,8 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Story 2: the organiser decides the games that run, seats people by hand (buttons, not drag),
-/// publishes with warnings, re-publishes telling only the moved person, and a member opens the
-/// read-only tables link signed out (quickstart 6–9).
+/// publishes with warnings, re-publishes telling only the moved person, and a member sees the tables
+/// through the club link signed out (quickstart 6–9).
 /// </summary>
 [Collection(AppCollection.Name)]
 public partial class SeatingJourneyTests(RunningApp app)
@@ -46,27 +46,35 @@ public partial class SeatingJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Published. 1 person told: Gus.")).ToBeVisibleAsync();
 
-        // A member opens the tables link without signing in: games and first names only.
-        var link = await page.GetByLabel("Read-only tables link (for WhatsApp)").InputValueAsync();
+        // The tables are on the club link: the same link, opened on the night, without signing in.
+        var link = await page.GetByLabel("Tables on the club link (for WhatsApp)").InputValueAsync();
+        Assert.True(app.IsCurrentClubLink(link), link);
+        Assert.Contains("/nights/" + app.CurrentNight.Value, link);
         var member = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await member.GotoAsync(link);
-        await Assertions.Expect(member.GetByRole(AriaRole.Heading, new() { Name = "Sample Board Game Club tables" })).ToBeVisibleAsync();
-        var pandemic = member.GetByRole(AriaRole.List, new() { Name = "Tables" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Pandemic" }).First;
+        await Assertions.Expect(member.GetByRole(AriaRole.Heading, new() { Name = "Where you're sitting" })).ToBeVisibleAsync();
+        var tables = member.GetByRole(AriaRole.List, new() { Name = "Tables", Exact = true });
+        var pandemic = tables.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Pandemic" }).First;
         await Assertions.Expect(pandemic).ToContainTextAsync("Gus");
         await Assertions.Expect(pandemic).ToContainTextAsync("Hosted by Blair");
-        await Assertions.Expect(member.GetByText("Organiser")).ToHaveCountAsync(0);
-        await Assertions.Expect(member.GetByText("Dana Player")).ToHaveCountAsync(0);
-        await Assertions.Expect(member.GetByText("Dana", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(tables.GetByText("Organiser")).ToHaveCountAsync(0);
+        await Assertions.Expect(tables.GetByText("Dana Player")).ToHaveCountAsync(0);
+        await Assertions.Expect(tables.GetByText("Dana", new() { Exact = true })).ToBeVisibleAsync();
+
+        // The night on the club link's list offers its tables.
+        await member.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(member.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Tables for ") })).ToBeVisibleAsync();
     }
 
     [Fact]
-    public async Task A_tampered_tables_link_shows_no_tables()
+    public async Task A_tampered_club_link_shows_no_tables()
     {
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
 
-        await page.GotoAsync(app.BaseUrl + "/t/not-a-real-token");
+        await page.GotoAsync(app.BaseUrl + "/n/not-a-real-token/nights/" + app.CurrentNight.Value);
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("not valid");
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("isn't valid");
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Tables", Exact = true })).ToHaveCountAsync(0);
     }
 
     private static ILocator Table(IPage page, string game) =>

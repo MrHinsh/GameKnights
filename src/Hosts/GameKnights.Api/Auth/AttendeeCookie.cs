@@ -8,11 +8,11 @@ using Microsoft.AspNetCore.DataProtection;
 namespace GameKnights.Api.Auth;
 
 /// <summary>
-/// The link is the key (docs/design.md, Open link): a browser that arrives through the club's link
+/// The link is the key (docs/design.md, Club link): a browser that arrives through the club link
 /// gets a first-party cookie, protected with Data Protection, that remembers the link and, once they
 /// give it, their name-only member id. It lets them back in from the home page for about a year,
-/// renewed on each visit. It holds the link itself, so replacing or closing the link ends it: every
-/// use is checked against the link's current version.
+/// renewed on each visit. It holds the link itself, so resetting the club link ends it: every use is
+/// checked against the link's current version.
 /// </summary>
 public sealed class AttendeeCookie(IHttpContextAccessor http, IDataProtectionProvider protection) : IAttendeePassReader
 {
@@ -75,7 +75,10 @@ public static class AttendeeCookieEndpoints
                 var screen = context.RequestServices.GetRequiredService<OpenLinkScreen>();
                 if (await screen.IsUsableLinkAsync(link, context.RequestAborted))
                 {
-                    cookie.Write(context, new AttendeePass(link, held?.Link == link ? held.PersonId : null));
+                    // The club has one link: a token of the current version is the same link, whatever its
+                    // signature, so the remembered name stays unless the link was reset since.
+                    var same = held is not null && (held.Link == link || await screen.IsUsableLinkAsync(held.Link, context.RequestAborted));
+                    cookie.Write(context, new AttendeePass(link, same ? held!.PersonId : null));
                 }
             }
             else if (held is not null && segments.Length == 0)

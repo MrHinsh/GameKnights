@@ -65,7 +65,12 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Me ??= Pass.Read() is { } pass && pass.Link == Link ? pass.PersonId : null;
+        if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
+            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+        {
+            // The club has one link: a remembered token still current is this same link, whatever its signature.
+            Me = remembered;
+        }
         if (Me is { } me)
         {
             var r = await Api.GetHostCallAsync(Link, NightId, me);

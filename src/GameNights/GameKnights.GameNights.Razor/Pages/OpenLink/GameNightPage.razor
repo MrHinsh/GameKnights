@@ -6,7 +6,7 @@
 @inject IAttendeePassReader Pass
 @inject IJSRuntime JS
 @implements IDisposable
-@* The club's link as the full attendee system (docs/design.md, Open link): every upcoming night, and the chosen one. *@
+@* The club link as the full attendee system (docs/design.md, Club link): every upcoming night, and the chosen one. *@
 
 <PageTitle>@(View is null ? "Game night" : $"{View.ClubName} — {View.Date:dddd d MMMM}")</PageTitle>
 
@@ -20,7 +20,7 @@
         <p class="note">You're @name on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
     }
 
-    @if (Nights.IsInvite && Me is null)
+    @if (Me is null && Chosen is null)
     {
         <section aria-labelledby="join">
             <h2 id="join">Join the club</h2>
@@ -63,7 +63,7 @@
                     <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-current="@(View?.GameNightId == n.GameNightId ? "page" : null)"><strong>@when</strong></a>
                     <span class="meta">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm"), @n.Venue · @n.Registered of @n.Capacity places taken</span>
                     <div class="row wrap">
-                        @if (Me is not null && !Nights.LinkClosed)
+                        @if (Me is not null)
                         {
                             @if (coming)
                             {
@@ -83,6 +83,10 @@
                         {
                             <a href="@($"/n/{Link}/nights/{n.GameNightId}/host")" aria-label="@($"Nominate games for {when}")">Nominate games</a>
                         }
+                        @if (n.TablesPublished)
+                        {
+                            <a href="@($"/n/{Link}/nights/{n.GameNightId}#tables")" aria-label="@($"Tables for {when}")">Tables</a>
+                        }
                     </div>
                 </li>
             }
@@ -100,7 +104,7 @@
 }
 else if (View is null)
 {
-    @if (Nights is null || !Nights.IsInvite || Me is not null)
+    @if (Nights is null || Me is not null || Chosen is not null)
     {
         <p>Loading…</p>
     }
@@ -115,14 +119,32 @@ else
     </p>
     <PhaseBanner Phases="View.Phases" />
 
-    @if (View.LinkClosed)
-    {
-        <p class="problem" role="alert">The organisers have closed this link. Only signed-in members can make changes.</p>
-    }
-
     @if (Error is not null)
     {
         <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (View.Tables is { } tables)
+    {
+        @* Published tables, as members see them: each game and its players by first name only (FR-026). *@
+        <section aria-labelledby="tables">
+            <h2 id="tables">Where you're sitting</h2>
+            <ol class="public-tables" aria-label="Tables">
+                @foreach (var t in tables)
+                {
+                    <li>
+                        <h3>Table @t.TableNo: @t.GameName</h3>
+                        <p>Hosted by @t.HostFirstName</p>
+                        <ul aria-label="@($"Table {t.TableNo} players")">
+                            @foreach (var name in t.FirstNames)
+                            {
+                                <li>@name</li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ol>
+        </section>
     }
 
     @* The participant choice option's area: editing one participant's choice. *@
@@ -168,27 +190,24 @@ else
             </tbody>
         </table>
 
-        @if (!View.LinkClosed)
+        <label for="newname">Not on the list? Type your name</label>
+        <div class="row">
+            <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
+            <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
+        </div>
+        @if (View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
         {
-            <label for="newname">Not on the list? Type your name</label>
+            <label for="known">Been before? Pick your name</label>
             <div class="row">
-                <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
-                <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
+                <select id="known" @bind="KnownId">
+                    <option value="">Choose…</option>
+                    @foreach (var k in View.KnownNames.Where(k => View.Participants.All(p => p.Id != k.Id)))
+                    {
+                        <option value="@k.Id">@k.Name</option>
+                    }
+                </select>
+                <button disabled="@(KnownId is null || Busy)" @onclick="AddKnown">That's me</button>
             </div>
-            @if (View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
-            {
-                <label for="known">Been before? Pick your name</label>
-                <div class="row">
-                    <select id="known" @bind="KnownId">
-                        <option value="">Choose…</option>
-                        @foreach (var k in View.KnownNames.Where(k => View.Participants.All(p => p.Id != k.Id)))
-                        {
-                            <option value="@k.Id">@k.Name</option>
-                        }
-                    </select>
-                    <button disabled="@(KnownId is null || Busy)" @onclick="AddKnown">That's me</button>
-                </div>
-            }
         }
         <p class="note">Anyone can edit a name without the lock. Signed-in people can only be changed by themselves.</p>
     </section>
@@ -220,6 +239,12 @@ else
 @code {
     [Parameter] public string Link { get; set; } = "";
     [Parameter] public Guid? NightId { get; set; }
+
+    /// <summary>A message's deep link to one night: /n/{link}?night={id}.</summary>
+    [SupplyParameterFromQuery(Name = "night")] public Guid? NightQuery { get; set; }
+
+    /// <summary>The night chosen by the path or the deep link; none shows the list (and the current night once known).</summary>
+    private Guid? Chosen => NightId ?? NightQuery;
 
     /// <summary>The name-only member this browser remembers for this link (the attendee cookie), read while prerendering.</summary>
     [PersistentState] public Guid? Me { get; set; }
@@ -255,21 +280,26 @@ else
 
     private async Task Reload()
     {
-        Me ??= Pass.Read() is { } pass && pass.Link == Link ? pass.PersonId : null;
+        if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
+            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+        {
+            // The club has one link: a remembered token still current is this same link, whatever its signature.
+            Me = remembered;
+        }
         var nights = await Api.GetAttendeeNightsAsync(Link);
         Nights = nights.Value;
-        if (Nights is { IsInvite: true } && NightId is null && Me is null)
+        if (Nights is not null && Chosen is null && Me is null)
         {
-            // The invite link: join by name first, then the nights.
+            // The club link: join by name first, then the nights.
             View = null;
             Error = null;
             return;
         }
 
-        var r = NightId is { } night ? await Api.GetNightAsync(Link, night) : await Api.GetOpenLinkAsync(Link);
+        var r = Chosen is { } night ? await Api.GetNightAsync(Link, night) : await Api.GetOpenLinkAsync(Link);
         View = r.Value;
         Error = r.Ok ? null : r.Message;
-        if (Nights is { IsInvite: true } && r.Code == "night-not-found")
+        if (Nights is not null && r.Code == "night-not-found")
         {
             Error = null;
         }
@@ -289,7 +319,7 @@ else
     public void Dispose() => _watch?.Dispose();
 
     private bool CanEdit(ParticipantView p) =>
-        p.HasAccount ? View!.SignedInAs == p.Id : !View!.LinkClosed;
+        !p.HasAccount || View!.SignedInAs == p.Id;
 
     private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
 

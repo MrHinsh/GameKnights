@@ -44,9 +44,6 @@ public static class SeatingEndpoints
         app.MapGet("/api/seating/current", async (SeatingScreen s, CancellationToken ct) => Http.From(await s.GetCurrentAsync(ct)))
             .WithTags("Organisers");
 
-        app.MapGet("/api/t/{tables}", async (string tables, SeatingScreen s, CancellationToken ct) => Http.From(await s.GetPublishedAsync(tables, ct)))
-            .WithTags("Tables link");
-
         return app;
     }
 }

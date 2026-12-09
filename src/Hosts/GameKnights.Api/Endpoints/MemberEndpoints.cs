@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace GameKnights.Api.Endpoints;
 
-/// <summary>contracts/http-api.md: the invite landing (Members) and open-link control and people (Organisers).</summary>
+/// <summary>contracts/http-api.md: the club link's sign-in landing (Members), and the club link and people (Organisers).</summary>
 public static class MemberEndpoints
 {
     public sealed record NameBody(string Name);
@@ -21,11 +21,10 @@ public static class MemberEndpoints
 
         api.MapGet("/members", async (MembersScreen s, CancellationToken ct) => Http.From(await s.GetAsync(ct)));
 
-        api.MapPost("/game-nights/{id:guid}/open-link/replace", async (Guid id, MembersScreen s, CancellationToken ct) =>
-            Http.From(await s.ReplaceOpenLinkAsync(new GameNightId(id), ct)));
+        // The club's one link: organisers see it, and reset it if it leaks (the old link and its cookies stop working).
+        api.MapGet("/club-link", async (MembersScreen s, CancellationToken ct) => Http.From(await s.GetClubLinkAsync(ct)));
 
-        api.MapPost("/game-nights/{id:guid}/open-link/close", async (Guid id, MembersScreen s, CancellationToken ct) =>
-            Http.From(await s.CloseOpenLinkAsync(new GameNightId(id), ct)));
+        api.MapPost("/club-link/reset", async (MembersScreen s, CancellationToken ct) => Http.From(await s.ResetClubLinkAsync(ct)));
 
         api.MapPost("/people/name-only", async (NameBody body, MembersScreen s, CancellationToken ct) =>
             Http.From(await s.AddNameOnlyAsync(body.Name, ct)));
@@ -40,11 +39,11 @@ public static class MemberEndpoints
         api.MapPost("/members/{id:guid}/step-down", async (Guid id, MembersScreen s, CancellationToken ct) =>
             Http.From(await s.StepDownAsync(new PersonId(id), ct)));
 
-        // The invite landing: no sign-in needed (the link's page joins them by name); ?signin=1 is
-        // "Sign in instead": sign in first (the cookie challenge returns here), then join with the account.
-        app.MapGet("/join/{invite}", async (string invite, string? signin, HttpContext http, IInvitations invitations, IPeopleQueries people, CancellationToken ct) =>
+        // "Sign in instead" from the club link: no sign-in needed to use the link (its page joins them by
+        // name); ?signin=1 signs in first (the cookie challenge returns here), then joins with the account.
+        app.MapGet("/join/{link}", async (string link, string? signin, HttpContext http, IClubLink clubLink, IPeopleQueries people, CancellationToken ct) =>
         {
-            if (!invitations.IsInvite(invite))
+            if (!await clubLink.IsCurrentAsync(link, ct))
             {
                 return Notice.Show("invite-invalid");
             }
@@ -58,10 +57,10 @@ public static class MemberEndpoints
 
                 // No sign-in needed: the link's page asks for a name and joins them as a name-only member,
                 // offering "Sign in instead" (docs/design.md, Joining).
-                return Results.Redirect("/n/" + Uri.EscapeDataString(invite));
+                return Results.Redirect("/n/" + Uri.EscapeDataString(link));
             }
 
-            var joined = await invitations.JoinAsync(invite, me, ct);
+            var joined = await clubLink.JoinAsync(link, me, ct);
             if (!joined.IsSuccess)
             {
                 return Notice.Show(joined.Refusal!.Code);

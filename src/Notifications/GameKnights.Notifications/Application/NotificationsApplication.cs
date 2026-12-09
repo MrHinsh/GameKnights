@@ -42,7 +42,7 @@ public sealed class SendMessages(
         var link = kind switch
         {
             MessageKind.NominationsOpen => links.HostCall(),
-            MessageKind.VotingOpen or MessageKind.VotingClosesSoon => await links.OpenLinkAsync(nightId, ct),
+            MessageKind.VotingOpen or MessageKind.VotingClosesSoon => await links.ClubLinkAsync(nightId, ct),
             _ => await links.TablesLinkAsync(nightId, ct),
         };
         var text = MessageText.For(kind, settings.Name, night.Date, night.StartTime, night.Venue, Local(deadline, settings.TimeZone), link, links.Channels());

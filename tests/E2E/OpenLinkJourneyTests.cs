@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using GameKnights.GameNights.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +16,13 @@ public sealed class RunningApp : IAsyncLifetime
     private WebApplicationFactory<Program> _factory = null!;
 
     public string BaseUrl { get; private set; } = "";
-    public string OpenLinkPath { get; private set; } = "";
+    /// <summary>The club link, read afresh each time: a test may reset it.</summary>
+    public string ClubLinkPath => "/n/" + Uri.EscapeDataString(Token());
+
+    /// <summary>The club link opened on the current night.</summary>
+    public string NightPath => ClubLinkPath + "/nights/" + CurrentNight.Value;
+
+    public GameNightId CurrentNight { get; private set; }
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
     public IServiceProvider Services => _factory.Services;
@@ -32,11 +40,36 @@ public sealed class RunningApp : IAsyncLifetime
         {
             var nights = scope.ServiceProvider.GetRequiredService<IGameNightQueries>();
             var night = await nights.GetCurrentAsync(default) ?? throw new InvalidOperationException("Sample club has no game night.");
-            OpenLinkPath = "/n/" + await nights.GetOpenLinkTokenAsync(night.Id, default);
+            CurrentNight = night.Id;
         }
 
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
         Browser = await Playwright.Chromium.LaunchAsync();
+    }
+
+    private string? _token;
+
+    /// <summary>The same token while the link stays current (each signing differs), a fresh one after a reset.</summary>
+    private string Token()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var link = scope.ServiceProvider.GetRequiredService<IClubLink>();
+        if (_token is null || !link.IsCurrentAsync(_token, default).GetAwaiter().GetResult())
+        {
+            _token = link.GetTokenAsync(default).GetAwaiter().GetResult();
+        }
+
+        return _token;
+    }
+
+    /// <summary>True when a club link URL or path (/n/{link}...) carries the club's current link.</summary>
+    public bool IsCurrentClubLink(string url)
+    {
+        var path = url.StartsWith("http", StringComparison.Ordinal) ? new Uri(url).AbsolutePath : url;
+        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        using var scope = _factory.Services.CreateScope();
+        return segments is ["n", var token, ..]
+            && scope.ServiceProvider.GetRequiredService<IClubLink>().IsCurrentAsync(Uri.UnescapeDataString(token), default).GetAwaiter().GetResult();
     }
 
     public async ValueTask DisposeAsync()
@@ -64,7 +97,7 @@ public class OpenLinkJourneyTests(RunningApp app)
     {
         // Someone already has the page open on their phone. Votes are open (FR-018, FR-032).
         var watcherPage = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await watcherPage.GotoAsync(app.BaseUrl + app.OpenLinkPath);
+        await watcherPage.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(watcherPage);
         var picks = watcherPage.GetByRole(AriaRole.Table);
         await Assertions.Expect(picks).ToContainTextAsync("Frankie");
@@ -73,7 +106,7 @@ public class OpenLinkJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 390, Height = 844 } })).NewPageAsync();
         var clock = Stopwatch.StartNew();
 
-        await page.GotoAsync(app.BaseUrl + app.OpenLinkPath);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
         await page.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
         await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();

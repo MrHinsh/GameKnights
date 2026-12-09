@@ -25,7 +25,7 @@ internal static class GameNightMap
     public static GameNightDto ToDto(this GameNight n) => new(
         n.Id, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Tables, n.Capacity,
         n.Status switch { GameNightStatus.Cancelled => GameNightStatusDto.Cancelled, GameNightStatus.Closed => GameNightStatusDto.Closed, _ => GameNightStatusDto.Open },
-        n.OpenLinkClosed, n.Active.Count());
+        n.Active.Count());
 
     public static RegistrationDto ToDto(this Registration r) => new(r.PersonId, r.RegisteredAt, r.Channel);
 }
@@ -89,11 +89,6 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
         }
 
-        if (channel == Channel.OpenLink && night.OpenLinkClosed)
-        {
-            return Refuse.Forbidden("open-link-closed", "The organisers have closed this link. Please sign in to register.");
-        }
-
         var (isOrganiser, refused) = await Permissions.CheckAsync(people, membership, person, actor, channel, ct);
         if (refused is not null)
         {
@@ -119,11 +114,6 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
         }
 
-        if (channel == Channel.OpenLink && night.OpenLinkClosed)
-        {
-            return Refuse.Forbidden("open-link-closed", "The organisers have closed this link. Please sign in to make changes.");
-        }
-
         var (isOrganiser, refused) = await Permissions.CheckAsync(people, membership, person, actor, channel, ct);
         if (refused is not null)
         {
@@ -143,49 +133,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
     }
 }
 
-public sealed class ManageOpenLink(IGameNightRepository nights, IMembershipQueries membership, IGameNightLinks links, TimeProvider clock) : IManageOpenLink
-{
-    public async Task<Result<string>> ReplaceAsync(GameNightId nightId, PersonId organiser, CancellationToken ct)
-    {
-        var night = await LoadForOrganiser(nightId, organiser, ct);
-        if (!night.IsSuccess)
-        {
-            return night.Refusal!;
-        }
-
-        night.Value!.ReplaceOpenLink();
-        nights.Outbox.Add(new OpenLinkChanged(nightId, false, organiser) { OccurredAt = clock.GetUtcNow() });
-        await nights.SaveAsync(ct);
-        return Result<string>.Ok(links.Create(nightId, night.Value.OpenLinkVersion));
-    }
-
-    public async Task<Result<bool>> CloseAsync(GameNightId nightId, PersonId organiser, CancellationToken ct)
-    {
-        var night = await LoadForOrganiser(nightId, organiser, ct);
-        if (!night.IsSuccess)
-        {
-            return night.Refusal!;
-        }
-
-        night.Value!.CloseOpenLink();
-        nights.Outbox.Add(new OpenLinkChanged(nightId, true, organiser) { OccurredAt = clock.GetUtcNow() });
-        await nights.SaveAsync(ct);
-        return Result<bool>.Ok(true);
-    }
-
-    private async Task<Result<GameNight>> LoadForOrganiser(GameNightId nightId, PersonId organiser, CancellationToken ct)
-    {
-        if (await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
-        {
-            return Refuse.Forbidden("organisers-only", "Only organisers can change the open link.");
-        }
-
-        var night = await nights.GetAsync(nightId, ct);
-        return night is null ? Refuse.NotFound("night-not-found", "That game night doesn't exist.") : Result<GameNight>.Ok(night);
-    }
-}
-
-public sealed class GameNightQueries(IGameNightRepository nights, IGameNightLinks links, IMembershipQueries membership, TimeProvider clock) : IGameNightQueries
+public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IGameNightQueries
 {
     public async Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct) => (await nights.GetAsync(id, ct))?.ToDto();
 
@@ -214,34 +162,6 @@ public sealed class GameNightQueries(IGameNightRepository nights, IGameNightLink
     {
         var night = await nights.GetAsync(id, ct);
         return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
-    }
-
-    public async Task<Result<OpenLinkTarget>> ResolveOpenLinkAsync(string token, CancellationToken ct)
-    {
-        var read = links.Read(token);
-        if (read is null)
-        {
-            return Refuse.NotFound("link-invalid", "This link isn't valid. Ask an organiser for the latest one.");
-        }
-
-        var night = await nights.GetAsync(read.Value.Night, ct);
-        if (night is null)
-        {
-            return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
-        }
-
-        if (read.Value.Version != night.OpenLinkVersion)
-        {
-            return Refuse.Gone("link-replaced", "This link has been replaced. Ask an organiser for the latest one.");
-        }
-
-        return Result<OpenLinkTarget>.Ok(new OpenLinkTarget(night.Id, night.OpenLinkClosed));
-    }
-
-    public async Task<string> GetOpenLinkTokenAsync(GameNightId id, CancellationToken ct)
-    {
-        var night = await nights.GetAsync(id, ct) ?? throw new InvalidOperationException($"Game night {id} not found.");
-        return links.Create(id, night.OpenLinkVersion);
     }
 }
 
