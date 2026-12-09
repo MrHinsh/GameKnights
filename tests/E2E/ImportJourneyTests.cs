@@ -8,7 +8,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// The club import on the screens: an organiser opens Import (in the organiser menu after Audit trail),
+/// The club import on the screens: an organiser opens Import club data (at the foot of Club settings),
 /// chooses a club data file, sees what it would add, imports it, and this week's night from the file is on
 /// the club link. Runs against a club of its own (<see cref="ImportApp"/>) so no other journey sees the data.
 /// </summary>
@@ -26,10 +26,11 @@ public class ImportJourneyTests(RunningApp shared, ImportApp app) : IClassFixtur
     {
         var before = await UpcomingAsync();
         var page = await (await shared.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + "/organiser/audit");
+        await page.GotoAsync(app.BaseUrl + "/organiser/club");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" }).GetByRole(AriaRole.Link, new() { Name = "Import" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" }).GetByRole(AriaRole.Link, new() { Name = "Import" })).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Import club data" }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/organiser/import$"));
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("only adds what is missing");
