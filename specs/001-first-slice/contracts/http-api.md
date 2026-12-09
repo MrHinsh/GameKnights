@@ -31,8 +31,15 @@ closed; 409 game night full; 410 link replaced or closed.
 
 | Method | Path | Purpose |
 |---|---|---|
-| PUT | /club/settings | Venue, closing time, scoring method, limits |
-| POST | /series | Create the weekly series |
+| PUT | /club/settings | Club defaults: default venue, closing time, tables, default selection mode and stage settings |
+| GET · POST | /series | List series; create one (recurrence, venue, times, tables, selection mode) |
+| PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night) |
+| POST | /game-nights | Create a one-off game night (date, venue, selection mode) |
+| PUT | /game-nights/{id}/settings | Change a night's venue, tables or selection mode before it opens |
+| GET | /selection/options | Every stage option by name, with its settings and whether it is built |
+| POST | /game-nights/{id}/seating/proposals | Run a named allocator on the night's seating snapshot |
+| GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare plans |
+| POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft |
 | POST | /game-nights/{id}/cancel · /move | Calendar exceptions |
 | POST | /game-nights/{id}/open-link/replace · /close | Open-link control |
 | POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control |

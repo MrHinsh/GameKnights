@@ -8,7 +8,7 @@
 
 **Input**: User description: "First slice of the Board Game Night App, as defined in docs/design.md
 under 'Product goal and first release' → 'First slice (proposed)': open link (register and vote
-without an account), invite link and email-code sign-in; one weekly game night; nominate with BGG
+without an account), invite link and email-code sign-in; game nights from one or more series and one-off nights; nominate with BGG
 lookup; rank games; organiser chooses Borda or STV scoring; organiser screen with vote scores, the
 unseated list, manual drag-and-drop seating and publish; a read-only tables link for WhatsApp; email
 reminders and a ready-to-paste WhatsApp reminder carrying the open link; CSV and printable export of
@@ -18,8 +18,12 @@ registrations and tables."
 the design doc wins and this spec is corrected.
 
 **Goal**: SSBG runs its whole weekly cycle (nominate, vote, seat, publish) in the app, beside the
-sheet, so the sheet can later be retired. The allocator, Sortition, curated offering and the
-reserve list are the second slice (feature 002) and are out of scope here.
+sheet, so the sheet can later be retired. Every stage, scoring, seating and allocator choice in
+docs/design.md is a policy chosen per game night from settings, never a fixed code path. This
+slice builds the seams for every extension point and the options Democracy needs (volunteer hosts,
+host picks, ranked choice, Borda and STV, allocator with organiser review, greedy and manual
+allocators); Sortition's options, curated offering and the reserve list are feature 002 and show
+as unavailable until then.
 
 ## Clarifications
 
@@ -200,22 +204,25 @@ by email with a one-click link, and the organiser copies a reminder containing t
 
 ---
 
-### User Story 6 - One weekly game night on the sheet's cycle (Priority: P2)
+### User Story 6 - Game night series and one-off nights on the sheet's cycle (Priority: P2)
 
-The organiser sets up the club once (venue, closing time, capacity, tables, time zone) and a weekly
-series. Each week a new game night opens and its phases run on time: host call, voting, then
-seating; the organiser can close a phase early, extend it or reopen it before publishing.
+The organiser sets up the club's defaults once (default venue, closing time, tables, time zone,
+default selection mode) and one or more series, each with its own recurrence, venue and selection
+mode (SSBG: Monday with Democracy, Thursday with another mode), and can add one-off nights. Each
+series' next night opens on time and its mode's phases run on time; the organiser can close a phase
+early, extend it or reopen it before publishing.
 
 **Why this priority**: The cycle must run each week without manual set-up, but a single night can
 be created by hand for the first test weeks.
 
-**Independent Test**: With a weekly Monday series, the next night is created and phases open and
+**Independent Test**: With a weekly Monday series and a weekly Thursday series using different
+settings, each series' next night is created with its own settings snapshot, and phases open and
 close at the configured times, including across the clocks changing.
 
 **Acceptance Scenarios**:
 
 1. **Given** a weekly series, **When** the current night closes, **Then** the next one opens and the
-   club page shows only one weekly night to act on.
+   club page shows one night per series to act on, plus any one-off nights.
 2. **Given** phase deadlines, **When** a deadline passes, **Then** the phase closes within a minute,
    and running the check twice changes nothing more.
 3. **Given** a game night, **When** the organiser skips, cancels or moves the date, **Then**
@@ -290,10 +297,13 @@ paper.
 
 **Game night and phases**
 
-- **FR-008**: Organisers MUST be able to set up the club (venue, closing time, capacity, tables,
-  time zone) and one weekly game night series.
-- **FR-009**: The system MUST open the next game night automatically and run its phases (host call,
-  voting) on configured deadlines in the club's time zone.
+- **FR-008**: Organisers MUST be able to set up the club's defaults (default venue, closing time,
+  capacity, tables, time zone, default selection mode and its settings), any number of game night
+  series (each a recurrence with its own venue, times, tables and selection mode, defaulting from
+  the club), and one-off game nights.
+- **FR-009**: The system MUST open each series' next game night automatically and run the phases its
+  selection mode's stages contribute (for Democracy: host call, voting) on configured deadlines in
+  the club's time zone.
 - **FR-010**: Organisers MUST be able to close a phase early, extend it, or reopen it before tables
   are published, and to skip, cancel or move a date.
 - **FR-011**: Registrations beyond capacity MUST be refused with a clear message in this slice.
@@ -368,8 +378,19 @@ paper.
   answers MUST be saved so a re-run prompts for nothing.
 - **FR-035**: A first deploy MUST print a one-time setup link; whoever opens it signs in, becomes the
   first organiser and enters the club's details in the app; the link MUST then stop working.
-- **FR-036**: Club settings (name, venue, time zone, meeting times, BGG token and all others) MUST be
+- **FR-036**: Club settings (name, default venue, time zone, game night series, BGG token and all others) MUST be
   entered and changed in the app, never at deploy time; the BGG token MUST be stored encrypted.
+- **FR-039**: Each series and each game night MUST be able to use any selection mode (a preset or a
+  combination of the four stage options) and its own stage settings, defaulting from the club; a
+  game night's mode and settings MUST be snapshotted when it opens, and later changes apply from the
+  next night. Options not yet built MUST be listed as unavailable.
+- **FR-040**: Every extension point in docs/design.md (host selection, game offering, participant
+  choice, vote scoring, seating, host suggestions, ranking algorithms, table analyses, table
+  allocators) MUST be a policy chosen by name from the game night's settings snapshot; no option may
+  be selected by a fixed code path.
+- **FR-041**: For each game night the organiser MUST be able to run any available table allocator on
+  the night's seating snapshot, compare the proposed plans with the table analyses, pick one, adjust
+  it and publish.
 - **FR-037**: A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
   range, and add expansions from BGG's expansion list or as free text. The game night page and seating
   MUST show the expansions with the game and use the host's player range.
@@ -386,14 +407,18 @@ paper.
 
 ### Key Entities
 
-- **Club**: the one club this deployment serves; venue, closing time, time zone, average table size,
-  scoring method, limits.
+- **Club**: the one club this deployment serves; its defaults: default venue, closing time, time
+  zone, average table size, default selection mode and stage settings.
 - **Member**: a person in the club, either name-only (name) or with an account (name, email); role
   member or organiser.
-- **Game night series**: the weekly pattern game nights are created from.
-- **Game night**: one dated occurrence with its venue, closing time, capacity, tables, open link and
-  phases.
-- **Phase**: host call or voting, with open and close times.
+- **Selection mode**: a preset or a combination of the four stage options, with each option's
+  settings; set as a club default, per series and per game night.
+- **Game night series**: a recurrence game nights are created from; a club can have several, each
+  with its own venue, times, tables and selection mode.
+- **Game night**: one dated occurrence, from a series or one-off, with its venue, closing time,
+  capacity, tables, open link, phases and settings snapshot (selection mode and stage settings).
+- **Phase**: a timed part of selection contributed by the night's stage options (for Democracy: host
+  call and voting), with open and close times.
 - **Registration**: a member's place on a game night.
 - **Game**: a BGG game with cached details, its mechanisms and description included.
 - **Nomination**: a game a host offers to bring, with whose copy, preferred flag, player limits.
@@ -422,8 +447,9 @@ paper.
 
 - Defaults follow the sheet: Tuesday host call, Wednesday voting, Thursday seating, Monday 19:00–23:00
   night; all deadlines are club settings.
-- Selection mode is fixed to Democracy (volunteer hosts, host picks, ranked choice, organiser seats
-  by hand); configurable modes, Sortition and the allocator are feature 002.
+- Selection mode is chosen per series and per game night (FR-039). This slice builds the options
+  Democracy uses; Sortition's options (raffle hosts, self-claim seats) and curated offering arrive in
+  feature 002 behind the same seams.
 - When a participant's ranked and OK games don't run, the backup is their want-to-play list
   (arrives with the library in a later feature); in this slice the organiser seats them by hand.
 - No reserve list, swaps between players, check-in, guests, push notifications, library, requests,

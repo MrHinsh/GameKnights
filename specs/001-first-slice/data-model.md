@@ -11,8 +11,9 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 
 ## Membership
 
-**ClubSettings**: Name, Venue, ClosingTime, TimeZone (default Europe/London), AverageTableSize (4),
-TeachAllowanceMinutes, ScoringMethod (Borda | Stv, default Borda), BordaWeights (3, 2, 1, OK 0.5).
+**ClubSettings**: Name, DefaultVenue, ClosingTime, TimeZone (default Europe/London), AverageTableSize (4),
+TeachAllowanceMinutes, Theme (neutral | ssbg), DefaultSelectionMode (a SelectionMode; default the Democracy preset).
+- Club values are defaults only: each series and game night starts from them and can override them.
 **Membership**: PersonId, Role (Member | Organiser), Status (Active | Suspended), JoinedAt.
 - At least two active organisers once a second exists; the last two cannot be demoted.
 **AuditEntry**: Id, At, ActorPersonId (nullable for open link), Channel (SignedIn | OpenLink |
@@ -26,11 +27,16 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt.
 
 ## GameNights
 
-**GameNightSeries**: Id, RRule (weekly, e.g. Monday 19:00), Venue, ClosingTime, Tables, Capacity,
-LeadDays.
-**GameNight**: GameNightId, SeriesId, Date, StartTime, ClosingTime, Venue, Tables, Capacity
+**GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00), Venue (optional;
+the club's DefaultVenue when empty), ClosingTime, Tables, Capacity, LeadDays, SelectionMode (optional;
+the club's default when empty).
+- A club can have several series.
+**GameNight**: GameNightId, SeriesId (empty for a one-off night), Date, StartTime, ClosingTime, Venue, Tables, Capacity
 (default Tables × AverageTableSize), Status (Open | Cancelled | Closed), OpenLinkVersion,
-OpenLinkClosed (bool).
+OpenLinkClosed (bool), SelectionMode (from the series, or set on a one-off night; editable until the
+night opens).
+- On GameNightOpened each module snapshots its settings for the night (Selection: the mode and each
+  stage option's settings; Seating: the seating option, allocators and analyses offered).
 - States: Open → Closed; Open → Cancelled. Moving changes Date and publishes GameNightMoved.
 **Registration**: GameNightId, PersonId, RegisteredAt, Channel, Withdrawn (bool).
 - Refused when Capacity is reached (reserves arrive in feature 002).
@@ -38,8 +44,13 @@ OpenLinkClosed (bool).
 
 ## Selection
 
-**Phase**: GameNightId, Kind (HostCall | Voting), OpensAt, ClosesAt, State (Pending | Open |
-Closed).
+**SelectionMode**: PresetName (optional), and for each stage the option name and its typed settings:
+HostSelection (Volunteer | Raffle), GameOffering (HostPicks | Curated), ParticipantChoice
+(RankedChoice | None), VoteScoring (Borda with weights | Stv), Seating (AllocatorWithReview |
+Self-claim). Options are resolved by name from each module's policy registry; an unbuilt option is
+listed as unavailable. Checked for compatibility when saved.
+**Phase**: GameNightId, Kind (a phase name contributed by a stage option, e.g. HostCall, Voting, Raffle,
+HostPick, Claiming), OpensAt, ClosesAt, State (Pending | Open | Closed).
 - Pending → Open → Closed; organiser may close early, extend, or reopen until TablesPublished.
 **Nomination**: Id, GameNightId, HostPersonId, GameId, Preferred (bool), MinPlayers, MaxPlayers
 (default BGG's range; the host may change them, FR-037), Expansions (list of BggId or free-text name),

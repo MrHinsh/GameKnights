@@ -120,16 +120,16 @@ signed out (quickstart 6–9).
 - [X] T090 [US3] Host player range and expansions on a nomination: domain and BGG expansion lookup, host-call editing, shown on the night's page and used by seating (FR-037; data-model.md Nomination.MinPlayers, Nomination.MaxPlayers, Nomination.Expansions) in `src/Club/Selection`, `src/Infrastructure/Bgg` and `src/Web/Pages/HostCall.razor` — *Usable from slice 3*
 - [X] T089 [US1] Open votes: show everyone's ranked picks (first names) and, per game, who ranked it at what position, live over SignalR `RankedPicks` (FR-018, FR-032) in `src/App/Screens/OpenLinkScreen.cs`, `src/Infrastructure/SignalR/VotesHub.cs` and `src/Web/Pages/OpenLink/GameNightPage.razor` — *Usable from slice 2*
 
-## Phase 8: User Story 6 — One weekly game night on the sheet's cycle (P2)
+## Phase 8: User Story 6 — Game night series and one-off nights on the sheet's cycle (P2)
 
-**Goal**: weekly series creates nights; phases advance on time.
-**Independent test**: time-travel test runs a full week including a BST change.
+**Goal**: several series and one-off nights, each with its own selection mode; phases advance on time.
+**Independent test**: time-travel test runs a full week of two series with different settings, including a BST change.
 
-- [ ] T069 [P] [US6] Time-travel tests: series creates next night, phases open/close within a minute, idempotent, BST change in `tests/Unit/GameNights/WeeklyCycleTests.cs`
-- [ ] T070 [US6] Implement `GameNightSeries` (data-model.md GameNightSeries.RRule) and "Create the next occurrence" on the daily job in `src/Club/GameNights/GameNights.Application/Series/`
+- [ ] T069 [P] [US6] Time-travel tests: two series each create their next night with their own settings snapshot, phases open/close within a minute, idempotent, BST change in `tests/Unit/GameNights/WeeklyCycleTests.cs`
+- [ ] T070 [US6] Implement several `GameNightSeries` (data-model.md GameNightSeries.RRule, GameNightSeries.Venue, GameNightSeries.SelectionMode), one-off nights (data-model.md GameNight.SeriesId) and "Create the next occurrence" per series on the daily job in `src/Club/GameNights/GameNights.Application/Series/`
 - [ ] T071 [US6] Implement "Advance due phases" and the minute worker in `src/Club/Selection/Selection.Application/Phases/AdvanceDuePhases.cs` and `src/App/Workers/MinuteWorker.cs`
 - [ ] T072 [US6] Implement phase close/extend/reopen and cancel/move game night with notices in `src/App/Endpoints/PhaseEndpoints.cs`
-- [ ] T073 [US6] Build club set-up and series screens in `src/Web/Pages/Organiser/ClubSetup.razor`
+- [ ] T073 [US6] Build the club defaults, series list and editor, one-off night and selection-mode picker screens from the approved design boards in `src/Web/Pages/Organiser/`
 
 ## Phase 9: User Story 7 — The night runs without the app (P3)
 
@@ -153,6 +153,26 @@ signed out (quickstart 6–9).
 - [ ] T086 Build the first-run setup flow: sign in, become first organiser, enter club details and BGG token, then expire the link, in `src/Club/Membership/Membership.Application/SetUpTheClub.cs` and `src/Web/Pages/Setup/FirstRun.razor` (FR-035, FR-036)
 - [ ] T087 Store the BGG token encrypted (Data Protection) and read it at runtime in `src/Infrastructure/Bgg/BggTokenStore.cs`; remove it from configuration and Key Vault (FR-036)
 - [ ] T088 E2E test: fresh deployment, setup link, first organiser, link refused on second use, in `tests/E2E/FirstRunTests.cs`
+
+## Phase 11: Selection modes and policy seams (FR-039, FR-040, FR-041)
+
+**Goal**: every extension point is a policy chosen by name from the night's settings snapshot; Democracy is one preset.
+**Independent test**: two nights with different modes and scoring run side by side; an architecture test finds no option chosen outside a registry.
+
+- [ ] T100 Policy registry per owning module and `SelectionMode` with presets Democracy and Sortition, compatibility check, club default, per series and per night (data-model.md SelectionMode, ClubSettings.DefaultSelectionMode) in `src/Club/Selection/Selection.Domain/Modes/`
+- [ ] T101 Snapshot each module's settings on GameNightOpened (data-model.md GameNight.SelectionMode) and read only the snapshot afterwards, replacing live club-settings reads in `src/Club/Selection/` and `src/Club/Seating/`
+- [ ] T102 Phases contributed by stage options with timings from the snapshot, replacing the fixed HostCall/Voting pair, `PhaseKind` enum and static `PhaseTiming` (data-model.md Phase.Kind) in `src/Club/Selection/Selection.Application/Phases/`
+- [ ] T103 `HostSelectionPolicy`: Volunteer built; Raffle listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
+- [ ] T104 `GameOfferingPolicy`: Host picks built; Curated listed as unavailable, in `src/Club/Selection/Selection.Domain/Stages/`
+- [ ] T105 `ParticipantChoicePolicy`: Ranked choice and None, in `src/Club/Selection/Selection.Domain/Stages/`
+- [ ] T106 `VoteScoringPolicy` chosen by name from the snapshot (Borda with weights, STV), replacing the ternary in `src/Club/Selection/Selection.Application/SelectionApplication.cs`
+- [ ] T107 `SeatingPolicy`: Allocator with review built; Self-claim listed as unavailable, in `src/Club/Seating/Seating.Domain/`
+- [ ] T108 Seating snapshot (docs/design.md, Seating snapshot) and `AllocatorPolicy` with Greedy and Manual; the organiser runs several and adopts one (FR-041) in `src/Club/Seating/`
+- [ ] T109 `TableAnalysis` with Demand vs seats and Forecast tables, shown per proposal to compare plans, in `src/Club/Seating/`
+- [ ] T110 `HostSuggestionSource` and `RankingPolicy` seams with their registries; options listed as unavailable until the library and Tastes features build them
+- [ ] T111 Architecture test: every extension point's option is resolved through its registry from the night's snapshot, in `tests/Architecture/PolicyTests.cs`
+- [ ] T112 Design boards for club defaults, series editor, one-off night, selection-mode picker and allocator comparison, approved before T073 and the seating comparison screen
+
 - [ ] T082 Run every quickstart.md scenario and record results in `specs/001-first-slice/quickstart.md`
 
 ## Order of work: usable slices
@@ -164,15 +184,19 @@ starts. Phases above group tasks by story; this list is the order they are built
 1. **The first organiser gets in.** T085, T086, T088. The setup link and first-organiser sign-in
    are built (`src/App/Auth/FirstOrganiserLink.cs`) and were tried on the deployed site on
    2026-12-09; club details in the flow, link expiry and T088 are still to do.
-2. **The organiser sets up the club and schedules a game night.** T073 first (club details and the
-   weekly night, creating the next night on save), then T069, T070. Makes slice 2's ticked tasks
-   (US1: open link, registering, voting) usable.
+2. **The organiser sets up the club, its series and nights, each with a selection mode.** T112
+   (boards approved), T100, T101, T102, T103, T104, T105, T106, T111, then T069, T070, T073: club
+   defaults, a Monday Democracy series and a one-off night, each night opening with its own snapshot.
+   Makes slice 2's ticked tasks (US1: open link, registering, voting) usable.
 3. **Hosts sign in and nominate games.** T087, then US3 and US4 as built. Makes their ticked tasks
    usable.
-4. **Phases run on time and the organiser seats and publishes.** T071, T072. Makes US2 usable.
+4. **Phases run on time and the organiser seats and publishes.** T071, T072, T107, T108, T109:
+   allocators run and compared per night, then adjusted and published. Makes US2 usable.
 5. **Reminders.** Makes US5 usable.
 6. **The night runs without the app.** T074, T075, T076.
-7. **Polish.** T077 to T084, T082 last.
+7. **Polish.** T077 to T084, T110, T082 last.
+8. **Other modes.** Sortition's options and curated offering (feature 002) plug into the seams from
+   slice 2, so a second series (SSBG's Thursday) can use its own mode.
 ## Dependencies
 
 - Setup → Foundational → slices in the order above. A slice starts only once the slice before it

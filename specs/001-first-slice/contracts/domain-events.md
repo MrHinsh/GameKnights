@@ -9,7 +9,7 @@ trail.
 | NameOnlyMemberAdded | People | personId, displayName | Membership |
 | PeopleMerged | People | fromPersonId, toPersonId | all modules holding person ids |
 | RoleChanged, ClubSettingsChanged | Membership | changed values | Notifications (audit only) |
-| GameNightOpened | GameNights | gameNightId, date, closing time, tables, capacity | Selection (phase deadlines), Seating (snapshot), Notifications |
+| GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables, capacity, selection mode | Selection (settings snapshot, phases from its stage options), Seating (settings snapshot), Notifications |
 | RegistrationChanged | GameNights | gameNightId, personId, registered/withdrawn | Selection, Seating |
 | GameNightCancelled, GameNightMoved | GameNights | gameNightId, new date | Selection, Seating, Notifications |
 | OpenLinkChanged | GameNights | gameNightId, replaced/closed | audit |
