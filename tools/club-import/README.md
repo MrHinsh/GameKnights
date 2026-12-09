@@ -23,7 +23,7 @@ A club that already runs its nights in a Google Sheet has years of history: who 
 ./Build-ClubData.ps1 -Out ../../private/club-import/club-data.json
 ```
 
-The file has `club` (settings), `members`, `games` (BGG details), `history` (nights, each with tables: game, BGG id, host, players) and, for a scenario, `current` (this week's hosts, their games and ballots by BGG id). The Sheet seed (`Seed:Club` = Sheet) loads it; see `src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`.
+The file has `club` (settings), `members`, `games` (BGG details), `history` (nights, each with tables: game, BGG id, host, players) and, for a scenario, `current` (this week's hosts, their games and ballots by BGG id). The Sheet seed (`Seed:Club` = Sheet) loads it, with the organiser as the only account and everyone else a name-only member; see `src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`.
 
 ## What's left
 

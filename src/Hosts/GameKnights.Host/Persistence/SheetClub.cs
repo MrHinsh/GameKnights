@@ -89,12 +89,15 @@ public static class SheetClub
             return p.Value.Id;
         }
 
+        // Everyone from the sheet but the organiser is a name-only member, as a club's people are before they sign up.
+        var organiserId = default(PersonId?);
         async Task<PersonId> Member(string name)
         {
             if (!people.TryGetValue(name, out var id))
             {
-                id = await Account(name);
-                await sp.GetRequiredService<IJoinTheClub>().JoinAsync(id, ct);
+                var added = await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, organiserId, Channel.Proxy, ct);
+                id = added.Value!.Id;
+                await dispatcher.DispatchPendingAsync(ct);
                 people[name] = id;
             }
 
@@ -104,6 +107,7 @@ public static class SheetClub
         var club = data.Club;
         var organiser = await Account(current.Organiser);
         people[current.Organiser] = organiser;
+        organiserId = organiser;
         await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(organiser, new ClubSettingsChange(
             Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay,
             StartTime: club.Start, ClosingTime: club.Close, TimeZone: club.TimeZone, Tables: club.Tables,
