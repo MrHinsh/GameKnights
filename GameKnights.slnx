@@ -39,12 +39,14 @@
   </Folder>
   <Folder Name="/src/Selection/">
     <Project Path="src/Selection/GameKnights.Selection.Razor/GameKnights.Selection.Razor.csproj" />
+    <Project Path="src/Selection/GameOffering/HostPicks/GameKnights.Selection.GameOffering.HostPicks.Razor/GameKnights.Selection.GameOffering.HostPicks.Razor.csproj" />
     <Project Path="src/Selection/GameOffering/HostPicks/GameKnights.Selection.GameOffering.HostPicks/GameKnights.Selection.GameOffering.HostPicks.csproj" />
     <Project Path="src/Selection/HostSelection/Volunteer/GameKnights.Selection.HostSelection.Volunteer.Razor/GameKnights.Selection.HostSelection.Volunteer.Razor.csproj" />
     <Project Path="src/Selection/GameKnights.Selection.Contracts/GameKnights.Selection.Contracts.csproj" />
     <Project Path="src/Selection/GameKnights.Selection/GameKnights.Selection.csproj" />
     <Project Path="src/Selection/HostSelection/Volunteer/GameKnights.Selection.HostSelection.Volunteer/GameKnights.Selection.HostSelection.Volunteer.csproj" />
     <Project Path="src/Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy/GameKnights.Selection.Modes.Democracy.csproj" />
+    <Project Path="src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor.csproj" />
     <Project Path="src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.csproj" />
     <Project Path="src/Selection/VoteScoring/Borda/GameKnights.Selection.VoteScoring.Borda/GameKnights.Selection.VoteScoring.Borda.csproj" />
     <Project Path="src/Selection/VoteScoring/Stv/GameKnights.Selection.VoteScoring.Stv/GameKnights.Selection.VoteScoring.Stv.csproj" />

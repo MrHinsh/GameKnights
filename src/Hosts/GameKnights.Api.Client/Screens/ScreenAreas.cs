@@ -1,0 +1,27 @@
+namespace GameKnights.Api.Client.Screens;
+
+/// <summary>
+/// The components options bring to the named areas of shared screens (docs/design.md, Option
+/// screens). The screen host fills it from the option .Razor projects it serves; a shared screen asks
+/// for its area's component by name and renders it with DynamicComponent, so it never names an option.
+/// An area with no component shows nothing.
+/// </summary>
+public sealed class ScreenAreas
+{
+    /// <summary>The host page's "Offer games" area: where a host offers the games they'll bring.</summary>
+    public const string GameOffering = "GameOffering";
+
+    /// <summary>The game night page's "Players choose" area: where a participant's choice is edited.</summary>
+    public const string ParticipantChoice = "ParticipantChoice";
+
+    private readonly Dictionary<string, Type> _areas = new(StringComparer.Ordinal);
+
+    public ScreenAreas Add(string area, Type component)
+    {
+        _areas[area] = component;
+        return this;
+    }
+
+    /// <summary>The component for the area, or null when no option fills it.</summary>
+    public Type? For(string area) => _areas.GetValueOrDefault(area);
+}

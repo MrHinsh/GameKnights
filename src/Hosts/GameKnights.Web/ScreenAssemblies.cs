@@ -1,4 +1,5 @@
 using System.Reflection;
+using GameKnights.Api.Client.Screens;
 
 namespace GameKnights.Web;
 
@@ -13,9 +14,16 @@ public static class ScreenAssemblies
         typeof(GameKnights.GameNights.Razor.Pages.OpenLink.GameNightPage).Assembly,
         typeof(GameKnights.Selection.Razor.PhaseBanner).Assembly,
         typeof(GameKnights.Selection.HostSelection.Volunteer.Razor.Pages.HostCall).Assembly,
+        typeof(GameKnights.Selection.GameOffering.HostPicks.Razor.NominateGames).Assembly,
+        typeof(GameKnights.Selection.ParticipantChoice.RankedChoice.Razor.EditPicks).Assembly,
         typeof(GameKnights.Library.Razor.GameCard).Assembly,
         typeof(GameKnights.Seating.Razor.Pages.Organiser.Seating).Assembly,
         typeof(GameKnights.Membership.Razor.Pages.Organiser.Members).Assembly,
         typeof(GameKnights.Notifications.Razor.Pages.Me.Channels).Assembly,
     ];
+
+    /// <summary>The components options bring to shared screens' areas: one option per slot today.</summary>
+    public static ScreenAreas Areas() => new ScreenAreas()
+        .Add(ScreenAreas.GameOffering, typeof(GameKnights.Selection.GameOffering.HostPicks.Razor.NominateGames))
+        .Add(ScreenAreas.ParticipantChoice, typeof(GameKnights.Selection.ParticipantChoice.RankedChoice.Razor.EditPicks));
 }

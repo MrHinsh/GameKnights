@@ -1,0 +1,97 @@
+@* Ranked choice's "Players choose" area on the game night page: one participant's picks, in order, and the games they'd also play. *@
+
+<section aria-labelledby="edit">
+    <h2 id="edit">@Who.FirstName's picks</h2>
+    <p class="note">Pick up to @View.MaxRanks, in order.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
+    @for (var i = 0; i < View.MaxRanks; i++)
+    {
+        var index = i;
+        <div class="row">
+            <label for="@($"pick{index}")" class="pos">@Ordinal(index + 1)</label>
+            <select id="@($"pick{index}")" value="@PickAt(index)" @onchange="e => SetPick(index, e.Value as string)">
+                <option value="">None</option>
+                @foreach (var g in View.OfferedGames.OrderBy(g => g.Game.Name))
+                {
+                    <option value="@g.Game.Id">@g.Game.Name</option>
+                }
+            </select>
+        </div>
+    }
+
+    <h3>Also happy to play</h3>
+    <div class="row wrap" role="group" aria-label="Also happy to play">
+        @foreach (var g in View.OfferedGames.Where(g => !Picks.Contains(g.Game.Id)).OrderBy(g => g.Game.Name))
+        {
+            var id = g.Game.Id;
+            <button aria-pressed="@Ok.Contains(id)" @onclick="() => ToggleOk(id)">@g.Game.Name@(Ok.Contains(id) ? " ✓" : "")</button>
+        }
+    </div>
+
+    <div class="row sticky">
+        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="() => Save.InvokeAsync(new BallotInput(Picks, Ok, []))">Save picks</button>
+        <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
+        <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.FirstName can't come</button>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;
+
+    /// <summary>The participant whose picks are being edited.</summary>
+    [Parameter, EditorRequired] public ParticipantView Who { get; set; } = default!;
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<BallotInput> Save { get; set; }
+
+    [Parameter] public EventCallback Cancel { get; set; }
+
+    /// <summary>The participant can't come after all.</summary>
+    [Parameter] public EventCallback Withdraw { get; set; }
+
+    private ParticipantView? _editing;
+    private List<Guid?> PickSlots = [];
+    private List<Guid> Ok = [];
+
+    private List<Guid> Picks => PickSlots.Where(p => p is not null).Select(p => p!.Value).ToList();
+
+    protected override void OnParametersSet()
+    {
+        if (_editing?.Id != Who.Id)
+        {
+            _editing = Who;
+            PickSlots = Enumerable.Range(0, View.MaxRanks).Select(i => i < Who.Picks.Count ? Who.Picks[i] : (Guid?)null).ToList();
+            Ok = Who.Ok.ToList();
+        }
+    }
+
+    private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
+
+    private string PickAt(int index) => index < PickSlots.Count && PickSlots[index] is { } g ? g.ToString() : "";
+
+    private void SetPick(int index, string? value)
+    {
+        var game = Guid.TryParse(value, out var g) ? g : (Guid?)null;
+        for (var i = 0; i < PickSlots.Count; i++)
+        {
+            if (i != index && game is not null && PickSlots[i] == game)
+            {
+                PickSlots[i] = null;
+            }
+        }
+
+        PickSlots[index] = game;
+        if (game is { } picked)
+        {
+            Ok.Remove(picked);
+        }
+    }
+
+    private void ToggleOk(Guid id)
+    {
+        if (!Ok.Remove(id))
+        {
+            Ok.Add(id);
+        }
+    }
+}

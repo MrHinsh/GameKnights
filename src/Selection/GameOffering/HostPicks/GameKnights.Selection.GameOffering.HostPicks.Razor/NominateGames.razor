@@ -1,0 +1,214 @@
+@* Host picks' "Offer games" area on the host call: the host's games and finding more to nominate. *@
+@inject IClubApi Api
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+<section aria-labelledby="mine">
+    <h2 id="mine">Your games (@View.Mine.Count of @View.MaxNominations)</h2>
+    @if (View.Mine.Count == 0)
+    {
+        <p class="note">You haven't nominated anything yet.</p>
+    }
+    <ul class="games" aria-label="Your nominations">
+        @foreach (var n in View.Mine)
+        {
+            var edit = EditFor(n);
+            <li>
+                <GameCard Offered="@(new OfferedGameView(n.Game, [], 0, n.FitsTheNight, [], n.Expansions, n.MinPlayers, n.MaxPlayers))" ShowVotes="false" />
+                @if (n.Preferred)
+                {
+                    <p class="meta">Your preferred game</p>
+                }
+
+                @* Player range and expansions (FR-037), as approved. *@
+                <div class="row wrap" role="group" aria-label="@($"Players for {n.Game.Name}")">
+                    <label for="@($"min-{n.NominationId}")">Players</label>
+                    <input id="@($"min-{n.NominationId}")" class="num" type="number" min="@n.Game.MinPlayers" max="@n.AllowedMax" @bind="edit.Min" aria-label="@($"Fewest players for {n.Game.Name}")" />
+                    <span>to</span>
+                    <input id="@($"max-{n.NominationId}")" class="num" type="number" min="@n.Game.MinPlayers" max="@n.AllowedMax" @bind="edit.Max" aria-label="@($"Most players for {n.Game.Name}")" />
+                    <button disabled="@(Busy || (edit.Min == n.MinPlayers && edit.Max == n.MaxPlayers))" @onclick="() => SavePlayers(n, edit)">Save players</button>
+                    <span class="meta">BGG says @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
+                </div>
+
+                <div class="row wrap" role="group" aria-label="@($"Expansions for {n.Game.Name}")">
+                    <span>Expansions:</span>
+                    @if (n.Expansions.Count == 0)
+                    {
+                        <span class="meta">none</span>
+                    }
+                    @foreach (var x in n.Expansions)
+                    {
+                        <span class="chip">@x <button class="link" disabled="@Busy" aria-label="@($"Remove {x} from {n.Game.Name}")" @onclick="() => RemoveExpansion(n, x)">✕</button></span>
+                    }
+                </div>
+                <div class="row wrap">
+                    <label for="@($"add-{n.NominationId}")" class="sr-only">@($"Add an expansion to {n.Game.Name}")</label>
+                    <select id="@($"add-{n.NominationId}")" @bind="edit.Choice">
+                        <option value="">Add an expansion…</option>
+                        @foreach (var a in n.Available)
+                        {
+                            <option value="@a.BggId">@a.Name</option>
+                        }
+                        <option value="other">Another (type its name)</option>
+                    </select>
+                    @if (edit.Choice == "other")
+                    {
+                        <input aria-label="Expansion name" maxlength="100" @bind="edit.Text" @bind:event="oninput" />
+                    }
+                    <button disabled="@(Busy || edit.Choice is null or "" || (edit.Choice == "other" && string.IsNullOrWhiteSpace(edit.Text)))" @onclick="() => AddExpansion(n, edit)">Add</button>
+                </div>
+                <p class="note">Shows on the night's page as "@n.Game.Name@string.Concat(n.Expansions.Select(x => $" + {x}")) · @n.MinPlayers–@n.MaxPlayers players".</p>
+
+                <div class="row">
+                    @if (!n.Preferred)
+                    {
+                        <button disabled="@Busy" aria-label="@($"Make {n.Game.Name} your preferred game")" @onclick="() => Prefer(n)">Make preferred</button>
+                    }
+                    <button disabled="@Busy" aria-label="@($"Withdraw {n.Game.Name}")" @onclick="() => Withdraw(n)">Withdraw</button>
+                </div>
+            </li>
+        }
+    </ul>
+</section>
+
+@if (View.CanNominate)
+{
+    <section aria-labelledby="find">
+        <h2 id="find">Find a game</h2>
+        <label for="q">Game name or BoardGameGeek link</label>
+        <div class="row">
+            <input id="q" @bind="Query" @bind:event="oninput" @onkeydown="SearchOnEnter" maxlength="200" />
+            <button class="primary" disabled="@(Busy || (Query?.Trim().Length ?? 0) < 2)" @onclick="Search">Search</button>
+        </div>
+        <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
+        @if (Hits is not null)
+        {
+            <ul class="hits" aria-label="Search results">
+                @foreach (var h in Hits)
+                {
+                    <li class="row spread">
+                        <span>@h.Name@(h.Year is { } y ? $" ({y})" : "")</span>
+                        <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                    </li>
+                }
+                @if (Hits.Count == 0)
+                {
+                    <li class="empty">No games found.</li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>The host call as the host sees it.</summary>
+    [Parameter, EditorRequired] public HostCallView View { get; set; } = default!;
+
+    /// <summary>The host call after a change, for the page to show.</summary>
+    [Parameter] public EventCallback<HostCallView> ViewChanged { get; set; }
+
+    /// <summary>What just happened, for the page's screen-reader status.</summary>
+    [Parameter] public EventCallback<string> StatusChanged { get; set; }
+
+    private IReadOnlyList<GameSearchHitView>? Hits;
+    private string? Query;
+    private bool Preferred;
+    private string? Error;
+    private bool Busy;
+
+    private async Task SearchOnEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await Search();
+        }
+    }
+
+    private async Task Search()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await Api.SearchGamesAsync(Query ?? "");
+            Hits = r.Value;
+            Error = r.Ok ? null : r.Message;
+            if (r.Ok)
+            {
+                await StatusChanged.InvokeAsync($"{Hits!.Count} games found.");
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private Task Nominate(GameSearchHitView h) => Run(() => Api.NominateAsync(View.GameNightId, h.BggId, Preferred), $"{h.Name} nominated.");
+
+    private Task Withdraw(MyNominationView n) => Run(() => Api.WithdrawNominationAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
+
+    // What the host is typing for each nomination, until saved.
+    private sealed class Edit
+    {
+        public int Min { get; set; }
+        public int Max { get; set; }
+        public string? Choice { get; set; }
+        public string? Text { get; set; }
+    }
+
+    private readonly Dictionary<Guid, Edit> Edits = [];
+
+    private Edit EditFor(MyNominationView n)
+    {
+        if (!Edits.TryGetValue(n.NominationId, out var e))
+        {
+            Edits[n.NominationId] = e = new Edit { Min = n.MinPlayers, Max = n.MaxPlayers };
+        }
+
+        return e;
+    }
+
+    private Task SavePlayers(MyNominationView n, Edit e) =>
+        Run(() => Api.SetPlayersAsync(View.GameNightId, n.NominationId, e.Min, e.Max), $"{n.Game.Name}: {e.Min}–{e.Max} players.");
+
+    private Task AddExpansion(MyNominationView n, Edit e)
+    {
+        var fromBgg = int.TryParse(e.Choice, out var id) ? id : (int?)null;
+        var name = fromBgg is null ? e.Text!.Trim() : n.Available.First(a => a.BggId == id).Name;
+        return Run(() => Api.AddExpansionAsync(View.GameNightId, n.NominationId, fromBgg, name), $"{name} added to {n.Game.Name}.");
+    }
+
+    private Task RemoveExpansion(MyNominationView n, string name) =>
+        Run(() => Api.RemoveExpansionAsync(View.GameNightId, n.NominationId, name), $"{name} removed from {n.Game.Name}.");
+
+    private Task Prefer(MyNominationView n) => Run(() => Api.MarkPreferredAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} is now your preferred game.");
+
+    private async Task Run(Func<Task<ApiResult<HostCallView>>> action, string done)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await action();
+            if (r.Ok)
+            {
+                Preferred = false;
+                Edits.Clear();
+                await ViewChanged.InvokeAsync(r.Value!);
+                await StatusChanged.InvokeAsync(done);
+            }
+            else
+            {
+                Error = r.Message;
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

@@ -48,7 +48,12 @@ public class BoundaryTests
     /// Options' own screens (.Razor) and AI tools (.Mcp). They are front ends, so the front-end rule
     /// checks their references; like every option, only a host may reference them.
     /// </summary>
-    private static readonly string[] OptionFrontEnds = ["GameKnights.Selection.HostSelection.Volunteer.Razor"];
+    private static readonly string[] OptionFrontEnds =
+    [
+        "GameKnights.Selection.HostSelection.Volunteer.Razor",
+        "GameKnights.Selection.GameOffering.HostPicks.Razor",
+        "GameKnights.Selection.ParticipantChoice.RankedChoice.Razor",
+    ];
 
     /// <summary>
     /// Front ends that use another front end's components, beyond Contracts, the SharedKernel and the
@@ -58,8 +63,8 @@ public class BoundaryTests
     {
         // The game night page shows the phase banner (Selection) and game cards (Library).
         ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor"],
-        // The host call lists the host's nominations as game cards (Library).
-        ["GameKnights.Selection.HostSelection.Volunteer.Razor"] = ["GameKnights.Library.Razor"],
+        // Host picks lists the host's nominations as game cards (Library).
+        ["GameKnights.Selection.GameOffering.HostPicks.Razor"] = ["GameKnights.Library.Razor"],
     };
 
     /// <summary>

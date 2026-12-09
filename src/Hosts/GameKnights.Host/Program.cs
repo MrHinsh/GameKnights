@@ -125,6 +125,7 @@ services.AddScoped<IClubApi>(sp => new HttpClubApi(
     new HttpClient(sp.GetRequiredService<SocketsHttpHandler>(), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
     sp.GetRequiredService<IApiIdentity>(),
     sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
+services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
 services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
 

@@ -1,6 +1,7 @@
 @page "/n/{Link}"
 @rendermode InteractiveServer
 @inject IClubApi Api
+@inject ScreenAreas Areas
 @implements IDisposable
 
 <PageTitle>@(View is null ? "Game night" : $"{View.ClubName} — {View.Date:dddd d MMMM}")</PageTitle>
@@ -36,43 +37,11 @@ else
         <p class="problem" role="alert">@Error</p>
     }
 
-    @if (Editing is { } who)
+    @* The participant choice option's area: editing one participant's choice. *@
+    @if (Editing is { } who && Areas.For(ScreenAreas.ParticipantChoice) is { } choice)
     {
-        <section aria-labelledby="edit">
-            <h2 id="edit">@who.FirstName's picks</h2>
-            <p class="note">Pick up to @View.MaxRanks, in order.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
-            @for (var i = 0; i < View.MaxRanks; i++)
-            {
-                var index = i;
-                <div class="row">
-                    <label for="@($"pick{index}")" class="pos">@Ordinal(index + 1)</label>
-                    <select id="@($"pick{index}")" value="@PickAt(index)" @onchange="e => SetPick(index, e.Value as string)">
-                        <option value="">None</option>
-                        @foreach (var g in View.OfferedGames.OrderBy(g => g.Game.Name))
-                        {
-                            <option value="@g.Game.Id">@g.Game.Name</option>
-                        }
-                    </select>
-                </div>
-            }
-
-            <h3>Also happy to play</h3>
-            <div class="row wrap" role="group" aria-label="Also happy to play">
-                @foreach (var g in View.OfferedGames.Where(g => !Picks.Contains(g.Game.Id)).OrderBy(g => g.Game.Name))
-                {
-                    var id = g.Game.Id;
-                    <button aria-pressed="@Ok.Contains(id)" @onclick="() => ToggleOk(id)">@g.Game.Name@(Ok.Contains(id) ? " ✓" : "")</button>
-                }
-            </div>
-
-            <div class="row sticky">
-                <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="Save">Save picks</button>
-                <button disabled="@Busy" @onclick="StopEditing">Cancel</button>
-                <button class="link danger" disabled="@Busy" @onclick="Withdraw">@who.FirstName can't come</button>
-            </div>
-        </section>
+        <DynamicComponent Type="choice" Parameters="ChoiceParameters(who)" />
     }
-
     <section aria-labelledby="who">
         <h2 id="who">Who's coming and their picks</h2>
         <table class="picks">
@@ -157,11 +126,6 @@ else
     private string? Error;
     private string? Status;
     private bool Busy;
-    private List<Guid?> PickSlots = [];
-    private List<Guid> Ok = [];
-
-    private List<Guid> Picks => PickSlots.Where(p => p is not null).Select(p => p!.Value).ToList();
-
     // True once the page is interactive (after prerendering); tests wait for it before typing.
     private bool Live;
 
@@ -204,49 +168,15 @@ else
 
     private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
 
-    private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
-
-    private string PickAt(int index) => index < PickSlots.Count && PickSlots[index] is { } g ? g.ToString() : "";
-
-    private void SetPick(int index, string? value)
-    {
-        var game = Guid.TryParse(value, out var g) ? g : (Guid?)null;
-        for (var i = 0; i < PickSlots.Count; i++)
-        {
-            if (i != index && game is not null && PickSlots[i] == game)
-            {
-                PickSlots[i] = null;
-            }
-        }
-
-        PickSlots[index] = game;
-        if (game is { } picked)
-        {
-            Ok.Remove(picked);
-        }
-    }
-
-    private void ToggleOk(Guid id)
-    {
-        if (!Ok.Remove(id))
-        {
-            Ok.Add(id);
-        }
-    }
-
     private void Edit(ParticipantView p)
     {
         Editing = p;
-        PickSlots = Enumerable.Range(0, View!.MaxRanks).Select(i => i < p.Picks.Count ? p.Picks[i] : (Guid?)null).ToList();
-        Ok = p.Ok.ToList();
         Status = $"Editing {p.FirstName}'s picks.";
     }
 
     private void StopEditing()
     {
         Editing = null;
-        PickSlots = [];
-        Ok = [];
     }
 
     private async Task AddMe() => await Run(async () =>
@@ -283,10 +213,20 @@ else
         }
     }
 
-    private async Task Save() => await Run(async () =>
+    private Dictionary<string, object?> ChoiceParameters(ParticipantView who) => new()
+    {
+        ["View"] = View,
+        ["Who"] = who,
+        ["Busy"] = Busy,
+        ["Save"] = EventCallback.Factory.Create<BallotInput>(this, Save),
+        ["Cancel"] = EventCallback.Factory.Create(this, StopEditing),
+        ["Withdraw"] = EventCallback.Factory.Create(this, Withdraw),
+    };
+
+    private async Task Save(BallotInput ballot) => await Run(async () =>
     {
         var who = Editing!;
-        var r = await Api.SaveBallotAsync(Link, who.Id, new BallotInput(Picks, Ok, []));
+        var r = await Api.SaveBallotAsync(Link, who.Id, ballot);
         if (r.Ok)
         {
             StopEditing();
