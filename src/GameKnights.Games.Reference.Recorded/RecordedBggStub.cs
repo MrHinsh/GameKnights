@@ -1,7 +1,7 @@
 using GameKnights.Library.Application;
 using GameKnights.Library.Domain;
 
-namespace GameKnights.Infrastructure.Development;
+namespace GameKnights.Games.Reference.Recorded;
 
 /// <summary>
 /// A recorded stand-in for the BGG XML API, used locally and in tests so no developer needs a BGG

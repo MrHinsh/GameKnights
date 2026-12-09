@@ -1,1 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><RootNamespace>GameKnights.Infrastructure.Email</RootNamespace></PropertyGroup><ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup><ItemGroup><ProjectReference Include="..\..\GameKnights.Notifications\GameKnights.Notifications.csproj" /></ItemGroup></Project>

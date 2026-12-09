@@ -4,7 +4,7 @@ using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 
-namespace GameKnights.Infrastructure.DataProtection;
+namespace GameKnights.GameNights.Links.DataProtection;
 
 /// <summary>
 /// Signed open-link tokens. The token names the game night and the link version, so an organiser

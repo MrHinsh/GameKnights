@@ -2,7 +2,7 @@ using GameKnights.Selection.Application;
 using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.SignalR;
 
-namespace GameKnights.Infrastructure.SignalR;
+namespace GameKnights.Selection.LiveVotes.SignalR;
 
 /// <summary>
 /// Hub at /hubs/votes. Clients join a game night's group and receive

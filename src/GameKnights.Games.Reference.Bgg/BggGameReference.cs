@@ -7,7 +7,7 @@ using GameKnights.Library.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace GameKnights.Infrastructure.Bgg;
+namespace GameKnights.Games.Reference.Bgg;
 
 public sealed class BggOptions
 {

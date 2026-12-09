@@ -1,4 +1,4 @@
-using GameKnights.Infrastructure.SignalR;
+using GameKnights.Selection.LiveVotes.SignalR;
 using GameKnights.SharedKernel;
 using GameKnights.Web.Api;
 

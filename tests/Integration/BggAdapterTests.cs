@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Net;
-using GameKnights.Infrastructure.Bgg;
+using GameKnights.Games.Reference.Bgg;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 

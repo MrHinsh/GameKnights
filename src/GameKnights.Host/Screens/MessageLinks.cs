@@ -1,5 +1,5 @@
 using GameKnights.GameNights.Contracts;
-using GameKnights.Infrastructure.DataProtection;
+using GameKnights.GameNights.Links.DataProtection;
 using GameKnights.Membership.Contracts;
 using GameKnights.Notifications.Application;
 using GameKnights.SharedKernel;
