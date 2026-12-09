@@ -7,8 +7,9 @@ using Microsoft.Extensions.Options;
 namespace GameKnights.Notifications.Channels.Email;
 
 /// <summary>
-/// Email from configuration, for development only: Aspire switches it on for smtp4dev. A deployment's
-/// organiser sets up the club's own mail account in the app (Notifications' EmailSetup), which wins.
+/// Email from configuration, for development only: Aspire switches it on for smtp4dev, and the host
+/// turns it off outside Development. A deployment's email comes only from the club's own mail account,
+/// set up by an organiser in the app (Notifications' EmailSetup), which also wins in development.
 /// </summary>
 public sealed class EmailOptions
 {
@@ -23,7 +24,7 @@ public sealed class EmailOptions
 
 /// <summary>
 /// Sends notifications as plain-text email over SMTP: through the account an organiser set up in the app,
-/// or else the development configuration; while neither is on, logs and sends nothing.
+/// or else (in development only) the configuration; while neither is on, logs and sends nothing.
 /// </summary>
 public sealed class EmailChannel(IOptions<EmailOptions> options, IServiceScopeFactory scopes, ILogger<EmailChannel> log) : INotificationChannel
 {
