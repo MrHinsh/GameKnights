@@ -9,7 +9,7 @@ This repository is public, and other groups host their own copies.
   added; never remove or blank a value someone else wrote.
 - At no time lose anything.
 - Every page uses the shared layout and the theme roles in src/Hosts/GameKnights.Web/wwwroot/app.css, and follows the
-  design canvas. No page names a colour or font directly; a new page is not done until it matches the
+  design canvas. No page is built or added until Martin has approved its design. No page names a colour or font directly; a new page is not done until it matches the
   design.
 - Any change to `docs/` reconciles the whole spec with it (spec, plan, data model, contracts and
   tasks, then `/speckit-analyze`) and updates every README.md it affects: the root README and those
