@@ -26,6 +26,8 @@ using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel.Events;
 using GameKnights.Api.Client;
+using GameKnights.Host;
+using GameKnights.Web.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -95,9 +97,16 @@ if (config.GetValue("Workers:Enabled", true))
 services.AddGameKnightsSignIn(config, useDevSignIn);
 services.AddGameKnightsApi();
 
-// The screens' front end.
+// The screens' front end: calls the API over HTTP as the signed-in member (docs/design.md, Project layout).
 services.AddCascadingAuthenticationState();
-services.AddScoped<IClubApi, ClubApi>();
+services.AddScoped<IApiIdentity, ForwardSignIn>();
+// One pooled handler with no cookie jar (each call carries only its own member) and no retries, so a
+// write is never sent twice; not from the client factory, whose defaults add a retrying handler.
+services.AddSingleton(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+services.AddScoped<IClubApi>(sp => new HttpClubApi(
+    new HttpClient(sp.GetRequiredService<SocketsHttpHandler>(), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
+    sp.GetRequiredService<IApiIdentity>(),
+    sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
 services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
 

@@ -1,24 +1,14 @@
 using System.Security.Claims;
 using GameKnights.SharedKernel;
-using Microsoft.AspNetCore.Components.Authorization;
 
 namespace GameKnights.Api.Auth;
 
-/// <summary>The signed-in member, if any, from the auth cookie. Works in endpoints and Blazor.</summary>
-public sealed class CurrentMember(IHttpContextAccessor http, AuthenticationStateProvider? auth = null)
+/// <summary>The signed-in member, if any, from the request's auth cookie. Every caller reaches the API over HTTP.</summary>
+public sealed class CurrentMember(IHttpContextAccessor http)
 {
     public const string PersonIdClaim = "person_id";
 
-    public async Task<PersonId?> GetPersonIdAsync()
-    {
-        var user = http.HttpContext?.User;
-        if (user?.Identity?.IsAuthenticated != true && auth is not null)
-        {
-            user = (await auth.GetAuthenticationStateAsync()).User;
-        }
-
-        return Read(user);
-    }
+    public Task<PersonId?> GetPersonIdAsync() => Task.FromResult(Read(http.HttpContext?.User));
 
     public static PersonId? Read(ClaimsPrincipal? user) =>
         Guid.TryParse(user?.FindFirst(PersonIdClaim)?.Value, out var id) ? new PersonId(id) : null;

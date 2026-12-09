@@ -199,7 +199,7 @@ Step A2, folders and the API seam (docs/design.md, Project layout; constitution,
 
 - [X] T125 Move into folders: `src/<Capability>/` with `GameKnights.<Capability>` and `.Contracts` split out (Contracts types and slot interfaces); options under `src/<Capability>/<Slot>/<Name>/`; hosts under `src/Hosts/`; one live-updates port in the SharedKernel with one SignalR adapter
 - [X] T126 `GameKnights.Api` maps every capability's operations and owns sign-in, the open-link resolver, privacy and audit, and publishes the API description; `GameKnights.Api.Client` generated from it; `GameKnights.Workers` for the minute worker, daily job and outbox; Host runs Api, Web, Mcp and Workers together
-- [ ] T127 Screens call only `GameKnights.Api.Client`: move every Web page and component off capability code, split each capability's shared screens into `.Razor`
+- [X] T127 Screens call only `GameKnights.Api.Client`: move every Web page and component off capability code, split each capability's shared screens into `.Razor`
 - [ ] T128 Architecture tests: no front-end project references server code; options reference only their capability's `.Contracts` and the SharedKernel; only hosts reference options
 - [ ] T129 Deploy and try: sign in, organiser page, open link, through the API
 
