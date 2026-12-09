@@ -23,8 +23,9 @@ the design doc wins and this spec is corrected.
 the sheet, so the sheet can later be retired. Every stage and table building choice in docs/design.md
 is a strategy of an extension point, chosen per game night from settings, never a fixed code path.
 This slice builds the seams for every extension point and the strategies Democracy needs (volunteer
-hosts, host picks, ranked choice, table building By hand and with Borda, and the placement rules
-Keep-apart pairs, Newcomers off heavy games and Newcomers at teaching tables); STV table building,
+hosts, host picks, ranked choice, table building By hand, with Borda and with STV (STV moved into this slice on
+2026-12-09), and the placement rules
+Keep-apart pairs, Newcomers off heavy games and Newcomers at teaching tables);
 the Fairness placement rule,
 Sortition's strategies, curated offering and the reserve list are feature 002 and show as
 unavailable until then.
@@ -102,7 +103,8 @@ STV quota; the earlier entries stay above as history.
 - Q: How does Borda seat people? → A: In rounds: hosts at their own game, then everyone's first
   choice where seats remain, then second, then third, then games marked OK.
 - Q: Which strategies are in this slice? → A: By hand and Borda. STV and Players claim seats are
-  feature 002.
+  feature 002. *Superseded later on 2026-12-09: STV is in this slice, built and offered; only
+  Players claim seats is feature 002. See Session 2026-12-09 (STV in slice 1, Maybe, For sale).*
 - Q: Is a night tied to one strategy? → A: No. A night offers several strategies with one as its
   default. The organiser can run any that the collected ballots allow, run more than one, compare
   the drafts and adopt one. A night can switch to STV once voting has closed; STV then ignores any
@@ -121,7 +123,8 @@ STV quota; the earlier entries stay above as history.
 - Q: How many games does a host offer? → A: Under Sortition (feature 002, not in this slice)
   exactly 1, because they host one table; under Democracy up to X, a setting.
 - Q: Which strategies does Democracy offer, and which is the default? → A: Borda is the default, with
-  By hand and STV also offered (STV once feature 002 builds it). *Superseded later on 2026-12-09:
+  By hand and STV also offered (STV once feature 002 builds it; STV came into this slice later
+  that day). *Superseded later on 2026-12-09:
   By hand is the default; see Session 2026-12-09 (organiser's answers).*
 - Q: Under Players claim seats (feature 002, not in this slice), what happens to anyone unclaimed at the cut-off? → A: They go on the
   organiser's unseated list (By hand is the default strategy for them).
@@ -176,8 +179,8 @@ above as history.
   and seat nobody.
 - Q: Is a free-text comment needed? → A: No. Special arrangements are made by private message to the
   organiser, outside the app. OK marks stay.
-- Q: Which is Democracy's default table building strategy? → A: By hand, with Borda offered (and STV
-  when built). This replaces the earlier answer that Borda is the default.
+- Q: Which is Democracy's default table building strategy? → A: By hand, with Borda and STV offered
+  (STV is built in this slice, decided later on 2026-12-09). This replaces the earlier answer that Borda is the default.
 - Q: Must hosts vote for their own games? → A: No. They mostly do, so a host's ballot defaults to
   their own games, and they can then choose others.
 - Q: Can hosts see scores? → A: Yes: a host can see the points for their own games.
@@ -371,7 +374,7 @@ one supersedes the light SSBG theme the design first described.
 Four decisions. The first is in this slice. The other three are recorded here so they are not lost.
 None of the three is in this slice: the standing open table and raffle tickets are feature 002,
 with Sortition (confirmed by Martin on 2026-12-09: Sortition, Raffle, Players claim seats and
-"Volunteer as Table Host" are not in slice 1); which feature builds Maybe is still to confirm.
+"Volunteer as Table Host" are not in slice 1); Maybe is built after the first slice (decided 2026-12-09).
 
 - Q: Must OK, warning and error colours be identical in every theme? → A: No. The hues stay the
   same in every theme, so their meaning does, but a dark theme may use lighter tints of them so they
@@ -383,10 +386,14 @@ with Sortition (confirmed by Martin on 2026-12-09: Sortition, Raffle, Players cl
 - Q: Can a person say they might come? → A: Yes, where the club turns it on: it is an optional club
   setting, off by default (decided later on 2026-12-09). A registration becomes Going, Maybe or Can't make
   it, with the counts shown against capacity, for example "2/36 attending, 0 maybe". The details
-  were not answered. Proposed, to confirm: a Maybe does not hold a place, does not count towards
+  were not answered then; they were proposed, and Martin accepted the proposal as decided on
+  2026-12-09: a Maybe does not hold a place, does not count towards
   the hosts drawn (participants divided by the average table size) and earns no raffle ticket; a
   Maybe can switch to Going at any time while places remain; and a Maybe is not seated until they
-  say Going.
+  say Going. If the club later turns the setting off, people who answered Maybe stay Maybe until
+  they change it, and no new Maybe is taken. Whether a Maybe may vote or nominate before saying
+  Going was left open then and closed later on 2026-12-09: people sign up to a night, so only those
+  signed up (Going) vote and nominate; a Maybe does neither.
 - Q: Can members see the raffle tickets? → A: Yes. Each member sees their own ticket count; the
   night page explains in plain language how hosts are drawn, from the Raffle strategy's own
   sentence; and everyone's ticket counts are shown once the draw is done. The design's promise to
@@ -401,16 +408,42 @@ A later feature. It changes nothing this slice builds; it is recorded here so it
   who signed in and added their BGG username, the app integrates with BGG's marketplace
   (GeekMarket): it shows or imports their listings there and links to them. There are no payments
   in the app: buyers and sellers deal directly.
-- Proposed, to confirm: a listing holds the game, a price or "offers", its condition, a short note
+- Decided 2026-12-09 (proposed first, then accepted by Martin as written): a listing holds the
+  game, a price or "offers", its condition (one of five: New, Like new, Very good, Good,
+  Acceptable), a short note
   and the seller's first name, and nothing else; contact happens outside the app, in WhatsApp or
   through an organiser; anyone with the club link, and signed-in members, see the list, visitors
-  do not; the seller removes a listing or marks it sold, an organiser can remove any, and a listing
-  expires after 60 days unless renewed; Library owns it, with an extension point for where listings
+  do not; the seller removes a listing or marks it sold, an organiser can remove any, a name-only member's listing is changed through the club link, and
+  a listing expires after 60 days unless renewed (the period is a club setting); a member can turn
+  off the BGG part; Library owns it, with an extension point for where listings
   come from (In-app listings, BGG GeekMarket); release 2, with the library.
-- To check against BGG before building: BGG's XML API gives a member's "for trade" games in their
+- Still to check against BGG before building (task T187), the one part left open: BGG's XML API gives a member's "for trade" games in their
   collection and a game's marketplace listings, but a user's own GeekMarket listings may have no
   public API. Where BGG gives no data the app links out. Every BGG call goes through the one
   throttled BGG queue.
+
+### Session 2026-12-09 (STV in slice 1, Maybe, For sale)
+
+Three decisions by Martin. The first changes this slice; the others are later features, recorded
+here so they are not lost.
+
+- Q: Is STV in this slice? → A: Yes. STV is a slice 1 table building strategy, built and offered
+  beside By hand (the default) and Borda. Its rules stand as decided: a game's quota is its seat
+  limit, a surplus moves as whole people, and the organiser is warned when the night's maximum
+  ranks is 3 or fewer. Where earlier entries say STV is feature 002, this replaces them. Players
+  claim seats stays in feature 002.
+- Q: Are the details proposed for Maybe accepted? → A: Yes, as decided: a Maybe holds no place, is
+  not counted towards the hosts drawn, earns no raffle ticket, can switch to Going while places
+  remain and is not seated until Going; people who answered Maybe stay Maybe if the club turns the
+  setting off. It is built after the first slice.
+- Q: May a Maybe vote or nominate before saying Going? → A: No. People sign up to a night, so only
+  those signed up (Going) vote and nominate; a Maybe does neither. This closes the last open part
+  of Maybe.
+- Q: Are the details proposed for For sale accepted? → A: Yes, all of them as written: five
+  conditions; a 60-day expiry that is a club setting; seen by anyone with the club link and by
+  members; a name-only member's listing changed through the club link; an organiser can remove any
+  listing; a member can turn off the BGG part; release 2; and the names as written. Only what BGG's
+  marketplace allows is still to check (task T187).
 
 ### Session 2026-12-09 (the spec against the code)
 
@@ -461,10 +494,64 @@ no longer hold, and `tasks.md` has the detail:
   and Night control.
 - **The audit trail viewer is built** (25e3582; FR-031): organisers read it at `/organiser/audit`,
   filtered by night, person, kind and dates. Still missing: a test that club link votes, proxy
-  changes and seat overrides each reach the trail (SC-006).
+  changes and seat overrides each reach the trail (SC-006). That test exists since fd7000f
+  (`tests/E2E/AuditTrailCoverageTests.cs`).
+- **Organisers change a member's settings for them** (770e82f; FR-027a): the display name and,
+  for account holders, which emails they get, on a settings screen reached from Members, in the
+  API and as MCP tools; each change is audited with the organiser as actor.
+- **Email is set up in the app** (6880742): organisers enter the club's own mail account on Email
+  setup, switch email on and send themselves a test. The password is stored encrypted and never
+  shown. The code no longer contradicts the design here: email was read only from the
+  deployment's configuration, which now serves development only.
+- **A role change is emailed** (fc006b7; FR-042): the person another organiser makes an organiser
+  or steps down is told, unless they turned that email off.
+- **Help is on every page** (7249935; FR-033a), with a test that fails when a page has none.
+- **First run is tested** (02417c1; FR-035): a wrong token, the first organiser, the club's name
+  from configuration and the link refused on second use. The club's details and the BGG token are
+  still not entered in the app (T086, T087).
 
 `compliance.md` was written against 9e42d87 and still says "Not built" or "Contradicts" for FR-008
 to FR-011.
+
+### Session 2026-12-09 (System admin area)
+
+One decision by Martin. The area is not built, and which slice or release it belongs to is to
+confirm; it is recorded here so it is not lost (FR-050 to FR-054; tasks T099 and T191 to T196).
+The Theme page and Email setup are built, in the organiser area; only their move is not.
+
+- Q: Where do the club's theme, its email setup, importing, exporting and backups live? → A: In a
+  System admin area, separate from the organiser screens. It holds Theme, Email setup, Import,
+  Export and Backup.
+- Q: What happens to the Theme and Email setup pages already built? → A: They move there from the
+  organiser area. Today they are separate pages, `/organiser/theme` and `/organiser/email`; the code
+  must move them (T192). T099 said "a settings screen"; it now says the Theme page of the System
+  admin area.
+- Q: What must the Theme page and Email setup have? → A: Both are explicit requirements of the
+  System admin area, each with its API operations and its MCP tools: the Theme page with
+  `set_club_theme` (FR-051; T099), and Email setup, the club's own SMTP account set in the app by
+  the club, off by default, with a test send, with `get_email_setup`, `set_email_setup` and
+  `send_test_email` (FR-051a; T196).
+- Q: What does Import do? → A: It loads the club's history, for example the SSBG sheet, from the
+  file `tools/club-import` builds. The build-time import (`Build.ps1`, the seed) and the page use
+  the same import (contracts/club-import.md).
+- Q: What does Export give? → A: The whole club's data. It is not the per-night CSVs organisers
+  already have (FR-030), which stay as they are.
+- Q: What does Backup do? → A: See the backups, take one now, and restore one. The deployment
+  already has a `backups` storage container for them.
+
+To confirm (not decided):
+
+- Who may use the area: the owner only, or organisers too.
+- Which slice or release it is built in.
+- How a restore is made safe.
+- The export's format.
+- Whether sign-in setup or the BGG token appear in the area (as built, the BGG token is in Key
+  Vault).
+- The area's addresses and the names of its new operations and tools.
+- Whether the theme page checks contrast before saving: T099 no longer says so.
+- That backups are in fact copied to storage: on 2026-12-09 only the `backups` container and the
+  app setting `Database__BackupContainer` were found (`infra/main.bicep`), and no code that takes
+  or copies a backup.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -761,7 +848,7 @@ paper.
   run are seated by their own votes.
 - The organiser builds tables a second time, or with another strategy: the new result is another
   draft to compare; the adopted draft changes only when they adopt one.
-- Under STV (feature 002) every game a voter listed drops out: they go on the unseated list for the
+- Under STV every game a voter listed drops out: they go on the unseated list for the
   organiser. A night switched to STV after voting has closed ignores the OK marks on its ballots.
 - A host never opens the vote screen: their default picks (their own nominations) stand.
 - Filters that match no game: the list says so and offers to clear them.
@@ -859,15 +946,18 @@ paper.
   then MUST registrations beyond it be refused with a clear message in this slice (the reserve list
   arrives in feature 002).
 - **FR-048**: (Decided 2026-12-09; not built in this slice as first written, where a registration
-  is Going or withdrawn. Which slice builds it is for Martin to confirm.) The Maybe answer MUST be
+  is Going or withdrawn. It is built after the first slice; decided 2026-12-09.) The Maybe answer MUST be
   an optional club setting, off by default; with it off a person registers or withdraws as before
   and no Maybe is offered or counted. With it on, a registration MUST be
   one of Going, Maybe or Can't make it, and the person MUST be able to change it. The game night
   page MUST show the counts, against the capacity limit where one is set, for example "2/36
-  attending, 0 maybe". Proposed, to confirm: a Maybe MUST NOT hold a place or count against a
+  attending, 0 maybe". Decided 2026-12-09 (the proposal, accepted): a Maybe MUST NOT hold a place or count against a
   capacity limit, MUST NOT count towards the number of hosts drawn, and MUST NOT earn a raffle
   ticket; a Maybe MUST be able to switch to Going at any time while places remain; and a Maybe MUST
-  NOT be seated, by a strategy or on the unseated list, until they say Going.
+  NOT be seated, by a strategy or on the unseated list, until they say Going. Where the club turns
+  the setting off, people who answered Maybe MUST stay Maybe until they change it, and no new Maybe
+  may be taken. A Maybe MUST NOT vote or nominate (decided 2026-12-09): people sign up to a night,
+  so only those signed up (Going) vote and nominate.
 - **FR-047**: (Decided 2026-12-09; feature 002, with Sortition and Players claim
   seats; not in this slice.) A club, series or night MUST be able to turn on a standing open table: a
   table with no host and no game that any registered participant can join, for drop-ins and casual
@@ -937,7 +1027,7 @@ paper.
   voting is open or when it closes; ballots are assessed at table building (FR-019 to FR-021). A
   game's points are a view of the ballots (FR-016c, FR-022) and decide nothing. The app MUST NOT
   collect free-text comments; OK marks stay. On a
-  night that starts as STV (feature 002) the OK and no marks MUST be hidden, so the ballot is the
+  night that starts as STV the OK and no marks MUST be hidden, so the ballot is the
   ranked list of wanted games only; every other night keeps them.
 - **FR-017**: Participants MUST be able to change votes until voting closes.
 - **FR-018**: The game night page MUST show everyone registered and each person's ranked picks (1st, 2nd,
@@ -949,20 +1039,20 @@ paper.
   several in each (a game matches any choice within a filter and every filter used); and sort them by
   most wanted, by host or by name. The list MUST say how many games are shown.
 - **FR-019**: Each night MUST offer one or more table building strategies, with one as its default,
-  chosen by the organiser; Democracy's default is By hand, with Borda also offered (and STV once
-  feature 002 builds it). This slice builds By hand (the organiser picks the games that run and
+  chosen by the organiser; Democracy's default is By hand, with Borda and STV also offered. This slice builds By hand (the organiser picks the games that run and
   seats everyone; any ballot or none) and Borda (stack-ranked ballots only; default points 3, 2, 1
   for 1st to 3rd, 0 for 4th and lower, 0.5 for a game explicitly ticked OK and 0 for an unmarked
   game, which are SSBG's confirmed values and a club setting; it picks the games that run by points, then seats hosts at their own game and participants
   in rounds by first, second and third choice, then games ticked OK; the placement rules that are
-  on apply to each seat, FR-045). STV and Players claim seats
-  are feature 002 and show as unavailable. A ballot type rules out only the strategies that need a
+  on apply to each seat, FR-045) and STV (stack-ranked ballots only, as FR-019b; decided 2026-12-09: STV is a slice 1
+  strategy, built and offered). Players claim seats
+  is feature 002 and shows as unavailable. A ballot type rules out only the strategies that need a
   different ballot.
 - **FR-019a**: Every strategy MUST produce a draft that the organiser can adjust and publish. The
   organiser MUST be able to run any strategy the night offers that its collected ballots allow, and
   to run more than one and compare the drafts (FR-041). Each run MUST be recorded in the audit trail
   with its strategy, the seed of any draw and the actor.
-- **FR-019b**: (Feature 002.) Under STV a game's quota MUST be its seat limit, its maximum players
+- **FR-019b**: (In this slice since 2026-12-09; first written for feature 002.) Under STV a game's quota MUST be its seat limit, its maximum players
   (the host's maximum, or BGG's if none is set); a surplus MUST move as whole people; a final tie
   MUST go to a logged, seeded draw; a voter with no listed game left MUST go on the unseated list;
   each host's offer MUST count as its own table; and OK marks MUST be ignored. STV MUST NOT be restricted by the rank limit: when it is chosen or
@@ -1136,6 +1226,34 @@ paper.
   whichever sign-in the deployment is configured with and returns the person to the page they were
   going to, the home page by default. The header and the home page MUST link to it.
 
+**System admin area** (decided 2026-12-09; the area is not built; which slice or release is to confirm)
+
+- **FR-050**: The app MUST have a System admin area, separate from the organiser screens, that
+  holds Theme, Email setup, Import, Export and Backup. Every moment in it MUST have its screen, its
+  API operation and its MCP tool, unless the journey list exempts that moment with a reason, and
+  the parity test MUST pass. To confirm: who may use the area (the owner only, or organisers too),
+  and whether sign-in setup or the BGG token appear in it.
+- **FR-051**: (Decided 2026-12-09.) The System admin area MUST have a Theme page where the club's
+  theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
+  and its MCP tool (`set_club_theme`; `get_club_themes` reads the themes to choose from). The page,
+  the operations and the tools are built, with the page in the organiser area as
+  `/organiser/theme`; the page MUST move to the System admin area.
+- **FR-051a**: (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
+  club sets its own mail account (SMTP) in the app: the server, port, from address, user name and
+  password, and whether email is on. Email MUST be off by default, and nobody gets any email until
+  it is set up and switched on. The page MUST offer a test send. Each MUST have its API operation
+  (`GET` and `PUT /api/club/email`, `POST /api/club/email/test`) and its MCP tool
+  (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
+  are built, with the page in the organiser area as `/organiser/email`; the page MUST move to the
+  System admin area.
+- **FR-052**: Import MUST load the club's history from the club import file
+  (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
+  build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import.
+- **FR-053**: Export MUST give the whole club's data. It is separate from the per-night exports of
+  FR-030, which stay. To confirm: its format.
+- **FR-054**: Backup MUST let the person see the backups, take one now and restore one. To
+  confirm: how a restore is made safe.
+
 **Audit and privacy**
 
 - **FR-031**: Every change through the club link, every proxy action and every organiser override,
@@ -1176,8 +1294,8 @@ paper.
   a teach" or "Knows the game"), always the voter's own.
 - **Table and Seat**: seats for one game that runs, each held by one player. The tables of a night
   are its games that run, decided at table building.
-- **Table building strategy**: one way of deciding the games that run and the seats (By hand, Borda;
-  later STV, Players claim seats); a night offers several with a default.
+- **Table building strategy**: one way of deciding the games that run and the seats (By hand, Borda, STV;
+  later Players claim seats); a night offers several with a default.
 - **Placement rule**: a rule about where a person may or should sit, hard or soft, applied on top of
   any table building strategy (Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching
   tables, Players who need a teach at teaching tables; later Fairness, Sit-with, Mixing). The organiser chooses which are on and their order,
@@ -1213,7 +1331,7 @@ paper.
   decided 2026-12-09); a scheduled close is a setting per series and night, and no close time is a
   built-in default.
 - Selection mode is chosen per series and per game night (FR-039). This slice builds the strategies
-  Democracy uses; STV table building, Sortition's strategies (raffle hosts, Players claim seats) and curated offering arrive in
+  Democracy uses, STV table building among them (decided 2026-12-09); Sortition's strategies (raffle hosts, Players claim seats) and curated offering arrive in
   feature 002 behind the same seams, and so does the Fairness placement rule. Raffle brings its
   own member setting, "Volunteer as Table Host", the opt-in to the host raffle, with it.
 - The play data that helps a signed-in member choose "Needs a teach" or "Knows the game" (FR-016e)
@@ -1234,14 +1352,13 @@ paper.
 - The standing open table (FR-047), the Going, Maybe and Can't make it answers (FR-048) and visible
   raffle tickets (FR-049) were decided on 2026-12-09 and are not built in this slice as it stands
   (tasks T181 to T183 record them). The open table and raffle tickets are feature 002, with
-  Sortition; the Maybe answer is an optional club setting, off by default, and where it is built
-  is for Martin to confirm.
+  Sortition; the Maybe answer is an optional club setting, off by default, built after the
+  first slice (decided 2026-12-09).
 - Sortition is not in this slice (confirmed 2026-12-09): raffle hosts, Players claim seats, the
   "Volunteer as Table Host" setting, visible raffle tickets and the standing open table are all
   feature 002. Where this spec describes them, it is to record a decision, not to build it here.
-- No For sale section in this slice (decided 2026-12-09 as a later feature, proposed for release
-  2 with the library; tasks T187 to T190 record it). Payments stay out of scope.
-- Email is the only automatic channel; WhatsApp is reached only by text the organiser pastes.
+- No For sale section in this slice (decided 2026-12-09 as a later feature, in release
+  2 with the library; tasks T187 to T190 record it). Payments stay out of scope.- Email is the only automatic channel; WhatsApp is reached only by text the organiser pastes.
 - BGG data is fetched through a cached, throttled lookup; each deployment has its own BGG access.
 - SSBG has two organisers with equal rights; the first comes from the one-time setup link.
 - The sheet stays available, read-only after the switch, as a fallback.

@@ -6,7 +6,7 @@ Members need to hear when to nominate, when to vote and where they sit. Differen
 
 ## What choosing it decides
 
-How a message reaches a member. Each member chooses which messages they get; the deployment sets up what is available.
+How a message reaches a member. Each member chooses which messages they get; the deployment sets up which channels are available. The club's mail account for Email is not the deployment's: an organiser sets it up in the app, on Email setup (`/organiser/email`; decided 2026-12-09, not built: the page moves to the System admin area, see [Notifications](../README.md)).
 
 ## How the choices differ
 

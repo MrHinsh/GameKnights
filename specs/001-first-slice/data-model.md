@@ -72,10 +72,11 @@ night opens).
   Capacity and it is reached (reserves arrive in feature 002).
 - Changes through the club link are refused for Account persons. A night has no link of its own (its
   OpenLinkVersion and OpenLinkClosed were dropped on 2026-12-09): the club link opens every night.
-- Decided 2026-12-09 (FR-048; not built, and which slice builds it is to confirm): where the club
+- Decided 2026-12-09 (FR-048; not built; it comes after the first slice): where the club
   turns on the Maybe answer (ClubSettings.MaybeAnswer, bool, off by default; name proposed), a registration
-  will carry an Answer (Going | Maybe | CantMakeIt) in place of Withdrawn. Proposed, to confirm:
-  only Going counts against Capacity, towards the hosts drawn and for seating; a Maybe can become
+  will carry an Answer (Going | Maybe | CantMakeIt) in place of Withdrawn. Decided 2026-12-09:
+  only Going counts against Capacity, towards the hosts drawn and for seating, and only Going
+  votes and nominates (a Maybe does neither); a Maybe can become
   Going while places remain; CantMakeIt is what withdrawing records. A migration will read every
   stored registration as Going, or CantMakeIt where Withdrawn is set, so nothing is lost.
 
@@ -86,8 +87,8 @@ HostSelection (Volunteer | Raffle), GameOffering (HostPicks | Curated), Particip
 (RankedChoice | None), TableBuilding (the strategies offered, from ByHand | Borda | Stv |
 PlayersClaimSeats, and which is the default). Strategies are resolved by name from each module's
 registry; an unbuilt strategy is listed as unavailable. This slice builds Volunteer, HostPicks,
-RankedChoice, ByHand and Borda only: Raffle, PlayersClaimSeats (Sortition's strategies), Curated and
-Stv are feature 002, named here so the seams fit them. Checked for compatibility when saved: a
+RankedChoice, ByHand, Borda and Stv (Stv moved into this slice on 2026-12-09): Raffle, PlayersClaimSeats (Sortition's strategies) and Curated
+are feature 002, named here so the seams fit them. Checked for compatibility when saved: a
 ballot type rules out only the table building strategies that need a different ballot (Borda and Stv
 need RankedChoice; ByHand takes any ballot or none; PlayersClaimSeats needs none). Stv is not ruled
 out by MaxRanks; with MaxRanks of 3 or fewer it carries a warning.
@@ -130,7 +131,7 @@ IsProxy, UpdatedAt.
 - Collected only: Selection scores nothing and chooses no games. Ballots are assessed at table
   building, by Seating, which also works out each game's points for the Build tables screen and for
   hosts (see GamePoints).
-- On a night that starts as Stv (feature 002) Ok and No are not collected: the ballot is the ranked
+- On a night that starts as Stv Ok and No are not collected: the ballot is the ranked
   list of wanted games only. Stv ignores Ok and No on ballots collected for another strategy.
 ScoreResult was removed on 2026-12-09: Selection keeps no scores and no games that run. See Seating.
 **RaffleVolunteer** (feature 002; the Raffle host selection strategy's own data, not built in this
@@ -146,8 +147,8 @@ either (proxy, audited).
 ## Seating
 
 **TableBuildingSettings** (snapshot per night): Offered (strategy names) and Default, both read from
-Selection's settings snapshot (Democracy: ByHand and Borda offered, ByHand the default, decided 2026-12-09 in place of the same
-day's earlier Borda default; Stv joins them in feature 002), and Seating's own settings: points per
+Selection's settings snapshot (Democracy: ByHand, Borda and Stv offered, ByHand the default, decided 2026-12-09 in place of the same
+day's earlier Borda default; Stv is in this slice, decided later that day), and Seating's own settings: points per
 rank (3, 2, 1; lower ranks 0) and for OK (0.5), SSBG's confirmed Vote Stats values, which another
 club may change. The club's values are the defaults; the organiser can customise them for a night,
 and the night's values are part of this snapshot (decided 2026-12-09; FR-021a). The Build tables
@@ -210,7 +211,7 @@ shared screen), BuiltAt.
 - A participant with no ballot: Borda places them last, by their ranking algorithm (the ranking
   algorithms come in a later feature, so in this slice they stay unseated); ByHand and Stv leave
   them unseated for the organiser.
-- Stv (feature 002) counts each host's offer as its own table, so two hosts bringing the same game
+- Stv counts each host's offer as its own table, so two hosts bringing the same game
   are two tables.
 **Table**: TableNo, GameId, HostPersonId, MinPlayers, MaxPlayers, Seats (PersonIds).
 - Host always seated at own table; Seats ≤ MaxPlayers; a person holds at most one seat.

@@ -1,9 +1,22 @@
 # Club Import File: First Slice
 
 One JSON file carries a club's settings, its people, the games it plays, its past nights and, optionally,
-this week. The "Import club history" use case reads it (`POST /api/import`, MCP `import_club_data`,
-`/organiser/import`); the dev seed and the test scenarios use the same file.
-`tools/club-import` builds it from a club's sheets.
+this week. `tools/club-import` builds it from a club's sheets.
+
+**One import (decided 2026-12-09; FR-052).** The "Import club history" use case reads this file, and
+there is one import: the Import page of the System admin area (docs/design.md, System admin area),
+its API operation and its MCP tool, and the build-time import (`Build.ps1`, the seed) all use it.
+The test scenarios use the same file.
+
+- **Not built.** As built on 2026-12-09 only the development seed reads the file, with its own
+  reader (`src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`, chosen with `SeedClub=Sheet`);
+  there is no Import page, no API operation and no MCP tool, and `Build.ps1` runs no import
+  (task T193).
+- **Names to confirm.** The operation and the tool were written here as `POST /api/import` and
+  `import_club_data`, and the page as `/organiser/import`. The page is in the System admin area,
+  not the organiser area, so that address no longer holds; the area's addresses are to confirm.
+- **To confirm:** who may import (who may use the System admin area: the owner only, or
+  organisers too).
 
 - **Anonymised** (tests, demos): `tests/assets/senario-*.json`. People are `Person NN`, and the club is
   `Test Club` at `Test Venue`.
