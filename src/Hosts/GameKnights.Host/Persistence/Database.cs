@@ -12,11 +12,15 @@ public static class Database
     /// <summary>Every module's DbContext, in dependency order. The dispatcher delivers outboxes in this order.</summary>
     public static List<Type> ModuleContexts { get; } = [];
 
+    /// <summary>Database:SqliteJournal; DELETE on App Service, unset elsewhere.</summary>
+    private static string? SqliteJournal { get; set; }
+
     public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services, IConfiguration config)
         where TContext : OutboxDbContextBase
     {
         var sql = config.GetConnectionString("club");
         var sqlite = config["Database:Sqlite"] ?? "Data Source=club.db";
+        SqliteJournal = config["Database:SqliteJournal"];
         if (string.IsNullOrWhiteSpace(sql)
             && Path.GetDirectoryName(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(sqlite).DataSource) is { Length: > 0 } folder)
         {
@@ -65,8 +69,9 @@ public static class Database
         }
 
         // EF Core creates SQLite files in WAL mode, which needs shared memory that App Service's network
-        // file share cannot give, and corrupts the file there. The rollback journal works on any share.
-        if (db.Database.IsSqlite())
+        // file share cannot give, and corrupts the file there. Database:SqliteJournal=DELETE (set by
+        // infra) switches to the rollback journal; local runs and tests keep WAL.
+        if (db.Database.IsSqlite() && string.Equals(SqliteJournal, "DELETE", StringComparison.OrdinalIgnoreCase))
         {
             await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=DELETE;", ct);
         }

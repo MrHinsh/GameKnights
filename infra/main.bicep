@@ -121,6 +121,7 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
         // The club's database: one SQLite file in the site's persistent home folder.
         { name: 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', value: 'true' }
         { name: 'Database__Sqlite', value: 'Data Source=/home/data/club.db' }
+        { name: 'Database__SqliteJournal', value: 'DELETE' }
         { name: 'Database__BackupContainer', value: 'backups' }
       ]
     }
