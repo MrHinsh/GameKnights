@@ -21,3 +21,9 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 
 - Seating (`/organiser/seating`): the organiser's draft, points, seats and Publish. It becomes the Build tables screen.
 - Tables: the published tables, on the club link's night page (`/n/{link}/nights/{nightId}`), first names only, no account needed.
+
+## AI assistant tools (MCP)
+
+`GameKnights.Seating.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+
+- `where_am_i_sitting`: your table once the tables are published. (`TableTools`)

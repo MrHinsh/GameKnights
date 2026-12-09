@@ -68,6 +68,19 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | GET · PUT | /me/channels | Member | Email on/off per message kind |
 | GET | /club/look | — | Club name and theme, for every page's layout |
 
+## Me (account holders, no club link)
+
+The signed-in account holder's own journey; the MCP server's tools use these (contracts/mcp-tools.md). Each acts as the caller only, on the signed-in channel; without an account: 403 `members-only`.
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/api/me` | `MeView` (id, name, role) |
+| GET | `/api/me/nights` | `AttendeeNightsView`: every upcoming night; `SignedInAs` is in a night's `RegisteredIds` when you're coming |
+| GET | `/api/me/nights/{id}` | `OpenLinkView` for that night |
+| PUT / DELETE | `/api/me/nights/{id}/registration` | Register / withdraw yourself |
+| GET / PUT | `/api/me/nights/{id}/ballot` | `BallotView`; PUT takes `BallotInput` |
+| GET | `/api/me/nights/{id}/table` | `MyTableView`: your published table, or `TablesPublished: false` |
+
 ## Organisers
 
 | Method | Path | Purpose |

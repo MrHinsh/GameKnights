@@ -22,3 +22,10 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 ## Shared screens
 
 - The phase banner (`GameKnights.Selection.Razor`), shown on the night's pages.
+
+## AI assistant tools (MCP)
+
+`GameKnights.Selection.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+
+- `list_offered_games`, `get_my_picks`, `set_my_picks`: the games offered on a night and your picks.
+- `search_games` (BGG), `get_my_nominations`, `nominate_game`, `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players`, `add_expansion`, `remove_expansion`: the host call. (`GameChoiceTools`)

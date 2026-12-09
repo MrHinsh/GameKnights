@@ -17,3 +17,9 @@ Projects: `GameKnights.Notifications` (Domain/, Application/, Data/ and Api/), `
 ## Shared screens
 
 - Your emails (`/me/channels`): a member chooses which emails they get.
+
+## AI assistant tools (MCP)
+
+`GameKnights.Notifications.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+
+- `get_my_emails`, `set_my_email`: which club emails you get. (`EmailTools`)

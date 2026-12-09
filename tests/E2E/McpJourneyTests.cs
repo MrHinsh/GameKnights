@@ -139,7 +139,9 @@ public class McpJourneyTests(RunningApp app)
         Assert.Contains("resource_metadata", response.Headers.WwwAuthenticate.ToString(), StringComparison.Ordinal);
 
         // A club link is not a key to the MCP server, and neither is a made-up token.
-        using var bad = new HttpRequestMessage(HttpMethod.Post, app.BaseUrl + "/mcp") { Content = new StringContent("{}") };
+        using var bad = new HttpRequestMessage(HttpMethod.Post, app.BaseUrl + "/mcp") { Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", System.Text.Encoding.UTF8, "application/json") };
+        bad.Headers.Accept.ParseAdd("application/json");
+        bad.Headers.Accept.ParseAdd("text/event-stream");
         bad.Headers.Authorization = new("Bearer", "dev-" + Guid.NewGuid());
         using var refused = await http.SendAsync(bad, TestContext.Current.CancellationToken);
         Assert.True(refused.StatusCode == HttpStatusCode.Unauthorized, $"{refused.StatusCode}: {await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)} {refused.Headers.WwwAuthenticate}");

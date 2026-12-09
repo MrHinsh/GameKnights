@@ -25,7 +25,7 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
 - **No lock-in**: every night can be exported as CSV or a printable list and run on paper.
 
-No account is needed to register, vote or host: the club has one link, the same every week until an organiser resets it, and anyone who has it can do all of that. Features that need one are shown but locked and marked "Login required". Organisers can change anyone's entries and settings to help them, and every change is recorded.
+No account is needed to register, vote or host: the club has one link, the same every week until an organiser resets it, and anyone who has it can do all of that. Features that need one are shown but locked and marked "Login required". With an account, you can also use the club from an AI assistant: its MCP server at `https://<your site>/mcp` lets the assistant see nights, register, nominate, vote and find your table for you ("Use with your AI assistant" in your pages says how to connect). Organisers can change anyone's entries and settings to help them, and every change is recorded.
 
 ## How it works
 
@@ -38,7 +38,7 @@ Each week a game night moves through four stages:
 
 Each stage is an extension point with interchangeable strategies, listed below, so a club can run its nights its own way without code changes. Each deployment serves one club, with its own database.
 
-It is a .NET 10 app (Blazor web front end, ASP.NET Core API, background workers) split into modules named after the club's work: Membership, GameNights, Selection, Seating, Library, Notifications and more. See [docs/design.md](docs/design.md) for the full design and [specs/](specs/) for the feature specifications.
+It is a .NET 10 app (Blazor web front end, an MCP server for AI assistants, ASP.NET Core API, background workers) split into modules named after the club's work: Membership, GameNights, Selection, Seating, Library, Notifications and more. See [docs/design.md](docs/design.md) for the full design and [specs/](specs/) for the feature specifications.
 
 ## How to install
 

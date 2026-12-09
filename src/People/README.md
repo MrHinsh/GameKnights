@@ -17,3 +17,9 @@ Projects: `GameKnights.People` (Domain/, Application/, Data/ and Api/), `GameKni
 ## Shared screens
 
 None of its own yet. Its operations are in the screens composed in `GameKnights.Api`.
+
+## AI assistant tools (MCP)
+
+`GameKnights.People.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+
+- `who_am_i`: your person id, name and role. (`GameKnights.People.Mcp`, `MeTools`)

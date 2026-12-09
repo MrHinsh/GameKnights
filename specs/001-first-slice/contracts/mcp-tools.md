@@ -1,0 +1,67 @@
+# MCP Tools: First Slice
+
+The MCP server is the AI front end (docs/design.md, MCP for account holders). It is served at
+`https://<site>/mcp` over Streamable HTTP, by `GameKnights.Mcp`, which loads every `.Mcp` project's
+tools, resources and prompts. Tools call the API through `GameKnights.Api.Client`, as the screens do,
+and are designed around journeys rather than one per API operation.
+
+## Access
+
+- **Account holders only.** Every call carries an OAuth access token from the deployment's Auth0
+  tenant (`Authorization: Bearer <token>`, audience `Auth0:Audience`). The token's subject is mapped to
+  the person exactly as the cookie sign-in maps it, and the tools act as that person. There is no MCP
+  access through the club link; name-only members use the screens.
+- **Without a token**: 401 with `WWW-Authenticate: Bearer resource_metadata="…"`; the protected
+  resource metadata (`/.well-known/oauth-protected-resource`) names the Auth0 tenant as the
+  authorization server (MCP authorization spec).
+- **Development**: `Authorization: Bearer dev-{personId}` for a person with an account
+  (`DevelopmentToken`), only where the development sign-in runs.
+- **Refusals** come back as tool errors (`isError: true`) carrying the API's plain message and code,
+  for example `Sign in as an organiser… (organisers-only)`.
+- Tools that act for someone else, or cannot be undone for others, take `confirm` and refuse until the
+  assistant has asked the person and passes `confirm=true`.
+
+## Tools
+
+| Tool | Capability | What it does | API operation |
+| --- | --- | --- | --- |
+| `who_am_i` | People | Your person id, name and role | `GET /api/me` |
+| `list_upcoming_nights` | GameNights | Upcoming nights, whether you're coming, which stage is open | `GET /api/me/nights` |
+| `get_night` | GameNights | One night in full: games offered, who's coming and their picks, tables | `GET /api/me/nights/{id}` |
+| `register_for_night` | GameNights | Register yourself for a night | `PUT /api/me/nights/{id}/registration` |
+| `withdraw_from_night` | GameNights | Withdraw yourself from a night | `DELETE /api/me/nights/{id}/registration` |
+| `get_organiser_dashboard` | GameNights | Organisers: the current night at a glance and the WhatsApp reminder | `GET /api/dashboard` |
+| `list_offered_games` | Selection | The games offered on a night, with BGG details and ranked counts | `GET /api/me/nights/{id}` |
+| `get_my_picks` | Selection | Your ranked and OK games for a night | `GET /api/me/nights/{id}/ballot` |
+| `set_my_picks` | Selection | Replace your picks while voting is open | `PUT /api/me/nights/{id}/ballot` |
+| `search_games` | Selection | Find a game by name or BGG link (cache, then BGG) | `GET /api/games/search` |
+| `get_my_nominations` | Selection | The current night's host call and your nominations | `GET /api/host-call` |
+| `nominate_game` | Selection | Offer to host a game (host call open, within the limit) | `POST /api/game-nights/{id}/nominations` |
+| `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
+| `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
+| `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |
+| `add_expansion`, `remove_expansion` | Selection | Expansions you'll bring | `POST`/`DELETE …/nominations/{nid}/expansions` |
+| `where_am_i_sitting` | Seating | Your table once published (default: your next night) | `GET /api/me/nights/{id}/table` |
+| `get_club_link`, `reset_club_link` (confirm) | Membership | Organisers: the club link, and resetting it | `GET /api/club-link`, `POST /api/club-link/reset` |
+| `list_members` | Membership | Organisers: accounts and name-only members | `GET /api/members` |
+| `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
+| `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
+| `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
+| `set_club_theme` | Membership | Organisers: the club's theme | `PUT /api/club/theme` |
+| `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/channels` |
+
+Organiser table building (Build tables) gets its tools with its rework; the parity test's journey list
+says so until then.
+
+## Resources
+
+| URI | What it holds |
+| --- | --- |
+| `club://nights/upcoming` | The upcoming nights and whether you're coming (as `list_upcoming_nights`), JSON |
+
+## Parity
+
+Every journey moment is listed in `tests/Architecture/ParityTests.cs` with its API operation, its page
+and its tool, or the reason a front end cannot serve it (for example, joining by name on the club link
+has no tool: the MCP server needs an account). The test fails when a page or tool exists that no moment
+names.

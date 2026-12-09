@@ -20,3 +20,10 @@ Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `Gam
 
 - The club link (`/n/{link}`, one link for the club, the same until an organiser resets it): the full attendee system with no account. It lists every upcoming night (all series and one-offs); the person types or picks their name once, then registers for, withdraws from, votes on (the "Players choose" area) and nominates for any night, and sees its tables once published (`/n/{link}/nights/{nightId}`, or `?night=`).
 - The attendee cookie: the link is the key. Opening the link sets a first-party cookie (`club_link`: HttpOnly, SameSite=Lax, protected with Data Protection, one year, renewed on each visit) holding the link and, once given, the name-only member id. A later visit to the home page goes straight back in; resetting the link ends that, because the cookie holds the link token itself. "Not you? Forget me on this device" clears it. A browser with neither the cookie nor a link, not signed in, sees only the message to get the link from an organiser.
+
+## AI assistant tools (MCP)
+
+`GameKnights.GameNights.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+
+- `list_upcoming_nights`, `get_night`, `register_for_night`, `withdraw_from_night` (`NightTools`), and the read-only resource `club://nights/upcoming`.
+- Organisers: `get_organiser_dashboard` (`OrganiserNightTools`).
