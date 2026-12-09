@@ -17,6 +17,7 @@
     <Using Include="GameKnights.Api.Auth" />
     <Using Include="GameKnights.Api.Client.Screens" />
     <Using Include="GameKnights.SharedKernel" />
+    <Using Include="GameKnights.SharedKernel.Api" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\GameKnights.Api.Client\GameKnights.Api.Client.csproj" />
@@ -28,5 +29,9 @@
     <ProjectReference Include="..\..\Selection\GameKnights.Selection.Contracts\GameKnights.Selection.Contracts.csproj" />
     <ProjectReference Include="..\..\Seating\GameKnights.Seating.Contracts\GameKnights.Seating.Contracts.csproj" />
     <ProjectReference Include="..\..\Notifications\GameKnights.Notifications.Contracts\GameKnights.Notifications.Contracts.csproj" />
+    <!-- Each capability's own API endpoints (Api/), mapped here. -->
+    <ProjectReference Include="..\..\Library\GameKnights.Library\GameKnights.Library.csproj" />
+    <ProjectReference Include="..\..\Membership\GameKnights.Membership\GameKnights.Membership.csproj" />
+    <ProjectReference Include="..\..\Notifications\GameKnights.Notifications\GameKnights.Notifications.csproj" />
   </ItemGroup>
 </Project>

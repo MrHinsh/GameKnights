@@ -4,7 +4,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Api.Auth;
 
 /// <summary>The signed-in member, if any, from the request's auth cookie. Every caller reaches the API over HTTP.</summary>
-public sealed class CurrentMember(IHttpContextAccessor http)
+public sealed class CurrentMember(IHttpContextAccessor http) : ICurrentMember
 {
     public const string PersonIdClaim = "person_id";
 

@@ -66,7 +66,8 @@ public class BoundaryTests
 
     private static bool IsContracts(string assembly) => Capabilities.Any(c => ContractsOf(c) == assembly);
 
-    private static readonly string[] InnerLayers = ["Domain", "Application", "Data", "Endpoints"];
+    /// <summary>A capability's layers: rules, use cases, data and its API endpoints (Api/).</summary>
+    private static readonly string[] InnerLayers = ["Domain", "Application", "Data", "Api"];
 
     private const string SharedKernel = "GameKnights.SharedKernel";
     private const string Web = "GameKnights.Web";
@@ -120,20 +121,20 @@ public class BoundaryTests
             .ShouldNot().HaveDependencyOnAny(
                 $"GameKnights.{capability}.Application",
                 $"GameKnights.{capability}.Data",
-                $"GameKnights.{capability}.Endpoints")
+                $"GameKnights.{capability}.Api")
             .GetResult();
         Assert.True(result.IsSuccessful, $"{capability}.Domain depends on an outer layer: {Failing(result)}");
     }
 
     [Theory]
     [MemberData(nameof(CapabilityNames))]
-    public void Application_does_not_depend_on_Data_or_Endpoints(string capability)
+    public void Application_does_not_depend_on_Data_or_Api(string capability)
     {
         var result = Types.InAssembly(Load(AssemblyOf(capability)))
             .That().ResideInNamespace($"GameKnights.{capability}.Application")
-            .ShouldNot().HaveDependencyOnAny($"GameKnights.{capability}.Data", $"GameKnights.{capability}.Endpoints")
+            .ShouldNot().HaveDependencyOnAny($"GameKnights.{capability}.Data", $"GameKnights.{capability}.Api")
             .GetResult();
-        Assert.True(result.IsSuccessful, $"{capability}.Application depends on Data or Endpoints: {Failing(result)}");
+        Assert.True(result.IsSuccessful, $"{capability}.Application depends on Data or Api: {Failing(result)}");
     }
 
     [Theory]

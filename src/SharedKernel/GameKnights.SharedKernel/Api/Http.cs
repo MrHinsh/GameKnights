@@ -1,8 +1,8 @@
-using GameKnights.Api.Client;
+using Microsoft.AspNetCore.Http;
 
-namespace GameKnights.Api.Endpoints;
+namespace GameKnights.SharedKernel.Api;
 
-/// <summary>Turns screen results into HTTP responses with RFC 9457 problem details.</summary>
+/// <summary>Turns API results into HTTP responses with RFC 9457 problem details; every capability's API uses it.</summary>
 public static class Http
 {
     public static IResult From<T>(ApiResult<T> result) =>

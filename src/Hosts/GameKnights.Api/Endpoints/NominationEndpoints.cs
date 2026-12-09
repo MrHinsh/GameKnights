@@ -3,7 +3,7 @@ using GameKnights.SharedKernel;
 
 namespace GameKnights.Api.Endpoints;
 
-/// <summary>contracts/http-api.md "Members": game search and nominations.</summary>
+/// <summary>contracts/http-api.md "Members": nominations (game search is the Library API's).</summary>
 public static class NominationEndpoints
 {
     /// <summary>A nomination by BGG id (the game is fetched into the cache if needed).</summary>
@@ -18,8 +18,6 @@ public static class NominationEndpoints
     public static IEndpointRouteBuilder MapNominationEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").WithTags("Members").DisableAntiforgery();
-
-        api.MapGet("/games/search", async (string q, HostCallScreen s, CancellationToken ct) => Http.From(await s.SearchAsync(q, ct)));
 
         api.MapGet("/game-nights/{id:guid}/host-call", async (Guid id, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.GetAsync(new GameNightId(id), ct)));

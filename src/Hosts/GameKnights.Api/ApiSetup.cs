@@ -1,4 +1,7 @@
 using GameKnights.Api.Endpoints;
+using GameKnights.Library.Api;
+using GameKnights.Membership.Api;
+using GameKnights.Notifications.Api;
 using GameKnights.Api.Screens;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -31,11 +34,12 @@ public static class ApiSetup
             });
         services.AddAuthorization();
         services.AddScoped<CurrentMember>();
+        services.AddScoped<ICurrentMember>(sp => sp.GetRequiredService<CurrentMember>());
         services.AddSingleton<DevAccounts>();
         return services;
     }
 
-    /// <summary>The screens behind the API's operations (composed across capabilities) and the API description.</summary>
+    /// <summary>The screens composed across capabilities and the API description.</summary>
     public static IServiceCollection AddGameKnightsApi(this IServiceCollection services)
     {
         services.AddScoped<OpenLinkScreen>();
@@ -44,8 +48,6 @@ public static class ApiSetup
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
         services.AddScoped<DashboardScreen>();
-        services.AddScoped<ChannelsScreen>();
-        services.AddScoped<ClubLookScreen>();
         services.AddOpenApi();
         return services;
     }
@@ -59,6 +61,10 @@ public static class ApiSetup
             app.MapFirstOrganiserLink();
         }
 
+        // Each capability's own operations, then the screens composed across capabilities.
+        app.MapLibraryApi();
+        app.MapMembershipApi();
+        app.MapNotificationsApi();
         app.MapOpenLinkEndpoints();
         app.MapSeatingEndpoints();
         app.MapNominationEndpoints();

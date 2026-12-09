@@ -79,19 +79,6 @@ public sealed class HostCallScreen(
                 .ToList()));
     }
 
-    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchAsync(string query, CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is null)
-        {
-            return SignInFirst<IReadOnlyList<GameSearchHitView>>();
-        }
-
-        var hits = await find.SearchAsync(query, ct);
-        return hits.IsSuccess
-            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(hits.Value!.Select(h => new GameSearchHitView(h.BggId, h.Name, h.Year)).ToList())
-            : OpenLinkScreen.Fail<IReadOnlyList<GameSearchHitView>>(hits.Refusal!);
-    }
-
     public async Task<ApiResult<HostCallView>> NominateAsync(GameNightId night, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
