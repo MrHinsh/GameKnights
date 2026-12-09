@@ -98,6 +98,38 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
     public async Task<IReadOnlyList<AuditEntry>> GetAuditAsync(int take, CancellationToken ct) =>
         await db.Audit.OrderByDescending(a => a.Id).Take(take).ToListAsync(ct);
 
+    /// <summary>
+    /// Night, person and kind are filtered in the database; the date range in memory, because SQLite
+    /// cannot compare DateTimeOffset. A club's trail is small enough for that.
+    /// </summary>
+    public async Task<(IReadOnlyList<AuditEntry> Entries, int Total)> FindAuditAsync(AuditFilter filter, CancellationToken ct)
+    {
+        var q = db.Audit.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrEmpty(filter.SubjectPrefix))
+        {
+            q = q.Where(a => a.Subject.StartsWith(filter.SubjectPrefix));
+        }
+
+        if (filter.Person is { } person)
+        {
+            var id = person.ToString();
+            q = q.Where(a => a.Actor == person || a.Subject.Contains(id));
+        }
+
+        if (!string.IsNullOrEmpty(filter.Action))
+        {
+            q = q.Where(a => a.Action == filter.Action);
+        }
+
+        var matching = (await q.OrderByDescending(a => a.Id).ToListAsync(ct))
+            .Where(a => (filter.From is not { } from || a.At >= from) && (filter.To is not { } to || a.At < to))
+            .ToList();
+        return (matching.Skip(filter.Skip).Take(filter.Take).ToList(), matching.Count);
+    }
+
+    public async Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct) =>
+        await db.Audit.Select(a => a.Action).Distinct().OrderBy(a => a).ToListAsync(ct);
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 

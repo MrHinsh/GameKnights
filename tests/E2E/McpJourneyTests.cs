@@ -148,6 +148,39 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task An_organiser_reads_the_audit_log_filtered_by_person_and_kind()
+    {
+        await using var client = await ConnectAsync("Alex Organiser");
+        var members = await CallAsync(client, "add_name_only_member", new() { ["name"] = "Rae Audit" });
+        var rae = members.GetProperty("nameOnly").EnumerateArray().First(m => m.GetProperty("name").GetString() == "Rae Audit").GetProperty("id").GetGuid();
+
+        // The trail is written as the change's event is delivered.
+        JsonElement log = default;
+        for (var i = 0; i < 40; i++)
+        {
+            log = await CallAsync(client, "get_audit_log", new() { ["personId"] = rae, ["kind"] = "NameOnlyMemberAdded" });
+            if (log.GetProperty("total").GetInt32() > 0)
+            {
+                break;
+            }
+
+            await Task.Delay(250, TestContext.Current.CancellationToken);
+        }
+
+        var entry = Assert.Single(log.GetProperty("entries").EnumerateArray());
+        Assert.Equal("Alex Organiser", entry.GetProperty("actor").GetString());
+        Assert.Equal("SignedIn", entry.GetProperty("channel").GetString());
+        Assert.Contains("NameOnlyMemberAdded", log.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
+
+        var future = await CallAsync(client, "get_audit_log", new() { ["from"] = "2099-01-01" });
+        Assert.Equal(0, future.GetProperty("total").GetInt32());
+
+        await using var member = await ConnectAsync("Dana Player");
+        var refused = await member.CallToolAsync("get_audit_log", new Dictionary<string, object?>(), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(refused.IsError);
+    }
+
+    [Fact]
     public async Task Without_a_token_the_server_refuses_and_points_to_its_metadata()
     {
         using var http = new HttpClient();

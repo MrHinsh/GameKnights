@@ -16,6 +16,9 @@ public interface IMembershipRepository
     void AddAudit(AuditEntry entry);
     Task<bool> AuditExistsAsync(Guid eventId, CancellationToken ct);
     Task<IReadOnlyList<AuditEntry>> GetAuditAsync(int take, CancellationToken ct);
+    /// <summary>The entries that match, newest first, one page of them, and how many match in all.</summary>
+    Task<(IReadOnlyList<AuditEntry> Entries, int Total)> FindAuditAsync(AuditFilter filter, CancellationToken ct);
+    Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -85,7 +88,15 @@ public sealed class MembershipQueries(IMembershipRepository repo) : IMembershipQ
         (await repo.GetActiveOrganisersAsync(ct)).Select(m => m.PersonId).ToList();
 
     public async Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct) =>
-        (await repo.GetAuditAsync(take, ct)).Select(a => new AuditEntryDto(a.At, a.Actor, a.Channel, a.Action, a.Subject, a.Before, a.After)).ToList();
+        (await repo.GetAuditAsync(take, ct)).Select(ToDto).ToList();
+
+    public async Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct)
+    {
+        var (entries, total) = await repo.FindAuditAsync(filter with { Skip = Math.Max(0, filter.Skip), Take = Math.Clamp(filter.Take, 1, 200) }, ct);
+        return new AuditPageDto(entries.Select(ToDto).ToList(), total, await repo.GetAuditActionsAsync(ct));
+    }
+
+    private static AuditEntryDto ToDto(AuditEntry a) => new(a.At, a.Actor, a.Channel, a.Action, a.Subject, a.Before, a.After);
 }
 
 public sealed class ChangeClubSettings(IMembershipRepository repo, TimeProvider clock) : IChangeClubSettings

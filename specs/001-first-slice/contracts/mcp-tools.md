@@ -52,6 +52,7 @@ and are designed around journeys rather than one per API operation.
 | `export_tables_csv` | Seating | Organisers: a night's published tables as CSV text, one row per player (FR-030). The print view has no tool: an assistant gets the same lists as CSV | `GET /api/game-nights/{id}/exports/tables.csv` |
 | `get_club_link`, `reset_club_link` (confirm) | Membership | Organisers: the club link, and resetting it | `GET /api/club-link`, `POST /api/club-link/reset` |
 | `list_members` | Membership | Organisers: accounts and name-only members | `GET /api/members` |
+| `get_audit_log` | Membership | Organisers: the audit trail, newest first, filtered by night, person, kind and dates, a page at a time (FR-031) | `GET /api/audit` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |

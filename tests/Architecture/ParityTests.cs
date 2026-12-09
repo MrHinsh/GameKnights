@@ -101,6 +101,7 @@ public class ParityTests
         new("Membership", "Organiser: make someone an organiser", ["MakeOrganiserAsync"], Members, ["make_organiser"]),
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
         new("Membership", "Organiser: choose the club's theme", ["SetThemeAsync"], "/organiser", ["set_club_theme"]),
+        new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
 
         // Notifications

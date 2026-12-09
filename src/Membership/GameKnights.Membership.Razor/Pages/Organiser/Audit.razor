@@ -1,0 +1,177 @@
+@page "/organiser/audit"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+@* The audit trail (FR-031): every change through the club link, every proxy action and every organiser change, with who, how and when. *@
+<PageTitle>Audit trail</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Audit trail</p>
+        <h1>Who did what</h1>
+    </div>
+</div>
+<p class="help" role="note"><strong>Help:</strong> Every change is recorded here: sign-ups and picks through the club link, what organisers did for someone, and changes to phases, tables, roles and settings. Choose a night, a person, a kind of change or dates to narrow the list. Newest first.</p>
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (View is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <section class="panel" aria-labelledby="filters">
+        <h2 id="filters" class="sr-only">Filters</h2>
+        <div class="row audit-filters">
+            <label for="f-night">Night</label>
+            <select id="f-night" @bind="NightId">
+                <option value="">Any night</option>
+                @foreach (var n in View.Nights)
+                {
+                    <option value="@n.Id">@n.Name</option>
+                }
+            </select>
+            <label for="f-person">Person</label>
+            <select id="f-person" @bind="PersonId">
+                <option value="">Anyone</option>
+                @foreach (var p in View.People)
+                {
+                    <option value="@p.Id">@p.Name</option>
+                }
+            </select>
+            <label for="f-kind">Kind</label>
+            <select id="f-kind" @bind="Kind">
+                <option value="">Any kind</option>
+                @foreach (var k in View.Kinds)
+                {
+                    <option value="@k">@k</option>
+                }
+            </select>
+            <label for="f-from">From</label>
+            <input id="f-from" type="date" @bind="From" />
+            <label for="f-to">To</label>
+            <input id="f-to" type="date" @bind="To" />
+            <button class="primary" disabled="@Busy" @onclick="() => Load(1)">Show</button>
+            <button class="link" disabled="@Busy" @onclick="Clear">Clear filters</button>
+        </div>
+    </section>
+
+    <p class="meta">@View.Total @(View.Total == 1 ? "entry" : "entries")@(Pages > 1 ? $" · page {View.Page} of {Pages}" : "")</p>
+    @if (View.Entries.Count == 0)
+    {
+        <p class="empty">Nothing recorded that matches.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="picks audit" aria-label="Audit trail">
+                <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">How</th><th scope="col">What</th><th scope="col">About</th><th scope="col">Change</th></tr></thead>
+                <tbody>
+                    @foreach (var e in View.Entries)
+                    {
+                        <tr>
+                            <td>@e.When</td>
+                            <th scope="row">@e.Actor</th>
+                            <td>@ChannelName(e.Channel)</td>
+                            <td>@e.Kind</td>
+                            <td>@e.Subject</td>
+                            <td>@Change(e)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Pages > 1)
+    {
+        <nav class="row" aria-label="Pages">
+            <button disabled="@(Busy || View.Page <= 1)" @onclick="() => Load(View.Page - 1)">Newer</button>
+            <button disabled="@(Busy || View.Page >= Pages)" @onclick="() => Load(View.Page + 1)">Older</button>
+        </nav>
+    }
+}
+
+@code {
+    private AuditView? View;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+    private Guid? NightId;
+    private Guid? PersonId;
+    private string? Kind;
+    private DateOnly? From;
+    private DateOnly? To;
+
+    private int Pages => View is null ? 0 : (View.Total + View.PageSize - 1) / View.PageSize;
+
+    protected override Task OnInitializedAsync() => Load(1);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private static string ChannelName(string channel) => channel switch
+    {
+        "SignedIn" => "Signed in",
+        "OpenLink" => "Club link",
+        "Proxy" => "For someone",
+        _ => "The app",
+    };
+
+    private static string Change(AuditRowView e) => (e.Before, e.After) switch
+    {
+        (null, null) => "",
+        (null, { } after) => after,
+        ({ } before, null) => $"was {before}",
+        ({ } before, { } after) => $"{before} → {after}",
+    };
+
+    private Task Clear()
+    {
+        NightId = null;
+        PersonId = null;
+        Kind = null;
+        From = null;
+        To = null;
+        return Load(1);
+    }
+
+    private async Task Load(int page)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await Api.GetAuditLogAsync(new AuditQuery(NightId, PersonId, string.IsNullOrEmpty(Kind) ? null : Kind, From, To, page));
+            if (r.Ok)
+            {
+                View = r.Value;
+                Status = $"{View!.Total} {(View.Total == 1 ? "entry" : "entries")} shown.";
+            }
+            else
+            {
+                Error = r.Message;
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

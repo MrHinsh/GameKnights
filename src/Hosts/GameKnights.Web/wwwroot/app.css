@@ -333,3 +333,7 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
   table.picks tr { break-inside: avoid; }
   .table-wrap { overflow: visible; }
 }
+
+/* The audit trail (FR-031): filters that wrap on small screens, entries read top down. */
+.audit-filters { flex-wrap: wrap; align-items: center; }
+table.audit td, table.audit th { vertical-align: top; }

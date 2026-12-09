@@ -17,6 +17,7 @@ None yet.
 ## Shared screens
 
 - Members (`/organiser/members`): the organiser's list of members, name-only members and the club link, with Copy and "Reset link" (after confirming; the old link and the browsers it remembered stop working). An organiser makes a member with an account an organiser, or steps an organiser down, themself included; a name-only member can't be one until they have an account. The club never has no organiser, and once it has two it keeps at least two. Each change is in the audit trail and takes effect on the person's next request.
+- Audit trail (`/organiser/audit`, organisers; after Members in the organiser menu): who did what, when and how (signed in, the club link, for someone else, or the app), newest first, 50 to a page, filtered by night, person (who did it or whom it was about), kind and a date range in the club's local dates (FR-031). Read through `GET /api/audit`.
 - The club link is the invite link (`/n/{link}`; "Sign in instead" is `/join/{link}`): no sign-in needed. The person types or picks their name and joins as a name-only member, landing on the club's list of game nights; "Sign in instead" joins them with an account, which only protects their own entries. Without the link (or the attendee cookie), the home page only says to get the link from an organiser.
 
 ## AI assistant tools (MCP)
@@ -24,3 +25,4 @@ None yet.
 `GameKnights.Membership.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
 
 - Organisers: `get_club_link`, `reset_club_link`, `list_members`, `add_name_only_member`, `merge_name_only_member`, `make_organiser`, `step_down_organiser`, `set_club_theme`. Tools that change things for someone else need `confirm=true`. (`OrganiserTools`)
+- Organisers: `get_audit_log`: the audit trail, with the same filters as the screen and the ids to filter by. (`AuditTools`)

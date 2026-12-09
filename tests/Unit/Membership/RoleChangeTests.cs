@@ -135,5 +135,8 @@ internal sealed class InMemoryMemberships : IMembershipRepository
     public void AddAudit(AuditEntry entry) { }
     public Task<bool> AuditExistsAsync(Guid eventId, CancellationToken ct) => Task.FromResult(false);
     public Task<IReadOnlyList<AuditEntry>> GetAuditAsync(int take, CancellationToken ct) => Task.FromResult<IReadOnlyList<AuditEntry>>([]);
+    public Task<(IReadOnlyList<AuditEntry> Entries, int Total)> FindAuditAsync(AuditFilter filter, CancellationToken ct) =>
+        Task.FromResult<(IReadOnlyList<AuditEntry>, int)>(([], 0));
+    public Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
     public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 }

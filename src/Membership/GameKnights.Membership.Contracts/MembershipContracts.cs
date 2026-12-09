@@ -48,6 +48,16 @@ public sealed record ClubSettingsDto(
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
+/// <summary>
+/// What to find in the audit trail (FR-031). SubjectPrefix finds a night's entries (their subject starts
+/// with the night's id); Person finds what a person did or what was done about them; Action is one kind;
+/// From is inclusive and To exclusive. Skip and Take page the newest-first list.
+/// </summary>
+public sealed record AuditFilter(string? SubjectPrefix, PersonId? Person, string? Action, DateTimeOffset? From, DateTimeOffset? To, int Skip, int Take);
+
+/// <summary>One page of the audit trail, the number of entries that match, and every kind of action recorded.</summary>
+public sealed record AuditPageDto(IReadOnlyList<AuditEntryDto> Entries, int Total, IReadOnlyList<string> Actions);
+
 public interface IMembershipQueries
 {
     Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct);
@@ -56,6 +66,8 @@ public interface IMembershipQueries
     Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct);
     /// <summary>Audit trail, newest first (organisers only; the API checks the role).</summary>
     Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct);
+    /// <summary>The audit trail filtered and paged, newest first (organisers only; the API checks the role).</summary>
+    Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct);
 }
 
 public sealed record ClubSettingsChange(
