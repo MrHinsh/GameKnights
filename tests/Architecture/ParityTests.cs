@@ -50,6 +50,18 @@ public class ParityTests
         new("GameNights", "Withdraw from a night", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
         new("GameNights", "Join by name through the club link", ["JoinByNameAsync", "RegisterNewNameAsync"], LinkPage, [], NoToolBecause: NameOnly),
         new("GameNights", "Organiser: the night at a glance", ["GetDashboardAsync"], "/organiser", ["get_organiser_dashboard"]),
+        new("GameNights", "Organiser: see the series", ["GetSeriesAsync"], "/organiser/series", ["list_series"]),
+        new("GameNights", "Organiser: create or edit a series", ["CreateSeriesAsync", "EditSeriesAsync"], "/organiser/series", ["create_series", "edit_series"]),
+        new("GameNights", "Organiser: end a series", ["EndSeriesAsync"], "/organiser/series", ["end_series"]),
+        new("GameNights", "Organiser: skip or unskip a series date", ["SkipDateAsync", "UnskipDateAsync"], "/organiser/series", ["skip_date", "unskip_date"]),
+        new("GameNights", "Organiser: create a one-off night", ["CreateOneOffNightAsync"], "/organiser/nights/new", ["create_one_off_night"]),
+        new("GameNights", "Organiser: see each phase of a night", ["GetNightControlAsync"], "/organiser/nights", ["get_night_control"]),
+        new("GameNights", "Organiser: close a phase now", ["ClosePhaseAsync"], "/organiser/nights", ["close_phase"]),
+        new("GameNights", "Organiser: open a phase now", ["OpenPhaseAsync"], "/organiser/nights", ["open_phase"]),
+        new("GameNights", "Organiser: reopen a phase", ["ReopenPhaseAsync"], "/organiser/nights", ["reopen_phase"]),
+        new("GameNights", "Organiser: extend a phase", ["ExtendPhaseAsync"], "/organiser/nights", ["extend_phase"]),
+        new("GameNights", "Organiser: move a night", ["MoveNightAsync"], "/organiser/nights", ["move_night"]),
+        new("GameNights", "Organiser: cancel a night", ["CancelNightAsync"], "/organiser/nights", ["cancel_night"]),
 
         // Selection
         new("Selection", "See the games offered", ["GetMyNightAsync", "GetNightAsync"], NightPage, ["list_offered_games"]),
@@ -83,6 +95,7 @@ public class ParityTests
         new("Membership", "Organiser: make someone an organiser", ["MakeOrganiserAsync"], Members, ["make_organiser"]),
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
         new("Membership", "Organiser: choose the club's theme", ["SetThemeAsync"], "/organiser", ["set_club_theme"]),
+        new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
 
         // Notifications
         new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/channels", ["get_my_emails", "set_my_email"]),

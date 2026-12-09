@@ -1,0 +1,265 @@
+@page "/organiser/nights"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject NavigationManager Nav
+
+@* Night control (design boards 14 and 15): each phase of a night, closed, extended, reopened or opened by hand (FR-010). *@
+<PageTitle>Night control</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Night control</p>
+        <h1>@(View?.Night is { } n ? n.Date.ToString("dddd d MMMM") : "Game nights")</h1>
+    </div>
+    <div class="row">
+        <a class="button" href="/organiser/series">Series</a>
+        <a class="button primary" href="/organiser/nights/new">One-off night</a>
+    </div>
+</div>
+<p class="help" role="note"><strong>Help:</strong> Each phase stays open until you close it, unless it has a schedule. Close it early, give it more time, or reopen it if someone missed out. Attendees see the change on the club link straight away.</p>
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (View is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else if (View.Night is null)
+{
+    <section class="panel">
+        <h2>No game nights yet</h2>
+        <p>Set up a series for nights that repeat, or a one-off night.</p>
+        <div class="row">
+            <a class="button primary" href="/organiser/series">Set up a series</a>
+            <a class="button" href="/organiser/nights/new">Create a one-off night</a>
+        </div>
+    </section>
+}
+else
+{
+    var night = View.Night;
+    <div class="night-grid">
+        <nav class="night-list" aria-labelledby="upcoming">
+            <h2 id="upcoming">Upcoming nights</h2>
+            @foreach (var item in View.Nights)
+            {
+                @if (item.Id is { } id)
+                {
+                    <a href="@($"/organiser/nights?night={id}")" aria-current="@(id == night.Id ? "page" : null)" @onclick="() => Choose(id)" @onclick:preventDefault>
+                        <strong>@item.Date.ToString("ddd d MMM")</strong><span>@item.Label</span>
+                    </a>
+                }
+                else
+                {
+                    <div class="skipped"><strong>@item.Date.ToString("ddd d MMM")</strong><span>@item.Label</span></div>
+                }
+            }
+        </nav>
+
+        <div class="night-main">
+            <section class="panel" aria-labelledby="phases">
+                <div class="row spread">
+                    <h2 id="phases">Phases</h2>
+                    <span class="meta">@(night.Name ?? "Game night") · @night.StartTime.ToString("HH:mm")–@night.ClosingTime.ToString("HH:mm") · @night.Venue</span>
+                </div>
+                @foreach (var p in night.Phases)
+                {
+                    <div class="phase-row @p.State.ToLowerInvariant()" aria-label="@p.Name">
+                        <div class="phase-name"><strong>@p.Name</strong><span class="note">@p.Summary</span></div>
+                        <span class="state">@StateName(p.State)</span>
+                        <span class="phase-when">@p.When</span>
+                        <div class="row">
+                            @if (p.Locked)
+                            {
+                                <span class="note">Tables are published</span>
+                            }
+                            else if (p.State == "Open")
+                            {
+                                <button class="primary" aria-label="@($"Close {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Close)">Close now</button>
+                                <button aria-label="@($"Extend {p.Name.ToLowerInvariant()}")" @onclick="() => StartExtend(p)">Extend</button>
+                            }
+                            else if (p.State == "Closed")
+                            {
+                                <button aria-label="@($"Reopen {p.Name.ToLowerInvariant()}")" @onclick="() => Change(p.Kind, Act.Reopen)">Reopen</button>
+                            }
+                            else
+                            {
+                                <button class="primary" aria-label="@($"Open {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Open)">Open now</button>
+                            }
+                        </div>
+                    </div>
+                }
+                @if (Extending is { } ext)
+                {
+                    <div class="extend" role="group" aria-labelledby="extendhead">
+                        <p id="extendhead"><strong>Extend @ext.Name.ToLowerInvariant()</strong></p>
+                        <div class="row">
+                            <label for="newclose">New close</label>
+                            <input id="newclose" type="datetime-local" @bind="NewClose" />
+                            <button class="primary" disabled="@(NewClose is null)" @onclick="SaveExtend">Save new time</button>
+                            <button @onclick="KeepOpen">Keep open until I close it</button>
+                            <button class="link" @onclick="() => Extending = null">Cancel</button>
+                        </div>
+                        <p class="note">Times are the club's local time. The next phase opens when this one closes.</p>
+                    </div>
+                }
+            </section>
+
+            <section class="panel" aria-labelledby="whole">
+                <h2 id="whole">The whole night</h2>
+                <p class="note">Moving keeps everyone's sign-ups and votes. Cancelling takes the night off the club link.</p>
+                <div class="row">
+                    <label for="moveto">Move to</label>
+                    <input id="moveto" type="date" @bind="MoveTo" />
+                    <button disabled="@(MoveTo is null)" @onclick="Move">Move to another date</button>
+                    @if (ConfirmCancel)
+                    {
+                        <button class="danger" @onclick="Cancel">Yes, cancel this night</button>
+                        <button class="link" @onclick="() => ConfirmCancel = false">Keep it</button>
+                    }
+                    else
+                    {
+                        <button class="danger" @onclick="() => ConfirmCancel = true">Cancel this night</button>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+@code {
+    private enum Act { Close, Open, Reopen }
+
+    [SupplyParameterFromQuery(Name = "night")] public Guid? NightId { get; set; }
+
+    private NightControlView? View;
+    private string? Error;
+    private string? Status;
+    private bool Live;
+    private PhaseControlView? Extending;
+    private DateTime? NewClose;
+    private DateOnly? MoveTo;
+    private bool ConfirmCancel;
+
+    protected override async Task OnInitializedAsync() => await Load(NightId);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Load(Guid? night)
+    {
+        var r = await Api.GetNightControlAsync(night);
+        Show(r);
+    }
+
+    private void Show(ApiResult<NightControlView> r)
+    {
+        if (r.Ok)
+        {
+            View = r.Value;
+            Error = null;
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+
+    private async Task Choose(Guid id)
+    {
+        Extending = null;
+        ConfirmCancel = false;
+        Nav.NavigateTo($"/organiser/nights?night={id}", replace: true);
+        await Load(id);
+    }
+
+    private static string StateName(string state) => state switch { "Open" => "Open", "Closed" => "Closed", _ => "Not open yet" };
+
+    private async Task Change(string kind, Act act)
+    {
+        var id = View!.Night!.Id;
+        var r = act switch
+        {
+            Act.Close => await Api.ClosePhaseAsync(id, kind),
+            Act.Open => await Api.OpenPhaseAsync(id, kind),
+            _ => await Api.ReopenPhaseAsync(id, kind, null),
+        };
+        Show(r);
+        Status = r.Ok ? $"{kind} {act.ToString().ToLowerInvariant()}d." : null;
+    }
+
+    private void StartExtend(PhaseControlView p)
+    {
+        Extending = p;
+        NewClose = null;
+    }
+
+    private async Task SaveExtend() => await Extend(NewClose);
+
+    private async Task KeepOpen() => await Extend(null);
+
+    private async Task Extend(DateTime? local)
+    {
+        DateTimeOffset? until = null;
+        if (local is { } l)
+        {
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(View!.TimeZone);
+            until = new DateTimeOffset(l, zone.GetUtcOffset(l));
+        }
+
+        var r = await Api.ExtendPhaseAsync(View!.Night!.Id, Extending!.Kind, until);
+        Show(r);
+        if (r.Ok)
+        {
+            Status = $"{Extending.Name} extended.";
+            Extending = null;
+        }
+    }
+
+    private async Task Move()
+    {
+        var id = View!.Night!.Id;
+        var r = await Api.MoveNightAsync(id, MoveTo!.Value);
+        if (r.Ok)
+        {
+            Status = $"Moved to {MoveTo:dddd d MMMM}.";
+            MoveTo = null;
+            await Load(id);
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+
+    private async Task Cancel()
+    {
+        var r = await Api.CancelNightAsync(View!.Night!.Id);
+        ConfirmCancel = false;
+        if (r.Ok)
+        {
+            Status = "Night cancelled.";
+            Nav.NavigateTo("/organiser/nights", replace: true);
+            await Load(null);
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+}

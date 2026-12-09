@@ -1,0 +1,86 @@
+@page "/organiser/nights/new"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject NavigationManager Nav
+
+@* One-off night (design board 13, FR-008): a single night outside any series. *@
+<PageTitle>One-off night</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")"></div>
+
+<div class="narrow">
+    <p class="eyebrow">Nights</p>
+    <h1>One-off night</h1>
+    <p class="help" role="note"><strong>Help:</strong> A single night that isn't part of a series, such as a festive special. It shows up on the club link like any other night.</p>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    <section class="panel" aria-labelledby="night">
+        <h2 id="night">The night</h2>
+        <div class="field"><label for="oname">Name</label><input id="oname" @bind="Name" placeholder="Game night" /></div>
+        <div class="fields">
+            <div class="field"><label for="odate">Date</label><input id="odate" type="date" @bind="Date" /></div>
+            <div class="field"><label for="ostart">Starts</label><input id="ostart" type="time" @bind="Start" /></div>
+            <div class="field"><label for="oend">Ends</label><input id="oend" type="time" @bind="End" /></div>
+        </div>
+        <div class="field"><label for="ovenue">Venue</label><input id="ovenue" @bind="Venue" placeholder="The club's venue" /></div>
+        <div class="field"><label for="olimit">Attendee limit</label><input id="olimit" type="number" min="0" @bind="Capacity" /><span class="note">Empty means the club's (no limit by default).</span></div>
+        <div class="row">
+            <input id="ofit" type="checkbox" @bind="Fit" />
+            <label for="ofit">Fit the phases around this date</label>
+        </div>
+        <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
+        <div class="row">
+            <button class="primary" disabled="@(Date is null)" @onclick="Create">Create night</button>
+            <a class="button" href="/organiser/nights">Cancel</a>
+        </div>
+    </section>
+</div>
+
+@code {
+    private string? Name;
+    private DateOnly? Date;
+    private TimeOnly? Start;
+    private TimeOnly? End;
+    private string? Venue;
+    private int? Capacity;
+    private bool Fit = true;
+    private string? Error;
+    private bool Live;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var defaults = await Api.GetClubDefaultsAsync();
+        if (defaults.Ok)
+        {
+            Start = defaults.Value!.StartTime;
+            End = defaults.Value.ClosingTime;
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Create()
+    {
+        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, Capacity, Fit));
+        if (r.Ok)
+        {
+            Nav.NavigateTo($"/organiser/nights?night={r.Value!.Id.Value}");
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+}

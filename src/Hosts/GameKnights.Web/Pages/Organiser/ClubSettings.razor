@@ -1,0 +1,151 @@
+@page "/organiser/club"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject IJSRuntime Js
+@inject NavigationManager Nav
+@using GameKnights.GameNights.Razor
+
+@* Club defaults (design board 11, FR-008): the starting values for every new night. *@
+<PageTitle>Club defaults</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<p class="eyebrow">Club settings</p>
+<h1>Club defaults</h1>
+<p class="help" role="note"><strong>Help:</strong> These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.</p>
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (Form is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <section class="panel" aria-labelledby="club">
+        <h2 id="club">The club</h2>
+        <div class="fields">
+            <div class="field"><label for="cname">Club name</label><input id="cname" @bind="Form.ClubName" /></div>
+            <div class="field"><label for="cvenue">Venue</label><input id="cvenue" @bind="Form.Venue" /></div>
+        </div>
+        <div class="fields">
+            <div class="field">
+                <label for="cday">Usual night</label>
+                <select id="cday" @bind="Form.MeetingDay">
+                    @foreach (var d in Enum.GetValues<DayOfWeek>())
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+            </div>
+            <div class="field"><label for="cstart">Starts</label><input id="cstart" type="time" @bind="Form.StartTime" /></div>
+            <div class="field"><label for="cend">Ends</label><input id="cend" type="time" @bind="Form.ClosingTime" /></div>
+        </div>
+        @if (Link is not null)
+        {
+            <div class="link-box">
+                <div><p><strong>Club link</strong></p><p class="note">One link gives attendees everything for every night, no account needed. It stays the same until you reset it.</p></div>
+                <code>@(Nav.BaseUri.TrimEnd('/') + Link)</code>
+                <button class="primary" @onclick="Copy">Copy link</button>
+                <a class="button" href="/organiser/members">Reset link on Members</a>
+            </div>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="sched">
+        <h2 id="sched">Phase schedule</h2>
+        <p class="note">When each phase opens and closes, counted from the night itself. By hand is the default; you can still close, extend or reopen any phase on Night control.</p>
+        <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" />
+    </section>
+
+    <section class="panel" aria-labelledby="limits">
+        <h2 id="limits">Limits</h2>
+        <div class="fields">
+            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="1" @bind="Form.Tables" /><span class="note">Most games that can run on one night. It never limits players at a table.</span></div>
+            <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
+        </div>
+    </section>
+
+    <div class="row">
+        <button class="primary" @onclick="Save">Save defaults</button>
+        <a class="button" href="/organiser">Cancel</a>
+    </div>
+}
+
+@code {
+    private sealed class DefaultsForm
+    {
+        public string ClubName { get; set; } = "";
+        public string Venue { get; set; } = "";
+        public DayOfWeek MeetingDay { get; set; }
+        public TimeOnly StartTime { get; set; }
+        public TimeOnly ClosingTime { get; set; }
+        public int Tables { get; set; }
+        public int? Capacity { get; set; }
+        public string PhaseSchedule { get; set; } = "";
+    }
+
+    private DefaultsForm? Form;
+    private string? Link;
+    private string? Error;
+    private string? Status;
+    private bool Live;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetClubDefaultsAsync();
+        if (!r.Ok)
+        {
+            Error = r.Message;
+            return;
+        }
+
+        Fill(r.Value!);
+        var link = await Api.GetClubLinkAsync();
+        Link = link.Ok ? link.Value!.Link : null;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private void Fill(ClubDefaultsView d) => Form = new DefaultsForm
+    {
+        ClubName = d.ClubName, Venue = d.Venue, MeetingDay = d.MeetingDay, StartTime = d.StartTime, ClosingTime = d.ClosingTime,
+        Tables = d.Tables, Capacity = d.Capacity, PhaseSchedule = d.PhaseSchedule,
+    };
+
+    private async Task Save()
+    {
+        var r = await Api.SaveClubDefaultsAsync(new ClubDefaultsView(Form!.ClubName, Form.Venue, Form.MeetingDay, Form.StartTime, Form.ClosingTime,
+            Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule));
+        if (r.Ok)
+        {
+            Fill(r.Value!);
+            Error = null;
+            Status = "Defaults saved.";
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+
+    private async Task Copy()
+    {
+        await Js.InvokeVoidAsync("navigator.clipboard.writeText", Nav.BaseUri.TrimEnd('/') + Link);
+        Status = "Club link copied.";
+    }
+}

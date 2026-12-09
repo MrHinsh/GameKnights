@@ -19,6 +19,10 @@ else if (NoNight is not null)
     @* No game night yet: an organiser can still set the club up, starting with its look. *@
     <h1>Dashboard</h1>
     <p>@NoNight</p>
+    <div class="row">
+        <a class="button primary" href="/organiser/nights/new">Create the first game night</a>
+        <a class="button" href="/organiser/series">Set up a series</a>
+    </div>
     @ClubLook
 }
 else if (View is null)
@@ -40,7 +44,7 @@ else
     </ul>
 
     <dl class="counts">
-        <div><dt>Registered</dt><dd>@View.Registered / @View.Capacity</dd></div>
+        <div><dt>Registered</dt><dd>@View.Registered@(View.Capacity is { } cap ? $" / {cap}" : "")</dd></div>
         <div><dt>Games offered</dt><dd>@View.Offered</dd></div>
         <div><dt>Picked</dt><dd>@View.Picked</dd></div>
     </dl>
@@ -51,7 +55,7 @@ else
         <textarea id="remindertext" readonly rows="4">@View.WhatsAppReminder</textarea>
         <div class="row">
             <button class="primary" @onclick="Copy">Copy text</button>
-            <a href="/organiser/seating">Seating</a>
+            <a href="/organiser/nights">Night control</a>
             <a href="/organiser/members">Members</a>
         </div>
     </section>

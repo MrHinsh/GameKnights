@@ -1,0 +1,278 @@
+@page "/organiser/series"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+@* Game night series (design board 12, FR-008): nights that repeat, their skipped dates and phase schedule. *@
+<PageTitle>Game night series</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Nights</p>
+        <h1>Game night series</h1>
+    </div>
+    <div class="row">
+        <button class="primary" @onclick="New">New series</button>
+        <a class="button" href="/organiser/nights/new">One-off night</a>
+    </div>
+</div>
+<p class="help" role="note"><strong>Help:</strong> A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created.</p>
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+<section class="panel" aria-labelledby="list">
+    <h2 id="list">Your series</h2>
+    @if (List is null)
+    {
+        <p>Loading…</p>
+    }
+    else if (List.Count == 0)
+    {
+        <p class="empty">No series yet. Choose "New series" to set up nights that repeat.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="scores">
+                <thead><tr><th scope="col">Series</th><th scope="col">Repeats</th><th scope="col">Venue</th><th scope="col">Next night</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var s in List)
+                    {
+                        <tr class="@(EditingId == s.Id ? "runs" : null)">
+                            <th scope="row">@s.Name</th>
+                            <td>@Repeats(s.EveryWeeks, s.Weekday), @s.StartTime.ToString("HH:mm")–@s.ClosingTime.ToString("HH:mm")@(s.Ended ? " (ended)" : "")</td>
+                            <td>@(s.Venue ?? "Club venue")</td>
+                            <td>@(s.NextNight?.ToString("dddd d MMMM") ?? "None")</td>
+                            <td>
+                                @if (EditingId == s.Id)
+                                {
+                                    <strong>Editing</strong>
+                                }
+                                else
+                                {
+                                    <button class="link" aria-label="@($"Edit {s.Name}")" @onclick="() => Edit(s)">Edit</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Form is not null)
+{
+    <section class="panel editing" aria-labelledby="edit">
+        <h2 id="edit">@(EditingId is null ? "New series" : $"Edit: {Form.Name}")</h2>
+        <div class="fields">
+            <div class="field"><label for="sname">Name</label><input id="sname" @bind="Form.Name" /></div>
+            <div class="field"><label for="svenue">Venue</label><input id="svenue" @bind="Form.Venue" placeholder="The club's venue" /></div>
+        </div>
+        <div class="fields">
+            <div class="field">
+                <label for="srepeats">Repeats</label>
+                <select id="srepeats" @bind="Form.EveryWeeks">
+                    <option value="1">Every week</option>
+                    <option value="2">Every other week</option>
+                    <option value="3">Every 3 weeks</option>
+                    <option value="4">Every 4 weeks</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="son">On</label>
+                <select id="son" @bind="Form.Weekday">
+                    @foreach (var d in Enum.GetValues<DayOfWeek>())
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+            </div>
+            <div class="field"><label for="sstart">Starts</label><input id="sstart" type="time" @bind="Form.StartTime" /></div>
+            <div class="field"><label for="send">Ends</label><input id="send" type="time" @bind="Form.ClosingTime" /></div>
+        </div>
+        <div class="fields">
+            <div class="field"><label for="sfirst">First night</label><input id="sfirst" type="date" @bind="Form.FirstNight" /></div>
+            <div class="field"><label for="slast">Last night</label><input id="slast" type="date" @bind="Form.LastNight" /><span class="note">Empty for no end date.</span></div>
+            <div class="field"><label for="slimit">Attendee limit</label><input id="slimit" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means the club's (no limit by default).</span></div>
+        </div>
+        <p class="plain">In plain words: <strong>@Plain()</strong>@(Form.Skipped.Count > 0 ? ", except the dates skipped below." : ".")</p>
+
+        <h3>Phase schedule</h3>
+        <div class="row">
+            <input id="sclubschedule" type="checkbox" @bind="Form.UseClubSchedule" />
+            <label for="sclubschedule">Use the club defaults</label>
+        </div>
+        @if (!Form.UseClubSchedule)
+        {
+            <PhaseScheduleEditor @bind-Value="Form.Schedule" />
+        }
+        else
+        {
+            <p class="note">Untick to set different open and close times for this series only.</p>
+        }
+
+        @if (EditingId is { } seriesId)
+        {
+            <h3>Skipped dates</h3>
+            <p class="note">No night on these dates.</p>
+            <div class="pills">
+                @foreach (var d in Form.Skipped)
+                {
+                    <span class="chip">@d.ToString("dddd d MMMM")<button class="link" aria-label="@($"Remove {d:d MMMM}")" @onclick="() => Unskip(seriesId, d)">Remove</button></span>
+                }
+            </div>
+            <div class="row">
+                <label for="skipdate">Skip a date</label>
+                <input id="skipdate" type="date" @bind="SkipDate" />
+                <button disabled="@(SkipDate is null)" @onclick="() => Skip(seriesId)">Add</button>
+            </div>
+        }
+
+        <div class="row">
+            <button class="primary" @onclick="Save">Save series</button>
+            <button @onclick="() => { Form = null; EditingId = null; }">Cancel</button>
+            @if (EditingId is { } endId && !Form.Ended)
+            {
+                <button class="danger" @onclick="() => End(endId)">End this series</button>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private sealed class SeriesForm
+    {
+        public string Name { get; set; } = "";
+        public string? Venue { get; set; }
+        public int EveryWeeks { get; set; } = 1;
+        public DayOfWeek Weekday { get; set; } = DayOfWeek.Monday;
+        public TimeOnly StartTime { get; set; } = new(19, 0);
+        public TimeOnly ClosingTime { get; set; } = new(23, 0);
+        public DateOnly FirstNight { get; set; }
+        public DateOnly? LastNight { get; set; }
+        public int? Capacity { get; set; }
+        public bool UseClubSchedule { get; set; } = true;
+        public string Schedule { get; set; } = "";
+        public List<DateOnly> Skipped { get; set; } = [];
+        public bool Ended { get; set; }
+    }
+
+    private IReadOnlyList<GameNightSeriesDto>? List;
+    private SeriesForm? Form;
+    private Guid? EditingId;
+    private DateOnly? SkipDate;
+    private string? Error;
+    private string? Status;
+    private bool Live;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Load()
+    {
+        var r = await Api.GetSeriesAsync();
+        if (r.Ok)
+        {
+            List = r.Value;
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+
+    private async Task New()
+    {
+        var defaults = await Api.GetClubDefaultsAsync();
+        var day = defaults.Value?.MeetingDay ?? DayOfWeek.Monday;
+        var first = DateOnly.FromDateTime(DateTime.Today);
+        while (first.DayOfWeek != day)
+        {
+            first = first.AddDays(1);
+        }
+
+        EditingId = null;
+        Form = new SeriesForm
+        {
+            Weekday = day, FirstNight = first,
+            StartTime = defaults.Value?.StartTime ?? new(19, 0), ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
+        };
+    }
+
+    private void Edit(GameNightSeriesDto s)
+    {
+        EditingId = s.Id;
+        Form = new SeriesForm
+        {
+            Name = s.Name, Venue = s.Venue, EveryWeeks = s.EveryWeeks, Weekday = s.Weekday, StartTime = s.StartTime, ClosingTime = s.ClosingTime,
+            FirstNight = s.FirstNight, LastNight = s.LastNight, Capacity = s.Capacity, UseClubSchedule = s.PhaseSchedule is null,
+            Schedule = s.PhaseSchedule is null ? "" : PhaseRules.Format(s.PhaseSchedule), Skipped = s.SkippedDates.ToList(), Ended = s.Ended,
+        };
+    }
+
+    private static string Repeats(int every, DayOfWeek day) => every switch
+    {
+        1 => $"Every {day}",
+        2 => $"Every other {day}",
+        _ => $"Every {every} weeks on {day}",
+    };
+
+    private string Plain() =>
+        $"{Repeats(Form!.EveryWeeks, Form.Weekday).ToLowerInvariant().Replace(Form.Weekday.ToString().ToLowerInvariant(), Form.Weekday.ToString())} from {Form.FirstNight:d MMMM}, "
+        + $"{Form.StartTime:HH:mm} to {Form.ClosingTime:HH:mm}, " + (Form.LastNight is { } last ? $"until {last:d MMMM yyyy}" : "with no end date");
+
+    private SeriesRequest Request() => new(
+        Form!.Name, Form.Weekday, Form.EveryWeeks, Form.StartTime, Form.ClosingTime, Form.Venue, Form.Capacity, Form.FirstNight, Form.LastNight,
+        Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule));
+
+    private async Task Save()
+    {
+        var r = EditingId is { } id ? await Api.EditSeriesAsync(id, Request()) : await Api.CreateSeriesAsync(Request());
+        if (r.Ok)
+        {
+            Status = $"{r.Value!.Name} saved.";
+            Error = null;
+            Edit(r.Value);
+            await Load();
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+
+    private async Task Skip(Guid id) => await Apply(await Api.SkipDateAsync(id, SkipDate!.Value), $"Skipped {SkipDate:dddd d MMMM}.");
+
+    private async Task Unskip(Guid id, DateOnly d) => await Apply(await Api.UnskipDateAsync(id, d), $"{d:dddd d MMMM} is back on.");
+
+    private async Task End(Guid id) => await Apply(await Api.EndSeriesAsync(id), "Series ended. Nights already open stay.");
+
+    private async Task Apply(ApiResult<GameNightSeriesDto> r, string done)
+    {
+        if (!r.Ok)
+        {
+            Error = r.Message;
+            return;
+        }
+
+        Error = null;
+        Status = done;
+        SkipDate = null;
+        Edit(r.Value!);
+        await Load();
+    }
+}

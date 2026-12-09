@@ -1,5 +1,6 @@
 using GameKnights.Api.Auth;
 using GameKnights.Api.Endpoints;
+using GameKnights.GameNights.Api;
 using GameKnights.Library.Api;
 using GameKnights.Membership.Api;
 using GameKnights.Notifications.Api;
@@ -76,6 +77,7 @@ public static class ApiSetup
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
         services.AddScoped<DashboardScreen>();
+        services.AddScoped<NightControlScreen>();
         services.AddScoped<MeScreen>();
         services.AddOpenApi();
         return services;
@@ -93,6 +95,7 @@ public static class ApiSetup
         // Each capability's own operations, then the screens composed across capabilities.
         app.MapLibraryApi();
         app.MapMembershipApi();
+        app.MapGameNightsApi();
         app.MapNotificationsApi();
         app.MapOpenLinkEndpoints();
         app.MapAttendeeCookieEndpoints();
@@ -100,6 +103,7 @@ public static class ApiSetup
         app.MapNominationEndpoints();
         app.MapMemberEndpoints();
         app.MapDashboardEndpoints();
+        app.MapNightControlEndpoints();
         app.MapMeEndpoints();
         app.MapOpenApi();
         // Unknown API paths answer as an API (ProblemDetails 404), not with the themed HTML not-found page.

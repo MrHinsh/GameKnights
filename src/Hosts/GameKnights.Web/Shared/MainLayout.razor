@@ -6,7 +6,21 @@
     <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
     <AuthorizeView>
         <Authorized>
-            <a href="/organiser">Dashboard</a>
+            @if (context.User.IsInRole("Organiser"))
+            {
+                @* The organiser menu (design boards 11 to 16). *@
+                <nav class="org-nav" aria-label="Organiser">
+                    <NavLink href="/organiser" Match="NavLinkMatch.All">Dashboard</NavLink>
+                    <NavLink href="/organiser/nights">Nights</NavLink>
+                    <NavLink href="/organiser/build-tables">Build tables</NavLink>
+                    <NavLink href="/organiser/members">Members</NavLink>
+                    <NavLink href="/organiser/club">Club settings</NavLink>
+                </nav>
+            }
+            else
+            {
+                <a href="/organiser">Dashboard</a>
+            }
             <span class="who">@context.User.Identity?.Name</span>
             <form method="post" action="/auth/sign-out"><button class="link">Sign out</button></form>
         </Authorized>

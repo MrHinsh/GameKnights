@@ -1,4 +1,3 @@
-using System.Globalization;
 using GameKnights.GameNights.Contracts;
 
 namespace GameKnights.GameNights.Domain;
@@ -19,23 +18,7 @@ public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
 
     public PhaseRuleDto? For(string phase) => Rules.FirstOrDefault(r => r.Phase == phase);
 
-    public static PhaseSchedule Parse(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return Manual;
-        }
-
-        var rules = new List<PhaseRuleDto>();
-        foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var (phase, times) = (part.Split('=')[0], part.Contains('=') ? part.Split('=')[1] : "");
-            var sides = times.Split('/');
-            rules.Add(new PhaseRuleDto(phase, ParseTime(sides[0]), sides.Length > 1 ? ParseTime(sides[1]) : null));
-        }
-
-        return new(rules);
-    }
+    public static PhaseSchedule Parse(string? text) => new(PhaseRules.Parse(text));
 
     /// <summary>Checks a schedule from a request; null when it is fine.</summary>
     public static string? Problem(IReadOnlyList<PhaseRuleDto>? rules)
@@ -54,8 +37,7 @@ public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
     public static PhaseSchedule From(IReadOnlyList<PhaseRuleDto>? rules) =>
         new((rules ?? []).Where(r => r.Opens is not null || r.Closes is not null).ToList());
 
-    public override string ToString() =>
-        string.Join(';', Rules.Select(r => $"{r.Phase}={Format(r.Opens)}/{Format(r.Closes)}"));
+    public override string ToString() => PhaseRules.Format(Rules);
 
     /// <summary>
     /// The times for one night: each weekday and time is the last one at or before the night starts, in
@@ -81,19 +63,4 @@ public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
         var local = day.ToDateTime(t.Time);
         return new DateTimeOffset(local, zone.GetUtcOffset(local));
     }
-
-    private static WeekTimeDto? ParseTime(string text)
-    {
-        var bits = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (bits.Length != 2)
-        {
-            return null;
-        }
-
-        var day = Enum.GetValues<DayOfWeek>().First(d => d.ToString().StartsWith(bits[0], StringComparison.OrdinalIgnoreCase));
-        return new WeekTimeDto(day, TimeOnly.ParseExact(bits[1], "HH:mm", CultureInfo.InvariantCulture));
-    }
-
-    private static string Format(WeekTimeDto? t) =>
-        t is null ? "" : $"{t.Day.ToString()[..3]} {t.Time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
 }

@@ -95,3 +95,40 @@ public sealed record RegistrationWindowChanged(GameNightId GameNightId, string C
     public string? Before => null;
     public string? After => ClosesAt?.ToString("O");
 }
+
+/// <summary>A phase schedule as text, as the club's settings store it: "HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00".</summary>
+public static class PhaseRules
+{
+    public static IReadOnlyList<PhaseRuleDto> Parse(string? text)
+    {
+        var rules = new List<PhaseRuleDto>();
+        foreach (var part in (text ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var bits = part.Split('=', 2);
+            var sides = (bits.Length > 1 ? bits[1] : "").Split('/');
+            rules.Add(new PhaseRuleDto(bits[0], ParseTime(sides[0]), sides.Length > 1 ? ParseTime(sides[1]) : null));
+        }
+
+        return rules;
+    }
+
+    public static string Format(IEnumerable<PhaseRuleDto> rules) =>
+        string.Join(';', rules.Where(r => r.Opens is not null || r.Closes is not null).Select(r => $"{r.Phase}={Format(r.Opens)}/{Format(r.Closes)}"));
+
+    private static WeekTimeDto? ParseTime(string text)
+    {
+        var bits = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (bits.Length != 2)
+        {
+            return null;
+        }
+
+        var days = Enum.GetValues<DayOfWeek>().Where(d => bits[0].Length >= 2 && d.ToString().StartsWith(bits[0], StringComparison.OrdinalIgnoreCase)).ToList();
+        return days.Count == 1 && TimeOnly.TryParseExact(bits[1], "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var time)
+            ? new WeekTimeDto(days[0], time)
+            : null;
+    }
+
+    private static string Format(WeekTimeDto? t) =>
+        t is null ? "" : $"{t.Day.ToString()[..3]} {t.Time.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";
+}

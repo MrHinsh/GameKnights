@@ -1,0 +1,113 @@
+@* When each phase opens and closes, counted back from the night (FR-009). "By hand" is the default: the
+   organiser closes it on Night control. Used by Club settings and the series editor. *@
+<div class="table-wrap">
+    <table class="scores schedule">
+        <thead>
+            <tr><th scope="col">Phase</th><th scope="col">Opens</th><th scope="col">Closes</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Rows)
+            {
+                <tr>
+                    <th scope="row">@row.Name</th>
+                    <td>
+                        <div class="row">
+                            <select aria-label="@($"{row.Name} opens on")" value="@DayValue(row.OpensDay)" @onchange="e => Set(row, opens: true, e.Value as string, null)">
+                                <option value="">@(row.Phase == "HostCall" ? "When the night opens" : row.Phase == "Registration" ? "When the night opens" : "When the phase before closes")</option>
+                                @foreach (var d in Days)
+                                {
+                                    <option value="@d">@d</option>
+                                }
+                            </select>
+                            @if (row.OpensDay is not null)
+                            {
+                                <input type="time" aria-label="@($"{row.Name} opens at")" value="@row.OpensTime.ToString("HH:mm")" @onchange="e => Set(row, opens: true, null, e.Value as string)" />
+                            }
+                        </div>
+                    </td>
+                    <td>
+                        <div class="row">
+                            <select aria-label="@($"{row.Name} closes on")" value="@DayValue(row.ClosesDay)" @onchange="e => Set(row, opens: false, e.Value as string, null)">
+                                <option value="">By hand</option>
+                                @foreach (var d in Days)
+                                {
+                                    <option value="@d">@d</option>
+                                }
+                            </select>
+                            @if (row.ClosesDay is not null)
+                            {
+                                <input type="time" aria-label="@($"{row.Name} closes at")" value="@row.ClosesTime.ToString("HH:mm")" @onchange="e => Set(row, opens: false, null, e.Value as string)" />
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="note">A day and time means the last one before the night starts. "By hand" stays open until you close it on Night control.</p>
+
+@code {
+    /// <summary>The schedule as text (PhaseRules); empty means every phase closes by hand.</summary>
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+    private sealed class Row(string phase, string name)
+    {
+        public string Phase { get; } = phase;
+        public string Name { get; } = name;
+        public DayOfWeek? OpensDay { get; set; }
+        public TimeOnly OpensTime { get; set; } = new(9, 0);
+        public DayOfWeek? ClosesDay { get; set; }
+        public TimeOnly ClosesTime { get; set; } = new(23, 59);
+    }
+
+    private List<Row> Rows = [];
+    private string? _loaded;
+
+    protected override void OnParametersSet()
+    {
+        if (_loaded == Value)
+        {
+            return;
+        }
+
+        _loaded = Value;
+        var rules = PhaseRules.Parse(Value);
+        Rows = [new("HostCall", "Host call"), new("Voting", "Voting"), new("Registration", "Registration")];
+        foreach (var row in Rows)
+        {
+            if (rules.FirstOrDefault(r => r.Phase == row.Phase) is { } rule)
+            {
+                row.OpensDay = rule.Opens?.Day;
+                row.OpensTime = rule.Opens?.Time ?? row.OpensTime;
+                row.ClosesDay = rule.Closes?.Day;
+                row.ClosesTime = rule.Closes?.Time ?? row.ClosesTime;
+            }
+        }
+    }
+
+    private static string DayValue(DayOfWeek? d) => d?.ToString() ?? "";
+
+    private async Task Set(Row row, bool opens, string? day, string? time)
+    {
+        if (day is not null)
+        {
+            DayOfWeek? chosen = Enum.TryParse<DayOfWeek>(day, out var d) ? d : null;
+            if (opens) { row.OpensDay = chosen; } else { row.ClosesDay = chosen; }
+        }
+
+        if (time is not null && TimeOnly.TryParse(time, System.Globalization.CultureInfo.InvariantCulture, out var t))
+        {
+            if (opens) { row.OpensTime = t; } else { row.ClosesTime = t; }
+        }
+
+        _loaded = PhaseRules.Format(Rows.Select(r => new PhaseRuleDto(r.Phase,
+            r.OpensDay is { } o ? new WeekTimeDto(o, r.OpensTime) : null,
+            r.ClosesDay is { } c ? new WeekTimeDto(c, r.ClosesTime) : null)));
+        Value = _loaded;
+        await ValueChanged.InvokeAsync(_loaded);
+    }
+}
