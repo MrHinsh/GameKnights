@@ -6,10 +6,10 @@ namespace GameKnights.Tests.E2E;
 /// <summary>
 /// Story 2: on Build tables the organiser sees points and voters, ticks the games that run, seats people by hand (buttons, not drag),
 /// publishes with warnings, re-publishes telling only the moved person, and a member sees the tables
-/// through the club link signed out (quickstart 6–9).
+/// through the club link signed out (quickstart 6–9). It runs on its own sample club: the journey reads the
+/// night as the sample club sets it up, so other journeys' changes to the shared club must not reach it.
 /// </summary>
-[Collection(AppCollection.Name)]
-public partial class SeatingJourneyTests(RunningApp app)
+public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<RunningApp>
 {
     [Fact]
     public async Task Build_tables_by_hand_publish_and_republish_tells_only_people_whose_seat_changed()

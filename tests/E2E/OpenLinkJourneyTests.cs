@@ -31,6 +31,7 @@ public sealed class RunningApp : IAsyncLifetime
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseEnvironment("Development")
+            .UseSetting("urls", "http://127.0.0.1:0")
             .UseSetting("Database:Sqlite", $"Data Source={_db}"));
         _factory.UseKestrel(0);
         _factory.StartServer();
