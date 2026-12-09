@@ -15,14 +15,13 @@
 }
 else if (NoNight is not null)
 {
-    @* No game night yet: an organiser can still set the club up, starting with its look. *@
+    @* No game night yet: the organiser starts with a night or a series. *@
     <h1>Dashboard</h1>
     <p>@NoNight</p>
     <div class="row">
         <a class="button primary" href="/organiser/nights/new">Create the first game night</a>
         <a class="button" href="/organiser/series">Set up a series</a>
     </div>
-    @ClubLook
 }
 else if (View is null)
 {
@@ -59,8 +58,6 @@ else
             <a href="/organiser/members">Members</a>
         </div>
     </section>
-
-    @ClubLook
 }
 
 <p class="help" role="note"><strong>Help:</strong> The next game night at a glance: who is coming, which phase is open and what needs doing next. Use the links to manage nights, members, tables and the club's settings.</p>
@@ -70,20 +67,6 @@ else
     private string? Error;
     private string? NoNight;
     private string? Status;
-    private ClubLookView? Look;
-
-    // The theme is chosen on its own settings screen, which checks contrast (T099).
-    private RenderFragment ClubLook => @<text>
-        @if (Look is not null)
-        {
-            <section aria-labelledby="look">
-                <h2 id="look">Club look</h2>
-                <p>Theme: @ThemeName(Look.Theme). <a href="/organiser/theme">Choose the club theme</a></p>
-                <p class="note">Colours, fonts and the mark beside the club name on every page.</p>
-            </section>
-        }
-    </text>;
-
     protected override async Task OnInitializedAsync()
     {
         var r = await Api.GetDashboardAsync();
@@ -98,9 +81,7 @@ else
         else
         {
             Error = r.Message;
-            return;
         }
-        Look = await Api.GetClubLookAsync();
     }
 
     private static string Describe(StageView s) => s.State switch
@@ -109,9 +90,6 @@ else
         "Pending" => $"not open yet, {s.When}",
         _ => "closed",
     };
-
-    private static string ThemeName(string t) => t switch { "ssbg" => "SSBG", _ => "Neutral" };
-
 
     private async Task Copy()
     {

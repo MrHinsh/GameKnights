@@ -21,9 +21,9 @@ public class ThemeJourneyTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Use this theme" })).ToBeEnabledAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToHaveCountAsync(0);
 
-        // The dashboard links here instead of choosing the theme itself.
+        // The dashboard has no Club look section: the theme is chosen here (System admin area, decided 2026-12-09).
         await page.GotoAsync(app.BaseUrl + "/organiser");
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Choose the club theme" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club look" })).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByLabel("Theme")).ToHaveCountAsync(0);
     }
 
