@@ -86,6 +86,7 @@ public static class ApiSetup
         services.AddScoped<PlacementRulesScreen>();
         services.AddScoped<ClubDefaultsScreen>();
         services.AddScoped<ClubImport>();
+        services.AddSingleton<ImportRuns>();
         services.AddOpenApi();
         return services;
     }

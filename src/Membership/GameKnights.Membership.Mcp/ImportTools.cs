@@ -18,4 +18,9 @@ public sealed class ImportTools
         [Description("True to also apply the file's club settings (name, venue, day, times, tables...); off by default.")] bool applyClubSettings = false,
         CancellationToken ct = default) =>
         Answer.From(await api.ImportClubDataAsync(fileJson, dryRun: !confirm, applyClubSettings, ct));
+
+    [McpServerTool(Name = "get_last_club_import", ReadOnly = true)]
+    [Description("Organisers: the last club import you ran since the site started: running, done with what it added and skipped, or failed with why. Use it when import_club_data was cut off: the import carries on to the end regardless.")]
+    public static async Task<ImportRunView> GetLastClubImport(IClubApi api, CancellationToken ct = default) =>
+        Answer.From(await api.GetLastImportAsync(ct));
 }

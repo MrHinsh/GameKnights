@@ -127,7 +127,7 @@ public class ParityTests
         new("Membership", "Organiser: see a member's settings", ["GetMemberSettingsAsync"], MemberSettings, ["get_member_settings"]),
         new("Membership", "Organiser: change a member's display name for them", ["RenameMemberAsync"], MemberSettings, ["rename_member"]),
         new("Membership", "Organiser: change which emails a member gets, for them", ["SetMemberEmailAsync"], MemberSettings, ["set_member_email"]),
-        new("Membership", "Organiser: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync"], "/organiser/import", ["import_club_data"]),
+        new("Membership", "Organiser: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync", "GetLastImportAsync"], "/organiser/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Membership", "Organiser: choose the club's selection mode, table building strategy and points per rank", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Seating", "Organiser: turn the club's placement rules on or off and order them on its defaults", ["GetPlacementRulesAsync", "SetPlacementRulesAsync"], "/organiser/club", ["get_placement_rules", "set_placement_rules"]),

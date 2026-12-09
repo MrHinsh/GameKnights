@@ -14,3 +14,9 @@ public sealed record ImportSummaryView(
 
 /// <summary>One kind of thing (members, games, past nights, ...): how many were added and how many were already there.</summary>
 public sealed record ImportCountView(string Kind, int Added, int Skipped);
+
+/// <summary>
+/// An organiser's last import, as the page shows it after a reload or a dropped connection: State is
+/// running, done or failed; Summary is there once done, Error once failed.
+/// </summary>
+public sealed record ImportRunView(string State, bool DryRun, DateTimeOffset StartedAt, ImportSummaryView? Summary, string? Error);

@@ -83,9 +83,19 @@ public sealed class ClubImport(
         }
     }
 
-    public async Task<ApiResult<ImportSummaryView>> ImportAsync(ClubFile? file, bool dryRun, bool applyClubSettings, CancellationToken ct)
+    /// <summary>The signed-in organiser, or null for anyone else.</summary>
+    public async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>
+        await current.GetPersonIdAsync() is { } me && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;
+
+    public async Task<ApiResult<ImportSummaryView>> ImportAsync(ClubFile? file, bool dryRun, bool applyClubSettings, CancellationToken ct) =>
+        await OrganiserAsync(ct) is { } organiser
+            ? await ImportAsync(organiser, file, dryRun, applyClubSettings, ct)
+            : ApiResult<ImportSummaryView>.Fail("organisers-only", "Only organisers can import club data.");
+
+    /// <summary>The import run for an organiser named outright: the background run (<see cref="ImportRuns"/>) has no request to read them from.</summary>
+    public async Task<ApiResult<ImportSummaryView>> ImportAsync(PersonId organiser, ClubFile? file, bool dryRun, bool applyClubSettings, CancellationToken ct)
     {
-        if (await current.GetPersonIdAsync() is not { } organiser || await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
+        if (await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
         {
             return ApiResult<ImportSummaryView>.Fail("organisers-only", "Only organisers can import club data.");
         }
