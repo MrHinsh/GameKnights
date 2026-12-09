@@ -331,7 +331,15 @@ else
             return;
         }
 
-        var r = Chosen is { } night ? await Api.GetNightAsync(Link, night) : await Api.GetOpenLinkAsync(Link);
+        // One club link: a night is shown only when the address names it; otherwise the list of nights.
+        if (Chosen is not { } night)
+        {
+            View = null;
+            Error = Nights is null ? nights.Message : null;
+            return;
+        }
+
+        var r = await Api.GetNightAsync(Link, night);
         View = r.Value;
         Error = r.Ok ? null : r.Message;
         if (Nights is not null && r.Code == "night-not-found")

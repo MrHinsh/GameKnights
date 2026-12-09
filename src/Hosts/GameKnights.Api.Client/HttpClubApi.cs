@@ -23,24 +23,6 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
 
     private static string Seg(string value) => Uri.EscapeDataString(value);
 
-    public Task<ApiResult<OpenLinkView>> GetOpenLinkAsync(string link, CancellationToken ct = default) =>
-        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/n/{Seg(link)}", null, ct);
-
-    public Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, string name, CancellationToken ct = default) =>
-        SendAsync<PersonView>(HttpMethod.Post, $"api/n/{Seg(link)}/registrations", new { name }, ct);
-
-    public Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid personId, CancellationToken ct = default) =>
-        SendAsync<PersonView>(HttpMethod.Post, $"api/n/{Seg(link)}/registrations", new { personId }, ct);
-
-    public Task<ApiResult<bool>> WithdrawAsync(string link, Guid personId, CancellationToken ct = default) =>
-        SendAsync<bool>(HttpMethod.Delete, $"api/n/{Seg(link)}/registrations/{personId}", null, ct);
-
-    public Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid personId, CancellationToken ct = default) =>
-        SendAsync<BallotView>(HttpMethod.Get, $"api/n/{Seg(link)}/ballots/{personId}", null, ct);
-
-    public Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default) =>
-        SendAsync<BallotView>(HttpMethod.Put, $"api/n/{Seg(link)}/ballots/{personId}", ballot, ct);
-
     public Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, CancellationToken ct = default) =>
         SendAsync<AttendeeNightsView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights", null, ct);
 

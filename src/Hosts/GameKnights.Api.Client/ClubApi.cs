@@ -15,13 +15,7 @@ namespace GameKnights.Api.Client;
 /// </summary>
 public partial interface IClubApi
 {
-    Task<ApiResult<OpenLinkView>> GetOpenLinkAsync(string link, CancellationToken ct = default);
-    /// <summary>Register a new name-only member (or re-register an existing one by name).</summary>
-    Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, string name, CancellationToken ct = default);
-    Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid personId, CancellationToken ct = default);
-    Task<ApiResult<bool>> WithdrawAsync(string link, Guid personId, CancellationToken ct = default);
-    Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid personId, CancellationToken ct = default);
-    Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid personId, BallotInput ballot, CancellationToken ct = default);
+    /// <summary>One club link, and every route names its night: there is no "link's own night".</summary>
     /// <summary>Be told each game's ranked count (game id → count) whenever it changes. Dispose to stop.</summary>
     IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
     // The club link as the full attendee system: every upcoming night, by night id (no account).
