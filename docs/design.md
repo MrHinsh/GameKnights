@@ -339,7 +339,7 @@ Other driven ports. Every outside dependency sits behind a driven port that one 
 | Driven port | Owner | Real adapter | Purpose |
 | --- | --- | --- | --- |
 | IIdentifyMembers | People | Auth0 over OpenID Connect (GameKnights.People.SignIn.Auth0) | Sign-in and verified email |
-| ILiveVotes | Selection | SignalR (GameKnights.Selection.LiveVotes.SignalR) | Deliver live vote counts; Selection's Application has already built each viewer's payload |
+| ILiveVotes | Selection | The SharedKernel's live-updates port (ILiveUpdates) over SignalR (GameKnights.SharedKernel.LiveUpdates.SignalR) | Deliver live vote counts; Selection's Application has already built each viewer's payload |
 | ILiveSeats | Seating | SignalR (GameKnights.Seating.LiveSeats.SignalR) | Deliver seat changes; Seating's Application has already built each viewer's payload |
 | IClubImageStore | Membership | Azure Blob Storage (GameKnights.Membership.ClubImages.BlobStorage) | Club page banner and logo |
 | IGameNightLinks, ITableLinks, IMessageLinks | GameNights, Seating, Notifications | ASP.NET Core Data Protection, one shared option (GameKnights.GameNights.Links.DataProtection) | Each game night's open link, the read-only tables link and expiring links in emails |

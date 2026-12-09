@@ -1,4 +1,5 @@
 using GameKnights.GameNights.Application;
+using GameKnights.GameNights.Contracts;
 using GameKnights.GameNights.Domain;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Application;

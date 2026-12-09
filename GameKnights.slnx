@@ -1,22 +1,46 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/GameKnights.AppHost/GameKnights.AppHost.csproj" />
-    <Project Path="src/GameKnights.GameNights.Links.DataProtection/GameKnights.GameNights.Links.DataProtection.csproj" />
-    <Project Path="src/GameKnights.GameNights/GameKnights.GameNights.csproj" />
-    <Project Path="src/GameKnights.Games.Reference.Bgg/GameKnights.Games.Reference.Bgg.csproj" />
-    <Project Path="src/GameKnights.Games.Reference.Recorded/GameKnights.Games.Reference.Recorded.csproj" />
-    <Project Path="src/GameKnights.Host/GameKnights.Host.csproj" />
-    <Project Path="src/GameKnights.Library/GameKnights.Library.csproj" />
-    <Project Path="src/GameKnights.Membership/GameKnights.Membership.csproj" />
-    <Project Path="src/GameKnights.Notifications.Channels.Email/GameKnights.Notifications.Channels.Email.csproj" />
-    <Project Path="src/GameKnights.Notifications/GameKnights.Notifications.csproj" />
-    <Project Path="src/GameKnights.People/GameKnights.People.csproj" />
-    <Project Path="src/GameKnights.Seating/GameKnights.Seating.csproj" />
-    <Project Path="src/GameKnights.Selection.LiveVotes.SignalR/GameKnights.Selection.LiveVotes.SignalR.csproj" />
-    <Project Path="src/GameKnights.Selection/GameKnights.Selection.csproj" />
-    <Project Path="src/GameKnights.ServiceDefaults/GameKnights.ServiceDefaults.csproj" />
-    <Project Path="src/GameKnights.SharedKernel/GameKnights.SharedKernel.csproj" />
-    <Project Path="src/GameKnights.Web/GameKnights.Web.csproj" />
+  <Folder Name="/src/" />
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/GameKnights.AppHost/GameKnights.AppHost.csproj" />
+    <Project Path="src/Hosts/GameKnights.Host/GameKnights.Host.csproj" />
+    <Project Path="src/Hosts/GameKnights.ServiceDefaults/GameKnights.ServiceDefaults.csproj" />
+    <Project Path="src/Hosts/GameKnights.Web/GameKnights.Web.csproj" />
+  </Folder>
+  <Folder Name="/src/SharedKernel/">
+    <Project Path="src/SharedKernel/GameKnights.SharedKernel/GameKnights.SharedKernel.csproj" />
+    <Project Path="src/SharedKernel/LiveUpdates/SignalR/GameKnights.SharedKernel.LiveUpdates.SignalR/GameKnights.SharedKernel.LiveUpdates.SignalR.csproj" />
+  </Folder>
+  <Folder Name="/src/People/">
+    <Project Path="src/People/GameKnights.People.Contracts/GameKnights.People.Contracts.csproj" />
+    <Project Path="src/People/GameKnights.People/GameKnights.People.csproj" />
+  </Folder>
+  <Folder Name="/src/Membership/">
+    <Project Path="src/Membership/GameKnights.Membership.Contracts/GameKnights.Membership.Contracts.csproj" />
+    <Project Path="src/Membership/GameKnights.Membership/GameKnights.Membership.csproj" />
+  </Folder>
+  <Folder Name="/src/Library/">
+    <Project Path="src/Library/GameKnights.Library.Contracts/GameKnights.Library.Contracts.csproj" />
+    <Project Path="src/Library/GameKnights.Library/GameKnights.Library.csproj" />
+    <Project Path="src/Library/Reference/Bgg/GameKnights.Games.Reference.Bgg/GameKnights.Games.Reference.Bgg.csproj" />
+    <Project Path="src/Library/Reference/Recorded/GameKnights.Games.Reference.Recorded/GameKnights.Games.Reference.Recorded.csproj" />
+  </Folder>
+  <Folder Name="/src/GameNights/">
+    <Project Path="src/GameNights/GameKnights.GameNights.Contracts/GameKnights.GameNights.Contracts.csproj" />
+    <Project Path="src/GameNights/GameKnights.GameNights/GameKnights.GameNights.csproj" />
+    <Project Path="src/GameNights/Links/DataProtection/GameKnights.GameNights.Links.DataProtection/GameKnights.GameNights.Links.DataProtection.csproj" />
+  </Folder>
+  <Folder Name="/src/Selection/">
+    <Project Path="src/Selection/GameKnights.Selection.Contracts/GameKnights.Selection.Contracts.csproj" />
+    <Project Path="src/Selection/GameKnights.Selection/GameKnights.Selection.csproj" />
+  </Folder>
+  <Folder Name="/src/Seating/">
+    <Project Path="src/Seating/GameKnights.Seating.Contracts/GameKnights.Seating.Contracts.csproj" />
+    <Project Path="src/Seating/GameKnights.Seating/GameKnights.Seating.csproj" />
+  </Folder>
+  <Folder Name="/src/Notifications/">
+    <Project Path="src/Notifications/Channels/Email/GameKnights.Notifications.Channels.Email/GameKnights.Notifications.Channels.Email.csproj" />
+    <Project Path="src/Notifications/GameKnights.Notifications.Contracts/GameKnights.Notifications.Contracts.csproj" />
+    <Project Path="src/Notifications/GameKnights.Notifications/GameKnights.Notifications.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Architecture/Architecture.csproj" />

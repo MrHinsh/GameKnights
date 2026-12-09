@@ -1,8 +1,7 @@
-using GameKnights.Library.Application;
-using GameKnights.Library.Domain;
-using GameKnights.Notifications.Application;
+using GameKnights.Library.Contracts;
+using GameKnights.Notifications.Contracts;
 using GameKnights.People.Application;
-using GameKnights.Seating.Application;
+using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Application;
 using GameKnights.SharedKernel;
 

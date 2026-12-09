@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>GameKnights.Membership</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SharedKernel\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
+    <ProjectReference Include="..\GameKnights.Membership.Contracts\GameKnights.Membership.Contracts.csproj" />
+    <ProjectReference Include="..\..\People\GameKnights.People.Contracts\GameKnights.People.Contracts.csproj" />
+  </ItemGroup>
+</Project>

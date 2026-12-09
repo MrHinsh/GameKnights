@@ -24,9 +24,9 @@ public class BoundaryTests
     {
         ["GameKnights.Games.Reference.Bgg"] = ["Library"],
         ["GameKnights.Games.Reference.Recorded"] = ["Library"],
-        ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Seating", "Membership", "Notifications"],
+        ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Seating", "Membership"],
         ["GameKnights.Notifications.Channels.Email"] = ["Notifications"],
-        ["GameKnights.Selection.LiveVotes.SignalR"] = ["Selection"],
+        ["GameKnights.SharedKernel.LiveUpdates.SignalR"] = [],
     };
 
     private static readonly string[] InnerLayers = ["Domain", "Application", "Data", "Endpoints"];
@@ -36,6 +36,8 @@ public class BoundaryTests
     private const string Host = "GameKnights.Host";
 
     private static string AssemblyOf(string capability) => $"GameKnights.{capability}";
+
+    private static string ContractsOf(string capability) => $"GameKnights.{capability}.Contracts";
 
     private static Assembly Load(string name) => Assembly.Load(name);
 
@@ -63,7 +65,8 @@ public class BoundaryTests
     {
         foreach (var layer in new[] { "Domain", "Application", "Contracts" })
         {
-            var result = Types.InAssembly(Load(AssemblyOf(capability)))
+            var assembly = layer == "Contracts" ? ContractsOf(capability) : AssemblyOf(capability);
+            var result = Types.InAssembly(Load(assembly))
                 .That().ResideInNamespace($"GameKnights.{capability}.{layer}")
                 .ShouldNot().HaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore")
                 .GetResult();
@@ -100,10 +103,10 @@ public class BoundaryTests
     [MemberData(nameof(CapabilityNames))]
     public void Contracts_depend_only_on_the_shared_kernel(string capability)
     {
-        var forbidden = InnerLayers.Select(l => $"GameKnights.{capability}.{l}")
-            .Concat(Capabilities.Where(c => c != capability).Select(AssemblyOf))
-            .ToArray();
-        var result = Types.InAssembly(Load(AssemblyOf(capability)))
+        var forbidden = Capabilities.SelectMany(c => InnerLayers.Select(l => $"GameKnights.{c}.{l}")).ToArray();
+        Assert.All(References(ContractsOf(capability)), r =>
+            Assert.True(r == SharedKernel || Capabilities.Any(c => ContractsOf(c) == r), $"{capability}.Contracts references {r}"));
+        var result = Types.InAssembly(Load(ContractsOf(capability)))
             .That().ResideInNamespace($"GameKnights.{capability}.Contracts")
             .ShouldNot().HaveDependencyOnAny(forbidden)
             .GetResult();
@@ -117,14 +120,14 @@ public class BoundaryTests
         var position = Array.IndexOf(Capabilities, capability);
         foreach (var reference in References(AssemblyOf(capability)))
         {
-            Assert.True(reference == SharedKernel || Capabilities.Any(c => AssemblyOf(c) == reference),
-                $"{capability} references {reference}; a capability references only other capabilities and the shared kernel.");
-            if (reference == SharedKernel)
+            Assert.True(reference == SharedKernel || Capabilities.Any(c => ContractsOf(c) == reference),
+                $"{capability} references {reference}; a capability references only Contracts projects and the shared kernel.");
+            if (reference == SharedKernel || reference == ContractsOf(capability))
             {
                 continue;
             }
 
-            var other = reference["GameKnights.".Length..];
+            var other = reference["GameKnights.".Length..^".Contracts".Length];
             Assert.True(Array.IndexOf(Capabilities, other) < position, $"{capability} reads {other}, which comes later in the query order.");
         }
 
@@ -141,7 +144,7 @@ public class BoundaryTests
     [MemberData(nameof(OptionNames))]
     public void Options_reference_only_their_capability_and_the_shared_kernel(string option)
     {
-        var allowed = Options[option].Select(AssemblyOf).Append(SharedKernel).ToHashSet();
+        var allowed = Options[option].Select(c => AssemblyOf(c) + ".Contracts").Append(SharedKernel).ToHashSet();
         var bad = References(option).Where(r => !allowed.Contains(r)).ToList();
         Assert.True(bad.Count == 0, $"{option} references {string.Join(", ", bad)}");
 

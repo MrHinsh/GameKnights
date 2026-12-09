@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>GameKnights.GameNights.Contracts</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\SharedKernel\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\People\GameKnights.People.Contracts\GameKnights.People.Contracts.csproj" />
+    <ProjectReference Include="..\..\Membership\GameKnights.Membership.Contracts\GameKnights.Membership.Contracts.csproj" />
+  </ItemGroup>
+</Project>

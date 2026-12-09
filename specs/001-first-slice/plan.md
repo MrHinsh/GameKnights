@@ -85,22 +85,26 @@ specs/001-first-slice/
 Build.ps1
 infra/                       main.bicep, modules/, dev.bicepparam, prod.bicepparam
 src/
-  GameKnights.SharedKernel/  PersonId, GameId, GameNightId, events, outbox (Data/ for the EF base)
-  GameKnights.People/        Domain/, Application/, Contracts/, Data/ (one project per capability)
-  GameKnights.Membership/    … (club settings, roles, audit trail)
-  GameKnights.Library/       … (BGG cache, playing-time fit; the design's Games)
-  GameKnights.GameNights/    … (series, game night, registration, open link)
-  GameKnights.Selection/     … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv)
-  GameKnights.Seating/       … (tables, seats, draft vs published plan)
-  GameKnights.Notifications/ … (messages, channel preferences)
-  GameKnights.Games.Reference.Bgg/  GameKnights.Games.Reference.Recorded/
-  GameKnights.GameNights.Links.DataProtection/  GameKnights.Notifications.Channels.Email/
-  GameKnights.Selection.LiveVotes.SignalR/
-  GameKnights.Web/           Shared Razor class library
-  GameKnights.Host/          The deployable; Screens/ for composed endpoints; outbox dispatcher;
-                             minute worker; daily job; Auth0 and development sign-in
-  GameKnights.AppHost/       Aspire
-  GameKnights.ServiceDefaults/
+  SharedKernel/
+    GameKnights.SharedKernel/       PersonId, GameId, GameNightId, events, outbox (Data/ for the EF base),
+                                    live-updates port (LiveUpdates/)
+    LiveUpdates/SignalR/            GameKnights.SharedKernel.LiveUpdates.SignalR (hub at /hubs/votes)
+  People/                           GameKnights.People (Domain/, Application/, Data/), GameKnights.People.Contracts
+  Membership/                       … (club settings, roles, audit trail)
+  Library/                          … (BGG cache, playing-time fit; the design's Games)
+    Reference/Bgg/  Reference/Recorded/   GameKnights.Games.Reference.* (names kept for the Games split)
+  GameNights/                       … (series, game night, registration, open link)
+    Links/DataProtection/
+  Selection/                        … (phases, nominations, ballots, VoteScoring/Borda, VoteScoring/Stv)
+  Seating/                          … (tables, seats, draft vs published plan)
+  Notifications/                    … (messages, channel preferences)
+    Channels/Email/
+  Hosts/
+    GameKnights.Web/                Shared Razor class library
+    GameKnights.Host/               The deployable; Screens/ for composed endpoints; outbox dispatcher;
+                                    minute worker; daily job; Auth0 and development sign-in
+    GameKnights.AppHost/            Aspire
+    GameKnights.ServiceDefaults/
 tests/
   Unit/ Property/ Architecture/ Integration/ E2E/ Perf/ Fakes/
 ```

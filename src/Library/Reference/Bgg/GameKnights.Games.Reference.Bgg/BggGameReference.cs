@@ -1,0 +1,145 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using GameKnights.Library.Contracts;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace GameKnights.Games.Reference.Bgg;
+
+public sealed class BggOptions
+{
+    public string BaseUrl { get; set; } = "https://boardgamegeek.com/xmlapi2/";
+    /// <summary>The deployment's own BGG application token (sent as a bearer token).</summary>
+    public string? Token { get; set; }
+    /// <summary>At most one request this often (research R7: 5 s).</summary>
+    public TimeSpan MinimumInterval { get; set; } = TimeSpan.FromSeconds(5);
+    /// <summary>How many times to retry a 202 (queued) or 429 (slow down).</summary>
+    public int Retries { get; set; } = 4;
+    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(5);
+}
+
+/// <summary>
+/// IGameReference over the BGG XML API2. One request at a time per app, at most one every
+/// <see cref="BggOptions.MinimumInterval"/>; 202 and 429 are retried with back-off. Network failures
+/// surface as <see cref="HttpRequestException"/>, which "Find a game" turns into "try again".
+/// </summary>
+public sealed partial class BggGameReference(HttpClient http, IOptions<BggOptions> options, TimeProvider clock, ILogger<BggGameReference> log)
+    : IGameReference
+{
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static DateTimeOffset _lastCall = DateTimeOffset.MinValue;
+
+    public async Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
+    {
+        var xml = await GetXmlAsync($"search?type=boardgame&query={Uri.EscapeDataString(query)}", ct);
+        return ParseSearch(xml);
+    }
+
+    public async Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
+    {
+        var xml = await GetXmlAsync($"thing?stats=1&id={bggId.ToString(CultureInfo.InvariantCulture)}", ct);
+        return ParseThing(xml);
+    }
+
+    public static IReadOnlyList<ReferenceSearchHit> ParseSearch(XDocument xml) =>
+        xml.Root?.Elements("item")
+            .Select(i => new ReferenceSearchHit(
+                Int(i.Attribute("id")?.Value) ?? 0,
+                (string?)i.Elements("name").FirstOrDefault(n => (string?)n.Attribute("type") == "primary")?.Attribute("value")
+                    ?? (string?)i.Element("name")?.Attribute("value") ?? "",
+                Int(i.Element("yearpublished")?.Attribute("value")?.Value)))
+            .Where(h => h.BggId > 0 && h.Name.Length > 0)
+            .GroupBy(h => h.BggId).Select(g => g.First())
+            .ToList() ?? [];
+
+    public static GameReferenceData? ParseThing(XDocument xml)
+    {
+        var item = xml.Root?.Element("item");
+        if (item is null || Int(item.Attribute("id")?.Value) is not { } id)
+        {
+            return null;
+        }
+
+        string? Value(string element) => (string?)item.Element(element)?.Attribute("value");
+        var name = (string?)item.Elements("name").FirstOrDefault(n => (string?)n.Attribute("type") == "primary")?.Attribute("value") ?? "";
+        var ratings = item.Element("statistics")?.Element("ratings");
+        var best = item.Elements("poll-summary").FirstOrDefault(p => (string?)p.Attribute("name") == "suggested_numplayers")?
+            .Elements("result").FirstOrDefault(r => (string?)r.Attribute("name") == "bestwith")?.Attribute("value")?.Value;
+
+        return new GameReferenceData(
+            id,
+            WebUtility.HtmlDecode(name),
+            item.Element("image")?.Value.Trim() is { Length: > 0 } image ? image : null,
+            Int(Value("minplayers")) ?? 1,
+            Int(Value("maxplayers")) ?? 1,
+            best is null ? null : Int(FirstNumber().Match(best).Value),
+            Int(Value("playingtime")) ?? 0,
+            Dec((string?)ratings?.Element("averageweight")?.Attribute("value")),
+            Dec((string?)ratings?.Element("average")?.Attribute("value")),
+            // Expansions of this game: outbound expansion links (an expansion's own links back are inbound).
+            item.Elements("link")
+                .Where(l => (string?)l.Attribute("type") == "boardgameexpansion" && (string?)l.Attribute("inbound") != "true")
+                .Select(l => new ExpansionLink(Int(l.Attribute("id")?.Value) ?? 0, WebUtility.HtmlDecode((string?)l.Attribute("value") ?? "")))
+                .Where(e => e.BggId > 0 && e.Name.Length > 0)
+                .ToList());
+    }
+
+    private async Task<XDocument> GetXmlAsync(string path, CancellationToken ct)
+    {
+        var o = options.Value;
+        await Gate.WaitAsync(ct);
+        try
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                var wait = _lastCall + o.MinimumInterval - clock.GetUtcNow();
+                if (wait > TimeSpan.Zero)
+                {
+                    await Task.Delay(wait, clock, ct);
+                }
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(o.BaseUrl), path));
+                if (!string.IsNullOrWhiteSpace(o.Token))
+                {
+                    request.Headers.Authorization = new("Bearer", o.Token);
+                }
+
+                using var response = await http.SendAsync(request, ct);
+                _lastCall = clock.GetUtcNow();
+                if (response.StatusCode is HttpStatusCode.Accepted or HttpStatusCode.TooManyRequests && attempt < o.Retries)
+                {
+                    if (log.IsEnabled(LogLevel.Information))
+                    {
+                        log.LogInformation("BGG answered {Status} for {Path}; retrying.", (int)response.StatusCode, path);
+                    }
+
+                    await Task.Delay(o.RetryDelay * (attempt + 1), clock, ct);
+                    continue;
+                }
+
+                response.EnsureSuccessStatusCode();
+                if (response.StatusCode == HttpStatusCode.Accepted)
+                {
+                    throw new HttpRequestException("BGG kept the request queued.");
+                }
+
+                await using var stream = await response.Content.ReadAsStreamAsync(ct);
+                return await XDocument.LoadAsync(stream, LoadOptions.None, ct);
+            }
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    private static int? Int(string? s) => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    private static decimal Dec(string? s) =>
+        decimal.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? Math.Round(v, 2) : 0m;
+
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex FirstNumber();
+}
