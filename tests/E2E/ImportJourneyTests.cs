@@ -36,7 +36,7 @@ public class ImportJourneyTests(RunningApp shared, ImportApp app) : IClassFixtur
         await page.WaitForURLAsync(new Regex("/organiser/import$"));
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("only adds what is missing");
-        await Assertions.Expect(page.GetByLabel("Also apply the file's club settings")).Not.ToBeCheckedAsync();
+        await Assertions.Expect(page.GetByLabel("Also apply the file's club settings")).ToHaveCountAsync(0);
 
         // The preview changes nothing.
         await page.GetByLabel("Club data file").SetInputFilesAsync(ImportApp.FilePath);

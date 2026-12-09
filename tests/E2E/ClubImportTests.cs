@@ -54,17 +54,16 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
     }
 
     /// <summary>The import through the MCP tool, which calls POST /api/import as the signed-in organiser.</summary>
-    private static async Task<CallToolResult> CallAsync(McpClient client, bool dryRun, bool applyClubSettings = false) =>
+    private static async Task<CallToolResult> CallAsync(McpClient client, bool dryRun) =>
         await client.CallToolAsync("import_club_data", new Dictionary<string, object?>
         {
             ["fileJson"] = await File.ReadAllTextAsync(ImportApp.FilePath, TestContext.Current.CancellationToken),
             ["confirm"] = !dryRun,
-            ["applyClubSettings"] = applyClubSettings,
         }, cancellationToken: TestContext.Current.CancellationToken);
 
-    private static async Task<JsonElement> ImportAsync(McpClient client, bool dryRun, bool applyClubSettings = false)
+    private static async Task<JsonElement> ImportAsync(McpClient client, bool dryRun)
     {
-        var result = await CallAsync(client, dryRun, applyClubSettings);
+        var result = await CallAsync(client, dryRun);
         var text = string.Concat(result.Content.OfType<TextContentBlock>().Select(t => t.Text));
         Assert.True(result.IsError != true, text);
         return JsonDocument.Parse(text).RootElement;
@@ -161,14 +160,15 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
     }
 
     [Fact]
-    public async Task Club_settings_change_only_when_asked_and_members_are_refused()
+    public async Task The_files_club_settings_are_never_applied_and_members_are_refused()
     {
         await using var member = await app.ConnectAsync("Dana Player");
         var refused = await CallAsync(member, dryRun: true);
         Assert.True(refused.IsError);
         await using var http = await app.ConnectAsync("Alex Organiser");
-        var preview = await ImportAsync(http, dryRun: true, applyClubSettings: true);
-        Assert.Equal((1, 0), Count(preview, "Club settings"));
+        // The summary has no club settings line: the file's settings are never applied (the full import's test checks they stay as they were).
+        var preview = await ImportAsync(http, dryRun: true);
+        Assert.DoesNotContain(preview.GetProperty("counts").EnumerateArray(), c => c.GetProperty("kind").GetString() == "Club settings");
         Assert.NotEqual("Imported Club", (await SnapshotAsync()).Settings.Name);
     }
 }

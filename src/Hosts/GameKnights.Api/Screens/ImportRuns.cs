@@ -19,7 +19,7 @@ public sealed partial class ImportRuns(IServiceScopeFactory scopes, IHostApplica
     private readonly Lock _gate = new();
 
     /// <summary>Starts a run, or hands back the organiser's run still going rather than starting a second one beside it.</summary>
-    public Task<ApiResult<ImportSummaryView>> Start(PersonId organiser, ClubImport.ClubFile? file, bool dryRun, bool applyClubSettings)
+    public Task<ApiResult<ImportSummaryView>> Start(PersonId organiser, ClubImport.ClubFile? file, bool dryRun)
     {
         lock (_gate)
         {
@@ -28,7 +28,7 @@ public sealed partial class ImportRuns(IServiceScopeFactory scopes, IHostApplica
                 return running.Work;
             }
 
-            var run = new Run(Task.Run(() => RunAsync(organiser, file, dryRun, applyClubSettings)), dryRun, clock.GetUtcNow());
+            var run = new Run(Task.Run(() => RunAsync(organiser, file, dryRun)), dryRun, clock.GetUtcNow());
             _last[organiser] = run;
             return run.Work;
         }
@@ -53,16 +53,16 @@ public sealed partial class ImportRuns(IServiceScopeFactory scopes, IHostApplica
             : new ImportRunView("failed", run.DryRun, run.StartedAt, null, result.Message);
     }
 
-    private async Task<ApiResult<ImportSummaryView>> RunAsync(PersonId organiser, ClubImport.ClubFile? file, bool dryRun, bool applyClubSettings)
+    private async Task<ApiResult<ImportSummaryView>> RunAsync(PersonId organiser, ClubImport.ClubFile? file, bool dryRun)
     {
         var kind = dryRun ? "Import preview" : "Import";
-        Started(log, kind, organiser.Value, file?.Members?.Length ?? 0, file?.Games?.Length ?? 0, file?.History?.Length ?? 0, applyClubSettings);
+        Started(log, kind, organiser.Value, file?.Members?.Length ?? 0, file?.Games?.Length ?? 0, file?.History?.Length ?? 0);
         var started = clock.GetTimestamp();
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var result = await scope.ServiceProvider.GetRequiredService<ClubImport>()
-                .ImportAsync(organiser, file, dryRun, applyClubSettings, lifetime.ApplicationStopping);
+                .ImportAsync(organiser, file, dryRun, lifetime.ApplicationStopping);
             if (result.Ok)
             {
                 var seconds = clock.GetElapsedTime(started).TotalSeconds;
@@ -86,8 +86,8 @@ public sealed partial class ImportRuns(IServiceScopeFactory scopes, IHostApplica
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "{Kind} started by {Organiser}: {Members} members, {Games} games, {Nights} past nights, apply club settings {Apply}")]
-    private static partial void Started(ILogger log, string kind, Guid organiser, int members, int games, int nights, bool apply);
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Kind} started by {Organiser}: {Members} members, {Games} games, {Nights} past nights")]
+    private static partial void Started(ILogger log, string kind, Guid organiser, int members, int games, int nights);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Kind} finished in {Seconds:0.0}s: {Counts}; {Warnings} warnings")]
     private static partial void Finished(ILogger log, string kind, double seconds, string counts, int warnings);

@@ -10,14 +10,14 @@ public static class ImportEndpoints
     {
         // The import runs apart from this request (ImportRuns): if the caller goes away or times out, it
         // carries on to the end, and GET /api/import/last gives its result.
-        app.MapPost("/api/import", async (JsonElement body, bool? dryRun, bool? applyClubSettings, ClubImport import, ImportRuns runs, CancellationToken ct) =>
+        app.MapPost("/api/import", async (JsonElement body, bool? dryRun, ClubImport import, ImportRuns runs, CancellationToken ct) =>
             {
                 if (await import.OrganiserAsync(ct) is not { } organiser)
                 {
                     return Http.From(ApiResult<ImportSummaryView>.Fail("organisers-only", "Only organisers can import club data."));
                 }
 
-                var run = runs.Start(organiser, ClubImport.Read(body), dryRun ?? false, applyClubSettings ?? false);
+                var run = runs.Start(organiser, ClubImport.Read(body), dryRun ?? false);
                 return Http.From(await run.WaitAsync(ct));
             })
             .WithTags("Organisers")

@@ -6,7 +6,6 @@ namespace GameKnights.Api.Client.Screens;
 /// </summary>
 public sealed record ImportSummaryView(
     bool DryRun,
-    bool ClubSettingsApplied,
     IReadOnlyList<ImportCountView> Counts,
     IReadOnlyList<string> Warnings,
     Guid? CurrentNightId,

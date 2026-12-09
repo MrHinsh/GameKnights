@@ -35,9 +35,8 @@ public class ImportRealFileJourneyTests(RunningApp shared, ImportApp app) : ICla
         await Assertions.Expect(result).ToBeVisibleAsync(new() { Timeout = 300_000 });
         TestContext.Current.SendDiagnosticMessage($"Preview took {preview}, the whole run {clock.Elapsed}.");
 
-        // Never left busy: the file and the settings box can be used again.
+        // Never left busy: the file can be chosen again.
         await Assertions.Expect(page.GetByLabel("Club data file")).ToBeEnabledAsync();
-        await Assertions.Expect(page.GetByLabel("Also apply the file's club settings")).ToBeEnabledAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
         await Assertions.Expect(result.GetByRole(AriaRole.Row).Filter(new() { HasText = "Members" })).Not.ToContainTextAsync(new Regex(@"^\s*Members\s*0\s"));
 

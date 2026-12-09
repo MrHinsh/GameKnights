@@ -14,7 +14,7 @@
         <h1>Bring in club data</h1>
     </div>
 </div>
-<p class="help" role="note"><strong>Help:</strong> Choose a club data file to see what it would add. Importing only adds what is missing: members by name, games, past nights with their tables, and this week's nominations and votes of name-only members. Accounts, roles, the club link and everything already here stay as they are, and importing the same file again adds nothing.</p>
+<p class="help" role="note"><strong>Help:</strong> Choose a club data file to see what it would add. Importing only adds what is missing: members by name, games, past nights with their tables, and this week's nominations and votes of name-only members. Accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.</p>
 
 @if (Error is not null)
 {
@@ -26,10 +26,6 @@
     <div class="row">
         <label for="import-upload">Club data file</label>
         <InputFile id="import-upload" accept=".json,application/json" OnChange="Choose" disabled="@Busy" />
-    </div>
-    <div class="row">
-        <input id="import-settings" type="checkbox" @bind="ApplySettings" @bind:after="Preview" disabled="@Busy" />
-        <label for="import-settings">Also apply the file's club settings</label>
     </div>
     @if (Busy)
     {
@@ -81,7 +77,6 @@
     private string? Status;
     private bool Busy;
     private bool Live;
-    private bool ApplySettings;
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -183,7 +178,7 @@
         Status = dryRun ? "Reading the file…" : "Importing… this can take a few minutes.";
         try
         {
-            var r = await Api.ImportClubDataAsync(FileJson, dryRun, ApplySettings);
+            var r = await Api.ImportClubDataAsync(FileJson, dryRun);
             if (r.Ok)
             {
                 Summary = r.Value;

@@ -23,7 +23,6 @@ namespace GameKnights.Api.Screens;
 public sealed class ClubImport(
     CurrentMember current,
     IMembershipQueries membership,
-    IChangeClubSettings clubSettings,
     IPeopleQueries people,
     IAddNameOnlyMember addName,
     IJoinTheClub join,
@@ -87,13 +86,13 @@ public sealed class ClubImport(
     public async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;
 
-    public async Task<ApiResult<ImportSummaryView>> ImportAsync(ClubFile? file, bool dryRun, bool applyClubSettings, CancellationToken ct) =>
+    public async Task<ApiResult<ImportSummaryView>> ImportAsync(ClubFile? file, bool dryRun, CancellationToken ct) =>
         await OrganiserAsync(ct) is { } organiser
-            ? await ImportAsync(organiser, file, dryRun, applyClubSettings, ct)
+            ? await ImportAsync(organiser, file, dryRun, ct)
             : ApiResult<ImportSummaryView>.Fail("organisers-only", "Only organisers can import club data.");
 
     /// <summary>The import run for an organiser named outright: the background run (<see cref="ImportRuns"/>) has no request to read them from.</summary>
-    public async Task<ApiResult<ImportSummaryView>> ImportAsync(PersonId organiser, ClubFile? file, bool dryRun, bool applyClubSettings, CancellationToken ct)
+    public async Task<ApiResult<ImportSummaryView>> ImportAsync(PersonId organiser, ClubFile? file, bool dryRun, CancellationToken ct)
     {
         if (await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
         {
@@ -110,40 +109,9 @@ public sealed class ClubImport(
         var warnings = new List<string>();
         var dry = dryRun;
 
-        // The club's settings: only when asked.
+        // The file's club settings are never applied: the club's settings are changed in the app (Club defaults).
         var settings = await membership.GetClubSettingsAsync(ct);
         var club = file.Club;
-        if (applyClubSettings)
-        {
-            var change = new ClubSettingsChange(
-                Name: club.Name, Venue: club.Venue, ClosingTime: club.Close,
-                TimeZone: club.TimeZone, Tables: club.Tables, AverageTableSize: club.AverageTableSize,
-                MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks);
-            if (dry)
-            {
-                settings = settings with
-                {
-                    Name = club.Name, Venue = club.Venue, ClosingTime = club.Close,
-                    TimeZone = club.TimeZone, Tables = club.Tables,
-                };
-            }
-            else
-            {
-                var changed = await clubSettings.ChangeAsync(change, organiser, ct);
-                if (!changed.IsSuccess)
-                {
-                    return ApiResult<ImportSummaryView>.Fail(changed.Refusal!);
-                }
-
-                settings = changed.Value!;
-            }
-
-            T("Club settings").Added++;
-        }
-        else
-        {
-            T("Club settings").Skipped++;
-        }
 
         if (club.Borda is not null)
         {
@@ -265,9 +233,9 @@ public sealed class ClubImport(
             (currentId, currentDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, Who, IsNameOnly, games, T, warnings, ct);
         }
 
-        var order = new[] { "Club settings", "Members", "Games", "Past nights", "Past tables", "This week's night", "Nominations", "Registrations", "Ballots" };
+        var order = new[] { "Members", "Games", "Past nights", "Past tables", "This week's night", "Nominations", "Registrations", "Ballots" };
         var counts = order.Where(tallies.ContainsKey).Select(k => new ImportCountView(k, tallies[k].Added, tallies[k].Skipped)).ToList();
-        return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, applyClubSettings, counts, warnings, currentId, currentDate));
+        return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, counts, warnings, currentId, currentDate));
     }
 
     private async Task ImportHistoryAsync(

@@ -12,7 +12,7 @@ public partial interface IClubApi
     /// the club link or anything already there. A dry run returns the same summary and changes nothing.
     /// The import carries on to the end even if this call is cut off; its result is then read back.
     /// </summary>
-    Task<ApiResult<ImportSummaryView>> ImportClubDataAsync(string fileJson, bool dryRun, bool applyClubSettings, CancellationToken ct = default);
+    Task<ApiResult<ImportSummaryView>> ImportClubDataAsync(string fileJson, bool dryRun, CancellationToken ct = default);
 
     /// <summary>The organiser's last import since the site started: running, done with its summary, or failed with why.</summary>
     Task<ApiResult<ImportRunView>> GetLastImportAsync(CancellationToken ct = default);
@@ -22,7 +22,7 @@ public sealed partial class HttpClubApi
 {
     private static readonly TimeSpan ImportPoll = TimeSpan.FromSeconds(2);
 
-    public async Task<ApiResult<ImportSummaryView>> ImportClubDataAsync(string fileJson, bool dryRun, bool applyClubSettings, CancellationToken ct = default)
+    public async Task<ApiResult<ImportSummaryView>> ImportClubDataAsync(string fileJson, bool dryRun, CancellationToken ct = default)
     {
         JsonElement body;
         try
@@ -38,7 +38,7 @@ public sealed partial class HttpClubApi
         try
         {
             return await SendAsync<ImportSummaryView>(HttpMethod.Post,
-                $"api/import?dryRun={(dryRun ? "true" : "false")}&applyClubSettings={(applyClubSettings ? "true" : "false")}", body, ct);
+                $"api/import?dryRun={(dryRun ? "true" : "false")}", body, ct);
         }
         catch (Exception e) when (!ct.IsCancellationRequested && e is TaskCanceledException or HttpRequestException)
         {
