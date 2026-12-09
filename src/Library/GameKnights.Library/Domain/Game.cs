@@ -27,6 +27,17 @@ public sealed class Game
     /// <summary>BGG's expansions for this game, for hosts to choose from (FR-037).</summary>
     public IReadOnlyList<ExpansionLink> Expansions => _expansions;
 
+    private List<string> _mechanisms = [];
+
+    /// <summary>BGG's mechanisms for the game, cached with it (FR-013).</summary>
+    public IReadOnlyList<string> Mechanisms => _mechanisms;
+
+    /// <summary>BGG's description, as plain text, cached with the game (FR-013).</summary>
+    public string? Description { get; private set; }
+
+    /// <summary>The longest description kept: enough for a hover card.</summary>
+    public const int DescriptionLength = 4000;
+
     public static Game FromReference(GameReferenceData data, DateTimeOffset now)
     {
         var g = new Game { Id = GameId.New(), BggId = data.BggId };
@@ -45,6 +56,8 @@ public sealed class Game
         Weight = data.Weight;
         BggRating = data.BggRating;
         _expansions = (data.Expansions ?? []).Where(e => e.BggId > 0 && e.Name.Length > 0).DistinctBy(e => e.BggId).ToList();
+        _mechanisms = (data.Mechanisms ?? []).Where(m => m.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        Description = data.Description is { Length: > 0 } d ? (d.Length > DescriptionLength ? d[..DescriptionLength] : d) : null;
         FetchedAt = now;
     }
 

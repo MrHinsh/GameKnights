@@ -112,6 +112,61 @@ public class McpJourneyTests(RunningApp app)
         await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok") });
     }
 
+    private static readonly string[] Cooperative = ["Cooperative Game"];
+
+    [Fact]
+    public async Task A_member_searches_and_filters_the_games_offered_and_finds_people()
+    {
+        await using var client = await ConnectAsync("Dana Player");
+        var (first, _) = await NightsAsync(client);
+
+        // The same search, filters and sort as the screens (FR-018a), with BGG's mechanisms and description (FR-013).
+        var all = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["sort"] = "name" });
+        var total = all.GetProperty("games").GetArrayLength();
+        var pandemic = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["mechanisms"] = Cooperative });
+        var game = Assert.Single(pandemic.GetProperty("games").EnumerateArray());
+        Assert.StartsWith("Pandemic", game.GetProperty("name").GetString(), StringComparison.Ordinal);
+        Assert.Contains("Cooperative Game", game.GetProperty("mechanisms").EnumerateArray().Select(m => m.GetString()));
+        Assert.False(string.IsNullOrEmpty(game.GetProperty("description").GetString()));
+        Assert.Equal("https://boardgamegeek.com/boardgame/30549", game.GetProperty("bggUrl").GetString());
+        Assert.Equal($"Showing 1 of {total} games", pandemic.GetProperty("shown").GetString());
+
+        var none = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["search"] = "no such game at all" });
+        Assert.Equal(0, none.GetProperty("games").GetArrayLength());
+        Assert.StartsWith("No games match", none.GetProperty("shown").GetString(), StringComparison.Ordinal);
+
+        // Who's coming (FR-018): the viewer first, searchable.
+        var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
+        Assert.Equal("Dana", night.GetProperty("participants")[0].GetProperty("firstName").GetString());
+        var found = await CallAsync(client, "get_night", new() { ["gameNightId"] = first, ["peopleSearch"] = "Frankie" });
+        Assert.Contains(found.GetProperty("participants").EnumerateArray(), p => p.GetProperty("firstName").GetString() == "Frankie");
+        Assert.True(found.GetProperty("participants").GetArrayLength() < night.GetProperty("participants").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task A_hosts_picks_default_to_their_own_nominations_until_they_change_them()
+    {
+        await using var client = await ConnectAsync("Casey Host");
+        var (_, second) = await NightsAsync(client);
+        var hits = await CallAsync(client, "search_games", new() { ["query"] = "Carcassonne" });
+        await CallAsync(client, "nominate_game", new() { ["gameNightId"] = second, ["bggId"] = hits[0].GetProperty("bggId").GetInt32(), ["preferred"] = true });
+
+        // FR-016a: shown as the host's picks, counted as their ballot, until they change them.
+        var picks = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = second });
+        Assert.True(picks.GetProperty("isDefault").GetBoolean());
+        Assert.Equal("Carcassonne", picks.GetProperty("ranked")[0].GetString());
+    }
+
+    [Fact]
+    public async Task An_organiser_sees_each_themes_contrast_check()
+    {
+        await using var client = await ConnectAsync("Alex Organiser");
+
+        var themes = await CallAsync(client, "get_club_themes");
+        Assert.Equal(2, themes.GetProperty("themes").GetArrayLength());
+        Assert.All(themes.GetProperty("themes").EnumerateArray(), t => Assert.True(t.GetProperty("passesAa").GetBoolean()));
+    }
+
     [Fact]
     public async Task A_member_asks_where_they_are_sitting_before_the_tables_are_published()
     {

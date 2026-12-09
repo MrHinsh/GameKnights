@@ -1,34 +1,33 @@
-@* Ranked choice's "Players choose" area on the game night page: one participant's picks, in order, and the games they'd also play. *@
+@* Ranked choice's vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game, OK and
+   no marks (hidden where votes are counted by STV, FR-016b), and the ranked list, reordered by buttons (FR-016, FR-033). *@
 
-<section aria-labelledby="edit">
-    <h2 id="edit">@Who.FirstName's picks</h2>
-    <p class="note">Pick up to @View.MaxRanks, in order.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
-    @for (var i = 0; i < View.MaxRanks; i++)
+<section aria-labelledby="mine" class="picks-bar">
+    <h2 id="mine">@Who.FirstName's picks</h2>
+    <p>Press @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
+    @if (Who.PicksAreDefault && !_changed)
     {
-        var index = i;
-        <div class="row">
-            <label for="@($"pick{index}")" class="pos">@Ordinal(index + 1)</label>
-            <select id="@($"pick{index}")" value="@PickAt(index)" @onchange="e => SetPick(index, e.Value as string)">
-                <option value="">None</option>
-                @foreach (var g in View.OfferedGames.OrderBy(g => g.Game.Name))
-                {
-                    <option value="@g.Game.Id">@g.Game.Name</option>
-                }
-            </select>
-        </div>
+        <p class="default-picks">These are your own nominations, as your picks until you change them.</p>
     }
-
-    <h3>Also happy to play</h3>
-    <div class="row wrap" role="group" aria-label="Also happy to play">
-        @foreach (var g in View.OfferedGames.Where(g => !Picks.Contains(g.Game.Id)).OrderBy(g => g.Game.Name))
+    <ol class="ranked" aria-label="Your ranked picks">
+        @for (var i = 0; i < Ranks.Count; i++)
         {
-            var id = g.Game.Id;
-            <button aria-pressed="@Ok.Contains(id)" @onclick="() => ToggleOk(id)">@g.Game.Name@(Ok.Contains(id) ? " ✓" : "")</button>
+            var index = i;
+            var name = NameOf(Ranks[index]);
+            <li>
+                <span class="@($"pill p{Math.Min(index + 1, 4)}")">@Ordinal(index + 1)</span>
+                <span class="name">@name</span>
+                <button aria-label="@($"Move {name} up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
+                <button aria-label="@($"Move {name} down")" disabled="@(index == Ranks.Count - 1)" @onclick="() => Move(index, 1)">↓</button>
+                <button aria-label="@($"Remove {name} from your picks")" @onclick="() => Unrank(Ranks[index])">Remove</button>
+            </li>
         }
-    </div>
-
-    <div class="row sticky">
-        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="() => Save.InvokeAsync(new BallotInput(Picks, Ok, []))">Save picks</button>
+        @if (Ranks.Count == 0)
+        {
+            <li class="empty">No picks yet.</li>
+        }
+    </ol>
+    <div class="row">
+        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="() => Save.InvokeAsync(new BallotInput(Ranks, View.ShowOkMarks ? Ok : [], View.ShowOkMarks ? No : []))">Save picks</button>
         <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
         <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.FirstName can't come</button>
     </div>
@@ -36,11 +35,48 @@
     <TeachAnswers Games="View.OfferedGames" NightId="View.GameNightId" PersonId="Who.Id" />
 </section>
 
+<ul class="games" aria-label="Games to pick from">
+    @foreach (var g in Shown)
+    {
+        var id = g.Game.Id;
+        var rank = Ranks.IndexOf(id);
+        <li class="@(rank >= 0 ? "ranked" : Ok.Contains(id) ? "ok" : No.Contains(id) ? "no" : null)">
+            @if (Card is not null)
+            {
+                @Card(g)
+            }
+            else
+            {
+                <h3>@g.Game.Name</h3>
+            }
+            <div class="row" role="group" aria-label="@($"Pick {g.Game.Name}")">
+                @for (var p = 0; p < View.MaxRanks; p++)
+                {
+                    var pos = p;
+                    <button class="@($"pick p{Math.Min(pos + 1, 3)}")" aria-pressed="@(rank == pos ? "true" : "false")"
+                            aria-label="@($"{Ordinal(pos + 1)}: {g.Game.Name}")" @onclick="() => RankAt(id, pos)">@Ordinal(pos + 1)</button>
+                }
+                @if (View.ShowOkMarks)
+                {
+                    <button class="pick" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK</button>
+                    <button class="pick" aria-pressed="@(No.Contains(id) ? "true" : "false")" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => Mark(id, No, Ok)">Not for me</button>
+                }
+            </div>
+        </li>
+    }
+</ul>
+
 @code {
     [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;
 
     /// <summary>The participant whose picks are being edited.</summary>
     [Parameter, EditorRequired] public ParticipantView Who { get; set; } = default!;
+
+    /// <summary>The games to show, after the page's search and filters (FR-018a); all of them when not given.</summary>
+    [Parameter] public IReadOnlyList<OfferedGameView>? Games { get; set; }
+
+    /// <summary>How the page draws a game (its card, with BGG's details).</summary>
+    [Parameter] public RenderFragment<OfferedGameView>? Card { get; set; }
 
     [Parameter] public bool Busy { get; set; }
 
@@ -52,48 +88,69 @@
     [Parameter] public EventCallback Withdraw { get; set; }
 
     private ParticipantView? _editing;
-    private List<Guid?> PickSlots = [];
+    private bool _changed;
+    private List<Guid> Ranks = [];
     private List<Guid> Ok = [];
+    private List<Guid> No = [];
 
-    private List<Guid> Picks => PickSlots.Where(p => p is not null).Select(p => p!.Value).ToList();
+    private IReadOnlyList<OfferedGameView> Shown => Games ?? View.OfferedGames;
 
     protected override void OnParametersSet()
     {
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
-            PickSlots = Enumerable.Range(0, View.MaxRanks).Select(i => i < Who.Picks.Count ? Who.Picks[i] : (Guid?)null).ToList();
+            _changed = false;
+            Ranks = Who.Picks.Take(View.MaxRanks).ToList();
             Ok = Who.Ok.ToList();
+            No = (Who.No ?? []).ToList();
         }
     }
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 
-    private string PickAt(int index) => index < PickSlots.Count && PickSlots[index] is { } g ? g.ToString() : "";
+    private string NameOf(Guid id) => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)?.Game.Name ?? "?";
 
-    private void SetPick(int index, string? value)
+    /// <summary>Put a game at a position: pressing its current position again takes it out; a full list drops its last.</summary>
+    private void RankAt(Guid id, int position)
     {
-        var game = Guid.TryParse(value, out var g) ? g : (Guid?)null;
-        for (var i = 0; i < PickSlots.Count; i++)
+        _changed = true;
+        var current = Ranks.IndexOf(id);
+        Ranks.Remove(id);
+        Ok.Remove(id);
+        No.Remove(id);
+        if (current == position)
         {
-            if (i != index && game is not null && PickSlots[i] == game)
-            {
-                PickSlots[i] = null;
-            }
+            return;
         }
 
-        PickSlots[index] = game;
-        if (game is { } picked)
+        Ranks.Insert(Math.Min(position, Ranks.Count), id);
+        if (Ranks.Count > View.MaxRanks)
         {
-            Ok.Remove(picked);
+            Ranks.RemoveAt(Ranks.Count - 1);
         }
     }
 
-    private void ToggleOk(Guid id)
+    private void Unrank(Guid id)
     {
-        if (!Ok.Remove(id))
+        _changed = true;
+        Ranks.Remove(id);
+    }
+
+    private void Move(int index, int by)
+    {
+        _changed = true;
+        (Ranks[index], Ranks[index + by]) = (Ranks[index + by], Ranks[index]);
+    }
+
+    private void Mark(Guid id, List<Guid> into, List<Guid> other)
+    {
+        _changed = true;
+        Ranks.Remove(id);
+        other.Remove(id);
+        if (!into.Remove(id))
         {
-            Ok.Add(id);
+            into.Add(id);
         }
     }
 }

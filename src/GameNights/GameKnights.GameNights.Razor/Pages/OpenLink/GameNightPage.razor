@@ -2,7 +2,7 @@
 @page "/n/{Link}/nights/{NightId:guid}"
 @rendermode InteractiveServer
 @inject IClubApi Api
-@inject ScreenAreas Areas
+@inject NavigationManager Nav
 @inject IAttendeePassReader Pass
 @inject IJSRuntime JS
 @implements IDisposable
@@ -147,20 +147,18 @@ else
         </section>
     }
 
-    @* The participant choice option's area: editing one participant's choice. *@
-    @if (Editing is { } who && Areas.For(ScreenAreas.ParticipantChoice) is { } choice)
-    {
-        <DynamicComponent Type="choice" Parameters="ChoiceParameters(who)" />
-    }
     <section aria-labelledby="who">
         <h2 id="who">Who's coming and their picks</h2>
+        @* The viewer's own row first, hosts marked, searchable by name or game (FR-018). *@
+        <label for="whosearch" class="sr-only">Find a person or a game</label>
+        <input id="whosearch" type="search" placeholder="Find a person or a game" @bind="PeopleSearch" @bind:event="oninput" />
         <table class="picks">
             <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th><span class="sr-only">Change</span></th></tr></thead>
             <tbody>
-                @foreach (var p in View.Participants.OrderBy(p => p.FirstName))
+                @foreach (var p in People())
                 {
-                    <tr>
-                        <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")</th>
+                    <tr class="@(IsViewer(p) ? "me" : null)">
+                        <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")@if (IsViewer(p)) {<span class="meta"> (you)</span>}@if (p.Hosting) {<span class="badge">hosting</span>}</th>
                         <td>
                             @if (p.Picks.Count == 0)
                             {
@@ -168,7 +166,11 @@ else
                             }
                             else
                             {
-                                <span class="pills">@for (var i = 0; i < p.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@NameOf(p.Picks[i])</span>@if (i < p.Picks.Count - 1) {<span class="sr-only"> · </span>}}</span>
+                                <span class="@(p.PicksAreDefault ? "pills default-picks" : "pills")">@for (var i = 0; i < p.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@NameOf(p.Picks[i])</span>@if (i < p.Picks.Count - 1) {<span class="sr-only"> · </span>}}</span>
+                                @if (p.PicksAreDefault)
+                                {
+                                    <span class="meta"> their own games, by default</span>
+                                }
                             }
                         </td>
                         <td>
@@ -186,6 +188,10 @@ else
                 @if (View.Participants.Count == 0)
                 {
                     <tr><td colspan="3" class="empty">Nobody yet. Add your name below.</td></tr>
+                }
+                else if (!People().Any())
+                {
+                    <tr><td colspan="3" class="empty">Nobody matches "@PeopleSearch".</td></tr>
                 }
             </tbody>
         </table>
@@ -214,8 +220,9 @@ else
 
     <section aria-labelledby="games">
         <h2 id="games">Games offered (@View.OfferedGames.Count)</h2>
+        <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="ShownGames.Count" />
         <ul class="games">
-            @foreach (var g in View.OfferedGames.OrderByDescending(g => g.PickedBy.Count).ThenBy(g => g.Game.Name))
+            @foreach (var g in ShownGames)
             {
                 <li><GameCard Offered="g" /></li>
             }
@@ -236,7 +243,7 @@ else
         <p class="note">Registering, hosting, nominating and voting never need an account.</p>
     </section>
 }
-<p class="help" role="note"><strong>Help:</strong> This is the club's page for game nights. Pick your name (or add it) once and this browser remembers you. Then choose a night: say you're coming, offer to host a game, rank the games you'd like to play, and come back when the tables are published to see where you're sitting. You don't need an account for any of it.</p>
+<p class="help" role="note"><strong>Help:</strong> This is the club's page for game nights. Pick your name (or add it) once and this browser remembers you. Then choose a night: say you're coming, offer to host a game, rank the games you'd like to play, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
 
 @code {
     [Parameter] public string Link { get; set; } = "";
@@ -256,8 +263,13 @@ else
     private Guid? JoinKnownId;
     private string? MyName => Me is { } me ? Nights?.KnownNames.FirstOrDefault(k => k.Id == me)?.Name : null;
 
+    /// <summary>Back from the vote screen: whose picks were just saved.</summary>
+    [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
+
     private OpenLinkView? View;
-    private ParticipantView? Editing;
+    private OfferedGameFinder Finder = new();
+    private string PeopleSearch = "";
+    private IReadOnlyList<OfferedGameView> ShownGames => View is null ? [] : Finder.Apply(View.OfferedGames);
     private Guid? KnownId;
     private string NewName = "";
     private string? Error;
@@ -278,7 +290,28 @@ else
     private IDisposable? _watch;
     private Guid? _watchedNight;
 
-    protected override async Task OnParametersSetAsync() => await Reload();
+    protected override async Task OnParametersSetAsync()
+    {
+        await Reload();
+        if (Saved is { Length: > 0 } saved)
+        {
+            Status = $"{saved}'s picks saved.";
+        }
+    }
+
+    /// <summary>The viewer: the signed-in account, or the name this device remembers.</summary>
+    private bool IsViewer(ParticipantView p) => p.Id == (View?.SignedInAs ?? Me);
+
+    private IEnumerable<ParticipantView> People()
+    {
+        var text = PeopleSearch.Trim();
+        return View!.Participants
+            .Where(p => text.Length == 0
+                || p.FirstName.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+                || p.Picks.Any(g => NameOf(g).Contains(text, StringComparison.CurrentCultureIgnoreCase)))
+            .OrderByDescending(IsViewer)
+            .ThenBy(p => p.FirstName, StringComparer.CurrentCulture);
+    }
 
     private async Task Reload()
     {
@@ -325,16 +358,8 @@ else
 
     private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
 
-    private void Edit(ParticipantView p)
-    {
-        Editing = p;
-        Status = $"Editing {p.FirstName}'s picks.";
-    }
-
-    private void StopEditing()
-    {
-        Editing = null;
-    }
+    /// <summary>Picks are edited on the vote screen (design canvas: Edit picks).</summary>
+    private void Edit(ParticipantView p) => Nav.NavigateTo($"/n/{Link}/nights/{View!.GameNightId}/picks/{p.Id}");
 
     private async Task AddMe() => await Run(async () =>
     {
@@ -370,44 +395,6 @@ else
             Edit(me);
         }
     }
-
-    private Dictionary<string, object?> ChoiceParameters(ParticipantView who) => new()
-    {
-        ["View"] = View,
-        ["Who"] = who,
-        ["Busy"] = Busy,
-        ["Save"] = EventCallback.Factory.Create<BallotInput>(this, Save),
-        ["Cancel"] = EventCallback.Factory.Create(this, StopEditing),
-        ["Withdraw"] = EventCallback.Factory.Create(this, Withdraw),
-    };
-
-    private async Task Save(BallotInput ballot) => await Run(async () =>
-    {
-        var who = Editing!;
-        var r = await Api.SaveBallotAsync(Link, View!.GameNightId, who.Id, ballot);
-        if (r.Ok)
-        {
-            StopEditing();
-            await Reload();
-            Status = $"{who.FirstName}'s picks saved.";
-        }
-
-        return r.Ok ? null : r.Message;
-    });
-
-    private async Task Withdraw() => await Run(async () =>
-    {
-        var who = Editing!;
-        var r = await Api.WithdrawAsync(Link, View!.GameNightId, who.Id);
-        if (r.Ok)
-        {
-            StopEditing();
-            await Reload();
-            Status = $"{who.FirstName} can't come.";
-        }
-
-        return r.Ok ? null : r.Message;
-    });
 
     /// <summary>The browser remembers the name (the attendee cookie, set by the API), so the link and the home page know them next time.</summary>
     private async Task RememberAsync(PersonView person)

@@ -44,8 +44,9 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         // Register for the first night by typing a name, then vote on it.
         await page.GetByLabel("Not on the list? Type your name").FillAsync("Rowan");
         await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Rowan's picks" })).ToBeVisibleAsync();
-        await page.GetByLabel("1st").SelectOptionAsync(new SelectOptionValue { Label = "Pandemic" });
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Rowan's picks", Exact = true })).ToBeVisibleAsync();
+        await WaitUntilLive(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Pandemic" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Rowan's picks saved.")).ToBeAttachedAsync();
 

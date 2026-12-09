@@ -1,0 +1,63 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.Library.Contracts;
+using GameKnights.Selection.Contracts;
+
+namespace GameKnights.Tests.Unit.Games;
+
+/// <summary>FR-018a: search, filters (several of each) and sort for the offered games.</summary>
+public class OfferedGameFinderTests
+{
+    private static OfferedGameView Game(string name, decimal weight, string host, string[] mechanisms, params string[] pickers) =>
+        new(new GameView(Guid.NewGuid(), 1, name, null, 1, 4, null, 60, weight, 7m, mechanisms, null),
+            [host], pickers.Length, true, pickers.Select((p, i) => new PickerView(p, i + 1)).ToList());
+
+    private static readonly OfferedGameView[] Games =
+    [
+        Game("Azul", 1.8m, "Dana", ["Tile Placement", "Open Drafting"], "Ellis"),
+        Game("Wingspan", 2.5m, "Alex", ["Engine Building"], "Frankie", "Ellis"),
+        Game("Brass", 3.9m, "Dana", ["Network and Route Building"]),
+    ];
+
+    private static string[] Names(OfferedGameFinder f) => f.Apply(Games).Select(g => g.Game.Name).ToArray();
+
+    [Fact]
+    public void Search_finds_a_game_host_or_player()
+    {
+        Assert.Equal(["Wingspan"], Names(new("wing")));
+        Assert.Equal(["Azul", "Brass"], Names(new("dana", Sort: OfferedGameFinder.ByName)));
+        Assert.Equal(["Wingspan"], Names(new("frankie")));
+    }
+
+    [Fact]
+    public void A_game_matches_any_choice_within_a_filter_and_every_filter_used()
+    {
+        Assert.Equal(["Azul", "Wingspan"], Names(new(Complexity: ["Light", "Medium"], Sort: OfferedGameFinder.ByName)));
+        Assert.Equal(["Azul"], Names(new(Complexity: ["Light", "Medium"], Hosts: ["Dana"])));
+        Assert.Equal(["Azul", "Wingspan"], Names(new(Mechanisms: ["Engine Building", "tile placement"], Sort: OfferedGameFinder.ByName)));
+    }
+
+    [Fact]
+    public void Games_sort_by_most_wanted_by_host_or_by_name()
+    {
+        Assert.Equal(["Wingspan", "Azul", "Brass"], Names(new()));
+        Assert.Equal(["Wingspan", "Azul", "Brass"], Names(new(Sort: OfferedGameFinder.ByHost)));
+        Assert.Equal(["Azul", "Brass", "Wingspan"], Names(new(Sort: OfferedGameFinder.ByName)));
+    }
+
+    [Fact]
+    public void The_list_says_how_many_are_shown_or_that_none_match()
+    {
+        Assert.Empty(new OfferedGameFinder("chess").Apply(Games));
+        Assert.StartsWith("No games match", OfferedGameFinder.Shown(0, 3), StringComparison.Ordinal);
+        Assert.Equal("Showing 1 of 3 games", OfferedGameFinder.Shown(1, 3));
+        Assert.Equal("Showing all 3 games", OfferedGameFinder.Shown(3, 3));
+    }
+
+    [Fact]
+    public void Filter_choices_count_the_games_with_each()
+    {
+        Assert.Contains(("Dana", 2), OfferedGameFinder.Choices(Games, "host"));
+        Assert.Contains(("Heavy", 1), OfferedGameFinder.Choices(Games, "complexity"));
+        Assert.Contains(("Engine Building", 1), OfferedGameFinder.Choices(Games, "mechanism"));
+    }
+}

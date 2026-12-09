@@ -49,6 +49,10 @@ namespace GameKnights.Library.Data.Migrations
                         .HasPrecision(4, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("FetchedAt")
                         .HasColumnType("TEXT");
 
@@ -78,6 +82,11 @@ namespace GameKnights.Library.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("Expansions");
+
+                    b.Property<string>("_mechanisms")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Mechanisms");
 
                     b.HasKey("Id");
 

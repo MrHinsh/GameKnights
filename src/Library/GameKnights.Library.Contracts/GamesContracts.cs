@@ -14,7 +14,9 @@ public sealed record GameDto(
     int PlayingTimeMinutes,
     decimal Weight,
     decimal BggRating,
-    IReadOnlyList<ExpansionLinkDto>? Expansions = null);
+    IReadOnlyList<ExpansionLinkDto>? Expansions = null,
+    IReadOnlyList<string>? Mechanisms = null,
+    string? Description = null);
 
 /// <summary>An expansion BGG lists for a game.</summary>
 public sealed record ExpansionLinkDto(int BggId, string Name);

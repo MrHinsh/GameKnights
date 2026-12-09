@@ -88,6 +88,24 @@ public sealed class RecordedBggStub : IGameReference
             .Select(g => new ReferenceSearchHit(g.BggId, g.Name, null))
             .ToList());
 
-    public Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct) =>
-        Task.FromResult(games.FirstOrDefault(g => g.BggId == bggId) ?? Expansions.FirstOrDefault(g => g.BggId == bggId));
+    /// <summary>BGG's mechanisms and a short description for some catalogue games (recorded December 2026, FR-013).</summary>
+    public static IReadOnlyDictionary<int, (string[] Mechanisms, string Description)> Details { get; } = new Dictionary<int, (string[], string)>
+    {
+        [13] = (["Dice Rolling", "Hexagon Grid", "Trading", "Network and Route Building"], "Settle an island by trading and building roads, settlements and cities."),
+        [822] = (["Tile Placement", "Area Majority / Influence"], "Draw and place tiles to build a landscape of cities, roads and fields."),
+        [9209] = (["Set Collection", "Network and Route Building", "Hand Management"], "Collect train cards to claim railway routes across the map."),
+        [30549] = (["Cooperative Game", "Action Points", "Hand Management"], "Work together to treat and cure four diseases before they spread."),
+        [148228] = (["Set Collection", "Engine Building"], "Collect gems to buy cards that make more gems, and attract nobles."),
+        [230802] = (["Pattern Building", "Tile Placement", "Open Drafting"], "Draft coloured tiles to decorate the walls of the royal palace."),
+        [266192] = (["Engine Building", "Hand Management", "Dice Rolling", "Set Collection"], "Attract birds to your wildlife preserves and build an engine of habitats."),
+        [295947] = (["Tile Placement", "Pattern Building", "Open Drafting"], "Draft habitat tiles and wildlife tokens to build an ecosystem."),
+    };
+
+    public Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
+    {
+        var found = games.FirstOrDefault(g => g.BggId == bggId) ?? Expansions.FirstOrDefault(g => g.BggId == bggId);
+        return Task.FromResult(found is not null && found.Mechanisms is null && Details.TryGetValue(bggId, out var d)
+            ? found with { Mechanisms = d.Mechanisms, Description = d.Description }
+            : found);
+    }
 }

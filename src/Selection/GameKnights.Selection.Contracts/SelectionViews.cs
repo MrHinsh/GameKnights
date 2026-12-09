@@ -11,8 +11,11 @@ public sealed record PickerView(string FirstName, int Position);
 /// </summary>
 public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, IReadOnlyDictionary<Guid, string>? Teach = null);
 
-/// <summary>A ballot as its voter and organisers see it, with the voter's teach answers (FR-016d).</summary>
-public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt, IReadOnlyDictionary<Guid, string>? Teach = null);
+/// <summary>
+/// A ballot as its voter and organisers see it, with the voter's teach answers (FR-016d). <c>IsDefault</c>:
+/// a host's own nominations, standing as their picks until they change them (FR-016a).
+/// </summary>
+public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt, IReadOnlyDictionary<Guid, string>? Teach = null, bool IsDefault = false);
 
 /// <summary>Reading a ballot's teach answers from text.</summary>
 public static class TeachAnswers

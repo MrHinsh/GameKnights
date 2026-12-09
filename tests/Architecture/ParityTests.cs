@@ -31,6 +31,7 @@ public class ParityTests
 
     private const string NightPage = "/n/{Link}/nights/{NightId:guid}";
     private const string LinkPage = "/n/{Link}";
+    private const string PicksPage = "/n/{Link}/nights/{NightId:guid}/picks/{PersonId:guid}";
     private const string HostCall = "/host-call";
     private const string Members = "/organiser/members";
     private const string MemberSettings = "/organiser/members/{PersonId:guid}/settings";
@@ -67,8 +68,11 @@ public class ParityTests
         // Selection
         new("Selection", "See the games offered", ["GetMyNightAsync", "GetNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "See my picks", ["GetBallotAsync", "GetMyBallotAsync"], NightPage, ["get_my_picks"]),
-        new("Selection", "Set my picks", ["SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_my_picks"]),
-        new("Selection", "Say which games on my picks I need taught or already know", ["GetBallotAsync", "GetMyBallotAsync", "SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_teach_answers"]),
+        new("Selection", "Set my picks", ["SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_my_picks"]),
+        new("Selection", "Say which games on my picks I need taught or already know", ["GetBallotAsync", "GetMyBallotAsync", "SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_teach_answers"]),
+        new("Selection", "Search, filter and sort the games offered", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Search, filter and sort the games while picking", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        new("GameNights", "Find a person or game in who's coming, me first and hosts marked", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "See my nominations", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Nominate a game to host", ["NominateAsync"], HostCall, ["nominate_game"]),

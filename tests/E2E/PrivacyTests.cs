@@ -37,17 +37,9 @@ public class PrivacyTests(AuditApp app)
 
     private HttpClient Client() => new() { BaseAddress = new Uri(app.BaseUrl + "/") };
 
-    /// <summary>
-    /// Everything on the night but the two name lists (knownNames, the "pick your name" list, and
-    /// registeredPeople), which today carry account holders' full display names: a gap reported against
-    /// T077, to be closed in OpenLinkScreen with the attendee screens.
-    /// </summary>
+    /// <summary>Everything on the night, the name lists (knownNames and registeredPeople) included, has first names only.</summary>
     private static void FirstNamesOnly(string json)
     {
-        var night = JsonNode.Parse(json)!.AsObject();
-        night.Remove("knownNames");
-        night.Remove("registeredPeople");
-        json = night.ToJsonString();
         foreach (var full in FullNames)
         {
             Assert.DoesNotContain(full, json, StringComparison.Ordinal);

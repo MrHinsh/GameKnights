@@ -337,3 +337,25 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 /* The audit trail (FR-031): filters that wrap on small screens, entries read top down. */
 .audit-filters { flex-wrap: wrap; align-items: center; }
 table.audit td, table.audit th { vertical-align: top; }
+
+/* Offered games: BGG's mechanisms and description on hover, focus or tap (FR-013); search, filters and sort (FR-018a). */
+.about { position: relative; border-radius: 8px; }
+.about .more { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin-top: .3rem; background: var(--bar); color: var(--bar-ink); border-radius: var(--radius); padding: .8rem; font-size: .9rem; line-height: 1.45; max-height: 16rem; overflow: auto; min-width: 16rem; }
+.about:hover .more, .about:focus-within .more { display: block; }
+.about .more .mechanisms { font-weight: 700; color: var(--accent); margin-top: 0; }
+.about .more a { color: var(--bar-ink); }
+.finder { display: flex; flex-direction: column; gap: .5rem; margin: .5rem 0 1rem; }
+.finder input[type="search"] { flex: 1 1 16rem; min-width: 0; }
+.filter { position: relative; }
+.filter > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
+.filter[open] > summary { background: var(--bar); color: var(--bar-ink); }
+.filter .choices { position: absolute; z-index: 30; top: calc(100% + .3rem); left: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; display: flex; flex-wrap: wrap; gap: .3rem; width: max-content; max-width: min(34rem, 90vw); max-height: 20rem; overflow: auto; }
+.choice[aria-pressed="true"], .pick[aria-pressed="true"] { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-2-ink); }
+.pick.p1[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pick.p3[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.picks-bar { position: sticky; top: 0; z-index: 10; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius); padding: .8rem 1rem; margin-bottom: 1rem; }
+.picks-bar h2 { margin: 0; }
+.picks-bar .ranked li { border-color: var(--accent-ink); }
+.picks-bar button { background: var(--surface); color: var(--ink); }
+tr.me th, tr.me td { background: var(--surface-2); }
+.default-picks { font-style: italic; }

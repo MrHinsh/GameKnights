@@ -28,11 +28,11 @@ public partial class SeatingJourneyTests(RunningApp app)
         await Assertions.Expect(strategy).ToHaveValueAsync("ByHand");
         await Assertions.Expect(strategy.Locator("option")).ToHaveTextAsync(["By hand", "Borda", "STV"]);
 
-        // Points and voters by game, before anything runs: CATAN has 3 + 2 + 3 points from Dana, Ellis and Harper.
+        // Points and voters by game, before anything runs: Dana, Ellis and Harper, and Casey's default picks as its host (FR-016a).
         var points = page.GetByRole(AriaRole.Table);
         var catan = points.GetByRole(AriaRole.Row).Filter(new() { HasText = "CATAN" });
-        await Assertions.Expect(catan).ToContainTextAsync("8");
-        await Assertions.Expect(catan).ToContainTextAsync("Dana, Harper · Ellis");
+        await Assertions.Expect(catan).ToContainTextAsync("11.5");
+        await Assertions.Expect(catan).ToContainTextAsync("Casey, Dana, Harper · Ellis");
         await Assertions.Expect(page.GetByText("No tables yet.")).ToBeVisibleAsync();
 
         // The organiser decides the games that run.

@@ -138,7 +138,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         await attendee.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
         await attendee.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
-        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks" })).ToBeVisibleAsync();
+        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
 
         // The organiser closes the host call by hand: voting opens.
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close host call now" }).ClickAsync();
@@ -148,13 +148,14 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         var edit = attendee.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" });
         // Wait until the picks area has rendered (either the edit button or the ballot) before choosing.
-        await Assertions.Expect(edit.Or(attendee.GetByLabel("1st")).First).ToBeVisibleAsync();
+        var first = attendee.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" });
+        await Assertions.Expect(edit.Or(first).First).ToBeVisibleAsync();
         if (await edit.CountAsync() > 0)
         {
             await edit.ClickAsync();
         }
 
-        await attendee.GetByLabel("1st").SelectOptionAsync(new SelectOptionValue { Label = "Wingspan" });
+        await first.ClickAsync();
         await attendee.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(attendee.GetByText("Quinn's picks saved.")).ToBeAttachedAsync();
 

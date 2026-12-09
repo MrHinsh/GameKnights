@@ -17,23 +17,35 @@ public sealed class GameChoiceTools
     /// <summary>A game offered on a night, with what an assistant needs to help someone choose.</summary>
     public sealed record OfferedGame(
         Guid GameId, string Name, int BggId, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal Weight,
-        IReadOnlyList<string> Hosts, int RankedCount, bool FitsTheNight, IReadOnlyList<string> Expansions);
+        IReadOnlyList<string> Hosts, int RankedCount, bool FitsTheNight, IReadOnlyList<string> Expansions,
+        string Complexity, IReadOnlyList<string> Mechanisms, string? Description, string BggUrl);
 
-    public sealed record OfferedGames(Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, IReadOnlyList<OfferedGame> Games);
+    public sealed record OfferedGames(
+        Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool OkAndNoMarks, string Shown, IReadOnlyList<OfferedGame> Games);
 
-    public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, BallotView Ballot);
+    public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
     [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
     public static async Task<OfferedGames> ListOfferedGames(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
-        CancellationToken ct)
+        [Description("Optional: only games whose name, host or a player who picked it contains this text.")] string? search = null,
+        [Description("Optional complexity bands, any of: Light, Medium, Heavy, Very heavy.")] string[]? complexity = null,
+        [Description("Optional host first names; a game hosted by any of them matches.")] string[]? hosts = null,
+        [Description("Optional BGG mechanisms (for example \"Tile Placement\"); a game with any of them matches.")] string[]? mechanisms = null,
+        [Description("Sort: wanted (most wanted first, the default), host or name.")] string? sort = null,
+        CancellationToken ct = default)
     {
         var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
-        return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.OfferedGames.Select(o => new OfferedGame(
+        // The same search, filters and sort as the game night page and the vote screen (FR-018a).
+        var finder = new OfferedGameFinder(search, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted);
+        var shown = finder.Apply(night.OfferedGames);
+        return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks,
+            OfferedGameFinder.Shown(shown.Count, night.OfferedGames.Count), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
-            o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [])).ToList());
+            o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
+            OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl)).ToList());
     }
 
     [McpServerTool(Name = "search_games", ReadOnly = true, Idempotent = true)]
@@ -121,7 +133,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, ct));
 
     [McpServerTool(Name = "get_my_picks", ReadOnly = true, Idempotent = true)]
-    [Description("Your picks for a night: the games you ranked, in order, and the ones you are OK to play.")]
+    [Description("Your picks for a night: the games you ranked, in order, the ones you are OK to play and the ones not for you. If you host and have not changed them, your picks are your own nominations, preferred first (ballot.isDefault is true).")]
     public static async Task<MyPicks> GetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -132,15 +144,16 @@ public sealed class GameChoiceTools
     }
 
     [McpServerTool(Name = "set_my_picks", Idempotent = true)]
-    [Description("Set your picks for a night while voting is open, replacing any you had: up to the night's most-ranks games in order of preference, and any others you would be OK to play. You must be registered for the night. Use gameIds from list_offered_games.")]
+    [Description("Set your picks for a night while voting is open, replacing any you had (a host's default picks included): up to the night's most-ranks games in order of preference, and, where list_offered_games says okAndNoMarks, any others you would be OK to play and any that are not for you. You must be registered for the night. Use gameIds from list_offered_games.")]
     public static async Task<MyPicks> SetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
         [Description("The gameIds you want most, best first.")] Guid[] ranked,
         [Description("Further gameIds you would be OK to play, in any order; may be empty.")] Guid[]? ok,
-        CancellationToken ct)
+        [Description("gameIds that are not for you (\"Not for me\"); may be empty.")] Guid[]? no = null,
+        CancellationToken ct = default)
     {
-        var ballot = Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ranked, ok ?? [], []), ct));
+        var ballot = Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ranked, ok ?? [], no ?? []), ct));
         return await NamedAsync(api, gameNightId, ballot, ct);
     }
 
@@ -148,6 +161,6 @@ public sealed class GameChoiceTools
     {
         var offered = (await api.GetMyNightAsync(night, ct)).Value?.OfferedGames ?? [];
         string Name(Guid id) => offered.FirstOrDefault(o => o.Game.Id == id)?.Game.Name ?? id.ToString();
-        return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot);
+        return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot);
     }
 }

@@ -63,7 +63,7 @@ public sealed class OpenLinkScreen(
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
             settings.Name,
             list,
-            (await people.GetNameOnlyMembersAsync(ct)).Select(ToView).ToList(),
+            (await people.GetNameOnlyMembersAsync(ct)).Select(LinkView).ToList(),
             await SignedInAccountAsync(ct)));
     }
 
@@ -77,7 +77,7 @@ public sealed class OpenLinkScreen(
         }
 
         var added = await addNameOnly.AddAsync(name, await current.GetPersonIdAsync(), Channel.OpenLink, ct);
-        return added.IsSuccess ? ApiResult<PersonView>.Success(ToView(added.Value!)) : Fail<PersonView>(added.Refusal!);
+        return added.IsSuccess ? ApiResult<PersonView>.Success(LinkView(added.Value!)) : Fail<PersonView>(added.Refusal!);
     }
 
     public async Task<ApiResult<OpenLinkView>> GetAsync(string link, CancellationToken ct) => await GetAsync(link, null, ct);
@@ -104,6 +104,7 @@ public sealed class OpenLinkScreen(
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, first names only.
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
         string First(PersonId p) => names.TryGetValue(p, out var x) ? FirstName(x.DisplayName) : "?";
+        var hosting = hostIds.ToHashSet();
         var participants = registrations
             .Where(r => names.ContainsKey(r.PersonId))
             .Select(r =>
@@ -111,7 +112,8 @@ public sealed class OpenLinkScreen(
                 var b = ballots.GetValueOrDefault(r.PersonId);
                 return new ParticipantView(
                     r.PersonId.Value, First(r.PersonId), names[r.PersonId].Kind == PersonKindDto.Account,
-                    b?.Ranks.Select(g => g.Value).ToList() ?? [], b?.Ok.Select(g => g.Value).ToList() ?? []);
+                    b?.Ranks.Select(g => g.Value).ToList() ?? [], b?.Ok.Select(g => g.Value).ToList() ?? [],
+                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? []);
             })
             .ToList();
 
@@ -153,12 +155,14 @@ public sealed class OpenLinkScreen(
             details.Registered,
             phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
             offeredViews,
-            nameOnly.Select(ToView).ToList(),
-            registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => ToView(names[r.PersonId])).ToList(),
+            nameOnly.Select(LinkView).ToList(),
+            registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => LinkView(names[r.PersonId])).ToList(),
             settings.MaxRanks,
             participants,
             await SignedInAccountAsync(ct),
-            await seatingScreen.PublishedTablesAsync(nightId, ct)));
+            await seatingScreen.PublishedTablesAsync(nightId, ct),
+            // OK and no marks are hidden where votes are counted by STV (FR-016b; per night with T142).
+            ShowOkMarks: settings.ScoringMethod != ScoringMethodDto.Stv));
     }
 
     public Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, string name, CancellationToken ct) =>
@@ -180,7 +184,7 @@ public sealed class OpenLinkScreen(
         }
 
         var registered = await register.RegisterAsync(nightId.Value, added.Value!.Id, actor, Channel.OpenLink, ct);
-        return registered.IsSuccess ? ApiResult<PersonView>.Success(ToView(added.Value)) : Fail<PersonView>(registered.Refusal!);
+        return registered.IsSuccess ? ApiResult<PersonView>.Success(LinkView(added.Value)) : Fail<PersonView>(registered.Refusal!);
     }
 
     public Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid personId, CancellationToken ct) =>
@@ -202,7 +206,7 @@ public sealed class OpenLinkScreen(
         }
 
         var registered = await register.RegisterAsync(nightId.Value, person.Id, actor, channel, ct);
-        return registered.IsSuccess ? ApiResult<PersonView>.Success(ToView(person)) : Fail<PersonView>(registered.Refusal!);
+        return registered.IsSuccess ? ApiResult<PersonView>.Success(LinkView(person)) : Fail<PersonView>(registered.Refusal!);
     }
 
     public Task<ApiResult<bool>> WithdrawAsync(string link, Guid personId, CancellationToken ct) => WithdrawAsync(link, null, personId, ct);
@@ -381,14 +385,20 @@ public sealed class OpenLinkScreen(
 
     internal static PersonView ToView(PersonSummary p) => new(p.Id.Value, p.DisplayName, p.Kind == PersonKindDto.Account);
 
+    /// <summary>A person as the club link shows them: an account holder by first name only (FR-026, T077).</summary>
+    private static PersonView LinkView(PersonSummary p) =>
+        new(p.Id.Value, p.Kind == PersonKindDto.Account ? FirstName(p.DisplayName) : p.DisplayName, p.Kind == PersonKindDto.Account);
+
     internal static GameView ToView(GameDto g) =>
-        new(g.Id.Value, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating);
+        new(g.Id.Value, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
+            g.Mechanisms ?? [], g.Description);
 
     private static BallotView ToView(PersonId person, BallotDto? b) =>
         new(person.Value,
             b?.Ranks.Select(g => g.Value).ToList() ?? [],
             b?.Ok.Select(g => g.Value).ToList() ?? [],
             b?.No.Select(g => g.Value).ToList() ?? [],
-            b?.UpdatedAt,
-            TeachAnswers.ToText(b?.Teach));
+            b is { IsDefault: true } ? null : b?.UpdatedAt,
+            TeachAnswers.ToText(b?.Teach),
+            b?.IsDefault ?? false);
 }

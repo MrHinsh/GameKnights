@@ -16,8 +16,13 @@ public sealed record OfferedGameView(
     IReadOnlyList<string>? Expansions = null, int? MinPlayers = null, int? MaxPlayers = null,
     string? Teaching = null, string? TutorialLink = null);
 
-/// <summary>One person coming, with their picks in order (FR-018, FR-032).</summary>
-public sealed record ParticipantView(Guid Id, string FirstName, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok);
+/// <summary>
+/// One person coming, with their picks in order (FR-018, FR-032). <c>PicksAreDefault</c>: a host's picks
+/// are still their own nominations, not yet changed (FR-016a); <c>Hosting</c>: they offered a game.
+/// </summary>
+public sealed record ParticipantView(
+    Guid Id, string FirstName, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok,
+    bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null);
 
 public sealed record OpenLinkView(
     Guid GameNightId,
@@ -35,7 +40,8 @@ public sealed record OpenLinkView(
     int MaxRanks,
     IReadOnlyList<ParticipantView> Participants,
     Guid? SignedInAs,
-    IReadOnlyList<PublicTableView>? Tables = null)
+    IReadOnlyList<PublicTableView>? Tables = null,
+    bool ShowOkMarks = true)
 {
     public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
 }

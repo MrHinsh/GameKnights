@@ -1,0 +1,82 @@
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// The attendee and host screens of slice 1 through the club link, no account (T094 to T098).
+/// </summary>
+[Collection(AppCollection.Name)]
+public class AttendeeScreensJourneyTests(RunningApp app)
+{
+    [Fact]
+    public async Task An_attendee_searches_filters_and_sees_a_games_BGG_details()
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await WaitUntilLive(page);
+        await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("Help:");
+
+        var games = page.Locator("ul.games > li");
+        var total = await games.CountAsync();
+        Assert.True(total > 1, "The sample night offers several games.");
+
+        // Search by game (FR-018a), and a message when nothing matches.
+        var search = page.GetByLabel("Find a game, host or player");
+        await search.FillAsync("Wingspan");
+        await Assertions.Expect(games).ToHaveCountAsync(1);
+        await search.FillAsync("no such game at all");
+        await Assertions.Expect(games).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByText("No games match.")).ToBeVisibleAsync();
+        await search.FillAsync("");
+        await Assertions.Expect(games).ToHaveCountAsync(total);
+
+        // Filter by BGG mechanism; the chosen filter shows and can be removed.
+        await page.Locator("summary", new() { HasText = "BGG mechanisms" }).ClickAsync();
+        await page.GetByRole(AriaRole.Group, new() { Name = "BGG mechanisms" }).GetByRole(AriaRole.Button).Filter(new() { HasText = "Cooperative Game" }).ClickAsync();
+        await Assertions.Expect(games).ToHaveCountAsync(1);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Remove filter Cooperative Game" }).ClickAsync();
+        await Assertions.Expect(games).ToHaveCountAsync(total);
+
+        // BGG's mechanisms and description on keyboard focus (FR-013).
+        var wingspan = games.Filter(new() { HasText = "Wingspan" });
+        await wingspan.Locator(".about").FocusAsync();
+        await Assertions.Expect(wingspan.GetByRole(AriaRole.Tooltip)).ToBeVisibleAsync();
+        await Assertions.Expect(wingspan.GetByRole(AriaRole.Tooltip)).ToContainTextAsync("Engine Building");
+    }
+
+    [Fact]
+    public async Task An_attendee_picks_on_the_vote_screen_and_finds_themselves_first()
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await WaitUntilLive(page);
+        await page.GetByLabel("Not on the list? Type your name").FillAsync("Sky");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+
+        // The vote screen: 1st, 2nd and 3rd buttons per game, OK and Not for me, and button reordering (FR-016, FR-033).
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Sky's picks", Exact = true })).ToBeVisibleAsync();
+        await WaitUntilLive(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "2nd: Azul" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Move Azul up" }).ClickAsync();
+        var ranked = page.GetByRole(AriaRole.List, new() { Name = "Your ranked picks" });
+        await Assertions.Expect(ranked.GetByRole(AriaRole.Listitem).First).ToContainTextAsync("Azul");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Not for me: Pandemic" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Not for me: Pandemic" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await Assertions.Expect(page.GetByText("Sky's picks saved.")).ToBeAttachedAsync();
+
+        // Who's coming (FR-018): the viewer's row first, hosts marked, searchable.
+        var rows = page.GetByRole(AriaRole.Table).GetByRole(AriaRole.Row);
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Sky (you)");
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Azul · Wingspan");
+        await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToContainTextAsync("hosting");
+        await WaitUntilLive(page);
+        await page.GetByLabel("Find a person or a game").FillAsync("Sky");
+        await Assertions.Expect(rows).ToHaveCountAsync(2);
+    }
+
+    // The page is prerendered; typing before the live connection starts is lost.
+    private static Task WaitUntilLive(IPage page) =>
+        Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+}

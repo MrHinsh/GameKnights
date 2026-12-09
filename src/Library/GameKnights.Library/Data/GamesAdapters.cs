@@ -43,6 +43,14 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
                     v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                     v => System.Text.Json.JsonSerializer.Deserialize<List<ExpansionLink>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ExpansionLink>(),
                     new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ExpansionLink>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
+            e.Ignore(g => g.Mechanisms);
+            e.Property<List<string>>("_mechanisms")
+                .HasColumnName("Mechanisms")
+                .HasConversion(
+                    v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                    v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>(),
+                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
+            e.Property(g => g.Description).HasMaxLength(Game.DescriptionLength);
             e.Property(g => g.Weight).HasPrecision(4, 2);
             e.Property(g => g.BggRating).HasPrecision(4, 2);
         });

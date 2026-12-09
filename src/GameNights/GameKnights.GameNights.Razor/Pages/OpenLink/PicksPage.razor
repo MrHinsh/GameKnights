@@ -1,0 +1,129 @@
+@page "/n/{Link}/nights/{NightId:guid}/picks/{PersonId:guid}"
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject ScreenAreas Areas
+@inject NavigationManager Nav
+@* The vote screen (design canvas: Edit picks): one participant's picks, through the club link, no account needed. *@
+
+<PageTitle>@(Who is null ? "Edit picks" : $"{Who.FirstName}'s picks")</PageTitle>
+
+<p class="help" role="note"><strong>Help:</strong> Press 1st, 2nd or 3rd on the games you want most@(View?.ShowOkMarks ?? true ? ", and OK or Not for me on others" : ""). Reorder your picks with the arrows, then Save picks. Hover, focus or tap a game's name to see its BGG mechanisms and description.</p>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<p><a href="@NightHref">Back to the game night</a></p>
+
+@if (Error is not null)
+{
+    <p class="problem" role="alert">@Error</p>
+}
+
+@if (View is null || Who is null)
+{
+    @if (Error is null)
+    {
+        <p>Loading…</p>
+    }
+}
+else if (Who.HasAccount && View.SignedInAs != Who.Id)
+{
+    <p class="problem" role="alert">@Who.FirstName has an account, so only they can change their picks, signed in.</p>
+}
+else
+{
+    <h1>@View.Date.ToString("dddd d MMMM"): @Who.FirstName's picks</h1>
+    <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="Shown.Count" />
+    @if (Areas.For(ScreenAreas.ParticipantChoice) is { } choice)
+    {
+        <DynamicComponent Type="choice" Parameters="ChoiceParameters()" />
+    }
+}
+
+@code {
+    [Parameter] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+    [Parameter] public Guid PersonId { get; set; }
+
+    private OpenLinkView? View;
+    private ParticipantView? Who;
+    private OfferedGameFinder Finder = new();
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+
+    private string NightHref => $"/n/{Link}/nights/{NightId}";
+
+    private IReadOnlyList<OfferedGameView> Shown => View is null ? [] : Finder.Apply(View.OfferedGames);
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var r = await Api.GetNightAsync(Link, NightId);
+        View = r.Value;
+        Error = r.Ok ? null : r.Message;
+        Who = View?.Participants.FirstOrDefault(p => p.Id == PersonId);
+        if (View is not null && Who is null)
+        {
+            Error = "That name isn't registered for this night. Register on the game night page first.";
+        }
+    }
+
+    private Dictionary<string, object?> ChoiceParameters() => new()
+    {
+        ["View"] = View,
+        ["Who"] = Who,
+        ["Games"] = Shown,
+        ["Card"] = (RenderFragment<OfferedGameView>)(g => @<GameCard Offered="g" />),
+        ["Busy"] = Busy,
+        ["Save"] = EventCallback.Factory.Create<BallotInput>(this, Save),
+        ["Cancel"] = EventCallback.Factory.Create(this, () => Nav.NavigateTo(NightHref, forceLoad: true)),
+        ["Withdraw"] = EventCallback.Factory.Create(this, Withdraw),
+    };
+
+    private async Task Save(BallotInput ballot) => await Run(async () =>
+    {
+        var r = await Api.SaveBallotAsync(Link, NightId, PersonId, ballot);
+        if (r.Ok)
+        {
+            // A full load, so the night page reads the name this device now remembers (the attendee cookie).
+        Nav.NavigateTo($"{NightHref}?saved={Uri.EscapeDataString(Who!.FirstName)}", forceLoad: true);
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task Withdraw() => await Run(async () =>
+    {
+        var r = await Api.WithdrawAsync(Link, NightId, PersonId);
+        if (r.Ok)
+        {
+            Nav.NavigateTo(NightHref, forceLoad: true);
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task Run(Func<Task<string?>> action)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            Error = await action();
+            Status = Error;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

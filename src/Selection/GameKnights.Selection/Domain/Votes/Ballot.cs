@@ -33,8 +33,33 @@ public sealed class Ballot
     public bool IsProxy { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>
+    /// True for a host's default ballot (FR-016a): their own nominations, preferred first, standing in
+    /// until they cast a ballot of their own. Never stored.
+    /// </summary>
+    public bool IsDefault { get; private set; }
+
     public static Ballot Start(GameNightId night, PersonId person) =>
         new() { Id = Guid.NewGuid(), GameNightId = night, PersonId = person };
+
+    /// <summary>A host's default ballot: their nominations, preferred game first (FR-016a).</summary>
+    public static Ballot HostDefault(GameNightId night, PersonId host, IReadOnlyList<GameId> nominations) =>
+        new() { Id = Guid.Empty, GameNightId = night, PersonId = host, _ranks = [.. nominations], IsDefault = true };
+
+    /// <summary>
+    /// The ballots that count (FR-016a): every cast ballot, and for each host who has not cast one,
+    /// a default of their own active nominations, preferred first. Once a host saves picks, their own ballot replaces it.
+    /// </summary>
+    public static IReadOnlyList<Ballot> WithHostDefaults(
+        GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations)
+    {
+        var voted = cast.Select(b => b.PersonId).ToHashSet();
+        var defaults = activeNominations
+            .Where(n => !voted.Contains(n.Host))
+            .GroupBy(n => n.Host)
+            .Select(g => HostDefault(night, g.Key, g.OrderByDescending(n => n.Preferred).Select(n => n.Game).Distinct().ToList()));
+        return [.. cast, .. defaults];
+    }
 
     /// <summary>Replace the ballot's contents once the night's participant choice option accepts them.</summary>
     public Refusal? Cast(

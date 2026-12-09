@@ -21,7 +21,9 @@ public sealed record GameReferenceData(
     int PlayingTimeMinutes,
     decimal Weight,
     decimal BggRating,
-    IReadOnlyList<ExpansionLink>? Expansions = null);
+    IReadOnlyList<ExpansionLink>? Expansions = null,
+    IReadOnlyList<string>? Mechanisms = null,
+    string? Description = null);
 
 /// <summary>An expansion BGG links to a game.</summary>
 public sealed record ExpansionLink(int BggId, string Name);

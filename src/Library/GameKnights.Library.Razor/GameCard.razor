@@ -4,7 +4,18 @@
         <img src="@Offered.Game.ImageUrl" alt="" loading="lazy" />
     }
     <div>
-        <h3>@Offered.Game.Name@if (Offered.Expansions is { Count: > 0 } ex) {<span class="expansions"> + @string.Join(" + ", ex)</span>}</h3>
+        @* BGG's mechanisms and description show on hover, on keyboard focus and, on a phone, from a tap (FR-013). *@
+        <div class="about" tabindex="0" aria-describedby="@AboutId">
+            <h3>@Offered.Game.Name@if (Offered.Expansions is { Count: > 0 } ex) {<span class="expansions"> + @string.Join(" + ", ex)</span>}</h3>
+            <div class="more" id="@AboutId" role="tooltip">
+                <p class="mechanisms">@(Offered.Game.Mechanisms is { Count: > 0 } m ? string.Join(", ", m) : "No mechanisms from BGG yet")</p>
+                @if (!string.IsNullOrEmpty(Offered.Game.Description))
+                {
+                    <p>@Offered.Game.Description</p>
+                }
+                <a href="@Offered.Game.BggUrl" target="_blank" rel="noopener">More on BGG</a>
+            </div>
+        </div>
         <p class="facts">
             @* The host's player range when they set one (FR-037), else BGG's. *@
             <span>@(Offered.MinPlayers ?? Offered.Game.MinPlayers)–@(Offered.MaxPlayers ?? Offered.Game.MaxPlayers) players@(Offered.Game.BestPlayers is { } b ? $" (best {b})" : "")</span>
@@ -35,7 +46,8 @@
             @* How the game is learned (FR-012b) and its tutorial (FR-012a). *@
             <p class="meta">@Offered.Teaching@if (Offered.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
         }
-        <a href="@($"https://boardgamegeek.com/boardgame/{Offered.Game.BggId}")" target="_blank" rel="noopener">BGG page</a>
+        <a href="@Offered.Game.BggUrl" target="_blank" rel="noopener">BGG page</a>
+        @ChildContent
     </div>
 </article>
 
@@ -43,6 +55,11 @@
     [Parameter, EditorRequired] public OfferedGameView Offered { get; set; } = default!;
     /// <summary>Show hosts and ranked counts (the open link); off for a host's own nominations.</summary>
     [Parameter] public bool ShowVotes { get; set; } = true;
+
+    /// <summary>Anything under the card, such as the vote screen's pick buttons.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string AboutId => $"about-{Offered.Game.Id:N}";
 
     private static readonly string[] Ordinals = ["1st", "2nd", "3rd", "4th", "5th"];
 

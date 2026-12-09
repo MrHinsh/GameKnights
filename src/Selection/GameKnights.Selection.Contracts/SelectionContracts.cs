@@ -63,10 +63,13 @@ public enum TeachAnswer
     KnowsGame,
 }
 
-/// <summary>A ballot. <c>Teach</c> holds the voter's teach answers, only for games ranked or ticked OK (FR-016d).</summary>
+/// <summary>
+/// A ballot. <c>Teach</c> holds the voter's teach answers, only for games ranked or ticked OK (FR-016d);
+/// <c>IsDefault</c> marks a host's default of their own nominations, not yet changed (FR-016a).
+/// </summary>
 public sealed record BallotDto(
     PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt,
-    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null);
+    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false);
 
 public interface ISelectionQueries
 {

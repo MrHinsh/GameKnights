@@ -83,8 +83,30 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
                 .Where(l => (string?)l.Attribute("type") == "boardgameexpansion" && (string?)l.Attribute("inbound") != "true")
                 .Select(l => new ExpansionLink(Int(l.Attribute("id")?.Value) ?? 0, WebUtility.HtmlDecode((string?)l.Attribute("value") ?? "")))
                 .Where(e => e.BggId > 0 && e.Name.Length > 0)
-                .ToList());
+                .ToList(),
+            item.Elements("link")
+                .Where(l => (string?)l.Attribute("type") == "boardgamemechanic")
+                .Select(l => WebUtility.HtmlDecode((string?)l.Attribute("value") ?? ""))
+                .Where(m => m.Length > 0)
+                .ToList(),
+            PlainText(item.Element("description")?.Value));
     }
+
+    /// <summary>BGG's description as plain text: entities decoded, line breaks kept, markup dropped.</summary>
+    public static string? PlainText(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return null;
+        }
+
+        var text = WebUtility.HtmlDecode(WebUtility.HtmlDecode(description));
+        text = Markup().Replace(text, "");
+        return text.Trim() is { Length: > 0 } t ? t : null;
+    }
+
+    [GeneratedRegex("<[^>]+>")]
+    private static partial Regex Markup();
 
     private async Task<XDocument> GetXmlAsync(string path, CancellationToken ct)
     {

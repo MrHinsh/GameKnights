@@ -110,10 +110,11 @@ public class OpenLinkJourneyTests(RunningApp app)
         await WaitUntilLive(page);
         await page.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
         await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks" })).ToBeVisibleAsync();
-
-        await page.GetByLabel("1st").SelectOptionAsync(new SelectOptionValue { Label = "Wingspan" });
-        await page.GetByLabel("2nd").SelectOptionAsync(new SelectOptionValue { Label = "Azul" });
+        // The vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
+        await WaitUntilLive(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "2nd: Azul" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Quinn's picks saved.")).ToBeAttachedAsync();
 
@@ -124,12 +125,13 @@ public class OpenLinkJourneyTests(RunningApp app)
         var quinn = watcherPage.GetByRole(AriaRole.Row).Filter(new() { HasText = "Quinn" });
         await Assertions.Expect(quinn).ToContainTextAsync("Wingspan · Azul", new() { Timeout = 10_000 });
         var wingspan = watcherPage.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" }).Filter(new() { HasText = "Hosted by" });
-        await Assertions.Expect(wingspan).ToContainTextAsync("1st Quinn");
+        // Alex hosts Wingspan, so it is already Alex's default 1st (FR-016a); Quinn joins them.
+        await Assertions.Expect(wingspan).ToContainTextAsync(new System.Text.RegularExpressions.Regex("1st [^·]*Quinn"));
 
         // Anyone can change a name-only person's picks from another phone.
         await quinn.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" }).ClickAsync();
-        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks" })).ToBeVisibleAsync();
-        await Assertions.Expect(watcherPage.GetByLabel("1st").Locator("option:checked")).ToHaveTextAsync("Wingspan");
+        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" })).ToHaveAttributeAsync("aria-pressed", "true");
     }
 
     // The page is prerendered; typing before the live connection starts is lost.

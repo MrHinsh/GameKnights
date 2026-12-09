@@ -56,10 +56,11 @@ internal static class SelectionMap
     public static PhaseDto ToDto(this Phase p, DateTimeOffset now) =>
         new(p.Kind.ToDto(), p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
 
-    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach);
+    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault);
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
         n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink);
+
 }
 
 /// <summary>The options the club's settings choose for each Selection slot (a snapshot per night is T101).</summary>
@@ -446,7 +447,7 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
-        var ballots = await repo.GetBallotsAsync(night, ct);
+        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)));
         return nominations.GroupBy(n => n.GameId)
             .Select(g => new OfferedGameDto(
                 g.Key,
@@ -456,10 +457,18 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     }
 
     public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) =>
-        (await repo.GetBallotAsync(night, person, ct))?.ToDto();
+        (await repo.GetBallotAsync(night, person, ct))?.ToDto()
+            ?? (await CountingAsync(night, ct)).FirstOrDefault(b => b.PersonId == person)?.ToDto();
 
+    /// <summary>Every ballot that counts, hosts' defaults included (FR-016a).</summary>
     public async Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetBallotsAsync(night, ct)).Select(b => b.ToDto()).ToList();
+        (await CountingAsync(night, ct)).Select(b => b.ToDto()).ToList();
+
+    private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, CancellationToken ct)
+    {
+        var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn);
+        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)));
+    }
 }
 
 /// <summary>Repoint a merged member's ballots and nominations, on every game night, to their account.</summary>

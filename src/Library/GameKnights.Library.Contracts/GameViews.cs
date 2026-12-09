@@ -11,7 +11,13 @@ public sealed record GameView(
     int? BestPlayers,
     int PlayingTimeMinutes,
     decimal Weight,
-    decimal BggRating);
+    decimal BggRating,
+    IReadOnlyList<string>? Mechanisms = null,
+    string? Description = null)
+{
+    /// <summary>The game's page on BoardGameGeek.</summary>
+    public string BggUrl => $"https://boardgamegeek.com/boardgame/{BggId}";
+}
 
 public sealed record GameSearchHitView(int BggId, string Name, int? Year);
 

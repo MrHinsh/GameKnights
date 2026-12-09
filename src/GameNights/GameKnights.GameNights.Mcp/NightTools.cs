@@ -25,11 +25,28 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts, who is coming with their picks (first names only), the most games you may rank, and the tables once published.")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (first names only; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, and the tables once published.")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
-        CancellationToken ct) => Answer.From(await api.GetMyNightAsync(gameNightId, ct));
+        [Description("Optional: only the people whose first name, or one of whose picks, contains this text.")] string? peopleSearch = null,
+        CancellationToken ct = default)
+    {
+        var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
+        var text = peopleSearch?.Trim() ?? "";
+        string Name(Guid g) => night.OfferedGames.FirstOrDefault(o => o.Game.Id == g)?.Game.Name ?? "";
+        return night with
+        {
+            // The same order as the game night page (FR-018): you first, then by first name.
+            Participants = night.Participants
+                .Where(p => text.Length == 0
+                    || p.FirstName.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+                    || p.Picks.Any(g => Name(g).Contains(text, StringComparison.CurrentCultureIgnoreCase)))
+                .OrderByDescending(p => p.Id == night.SignedInAs)
+                .ThenBy(p => p.FirstName, StringComparer.CurrentCulture)
+                .ToList(),
+        };
+    }
 
     [McpServerTool(Name = "register_for_night", Idempotent = true)]
     [Description("Say you are coming to a game night (registers you, the signed-in person, only). Refused when the night is full or registration has closed.")]
