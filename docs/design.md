@@ -678,7 +678,8 @@ The app is a .NET modular monolith on Azure: one deployable unit with strict mod
 Project layout screams what the app does, not how it is built. Every folder, project and namespace has the same name, starting with GameKnights, and there is one rule:
 
 - `GameKnights.<Capability>` is one capability's core: its rules, use cases, data, the contracts other capabilities may use, and the slots it offers. Each is one project, with Domain/, Application/, Contracts/ and Data/ folders inside it; architecture tests keep those layers apart by namespace.
-- `GameKnights.<Capability>.<Slot>.<Name>` is one option plugged into one of that capability's slots, whether a choice a club or game night makes (an allocator, a selection mode) or an outside service (BGG, email). Each is one project holding its code, its screens and its settings. It references only its capability's Contracts and the SharedKernel, never another option; the capability never references its options, and GameKnights.Host wires each slot's options by name.
+- `GameKnights.<Capability>.<Slot>.<Name>` is one option plugged into one of that capability's slots, whether a choice a club or game night makes (an allocator, a selection mode) or an outside service (BGG, email). Each is one project holding its code, its screens and its settings. It references only its capability's Slots project and the SharedKernel, never another option; the capability never references its options, and GameKnights.Host wires each slot's options by name.
+- `GameKnights.<Capability>.Slots` is the small project an option builds against: that capability's slot interfaces, the named areas its screens offer and their contracts, and the shared types an option needs. It is versioned with care, because changing it breaks options.
 
 ```text
 Build.ps1          Single entry point: build, test, package, deploy
@@ -724,7 +725,15 @@ tests/             One test project per capability (GameKnights.Selection.Tests)
                    GameKnights.EndToEnd.Tests; Fakes/ holds the in-memory fake for every slot
 ```
 
-To add an option, create `GameKnights.<Capability>.<Slot>.<Name>` with its policy class, settings record and settings panel; nothing else changes. Development stand-ins (the dev sign-in and the recorded BGG stub) are options too, for example `GameKnights.People.SignIn.Development`.
+To add an option, create `GameKnights.<Capability>.<Slot>.<Name>` with its policy class, settings record and settings panel; nothing else changes. Inside, every option uses the same folders: the policy class at the top, Rules/, Settings/, Endpoints/, Ui/Settings/, Ui/Areas/, Ui/Pages/ (only if it adds pages) and a README.md; its tests are in tests/GameKnights.<Capability>.<Slot>.<Name>.Tests/.
+
+**Contributing options.** Anyone can contribute an option, and contributions come into this repository first:
+
+- **How:** a pull request adding one `GameKnights.<Capability>.<Slot>.<Name>` project and its tests, created with `./tools/New-Extension.ps1 -Capability <Capability> -Slot <Slot> -Name <Name>`. It changes nothing outside its own folders except the solution file.
+- **Guide:** `docs/extensions.md` explains each slot, its areas and their contracts, the settings record, endpoints, screens and the README, with Democracy's options as worked examples.
+- **Checks:** each slot has a test kit every option must pass (for example, seating: seats never exceed a game's maximum; every option: settings have defaults and round-trip through a night's snapshot). Architecture tests prove the option references only its capability's Slots project and the SharedKernel. Review uses a checklist: accessibility (WCAG 2.2 AA, a button for every drag), theme roles only, privacy defaults, plain-language README, and no new outside dependency without approval.
+- **Shipping:** a merged option ships with the app and is off until a club chooses it for a night, a series or as its default; an unfinished option can be merged as unavailable.
+- **Later:** options published as separate packages that a deployment adds by configuration, without changing this repository. The Slots projects and test kits are designed so that needs no rewrite. Development stand-ins (the dev sign-in and the recorded BGG stub) are options too, for example `GameKnights.People.SignIn.Development`.
 
 **Local development with .NET Aspire:** `./Build.ps1 -Target Run` starts the Aspire AppHost, which runs the web app, API and workers alongside local stand-ins for the cloud services:
 
