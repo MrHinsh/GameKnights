@@ -5,6 +5,7 @@ using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
@@ -12,37 +13,64 @@ using GameKnights.SharedKernel.Events;
 namespace GameKnights.Host.Persistence;
 
 /// <summary>
-/// Seeds a development club from a private file of real club data: the club, its hosts and their
-/// games, everyone registered, the host call closed and voting open. The file never goes in the
-/// repository: it lives in the git-ignored private/ folder, and Aspire passes its path as Seed:SheetFile.
-/// Every host is a dev account, so the dev sign-in page lists them all. Uses the real use cases.
+/// Seeds a development club from a private file of club data: the club, its past nights (who hosted
+/// and played what), then this week's hosts and their games with everyone registered, the host call
+/// closed and voting open. The file never goes in the repository: it lives in the git-ignored
+/// private/ folder, and Aspire passes its path as Seed:SheetFile. Every person is a dev account, so
+/// the dev sign-in page lists them all. Uses the real use cases.
 /// </summary>
 public static class SheetClub
 {
-    private sealed record Data(ClubData Club, string Organiser, HostData[] Hosts, BallotData? Ballot);
+    private sealed record Data(
+        ClubData Club, CurrentData? Current, string? Organiser, HostData[]? Hosts, BallotData? Ballot, VoteData[]? Ballots,
+        GameData[]? Games, NightData[]? History);
 
-    private sealed record ClubData(string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables);
+    /// <summary>The club's settings. Selection mode and Borda weights are recorded for reference: the seed uses the app's defaults (Democracy, 3/2/1/0.5).</summary>
+    private sealed record ClubData(
+        string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables,
+        int? AverageTableSize = null, ScoringMethodDto? ScoringMethod = null, int? MaxNominationsPerHost = null, int? MaxRanks = null);
+
+    private sealed record CurrentData(string Organiser, HostData[] Hosts, BallotData? Ballot, VoteData[]? Ballots);
 
     private sealed record HostData(string Name, int[] Games);
 
     private sealed record BallotData(string Voter, string[] Top, string[] Happy);
 
+    /// <summary>A ballot by BGG id; an empty one is someone who signed up without voting.</summary>
+    private sealed record VoteData(string Voter, int[] Top, int[] Happy);
+
+    private sealed record GameData(
+        int BggId, string Name, string? ImageUrl, int MinPlayers, int MaxPlayers, int? BestPlayers,
+        int PlayingTimeMinutes, decimal Weight, decimal BggRating);
+
+    private sealed record NightData(DateOnly Date, TableData[] Tables);
+
+    private sealed record TableData(string Game, int? BggId, string? Host, string[] Players);
+
     private static readonly JsonSerializerOptions Json =
         new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
+    private static Data Read(string file) =>
+        File.Exists(file)
+            ? JsonSerializer.Deserialize<Data>(File.ReadAllText(file), Json)!
+            : throw new FileNotFoundException($"Seed:Club is Sheet, but the private club data file is missing: {file}", file);
+
+    /// <summary>The games the file carries, for the recorded BGG stub.</summary>
+    public static IReadOnlyList<GameReferenceData> RecordedGames(string? file) =>
+        file is null || !File.Exists(file)
+            ? []
+            : [.. (Read(file).Games ?? []).Select(g => new GameReferenceData(
+                g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating))];
+
     public static async Task<SampleClub.Seeded?> SeedAsync(IServiceProvider services, string file, CancellationToken ct = default)
     {
-        if (!File.Exists(file))
-        {
-            throw new FileNotFoundException($"Seed:Club is Sheet, but the private club data file is missing: {file}", file);
-        }
-
-        var data = JsonSerializer.Deserialize<Data>(await File.ReadAllTextAsync(file, ct), Json)!;
+        var data = Read(file);
+        var current = data.Current ?? new CurrentData(data.Organiser!, data.Hosts!, data.Ballot, data.Ballots);
+        var votes = current.Ballots ?? [];
 
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
         var membership = sp.GetRequiredService<IMembershipQueries>();
-        var nights = sp.GetRequiredService<IGameNightQueries>();
         var accounts = sp.GetRequiredService<DevAccounts>();
         if ((await membership.GetClubSettingsAsync(ct)).SetUpComplete)
         {
@@ -51,6 +79,7 @@ public static class SheetClub
 
         var signIn = sp.GetRequiredService<ISignIn>();
         var dispatcher = sp.GetRequiredService<OutboxDispatcher>();
+        var people = new Dictionary<string, PersonId>(StringComparer.OrdinalIgnoreCase);
 
         async Task<PersonId> Account(string name)
         {
@@ -60,18 +89,36 @@ public static class SheetClub
             return p.Value.Id;
         }
 
+        async Task<PersonId> Member(string name)
+        {
+            if (!people.TryGetValue(name, out var id))
+            {
+                id = await Account(name);
+                await sp.GetRequiredService<IJoinTheClub>().JoinAsync(id, ct);
+                people[name] = id;
+            }
+
+            return id;
+        }
+
         var club = data.Club;
-        var organiser = await Account(data.Organiser);
+        var organiser = await Account(current.Organiser);
+        people[current.Organiser] = organiser;
         await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(organiser, new ClubSettingsChange(
             Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay,
-            StartTime: club.Start, ClosingTime: club.Close, TimeZone: club.TimeZone, Tables: club.Tables), ct);
+            StartTime: club.Start, ClosingTime: club.Close, TimeZone: club.TimeZone, Tables: club.Tables,
+            AverageTableSize: club.AverageTableSize, ScoringMethod: club.ScoringMethod,
+            MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks), ct);
 
-        var people = new Dictionary<string, PersonId> { [data.Organiser] = organiser };
-        foreach (var host in data.Hosts.Where(h => h.Name != data.Organiser))
+        foreach (var night in (data.History ?? []).OrderBy(n => n.Date))
         {
-            var id = await Account(host.Name);
-            await sp.GetRequiredService<IJoinTheClub>().JoinAsync(id, ct);
-            people[host.Name] = id;
+            await ReplayAsync(sp, club, night, organiser, Member, ct);
+            await dispatcher.DispatchPendingAsync(ct);
+        }
+
+        foreach (var name in current.Hosts.Select(h => h.Name).Concat(votes.Select(v => v.Voter)))
+        {
+            await Member(name);
         }
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(club.TimeZone);
@@ -81,41 +128,145 @@ public static class SheetClub
             date = date.AddDays(1);
         }
 
-        var night = (await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
+        var thisWeek = (await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
             new ScheduleGameNight(date, club.Start, club.Close, club.Venue, club.Tables, null), organiser, ct)).Value!;
         await dispatcher.DispatchPendingAsync(ct);
 
         var find = sp.GetRequiredService<IFindAGame>();
         var nominate = sp.GetRequiredService<INominate>();
-        foreach (var host in data.Hosts)
+        foreach (var host in current.Hosts)
         {
             for (var i = 0; i < host.Games.Length; i++)
             {
                 var game = await find.GetOrFetchAsync(host.Games[i], ct);
-                await nominate.NominateAsync(new NominateRequest(night.Id, game.Value!.Id, i == 0, null, null), people[host.Name], ct);
+                await nominate.NominateAsync(new NominateRequest(thisWeek.Id, game.Value!.Id, i == 0, null, null), people[host.Name], ct);
             }
         }
 
-        var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(night.Id, PhaseKindDto.HostCall, organiser, ct);
+        await sp.GetRequiredService<IControlPhases>().CloseAsync(thisWeek.Id, PhaseKindDto.HostCall, organiser, ct);
 
         var register = sp.GetRequiredService<IRegister>();
-        foreach (var p in people.Values)
+        var thisWeeksPeople = current.Hosts.Select(h => people[h.Name]).Concat(votes.Select(v => people[v.Voter])).Append(organiser).Distinct().ToList();
+        foreach (var p in thisWeeksPeople)
         {
-            await register.RegisterAsync(night.Id, p, organiser, Channel.Proxy, ct);
+            await register.RegisterAsync(thisWeek.Id, p, organiser, Channel.Proxy, ct);
         }
 
-        if (data.Ballot is { } ballot)
+        if (current.Ballot is { } ballot)
         {
-            var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night.Id, ct)).Select(o => o.GameId).ToList();
+            var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(thisWeek.Id, ct)).Select(o => o.GameId).ToList();
             var byName = await sp.GetRequiredService<IGameQueries>().GetManyAsync(offered, ct);
             GameId G(string name) => byName.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id;
-            await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, people[ballot.Voter],
+            await sp.GetRequiredService<IRankOfferedGames>().CastAsync(thisWeek.Id, people[ballot.Voter],
                 [.. ballot.Top.Select(G)], [.. ballot.Happy.Select(G)], [], organiser, Channel.Proxy, ct);
         }
 
+        if (votes.Length > 0)
+        {
+            var games = sp.GetRequiredService<IGameQueries>();
+            var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(thisWeek.Id, ct)).Select(o => o.GameId).ToList();
+            var byBgg = (await games.GetManyAsync(offered, ct)).Values.ToDictionary(g => g.BggId, g => g.Id);
+            List<GameId> Ids(int[] bgg) => [.. bgg.Where(byBgg.ContainsKey).Select(b => byBgg[b])];
+            foreach (var v in votes.Where(v => v.Top.Length + v.Happy.Length > 0))
+            {
+                await sp.GetRequiredService<IRankOfferedGames>().CastAsync(thisWeek.Id, people[v.Voter], Ids(v.Top), Ids(v.Happy), [], organiser, Channel.Proxy, ct);
+            }
+        }
+
         await dispatcher.DispatchPendingAsync(ct);
-        var link = await sp.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(ct);
-        return new SampleClub.Seeded(night.Id, link, organiser, organiser, [.. people.Values], []);
+        var link = await sp.GetRequiredService<IClubLink>().GetTokenAsync(ct);
+        return new SampleClub.Seeded(thisWeek.Id, link, organiser, organiser, thisWeeksPeople, []);
+    }
+
+    /// <summary>
+    /// One past night as it happened: each table's host nominates its game, everyone registers, the
+    /// organiser sets the games that ran, seats the players and publishes. Tables whose game has no
+    /// BGG id are left out; a host runs one table, so a second table goes to one of its players.
+    /// </summary>
+    private static async Task ReplayAsync(
+        IServiceProvider sp, ClubData club, NightData night, PersonId organiser, Func<string, Task<PersonId>> member, CancellationToken ct)
+    {
+        var tables = new List<(GameId Game, PersonId Host, List<PersonId> Players)>();
+        var find = sp.GetRequiredService<IFindAGame>();
+        var hosts = new HashSet<PersonId>();
+        foreach (var t in night.Tables.Where(t => t.BggId is not null && (t.Players.Length > 0 || t.Host is not null)))
+        {
+            var game = await find.GetOrFetchAsync(t.BggId!.Value, ct);
+            if (!game.IsSuccess || tables.Any(x => x.Game == game.Value!.Id))
+            {
+                continue;
+            }
+
+            var players = new List<PersonId>();
+            foreach (var p in t.Players)
+            {
+                players.Add(await member(p));
+            }
+
+            var candidates = t.Host is null ? players : players.Prepend(await member(t.Host)).ToList();
+            var host = candidates.FirstOrDefault(p => !hosts.Contains(p));
+            if (host == default)
+            {
+                continue;
+            }
+
+            hosts.Add(host);
+            tables.Add((game.Value!.Id, host, players.Where(p => p != host).ToList()));
+        }
+
+        if (tables.Count == 0)
+        {
+            return;
+        }
+
+        var scheduled = await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
+            new ScheduleGameNight(night.Date, club.Start, club.Close, club.Venue, Math.Max(club.Tables, tables.Count), null), organiser, ct);
+        var id = scheduled.Value?.Id ?? throw new InvalidOperationException($"Could not schedule the past night {night.Date}: {scheduled.Refusal}");
+
+        var nominate = sp.GetRequiredService<INominate>();
+        foreach (var t in tables)
+        {
+            await nominate.NominateAsync(new NominateRequest(id, t.Game, true, null, null), t.Host, ct);
+        }
+
+        var phases = sp.GetRequiredService<IControlPhases>();
+        await phases.CloseAsync(id, PhaseKindDto.HostCall, organiser, ct);
+        var register = sp.GetRequiredService<IRegister>();
+        foreach (var p in tables.SelectMany(t => t.Players.Prepend(t.Host)).Distinct())
+        {
+            await register.RegisterAsync(id, p, organiser, Channel.Proxy, ct);
+        }
+
+        await phases.CloseAsync(id, PhaseKindDto.Voting, organiser, ct);
+
+        var offers = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(id, ct))
+            .SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.NominationId)))
+            .ToList();
+        var seating = sp.GetRequiredService<IArrangeSeating>();
+        var offerIds = tables
+            .Select(t => offers.FirstOrDefault(o => o.GameId == t.Game && o.Host == t.Host).NominationId)
+            .Where(o => o != Guid.Empty)
+            .ToList();
+        var draft = await seating.SetGamesThatRunAsync(id, offerIds, organiser, ct);
+        if (!draft.IsSuccess)
+        {
+            return;
+        }
+
+        foreach (var t in tables)
+        {
+            var table = draft.Value!.Draft.FirstOrDefault(d => d.GameId == t.Game && d.Host == t.Host);
+            if (table is null)
+            {
+                continue;
+            }
+
+            foreach (var p in t.Players)
+            {
+                await seating.SeatAsync(id, p, table.TableNo, organiser, ct);
+            }
+        }
+
+        await seating.PublishAsync(id, organiser, ct);
     }
 }

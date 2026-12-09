@@ -1,0 +1,17 @@
+{
+  "$comment": "Copy to private/club-import/sources.json and fill in. Sheets must be readable by anyone with the link.",
+  "club": {
+    "name": "<club name>", "venue": "<venue>", "meetingDay": "Monday", "start": "18:30", "close": "22:30",
+    "timeZone": "Europe/London", "tables": 14, "averageTableSize": 4,
+    "selectionMode": "Democracy", "scoringMethod": "Borda", "borda": { "first": 3, "second": 2, "third": 1, "ok": 0.5 },
+    "maxNominationsPerHost": 3, "maxRanks": 3
+  },
+  "signUp": {
+    "sheetId": "<sign-up sheet id>",
+    "year": 2026,
+    "tabs": { "signUp": "Sign Up Here", "seats": "Stat Data", "hosts": "SSBG Stats", "check": "Stat Check" }
+  },
+  "yearly": [
+    { "year": 2025, "sheetId": "<yearly stats sheet id>", "tabs": { "hosts": "Game Stats", "games": "Game Details" } }
+  ]
+}

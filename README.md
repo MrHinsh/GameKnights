@@ -61,6 +61,7 @@ You need an Azure subscription and a free Auth0 tenant. Then:
 ```powershell
 ./Setup-Environment.ps1 -Environment myclub            # create or update Azure and Auth0
 ./Build.ps1 -Target Deploy -Environment myclub         # set up, then deploy
+./Build.ps1 -Target Deploy -Environment ssbg-sandbox -Scenario senario-democracy-01.json  # test site only: reset its data to a scenario from tests/assets (built by tools/club-import)
 ```
 
 Your deployment's settings stay out of this public repository, and secrets go to Key Vault. See [docs/environment-setup.md](docs/environment-setup.md) for the full steps, including the few that stay manual.

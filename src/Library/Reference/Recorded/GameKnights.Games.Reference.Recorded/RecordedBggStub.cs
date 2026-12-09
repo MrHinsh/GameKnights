@@ -71,12 +71,23 @@ public sealed class RecordedBggStub : IGameReference
         new(146704, "Lords of Waterdeep: Rapid Expansion Promo Card", null, 0, 0, null, 0, 0m, 0m),
     ];
 
+    private readonly IReadOnlyList<GameReferenceData> games;
+
+    public RecordedBggStub()
+        : this([])
+    {
+    }
+
+    /// <summary>The fixed catalogue plus further recorded games, such as those a seed file carries.</summary>
+    public RecordedBggStub(IEnumerable<GameReferenceData> recorded) =>
+        games = [.. Catalogue, .. recorded.Where(r => Catalogue.All(g => g.BggId != r.BggId))];
+
     public Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(Catalogue
+        Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(games
             .Where(g => g.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
             .Select(g => new ReferenceSearchHit(g.BggId, g.Name, null))
             .ToList());
 
     public Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct) =>
-        Task.FromResult(Catalogue.FirstOrDefault(g => g.BggId == bggId) ?? Expansions.FirstOrDefault(g => g.BggId == bggId));
+        Task.FromResult(games.FirstOrDefault(g => g.BggId == bggId) ?? Expansions.FirstOrDefault(g => g.BggId == bggId));
 }

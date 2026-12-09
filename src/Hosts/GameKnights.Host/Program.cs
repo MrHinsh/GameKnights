@@ -98,9 +98,13 @@ services.AddSingleton<GameKnights.Notifications.Contracts.INotificationChannel, 
 services.AddScoped<GameKnights.Notifications.Contracts.IMessageLinks, MessageLinks>();
 services.AddSingleton<SetupLinkTokens>();
 services.AddSingleton<GameKnights.Membership.Contracts.IClubLinks, ClubLinkTokens>();
+// Seed:SheetFile may be relative to the app's folder: a deployed test site carries its scenario in seed/.
+var sheetFile = config["Seed:SheetFile"] is { } seedFile ? Path.Combine(builder.Environment.ContentRootPath, seedFile) : null;
 if (config.GetValue("Bgg:UseRecordedStub", true))
 {
-    services.AddSingleton<IGameReference, RecordedBggStub>();
+    // The sheet seed file carries the games its history played, so the stub can serve them offline.
+    var sheetGames = config.GetValue<string>("Seed:Club") == "Sheet" ? SheetClub.RecordedGames(sheetFile) : [];
+    services.AddSingleton<IGameReference>(new RecordedBggStub(sheetGames));
 }
 else
 {
@@ -176,7 +180,7 @@ if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
     // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
     if (config.GetValue<string>("Seed:Club") == "Sheet")
     {
-        await SheetClub.SeedAsync(app.Services, config["Seed:SheetFile"] ?? throw new InvalidOperationException("Seed:SheetFile is not set."));
+        await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."));
     }
 
     await SampleClub.SeedAsync(app.Services);

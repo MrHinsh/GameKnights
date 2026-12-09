@@ -12,7 +12,7 @@ Development and tests must not call BGG: it is slow, limited, and needs a token.
 ## How it works
 
 1. A host searches for a game.
-2. Recorded looks in its fixed list of recorded games.
+2. Recorded looks in its fixed list of recorded games, plus any games the seed scenario file lists (`Seed:Club` = Sheet).
 3. It returns the matching details, just as Bgg would.
 
 ---
