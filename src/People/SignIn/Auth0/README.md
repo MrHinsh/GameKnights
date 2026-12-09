@@ -42,7 +42,7 @@ From configuration (the `Auth0` section):
 
 ### Attendee
 
-- Sign in, if they want an account → `/auth/sign-in`. Not needed: the open link works without an account.
+- Sign in, if they want an account → `/auth/sign-in`. Not needed: the club link works without an account.
 - A failed sign-in → `/auth/sign-in-failed`.
 
 ## Technical

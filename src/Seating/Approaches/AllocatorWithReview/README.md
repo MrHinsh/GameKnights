@@ -45,7 +45,7 @@ From `AllocatorWithReviewSettings`:
 
 ### Attendee
 
-- See their table → the tables link (`/t/{token}`). Works without an account.
+- See their table → the club link, on the night (`/n/{link}/nights/{nightId}`). Works without an account.
 - Be told of a change → "seat changed" email, for members with email turned on.
 
 ## Technical

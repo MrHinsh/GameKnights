@@ -7,11 +7,11 @@
 **Status**: Draft
 
 **Input**: User description: "First slice of the Board Game Night App, as defined in docs/design.md
-under 'Product goal and first release' → 'First slice (proposed)': open link (register and vote
-without an account), invite link and email-code sign-in; game nights from one or more series and one-off nights; nominate with BGG
+under 'Product goal and first release' → 'First slice (proposed)': club link (register and vote
+without an account, and join by it) and email-code sign-in; game nights from one or more series and one-off nights; nominate with BGG
 lookup; rank games; organiser chooses Borda or STV scoring; organiser screen with vote scores, the
-unseated list, manual drag-and-drop seating and publish; a read-only tables link for WhatsApp; email
-reminders and a ready-to-paste WhatsApp reminder carrying the open link; CSV and printable export of
+unseated list, manual drag-and-drop seating and publish; the tables on the club link for WhatsApp; email
+reminders and a ready-to-paste WhatsApp reminder carrying the club link; CSV and printable export of
 registrations and tables."
 
 **Source of requirements**: `docs/design.md` (primary). Where this spec and the design doc differ,
@@ -35,7 +35,7 @@ unavailable until then.
 - Q: Under Borda, should a game marked OK score 0.5 points? → A: Only games explicitly ticked OK
   score 0.5; unmarked games score 0. Beyond the ballot, the backup is the person's want-to-play
   list, and the organiser has the final say.
-- Q: How are two people with the same name told apart on the open link? → A: A new name that
+- Q: How are two people with the same name told apart on the club link? → A: A new name that
   matches an existing one must add an initial or nickname; the name list shows these.
 - Q: Under STV, how many votes does a game need to run? → A: Each game's own minimum player
   count (the host's minimum, or BGG's if the host set none). *Superseded 2026-12-09: the quota is
@@ -313,13 +313,13 @@ their BGG details and who has ranked each, and at what position.
 
 **Why this priority**: Without offered games there is nothing to vote on; the cycle cannot run.
 
-**Independent Test**: A signed-in member, and a name-only member on the open link, each nominate
+**Independent Test**: A signed-in member, and a name-only member on the club link, each nominate
 three games by searching BGG; they appear on the
 game night page with image, player count, playing time and weight.
 
 **Acceptance Scenarios**:
 
-1. **Given** the host call is open, **When** a member, signed in or name-only on the open link,
+1. **Given** the host call is open, **When** a member, signed in or name-only on the club link,
    searches a game by name or pastes a BGG link, **Then** they can nominate it and it shows with image, players (and best count),
    playing time, weight, BGG rating and a link to its BGG page, and its BGG mechanisms and
    description on hover or focus.
@@ -331,8 +331,8 @@ game night page with image, player count, playing time and weight.
    **Then** votes on the withdrawn game move to each voter's next choice.
 5. **Given** a game whose playing time plus the teach allowance runs past the venue's closing time,
    **When** it is nominated, **Then** the host is warned but may proceed.
-6. **Given** a person using only the open link, **When** they nominate for themselves or another
-   name-only member, **Then** the nomination is saved and audited with the channel "open link";
+6. **Given** a person using only the club link, **When** they nominate for themselves or another
+   name-only member, **Then** the nomination is saved and audited with the channel "open link" (the club link);
    they are not asked to sign in (changed 2026-12-09: before, they were asked to sign in).
 7. **Given** an organiser, **When** they nominate a game for any member, **Then** it is saved as a
    proxy nomination, marked and audited.
@@ -382,13 +382,13 @@ joins; no password is ever asked for.
 
 Account holders get emails at each phase ("nominations open", "voting open", "voting closes soon",
 "tables published", "your seat changed"). The organiser copies a ready-made WhatsApp reminder that
-carries the open link, the only reminder name-only members get.
+carries the club link, the only reminder name-only members get.
 
 **Why this priority**: Many members forget to sign up; reminders drive participation, which the
 leading measures track.
 
 **Independent Test**: With a game night in voting, an account holder receives "voting closes soon"
-by email with a one-click link, and the organiser copies a reminder containing the open link.
+by email with a one-click link, and the organiser copies a reminder containing the club link.
 
 **Acceptance Scenarios**:
 
@@ -396,7 +396,7 @@ by email with a one-click link, and the organiser copies a reminder containing t
    account holder has email on,
    **Then** they receive the message with a link straight to the relevant screen.
 2. **Given** the organiser screen, **When** the organiser copies the WhatsApp reminder, **Then** it
-   states what is due, and when if a close is scheduled, and contains the open link.
+   states what is due, and when if a close is scheduled, and contains the club link.
 3. **Given** a member who turned a message type off, **When** that message is due, **Then** they do
    not receive it.
 
@@ -458,7 +458,7 @@ paper.
 
 ### Edge Cases
 
-- Two people with the same name use the open link: a new name that matches an existing member's
+- Two people with the same name use the club link: a new name that matches an existing member's
   name is refused until the person adds an initial or nickname, and the name list shows it.
 - A host's game does not run: the host is seated by their own votes like any participant.
 - Two hosts nominate the same game (normally only at the organiser's request): both run if votes support two tables; otherwise the host whose
@@ -661,7 +661,7 @@ paper.
   soon (only where voting's close is scheduled), tables published and seat changed, each with a
   direct link; members MUST be able to turn message types off.
 - **FR-029**: The organiser screen MUST offer a ready-to-paste WhatsApp reminder that carries the
-  open link and the next deadline, where a close is scheduled; otherwise it says what is open now.
+  club link and the next deadline, where a close is scheduled; otherwise it says what is open now.
 - **FR-030**: Organisers MUST be able to export registrations (with votes) and tables as CSV and as a
   printable list.
 
@@ -701,10 +701,10 @@ paper.
 
 **Audit and privacy**
 
-- **FR-031**: Every change through the open link, every proxy action and every organiser override,
+- **FR-031**: Every change through the club link, every proxy action and every organiser override,
   phase change and settings change MUST be recorded with actor, channel and time.
-- **FR-032**: Votes are open, as on the sign-up sheet: anyone with the open link sees every participant's
-  picks. Through the open link anyone can register under any name and change the picks of any person
+- **FR-032**: Votes are open, as on the sign-up sheet: anyone with the club link sees every participant's
+  picks. Through the club link anyone can register under any name and change the picks of any person
   without an account. They can never change anything belonging to an account holder.
 - **FR-033**: Every screen MUST meet WCAG 2.2 AA, and every drag action MUST have a button
   alternative.
@@ -745,7 +745,7 @@ paper.
 
 ### Measurable Outcomes
 
-- **SC-001**: A first-time participant with no account registers and votes from the open link in
+- **SC-001**: A first-time participant with no account registers and votes from the club link in
   under 60 seconds on a phone.
 - **SC-002**: The organiser publishes tables for about 50 participants in under 20 minutes, against
   their self-timed baseline on the sheet.
@@ -755,7 +755,7 @@ paper.
   sheet fallback needed.
 - **SC-005**: Each game's points on past sheet weeks (the points the Build tables screen shows and
   Borda uses, at SSBG's confirmed values of 3, 2, 1 and 0.5) match the sheet's Vote Stats tab exactly.
-- **SC-006**: 100% of open-link changes, proxy actions and organiser overrides appear in the audit
+- **SC-006**: 100% of club link changes, proxy actions and organiser overrides appear in the audit
   trail.
 - **SC-007**: Members rate the app at least as easy as the sheet in the monthly three-question poll.
 

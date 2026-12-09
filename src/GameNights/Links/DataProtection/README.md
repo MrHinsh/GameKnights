@@ -2,20 +2,20 @@
 
 ## Why it exists
 
-Anyone can take part from one link with just a name, as with the sheet. That link, the tables link, invites and the setup link must not be guessable or changeable. DataProtection signs them so the app can trust them.
+Anyone can take part from one link with just a name, as with the sheet. The club link and the setup link must not be guessable or changeable. DataProtection signs them so the app can trust them.
 
 ## What it allows
 
-- Organisers share one open link for a night, and replace or close it.
-- Attendees register and vote from the open link without an account.
-- Anyone with the tables link sees the published tables.
-- New members join from an invite link; the first organiser sets up the club from the setup link.
+- Organisers share the club's one link, which stays the same until they reset it.
+- Attendees register, vote, host and nominate from the club link without an account.
+- Anyone with the club link sees the published tables.
+- New members join from the club link; the first organiser sets up the club from the setup link.
 
 ## How it works
 
 1. The app makes a link and signs it with the deployment's key ring.
 2. Each kind of link has its own purpose, so one kind cannot be used as another.
-3. When someone opens a link, the app checks the signature and reads what it points to.
+3. When someone opens a link, the app checks the signature and reads what it points to. The club link names its version, so a reset link stops working.
 
 ---
 
@@ -29,7 +29,7 @@ Anyone can take part from one link with just a name, as with the sheet. That lin
 
 ### Organiser
 
-- Share, replace or close the open link → Members (`/organiser/members`).
+- Copy or reset the club link → Members (`/organiser/members`).
 - Set up the club → the setup link (`/setup/{token}`).
 
 ### Host
@@ -38,9 +38,9 @@ Anyone can take part from one link with just a name, as with the sheet. That lin
 
 ### Attendee
 
-- Register and vote → the open link (`/n/{link}`). Works without an account.
-- See the tables → the tables link (`/t/{token}`). Works without an account.
-- Join the club → an invite link (`/join/{invite}`).
+- Register and vote → the club link (`/n/{link}`). Works without an account.
+- See the tables → the club link, on the night (`/n/{link}/nights/{nightId}`). Works without an account.
+- Join the club → the club link; "Sign in instead" (`/join/{link}`) joins with an account.
 
 ## Technical
 

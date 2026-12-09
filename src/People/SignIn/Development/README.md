@@ -38,7 +38,7 @@ From configuration:
 
 ### Attendee
 
-- Sign in as someone new → `/dev/sign-in`. The open link works without signing in.
+- Sign in as someone new → `/dev/sign-in`. The club link works without signing in.
 
 ## Technical
 

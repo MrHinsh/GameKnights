@@ -1,23 +1,23 @@
 # HTTP API: First Slice
 
-Minimal API endpoints under `/api`, mapped by GameKnights.Api, all thin adapters over use cases; the API description is at `/openapi/v1.json` and GameKnights.Api.Client is the typed client over it. `{link}` is a signed open-link token;
-`{tables}` a signed tables token. Auth: **Open** = open-link token, **Member** / **Organiser** =
+Minimal API endpoints under `/api`, mapped by GameKnights.Api, all thin adapters over use cases; the API description is at `/openapi/v1.json` and GameKnights.Api.Client is the typed client over it. `{link}` is the club link's signed token;
+`{tables}` a signed tables token. Auth: **Open** = the club link's current token, **Member** / **Organiser** =
 signed in with that role. Errors use RFC 9457 problem details.
 
-## Open link (no account)
+## Club link (no account)
 
-`{link}` is an open-link token or the club's invite token: either opens the full attendee system
-(decided 2026-12-09). The routes without `/nights/{nightId}` act on the link's own night (the
-invite's is the current night); those under `/nights/{nightId}` act on any upcoming night.
+`{link}` is the club link: one link for the whole club, the same until an organiser resets it, which
+is also the invite link and opens the full attendee system (decided 2026-12-09). The routes without
+`/nights/{nightId}` act on the current night; those under `/nights/{nightId}` act on any upcoming night.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /n/{link} | Open | Game night page: offered games, everyone's ranked picks (first names), name list |
+| GET | /n/{link} | Open | Game night page: offered games, everyone's ranked picks (first names), name list, and the tables once published (first names only) |
 | POST | /n/{link}/registrations | Open | Register `{ name }` or `{ personId }` (name-only only) |
 | DELETE | /n/{link}/registrations/{personId} | Open | Withdraw a name-only member |
 | GET · PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId] }` |
-| GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs), the names to pick from, whether the link is the invite or closed |
-| POST | /n/{link}/people | Open | Join as a name-only member `{ name }` (the invite link needs no sign-in) |
+| GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs), the names to pick from, and whether each night's tables are published |
+| POST | /n/{link}/people | Open | Join as a name-only member `{ name }` (the club link needs no sign-in) |
 | GET | /n/{link}/games/search?q= | Open | Search cached games, then BGG, to nominate without an account |
 | GET | /n/{link}/nights/{nightId} | Open | One upcoming night's page, as `GET /n/{link}` |
 | POST | /n/{link}/nights/{nightId}/registrations | Open | Register for that night `{ name }` or `{ personId }` |
@@ -36,23 +36,24 @@ cookie `club_link` (HttpOnly, Secure over HTTPS, SameSite=Lax, protected with Da
 year, renewed on each visit) holding the link and, once given, the name-only member id.
 `GET /attend/remember?link=&person=&returnUrl=` records the name (name-only members only);
 `GET /attend/forget?returnUrl=` clears it ("Not you? Forget me on this device"). The home page sends
-a browser with a working cookie back to its link; the cookie holds the link token itself, so a
-replaced or closed link stops letting it in. A person acting through the link is always named in
+a browser with a working cookie back to its link; the cookie holds the link token itself, so
+resetting the club link stops it letting the browser in. The page `/n/{link}?night={nightId}`, like
+`/n/{link}/nights/{nightId}`, opens one night: links in emails and the WhatsApp reminder use it. A person acting through the link is always named in
 the path; an account holder's entries are refused through it (403 `account-holder`).
 
 Hosts do not need an account: the Member nomination operations below are the same operations for a
-signed-in host. A feature that needs an account is returned to an open-link caller as locked, with
+signed-in host. A feature that needs an account is returned to a club link caller as locked, with
 the reason "Login required", so the screen can show it locked rather than hide it (FR-001b).
 
 Refusals: 409 duplicate name (add an initial or nickname); 403 person has an account; 409 phase
 closed; 409 game night full (only when the club has set a capacity limit; with none, the default, a
-registration is never refused for numbers); 410 link replaced or closed.
+registration is never refused for numbers); 404 `link-invalid` for a link that was reset or is not the club's.
 
 ## Members
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /join/{invite} | — | Invite landing: signed in, joins with the account; otherwise goes to /n/{invite} to join by name, no sign-in; ?signin=1 ("Sign in instead") starts sign-in, then joins |
+| GET | /join/{link} | — | The club link's sign-in landing: signed in, joins with the account; otherwise goes to /n/{link} to join by name, no sign-in; ?signin=1 ("Sign in instead") starts sign-in, then joins |
 | GET | /host-call | Member | The current night's host call and the member's own nominations, each with its points (a host sees the points for their own games only) |
 | GET | /games/search?q= | Member | Search cached games, then BGG |
 | POST | /game-nights/{id}/nominations | Member | `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink? }` |
@@ -86,20 +87,21 @@ registration is never refused for numbers); 410 link replaced or closed.
 | GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts |
 | POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft |
 | POST | /game-nights/{id}/cancel · /move | Calendar exceptions |
-| POST | /game-nights/{id}/open-link/replace · /close | Open-link control |
+| GET | /club-link | The club link, as a path (`/n/{link}`) |
+| POST | /club-link/reset | Reset the club link: a new link; the old link and every cookie bound to it stop working; audited ClubLinkReset. Returns the members view |
 | POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close |
 | POST | /people/name-only · /people/{id}/merge | Add and merge name-only members |
 | POST | /members/{personId}/make-organiser | Make a member with an account an organiser; a name-only member is refused (`organiser-needs-account`); audited RoleChanged (FR-042). Returns the members view |
 | POST | /members/{personId}/step-down | Step an organiser down to member, the caller included; refused when it would leave no organiser (`organisers-last`) or, with two or more, fewer than two (`organisers-minimum`, 409); audited RoleChanged (FR-042). Returns the members view |
 | PUT | /game-nights/{id}/registrations/{personId} · /ballots/{personId} | Proxy / override |
 | GET | /dashboard | Where the current night stands, and the WhatsApp reminder |
-| GET | /members | Invite link, open link, members and name-only members |
+| GET | /members | The club link, members and name-only members |
 | GET | /seating/current | Draft tables, the unseated list, each offered game's points, Voters by game and the strategies offered (with the default, By hand in Democracy) for the current night; the same under every strategy and before any is run |
 | GET | /game-nights/{id}/seating/voters | Points and Voters by game: each offered game's points, who voted for it, their rank for it, who marked it OK, who is new and whether they are seated; with the library (a later feature), the other owners of a game with more voters than seats |
 | POST · DELETE | /game-nights/{id}/seating/tables | By hand: add a table for an offered game and its host; drop a table |
 | GET · PUT | /game-nights/{id}/seating/draft | Read and edit draft tables |
 | POST | /game-nights/{id}/seating/publish | Publish (warnings returned, not blocking) |
-| GET | /game-nights/{id}/reminder/whatsapp | Ready-to-paste text with open link |
+| GET | /game-nights/{id}/reminder/whatsapp | Ready-to-paste text with the club link, opened on the night |
 | GET | /game-nights/{id}/export/registrations.csv · /tables.csv · /print | Exports |
 | GET | /audit | Audit trail |
 

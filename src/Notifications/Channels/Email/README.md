@@ -42,7 +42,7 @@ From configuration (the `Email` section):
 
 ### Attendee
 
-- Choose which emails to get → Your emails (`/me/channels`). Needs an account; the open link sends no email.
+- Choose which emails to get → Your emails (`/me/channels`). Needs an account; the club link sends no email.
 
 ## Technical
 

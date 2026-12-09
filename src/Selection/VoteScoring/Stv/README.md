@@ -43,7 +43,7 @@ From `StvSettings`:
 
 ### Attendee
 
-- None. Attendees see only the published tables (`/t/{token}`, no account needed).
+- None. Attendees see only the published tables (on the club link, no account needed).
 
 ## Technical
 

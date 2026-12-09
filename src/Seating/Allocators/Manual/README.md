@@ -43,7 +43,7 @@ From `ManualSettings`:
 
 ### Attendee
 
-- None until tables are published; then the tables link (`/t/{token}`), with no account needed.
+- None until tables are published; then the tables on the club link (`/n/{link}/nights/{nightId}`), with no account needed.
 
 ## Technical
 

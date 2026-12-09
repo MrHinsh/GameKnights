@@ -6,7 +6,7 @@ Everyone who takes part is a person to the app, with or without an account. Peop
 
 ## What it owns
 
-Person, profile (BGG and BGA usernames) and sign-in identities, merged by verified email. Name-only members, who take part through the open link.
+Person, profile (BGG and BGA usernames) and sign-in identities, merged by verified email. Name-only members, who take part through the club link.
 
 Projects: `GameKnights.People` (Domain/, Application/, Data/ and Api/), `GameKnights.People.Contracts` (requests, responses, events, queries and slot interfaces).
 

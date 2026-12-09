@@ -14,13 +14,17 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 **ClubSettings**: Name, DefaultVenue, ClosingTime, TimeZone (default Europe/London), AverageTableSize (4),
 TeachAllowanceMinutes, Theme (neutral | ssbg), DefaultSelectionMode (a SelectionMode; default the Democracy preset).
 - Club values are defaults only: each series and game night starts from them and can override them.
+- ClubSettings also holds ClubLinkVersion (default 1; decided 2026-12-09): the club's one link is a
+  signed token naming this version. Resetting the link bumps it, so the old link and every attendee
+  cookie bound to it stop working; it publishes ClubLinkReset. Version 1's token is the invite token
+  already shared, so the migration that added it left a working link at once. There is no closing it.
 **Membership**: PersonId, Role (Member | Organiser), Status (Active | Suspended), JoinedAt, IsNew
 (the newcomer mark: set by an organiser, and true for a member's first three game nights; FR-022b).
 - ClubSettings also holds NewcomerWeightLimit (BGG weight, default 3.0), read by Seating.
 - An organiser can change any member's settings for them, signed-in members included; each change is
   an AuditEntry with the organiser as actor (FR-027a).
 - At least two active organisers once a second exists; the last two cannot be demoted.
-**AuditEntry**: Id, At, ActorPersonId (nullable for open link), Channel (SignedIn | OpenLink |
+**AuditEntry**: Id, At, ActorPersonId (nullable for the club link), Channel (SignedIn | OpenLink |
 Proxy | System), Action, Subject, Before, After.
 
 ## Games
@@ -38,8 +42,7 @@ the club's default when empty).
 **GameNight**: GameNightId, SeriesId (empty for a one-off night), Date, StartTime, ClosingTime, Venue, Tables, Capacity
 (optional; empty means no limit, the default; decided 2026-12-09, replacing the default of Tables ×
 AverageTableSize), RegistrationCloses (Manual, default | Scheduled at a date and time),
-RegistrationClosedAt (empty while open), Status (Open | Cancelled | Closed), OpenLinkVersion,
-OpenLinkClosed (bool), SelectionMode (from the series, or set on a one-off night; editable until the
+RegistrationClosedAt (empty while open), Status (Open | Cancelled | Closed), SelectionMode (from the series, or set on a one-off night; editable until the
 night opens).
 - On GameNightOpened each module snapshots its settings for the night (Selection: the mode and each
   stage strategy's settings; Seating: the table building strategies offered, their default and
@@ -52,7 +55,8 @@ night opens).
 **Registration**: GameNightId, PersonId, RegisteredAt, Channel, Withdrawn (bool).
 - Never refused when the night has no Capacity (the default). Refused only when the club has set a
   Capacity and it is reached (reserves arrive in feature 002).
-- Changes through the open link are refused for Account persons.
+- Changes through the club link are refused for Account persons. A night has no link of its own (its
+  OpenLinkVersion and OpenLinkClosed were dropped on 2026-12-09): the club link opens every night.
 
 ## Selection
 
@@ -76,8 +80,8 @@ Manual), State (Pending | Open | Closed).
 (default BGG's range; the host may change them, FR-037), Expansions (list of BggId or free-text name),
 CopyOwnerPersonId, TutorialLink (optional URL; FR-012a), Channel, IsProxy, Withdrawn.
 - At most N (default 3) active nominations per host; exactly one Preferred when any exist.
-- The host may be a NameOnly person (decided 2026-12-09): they nominate through the open link, or an
-  organiser nominates for them (IsProxy). Changes through the open link are refused for Account
+- The host may be a NameOnly person (decided 2026-12-09): they nominate through the club link, or an
+  organiser nominates for them (IsProxy). Changes through the club link are refused for Account
   persons, as for registrations and ballots.
 **Ballot**: GameNightId, PersonId, Ranks (ordered GameIds, 1..K, default K 3), Ok (set of GameIds),
 No (set of GameIds), Channel, IsProxy, UpdatedAt.

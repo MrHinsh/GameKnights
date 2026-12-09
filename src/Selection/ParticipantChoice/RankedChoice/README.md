@@ -14,7 +14,7 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 ## How it works
 
 1. The host call closes and voting opens.
-2. An attendee opens the game night page from the open link and registers.
+2. An attendee opens the game night page from the club link and registers.
 3. They choose their picks in order and tick games they would also play.
 4. They save. A ballot must rank at least one game, mark each game once, and use only games still offered.
 5. Voting closes on the club's deadline. The ballots are kept for table building.

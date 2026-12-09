@@ -6,9 +6,9 @@ The app's code, one folder per capability. Folders use the club's words; every p
 ## Capabilities
 
 - [People](People/README.md): who someone is: person, profile and sign-in identities.
-- [Membership](Membership/README.md): the club, its settings and look, members and roles, invites.
+- [Membership](Membership/README.md): the club, its settings and look, members and roles, the club link.
 - [Library](Library/README.md): games (the cache of BGG data) and, later, collections; Games lives here for now.
-- [GameNights](GameNights/README.md): game nights, registrations, the reserve list and the open link.
+- [GameNights](GameNights/README.md): game nights, registrations and the reserve list.
 - [Selection](Selection/README.md): phases, the host call, nominations and ballots. It scores nothing.
 - [Seating](Seating/README.md): table building (the games that run and who sits where), the draft plan and the published tables.
 - [Notifications](Notifications/README.md): messages to members through their chosen channels.
@@ -28,7 +28,7 @@ Table building (Seating) is being reworked (tasks T130 to T145 in specs/001-firs
 
 1. A person opens a page. `GameKnights.Web` routes it to a page in one of the `.Razor` projects.
 2. The page calls `IClubApi` (`GameKnights.Api.Client`), which sends an HTTP request to the API,
-   carrying the signed-in member in a short-lived `club` cookie, or nothing on the open link.
+   carrying the signed-in member in a short-lived `club` cookie, or nothing on the club link.
 3. `GameKnights.Api` checks sign-in, then either a capability's own endpoint (its `Api/` folder,
    mapped by `Map<Capability>Api`) or a screen composed across capabilities (`Screens/`) handles it.
 4. The endpoint calls the capability's use cases and queries through its Contracts; each use case

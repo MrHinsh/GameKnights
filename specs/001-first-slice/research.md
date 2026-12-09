@@ -15,8 +15,10 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 
 ## R2. Open link identity and same-name rule
 
-- **Decision**: The open link is a Data Protection–signed token naming the game night, with a
-  version number so an organiser can replace it (old token stops working) or close it. A name-only
+- **Decision** (revised 2026-12-09): the club has one link, a Data Protection–signed token naming the
+  club link's version (held in Membership's ClubSettings), so an organiser can reset it (the old token,
+  and the attendee cookie holding it, stop working). It replaces a token per game night; there is no
+  closing it. A name-only
   member is a People record with only a display name; display names are unique per club
   (case-insensitive, trimmed), so a duplicate is refused until an initial or nickname is added.
 - **Rationale**: Meets FR-001, FR-001a, FR-004 with no account and no stored secret.
@@ -120,8 +122,8 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
 
 - **Decision**: Seating keeps one plan per game night with a draft and a published version.
   "Publish" copies draft to published and publishes TablesPublished carrying the changed seats, so
-  Notifications messages only those people. The read-only tables link is a signed token expiring
-  when the game night closes plus 7 days; it shows first names. Exports: CSV (UTF-8 with BOM, for
+  Notifications messages only those people. The tables show on the club link, opened on the
+  night (revised 2026-12-09: there is no separate expiring tables link); they show first names. Exports: CSV (UTF-8 with BOM, for
   Excel) and a print stylesheet page, composed in App/Screens from GameNights, Selection and
   Seating queries.
 - **Rationale**: Clarification 5 (explicit Publish, no timed undo); FR-026, FR-030.

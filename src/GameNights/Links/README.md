@@ -2,7 +2,7 @@
 
 ## Why it exists
 
-People take part from links: the open link, the tables link, invites and the setup link. Those links must be safe to share and impossible to forge.
+People take part from links: the club link and the setup link. Those links must be safe to share and impossible to forge.
 
 ## What choosing it decides
 

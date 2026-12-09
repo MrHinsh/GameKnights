@@ -19,4 +19,4 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 ## Shared screens
 
 - Seating (`/organiser/seating`): the organiser's draft, points, seats and Publish. It becomes the Build tables screen.
-- Tables (`/t/{token}`): the read-only published tables, no account needed.
+- Tables: the published tables, on the club link's night page (`/n/{link}/nights/{nightId}`), first names only, no account needed.

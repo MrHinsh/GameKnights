@@ -50,7 +50,7 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 ### Attendee
 
 - Register for any upcoming night, offer to host, and rank games → the club's link (`/n/{link}`), from the Volunteer, HostPicks and RankedChoice strategies. Works without an account.
-- See the published tables → the tables link (`/t/{token}`). Works without an account.
+- See the published tables → the club link, on the night (`/n/{link}/nights/{nightId}`). Works without an account.
 
 ## Technical
 

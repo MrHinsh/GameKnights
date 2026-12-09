@@ -1,7 +1,7 @@
 # Domain Events: First Slice
 
 Published through each module's outbox, handled idempotently. Every auditable event carries
-`actor` and `channel` (SignedIn | OpenLink | Proxy | System); Membership writes them to the audit
+`actor` and `channel` (SignedIn | OpenLink, the club link | Proxy | System); Membership writes them to the audit
 trail.
 
 | Event | Publisher | Payload | Handlers |
@@ -12,7 +12,7 @@ trail.
 | GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables (the table limit; empty when the night has none, the default), capacity (empty when the night has no limit, the default), how each phase closes (manual, or its scheduled time), selection mode | Selection (settings snapshot, phases from its stage strategies), Seating (settings snapshot: the table building strategies offered and their default), Notifications |
 | RegistrationChanged | GameNights | gameNightId, personId, registered/withdrawn | Selection, Seating |
 | GameNightCancelled, GameNightMoved | GameNights | gameNightId, new date | Selection, Seating, Notifications |
-| OpenLinkChanged | GameNights | gameNightId, replaced/closed | audit |
+| ClubLinkReset | Membership | the link's new version, actor (an organiser) | audit |
 | GameNightReminderDue | GameNights | gameNightId, kind | Notifications |
 | PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at, actor (the organiser for a manual close, the default; System for a scheduled one). PhaseClosingSoon and PhaseExtended only for a scheduled close | Notifications |
 | GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any), actor, channel (a name-only host nominates through the open link; an organiser by proxy) | Seating, Notifications, audit |

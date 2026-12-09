@@ -13,7 +13,7 @@ decided 2026-12-09: they nominate through the open link), nominations with cache
 tutorial link per game, the newcomer flag, plain-language help on every screen, phases that close
 when the organiser decides or on a schedule, table
 building By hand or with Borda on a Build tables screen (each game's points and Voters by game under every strategy, drag and drop plus buttons)
-with an explicit Publish, a signed read-only tables link, email phase reminders plus a copyable
+with an explicit Publish, the tables on the club link, email phase reminders plus a copyable
 WhatsApp reminder, and CSV and printable exports. Voting only collects ballots; the games that run
 and the seats are decided together at table building, in Seating. Built as the design doc's .NET
 modular monolith, but only the seven modules this slice needs; STV table building, Sortition,
@@ -102,7 +102,7 @@ src/
   Membership/                       … (club settings and look, roles, audit trail); .Razor: members page
   Library/                          … (BGG cache, playing-time fit; the design's Games); .Razor: game card
     Reference/Bgg/  Reference/Recorded/   GameKnights.Games.Reference.* (names kept for the Games split)
-  GameNights/                       … (series, game night, registration, open link); .Razor: game night page
+  GameNights/                       … (series, game night, registration); .Razor: the club link's game night page
     Links/DataProtection/
   Selection/                        … (phases, nominations, ballots, games that run; resolves each slot's option by name);
                                     .Razor: phase banner
@@ -111,7 +111,7 @@ src/
     GameOffering/HostPicks/         GameKnights.Selection.GameOffering.HostPicks, .Razor (nominate area)
     ParticipantChoice/RankedChoice/ GameKnights.Selection.ParticipantChoice.RankedChoice, .Razor (edit picks area)
     VoteScoring/Borda/  VoteScoring/Stv/   GameKnights.Selection.VoteScoring.*
-  Seating/                          … (tables, seats, draft vs published plan); .Razor: Build tables, tables link
+  Seating/                          … (tables, seats, draft vs published plan); .Razor: Build tables
     Approaches/AllocatorWithReview/ GameKnights.Seating.Approaches.AllocatorWithReview
     Allocators/Manual/              GameKnights.Seating.Allocators.Manual
     Analyses/                       slot only (ITableAnalysis); no analysis built yet
