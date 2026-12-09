@@ -94,6 +94,9 @@ public class McpJourneyTests(RunningApp app)
         var offered = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first });
         Assert.True(offered.GetProperty("votingOpen").GetBoolean());
         var wingspan = offered.GetProperty("games").EnumerateArray().First(g => g.GetProperty("name").GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+        // Dana's sample picks, put back at the end: other journeys read them.
+        var before = (await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot");
+        Guid[] Ids(string p) => before.GetProperty(p).EnumerateArray().Select(e => e.GetGuid()).ToArray();
 
         var picks = await CallAsync(client, "set_my_picks", new()
         {
@@ -105,13 +108,17 @@ public class McpJourneyTests(RunningApp app)
 
         var again = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first });
         Assert.Equal(1, again.GetProperty("ranked").GetArrayLength());
+
+        await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok") });
     }
 
     [Fact]
     public async Task A_member_asks_where_they_are_sitting_before_the_tables_are_published()
     {
+        // The second night's tables are never published in the sample club (other journeys publish the first's).
         await using var client = await ConnectAsync("Dana Player");
-        var table = await CallAsync(client, "where_am_i_sitting");
+        var (_, second) = await NightsAsync(client);
+        var table = await CallAsync(client, "where_am_i_sitting", new() { ["gameNightId"] = second });
         Assert.False(table.GetProperty("tablesPublished").GetBoolean());
         Assert.Equal(JsonValueKind.Null, table.GetProperty("table").ValueKind);
     }
