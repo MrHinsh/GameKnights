@@ -101,6 +101,13 @@ fact has exactly one owning module.
   is usable for it: from a fresh deployment, a person can reach and use the change through the
   app's own screens and links, with no seed data, database edits or hand-run scripts, and Martin
   has tried it on the deployed site.
+- Nothing is deployed, and nothing is done, until it has been tested and validated: its automated
+  tests pass; the architecture checks pass for Screaming Architecture (folders and names say what
+  the club does), Hexagonal Architecture (the core depends on no infrastructure; adapters sit
+  behind ports) and the Modular Monolith (each module keeps to its own boundary and talks to others
+  only through their contracts); and it has been checked by hand that it works, that it looks as
+  the approved design shows on a phone and a desktop, and that it is done well. A change that fails
+  any of these is not deployed.
 - Parity: every journey moment any change adds or changes is an API operation, is served by the screens
   (`.Razor`) and, for anyone with an account, by the MCP server (`.Mcp`), unless the journey list
   marks it otherwise with a reason; the parity test passes. People without an account use the
@@ -119,4 +126,4 @@ fact has exactly one owning module.
   governance, MINOR for new principles or sections, PATCH for wording fixes.
 - Every spec, plan and review checks compliance with the principles and architecture rules.
 
-**Version**: 2.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 2.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-09

@@ -35,12 +35,6 @@ namespace GameKnights.GameNights.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("RegistrationClosedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTimeOffset?>("RegistrationClosesAt")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid?>("SeriesId")
                         .HasColumnType("TEXT");
 

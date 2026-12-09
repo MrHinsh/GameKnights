@@ -32,7 +32,7 @@ internal static class GameNightMap
     public static GameNightDto ToDto(this GameNight n, DateTimeOffset now) => new(
         n.Id, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Tables, n.Capacity,
         n.Status switch { GameNightStatus.Cancelled => GameNightStatusDto.Cancelled, GameNightStatus.Closed => GameNightStatusDto.Closed, _ => GameNightStatusDto.Open },
-        n.Active.Count(), n.Name, n.SeriesId, n.IsRegistrationOpen(now), n.RegistrationClosedAt is null ? n.RegistrationClosesAt : null);
+        n.Active.Count(), n.Name, n.SeriesId);
 
     public static RegistrationDto ToDto(this Registration r) => new(r.PersonId, r.RegisteredAt, r.Channel);
 }
@@ -93,11 +93,10 @@ internal static class NightOpener
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var phases = schedule.For(date, start, zone);
-        var registrationCloses = phases.FirstOrDefault(p => p.Phase == "Registration")?.ClosesAt;
-        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name, registrationCloses);
+        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name);
         nights.Add(night);
         nights.Outbox.Add(new GameNightOpened(night.Id, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Tables, night.Capacity,
-            phases.Where(p => p.Phase != "Registration").ToList(), seriesId) { OccurredAt = now });
+            phases.ToList(), seriesId) { OccurredAt = now });
         return night;
     }
 }
@@ -229,7 +228,7 @@ public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQue
             return Refuse.Conflict("night-exists", $"There is already a game night on {past.Date:yyyy-MM-dd}.");
         }
 
-        var night = GameNight.Schedule(past.Date, past.StartTime, past.ClosingTime, past.Venue, past.Tables, null, null, null, null);
+        var night = GameNight.Schedule(past.Date, past.StartTime, past.ClosingTime, past.Venue, past.Tables, null, null, null);
         foreach (var person in past.Attendees.Distinct())
         {
             night.Register(person, Channel.Import, now, byOrganiser: true);

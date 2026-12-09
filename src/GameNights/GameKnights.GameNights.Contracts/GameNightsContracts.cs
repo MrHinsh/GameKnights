@@ -22,8 +22,6 @@ public sealed record GameNightDto(
     int Registered,
     string? Name = null,
     Guid? SeriesId = null,
-    bool RegistrationOpen = true,
-    DateTimeOffset? RegistrationClosesAt = null,
     string? WhatsAppNotice = null);
 
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);

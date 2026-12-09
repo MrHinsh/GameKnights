@@ -32,17 +32,12 @@ public sealed class GameNight
     /// <summary>A one-off night's name, or the series' name.</summary>
     public string? Name { get; private set; }
     public GameNightStatus Status { get; private set; }
-    /// <summary>When registration closes on a schedule; null means when the organiser closes it (FR-009).</summary>
-    public DateTimeOffset? RegistrationClosesAt { get; private set; }
-    /// <summary>Set when the organiser closed registration by hand.</summary>
-    public DateTimeOffset? RegistrationClosedAt { get; private set; }
     public IReadOnlyList<Registration> Registrations => _registrations;
 
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
 
     public static GameNight Schedule(
-        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int tables, int? capacity, Guid? seriesId = null, string? name = null,
-        DateTimeOffset? registrationClosesAt = null) =>
+        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int tables, int? capacity, Guid? seriesId = null, string? name = null) =>
         new()
         {
             Id = GameNightId.New(),
@@ -54,43 +49,16 @@ public sealed class GameNight
             Tables = Math.Max(1, tables),
             Capacity = capacity is { } c ? Math.Max(1, c) : null,
             Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
-            RegistrationClosesAt = registrationClosesAt,
             Status = GameNightStatus.Open,
         };
 
-    public bool IsRegistrationOpen(DateTimeOffset now) =>
-        Status == GameNightStatus.Open && RegistrationClosedAt is null && (RegistrationClosesAt is not { } at || now < at);
-
-    public void CloseRegistration(DateTimeOffset now) => RegistrationClosedAt ??= now;
-
-    /// <summary>Reopen registration, until a time or (null) until the organiser closes it again.</summary>
-    public Refusal? ReopenRegistration(DateTimeOffset now, DateTimeOffset? until)
-    {
-        if (until is { } u && u <= now)
-        {
-            return Refuse.Invalid("reopen-in-past", "Reopen until a time in the future.");
-        }
-
-        RegistrationClosedAt = null;
-        RegistrationClosesAt = until;
-        return null;
-    }
-
-    public Refusal? ExtendRegistration(DateTimeOffset now, DateTimeOffset until)
-    {
-        if (until <= now)
-        {
-            return Refuse.Invalid("close-in-past", "The new closing time must be in the future.");
-        }
-
-        RegistrationClosedAt = null;
-        RegistrationClosesAt = until;
-        return null;
-    }
-
     public bool IsRegistered(PersonId person) => Active.Any(r => r.PersonId == person);
 
-    /// <summary>Register a person. Organisers may register even after the window (principle III).</summary>
+    /// <summary>
+    /// Register a person. There is no registration phase of its own: signing up is part of voting, so the
+    /// club link stops taking names when voting closes (the attendee screens check Selection's Voting phase);
+    /// organisers may add anyone at any time (principle III).
+    /// </summary>
     public Result<Registration> Register(PersonId person, Channel channel, DateTimeOffset now, bool byOrganiser)
     {
         if (Status != GameNightStatus.Open)
@@ -103,10 +71,6 @@ public sealed class GameNight
             return Refuse.Conflict("already-registered", "You're already registered for this game night.");
         }
 
-        if (!byOrganiser && !IsRegistrationOpen(now))
-        {
-            return Refuse.Conflict("registration-closed", "Registration has closed for this game night. Ask an organiser to add you.");
-        }
 
         // Only a limit the club set turns anyone away; with none (the default) nobody is refused (FR-011).
         if (!byOrganiser && Capacity is { } limit && Active.Count() >= limit)

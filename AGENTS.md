@@ -18,3 +18,4 @@ This repository is public, and other groups host their own copies.
   reason. The parity test must pass on every commit.
 - Everything that runs containers uses WSL Containers (`wslc`), never Docker Desktop.
 - No feature goes to Martin until it is tested and validated: its automated tests pass, and it has been used by hand on the deployed site with real data, on a phone as well as a desktop where it is a screen.
+- Nothing is deployed until it is tested and validated: automated tests pass, the Screaming, Hexagonal and Modular Monolith architecture checks pass, and it has been checked by hand that it works, looks as designed on phone and desktop, and is done well.

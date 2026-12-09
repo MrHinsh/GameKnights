@@ -122,7 +122,8 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = date.ToString("dddd d MMMM") })).ToBeVisibleAsync();
         await Assertions.Expect(Phase(organiser, "Host call")).ToContainTextAsync("Open until you close it");
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Opens when the phase before it closes");
-        await Assertions.Expect(Phase(organiser, "Registration")).ToContainTextAsync("no limit");
+        // Two phases only: voting is how people sign up.
+        await Assertions.Expect(organiser.Locator(".phase-row")).ToHaveCountAsync(2);
 
         // A game is offered (the host call itself is covered by the host call journeys).
         var night = await OnlyNightAsync();

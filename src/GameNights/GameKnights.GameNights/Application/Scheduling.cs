@@ -6,7 +6,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.GameNights.Application;
 
 /// <summary>
-/// Series, one-off nights, skip, cancel and move, and the registration window (FR-008 to FR-010).
+/// Series, one-off nights, skip, cancel and move (FR-008 to FR-010).
 /// Organisers only; every change is audited through its event.
 /// </summary>
 public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock)
@@ -200,38 +200,6 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
         var club = (await membership.GetClubSettingsAsync(ct)).Name;
         return Result<GameNightDto>.Ok(result.Value! with { WhatsAppNotice = NightNotice.WhatsApp(club, result.Value!, movedFrom) });
     }
-
-    public Task<Result<GameNightDto>> CloseRegistrationAsync(GameNightId nightId, PersonId organiser, CancellationToken ct) =>
-        ChangeNightAsync(nightId, organiser, n =>
-        {
-            n.CloseRegistration(Now);
-            nights.Outbox.Add(new RegistrationWindowChanged(n.Id, "Closed", Now, organiser) { OccurredAt = Now });
-            return null;
-        }, ct);
-
-    public Task<Result<GameNightDto>> ReopenRegistrationAsync(GameNightId nightId, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
-        ChangeNightAsync(nightId, organiser, n =>
-        {
-            var refused = n.ReopenRegistration(Now, until);
-            if (refused is null)
-            {
-                nights.Outbox.Add(new RegistrationWindowChanged(n.Id, "Reopened", until, organiser) { OccurredAt = Now });
-            }
-
-            return refused;
-        }, ct);
-
-    public Task<Result<GameNightDto>> ExtendRegistrationAsync(GameNightId nightId, DateTimeOffset until, PersonId organiser, CancellationToken ct) =>
-        ChangeNightAsync(nightId, organiser, n =>
-        {
-            var refused = n.ExtendRegistration(Now, until);
-            if (refused is null)
-            {
-                nights.Outbox.Add(new RegistrationWindowChanged(n.Id, "Extended", until, organiser) { OccurredAt = Now });
-            }
-
-            return refused;
-        }, ct);
 
     private async Task<Result<GameNightDto>> ChangeNightAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct)
     {

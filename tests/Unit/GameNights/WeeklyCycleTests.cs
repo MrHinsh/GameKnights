@@ -169,9 +169,6 @@ public class WeeklyCycleTests
 
         var opened = Assert.Single(_nights.Events.Events.OfType<GameNightOpened>());
         Assert.Empty(opened.Phases!);
-        Assert.Null(_nights.All.Single().RegistrationClosesAt);
-        _clock.Advance(TimeSpan.FromDays(5));
-        Assert.True(_nights.All.Single().IsRegistrationOpen(_clock.GetUtcNow()));
     }
 
     [Fact]
@@ -181,18 +178,13 @@ public class WeeklyCycleTests
             new(phase, opens is { } o ? new WeekTimeDto(o, new TimeOnly(9, 0)) : null, new WeekTimeDto(closes, new TimeOnly(hour, 0)));
         await _schedule.CreateSeriesAsync(Mondays(schedule: [
             Rule("HostCall", DayOfWeek.Tuesday, DayOfWeek.Wednesday, 0),
-            Rule("Registration", null, DayOfWeek.Monday, 17)]), _organiser, Ct);
+            Rule("Voting", null, DayOfWeek.Thursday, 17)]), _organiser, Ct);
 
         var opened = Assert.Single(_nights.Events.Events.OfType<GameNightOpened>());
         var host = opened.Phases!.Single(p => p.Phase == "HostCall");
         Assert.Equal(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), host.OpensAt);
         Assert.Equal(new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero), host.ClosesAt);
-        Assert.DoesNotContain(opened.Phases!, p => p.Phase == "Registration");
-
-        var night = _nights.All.Single();
-        Assert.Equal(new DateTimeOffset(2026, 12, 7, 17, 0, 0, TimeSpan.Zero), night.RegistrationClosesAt);
-        _clock.SetUtcNow(new DateTimeOffset(2026, 12, 7, 17, 0, 0, TimeSpan.Zero));
-        Assert.False(night.IsRegistrationOpen(_clock.GetUtcNow()));
+        Assert.Equal(new DateTimeOffset(2026, 12, 3, 17, 0, 0, TimeSpan.Zero), opened.Phases!.Single(p => p.Phase == "Voting").ClosesAt);
     }
 
     [Fact]
@@ -210,19 +202,13 @@ public class WeeklyCycleTests
     }
 
     [Fact]
-    public async Task Registration_closes_and_reopens_by_hand_and_organisers_can_still_add_people()
+    public void An_old_schedule_with_a_registration_phase_reads_as_host_call_then_voting()
     {
-        await _schedule.CreateSeriesAsync(Mondays(), _organiser, Ct);
-        var night = _nights.All.Single();
+        // There is no registration phase: voting is how people sign up. Stored schedules that had one still read.
+        var rules = PhaseRules.Parse("HostCall=/Tue 23:59;Voting=/Wed 23:59;Registration=/Mon 17:00");
 
-        await _schedule.CloseRegistrationAsync(night.Id, _organiser, Ct);
-
-        Assert.Equal("registration-closed", night.Register(PersonId.New(), Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false).Refusal!.Code);
-        Assert.True(night.Register(PersonId.New(), Channel.Proxy, _clock.GetUtcNow(), byOrganiser: true).IsSuccess);
-
-        await _schedule.ReopenRegistrationAsync(night.Id, null, _organiser, Ct);
-        Assert.True(night.Register(PersonId.New(), Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false).IsSuccess);
-        Assert.Equal(2, _nights.Events.Events.OfType<RegistrationWindowChanged>().Count());
+        Assert.Equal(["HostCall", "Voting"], rules.Select(r => r.Phase));
+        Assert.Equal(["HostCall", "Voting"], PhaseSchedule.Phases);
     }
 }
 

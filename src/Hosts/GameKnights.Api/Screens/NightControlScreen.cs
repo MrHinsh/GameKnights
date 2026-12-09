@@ -8,8 +8,9 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// Night control (FR-009, FR-010; design boards 14 and 15): the upcoming nights, skipped series dates
-/// among them, and each phase of the chosen night with its counts. Phase changes go to Selection, the
-/// registration window to GameNights; both are organiser-only and audited there.
+/// among them, and each phase of the chosen night with its counts. Phase changes go to Selection,
+/// organiser-only and audited there. A night has two phases, host call then voting; voting is how people
+/// sign up, so there is no registration phase of its own.
 /// </summary>
 public sealed class NightControlScreen(
     IGameNightQueries nights,
@@ -55,7 +56,7 @@ public sealed class NightControlScreen(
         return ApiResult<NightControlView>.Success(new NightControlView(settings.Name, settings.TimeZone, list, detail));
     }
 
-    /// <summary>Close, open, reopen or extend a phase; Registration is the night's own window.</summary>
+    /// <summary>Close, open, reopen or extend a phase.</summary>
     public async Task<ApiResult<NightControlView>> ChangeAsync(Guid nightId, string kind, string action, DateTimeOffset? until, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
@@ -65,19 +66,7 @@ public sealed class NightControlScreen(
 
         var night = new GameNightId(nightId);
         Refusal? refused;
-        if (kind.Equals("Registration", StringComparison.OrdinalIgnoreCase))
-        {
-            var r = action switch
-            {
-                "close" => await schedule.CloseRegistrationAsync(night, me, ct),
-                "reopen" or "open" => await schedule.ReopenRegistrationAsync(night, until, me, ct),
-                _ => until is { } u
-                    ? await schedule.ExtendRegistrationAsync(night, u, me, ct)
-                    : await schedule.ReopenRegistrationAsync(night, null, me, ct),
-            };
-            refused = r.Refusal;
-        }
-        else if (Enum.TryParse<PhaseKindDto>(kind, ignoreCase: true, out var phase) && Enum.IsDefined(phase))
+        if (Enum.TryParse<PhaseKindDto>(kind, ignoreCase: true, out var phase) && Enum.IsDefined(phase))
         {
             var r = action switch
             {
@@ -119,13 +108,9 @@ public sealed class NightControlScreen(
             p.Kind.ToString(), PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
             p.Kind == PhaseKindDto.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
-                : $"{ballots.Count(b => b.Ranks.Count > 0)} of {night.Registered} have picked",
+                : $"{ballots.Count(b => b.Ranks.Count > 0)} of {night.Registered} signed up have picked"
+                    + (night.Capacity is { } cap ? $", limit {cap}" : ""),
             p.Locked)).ToList();
-
-        var regState = night.RegistrationOpen ? PhaseStateDto.Open : PhaseStateDto.Closed;
-        list.Add(new PhaseControlView("Registration", "Registration", regState.ToString(), null, night.RegistrationClosesAt,
-            When(regState, null, night.RegistrationClosesAt),
-            night.Capacity is { } cap ? $"{night.Registered} signed up, limit {cap}" : $"{night.Registered} signed up, no limit", false));
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
             night.Registered, night.SeriesId is null, published, list);
