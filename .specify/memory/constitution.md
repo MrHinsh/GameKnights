@@ -58,8 +58,18 @@ fact has exactly one owning module.
 
 - One club per deployment, with its own database: no use case, query or domain event carries a
   club id.
-- Modules live under `src/Club/`, each as Domain, Application, Contracts and Adapters projects.
-  A module references only other modules' Contracts; Contracts reference only the SharedKernel.
+- Each capability is one project, `GameKnights.<Capability>`, with Domain, Application, Contracts
+  and Data folders that architecture tests keep apart. A capability references only other
+  capabilities' Contracts; Contracts reference only the SharedKernel.
+- Each capability offers its slots in `GameKnights.<Capability>.Slots`: its slot interfaces, the
+  named areas its screens offer and their contracts.
+- Each option is its own project, `GameKnights.<Capability>.<Slot>.<Name>`, holding its code,
+  settings, endpoints and screens. It references only its capability's Slots project and the
+  SharedKernel. No capability or other option references it; GameKnights.Host wires options by
+  name.
+- No option is chosen in code: a game night's settings snapshot names the option for every slot.
+- Options are contributed by pull request to this repository. Each must pass its slot's test kit
+  and the architecture tests, and ships turned off until a club chooses it.
 - Queries go one way: People ← Membership ← Games ← Library ← Play history ← Tastes ←
   GameNights ← Selection ← Seating ← Notifications. No module calls another module's use case;
   cross-module change is a chain of domain events or a screen in App/Screens.
