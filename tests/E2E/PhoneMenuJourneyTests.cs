@@ -13,13 +13,9 @@ public class PhoneMenuJourneyTests(RunningApp app)
     private static readonly (string Name, string Path, string Heading)[] Items =
     [
         ("Dashboard", "/organiser", ""),
-        ("Nights", "/organiser/nights", ""),
-        ("Build tables", "/organiser/build-tables", ""),
+        ("Seating", "/organiser/build-tables", ""),
         ("Members", "/organiser/members", "Members"),
-        ("Audit trail", "/organiser/audit", ""),
-        ("Import", "/organiser/import", ""),
-        ("Club settings", "/organiser/club", ""),
-        ("Email", "/organiser/email", "Email setup"),
+        ("Nominate games", "/host-call", ""),
     ];
 
     private async Task<IPage> PhoneAsync(string who, string path)
@@ -30,6 +26,8 @@ public class PhoneMenuJourneyTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeVisibleAsync();
         return page;
     }
+
+    private static ILocator Menu(IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" });
 
     private static async Task OpenMenuAndTapAsync(IPage page, string item)
     {
@@ -47,7 +45,7 @@ public class PhoneMenuJourneyTests(RunningApp app)
         var page = await PhoneAsync("Alex Organiser", "/organiser");
 
         // Folded away until the Menu button is tapped; the page itself never scrolls sideways.
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Club settings" })).ToBeHiddenAsync();
+        await Assertions.Expect(Menu(page)).ToBeHiddenAsync();
         Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
 
         foreach (var (name, path, heading) in Items)
@@ -60,7 +58,7 @@ public class PhoneMenuJourneyTests(RunningApp app)
             }
 
             // The menu closes once an item is chosen.
-            await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Club settings" })).ToBeHiddenAsync();
+            await Assertions.Expect(Menu(page)).ToBeHiddenAsync();
         }
     }
 
@@ -101,8 +99,34 @@ public class PhoneMenuJourneyTests(RunningApp app)
         await page.GoBackAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
 
-        await OpenMenuAndTapAsync(page, "Nights");
-        await page.WaitForURLAsync(app.BaseUrl + "/organiser/nights");
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await OpenMenuAndTapAsync(page, "Dashboard");
+        await page.WaitForURLAsync(app.BaseUrl + "/organiser");
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Night control" })).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task On_a_phone_the_menu_is_the_designs_four_items_closed_until_tapped_and_the_button_closes_it_again()
+    {
+        var page = await PhoneAsync("Alex Organiser", "/organiser");
+        var button = page.GetByRole(AriaRole.Button, new() { Name = "Menu" });
+        var box = await button.BoundingBoxAsync();
+        Assert.True(box is { Width: >= 44, Height: >= 44 }, $"The Menu button is {box?.Width}×{box?.Height}.");
+
+        await Assertions.Expect(Menu(page)).ToBeHiddenAsync();
+        await button.TapAsync();
+        await Assertions.Expect(Menu(page)).ToBeVisibleAsync();
+        await Assertions.Expect(Menu(page).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Dashboard", "Seating", "Members", "Nominate games"]);
+        await button.TapAsync();
+        await Assertions.Expect(Menu(page)).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task On_a_desktop_the_menu_is_the_designs_four_items_in_the_bar()
+    {
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 900 } })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/organiser");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Menu" })).ToBeHiddenAsync();
+        await Assertions.Expect(Menu(page).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Dashboard", "Seating", "Members", "Nominate games"]);
     }
 }

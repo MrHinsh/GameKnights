@@ -22,7 +22,7 @@ public class AuditJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Name-only members" })).ToContainTextAsync("Quinn Audit");
 
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" }).GetByRole(AriaRole.Link, new() { Name = "Audit trail" }).ClickAsync();
+        await page.GotoAsync(app.BaseUrl + "/organiser/audit");
         await page.WaitForURLAsync(new Regex("/organiser/audit$"));
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("Every change is recorded here");
