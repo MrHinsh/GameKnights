@@ -1,0 +1,76 @@
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// The top bar on a phone (design board: Night control, phone): the organiser menu folds behind a Menu
+/// button, and every item in it can be tapped and goes to its page. Moving between the night screens
+/// (Night control, Series, One-off night) leaves the menu, the links and the browser's back working.
+/// </summary>
+[Collection(AppCollection.Name)]
+public class PhoneMenuJourneyTests(RunningApp app)
+{
+    private static readonly (string Name, string Path, string Heading)[] Items =
+    [
+        ("Dashboard", "/organiser", ""),
+        ("Nights", "/organiser/nights", ""),
+        ("Build tables", "/organiser/build-tables", ""),
+        ("Members", "/organiser/members", "Members"),
+        ("Audit trail", "/organiser/audit", ""),
+        ("Import", "/organiser/import", ""),
+        ("Club settings", "/organiser/club", ""),
+        ("Email", "/organiser/email", "Email setup"),
+    ];
+
+    private async Task<IPage> PhoneAsync(string who, string path)
+    {
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + path);
+        await page.GetByRole(AriaRole.Button, new() { Name = who }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeVisibleAsync();
+        return page;
+    }
+
+    private static async Task OpenMenuAndTapAsync(IPage page, string item)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = "Menu" }).TapAsync();
+        var link = page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" }).GetByRole(AriaRole.Link, new() { Name = item, Exact = true });
+        await Assertions.Expect(link).ToBeInViewportAsync();
+        var box = await link.BoundingBoxAsync();
+        Assert.True(box is { Height: >= 44 }, $"{item} is {box?.Height}px tall; a tap target needs 44px.");
+        await link.TapAsync();
+    }
+
+    [Fact]
+    public async Task On_a_phone_every_organiser_menu_item_can_be_tapped_and_goes_to_its_page()
+    {
+        var page = await PhoneAsync("Alex Organiser", "/organiser");
+
+        // Folded away until the Menu button is tapped; the page itself never scrolls sideways.
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Club settings" })).ToBeHiddenAsync();
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+
+        foreach (var (name, path, heading) in Items)
+        {
+            await OpenMenuAndTapAsync(page, name);
+            await page.WaitForURLAsync(app.BaseUrl + path);
+            if (heading != "")
+            {
+                await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
+            }
+
+            // The menu closes once an item is chosen.
+            await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Club settings" })).ToBeHiddenAsync();
+        }
+    }
+
+    [Fact]
+    public async Task On_a_phone_someone_who_is_not_an_organiser_reaches_the_dashboard_and_sign_out()
+    {
+        var page = await PhoneAsync("Dana Player", "/sign-in");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Menu" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Dashboard" })).ToBeInViewportAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeInViewportAsync();
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+    }
+}

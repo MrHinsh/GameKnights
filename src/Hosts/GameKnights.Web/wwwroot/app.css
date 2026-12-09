@@ -247,6 +247,9 @@ input.num { width: 4.5rem; }
 .org-nav { display: flex; flex-wrap: wrap; gap: .1rem; }
 .org-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .7rem; text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; }
 .org-nav a.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+/* On a wide screen the menu sits in the bar; the popover only folds it away on a phone (below). */
+.org-nav[popover] { position: static; inset: auto; margin: 0; padding: 0; border: 0; width: auto; height: auto; overflow: visible; background: none; color: inherit; }
+.menu-toggle { display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--bar-ink); }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
 .page-head h1 { margin-bottom: 0; }
 .panel { background: var(--surface); border-radius: 16px; padding: 1.25rem; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: .9rem; }
@@ -283,8 +286,12 @@ input.num { width: 4.5rem; }
 .link-box code { background: var(--surface); padding: .5rem .8rem; border-radius: 8px; word-break: break-all; }
 .schedule td .row { flex-wrap: nowrap; }
 @media (max-width: 40rem) {
-  .topbar { flex-wrap: wrap; }
-  .org-nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .topbar { gap: .5rem; padding: .4rem .8rem; }
+  .menu-toggle { display: inline-grid; }
+  .org-nav[popover]:not(:popover-open) { display: none; }
+  .org-nav[popover]:popover-open { position: fixed; inset: 4rem .5rem auto .5rem; flex-direction: column; flex-wrap: nowrap; padding: .5rem; border-radius: 12px; background: var(--bar); color: var(--bar-ink); box-shadow: 0 0 0 1px var(--line); max-height: calc(100dvh - 5rem); overflow-y: auto; }
+  .org-nav[popover] a { display: flex; border-bottom: 0; border-left: 3px solid transparent; }
+  .org-nav[popover] a.active { border-left-color: var(--accent); }
   .phase-row .row, .phase-row .row button { flex: 1 1 auto; }
   .schedule td .row { flex-wrap: wrap; }
 }

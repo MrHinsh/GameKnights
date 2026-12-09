@@ -9,7 +9,11 @@
             @if (context.User.IsInRole("Organiser"))
             {
                 @* The organiser menu (design boards 11 to 16), with the audit trail after Members (FR-031) and the club import after it. *@
-                <nav class="org-nav" aria-label="Organiser">
+                @* On a phone the menu folds behind a Menu button (design: Night control, phone) and opens as a popover. *@
+                <button type="button" class="menu-toggle" popovertarget="org-menu" aria-label="Menu">
+                    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                </button>
+                <nav id="org-menu" class="org-nav" popover aria-label="Organiser">
                     <NavLink href="/organiser" Match="NavLinkMatch.All">Dashboard</NavLink>
                     <NavLink href="/organiser/nights">Nights</NavLink>
                     <NavLink href="/organiser/build-tables">Build tables</NavLink>

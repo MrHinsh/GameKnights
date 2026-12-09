@@ -14,6 +14,8 @@
 <body>
     <Routes />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @* The phone menu (MainLayout) closes when one of its links is chosen. *@
+    <script>document.addEventListener('click', e => { const p = e.target.closest?.('[popover]:popover-open'); if (p && e.target.closest('a')) p.hidePopover(); });</script>
 </body>
 </html>
 
