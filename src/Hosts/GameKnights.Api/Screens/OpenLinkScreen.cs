@@ -160,7 +160,7 @@ public sealed class OpenLinkScreen(
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
             // OK and no marks are hidden where votes are counted by STV (FR-016b; per night with T142).
-            ShowOkMarks: settings.ScoringMethod != ScoringMethodDto.Stv));
+            ShowOkMarks: true));
     }
 
     public async Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid night, string name, CancellationToken ct)

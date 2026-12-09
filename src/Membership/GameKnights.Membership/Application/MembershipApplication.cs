@@ -27,7 +27,7 @@ internal static class MembershipMap
 {
     public static ClubSettingsDto ToDto(this ClubSettings s) => new(
         s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.AverageTableSize, s.Tables,
-        s.TeachAllowanceMinutes, s.ScoringMethod == ScoringMethod.Stv ? ScoringMethodDto.Stv : ScoringMethodDto.Borda,
+        s.TeachAllowanceMinutes,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
         s.SelectionMode, s.SeatingApproach, s.Allocator, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights);
@@ -68,11 +68,6 @@ internal static class MembershipMap
         s.Capacity = c.Capacity is 0 ? null : c.Capacity ?? s.Capacity;
         s.PhaseSchedule = c.PhaseSchedule ?? s.PhaseSchedule;
         s.TeachAllowanceMinutes = c.TeachAllowanceMinutes ?? s.TeachAllowanceMinutes;
-        if (c.ScoringMethod is { } m)
-        {
-            s.ScoringMethod = m == ScoringMethodDto.Stv ? ScoringMethod.Stv : ScoringMethod.Borda;
-        }
-
         s.MaxNominationsPerHost = c.MaxNominationsPerHost ?? s.MaxNominationsPerHost;
         s.MaxRanks = c.MaxRanks ?? s.MaxRanks;
         s.SelectionMode = c.SelectionMode ?? s.SelectionMode;

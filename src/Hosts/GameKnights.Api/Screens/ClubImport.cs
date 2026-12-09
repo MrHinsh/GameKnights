@@ -46,7 +46,7 @@ public sealed class ClubImport(
 
     public sealed record ClubData(
         string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables,
-        int? AverageTableSize = null, string? SelectionMode = null, ScoringMethodDto? ScoringMethod = null, BordaData? Borda = null,
+        int? AverageTableSize = null, string? SelectionMode = null, BordaData? Borda = null,
         int? MaxNominationsPerHost = null, int? MaxRanks = null);
 
     public sealed record BordaData(decimal First, decimal Second, decimal Third, decimal Ok);
@@ -117,7 +117,7 @@ public sealed class ClubImport(
         {
             var change = new ClubSettingsChange(
                 Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay, StartTime: club.Start, ClosingTime: club.Close,
-                TimeZone: club.TimeZone, Tables: club.Tables, AverageTableSize: club.AverageTableSize, ScoringMethod: club.ScoringMethod,
+                TimeZone: club.TimeZone, Tables: club.Tables, AverageTableSize: club.AverageTableSize,
                 MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks);
             if (dry)
             {

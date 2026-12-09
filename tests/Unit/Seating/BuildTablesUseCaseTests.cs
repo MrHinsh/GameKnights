@@ -41,7 +41,7 @@ public class BuildTablesUseCaseTests
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _membership.Settings = new ClubSettingsDto(
             "Club", "The Hall", DayOfWeek.Monday, new TimeOnly(19, 0), new TimeOnly(23, 0), "Europe/London", 4, 0, 15,
-            ScoringMethodDto.Borda, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
+            new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
         var night = GameNight.Schedule(new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null);
         _nights.Add(night);
         _night = night.Id;

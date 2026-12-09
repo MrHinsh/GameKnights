@@ -22,12 +22,6 @@ public enum ClubTheme
     Ssbg,
 }
 
-public enum ScoringMethod
-{
-    Borda,
-    Stv,
-}
-
 /// <summary>A person's place in the club. Participant and host are facts about one night, not roles.</summary>
 public sealed class ClubMembership
 {
@@ -90,7 +84,6 @@ public sealed class ClubSettings
     /// <summary>When phases open and close, counted from each night; empty means the organiser closes each (FR-009).</summary>
     public string PhaseSchedule { get; set; } = "";
     public int TeachAllowanceMinutes { get; set; } = 15;
-    public ScoringMethod ScoringMethod { get; set; } = ScoringMethod.Borda;
     public decimal BordaFirst { get; set; } = 3;
     public decimal BordaSecond { get; set; } = 2;
     public decimal BordaThird { get; set; } = 1;

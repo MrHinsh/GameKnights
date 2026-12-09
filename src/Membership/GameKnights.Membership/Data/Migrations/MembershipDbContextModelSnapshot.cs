@@ -149,11 +149,6 @@ namespace GameKnights.Membership.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ScoringMethod")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("SeatingApproach")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

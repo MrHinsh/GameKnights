@@ -28,7 +28,7 @@ public static class SheetClub
     /// <summary>The club's settings. Selection mode and Borda weights are recorded for reference: the seed uses the app's defaults (Democracy, 3/2/1/0.5).</summary>
     private sealed record ClubData(
         string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables,
-        int? AverageTableSize = null, ScoringMethodDto? ScoringMethod = null, int? MaxNominationsPerHost = null, int? MaxRanks = null);
+        int? AverageTableSize = null, int? MaxNominationsPerHost = null, int? MaxRanks = null);
 
     private sealed record CurrentData(string Organiser, HostData[] Hosts, BallotData? Ballot, VoteData[]? Ballots);
 
@@ -107,7 +107,7 @@ public static class SheetClub
         await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(organiser, new ClubSettingsChange(
             Name: club.Name, Venue: club.Venue, MeetingDay: club.MeetingDay,
             StartTime: club.Start, ClosingTime: club.Close, TimeZone: club.TimeZone, Tables: club.Tables,
-            AverageTableSize: club.AverageTableSize, ScoringMethod: club.ScoringMethod,
+            AverageTableSize: club.AverageTableSize,
             MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks), ct);
 
         foreach (var night in (data.History ?? []).OrderBy(n => n.Date))

@@ -15,12 +15,6 @@ public enum ClubThemeDto
     Ssbg,
 }
 
-public enum ScoringMethodDto
-{
-    Borda,
-    Stv,
-}
-
 public sealed record BordaWeights(decimal First, decimal Second, decimal Third, decimal Ok);
 
 /// <summary>Club settings as other modules read them.</summary>
@@ -34,7 +28,6 @@ public sealed record ClubSettingsDto(
     int AverageTableSize,
     int Tables,
     int TeachAllowanceMinutes,
-    ScoringMethodDto ScoringMethod,
     BordaWeights Borda,
     int MaxNominationsPerHost,
     int MaxRanks,
@@ -82,7 +75,6 @@ public sealed record ClubSettingsChange(
     int? AverageTableSize = null,
     int? Tables = null,
     int? TeachAllowanceMinutes = null,
-    ScoringMethodDto? ScoringMethod = null,
     int? MaxNominationsPerHost = null,
     int? MaxRanks = null,
     ClubThemeDto? Theme = null,

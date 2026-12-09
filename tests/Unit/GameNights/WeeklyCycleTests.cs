@@ -36,7 +36,7 @@ public class WeeklyCycleTests
 
     private static ClubSettingsDto Club(string phaseSchedule = "", int? capacity = null) => new(
         "Club", "The Hall", DayOfWeek.Monday, new TimeOnly(19, 0), new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
-        ScoringMethodDto.Borda, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, Capacity: capacity, PhaseSchedule: phaseSchedule);
+        new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, Capacity: capacity, PhaseSchedule: phaseSchedule);
 
     private static SeriesRequest Mondays(string name = "Monday meetup", int every = 1, string? venue = null, IReadOnlyList<PhaseRuleDto>? schedule = null) =>
         new(name, DayOfWeek.Monday, every, new TimeOnly(19, 0), new TimeOnly(23, 0), venue, null, new DateOnly(2026, 12, 7), null, schedule);

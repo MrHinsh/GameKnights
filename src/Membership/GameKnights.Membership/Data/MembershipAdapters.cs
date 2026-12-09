@@ -34,7 +34,6 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(s => s.Name).HasMaxLength(120);
             e.Property(s => s.Venue).HasMaxLength(400);
             e.Property(s => s.TimeZone).HasMaxLength(64);
-            e.Property(s => s.ScoringMethod).HasConversion<string>().HasMaxLength(8);
             e.Property(s => s.MeetingDay).HasConversion<string>().HasMaxLength(10);
             e.Property(s => s.Theme).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ClubTheme.Neutral).HasSentinel(ClubTheme.Neutral);
             // Option names per slot; an existing club keeps today's options.
