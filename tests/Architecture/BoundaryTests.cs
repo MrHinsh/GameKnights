@@ -12,13 +12,13 @@ namespace GameKnights.Tests.Architecture;
 public class BoundaryTests
 {
     /// <summary>Query order: a capability may read only the capabilities before it.</summary>
-    private static readonly string[] Capabilities = ["People", "Membership", "Library", "GameNights", "Selection", "Seating", "Notifications"];
+    internal static readonly string[] Capabilities = ["People", "Membership", "Library", "GameNights", "Selection", "Seating", "Notifications"];
 
     /// <summary>
     /// Every option project and the capabilities whose Contracts it may reference. The rule is one: its
     /// own capability's Contracts and the SharedKernel. Exceptions are listed here with their reason.
     /// </summary>
-    private static readonly Dictionary<string, string[]> Options = new()
+    internal static readonly Dictionary<string, string[]> Options = new()
     {
         // The Games capability is not yet split from Library, so Games.* options plug into Library's Contracts.
         ["GameKnights.Games.Reference.Bgg"] = ["Library"],
