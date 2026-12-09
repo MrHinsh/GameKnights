@@ -193,7 +193,7 @@ Features the app must keep, seen in the sheet's tabs:
 
 ## Domain model and boundaries
 
-The app is split into ten modules named after what the club does, each with its own rules, data and use cases. They live under `src/Club/`, each as four projects: Domain, Application (use cases), Contracts and Adapters (the module's own persistence and API endpoints). Adapters for outside services (BGG, sign-in, email, push, live updates, image storage) live under `src/Infrastructure/`. Only the App project (the one deployable) references an Adapters or Infrastructure project and wires driven ports to adapters; endpoints that compose several modules live in App/Screens.
+The app is split into ten modules named after what the club does, each with its own rules, data and use cases. Each is one project, `GameKnights.<Capability>`, with Domain, Application (use cases), Contracts and Data folders, and offers its slots in `GameKnights.<Capability>.Slots`. Options, including the adapters for outside services (BGG, sign-in, email, push, live updates, image storage), are projects of their own, `GameKnights.<Capability>.<Slot>.<Name>` (see Project layout). Only GameKnights.Host (the one deployable) references options and wires them by name; endpoints that compose several capabilities live in Host/Screens.
 
 &#91;embedded content: hexagonal architecture · 10 domain modules; the API, the two workers and the outbox dispatcher drive them; 7 driven adapters\]
 
@@ -265,7 +265,7 @@ One word for each thing, used everywhere in the app and this doc:
 | Registration | A member's place on a game night's list; to register | Sign-up, RSVP, booking |
 | Reserve | A member waiting for a place once a game night is full | Waitlist |
 | Selection mode | The four stage choices a game night runs: a preset, or the club's own combination; the club sets a default, and each series and each game night can choose another | Mode 1, Mode 2 |
-| Preset | A ready-made selection mode: Democracy or Sortition | Template |
+| Preset | A ready-made selection mode, shipped as an option in the Selection.Modes slot: Democracy or Sortition | Template |
 | Stage | One of the four choices a selection mode sets: host selection, game offering, participant choice, seating | Step |
 | Phase | A timed part of selection: host call, raffle, host pick, voting or claiming. Allocating and changes after publishing are not phases | Stage, release |
 | Registration window | When registration for a game night is open, owned by GameNights | Sign-up phase |
@@ -291,22 +291,29 @@ The use cases and queries in the contract table are the driving ports, named in 
 
 The system grows in two ways. **Policies** are rule choices inside a module: a club or member picks between named options, each a class registered by name with its own settings, and no other module changes. **Driven ports** are interfaces whose implementations reach outside the process; each has a real adapter and an in-memory fake for tests. Values such as "None" or "Manual" are settings of a policy, not separate implementations.
 
-Every option of every extension point has four parts, built and shipped together in its own project (`GameKnights.<Capability>.<Slot>.<Name>`):
+Every option of every extension point is built and shipped together in its own project (`GameKnights.<Capability>.<Slot>.<Name>`), and has these parts:
 
 - **Code:** the policy class, registered by name.
-- **UX:** the screens or screen parts that option needs (for example, Host picks brings the host's Nominate games screen; Ranked choice brings Edit picks; Allocator with review brings Compare table plans and Seating). An option that is not chosen for a game night shows none of its screens for that night.
-- **Settings:** a typed settings record with defaults (for example, Host picks: games per host, time to pick, preferred game, player range, expansions), edited on the game night or series screen under the option it belongs to, and snapshotted when the night opens.
+- **Description:** its name; a plain-language sentence for "How it works"; the phases it contributes, each with its opening and closing triggers; what it needs from and provides to other stages (for the compatibility check); and its scope (see below).
+- **Settings:** a typed settings record with defaults (for example, Host picks: games per host, time to pick, preferred game, player range, expansions), edited under the option it belongs to, and, for night-scoped options, snapshotted when the night opens.
+- **UX:** the pages and area components that option needs (for example, Host picks brings the host's Nominate games page; Ranked choice brings Edit picks; Allocator with review brings Compare table plans and the "Build tables" area on Seating). An option that is not chosen for a game night shows none of its screens for that night.
 - **Endpoints:** the data and actions its screens use, in the option's own project; GameKnights.Host only maps them.
+- **Messages:** the message kinds it adds (for example, Self-claim: "claiming opens"; Raffle: "you've been drawn to host"), each with its email and push wording, its WhatsApp reminder text and the page it links to, declared against Notifications' Slots contract. Notifications sends them through each member's channels and preferences; the organiser's WhatsApp text and the member's message settings list the messages of the night's options.
+- **Data (when it keeps state):** its own tables and migrations, in its own DbContext against the deployment's database, named after the option (for example, Raffle's tickets). It never reads another option's or capability's tables.
+
+**Scope.** Each slot declares who chooses its option, and its settings panel appears there: **night** (a series or one-off night: selection mode, stages, vote scoring, seating approach, allocators and analyses offered); **club** (club settings: host suggestion sources, what participants may see, email sending); **member** (profile: ranking algorithm, notification channels); **deployment** (configuration: game reference, sign-in). Only night-scoped settings are snapshotted per night.
 
 **Option screens.** Shared screens never name an option; options bring their own:
 
-- **Pages:** an option can add whole pages with their own routes when it needs a journey of its own (for example, Self-claim adds the claim-a-seat page).
-- **Areas:** each shared screen in GameKnights.Web offers named areas, each with a fixed contract for what it passes in (the game night, the viewer and their role). The night's chosen option fills each area with its own component, rendered with Blazor's DynamicComponent.
-- **Settings panel:** each option supplies the panel shown under its slot on the weekly and one-off night pages.
+- **Shared screens every night has:** the game night page, the published tables and each table's page, the read-only tables link, the organiser's seating screen (override, move, swap, unseat, walk-ins and guests, publish and re-publish), the live seating view on the night, check-in, the phase timeline and controls, and exports and printing. They belong to their capabilities (GameNights, Selection, Seating) and read the night's final state, whatever options produced it.
+- **Pages:** an option can add whole pages with their own routes when it needs a journey of its own (for example, Self-claim adds the claim-a-seat page; Ranked choice adds Edit picks).
+- **Areas:** each shared screen offers named areas (for example, "Players choose" and "Build tables"). Each area's contract passes in: the game night; the viewer; the person being acted for (themself, a name-only member through the open link, or a member by proxy); the channel (signed in, open link or proxy); the viewer's facts for this night (organiser, host, participant, reserve or visitor); and, where the area belongs to one, the table or game. An area takes one option (a stage) or several (analyses, host suggestions), in the order the area states, and DynamicComponent renders each.
+- **Open link:** every attendee page and action of every option works through the open link (see Game nights, attendance and reserves). The Host resolves a link to its night, the person acting and the channel, and passes them to option endpoints and areas; an option never reads the link itself.
+- **Settings panel:** each option supplies the panel shown where its slot's scope puts it. Night panels show timings as weekday and time on a series and as dates on a one-off night.
 - **Look and access:** options build from GameKnights.Web's shared components and the club's theme roles, so every option meets the same accessibility rules and branding.
 - An option not chosen for a night shows none of its pages or components for that night.
 
-A preset such as Democracy is only a saved choice of options and their settings; it adds no code, screens or settings of its own.
+A selection mode is itself an option, in the Selection.Modes slot. Democracy and Sortition are its first two: each chooses the stage options it runs and their default settings, and may add rules, screens, settings and messages of its own. A Custom mode is the club's own saved choice of stage options and adds nothing else.
 
 | Extension point | Policy or driven port | Kind (owner) | Who chooses | First release (at least two) | Later ideas |
 | --- | --- | --- | --- | --- | --- |
@@ -314,16 +321,16 @@ A preset such as Democracy is only a saved choice of options and their settings;
 | Game offering | `GameOfferingPolicy` | Policy (Selection) | Organiser, via preset | Host picks; Curated (organiser sets the list) | From requests |
 | Participant choice | `ParticipantChoicePolicy` | Policy (Selection) | Organiser, via preset | Ranked choice; None | Approval; Points bidding |
 | Vote scoring | `VoteScoringPolicy` | Policy (Selection) | Organiser | Borda; STV |  |
-| Seating | `SeatingPolicy` | Policy (Seating) | Organiser, via preset | Allocator with review; Self-claim | Auto-publish; Draft |
+| Seating | `SeatingPolicy` | Policy (Seating) | Organiser, via preset | Allocator with review (auto-publish at a deadline is its setting, later); Self-claim | Draft |
 | Host suggestions | `HostSuggestionSource` | Policy (Selection) | Club turns sources on; host hides any | Requests; Most popular | Shelf of shame (needs play history); Fits tonight; Not seen lately; Right size; Newcomer-friendly; New on the shelf |
 | Ranking algorithms | `RankingPolicy` | Policy (Tastes) | Each participant | BGG community; My ratings; Similar to my favourites | Friends' ratings; Taste model; Not played yet |
-| Table analyses | `TableAnalysis` (returns data only) | Policy (Seating) | Organiser; club sets what participants see | Demand vs seats; Forecast tables | Choice satisfaction; At risk; Mixing; Fairness; What-if |
+| Table analyses | `TableAnalysis` (returns data; may add its own component to an analyses area) | Policy (Seating) | Organiser; club sets what participants see | Demand vs seats; Forecast tables | Choice satisfaction; At risk; Mixing; Fairness; What-if |
 | Table allocators | `AllocatorPolicy` | Policy (Seating) | Organiser, per game night; several can be run and their plans compared | Greedy; Manual (organiser seats everyone from the unseated list) | OR-Tools optimiser, through `ISeatingSolver` |
 | Notification channels | `INotificationChannel` | Driven port (Notifications) | Each member | Email; web push | Native app push |
 | Game reference | `IGameReference` | Driven port (Games) | Deployment configuration | BGG XML API; second source to decide | Board Game Arena (no public API confirmed) |
 | Collection import | `IMemberCollectionImport` | Driven port (Library) | Each member | BGG collection (owned, want to play, ratings); second source to decide with the game reference |  |
 
-Presets (Democracy, Sortition and the possible presets under Selection modes) are saved combinations of the four stage policies and their settings, not policies themselves.
+Selection modes (Democracy, Sortition and the possible presets under Selection modes) are options in the Selection.Modes slot, built from the four stage options; a Custom mode is a saved combination with nothing of its own.
 
 Every policy is chosen by settings, never by code: each option is registered by name, and the game night's settings snapshot names the option and its settings for each policy. No stage, preset or option is a fixed code path; an option not yet built is listed as unavailable, not removed from the model.
 
@@ -373,10 +380,10 @@ A selection mode is a named preset of four stages. Each stage is a policy with i
 
 How the stages fit together:
 
-- **Phases:** each stage contributes its own phases (host call, raffle, host pick, voting, claiming), each with an opening trigger (a time or the previous phase closing) and a closing trigger (deadline, quota met, or organiser action).
+- **Phases:** each stage option declares the phases it contributes (host call, raffle, host pick, voting, claiming), each with an opening trigger (a time or the previous phase closing) and a closing trigger (deadline, quota met, or organiser action). Selection owns every phase's timing and state, including phases a Seating option declares, such as claiming. The organiser dashboard draws the night's timeline from the declared phases, with close early, extend and reopen on each, so no screen is written for one mode's steps.
 - **Compatibility:** each option declares what it needs and what it provides. For example, self-claim seating needs hosts and games from earlier stages. A club's combination is checked when saved, so an unworkable mix can't be published.
 - **Settings:** each option declares a typed settings record with defaults. Later, the settings screen is generated from it, so a new option brings its own settings without new UI work; the first release has hand-built screens for its fixed stage combinations. Nothing a club might reasonably vary is hard-coded (see Settings below). Each game night keeps a snapshot of its settings when it opens, so a change applies from the next game night. The settings screen leads with the preset and a plain-language summary; advanced settings are collapsed and validated as they are typed.
-- **Per game night:** a game night's mode and settings come from its series (or, for a one-off night, are set on the night), which start from the club's defaults; the organiser can change them for that night until it opens, when they are snapshotted.
+- **Per game night:** a game night's mode and settings come from its series (or, for a one-off night, are set on the night), which start from the club's defaults; the organiser can change them for that night until it opens, when they are snapshotted. Once a night is open its mode is fixed; within it the organiser can still close, extend or reopen phases, change a setting the option marks as changeable while open, and override any registration, choice or seat. To switch mode, the organiser cancels the night and creates a one-off night in its place.
 - **Outcome:** whatever the combination, the result is the same: the games that run and a seating plan.
 
 ### Democracy
@@ -404,8 +411,8 @@ Raffle hosts → host picks (1 game, time-limited) → no vote → self-claim se
 
 1. **Register:** as in Democracy; only registered participants enter the draw.
 2. **Raffle:** hosts are drawn by weighted lottery. Each attendance since a member last hosted adds a ticket; being drawn resets their tickets to 1. The number of hosts drawn is participants divided by the club's average table size (default 4), rounded up. Members can opt out of hosting for a week.
-3. **Host pick:** each drawn host picks a game they can bring, within a time limit set by the club (default 24 hours), and is notified when drawn. Declining or timing out keeps their tickets and passes the place to the next name in the draw.
-4. **Claiming:** a notice goes out when claiming opens. Participants claim seats up to each game's player count and can change their claim until the cut-off. Anyone unclaimed at the cut-off is seated by the allocator, so being offline at opening never leaves a member without a seat.
+3. **Host pick:** each drawn host picks a game they can bring, within a time limit set by the club (default 24 hours), and is notified when drawn. Declining or timing out keeps their tickets and passes the place to the next name in the draw. The two options never reference each other: the game offering option publishes HostPickDeclined or HostPickTimedOut, defined in Selection's Slots contract, and the host selection option handles it.
+4. **Claiming:** a notice goes out when claiming opens. Participants claim seats up to each game's player count and can change their claim until the cut-off. Anyone unclaimed at the cut-off is seated by the allocator chosen in Self-claim's settings (Greedy by default, from the Allocators slot), so being offline at opening never leaves a member without a seat.
 
 The raffle is pure domain logic with an injected random source, so draws are repeatable in tests and auditable afterwards.
 
@@ -446,7 +453,7 @@ Every value a club might reasonably vary is a setting with a default; none is fi
 | Game offering: Host picks | Duplicate nominations allowed | Yes |
 | Participant choice: Ranked | Maximum ranks; minimum ranks | 3; 1 |
 | Participant choice: Ranked | Scoring method; weight per rank | Organiser's choice: Borda (default; 3, 2, 1 for 1st to 3rd, 0.5 for a game marked OK, 0 unmarked) or STV |
-| Seating | Auto-publish and its deadline (later) | Off |
+| Seating | Auto-publish and its deadline, a setting of Allocator with review (later) | Off |
 | Club | Average table size; capacity | 4; tables × average table size |
 | Club | Reserve accept time; day-of cut-off | 12 hours; set by club |
 | Club | Teach allowance; forecast visible during voting | Set by club; club choice |
@@ -559,7 +566,7 @@ The club has a public-facing home page that organisers customise, replacing the 
 
 - **Look:** a banner image and the club theme (logo, colours and fonts; see Layout and club theme), uploaded and set by organisers.
 - **About:** a short description, what kinds of games are played, the venue with address and map link, meeting day and times, and cost (for SSBG: free).
-- **How it works:** a short explanation of each game night's selection mode, generated from its preset and editable.
+- **How it works:** a short explanation of each game night, put together from the plain-language sentence of each option the night uses, and editable by organisers.
 - **Links:** WhatsApp group (by request), Facebook group, BGG guild, contact email.
 - **Game nights:** the current night of each series and any one-off game nights. A series' next night appears only once its current one closes, so members always see one night per series to act on. In between, the page shows "Next night: registration opens" with the date and time.
 - **Library:** a browsable view of the club library, for members.
@@ -598,7 +605,7 @@ Each game night carries its own venue, closing time, number of tables and capaci
 - **Check-in:** the organiser or host marks who arrived. Check-in, not registration, is attendance: it is stored per game night and feeds play records, raffle tickets, stats and no-show counts.
 - **No-shows:** the organiser sees repeat no-shows; any consequence is a club decision, not an automatic rule.
 - **Too few hosts:** the organiser is alerted while the host call is open. Options: extend the host call, invite owners of requested games to host, or lower capacity.
-- **Phase control:** the organiser can close a phase early, extend it, or reopen it before tables are published.
+- **Phase control:** the organiser can close a phase early, extend it, or reopen it before tables are published, from the phase timeline on the dashboard, for every phase any option declares.
 - **One-off game nights:** a game night outside any series, with its own venue, date and selection mode (or none, for trips and conventions).
 
 ## Members, roles and privacy
@@ -649,7 +656,7 @@ Phases advance on timers, and every phase change raises a domain event that the 
 
 - **Recurrence:** a club can have several game night series, each holding an iCalendar RRULE (for example, weekly on Monday at 19:00) and its own venue and selection mode. Each series sets when its next night opens: by default when the previous night closes (open on close), or a set number of days ahead. GameNights opens it (on the previous night's close, or from the daily job) and publishes GameNightOpened; Selection then sets its phase deadlines.
 - **Phase timers:** each phase's open and close times are stored in the club's time zone (a club setting; Europe/London for SSBG). Every minute an "advance due phases" use case opens and closes whatever is due; running it twice does nothing extra, so a restart or a duplicate trigger is safe. The organiser can also close a phase early.
-- **Messages:** "nominations open", "voting open", "voting closes soon", "you've been drawn to host" (Sortition), "tables published", "your seat changed", "your table was cancelled", "you're not seated yet", "a seat is offered to you" (reserves), "this date is cancelled or moved", and day-of reminders. Messages cover the workflow only; conversation stays in WhatsApp.
+- **Messages:** "nominations open", "voting open", "voting closes soon", "you've been drawn to host" (Sortition), "tables published", "your seat changed", "your table was cancelled", "you're not seated yet", "a seat is offered to you" (reserves), "this date is cancelled or moved", and day-of reminders. Options add their own (for example, Self-claim's "claiming opens"; see Extension points). Messages cover the workflow only; conversation stays in WhatsApp.
 - **Channels:** each behind `INotificationChannel`: email first, then web push. On iPhone, web push works only once the app is added to the Home Screen (iOS 16.4 or later), so the app prompts members to install it; native apps later add store push notifications. WhatsApp is not used: its per-message fees are too high at this scale. Organisers can paste the game night link, or a copyable tables summary or a ready-made reminder carrying the open link (the only reminder name-only members get, as they have no email), into the club's WhatsApp groups. Game night and table links open read-only without signing in, showing first names only.
 - **Calendar:** each game night offers an .ics file so it shows in members' own calendars.
 - **Channel choices:** members choose their channels and which messages they get.
@@ -661,7 +668,7 @@ The app is a .NET modular monolith on Azure: one deployable unit with strict mod
 | Concern | Choice | Why |
 | --- | --- | --- |
 | Language and runtime | C# on .NET (current LTS) | Microsoft stack; one language from domain to UI |
-| Web UI | One Blazor Web App, served by the same host as the API, responsive and installable as a progressive web app (PWA). Proposed: interactive parts use Interactive WebAssembly components kept in a shared Razor class library, so later .NET MAUI Blazor Hybrid apps for iOS and Android reuse them | One UI codebase and one deployable for web and phone; no separate static site to host. On touch screens the hover card opens as a bottom sheet from an info button |
+| Web UI | One Blazor Web App on Blazor Server (decided), served by the same host as the API, responsive and installable as a progressive web app (PWA). Screens run on the server, so an option keeps its rules, endpoints and screens in one project. If native iOS and Android apps come later, the screens they need move into their own Razor class libraries then | One UI codebase and one deployable for web and phone; no separate static site to host. On touch screens the hover card opens as a bottom sheet from an info button |
 | API | ASP.NET Core minimal APIs | Thin adapters over use cases |
 | Real-time updates | SignalR inside the App; Azure SignalR Service only if the app is scaled out | Live votes and seat changes during the voting and claiming phases; each update is filtered by what that viewer may see |
 | Data | SQLite with EF Core, one file per deployment in the site's home folder; each module has its own DbContext and migrations (schemas on SQL Server only) | Relational data and joins (co-play counts) at no cost beyond the App Service plan. Azure SQL's free offer was rejected: the background workers read the database every few seconds and the site is always on, so it never pauses and the monthly allowance runs out, after which it pauses or bills. Trade-offs: one site instance only; SQLite is not tested on network storage, which App Service's home folder is; the file is backed up to the deployment's storage account. |
@@ -725,13 +732,13 @@ tests/             One test project per capability (GameKnights.Selection.Tests)
                    GameKnights.EndToEnd.Tests; Fakes/ holds the in-memory fake for every slot
 ```
 
-To add an option, create `GameKnights.<Capability>.<Slot>.<Name>` with its policy class, settings record and settings panel; nothing else changes. Inside, every option uses the same folders: the policy class at the top, Rules/, Settings/, Endpoints/, Ui/Settings/, Ui/Areas/, Ui/Pages/ (only if it adds pages) and a README.md; its tests are in tests/GameKnights.<Capability>.<Slot>.<Name>.Tests/.
+To add an option, create `GameKnights.<Capability>.<Slot>.<Name>` with its policy class, settings record and settings panel; nothing else changes. Inside, every option uses the same folders: the policy class at the top, Rules/, Settings/, Endpoints/, Messages/ (if it adds messages), Data/ (if it keeps state), Ui/Settings/, Ui/Areas/, Ui/Pages/ (if it adds pages) and a README.md; its tests are in tests/GameKnights.<Capability>.<Slot>.<Name>.Tests/.
 
 **Contributing options.** Anyone can contribute an option, and contributions come into this repository first:
 
 - **How:** a pull request adding one `GameKnights.<Capability>.<Slot>.<Name>` project and its tests, created with `./tools/New-Extension.ps1 -Capability <Capability> -Slot <Slot> -Name <Name>`. It changes nothing outside its own folders except the solution file.
 - **Guide:** `docs/extensions.md` explains each slot, its areas and their contracts, the settings record, endpoints, screens and the README, with Democracy's options as worked examples.
-- **Checks:** each slot has a test kit every option must pass (for example, seating: seats never exceed a game's maximum; every option: settings have defaults and round-trip through a night's snapshot). Architecture tests prove the option references only its capability's Slots project and the SharedKernel. Review uses a checklist: accessibility (WCAG 2.2 AA, a button for every drag), theme roles only, privacy defaults, plain-language README, and no new outside dependency without approval.
+- **Checks:** each slot has a test kit every option must pass (for example, seating: seats never exceed a game's maximum; every option: settings have defaults and round-trip through a night's snapshot). Architecture tests prove the option references only its capability's Slots project and the SharedKernel, that no shared screen names an option, and that an option not chosen for a night shows no pages or components. The privacy test matrix covers every option endpoint, signed in and through the open link, and each selection mode has an end-to-end journey for an attendee on the open link. Review uses a checklist: accessibility (WCAG 2.2 AA, a button for every drag), theme roles only, privacy defaults, plain-language README, and no new outside dependency without approval.
 - **Shipping:** a merged option ships with the app and is off until a club chooses it for a night, a series or as its default; an unfinished option can be merged as unavailable.
 - **Later:** options published as separate packages that a deployment adds by configuration, without changing this repository. The Slots projects and test kits are designed so that needs no rewrite. Development stand-ins (the dev sign-in and the recorded BGG stub) are options too, for example `GameKnights.People.SignIn.Development`.
 
@@ -864,4 +871,5 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 - [ ] Confirm the first-release scope: the First slice, and the second option added to Game offering (Curated) and Table allocators (Manual).
 - [ ] Choose a second game reference source (not manual entry).
 - [ ] Confirm the greedy allocator is in the second slice, as proposed.
-- [ ] Confirm the UI render mode (Interactive WebAssembly components in a shared library) and always-on App Service B1 hosting.
+- [x] UI render mode: Blazor Server (decided).
+- [ ] Confirm always-on App Service B1 hosting.
