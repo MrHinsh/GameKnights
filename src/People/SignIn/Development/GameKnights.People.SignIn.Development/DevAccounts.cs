@@ -1,6 +1,6 @@
 using GameKnights.SharedKernel;
 
-namespace GameKnights.Api.Auth;
+namespace GameKnights.People.SignIn.Development;
 
 /// <summary>The development accounts the dev sign-in page lists.</summary>
 public sealed class DevAccounts

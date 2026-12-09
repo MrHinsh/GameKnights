@@ -3,6 +3,9 @@ using GameKnights.Library.Api;
 using GameKnights.Membership.Api;
 using GameKnights.Notifications.Api;
 using GameKnights.Api.Screens;
+using GameKnights.People.Contracts;
+using GameKnights.People.SignIn.Auth0;
+using GameKnights.People.SignIn.Development;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace GameKnights.Api;
@@ -26,7 +29,7 @@ public static class ApiSetup
         authentication
             .AddCookie(o =>
             {
-                o.LoginPath = useDevSignIn ? "/dev/sign-in" : "/auth/sign-in";
+                o.LoginPath = useDevSignIn ? DevelopmentSignIn.SignInPath : Auth0SignIn.SignInPath;
                 o.Cookie.Name = "club";
                 o.Cookie.SameSite = SameSiteMode.Lax;
                 o.ExpireTimeSpan = TimeSpan.FromDays(60);
@@ -35,7 +38,12 @@ public static class ApiSetup
         services.AddAuthorization();
         services.AddScoped<CurrentMember>();
         services.AddScoped<ICurrentMember>(sp => sp.GetRequiredService<CurrentMember>());
-        services.AddSingleton<DevAccounts>();
+        services.AddScoped<IClubPrincipals, ClubPrincipals>();
+        if (useDevSignIn)
+        {
+            services.AddDevelopmentSignIn();
+        }
+
         return services;
     }
 

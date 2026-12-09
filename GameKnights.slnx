@@ -16,6 +16,8 @@
   <Folder Name="/src/People/">
     <Project Path="src/People/GameKnights.People.Contracts/GameKnights.People.Contracts.csproj" />
     <Project Path="src/People/GameKnights.People/GameKnights.People.csproj" />
+    <Project Path="src/People/SignIn/Auth0/GameKnights.People.SignIn.Auth0/GameKnights.People.SignIn.Auth0.csproj" />
+    <Project Path="src/People/SignIn/Development/GameKnights.People.SignIn.Development/GameKnights.People.SignIn.Development.csproj" />
   </Folder>
   <Folder Name="/src/Membership/">
     <Project Path="src/Membership/GameKnights.Membership.Razor/GameKnights.Membership.Razor.csproj" />

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
+using GameKnights.People.SignIn.Auth0;
 using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.Authentication;
 

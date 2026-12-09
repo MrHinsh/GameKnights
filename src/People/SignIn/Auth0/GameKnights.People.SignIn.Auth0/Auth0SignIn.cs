@@ -1,11 +1,16 @@
 using System.Security.Claims;
-using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace GameKnights.Api.Auth;
+namespace GameKnights.People.SignIn.Auth0;
 
 /// <summary>
 /// Sign-in through the deployment's own Auth0 tenant (emailed code, Google, Microsoft), set up by
@@ -15,6 +20,8 @@ public static class Auth0SignIn
 {
     public const string Scheme = "auth0";
     public const string Provider = "auth0";
+
+    public const string SignInPath = "/auth/sign-in";
 
     public static AuthenticationBuilder AddAuth0(this AuthenticationBuilder auth, IConfiguration config)
     {
@@ -83,14 +90,13 @@ public static class Auth0SignIn
             return;
         }
 
-        var role = await services.GetRequiredService<IMembershipQueries>().GetRoleAsync(signedIn.Value!.Id, ct);
-        context.Principal = SignInEndpoints.ClubPrincipal(signedIn.Value!, role);
+        context.Principal = await services.GetRequiredService<IClubPrincipals>().ForAsync(signedIn.Value!, ct);
     }
 
     public static IEndpointRouteBuilder MapAuth0Endpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/auth/sign-in", (string? returnUrl) =>
-            Results.Challenge(new AuthenticationProperties { RedirectUri = SignInEndpoints.LocalOrHome(returnUrl) }, [Scheme]));
+        app.MapGet(SignInPath, (string? returnUrl) =>
+            Results.Challenge(new AuthenticationProperties { RedirectUri = ReturnUrls.LocalOrHome(returnUrl) }, [Scheme]));
         app.MapGet("/auth/sign-in-failed", () => Results.Content(
             "<!doctype html><html lang=en><meta name=viewport content='width=device-width, initial-scale=1'><title>Sign-in didn't work</title>" +
             "<link rel=stylesheet href='/_content/Web/app.css'><main><h1>Sign-in didn't work</h1>" +

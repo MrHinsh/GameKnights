@@ -27,6 +27,9 @@ public class BoundaryTests
         // ITableLinks, IInviteLinks) with one key ring (docs/design.md, extension points).
         ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Seating", "Membership"],
         ["GameKnights.Notifications.Channels.Email"] = ["Notifications"],
+        // Sign-in options build the club's cookie through People.Contracts' IClubPrincipals, so they need no Membership.
+        ["GameKnights.People.SignIn.Auth0"] = ["People"],
+        ["GameKnights.People.SignIn.Development"] = ["People"],
         // The SharedKernel's own live-updates port: no capability at all.
         ["GameKnights.SharedKernel.LiveUpdates.SignalR"] = [],
     };
