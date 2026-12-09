@@ -244,6 +244,18 @@ public class BoundaryTests
     }
 
     [Fact]
+    public void The_API_client_holds_only_the_client_and_cross_capability_screen_views()
+    {
+        // A capability's own requests and responses live in its Contracts project.
+        string[] client = ["IClubApi", "HttpClubApi", "IApiIdentity", "AnonymousApiIdentity"];
+        var stray = Load(ApiClient).GetExportedTypes()
+            .Where(t => t.Namespace != $"{ApiClient}.Screens" && !client.Contains(t.Name))
+            .Select(t => t.Name)
+            .ToList();
+        Assert.True(stray.Count == 0, $"{ApiClient} holds {string.Join(", ", stray)}; move each to its capability's Contracts.");
+    }
+
+    [Fact]
     public void Shared_kernel_references_nothing_of_ours()
     {
         Assert.Empty(References(SharedKernel));

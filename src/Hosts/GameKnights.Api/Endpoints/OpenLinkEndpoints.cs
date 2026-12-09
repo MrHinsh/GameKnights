@@ -1,5 +1,5 @@
 using GameKnights.Api.Screens;
-using GameKnights.Api.Client;
+using GameKnights.Selection.Contracts;
 
 namespace GameKnights.Api.Endpoints;
 

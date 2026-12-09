@@ -1,3 +1,12 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.Library.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.Notifications.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+
 namespace GameKnights.Api.Client;
 
 /// <summary>
@@ -71,134 +80,3 @@ public interface IClubApi
     Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default);
     Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default);
 }
-
-public sealed record ApiResult<T>(T? Value, string? Code = null, string? Message = null)
-{
-    public bool Ok => Code is null;
-
-    public static ApiResult<T> Success(T value) => new(value);
-
-    public static ApiResult<T> Fail(string code, string message) => new(default, code, message);
-}
-
-public sealed record PersonView(Guid Id, string Name, bool HasAccount);
-
-public sealed record GameView(
-    Guid Id,
-    int BggId,
-    string Name,
-    string? ImageUrl,
-    int MinPlayers,
-    int MaxPlayers,
-    int? BestPlayers,
-    int PlayingTimeMinutes,
-    decimal Weight,
-    decimal BggRating);
-
-/// <summary>An offered game; Expansions and the host's player range come from the nomination(s) (FR-037).</summary>
-public sealed record OfferedGameView(
-    GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight, IReadOnlyList<PickerView> PickedBy,
-    IReadOnlyList<string>? Expansions = null, int? MinPlayers = null, int? MaxPlayers = null);
-
-/// <summary>Someone who picked a game, and at what position (1 = first). Votes are open (FR-018).</summary>
-public sealed record PickerView(string FirstName, int Position);
-
-/// <summary>One person coming, with their picks in order (FR-018, FR-032).</summary>
-public sealed record ParticipantView(Guid Id, string FirstName, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok);
-
-public sealed record PhaseView(string Kind, DateTimeOffset OpensAt, DateTimeOffset ClosesAt, string State);
-
-public sealed record OpenLinkView(
-    Guid GameNightId,
-    string ClubName,
-    DateOnly Date,
-    TimeOnly StartTime,
-    TimeOnly ClosingTime,
-    string Venue,
-    int Capacity,
-    int Registered,
-    bool LinkClosed,
-    IReadOnlyList<PhaseView> Phases,
-    IReadOnlyList<OfferedGameView> OfferedGames,
-    IReadOnlyList<PersonView> KnownNames,
-    IReadOnlyList<PersonView> RegisteredPeople,
-    int MaxRanks,
-    IReadOnlyList<ParticipantView> Participants,
-    Guid? SignedInAs)
-{
-    public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
-}
-
-public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No);
-
-public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt);
-
-public sealed record ScoreView(string GameName, decimal Score, int Supporters, bool Elected, bool Runs);
-
-public sealed record SeatingTableView(int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats)
-{
-    public bool Full => Seats.Count >= MaxPlayers;
-    public bool BelowMinimum => Seats.Count < MinPlayers;
-}
-
-/// <summary>A table as members see it: game and first names only.</summary>
-public sealed record PublicTableView(int TableNo, string GameName, string HostFirstName, IReadOnlyList<string> FirstNames);
-
-public sealed record SeatingView(
-    Guid GameNightId,
-    string ClubName,
-    DateOnly Date,
-    string ScoringMethod,
-    IReadOnlyList<ScoreView> Scores,
-    IReadOnlyList<SeatingTableView> Tables,
-    IReadOnlyList<PersonView> Unseated,
-    IReadOnlyList<int> TablesBelowMinimum,
-    IReadOnlyList<PublicTableView> Preview,
-    bool Published,
-    bool HasUnpublishedChanges,
-    DateTimeOffset? PublishedAt,
-    string TablesLink);
-
-public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum);
-
-public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView> Tables);
-
-public sealed record GameSearchHitView(int BggId, string Name, int? Year);
-
-/// <summary>
-/// One of the host's nominations: players within BGG's range, up to AllowedMax when a chosen BGG expansion
-/// supports more; Available is BGG's expansion list less those already added (FR-037).
-/// </summary>
-public sealed record MyNominationView(
-    Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
-    IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax);
-
-/// <summary>An expansion BGG lists for a game.</summary>
-public sealed record ExpansionChoiceView(int BggId, string Name);
-
-/// <summary>A club member; Role is null for an account holder who hasn't joined.</summary>
-public sealed record MemberView(Guid Id, string Name, bool HasAccount, string? Role);
-
-public sealed record OpenLinkControlView(Guid GameNightId, DateOnly Date, string Link, bool Closed);
-
-public sealed record MembersView(string InviteLink, OpenLinkControlView? OpenLink, IReadOnlyList<MemberView> Accounts, IReadOnlyList<MemberView> NameOnly);
-
-public sealed record HostCallView(
-    Guid GameNightId,
-    DateOnly Date,
-    PhaseView? HostCall,
-    int MaxNominations,
-    bool CanNominate,
-    IReadOnlyList<MyNominationView> Mine);
-
-public sealed record StageView(string Name, string State, string? When);
-
-public sealed record DashboardView(
-    Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
-    IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int Capacity, int Offered, int Picked,
-    string WhatsAppReminder);
-
-public sealed record ChannelSettingView(string Kind, string Label, bool On);
-
-/// <summary>The club's name and theme; Themes lists the ones an organiser can choose.</summary>
-public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<string> Themes);

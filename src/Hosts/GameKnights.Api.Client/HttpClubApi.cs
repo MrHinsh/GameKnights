@@ -1,3 +1,10 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.Library.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.Notifications.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.SharedKernel;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GameKnights.Selection.Contracts;
