@@ -288,14 +288,16 @@ public sealed class Nominate(
         Change(nightId, nominationId, actor, $"-{name}", (offering, n, bgg) => HostCall.RemoveExpansion(offering, n, bgg, name), ct);
 
     public Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"teaching {teaching}", (_, n, _) => HostCall.SetTeaching(n, teaching), ct);
+        Change(nightId, nominationId, actor, $"teaching {teaching}", (_, n, _) => HostCall.SetTeaching(n, teaching), ct, afterVoting: true);
 
     public Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"tutorial {tutorialLink?.Trim() ?? "none"}", (_, n, _) => HostCall.SetTutorialLink(n, tutorialLink), ct);
+        Change(nightId, nominationId, actor, $"tutorial {tutorialLink?.Trim() ?? "none"}", (_, n, _) => HostCall.SetTutorialLink(n, tutorialLink), ct, afterVoting: true);
 
-    // The host, or an organiser, until voting closes (organisers any time), as for withdrawing.
+    // The host, or an organiser, until voting closes (organisers any time), as for withdrawing. The teaching
+    // choice and the tutorial link help the night itself, so the host can change them after voting closes too.
     private async Task<Result<OfferedHostDto>> Change(
-        GameNightId nightId, Guid nominationId, PersonId actor, string change, Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct)
+        GameNightId nightId, Guid nominationId, PersonId actor, string change, Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct,
+        bool afterVoting = false)
     {
         var nomination = (await repo.GetNominationsAsync(nightId, ct)).FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn);
         if (nomination is null)
@@ -310,7 +312,7 @@ public sealed class Nominate(
         }
 
         var voting = await context.PhaseAsync(nightId, PhaseKind.Voting, ct);
-        if (!isOrganiser && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
+        if (!isOrganiser && !afterVoting && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
         {
             return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
         }
