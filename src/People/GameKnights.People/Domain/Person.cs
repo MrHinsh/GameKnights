@@ -8,7 +8,7 @@ public enum PersonKind
     Account,
 }
 
-/// <summary>A sign-in identity from an outside provider (Entra External ID).</summary>
+/// <summary>A sign-in identity from an outside provider (Auth0, or the development sign-in locally).</summary>
 public sealed record SignInIdentity(string Provider, string Subject);
 
 /// <summary>

@@ -4,7 +4,7 @@ namespace GameKnights.People.Application;
 public sealed record ExternalIdentity(string Provider, string Subject, string Email, string Name);
 
 /// <summary>
-/// Driven port: reads a signed-in user from the identity provider's claims (Entra External ID in Azure,
+/// Driven port: reads a signed-in user from the identity provider's claims (Auth0 in Azure,
 /// the development sign-in locally). Null when the claims don't identify anyone.
 /// </summary>
 public interface IIdentifyMembers
