@@ -10,7 +10,8 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// The organiser members screen (FR-004, FR-006): the invite link, the current night's open link
-/// (replace or close), adding name-only members and merging one into an account. Composes People,
+/// (replace or close), adding name-only members, merging one into an account, and making a member an organiser or stepping one
+/// down (FR-042). Composes People,
 /// Membership and GameNights; the rules live in the modules.
 /// </summary>
 public sealed class MembersScreen(
@@ -21,6 +22,7 @@ public sealed class MembersScreen(
     IInvitations invitations,
     IGameNightQueries nights,
     IManageOpenLink openLink,
+    IChangeRole changeRole,
     CurrentMember current)
 {
     public async Task<ApiResult<MembersView>> GetAsync(CancellationToken ct)
@@ -94,6 +96,32 @@ public sealed class MembersScreen(
 
         var closed = await openLink.CloseAsync(night, organiser.Value, ct);
         return closed.IsSuccess ? await GetAsync(ct) : OpenLinkScreen.Fail<MembersView>(closed.Refusal!);
+    }
+
+    /// <summary>Make a member with an account an organiser (FR-042).</summary>
+    public Task<ApiResult<MembersView>> MakeOrganiserAsync(PersonId person, CancellationToken ct) => ChangeRoleAsync(person, RoleDto.Organiser, ct);
+
+    /// <summary>Step an organiser, the caller included, down to member; the club keeps its organiser minimum (FR-042).</summary>
+    public Task<ApiResult<MembersView>> StepDownAsync(PersonId person, CancellationToken ct) => ChangeRoleAsync(person, RoleDto.Member, ct);
+
+    private async Task<ApiResult<MembersView>> ChangeRoleAsync(PersonId person, RoleDto role, CancellationToken ct)
+    {
+        var organiser = await OrganiserAsync(ct);
+        if (!organiser.Ok)
+        {
+            return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
+        }
+
+        var changed = await changeRole.ChangeAsync(person, role, organiser.Value, ct);
+        if (!changed.IsSuccess)
+        {
+            return OpenLinkScreen.Fail<MembersView>(changed.Refusal!);
+        }
+
+        // An organiser who stepped themself down can no longer read the members screen.
+        return person == organiser.Value && role == RoleDto.Member
+            ? ApiResult<MembersView>.Success(new MembersView("", null, [], []))
+            : await GetAsync(ct);
     }
 
     private async Task<ApiResult<PersonId>> OrganiserAsync(CancellationToken ct)

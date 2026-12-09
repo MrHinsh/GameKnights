@@ -89,6 +89,8 @@ registration is never refused for numbers); 410 link replaced or closed.
 | POST | /game-nights/{id}/open-link/replace · /close | Open-link control |
 | POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close |
 | POST | /people/name-only · /people/{id}/merge | Add and merge name-only members |
+| POST | /members/{personId}/make-organiser | Make a member with an account an organiser; a name-only member is refused (`organiser-needs-account`); audited RoleChanged (FR-042). Returns the members view |
+| POST | /members/{personId}/step-down | Step an organiser down to member, the caller included; refused when it would leave no organiser (`organisers-last`) or, with two or more, fewer than two (`organisers-minimum`, 409); audited RoleChanged (FR-042). Returns the members view |
 | PUT | /game-nights/{id}/registrations/{personId} · /ballots/{personId} | Proxy / override |
 | GET | /dashboard | Where the current night stands, and the WhatsApp reminder |
 | GET | /members | Invite link, open link, members and name-only members |

@@ -138,6 +138,12 @@ public sealed class HttpClubApi(HttpClient http, IApiIdentity identity, ILiveUpd
     public Task<ApiResult<MembersView>> MergeAsync(Guid nameOnlyId, Guid accountId, CancellationToken ct = default) =>
         SendAsync<MembersView>(HttpMethod.Post, $"api/people/{nameOnlyId}/merge", new { accountId }, ct);
 
+    public Task<ApiResult<MembersView>> MakeOrganiserAsync(Guid personId, CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Post, $"api/members/{personId}/make-organiser", null, ct);
+
+    public Task<ApiResult<MembersView>> StepDownAsync(Guid personId, CancellationToken ct = default) =>
+        SendAsync<MembersView>(HttpMethod.Post, $"api/members/{personId}/step-down", null, ct);
+
     public Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(Guid gameNightId, CancellationToken ct = default) =>
         SendAsync<MembersView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/open-link/replace", null, ct);
 

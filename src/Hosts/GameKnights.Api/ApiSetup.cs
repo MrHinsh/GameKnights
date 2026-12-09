@@ -35,6 +35,9 @@ public static class ApiSetup
                 o.Cookie.SameSite = SameSiteMode.Lax;
                 o.ExpireTimeSpan = TimeSpan.FromDays(60);
                 o.SlidingExpiration = true;
+                // The role is read from the club on every request, so a person made an organiser or stepped
+                // down (FR-042) gets the new role on their next request; a changed role reissues the cookie.
+                o.Events.OnValidatePrincipal = RoleRefresh.ValidateAsync;
             });
         services.AddAuthorization();
         services.AddScoped<CurrentMember>();

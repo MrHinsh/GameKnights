@@ -33,6 +33,13 @@ public static class MemberEndpoints
         api.MapPost("/people/{id:guid}/merge", async (Guid id, MergeBody body, MembersScreen s, CancellationToken ct) =>
             Http.From(await s.MergeAsync(new PersonId(id), new PersonId(body.AccountId), ct)));
 
+        // FR-042: make a member with an account an organiser, or step an organiser down to member.
+        api.MapPost("/members/{id:guid}/make-organiser", async (Guid id, MembersScreen s, CancellationToken ct) =>
+            Http.From(await s.MakeOrganiserAsync(new PersonId(id), ct)));
+
+        api.MapPost("/members/{id:guid}/step-down", async (Guid id, MembersScreen s, CancellationToken ct) =>
+            Http.From(await s.StepDownAsync(new PersonId(id), ct)));
+
         // The invite landing: no sign-in needed (the link's page joins them by name); ?signin=1 is
         // "Sign in instead": sign in first (the cookie challenge returns here), then join with the account.
         app.MapGet("/join/{invite}", async (string invite, string? signin, HttpContext http, IInvitations invitations, IPeopleQueries people, CancellationToken ct) =>

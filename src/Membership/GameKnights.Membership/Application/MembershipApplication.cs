@@ -166,7 +166,7 @@ public sealed class JoinTheClub(IMembershipRepository repo, TimeProvider clock) 
     }
 }
 
-public sealed class ChangeRole(IMembershipRepository repo, TimeProvider clock) : IChangeRole
+public sealed class ChangeRole(IMembershipRepository repo, IPeopleQueries people, TimeProvider clock) : IChangeRole
 {
     public async Task<Result<RoleDto>> ChangeAsync(PersonId person, RoleDto role, PersonId organiser, CancellationToken ct)
     {
@@ -182,17 +182,25 @@ public sealed class ChangeRole(IMembershipRepository repo, TimeProvider clock) :
             return Refuse.NotFound("not-a-member", "That person is not a member.");
         }
 
-        if (target.Role == Role.Organiser && role == RoleDto.Member)
+        var to = role == RoleDto.Organiser ? Role.Organiser : Role.Member;
+        if (target.Role == to)
         {
-            var refused = OrganiserRule.CanStopBeingOrganiser((await repo.GetActiveOrganisersAsync(ct)).Count);
-            if (refused is not null)
-            {
-                return refused;
-            }
+            return Result<RoleDto>.Ok(role);
         }
 
-        target.ChangeRole(role == RoleDto.Organiser ? Role.Organiser : Role.Member);
-        repo.Outbox.Add(new RoleChanged(person, role, organiser) { OccurredAt = clock.GetUtcNow() });
+        var refused = to == Role.Organiser
+            ? OrganiserRule.CanBecomeOrganiser((await people.GetAsync(person, ct))?.Kind == PersonKindDto.Account, target.Status)
+            : target.Status == MembershipStatus.Active
+                ? OrganiserRule.CanStopBeingOrganiser((await repo.GetActiveOrganisersAsync(ct)).Count)
+                : null;
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        var from = target.Role.ToDto();
+        target.ChangeRole(to);
+        repo.Outbox.Add(new RoleChanged(person, role, organiser, from) { OccurredAt = clock.GetUtcNow() });
         await repo.SaveAsync(ct);
         return Result<RoleDto>.Ok(role);
     }

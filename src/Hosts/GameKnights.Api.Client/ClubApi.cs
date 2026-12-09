@@ -77,6 +77,10 @@ public interface IClubApi
     Task<ApiResult<MembersView>> AddNameOnlyMemberAsync(string name, CancellationToken ct = default);
     /// <summary>Merge a name-only member into an account; their registrations and votes move to it.</summary>
     Task<ApiResult<MembersView>> MergeAsync(Guid nameOnlyId, Guid accountId, CancellationToken ct = default);
+    /// <summary>Make a member with an account an organiser (FR-042).</summary>
+    Task<ApiResult<MembersView>> MakeOrganiserAsync(Guid personId, CancellationToken ct = default);
+    /// <summary>Step an organiser down to member, yourself included; the club keeps its organiser minimum (FR-042).</summary>
+    Task<ApiResult<MembersView>> StepDownAsync(Guid personId, CancellationToken ct = default);
     /// <summary>Replace the open link: the old one stops working at once.</summary>
     Task<ApiResult<MembersView>> ReplaceOpenLinkAsync(Guid gameNightId, CancellationToken ct = default);
     /// <summary>Close the open link: it still shows the night, but only signed-in members can make changes.</summary>

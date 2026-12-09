@@ -63,6 +63,35 @@ public static class SignInEndpoints
     }
 }
 
+/// <summary>Keeps the cookie's role claims in step with the person's role in the club (FR-042).</summary>
+public static class RoleRefresh
+{
+    public static async Task ValidateAsync(CookieValidatePrincipalContext context)
+    {
+        if (CurrentMember.Read(context.Principal) is not { } me)
+        {
+            return;
+        }
+
+        var role = await context.HttpContext.RequestServices.GetRequiredService<IMembershipQueries>().GetRoleAsync(me, context.HttpContext.RequestAborted);
+        var had = context.Principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).Order().ToList();
+        var now = role switch
+        {
+            RoleDto.Organiser => new List<string> { "Member", "Organiser" },
+            RoleDto.Member => ["Member"],
+            _ => [],
+        };
+        if (had.SequenceEqual(now))
+        {
+            return;
+        }
+
+        var name = context.Principal.FindFirst(ClaimTypes.Name)?.Value ?? "";
+        context.ReplacePrincipal(SignInEndpoints.ClubPrincipal(new PersonSummary(me, name, PersonKindDto.Account), role));
+        context.ShouldRenew = true;
+    }
+}
+
 /// <summary>The club's claims for a person: their id, name and role in the club (IClubPrincipals).</summary>
 public sealed class ClubPrincipals(IMembershipQueries membership) : IClubPrincipals
 {

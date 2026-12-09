@@ -368,6 +368,13 @@ joins; no password is ever asked for.
    **Then** past registrations and votes belong to the account.
 4. **Given** an organiser, **When** they replace or close the open link, **Then** the old link stops
    working, or only signed-in members can make changes.
+5. **Given** an organiser on the Members screen, **When** they choose "Make organiser" for a member
+   with an account, **Then** that member becomes an organiser and can open the organiser pages on
+   their next request; a name-only member's "Make organiser" is disabled with the reason (FR-042).
+6. **Given** a club with exactly two organisers, **When** an organiser chooses "Step down to member"
+   for either, **Then** it is refused with "The club must keep at least two organisers"; with three,
+   one can step down, themself included (FR-042). (MCP: the same journey moment as a tool once the
+   MCP host exists, T120.)
 
 ---
 
@@ -678,6 +685,12 @@ paper.
 - **FR-041**: For each game night the organiser MUST be able to run any available table building
   strategy that the night's ballots allow on the night's seating snapshot, compare the drafts with
   the table analyses, pick one, adjust it and publish.
+- **FR-042**: An active organiser MUST be able to make a member with an account an organiser, and to
+  step an organiser down to member, themself included, from the Members screen. A name-only member
+  cannot be an organiser (an organiser signs in); the screen shows the action disabled with the
+  reason. The club MUST never be left with no organiser, and once it has two or more organisers it
+  MUST keep at least two: a step-down that would leave fewer is refused with a plain message. Each
+  change is audited (who, whom, from, to, when) and takes effect on the person's next request.
 - **FR-037**: A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
   range, and add expansions from BGG's expansion list or as free text. The game night page and the
   Build tables screen MUST show the expansions with the game and use the host's player range.

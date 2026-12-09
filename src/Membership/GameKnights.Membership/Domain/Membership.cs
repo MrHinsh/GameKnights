@@ -48,13 +48,26 @@ public sealed class ClubMembership
     public void Reinstate() => Status = MembershipStatus.Active;
 }
 
-/// <summary>The rule that the club keeps at least two organisers once it has two.</summary>
+/// <summary>
+/// Who may be an organiser, and the rule that the club never has no organiser and, once it has two,
+/// keeps at least two (docs/design.md, Roles and permissions).
+/// </summary>
 public static class OrganiserRule
 {
-    public static Refusal? CanStopBeingOrganiser(int activeOrganisers) =>
-        activeOrganisers <= 2
-            ? Refuse.Conflict("organisers-minimum", "The club must keep at least two organisers.")
-            : null;
+    public static Refusal? CanStopBeingOrganiser(int activeOrganisers) => activeOrganisers switch
+    {
+        <= 1 => Refuse.Conflict("organisers-last", "The club needs an organiser. Make someone else an organiser first."),
+        2 => Refuse.Conflict("organisers-minimum", "The club must keep at least two organisers. Make someone else an organiser first."),
+        _ => null,
+    };
+
+    /// <summary>An organiser signs in, so only a person with an account who is an active member can be one.</summary>
+    public static Refusal? CanBecomeOrganiser(bool hasAccount, MembershipStatus status) =>
+        !hasAccount
+            ? Refuse.Invalid("organiser-needs-account", "Only someone with an account can be an organiser. Ask them to sign in first.")
+            : status != MembershipStatus.Active
+                ? Refuse.Conflict("suspended", "This member is suspended, so they can't be an organiser.")
+                : null;
 }
 
 /// <summary>

@@ -61,6 +61,7 @@ else
                 <li class="row spread">
                     <span>@p.Name</span>
                     <span class="row">
+                        <button disabled aria-label="@($"Make {p.Name} organiser")" aria-describedby="needs-account">Make organiser</button>
                         <select aria-label="@($"Account to merge {p.Name} into")" @bind="MergeTarget[p.Id]">
                             <option value="@Guid.Empty">Merge into…</option>
                             @foreach (var a in View.Accounts)
@@ -87,6 +88,10 @@ else
                 <li class="empty">None.</li>
             }
         </ul>
+        @if (View.NameOnly.Count > 0)
+        {
+            <p class="note" id="needs-account">Name-only members can't be organisers: an organiser signs in, so they need an account first. Merge them into their account, then make the account an organiser.</p>
+        }
 
         <label for="newname">Add a name-only member</label>
         <div class="row">
@@ -97,10 +102,22 @@ else
 
     <section aria-labelledby="accounts">
         <h2 id="accounts">Account holders (@View.Accounts.Count)</h2>
+        <p class="note">Organisers run the club. The club always keeps an organiser, and once it has two it keeps at least two, so make someone else an organiser before stepping one down.</p>
         <ul class="people" aria-label="Account holders">
             @foreach (var a in View.Accounts)
             {
-                <li class="row spread"><span>@a.Name</span><span class="meta">@(a.Role ?? "Not joined")</span></li>
+                <li class="row spread">
+                    <span>@a.Name</span><span class="row"><span class="meta">@(a.Role ?? "Not joined")</span>
+                        @if (a.Role == "Organiser")
+                        {
+                            <button disabled="@Busy" aria-label="@($"Step {a.Name} down to member")" @onclick="() => StepDown(a)">Step down to member</button>
+                        }
+                        else if (a.Role == "Member")
+                        {
+                            <button disabled="@Busy" aria-label="@($"Make {a.Name} organiser")" @onclick="() => MakeOrganiser(a)">Make organiser</button>
+                        }
+                    </span>
+                </li>
             }
         </ul>
     </section>
@@ -140,6 +157,18 @@ else
     {
         await Run(() => Api.MergeAsync(p.Id, into.Id), $"{p.Name} merged into {into.Name}.");
         Confirming = null;
+    }
+
+    private Task MakeOrganiser(MemberView a) => Run(() => Api.MakeOrganiserAsync(a.Id), $"{a.Name} is now an organiser.");
+
+    private async Task StepDown(MemberView a)
+    {
+        await Run(() => Api.StepDownAsync(a.Id), $"{a.Name} is now a member.");
+        if (Error is null && View is { InviteLink: "" })
+        {
+            // You stepped yourself down: the organiser pages are no longer yours.
+            Nav.NavigateTo("/", forceLoad: true);
+        }
     }
 
     private async Task Add()

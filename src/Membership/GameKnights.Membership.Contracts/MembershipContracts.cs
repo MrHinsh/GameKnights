@@ -100,6 +100,10 @@ public interface IInvitations
     Task<Result<RoleDto>> JoinAsync(string token, PersonId person, CancellationToken ct);
 }
 
+/// <summary>
+/// Driving port: an active organiser makes a member with an account an organiser, or steps an organiser
+/// (themself included) down to member. The club never drops below its organiser minimum (OrganiserRule).
+/// </summary>
 public interface IChangeRole
 {
     Task<Result<RoleDto>> ChangeAsync(PersonId person, RoleDto role, PersonId organiser, CancellationToken ct);
@@ -116,11 +120,12 @@ public sealed record ClubSettingsChanged(PersonId? Actor, string Summary) : Doma
 
 public sealed record MemberJoined(PersonId PersonId, RoleDto Role) : DomainEvent;
 
-public sealed record RoleChanged(PersonId PersonId, RoleDto Role, PersonId? Actor) : DomainEvent, IAuditableEvent
+/// <summary>A person's role changed; From is their role before (null when they had none). Audited: who, whom, from, to, when.</summary>
+public sealed record RoleChanged(PersonId PersonId, RoleDto Role, PersonId? Actor, RoleDto? From = null) : DomainEvent, IAuditableEvent
 {
     public Channel Channel => Channel.SignedIn;
     public string Action => nameof(RoleChanged);
     public string Subject => PersonId.ToString();
-    public string? Before => null;
+    public string? Before => From?.ToString();
     public string? After => Role.ToString();
 }
