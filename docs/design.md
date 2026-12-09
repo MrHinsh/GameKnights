@@ -145,7 +145,7 @@ The organiser sets the club up once, then each week watches the phases run and p
 
 | Moment | Organiser does | Where | Feels | App helps by |
 | --- | --- | --- | --- | --- |
-| 1. Set up the club | Sets up the deployed club: venue, closing time and a weekly series; picks the Democracy preset and its timing; adds the co-organiser | Laptop, settings | Cautious about change | Defaults that match the sheet's Tuesday to Monday cycle |
+| 1. Set up the club | Sets up the deployed club and its defaults (default venue, closing time, default selection mode and timing); adds each recurring game night series, each with its own day, venue and selection mode (SSBG: Monday with Democracy, Thursday with another mode), and any one-off game nights; adds the co-organiser | Laptop, settings | Cautious about change | Defaults that match the sheet's Tuesday to Monday cycle |
 | 2. Bring members in | Shares an invite link; adds members who have no account | Laptop | Worried members won't move | Invite link to paste into WhatsApp; members without accounts can be registered and voted for by proxy |
 | 3. Watch nominations | Checks enough games are offered | Dashboard | Watchful | Alert if nominations are too few for expected numbers |
 | 4. Watch votes | Sees registrations and votes | Dashboard | Watchful | Live counts; nudge to non-voters |
@@ -204,7 +204,7 @@ Selection modes (highlighted) is the main extension point: a mode is a preset of
 | People | Person, Profile (BGG and BGA usernames), sign-in identities | Identities merge by verified email; name-only members (no account) are merged into an account by an organiser; who can see each profile field |
 | Membership | Club details and settings, Club page, Membership, Role, keep-apart and sit-with pairs, Audit trail | Who may host, vote or organise; at least two organisers; suspension; writes the audit trail from other modules' auditable events |
 | GameNights | Game night, Game night series, Registration, Reserve list, Guest, Check-in | Capacity, recurrence, calendar exceptions, cancellations, attendance. Queries neither Selection nor Seating; publishes events they handle, and handles SeatReleased to offer the place to the next reserve |
-| Selection | Presets, the club's selection mode, stage settings, Phases, Nominations, Votes, Vote scoring, Raffle tickets, Host suggestions | Owns and advances every phase; nomination and vote limits; Borda or STV scoring; raffle draw; decides when seat claiming opens |
+| Selection | Presets, the club's default selection mode, each series' and game night's selection mode, stage settings, Phases, Nominations, Votes, Vote scoring, Raffle tickets, Host suggestions | Owns and advances every phase; nomination and vote limits; Borda or STV scoring; raffle draw; decides when seat claiming opens |
 | Seating | Table, Seat, Seating plan, Seating snapshot, allocators, table analyses | The only module that writes seats; seats reserves and guests when GameNights publishes ReserveAccepted (after publication) or GuestAdded; player counts; host seated at own game; organiser override |
 | Games | Game (GameId, with the BGG id as a reference), game cache | Cache freshness; playing-time fit, a pure rule given the game night's closing time |
 | Library | Collections (owned games, imported from BGG or built in the app), Club library, Club copy, Loan, Game request | Collection visibility; request routing to owners; loans; marks a request met when GamesOffered includes it |
@@ -260,11 +260,11 @@ One word for each thing, used everywhere in the app and this doc:
 | Player | A participant or guest seated at a table |  |
 | Host | A member running a game on a given game night |  |
 | Organiser | A member who runs the club; the club has at least two | Operator, admin |
-| Game night | One dated occurrence, part of a series or special | Event (which means a domain event in the code) |
-| Game night series | The recurring pattern the club's regular game nights come from | Schedule |
+| Game night | One dated occurrence, from a series or one-off | Event (which means a domain event in the code) |
+| Game night series | A recurring pattern game nights come from; a club can have several, each with its own day, times, venue and selection mode | Schedule |
 | Registration | A member's place on a game night's list; to register | Sign-up, RSVP, booking |
 | Reserve | A member waiting for a place once a game night is full | Waitlist |
-| Selection mode | The four stage choices the club runs: a preset, or the club's own combination | Mode 1, Mode 2 |
+| Selection mode | The four stage choices a game night runs: a preset, or the club's own combination; the club sets a default, and each series and each game night can choose another | Mode 1, Mode 2 |
 | Preset | A ready-made selection mode: Democracy or Sortition | Template |
 | Stage | One of the four choices a selection mode sets: host selection, game offering, participant choice, seating | Step |
 | Phase | A timed part of selection: host call, raffle, host pick, voting or claiming. Allocating and changes after publishing are not phases | Stage, release |
@@ -301,12 +301,14 @@ The system grows in two ways. **Policies** are rule choices inside a module: a c
 | Host suggestions | `HostSuggestionSource` | Policy (Selection) | Club turns sources on; host hides any | Requests; Most popular | Shelf of shame (needs play history); Fits tonight; Not seen lately; Right size; Newcomer-friendly; New on the shelf |
 | Ranking algorithms | `RankingPolicy` | Policy (Tastes) | Each participant | BGG community; My ratings; Similar to my favourites | Friends' ratings; Taste model; Not played yet |
 | Table analyses | `TableAnalysis` (returns data only) | Policy (Seating) | Organiser; club sets what participants see | Demand vs seats; Forecast tables | Choice satisfaction; At risk; Mixing; Fairness; What-if |
-| Table allocators | `AllocatorPolicy` | Policy (Seating) | Organiser | Greedy; Manual (organiser seats everyone from the unseated list) | OR-Tools optimiser, through `ISeatingSolver` |
+| Table allocators | `AllocatorPolicy` | Policy (Seating) | Organiser, per game night; several can be run and their plans compared | Greedy; Manual (organiser seats everyone from the unseated list) | OR-Tools optimiser, through `ISeatingSolver` |
 | Notification channels | `INotificationChannel` | Driven port (Notifications) | Each member | Email; web push | Native app push |
 | Game reference | `IGameReference` | Driven port (Games) | Deployment configuration | BGG XML API; second source to decide | Board Game Arena (no public API confirmed) |
 | Collection import | `IMemberCollectionImport` | Driven port (Library) | Each member | BGG collection (owned, want to play, ratings); second source to decide with the game reference |  |
 
 Presets (Democracy, Sortition and the possible presets under Selection modes) are saved combinations of the four stage policies and their settings, not policies themselves.
+
+Every policy is chosen by settings, never by code: each option is registered by name, and the game night's settings snapshot names the option and its settings for each policy. No stage, preset or option is a fixed code path; an option not yet built is listed as unavailable, not removed from the model.
 
 Other driven ports. Every outside dependency sits behind a driven port that one module declares, with a fake in tests/Fakes. Application decides what each viewer may see; the live-update adapters only deliver it. Signed links and the random source run in process; OR-Tools and the taste model come later:
 
@@ -333,17 +335,17 @@ Each deployment serves one club. Another club deploys its own copy from the open
 | Concern | Approach |
 | --- | --- |
 | Deployment | One club per deployment, with its own database: no club id on rows. Members' accounts, profiles (BGG and BGA usernames), collections, ratings, notes, plays, game nights, votes, seats, club copies, loans and settings all belong to that club's deployment. A person in two clubs has an account in each. |
-| Club settings | Selection's settings (modes offered, phase timing, nomination and vote limits), venue closing time, each mode's own settings (such as Democracy's vote weights per rank), notification defaults |
+| Club settings | Club defaults that each series and game night starts from and can override: default venue and closing time, default selection mode, Selection's settings (modes offered, phase timing, nomination and vote limits), each mode's own settings (such as Democracy's vote weights per rank), notification defaults |
 | Roles | Member and organiser (hosts are chosen per game night); the first organiser is whoever opens the one-time setup link that Deploy prints, signs in and completes club setup in the app |
 | Data protection | UK GDPR: a privacy notice for each deployment, consent per notification channel, member data export and deletion |
 | Operations | Application Insights monitoring and alerts, automated database backups, a status page, a support route for club organisers |
-| Club setup | Done in the app, not at deploy time: club name, venue, time zone, meeting times, BGG token and every other club setting are entered by organisers on the setup and settings screens |
+| Club setup | Done in the app, not at deploy time: club name, default venue, time zone, game night series, BGG token and every other club setting are entered by organisers on the setup and settings screens |
 | BGG | Each deployment registers its own BGG application token, entered by an organiser in the app and stored encrypted; the game cache keeps BGG calls low (see BGG licence) |
 | Revenue | Free and open source, with no fees or ads. Each club pays for its own hosting, and each deployment uses its own BGG API access under BGG's terms |
 
 ## Selection modes
 
-A selection mode is a named preset of four stages. Each stage is a policy with interchangeable options, and each option has its own settings, so a club can pick a preset, change its settings, or compose its own. Selection runs the stages in order and owns their phases; GameNights only supplies registrations and check-ins, and Seating writes the seats.
+A selection mode is a named preset of four stages. Each stage is a policy with interchangeable options, and each option has its own settings, so a club can pick a preset, change its settings, or compose its own. The club sets a default mode; each series and each game night can choose any other mode, so one club can run a Democracy night on Monday and a different mode on Thursday. Selection runs the stages in order and owns their phases; GameNights only supplies registrations and check-ins, and Seating writes the seats.
 
 | Stage | Policy | Options |
 | --- | --- | --- |
@@ -357,6 +359,7 @@ How the stages fit together:
 - **Phases:** each stage contributes its own phases (host call, raffle, host pick, voting, claiming), each with an opening trigger (a time or the previous phase closing) and a closing trigger (deadline, quota met, or organiser action).
 - **Compatibility:** each option declares what it needs and what it provides. For example, self-claim seating needs hosts and games from earlier stages. A club's combination is checked when saved, so an unworkable mix can't be published.
 - **Settings:** each option declares a typed settings record with defaults. Later, the settings screen is generated from it, so a new option brings its own settings without new UI work; the first release has hand-built screens for its fixed stage combinations. Nothing a club might reasonably vary is hard-coded (see Settings below). Each game night keeps a snapshot of its settings when it opens, so a change applies from the next game night. The settings screen leads with the preset and a plain-language summary; advanced settings are collapsed and validated as they are typed.
+- **Per game night:** a game night's mode and settings come from its series (or, for a one-off night, are set on the night), which start from the club's defaults; the organiser can change them for that night until it opens, when they are snapshotted.
 - **Outcome:** whatever the combination, the result is the same: the games that run and a seating plan.
 
 ### Democracy
@@ -370,7 +373,7 @@ Volunteer hosts → host picks (up to 3) → ranked choice (up to 3, matching th
    - A host can set their own minimum and maximum players, within BGG's range, and note expansions.
    - Nominations can be withdrawn or swapped until voting closes; votes on a withdrawn game move to the voter's next choice.
 3. **Vote:** participants rank their top K (default 3) and mark any other game OK or no. Votes can be changed until voting closes. Hosts vote too: a host's picks default to their own nominations, preferred game first, and count as their ballot until they change them; if none of a host's games runs, they are seated by their own votes. A host can mark "happy to play instead", which lets Selection drop their game to balance tables. Participants who don't vote are seated by their ranking algorithm.
-4. **Allocate (not a phase):** the organiser builds tables from the vote scores: Selection scores the votes with the club's vote scoring policy (Borda weights, as the sheet's Vote Stats tab does today, or STV). The allocator proposes tables from those scores; the organiser adjusts, previews what each member will see, and publishes. Tables stay a draft, unseen by members, until the organiser clicks Publish, and the click sends the notices; there is no timed undo. Later changes stay a draft until Publish is clicked again, which notifies only the people whose seat changed. If no organiser publishes by the deadline, the club can choose to auto-publish the proposal.
+4. **Allocate (not a phase):** the organiser builds tables from the vote scores: Selection scores the votes with the club's vote scoring policy (Borda weights, as the sheet's Vote Stats tab does today, or STV). The organiser can run any of the table allocators on the night's seating snapshot (what hosts offered and what people chose), compare the proposed plans with the table analyses, pick one, adjust it, previews what each member will see, and publishes. Tables stay a draft, unseen by members, until the organiser clicks Publish, and the click sends the notices; there is no timed undo. Later changes stay a draft until Publish is clicked again, which notifies only the people whose seat changed. If no organiser publishes by the deadline, the club can choose to auto-publish the proposal.
 5. **After publishing (not a phase):** changes follow these proposed rules:
    - **Swap:** two players agree a swap in the app, or a player moves to an open seat; both happen without approval until the day-of cut-off.
    - **Cancel:** the seat goes to the first person on the reserve list, who has a set time to accept.
@@ -395,7 +398,7 @@ Ranked choice lets members rank as many offered games as the club allows; the li
 
 - **Limit:** "up to N" (default 3, matching the sheet) or unlimited, with at least 1. Fuller rankings give the allocator more to work with, so fewer people are seated at games they didn't choose.
 - **Unranked games:** every offered game is in one of three states: ranked, OK (would play) or no (won't play). Games left unmarked are neither OK nor no and score nothing; when none of a member's chosen games runs, their want-to-play list is the backup and the organiser has the final say. This replaces the sheet's free-text "also happy to play" comments.
-- **Scoring:** the organiser chooses Borda count or single transferable vote for the club. Borda is the default (1st choice 3 points, 2nd 2, 3rd 1, 0.5 for a game explicitly marked OK and 0 for an unmarked game, matching the sheet's Vote Stats tab, where a comment mention scores 0.5): points are totalled and the highest-scoring games run, favouring broadly liked games. STV counts in rounds: each ballot backs its highest remaining choice, a game that reaches its quota (the game's own minimum player count: the host's minimum, or BGG's if none is set) runs and its surplus transfers, and the weakest game is dropped and its ballots transfer. STV is proportional, so a few members who all want a niche game can still get a table, and each ballot ends backing a game that runs. Table minimum and maximum players still apply after either method.
+- **Scoring:** the organiser chooses Borda count or single transferable vote, as a club default that each series and game night can override. Borda is the default (1st choice 3 points, 2nd 2, 3rd 1, 0.5 for a game explicitly marked OK and 0 for an unmarked game, matching the sheet's Vote Stats tab, where a comment mention scores 0.5): points are totalled and the highest-scoring games run, favouring broadly liked games. STV counts in rounds: each ballot backs its highest remaining choice, a game that reaches its quota (the game's own minimum player count: the host's minimum, or BGG's if none is set) runs and its surplus transfers, and the weakest game is dropped and its ballots transfer. STV is proportional, so a few members who all want a niche game can still get a table, and each ballot ends backing a game that runs. Table minimum and maximum players still apply after either method.
 
 ### Host suggestions
 
@@ -537,17 +540,36 @@ The organiser's seating screen keeps what the Admin tab gives today: unseated pa
 
 The club has a public-facing home page that organisers customise, replacing the sheet's Welcome tab; it is the link shared in WhatsApp, Facebook and the BGG guild.
 
-- **Look:** a banner image, logo and accent colour, uploaded and set by organisers.
+- **Look:** a banner image and the club theme (logo, colours and fonts; see Layout and club theme), uploaded and set by organisers.
 - **About:** a short description, what kinds of games are played, the venue with address and map link, meeting day and times, and cost (for SSBG: free).
-- **How it works:** a short explanation of the club's selection mode, generated from its preset and editable.
+- **How it works:** a short explanation of each game night's selection mode, generated from its preset and editable.
 - **Links:** WhatsApp group (by request), Facebook group, BGG guild, contact email.
-- **Game nights:** the current night of the series and any special game nights. The next night appears only once the current one closes, so members always see one weekly night to act on. In between, the page shows "Next night: registration opens" with the date and time.
+- **Game nights:** the current night of each series and any one-off game nights. A series' next night appears only once its current one closes, so members always see one night per series to act on. In between, the page shows "Next night: registration opens" with the date and time.
 - **Library:** a browsable view of the club library, for members.
 - **Visibility:** visitors see the about, links and upcoming game nights; members also see registrations, the library and tables.
 
+### Layout and club theme
+
+The app's look has two parts, kept apart so any club can use the same screens with its own branding:
+
+- **Layout (the same for every club):** the screens, what each shows and in what order, the game cards, filters, pick buttons, tables and seating, and every accessibility rule. It belongs to the code and changes only through the code.
+- **Theme (one per club):** what makes the screens look like that club. Screens never name a colour or font directly; they use these roles, which the club's theme fills in:
+
+| Role | What it styles | SSBG |
+| --- | --- | --- |
+| Club name and logo | Header, home page, emails, the tables link | South Side Board Games; the SSBG logo |
+| Page background | Behind cards and lists | Paper #F5F3EE |
+| Header and dark panels | Header bar, footer, phone action bar | Black #0B0B0B |
+| Main accent | Primary buttons, 1st pick, your own row and table, "Coming along?" | Yellow #FDB515 |
+| Second accent | 2nd pick, counts and highlights | Blue #2B8FE0 |
+| Link colour | Links | #1767B5 |
+| Heading and body fonts | Headings; everything else | Outfit; Inter |
+
+3rd pick, warnings and errors keep fixed colours, so their meaning is the same in every club. The theme is a club setting, set by organisers in the app, and every combination it allows must still meet WCAG 2.2 AA contrast: the settings screen checks it before saving. Clubs that set no theme get a plain neutral one. Editing a theme is not in the first slice: the screens use the roles from the start, and the first slice ships two fixed themes, neutral and SSBG, chosen by a club setting.
+
 ## Game nights, attendance and reserves
 
-Each game night carries its own venue, closing time, number of tables and capacity, copied from the series and editable per date, so a venue change or a short night affects only that game night. The rules below are proposals until the organisers confirm them.
+Each game night carries its own venue, closing time, number of tables and capacity, copied from the series (or the club's defaults, for a one-off night or a series that sets none) and editable per date, so a venue change or a short night affects only that game night. The rules below are proposals until the organisers confirm them.
 
 **Open link (decided).** Members can take part without an account or signing in, as with the sheet today. Each game night has one open link that organisers share in WhatsApp. Anyone with it can register a name, rank the offered games, withdraw, and change the registration or votes of anyone who has no account. Registrations by people who have an account can be changed only by that person, signed in, or by an organiser. Hosting, nominating and seeing members' profiles need an account. People without an account are name-only members: People keeps their name and nothing else, and Membership records them as a member when it hears NameOnlyMemberAdded, so a returning name-only member picks their name from a list each week. When one later makes an account, an organiser merges the two. Every change through the open link is recorded in the audit trail. Organisers can replace the link if it leaks, or close it so that only signed-in members can make changes.
 
@@ -560,7 +582,7 @@ Each game night carries its own venue, closing time, number of tables and capaci
 - **No-shows:** the organiser sees repeat no-shows; any consequence is a club decision, not an automatic rule.
 - **Too few hosts:** the organiser is alerted while the host call is open. Options: extend the host call, invite owners of requested games to host, or lower capacity.
 - **Phase control:** the organiser can close a phase early, extend it, or reopen it before tables are published.
-- **Special game nights (later):** a one-off game night with its own venue and dates, and optionally no selection mode, for trips and conventions.
+- **One-off game nights:** a game night outside any series, with its own venue, date and selection mode (or none, for trips and conventions).
 
 ## Members, roles and privacy
 
@@ -608,7 +630,7 @@ Seat explanations ("why I got this seat") use only the member's own votes and co
 
 Phases advance on timers, and every phase change raises a domain event that the Notifications module turns into messages; the domain never calls an email or chat service directly.
 
-- **Recurrence:** a game night series holds an iCalendar RRULE (for example, weekly on Monday at 19:00). A daily job in GameNights creates the next occurrence a set number of days ahead and publishes GameNightOpened; Selection then sets its phase deadlines.
+- **Recurrence:** a club can have several game night series, each holding an iCalendar RRULE (for example, weekly on Monday at 19:00) and its own venue and selection mode. A daily job in GameNights creates the next occurrence a set number of days ahead and publishes GameNightOpened; Selection then sets its phase deadlines.
 - **Phase timers:** each phase's open and close times are stored in the club's time zone (a club setting; Europe/London for SSBG). Every minute an "advance due phases" use case opens and closes whatever is due; running it twice does nothing extra, so a restart or a duplicate trigger is safe. The organiser can also close a phase early.
 - **Messages:** "nominations open", "voting open", "voting closes soon", "you've been drawn to host" (Sortition), "tables published", "your seat changed", "your table was cancelled", "you're not seated yet", "a seat is offered to you" (reserves), "this date is cancelled or moved", and day-of reminders. Messages cover the workflow only; conversation stays in WhatsApp.
 - **Channels:** each behind `INotificationChannel`: email first, then web push. On iPhone, web push works only once the app is added to the Home Screen (iOS 16.4 or later), so the app prompts members to install it; native apps later add store push notifications. WhatsApp is not used: its per-message fees are too high at this scale. Organisers can paste the game night link, or a copyable tables summary or a ready-made reminder carrying the open link (the only reminder name-only members get, as they have no email), into the club's WhatsApp groups. Game night and table links open read-only without signing in, showing first names only.
