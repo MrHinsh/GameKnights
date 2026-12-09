@@ -41,7 +41,7 @@ From `VolunteerSettings`:
 
 ### Attendee
 
-- Offer to host and nominate games for any upcoming night → "Nominate games" beside the night on the club's link, then `/n/{link}/nights/{nightId}/host`. Works without an account; the browser remembers the name given on the link.
+- Nominate games for any upcoming night, which is what makes a person a host (there is no "offer to host" step in Democracy, decided 2026-12-09) → "Nominate games" beside the night on the club's link, then `/n/{link}/nights/{nightId}/host`. Works without an account; the browser remembers the name given on the link.
 
 ## Technical
 

@@ -9,20 +9,26 @@ trail.
 | NameOnlyMemberAdded | People | personId, displayName | Membership |
 | PeopleMerged | People | fromPersonId, toPersonId | all modules holding person ids |
 | RoleChanged, ClubSettingsChanged | Membership | changed values | Notifications (audit only) |
-| GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables (the table limit; empty when the night has none, the default), capacity (empty when the night has no limit, the default), how each phase closes (manual, or its scheduled time), selection mode | Selection (settings snapshot, phases from its stage strategies), Seating (settings snapshot: the table building strategies offered and their default), Notifications |
+| GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables (the table limit; empty when the night has none, the default), capacity (empty when the night has no limit, the default), selection mode (how each of its phases closes is part of the mode since 2026-12-09; as built the event carries the phase schedule itself) | Selection (settings snapshot, phases from its stage strategies), Seating (settings snapshot: the table building strategies offered and their default), Notifications |
 | RegistrationChanged | GameNights | gameNightId, personId, registered/withdrawn | Selection, Seating |
 | GameNightCancelled, GameNightMoved | GameNights | gameNightId, new date | Selection, Seating, Notifications |
 | ClubLinkReset | Membership | the link's new version, actor (an organiser) | audit |
 | GameNightReminderDue | GameNights | gameNightId, kind | Notifications |
 | PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at, actor (the organiser for a manual close, the default; System for a scheduled one). PhaseClosingSoon and PhaseExtended only for a scheduled close | Notifications |
 | GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any, and its teaching choice), actor, channel (a name-only host nominates through the club link, channel OpenLink; an organiser by proxy) | Seating, Notifications, audit |
-| RegistrationClosed, RegistrationReopened | GameNights | gameNightId, actor (the organiser, or System for a scheduled close) | Notifications, audit |
+| RegistrationClosed, RegistrationReopened | GameNights | **To remove (T197)**: there is no registration phase (decided 2026-12-09); signing up is open while Voting is. As built: gameNightId, actor (the organiser, or System for a scheduled close) | Notifications, audit |
 | MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (an organiser acting for the member), channel Proxy | audit |
 | VotesChanged | Selection | gameNightId, personId, channel | audit, live counts |
 | TablesBuilt | Seating | gameNightId, strategy, the placement rules applied (names, in order), seed of any draw, actor | audit |
 | TablesPublished | Seating | gameNightId, changed personIds | GameNights, Selection (lock phases), Notifications |
 | SeatChanged | Seating | gameNightId, personId, and the names of any hard placement rules the organiser overrode on that seat | audit |
 | PlacementRulesChanged | Seating | what changed: the standing list or one night's (gameNightId), which rules are on and their order, a rule's settings, or a rule's own data (for Keep-apart pairs: pair added or removed), actor | audit |
+| GamesThatRunSet | Seating | gameNightId, the offers that run, actor | audit |
+| SelectionModeChanged | Selection | where it changed (the club's default, a series or a night), the mode before and after, actor. Not built (T100) | audit |
+| GameNightEdited | GameNights | gameNightId, what changed (venue, closing time, capacity limit, table limit), actor. Not built (T144) | Seating, Notifications, audit |
+| EmailSetupChanged | Notifications | what changed, never the password, actor | audit |
+| GameUpdated | Library | gameId (BGG details fetched or refreshed) | none in this slice: the other modules read a game by query |
+| MemberJoined | Membership | personId, role | none in this slice |
 | NewcomerMarkChanged | Membership | personId, marked new, marked not new or back to automatic, actor (an organiser) | audit |
 
 Placement rules (decided 2026-12-09) add no event between modules: Seating reads Membership's
@@ -47,3 +53,11 @@ Decided 2026-12-09 for later, with no event in this slice: RegistrationChanged w
 answer (Going, Maybe or Can't make it; FR-048); joining or leaving the standing open table will be
 a seat change like any other (FR-047); and Raffle's RaffleDrawn (feature 002) will carry every
 entrant's ticket count at the draw, which the night page then shows (FR-049).
+
+## In line with the plan (2026-12-09)
+
+`plan.md` section 4 names, for each journey moment (M01 to M96), the events it raises and handles.
+The phases of a Democracy night are `HostCall` and `Voting`; the Phase events carry no other kind
+once T197 is done. No event exists for "offer to host", raffle tickets, host pick or claiming a
+seat: those are Sortition's (feature 002). Unpublishing tables has no event: whether it is in this
+slice is open (plan.md, NM-19).
