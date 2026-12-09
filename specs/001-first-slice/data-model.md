@@ -28,7 +28,7 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt.
 ## GameNights
 
 **GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00), Venue (optional;
-the club's DefaultVenue when empty), ClosingTime, Tables, Capacity, LeadDays, SelectionMode (optional;
+the club's DefaultVenue when empty), ClosingTime, Tables, Capacity, NextOpens (OnPreviousClose, default | DaysBefore n), SelectionMode (optional;
 the club's default when empty).
 - A club can have several series.
 **GameNight**: GameNightId, SeriesId (empty for a one-off night), Date, StartTime, ClosingTime, Venue, Tables, Capacity
