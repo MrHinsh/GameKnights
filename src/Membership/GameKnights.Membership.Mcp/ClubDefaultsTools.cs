@@ -10,11 +10,11 @@ namespace GameKnights.Membership.Mcp;
 public sealed class ClubDefaultsTools
 {
     [McpServerTool(Name = "get_club_defaults", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: the club's defaults for new nights: name, venue, usual weekday, start and end time, table limit, attendee limit (empty is none) and phase schedule (text such as \"HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00\"; empty means every phase closes by hand).")]
+    [Description("Organisers: the club's defaults for new nights: name, venue, usual weekday, start and end time, table limit, attendee limit (empty is none) and phase schedule (text such as \"HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00\"; empty means every phase closes by hand), the selection mode, the table building strategy Build tables opens with (selectionModes and tableBuildingStrategies list the choices), and the points per rank (first, second, third, ok). The placement rules are get_placement_rules.")]
     public static async Task<ClubDefaultsView> GetClubDefaults(IClubApi api, CancellationToken ct) => Answer.From(await api.GetClubDefaultsAsync(ct));
 
     [McpServerTool(Name = "set_club_defaults", Idempotent = true)]
-    [Description("Organisers: save the club's defaults for new nights. Nights already set up keep theirs. Read them with get_club_defaults first and change only what the person asked for.")]
+    [Description("Organisers: save the club's defaults for new nights. Nights already set up keep theirs. Read them with get_club_defaults first and change only what the person asked for. selectionMode and tableBuilding must be names from the lists get_club_defaults gives; points are never negative.")]
     public static async Task<ClubDefaultsView> SetClubDefaults(IClubApi api, ClubDefaultsView defaults, CancellationToken ct) =>
         Answer.From(await api.SaveClubDefaultsAsync(defaults, ct));
 }

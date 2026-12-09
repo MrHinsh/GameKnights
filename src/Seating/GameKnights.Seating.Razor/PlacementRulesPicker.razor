@@ -1,0 +1,105 @@
+@* The placement rules to warn about, on or off and in order (FR-043): the club's on Club defaults (board 11),
+   or one night's on Build tables, which can go back to the club's. Each change is saved at once and audited. *@
+@inject IClubApi Api
+
+<fieldset>
+    <legend>@Legend</legend>
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    @if (View is not null)
+    {
+        <ol class="people" aria-label="@Legend">
+            @for (var i = 0; i < View.Rules.Count; i++)
+            {
+                var r = View.Rules[i];
+                var index = i;
+                <li class="row spread">
+                    <label>
+                        <input type="checkbox" checked="@r.On" disabled="@(Busy || !r.Built)" @onchange="args => Toggle(r, args.Value is true)" />
+                        @r.DisplayName <span class="note">@(r.Kind == "Hard" ? "Hard" : "Soft")@(r.Built ? "" : " · not built yet")</span>
+                    </label>
+                    @if (r.Built)
+                    {
+                        <span class="row">
+                            <button class="link" disabled="@(Busy || index == 0)" aria-label="@($"Move {r.DisplayName} up")" @onclick="() => Move(index, -1)">Up</button>
+                            <button class="link" disabled="@(Busy || index >= Built - 1)" aria-label="@($"Move {r.DisplayName} down")" @onclick="() => Move(index, 1)">Down</button>
+                        </span>
+                    }
+                </li>
+            }
+        </ol>
+        @if (NightId is not null)
+        {
+            <div class="row">
+                <button disabled="@Busy" @onclick="BackToClub">Use the club's rules</button>
+            </div>
+        }
+    }
+</fieldset>
+
+@code {
+    /// <summary>A night's own rules; null for the club's.</summary>
+    [Parameter] public Guid? NightId { get; set; }
+
+    [Parameter] public string Legend { get; set; } = "Placement rules (warn when a seat breaks one)";
+
+    /// <summary>Told what changed, for the page's live status.</summary>
+    [Parameter] public EventCallback<string> Changed { get; set; }
+
+    private PlacementRulesView? View;
+    private string? Error;
+    private bool Busy;
+
+    private int Built => View?.Rules.Count(r => r.Built) ?? 0;
+
+    protected override async Task OnParametersSetAsync() => await Show(await Api.GetPlacementRulesAsync(NightId), null);
+
+    private List<PlacementRuleChoice> Choices() => View!.Rules.Where(r => r.Built).Select(r => new PlacementRuleChoice(r.Name, r.On)).ToList();
+
+    private Task Toggle(PlacementRuleView r, bool on) =>
+        Run(() => Api.SetPlacementRulesAsync(Choices().Select(c => c.Name == r.Name ? c with { On = on } : c).ToList(), NightId),
+            $"{r.DisplayName} turned {(on ? "on" : "off")}{Scope}.");
+
+    private Task Move(int index, int by)
+    {
+        var list = Choices();
+        (list[index], list[index + by]) = (list[index + by], list[index]);
+        return Run(() => Api.SetPlacementRulesAsync(list, NightId), $"{View!.Rules[index].DisplayName} moved {(by < 0 ? "up" : "down")}{Scope}.");
+    }
+
+    private Task BackToClub() => Run(() => Api.ClearNightPlacementRulesAsync(NightId!.Value), "This night uses the club's placement rules again.");
+
+    private string Scope => NightId is null ? "" : " for this night";
+
+    private async Task Run(Func<Task<ApiResult<PlacementRulesView>>> action, string done)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            await Show(await action(), done);
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task Show(ApiResult<PlacementRulesView> r, string? done)
+    {
+        if (r.Ok)
+        {
+            View = r.Value;
+            if (done is not null)
+            {
+                await Changed.InvokeAsync(done);
+            }
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+}

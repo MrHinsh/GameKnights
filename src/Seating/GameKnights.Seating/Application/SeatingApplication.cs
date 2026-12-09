@@ -152,7 +152,7 @@ public sealed class ArrangeSeating(
             input.Points,
             input.TableLimit,
             chosen.Strategies.Select(s => new StrategyDto(s.Name, s.Description.Name, s.Description.HowItWorks)).ToList(),
-            DefaultStrategy,
+            await ClubStrategyAsync(chosen.Strategies, ct),
             input.Offers
                 .Select(o => new OfferPointsDto(
                     o.OfferId, o.GameId, o.Host, o.MinPlayers, o.MaxPlayers, o.Preferred,
@@ -168,6 +168,13 @@ public sealed class ArrangeSeating(
 
     /// <summary>The default strategy for slice 1 (FR-019): By hand; Borda is offered.</summary>
     public const string DefaultStrategy = "ByHand";
+
+    /// <summary>The strategy Build tables opens with: the club's default (board 11) when offered, else By hand.</summary>
+    private async Task<string> ClubStrategyAsync(IEnumerable<ITableBuildingStrategy> offered, CancellationToken ct)
+    {
+        var club = (await membership.GetClubSettingsAsync(ct)).TableBuilding;
+        return offered.FirstOrDefault(s => string.Equals(s.Name, club, StringComparison.OrdinalIgnoreCase))?.Name ?? DefaultStrategy;
+    }
 
     public Task<Result<SeatingDto>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, async (plan, chosen) =>

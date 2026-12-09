@@ -30,7 +30,7 @@ internal static class MembershipMap
         s.TeachAllowanceMinutes, s.ScoringMethod == ScoringMethod.Stv ? ScoringMethodDto.Stv : ScoringMethodDto.Borda,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
-        s.SelectionMode, s.SeatingApproach, s.Allocator, s.Capacity, s.PhaseSchedule);
+        s.SelectionMode, s.SeatingApproach, s.Allocator, s.Capacity, s.PhaseSchedule, s.TableBuilding);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
@@ -39,6 +39,16 @@ internal static class MembershipMap
         if (c.AverageTableSize is < 2 or > 12 || c.Tables is < 1 or > 100 || c.MaxRanks is < 1 or > 20 || c.MaxNominationsPerHost is < 1 or > 10 || c.Capacity is < 0)
         {
             return Refuse.Invalid("settings-out-of-range", "One of the settings is outside its allowed range.");
+        }
+
+        if (c.Borda is { } w && new[] { w.First, w.Second, w.Third, w.Ok }.Any(v => v < 0))
+        {
+            return Refuse.Invalid("points-invalid", "Points can't be negative.");
+        }
+
+        if (c.SelectionMode is { Length: 0 or > 64 } || c.TableBuilding is { Length: 0 or > 64 })
+        {
+            return Refuse.Invalid("option-invalid", "Choose one of the options offered.");
         }
 
         if (c.TimeZone is not null && !TimeZoneInfo.TryFindSystemTimeZoneById(c.TimeZone, out _))
@@ -65,6 +75,12 @@ internal static class MembershipMap
 
         s.MaxNominationsPerHost = c.MaxNominationsPerHost ?? s.MaxNominationsPerHost;
         s.MaxRanks = c.MaxRanks ?? s.MaxRanks;
+        s.SelectionMode = c.SelectionMode ?? s.SelectionMode;
+        s.TableBuilding = c.TableBuilding ?? s.TableBuilding;
+        if (c.Borda is { } points)
+        {
+            (s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk) = (points.First, points.Second, points.Third, points.Ok);
+        }
         if (c.Theme is { } theme)
         {
             s.Theme = theme == ClubThemeDto.Ssbg ? ClubTheme.Ssbg : ClubTheme.Neutral;

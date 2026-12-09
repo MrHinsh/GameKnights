@@ -44,7 +44,8 @@ public sealed record ClubSettingsDto(
     string SeatingApproach = "AllocatorWithReview",
     string Allocator = "Manual",
     int? Capacity = null,
-    string PhaseSchedule = "");
+    string PhaseSchedule = "",
+    string TableBuilding = "ByHand");
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
@@ -85,7 +86,10 @@ public sealed record ClubSettingsChange(
     int? MaxRanks = null,
     ClubThemeDto? Theme = null,
     int? Capacity = null,
-    string? PhaseSchedule = null);
+    string? PhaseSchedule = null,
+    string? SelectionMode = null,
+    string? TableBuilding = null,
+    BordaWeights? Borda = null);
 
 public interface IChangeClubSettings
 {

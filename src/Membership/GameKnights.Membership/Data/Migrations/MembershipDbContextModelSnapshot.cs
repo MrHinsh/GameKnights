@@ -169,6 +169,13 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TableBuilding")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("ByHand");
+
                     b.Property<int>("Tables")
                         .HasColumnType("INTEGER");
 

@@ -84,6 +84,7 @@ public static class ApiSetup
         services.AddScoped<ExportsScreen>();
         services.AddScoped<AuditScreen>();
         services.AddScoped<PlacementRulesScreen>();
+        services.AddScoped<ClubDefaultsScreen>();
         services.AddScoped<ClubImport>();
         services.AddOpenApi();
         return services;
@@ -117,6 +118,7 @@ public static class ApiSetup
         app.MapExportEndpoints();
         app.MapAuditEndpoints();
         app.MapPlacementRuleEndpoints();
+        app.MapClubDefaultsEndpoints();
         app.MapEmailSetupEndpoints();
         app.MapImportEndpoints();
         app.MapOpenApi();

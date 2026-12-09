@@ -103,6 +103,8 @@ public sealed class ClubSettings
     public string SeatingApproach { get; set; } = "AllocatorWithReview";
     /// <summary>The allocator option the seating approach drafts tables with, by name.</summary>
     public string Allocator { get; set; } = "Manual";
+    /// <summary>The table building strategy a night's Build tables opens with, by name (FR-019; board 11).</summary>
+    public string TableBuilding { get; set; } = "ByHand";
     public ClubTheme Theme { get; set; } = ClubTheme.Neutral;
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
