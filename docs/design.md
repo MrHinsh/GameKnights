@@ -291,6 +291,14 @@ The use cases and queries in the contract table are the driving ports, named in 
 
 The system grows in two ways. **Policies** are rule choices inside a module: a club or member picks between named options, each a class registered by name with its own settings, and no other module changes. **Driven ports** are interfaces whose implementations reach outside the process; each has a real adapter and an in-memory fake for tests. Values such as "None" or "Manual" are settings of a policy, not separate implementations.
 
+Every option of every extension point has three parts, built and shipped together:
+
+- **Code:** the policy class, registered by name.
+- **UX:** the screens or screen parts that option needs (for example, Host picks brings the host's Nominate games screen; Ranked choice brings Edit picks; Allocator with review brings Compare table plans and Seating). An option that is not chosen for a game night shows none of its screens for that night.
+- **Settings:** a typed settings record with defaults (for example, Host picks: games per host, time to pick, preferred game, player range, expansions), edited on the game night or series screen under the option it belongs to, and snapshotted when the night opens.
+
+A preset such as Democracy is only a saved choice of options and their settings; it adds no code, screens or settings of its own.
+
 | Extension point | Policy or driven port | Kind (owner) | Who chooses | First release (at least two) | Later ideas |
 | --- | --- | --- | --- | --- | --- |
 | Host selection | `HostSelectionPolicy` | Policy (Selection) | Organiser, via preset | Volunteer; Raffle | Elected; Rota; None |
