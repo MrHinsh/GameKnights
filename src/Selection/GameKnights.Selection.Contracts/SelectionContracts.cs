@@ -29,12 +29,6 @@ public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto>
 
 public sealed record BallotDto(PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt);
 
-public sealed record GameScoreDto(GameId GameId, decimal Score, int Supporters, bool Elected, int? ElectedInRound);
-
-public sealed record ScoreSheetDto(string Method, IReadOnlyList<GameScoreDto> Games);
-
-public sealed record RunningGameDto(GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers);
-
 public interface ISelectionQueries
 {
     Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct);
@@ -42,9 +36,6 @@ public interface ISelectionQueries
     Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct);
     /// <summary>Every ballot. Organisers and Seating only: votes are private to the voter and organisers.</summary>
     Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct);
-    Task<ScoreSheetDto> GetScoreSheetAsync(GameNightId night, CancellationToken ct);
-    /// <summary>The games that run, once chosen; empty before.</summary>
-    Task<IReadOnlyList<RunningGameDto>> GetGamesThatRunAsync(GameNightId night, CancellationToken ct);
 }
 
 public interface IRankOfferedGames
@@ -76,12 +67,6 @@ public interface IControlPhases
     Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
     /// <summary>Open a phase that has not opened yet, now.</summary>
     Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct);
-}
-
-public interface IChooseGamesThatRun
-{
-    /// <summary>Score the votes and decide the games that run; publishes GamesChosen.</summary>
-    Task<Result<IReadOnlyList<RunningGameDto>>> ChooseAsync(GameNightId nightId, PersonId organiser, CancellationToken ct);
 }
 
 public interface IAdvanceDuePhases
@@ -135,13 +120,4 @@ public sealed record VotesChanged(GameNightId GameNightId, PersonId PersonId, Pe
     public string Subject => $"{GameNightId}/{PersonId}";
     public string? Before => null;
     public string? After => Ballot;
-}
-
-public sealed record GamesChosen(GameNightId GameNightId, IReadOnlyList<RunningGameDto> Games, PersonId? Actor) : DomainEvent, IAuditableEvent
-{
-    public Channel Channel => Channel.SignedIn;
-    public string Action => nameof(GamesChosen);
-    public string Subject => GameNightId.ToString();
-    public string? Before => null;
-    public string? After => string.Join(",", Games.Select(g => g.GameId));
 }

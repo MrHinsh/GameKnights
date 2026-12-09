@@ -176,7 +176,5 @@ public class PhaseTests
         public void RemoveBallot(Ballot ballot) => throw new NotSupportedException();
         public Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public void AddBallot(Ballot ballot) => throw new NotSupportedException();
-        public Task<IReadOnlyList<ChosenGame>> GetChosenAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-        public void ReplaceChosen(GameNightId night, IReadOnlyList<ChosenGame> games) => throw new NotSupportedException();
     }
 }

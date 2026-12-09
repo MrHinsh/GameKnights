@@ -7,14 +7,16 @@ using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.Nominations;
 using GameKnights.Selection.Domain.Phases;
 using GameKnights.Selection.Domain.Votes;
-using GameKnights.Selection.Domain.VoteScoring;
 using GameKnights.SharedKernel.Options;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.Selection.Application;
 
-/// <summary>A game that runs, as Selection stores it.</summary>
+/// <summary>
+/// The games that ran, as Selection once stored them. Nothing reads or writes it any more: Seating owns
+/// the games that run (T135). Still mapped only until the migration that drops its table.
+/// </summary>
 public sealed class ChosenGame
 {
     public long Id { get; set; }
@@ -41,8 +43,6 @@ public interface ISelectionRepository
     /// <summary>Nominations the person hosts or brings a copy for, on every game night.</summary>
     Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct);
     void AddBallot(Ballot ballot);
-    Task<IReadOnlyList<ChosenGame>> GetChosenAsync(GameNightId night, CancellationToken ct);
-    void ReplaceChosen(GameNightId night, IReadOnlyList<ChosenGame> games);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -60,8 +60,6 @@ internal static class SelectionMap
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
         n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList());
-
-    public static RunningGameDto ToDto(this ChosenGame c) => new(c.GameId, c.Host, c.MinPlayers, c.MaxPlayers);
 }
 
 /// <summary>The options the club's settings choose for each Selection slot (a snapshot per night is T101).</summary>
@@ -433,54 +431,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
     }
 }
 
-/// <summary>Builds the scoring inputs once, for the score sheet and the games that run.</summary>
-public sealed class Scorer(ISelectionRepository repo, SelectionOptions options)
-{
-    public async Task<(ScoreSheet Sheet, IReadOnlyList<Nomination> Nominations, int Tables)> ScoreAsync(GameNightId night, int tables, CancellationToken ct)
-    {
-        var chosen = await options.ChosenAsync(ct);
-        var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
-        var offered = SelectionContext.Offered(nominations);
-        var games = nominations.GroupBy(n => n.GameId)
-            .Select(g => new ScoringGame(g.Key, g.Min(n => n.MinPlayers)))
-            .ToList();
-        var ballots = (await repo.GetBallotsAsync(night, ct))
-            .Select(b => new ScoringBallot(b.PersonId, b.EffectiveRanks(offered), b.EffectiveOk(offered)))
-            .ToList();
-        return (chosen.VoteScoring.Score(games, ballots, new VoteScoringContext(tables, chosen.Club)), nominations, tables);
-    }
-}
-
-public sealed class ChooseGamesThatRun(ISelectionRepository repo, SelectionContext context, Scorer scorer, IGameNightQueries nights) : IChooseGamesThatRun
-{
-    public async Task<Result<IReadOnlyList<RunningGameDto>>> ChooseAsync(GameNightId nightId, PersonId organiser, CancellationToken ct)
-    {
-        if (!await context.IsOrganiserAsync(organiser, ct))
-        {
-            return Refuse.Forbidden("organisers-only", "Only organisers can decide the games that run.");
-        }
-
-        var night = await nights.GetAsync(nightId, ct);
-        if (night is null)
-        {
-            return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
-        }
-
-        var (sheet, nominations, tables) = await scorer.ScoreAsync(nightId, night.Tables, ct);
-        var offers = nominations.Select(n => new HostOffer(n.HostPersonId, n.GameId, n.MinPlayers, n.MaxPlayers, n.Preferred)).ToList();
-        var running = GamesThatRunRule.Choose(sheet, offers, tables);
-        repo.ReplaceChosen(nightId, running.Select((r, i) => new ChosenGame
-        {
-            GameNightId = nightId, GameId = r.GameId, Host = r.Host, MinPlayers = r.MinPlayers, MaxPlayers = r.MaxPlayers, Order = i,
-        }).ToList());
-        var dto = running.Select(r => new RunningGameDto(r.GameId, r.Host, r.MinPlayers, r.MaxPlayers)).ToList();
-        repo.Outbox.Add(new GamesChosen(nightId, dto, organiser) { OccurredAt = context.Now });
-        await repo.SaveAsync(ct);
-        return Result<IReadOnlyList<RunningGameDto>>.Ok(dto);
-    }
-}
-
-public sealed class SelectionQueries(ISelectionRepository repo, Scorer scorer, IGameNightQueries nights, TimeProvider clock) : ISelectionQueries
+public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clock) : ISelectionQueries
 {
     public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetPhasesAsync(night, ct)).OrderBy(p => p.Kind).Select(p => p.ToDto(clock.GetUtcNow())).ToList();
@@ -503,16 +454,6 @@ public sealed class SelectionQueries(ISelectionRepository repo, Scorer scorer, I
 
     public async Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetBallotsAsync(night, ct)).Select(b => b.ToDto()).ToList();
-
-    public async Task<ScoreSheetDto> GetScoreSheetAsync(GameNightId night, CancellationToken ct)
-    {
-        var tables = (await nights.GetAsync(night, ct))?.Tables ?? int.MaxValue;
-        var (sheet, _, _) = await scorer.ScoreAsync(night, tables, ct);
-        return new ScoreSheetDto(sheet.Method, sheet.Games.Select(g => new GameScoreDto(g.GameId, g.Score, g.Supporters, g.Elected, g.ElectedInRound)).ToList());
-    }
-
-    public async Task<IReadOnlyList<RunningGameDto>> GetGamesThatRunAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetChosenAsync(night, ct)).OrderBy(c => c.Order).Select(c => c.ToDto()).ToList();
 }
 
 /// <summary>Repoint a merged member's ballots and nominations, on every game night, to their account.</summary>

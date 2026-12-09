@@ -122,15 +122,6 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
     public async Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) =>
         await db.Nominations.Where(n => n.HostPersonId == person || n.CopyOwnerPersonId == person).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<ChosenGame>> GetChosenAsync(GameNightId night, CancellationToken ct) =>
-        await db.Chosen.Where(c => c.GameNightId == night).ToListAsync(ct);
-
-    public void ReplaceChosen(GameNightId night, IReadOnlyList<ChosenGame> games)
-    {
-        db.Chosen.RemoveRange(db.Chosen.Where(c => c.GameNightId == night));
-        db.Chosen.AddRange(games);
-    }
-
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
@@ -143,12 +134,10 @@ public static class SelectionModule
         // Each slot's options by name; the hosts register the options themselves.
         services.TryAddSingleton(typeof(OptionRegistry<>));
         services.AddScoped<SelectionOptions>();
-        services.AddScoped<Scorer>();
         services.AddScoped<ISelectionQueries, SelectionQueries>();
         services.AddScoped<IRankOfferedGames, RankOfferedGames>();
         services.AddScoped<INominate, Nominate>();
         services.AddScoped<IControlPhases, ControlPhases>();
-        services.AddScoped<IChooseGamesThatRun, ChooseGamesThatRun>();
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedSelection>();
