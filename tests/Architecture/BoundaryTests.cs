@@ -5,8 +5,9 @@ namespace GameKnights.Tests.Architecture;
 
 /// <summary>
 /// The layout rules from docs/design.md (Project layout) and the constitution's Architecture Rules,
-/// checked on the compiled assemblies: one project per capability with its layers kept apart by
-/// namespace, options in their own projects, and only the Host wiring options in.
+/// checked on the compiled assemblies: each capability's core project with its layers kept apart by
+/// namespace and a Contracts project shared across the API; options in their own projects; front ends
+/// that reach the app only through GameKnights.Api.Client; and only the hosts wiring options in.
 /// </summary>
 public class BoundaryTests
 {
@@ -14,20 +15,35 @@ public class BoundaryTests
     private static readonly string[] Capabilities = ["People", "Membership", "Library", "GameNights", "Selection", "Seating", "Notifications"];
 
     /// <summary>
-    /// Every option project and the capabilities it may reference. Options build against their
-    /// capability's Slots project once it exists (step B); until then they use the capability itself.
-    /// The Games capability is not yet split from Library, so Games.* options plug into Library.
-    /// The one Data Protection links option serves GameNights, Seating, Membership and Notifications
-    /// (docs/design.md, extension points).
+    /// Every option project and the capabilities whose Contracts it may reference. The rule is one: its
+    /// own capability's Contracts and the SharedKernel. Exceptions are listed here with their reason.
     /// </summary>
     private static readonly Dictionary<string, string[]> Options = new()
     {
+        // The Games capability is not yet split from Library, so Games.* options plug into Library's Contracts.
         ["GameKnights.Games.Reference.Bgg"] = ["Library"],
         ["GameKnights.Games.Reference.Recorded"] = ["Library"],
+        // Exception: one Data Protection option implements three capabilities' link slots (IGameNightLinks,
+        // ITableLinks, IInviteLinks) with one key ring (docs/design.md, extension points).
         ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Seating", "Membership"],
         ["GameKnights.Notifications.Channels.Email"] = ["Notifications"],
+        // The SharedKernel's own live-updates port: no capability at all.
         ["GameKnights.SharedKernel.LiveUpdates.SignalR"] = [],
     };
+
+    /// <summary>The hosts: the only projects that wire options in (docs/design.md, Hosts).</summary>
+    private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers"];
+
+    private const string ApiClient = "GameKnights.Api.Client";
+
+    /// <summary>The front ends: the screen host and every .Razor and .Mcp project.</summary>
+    private static IEnumerable<string> FrontEnds() =>
+        OurAssemblies().Where(n => n == Web || n.EndsWith(".Razor", StringComparison.Ordinal) || n.EndsWith(".Mcp", StringComparison.Ordinal));
+
+    private static IEnumerable<string> OurAssemblies() =>
+        Directory.GetFiles(AppContext.BaseDirectory, "GameKnights.*.dll").Select(Path.GetFileNameWithoutExtension).OfType<string>();
+
+    private static bool IsContracts(string assembly) => Capabilities.Any(c => ContractsOf(c) == assembly);
 
     private static readonly string[] InnerLayers = ["Domain", "Application", "Data", "Endpoints"];
 
@@ -142,11 +158,11 @@ public class BoundaryTests
 
     [Theory]
     [MemberData(nameof(OptionNames))]
-    public void Options_reference_only_their_capability_and_the_shared_kernel(string option)
+    public void Options_reference_only_their_capabilitys_Contracts_and_the_shared_kernel(string option)
     {
         var allowed = Options[option].Select(c => AssemblyOf(c) + ".Contracts").Append(SharedKernel).ToHashSet();
         var bad = References(option).Where(r => !allowed.Contains(r)).ToList();
-        Assert.True(bad.Count == 0, $"{option} references {string.Join(", ", bad)}");
+        Assert.True(bad.Count == 0, $"{option} references {string.Join(", ", bad)}; an option references only its capability's Contracts and the SharedKernel.");
 
         var data = Capabilities.Select(c => $"GameKnights.{c}.Data").Append($"{SharedKernel}.Data").ToArray();
         var result = Types.InAssembly(Load(option)).ShouldNot().HaveDependencyOnAny(data).GetResult();
@@ -154,31 +170,41 @@ public class BoundaryTests
     }
 
     [Fact]
-    public void Only_the_Host_references_options()
+    public void Only_the_hosts_reference_options()
     {
-        var everythingElse = Capabilities.Select(AssemblyOf).Concat(Options.Keys).Append(Web).Append(SharedKernel);
+        var everythingElse = OurAssemblies().Where(a => !Hosts.Contains(a));
         foreach (var assembly in everythingElse)
         {
             var bad = References(assembly).Where(Options.ContainsKey).ToList();
-            Assert.True(bad.Count == 0, $"{assembly} references {string.Join(", ", bad)}");
+            Assert.True(bad.Count == 0, $"{assembly} references {string.Join(", ", bad)}; only the hosts reference options.");
         }
     }
 
     [Fact]
     public void Nothing_but_the_tests_references_the_Host()
     {
-        var everythingElse = Capabilities.Select(AssemblyOf).Concat(Options.Keys).Append(Web).Append(SharedKernel);
-        foreach (var assembly in everythingElse)
+        foreach (var assembly in OurAssemblies().Where(a => a != Host))
         {
             Assert.DoesNotContain(Host, References(assembly));
         }
     }
 
     [Fact]
-    public void Web_references_no_capability()
+    public void Front_ends_reference_only_Contracts_the_SharedKernel_and_the_API_client()
     {
-        var bad = References(Web).Where(r => Capabilities.Any(c => AssemblyOf(c) == r)).ToList();
-        Assert.True(bad.Count == 0, $"Web references {string.Join(", ", bad)}");
+        Assert.Contains(Web, FrontEnds());
+        foreach (var frontEnd in FrontEnds())
+        {
+            var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && !IsContracts(r)).ToList();
+            Assert.True(bad.Count == 0, $"{frontEnd} references {string.Join(", ", bad)}; a front end reaches the app only through GameKnights.Api.Client.");
+        }
+    }
+
+    [Fact]
+    public void The_API_client_references_only_Contracts_and_the_SharedKernel()
+    {
+        var bad = References(ApiClient).Where(r => r != SharedKernel && !IsContracts(r)).ToList();
+        Assert.True(bad.Count == 0, $"{ApiClient} references {string.Join(", ", bad)}");
     }
 
     [Fact]

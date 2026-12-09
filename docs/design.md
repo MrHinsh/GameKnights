@@ -802,7 +802,7 @@ Most confidence comes from fast tests on the domain, because the rules (scoring,
 | --- | --- | --- |
 | Unit | Each rule in the domain and use cases, with fakes for every port | `Test` |
 | Property-based | Invariants hold for thousands of random game nights and votes (below) | `Test` |
-| Architecture | Domain and Application reference no EF Core, ASP.NET Core or SignalR; a module references only other modules' Contracts and the SharedKernel, following the dependency direction; Contracts reference only the SharedKernel; only App references Infrastructure or any module's Adapters; each use case writes to one DbContext | `Test` |
+| Architecture | Domain and Application reference no EF Core, ASP.NET Core or SignalR; a capability references only other capabilities' Contracts and the SharedKernel, following the dependency direction; Contracts reference only other Contracts and the SharedKernel; front ends (Web, `.Razor`, `.Mcp`) reference only Contracts, the SharedKernel and GameKnights.Api.Client; an option references only its capability's Contracts and the SharedKernel, with listed exceptions; only the hosts reference options; each use case writes to one DbContext | `Test` |
 | Integration | Each module against SQL Server in a container: migrations, outbox, inbox | `IntegrationTest` |
 | End to end | A handful of Playwright journeys through the real app started by Aspire | `E2E` |
 | Smoke | The deployed app signs in, reads BGG and sends email | `Smoke` |
