@@ -6,15 +6,16 @@ Seating about 50 people by hand took an organiser an evening. Seating decides wh
 
 ## What it owns
 
-Tables, seats, the draft and the published tables; the organiser's overrides. Table building is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md).
+Tables, seats, the draft and the published tables; the organiser's overrides; and, once built, the placement rules, which are on and in what order, and each rule's own data (such as the keep-apart pairs). Table building is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md).
 
-Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKnights.Seating.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Seating.Razor` (screens).
+Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKnights.Seating.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Seating.Razor` (screens).
 
-## Slots
+## Extension points
 
 - [Approaches](Approaches/README.md): how tables are drafted and published (being replaced).
 - [Allocators](Allocators/README.md): how people are put at tables (being replaced).
 - [Analyses](Analyses/README.md): what is shown beside a draft.
+- PlacementRules (specified, not built; tasks T157 to T164 in specs/001-first-slice/tasks.md): rules about where a person may or should sit, applied on top of whichever table building strategy runs, so no strategy has its own copy. Each rule is hard (must not be broken) or soft (a preference) and answers one check: allow, block or prefer, with a plain-language reason. The organiser chooses which rules are on and their order, can change that for one night, and can override any rule on any seat. Each rule will be a strategy in its own folder, `PlacementRules/<Name>/`, with its settings, help, organiser admin page and its own data: `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (Players who need a teach at teaching tables, task T171) first, then `Fairness`. Who is a newcomer is not a rule's data: it is Membership's newcomer mark. Nor is a voter's "Needs a teach" or "Knows the game": that is on their ballot, in Selection. No folder exists yet.
 
 ## Shared screens
 

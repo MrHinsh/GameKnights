@@ -50,7 +50,7 @@ From `AllocatorWithReviewSettings`:
 
 ## Technical
 
-- **Slot interface:** `ISeatingApproach` in `GameKnights.Seating.Contracts`. `Review` finds unseated people and short tables; `Publish` finds who to tell.
+- **Extension point interface:** `ISeatingApproach` in `GameKnights.Seating.Contracts`. `Review` finds unseated people and short tables; `Publish` finds who to tell.
 - **Phases:** none.
 - **Messages:** none of its own. Notifications sends `TablesPublished` and `SeatChanged`.
 - **Data:** none of its own. Tables are Seating's data.

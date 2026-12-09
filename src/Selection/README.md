@@ -8,9 +8,9 @@ Before tables can be built, the club needs hosts, games on offer and everyone's 
 
 Selection modes, phases (host call and voting), hosts, nominations and ballots. Today it also scores votes and chooses the games that run, until that moves to Seating.
 
-Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Selection.Razor` (screens).
+Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Selection.Razor` (screens).
 
-## Slots
+## Extension points
 
 - [Modes](Modes/README.md): the whole recipe for a night.
 - [HostSelection](HostSelection/README.md): who hosts.

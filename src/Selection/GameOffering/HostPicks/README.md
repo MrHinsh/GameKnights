@@ -2,7 +2,7 @@
 
 ## Why it exists
 
-Hosts know which of their games they can bring and teach. In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.
+Hosts know which of their games they can bring and run. Players learn a game from a video unless its host offers to teach it. In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.
 
 ## What it allows
 
@@ -50,7 +50,7 @@ From `HostPicksSettings`:
 
 ## Technical
 
-- **Slot interface:** `IGameOfferingPolicy` in `GameKnights.Selection.Contracts`. `Offer` checks the limit and the player range.
+- **Extension point interface:** `IGameOfferingPolicy` in `GameKnights.Selection.Contracts`. `Offer` checks the limit and the player range.
 - **Phases:** none of its own; it runs inside the host call.
 - **Messages:** none.
 - **Data:** none of its own. Nominations are Selection's data.

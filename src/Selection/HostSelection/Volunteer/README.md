@@ -2,7 +2,7 @@
 
 ## Why it exists
 
-A night needs hosts who bring and teach games. At SSBG, anyone who wants to host simply puts their name down. Volunteer keeps that: members choose to host, and nobody is drafted.
+A night needs hosts who bring and run games. At SSBG, anyone who wants to host simply puts their name down. Volunteer keeps that: members choose to host, and nobody is drafted.
 
 ## What it allows
 
@@ -45,7 +45,7 @@ From `VolunteerSettings`:
 
 ## Technical
 
-- **Slot interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: an account that hasn't joined; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
+- **Extension point interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: an account that hasn't joined; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
 - **Phases:** Host call: opens when the game night opens and closes on the club's host-call deadline.
 - **Messages:** none of its own. Notifications sends "nominations open" (`NominationsOpen`).
 - **Data:** none of its own. Nominations are Selection's data.

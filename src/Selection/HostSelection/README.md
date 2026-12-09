@@ -2,7 +2,7 @@
 
 ## Why it exists
 
-Every night needs hosts to bring and teach games. Clubs differ in how they find them: asking for volunteers, or drawing names so everyone gets a turn.
+Every night needs hosts to bring and run games. Clubs differ in how they find them: asking for volunteers, or drawing names so everyone gets a turn.
 
 ## What choosing it decides
 
@@ -17,4 +17,4 @@ Volunteer lets anyone put themselves forward. Raffle would draw hosts at random,
 | Name | In one line | Status |
 | --- | --- | --- |
 | [Volunteer](Volunteer/README.md) | Any member can volunteer while the host call is open; organisers can add a host at any time. | Built |
-| Raffle | A set number of hosts are drawn at random, weighted by tickets earned by attending. | Not built |
+| Raffle | A set number of hosts are drawn at random, weighted by tickets earned by attending. It will add its own member setting, "Volunteer as Table Host", the opt-in to the draw, shown on profiles only when the club uses Raffle. | Not built |

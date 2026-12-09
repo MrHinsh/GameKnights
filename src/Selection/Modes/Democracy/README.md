@@ -54,7 +54,7 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 ## Technical
 
-- **Slot interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`. `Stages` names the strategy for each stage.
+- **Extension point interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`. `Stages` names the strategy for each stage.
 - **Phases:** Host call, then Voting. Each comes from its stage's strategy; their timings are still fixed in Selection.
 - **Messages:** none of its own.
 - **Data:** none of its own.

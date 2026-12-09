@@ -15,13 +15,25 @@ trail.
 | ClubLinkReset | Membership | the link's new version, actor (an organiser) | audit |
 | GameNightReminderDue | GameNights | gameNightId, kind | Notifications |
 | PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at, actor (the organiser for a manual close, the default; System for a scheduled one). PhaseClosingSoon and PhaseExtended only for a scheduled close | Notifications |
-| GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any), actor, channel (a name-only host nominates through the open link; an organiser by proxy) | Seating, Notifications, audit |
+| GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any, and its teaching choice), actor, channel (a name-only host nominates through the open link; an organiser by proxy) | Seating, Notifications, audit |
 | RegistrationClosed, RegistrationReopened | GameNights | gameNightId, actor (the organiser, or System for a scheduled close) | Notifications, audit |
 | MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (an organiser acting for the member), channel Proxy | audit |
 | VotesChanged | Selection | gameNightId, personId, channel | audit, live counts |
-| TablesBuilt | Seating | gameNightId, strategy, seed of any draw, actor | audit |
+| TablesBuilt | Seating | gameNightId, strategy, the placement rules applied (names, in order), seed of any draw, actor | audit |
 | TablesPublished | Seating | gameNightId, changed personIds | GameNights, Selection (lock phases), Notifications |
-| SeatChanged | Seating | gameNightId, personId | audit |
+| SeatChanged | Seating | gameNightId, personId, and the names of any hard placement rules the organiser overrode on that seat | audit |
+| PlacementRulesChanged | Seating | what changed: the standing list or one night's (gameNightId), which rules are on and their order, a rule's settings, or a rule's own data (for Keep-apart pairs: pair added or removed), actor | audit |
+| NewcomerMarkChanged | Membership | personId, marked new, marked not new or back to automatic, actor (an organiser) | audit |
+
+Placement rules (decided 2026-12-09) add no event between modules: Seating reads Membership's
+newcomer marks and each nomination's teaching choice by query when it builds the seating snapshot.
+Keep-apart pairs are Seating's own data, so Membership publishes no event for them.
+
+Teach answers (decided 2026-12-09) add no event either: a voter's "Needs a teach" or "Knows the
+game" is part of their ballot, so a change publishes VotesChanged as any ballot change does, and
+Seating reads the answers with the ballots by query. The event carries no answer. Raffle's
+"Volunteer as Table Host" opt-in (feature 002) will publish its own auditable event when it is
+built; none exists in this slice.
 
 No event carries the games that run between modules. Seating decides them at table building,
 together with the seats, and reads ballots and offered games from Selection by query. The event

@@ -41,7 +41,7 @@ From configuration:
 
 ## Technical
 
-- **Slot interface:** `IGameReference` in `GameKnights.Library.Contracts`.
+- **Extension point interface:** `IGameReference` in `GameKnights.Library.Contracts`.
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none; the list is in the code.

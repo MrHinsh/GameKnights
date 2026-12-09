@@ -2,7 +2,7 @@
 
 ## Why it exists
 
-Tables must come about somehow and reach members. Organisers always need the final say. This slot is being replaced by table building (tasks T130 to T145 in specs/001-first-slice/tasks.md).
+Tables must come about somehow and reach members. Organisers always need the final say. This folder is being replaced by table building (tasks T130 to T145 in specs/001-first-slice/tasks.md).
 
 ## What choosing it decides
 

@@ -51,7 +51,7 @@ From `BordaSettings`, filled from the club's settings:
 
 ## Technical
 
-- **Slot interface:** `IVoteScoringPolicy` in `GameKnights.Selection.Contracts`. Chosen by `ClubSettings.ScoringMethod`.
+- **Extension point interface:** `IVoteScoringPolicy` in `GameKnights.Selection.Contracts`. Chosen by `ClubSettings.ScoringMethod`.
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own.

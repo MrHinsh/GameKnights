@@ -15,6 +15,8 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **Game nights**: one-off or recurring, with an optional capacity limit, reserves and cancellations.
 - **Selection**: hosts are chosen, they offer games, and players vote, using a selection mode such as Democracy or Sortition.
 - **Table building**: the organiser builds the tables by hand or from a draft (Borda, STV), seeing every game's points and everyone who voted for it, then publishes them.
+- **Placement rules**: the organiser chooses rules about who may or should sit where, such as keeping two people apart or keeping newcomers off heavy games. They apply however the tables are built, and the organiser can override any of them on any seat.
+- **Teaching**: each host says how their game is learned: "Watch a video" (the default), "Willing to teach" or "Must watch a video". It is a suggestion and is never enforced. When voting, a player can say "Needs a teach" or "Knows the game" for each game they list; it is optional and always their own choice, and hosts see how many of their likely players need a teach.
 - **Games**: details from BoardGameGeek (BGG), a club library from members' collections, game requests and host suggestions.
 - **Players**: a ranking of the offered games that suits each member, ratings and notes, and play history.
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
@@ -76,7 +78,7 @@ An **extension point** is a place where the app can work in more than one way. A
    - Matchmaking *(later)*: no hosts; tables form from tastes, then an owner is asked to bring each game.
 2. **Host selection**: who hosts.
    - Volunteer: members put themselves forward.
-   - Raffle: X hosts are drawn at random, weighted by tickets earned by attending.
+   - Raffle: X hosts are drawn at random, weighted by tickets earned by attending. It adds a "Volunteer as Table Host" switch to every member's profile, the opt-in to the draw, only when the club uses it; a member without an account opts in on the open link, or an organiser sets it for them.
    - Elected *(later)*: players vote for hosts, and the votes are counted when the host vote closes.
    - Rota *(later)*: hosts take turns in a fixed order.
    - None *(later)*: the night has no hosts.
@@ -85,7 +87,7 @@ An **extension point** is a place where the app can work in more than one way. A
    - Curated: the organiser sets the list.
    - From requests *(later)*: the games come from members' requests.
 4. **Participant choice**: how players vote. Voting only collects ballots; they are assessed at table building.
-   - Ranked choice: players list the games they want, in order. OK marks are available except on nights that start as STV.
+   - Ranked choice: players list the games they want, in order. OK marks are available except on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional).
    - None: no vote.
    - Approval *(later)*: players tick every game they'd play.
    - Points bidding *(later)*: players spend points on games.
@@ -96,7 +98,15 @@ An **extension point** is a place where the app can work in more than one way. A
    - Players claim seats: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.
-6. **Table analyses**: reports that help build tables. Visual only.
+6. **Placement rules**: where a person may or should sit, on top of whichever table building strategy runs. Core: they change where people sit. Each rule is hard (must not be broken) or soft (a preference). The organiser chooses which rules apply and their order, and can override any rule on any seat.
+   - Keep-apart pairs (hard): two people the organiser has listed are not seated at the same table.
+   - Newcomers off heavy games (hard): a newcomer isn't seated at a game above the weight limit unless they ranked it.
+   - Newcomers at teaching tables (soft): prefers tables whose host is "Willing to teach".
+   - Players who need a teach at teaching tables (soft): prefers seating a player who said "Needs a teach" for a game where its host is "Willing to teach".
+   - Fairness (soft): people who missed their top choices recently get priority.
+   - Sit-with *(later)* (soft): members ask to sit with someone, and organisers see the requests.
+   - Mixing *(later)* (soft): prefers people who have rarely played together.
+7. **Table analyses**: reports that help build tables. Visual only.
    - Demand vs seats: votes and requests for each game against its player limits.
    - Forecast tables: what the tables would look like on the votes so far.
    - Choice satisfaction *(later)*: how many players got each of their choices.
@@ -104,7 +114,7 @@ An **extension point** is a place where the app can work in more than one way. A
    - Mixing *(later)*: how often people at a table have played together.
    - Fairness *(later)*: who has missed their top choices recently.
    - What-if *(later)*: previews the effect of a change.
-7. **Host suggestions**: games suggested to a host to bring. Visual only.
+8. **Host suggestions**: games suggested to a host to bring. Visual only.
    - Requests: games members have asked for.
    - Most popular: games the club most wants to play.
    - Shelf of shame *(later)*: owned games never played.
@@ -113,75 +123,76 @@ An **extension point** is a place where the app can work in more than one way. A
    - Right size *(later)*: games whose best player count fits.
    - Newcomer-friendly *(later)*: light games that are easy to teach.
    - New on the shelf *(later)*: games recently added to collections.
-8. **Ranking algorithms**: how games are ordered for each member. Visual only.
+9. **Ranking algorithms**: how games are ordered for each member. Visual only.
    - BGG community: by BGG's average rating.
    - My ratings: by the member's own ratings.
    - Similar to my favourites: by how alike they are to games the member rates highly.
    - Friends' ratings *(later)*: by ratings from people the member plays with.
    - Taste model *(later)*: an optional AI prediction.
    - Not played yet *(later)*: games the member hasn't played first.
-9. **Notification channels**: how messages reach members.
+10. **Notification channels**: how messages reach members.
    - Email.
    - Web push.
    - Native app push *(later)*.
-10. **Game reference**: where game details come from.
+11. **Game reference**: where game details come from.
     - BGG XML API.
     - Board Game Arena *(later)*, if it has an API.
-11. **Collection import**: where a member's games come from.
+12. **Collection import**: where a member's games come from.
     - BGG collection: owned games, want-to-play games and ratings.
 
 Voters by game (open a game and see everyone who voted for it) is always on the Build tables screen; it is not an extension point.
 
-## Extensions
+## Where each extension point lives in the code
 
-The app is built from **capabilities** (People, Membership, Library, GameNights, Selection, Seating, Notifications). Each capability has **slots**: a decision a club makes (how hosts are chosen, how votes are scored) or an outside service it uses (sign-in, game data, email). An **option** is one way to fill a slot, in its own folder `src/<Capability>/<Slot>/<Name>/` with its code, its settings record with defaults, and its own screens (and, later, MCP tools). The option used is chosen by name in settings, never in code, and anyone can contribute a new one by pull request. Each slot's README lists its options.
+The app is built from **capabilities** (People, Membership, Library, GameNights, Selection, Seating, Notifications). Each capability has **extension points**: a decision a club makes (how hosts are chosen, how tables are built) or an outside service it uses (sign-in, game data, email). A **strategy** is one way to fill an extension point, in its own folder `src/<Capability>/<ExtensionPoint>/<Name>/` with its code, its settings record with defaults, and its own screens (and, later, MCP tools). The strategy used is chosen by name in settings, never in code, and anyone can contribute a new one by pull request. Each extension point's README lists its strategies. Folders marked "being replaced" move to `Seating/TableBuilding/` in the Phase 13 rework.
 
 ### People
 
-| Slot | What it decides | Who chooses | Options |
+| Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [SignIn](src/People/SignIn/README.md) | How someone proves who they are | The deployment | [Auth0](src/People/SignIn/Auth0/README.md), [Development](src/People/SignIn/Development/README.md) |
 
 ### Library
 
-| Slot | What it decides | Who chooses | Options |
+| Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [Reference](src/Library/Reference/README.md) | Where game details come from | The deployment | [Bgg](src/Library/Reference/Bgg/README.md), [Recorded](src/Library/Reference/Recorded/README.md), Board Game Arena (not built) |
 | Collection import | Where a member's games come from | The member | BGG collection (not built) |
 
 ### GameNights
 
-| Slot | What it decides | Who chooses | Options |
+| Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [Links](src/GameNights/Links/README.md) | How signed links are made and read | The deployment | [DataProtection](src/GameNights/Links/DataProtection/README.md) |
 
 ### Selection
 
-| Slot | What it decides | Who chooses | Options |
+| Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
-| [Modes](src/Selection/Modes/README.md) | The preset naming each stage's option | The club (`SelectionMode`) | [Democracy](src/Selection/Modes/Democracy/README.md), Sortition (not built), Custom (not built) |
+| [Modes](src/Selection/Modes/README.md) | The preset naming each stage's strategy | The club (`SelectionMode`) | [Democracy](src/Selection/Modes/Democracy/README.md), Sortition (not built), Custom (not built) |
 | [HostSelection](src/Selection/HostSelection/README.md) | Who hosts | The selection mode | [Volunteer](src/Selection/HostSelection/Volunteer/README.md), Raffle (not built) |
 | [GameOffering](src/Selection/GameOffering/README.md) | Which games are offered | The selection mode | [HostPicks](src/Selection/GameOffering/HostPicks/README.md), Curated (not built) |
 | [ParticipantChoice](src/Selection/ParticipantChoice/README.md) | How players say what they want | The selection mode | [RankedChoice](src/Selection/ParticipantChoice/RankedChoice/README.md), NoChoice (not built) |
-| [VoteScoring](src/Selection/VoteScoring/README.md) | How ballots become scores | The club (`ScoringMethod`) | [Borda](src/Selection/VoteScoring/Borda/README.md), [Stv](src/Selection/VoteScoring/Stv/README.md) |
+| [VoteScoring](src/Selection/VoteScoring/README.md) (being replaced) | Moving to table building: Borda and STV become table building strategies | The club (`ScoringMethod`) | [Borda](src/Selection/VoteScoring/Borda/README.md), [Stv](src/Selection/VoteScoring/Stv/README.md) |
 | Host suggestions | Games suggested to a host | The club | Requests (not built), Most popular (not built) |
 
 ### Seating
 
-| Slot | What it decides | Who chooses | Options |
+| Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
-| [Approaches](src/Seating/Approaches/README.md) | How tables come about and reach members | The club (`SeatingApproach`) | [AllocatorWithReview](src/Seating/Approaches/AllocatorWithReview/README.md), SelfClaim (not built) |
-| [Allocators](src/Seating/Allocators/README.md) | How people are put at tables | The approach (`Allocator`) | [Manual](src/Seating/Allocators/Manual/README.md), Greedy (not built) |
+| [Approaches](src/Seating/Approaches/README.md) (being replaced) | Merged into table building | The club (`SeatingApproach`) | [AllocatorWithReview](src/Seating/Approaches/AllocatorWithReview/README.md), Players claim seats (not built) |
+| [Allocators](src/Seating/Allocators/README.md) (being replaced) | Merged into table building | The approach (`Allocator`) | [Manual](src/Seating/Allocators/Manual/README.md) (becoming By hand) |
 | [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |
+| PlacementRules (not built) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which rules are on, their order, and an override on any seat | KeepApart (not built), NewcomersOffHeavyGames (not built), NewcomersAtTeachingTables (not built), NeedsATeachAtTeachingTables (not built), Fairness (not built) |
 
 ### Notifications
 
-| Slot | What it decides | Who chooses | Options |
+| Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [Channels](src/Notifications/Channels/README.md) | How a message reaches a member | Each member; the deployment configures | [Email](src/Notifications/Channels/Email/README.md), WebPush (not built) |
 
 ### SharedKernel
 
-| Slot | What it decides | Who chooses | Options |
+| Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [LiveUpdates](src/SharedKernel/LiveUpdates/README.md) | How live changes reach open pages | The deployment | [SignalR](src/SharedKernel/LiveUpdates/SignalR/README.md) |

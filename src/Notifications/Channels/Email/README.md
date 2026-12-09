@@ -46,7 +46,7 @@ From configuration (the `Email` section):
 
 ## Technical
 
-- **Slot interface:** `INotificationChannel` in `GameKnights.Notifications.Contracts`.
+- **Extension point interface:** `INotificationChannel` in `GameKnights.Notifications.Contracts`.
 - **Phases:** none.
 - **Messages:** sends Notifications' messages (`NominationsOpen`, `VotingOpen`, `VotingClosesSoon`, `TablesPublished`, `SeatChanged`); adds none.
 - **Data:** none of its own; channel choices are Notifications' data.

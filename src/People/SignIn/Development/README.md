@@ -42,7 +42,7 @@ From configuration:
 
 ## Technical
 
-- **Slot interface:** `ISignIn` and `IClubPrincipals` in `GameKnights.People.Contracts`; the host adds and maps it.
+- **Extension point interface:** `ISignIn` and `IClubPrincipals` in `GameKnights.People.Contracts`; the host adds and maps it.
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own.

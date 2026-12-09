@@ -8,9 +8,9 @@ A club has members, organisers and its own look. Membership holds who belongs an
 
 The club's details, settings and look (name, theme); members and roles; the club link; the audit trail.
 
-Projects: `GameKnights.Membership` (Domain/, Application/, Data/ and Api/), `GameKnights.Membership.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Membership.Razor` (screens).
+Projects: `GameKnights.Membership` (Domain/, Application/, Data/ and Api/), `GameKnights.Membership.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Membership.Razor` (screens).
 
-## Slots
+## Extension points
 
 None yet.
 

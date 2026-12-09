@@ -19,8 +19,22 @@ TeachAllowanceMinutes, Theme (neutral | ssbg), DefaultSelectionMode (a Selection
   cookie bound to it stop working; it publishes ClubLinkReset. Version 1's token is the invite token
   already shared, so the migration that added it left a working link at once. There is no closing it.
 **Membership**: PersonId, Role (Member | Organiser), Status (Active | Suspended), JoinedAt, IsNew
-(the newcomer mark: set by an organiser, and true for a member's first three game nights; FR-022b).
-- ClubSettings also holds NewcomerWeightLimit (BGG weight, default 3.0), read by Seating.
+(the newcomer mark: automatic for the first N game nights of the member's person record, and an
+organiser can mark or unmark anyone; FR-022b), NewcomerOverride (None | MarkedNew | MarkedNotNew,
+the organiser's choice, which outranks the automatic flag).
+- ClubSettings also holds NewcomerNights (N; default 3). The weight limit that was here,
+  NewcomerWeightLimit, moved on 2026-12-09 to the placement rule Newcomers off heavy games (see
+  Seating); its default stays 3.0.
+- The newcomer mark is shared data, kept only here: both newcomer placement rules and the Build
+  tables screen read it by query. It is a hint for placement rules and never blocks the person.
+- N is counted by attendance; until check-in is built, by the nights the person registered for
+  (decided 2026-12-09).
+- Known limitation: a NameOnly person is recognised by the device cookie and their name. One who
+  types their name afresh on a new device becomes a new Person and so IsNew, a false positive;
+  picking their name from the list matches the existing Person. An organiser can mark them not new
+  or merge the duplicate. An Account person is always matched to their own record.
+- Keep-apart pairs are not Membership data (decided 2026-12-09): they are the Keep-apart pairs
+  rule's, in Seating.
 - An organiser can change any member's settings for them, signed-in members included; each change is
   an AuditEntry with the organiser as actor (FR-027a).
 - At least two active organisers once a second exists; the last two cannot be demoted.
@@ -46,7 +60,7 @@ RegistrationClosedAt (empty while open), Status (Open | Cancelled | Closed), Sel
 night opens).
 - On GameNightOpened each module snapshots its settings for the night (Selection: the mode and each
   stage strategy's settings; Seating: the table building strategies offered, their default and
-  settings, and the analyses offered).
+  settings, the placement rules that are on and their order, and the analyses offered).
 - States: Open → Closed; Open → Cancelled. Moving changes Date and publishes GameNightMoved.
 - Tables is an optional table limit (corrected 2026-12-09): empty means as many tables as the club
   likes. It caps the number of games that run, never the players at a table; it is not a seat limit.
@@ -78,13 +92,26 @@ Manual), State (Pending | Open | Closed).
   another opens when that one closes. No close time is a built-in default.
 **Nomination**: Id, GameNightId, HostPersonId, GameId, Preferred (bool), MinPlayers, MaxPlayers
 (default BGG's range; the host may change them, FR-037), Expansions (list of BggId or free-text name),
-CopyOwnerPersonId, TutorialLink (optional URL; FR-012a), Channel, IsProxy, Withdrawn.
+CopyOwnerPersonId, TutorialLink (optional URL; FR-012a), Teaching (WatchVideo, default |
+WillingToTeach | MustWatchVideo; shown as "Watch a video", "Willing to teach" and "Must watch a
+video"; FR-012b), Channel, IsProxy, Withdrawn.
+- Teaching is a suggestion only (decided 2026-12-09): nothing is refused or blocked because of it,
+  and TutorialLink stays optional under every value. The host sets it, or an organiser for them.
 - At most N (default 3) active nominations per host; exactly one Preferred when any exist.
 - The host may be a NameOnly person (decided 2026-12-09): they nominate through the club link, or an
   organiser nominates for them (IsProxy). Changes through the club link are refused for Account
   persons, as for registrations and ballots.
 **Ballot**: GameNightId, PersonId, Ranks (ordered GameIds, 1..K, default K 3), Ok (set of GameIds),
-No (set of GameIds), Channel, IsProxy, UpdatedAt.
+No (set of GameIds), Teach (for each listed GameId, NeedsTeach | KnowsGame; a game with no entry
+is unanswered, the default; shown as "Needs a teach" and "Knows the game"; FR-016d), Channel,
+IsProxy, UpdatedAt.
+- Teach (decided 2026-12-09) holds entries only for games in Ranks or Ok; an entry goes when its
+  game leaves the ballot or its nomination is withdrawn. Optional: a ballot saves with none. Only
+  the voter sets it (or whoever enters their ballot for them, as their proxy or through the open
+  link); the system never writes it. It changes no points. Read by the voter, organisers and
+  Seating; a host gets only a count for their own games.
+- Nothing is stored for the play data offer (FR-016e, later releases): it is read from Play history
+  and, where linked, BGG plays when the vote screen is shown.
 - A game appears in at most one of Ranks, Ok, No. Editable until Voting closes (organisers any
   time). Votes on a withdrawn nomination move up: later ranks shift forward.
 - A host's ballot defaults to their own nominations, preferred first; the host can replace them with
@@ -97,6 +124,12 @@ No (set of GameIds), Channel, IsProxy, UpdatedAt.
 - On a night that starts as Stv (feature 002) Ok and No are not collected: the ballot is the ranked
   list of wanted games only. Stv ignores Ok and No on ballots collected for another strategy.
 ScoreResult was removed on 2026-12-09: Selection keeps no scores and no games that run. See Seating.
+**RaffleVolunteer** (feature 002; the Raffle host selection strategy's own data, not built in this
+slice): PersonId, VolunteerAsTableHost (bool, default off; shown as "Volunteer as Table Host"),
+SetBy, Channel. The member's opt-in to the host raffle (decided 2026-12-09; it was "Volunteer as
+Table Lead" and a club-wide profile switch). It exists only while the club uses Raffle; a member
+with an account sets it on their profile, a NameOnly person on the open link, or an organiser for
+either (proxy, audited).
 
 ## Seating
 
@@ -107,6 +140,35 @@ rank (3, 2, 1; lower ranks 0) and for OK (0.5), SSBG's confirmed Vote Stats valu
 club may change. The club's values are the defaults; the organiser can customise them for a night,
 and the night's values are part of this snapshot (decided 2026-12-09; FR-021a). The Build tables
 screen's points and Borda both use the night's values.
+**PlacementRuleList** (decided 2026-12-09; FR-043): the organiser's standing list: for each
+placement rule, RuleName (KeepApart | NewcomersOffHeavyGames | NewcomersAtTeachingTables; Fairness
+in feature 002), On (bool), its place in the order, and the rule's typed settings. Rules are
+resolved by name from Seating's registry; an unbuilt rule is listed as unavailable.
+- Set by an organiser in the organiser's admin section. Decided 2026-12-09: on a new deployment
+  the three built rules are on, in the order above.
+- **NightPlacementRules** (snapshot per night): the list the night uses. Copied from the standing
+  list when the night opens; an organiser can override it for that night (which rules are on, and
+  their order). Each rule's own data is not snapshotted: it is read when tables are built.
+- Every change publishes PlacementRulesChanged for the audit trail.
+**KeepApartPair** (the Keep-apart pairs rule's data): Id, PersonA, PersonB, AddedBy, AddedAt.
+- Unordered and unique; a person cannot be paired with themself. Organisers only: no member, host
+  or open-link caller ever reads it, and a reason shown to them never names the pair.
+- Handles PersonDeleted (removes the person's pairs) and PeopleMerged (repoints them).
+**NewcomersOffHeavyGamesSettings**: WeightLimit (BGG weight, default 3.0). The rule keeps no data of
+its own: who is new comes from Membership's newcomer mark, the game's weight from Games and the
+person's ranks from their ballot, all in the seating snapshot.
+**NewcomersAtTeachingTables**: no settings and no data of its own; it reads the newcomer mark and
+each table's Nomination.Teaching from the seating snapshot. It does not prefer a table for a
+newcomer whose Ballot.Teach says KnowsGame for its game (FR-046a).
+**NeedsATeachAtTeachingTables** (the rule Players who need a teach at teaching tables; soft;
+FR-046a; in this slice): no settings and no data of its own; it reads
+Ballot.Teach and each table's Nomination.Teaching from the seating snapshot, and prefers a person
+whose answer for the table's game is NeedsTeach where Teaching is WillingToTeach.
+**FairnessSettings** (feature 002): WeeksToLookBack (default 4), and the rule's
+own record of who missed their top choices on each night.
+**RuleResult** (not stored; worked out from the seating snapshot): for a person and a table, each
+on rule's answer: RuleName, Kind (Hard | Soft), Verdict (Allow | Block | Prefer) and Reason (plain
+language; a second, neutral reason for anyone who may not see the rule's data).
 **GamePoints** (a view, not stored): for each offered game, its points from the night's ballots and
 the points settings. Shown on the Build tables screen under every strategy, ByHand included, beside
 Voters by game (who ranked the game and at what rank, who marked it OK, who is seated); a host sees
@@ -121,7 +183,9 @@ Draft (tables), Published (tables, nullable), PublishedAt.
   of hosts does not fix it. Where the night has a table limit (GameNight.Tables), GamesToRun cannot
   exceed it; with none there is no cap. Tables need not be full.
 **Proposal**: Id, GameNightId, Strategy, GamesToRun (the plan's number when set, otherwise the number
-the strategy proposes), tables, unseated, and the strategy's own view (Stv: its rounds and
+the strategy proposes), tables, unseated, NotSatisfied (what the strategy could not satisfy: each
+person a hard placement rule left unseated and each soft preference not met, with the rule and its
+reason; FR-045), and the strategy's own view (Stv: its rounds and
 the seed of its draw; Borda has none of its own since 2026-12-09, as each game's points are on the
 shared screen), BuiltAt.
 - A strategy's result: the draft it produces. The organiser can hold several, compare them and adopt
@@ -139,9 +203,16 @@ shared screen), BuiltAt.
   (By hand); a host has at most one table. The number of tables is the organiser's choice,
   up to GameNight.Tables where the club has set that table limit (corrected 2026-12-09, replacing
   "a guide, not a limit"). A table limit never limits Seats: MaxPlayers alone does.
-- TutorialLink and the host's player range come from the table's nomination (FR-012a, FR-037).
-- Newcomers (Membership's IsNew) are flagged on the unseated list, in Voters by game and at tables;
-  a newcomer at a game heavier than NewcomerWeightLimit is a warning, not a block (FR-022b).
+- TutorialLink, Teaching and the host's player range come from the table's nomination (FR-012a,
+  FR-012b, FR-037).
+- Newcomers (Membership's IsNew) are flagged on the unseated list, in Voters by game and at tables
+  (FR-022b). A newcomer at a game above the weight limit is now a RuleResult of Newcomers off heavy
+  games, when the organiser has that rule on (changed 2026-12-09).
+- Each seat shows its RuleResults: a hard rule's Block is a warning and a soft rule's Prefer a
+  hint. An organiser may seat anyone anywhere (FR-045a): Seats holds, per seat, the names of any
+  hard rules overridden (OverriddenRules), so the warning stays and the audit trail has it.
+- A strategy never seats a person where a hard rule blocks them; only an organiser's override
+  does. The host's own seat is never blocked by a rule.
 
 ## Notifications
 
@@ -152,4 +223,4 @@ for them (audited; FR-027a).
 ## Relationships
 
 GameNight 1–* Registration; GameNight 1–2 Phase; GameNight 1–* Nomination; Nomination *–1 Game;
-GameNight 1–* Ballot; GameNight 1–1 SeatingPlan; Table *–1 Game. Cross-module links are ids only.
+GameNight 1–* Ballot; GameNight 1–1 SeatingPlan; GameNight 1–1 NightPlacementRules; Table *–1 Game. Cross-module links are ids only.

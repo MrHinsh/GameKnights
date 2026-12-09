@@ -47,7 +47,7 @@ From `ManualSettings`:
 
 ## Technical
 
-- **Slot interface:** `IAllocator` in `GameKnights.Seating.Contracts`. `LayOut`, `Seat`, `Unseat` and `OverrideTable` change the draft.
+- **Extension point interface:** `IAllocator` in `GameKnights.Seating.Contracts`. `LayOut`, `Seat`, `Unseat` and `OverrideTable` change the draft.
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own. The draft is Seating's data.

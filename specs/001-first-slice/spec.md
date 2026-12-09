@@ -21,7 +21,9 @@ the design doc wins and this spec is corrected.
 the sheet, so the sheet can later be retired. Every stage and table building choice in docs/design.md
 is a strategy of an extension point, chosen per game night from settings, never a fixed code path.
 This slice builds the seams for every extension point and the strategies Democracy needs (volunteer
-hosts, host picks, ranked choice, and table building By hand and with Borda); STV table building,
+hosts, host picks, ranked choice, table building By hand and with Borda, and the placement rules
+Keep-apart pairs, Newcomers off heavy games and Newcomers at teaching tables); STV table building,
+the Fairness placement rule,
 Sortition's strategies, curated offering and the reserve list are feature 002 and show as
 unavailable until then.
 
@@ -128,7 +130,9 @@ STV quota; the earlier entries stay above as history.
 - Q: Where do participants who don't vote go? → A: Under Borda they are placed last, by their ranking
   algorithm. Under STV and By hand they go on the unseated list for the organiser.
 - Still open: how STV's count applies keep-apart pairs, the newcomer rule, sit-with requests and
-  recent fairness. Until that is decided the organiser adjusts the draft.
+  recent fairness. Until that is decided the organiser adjusts the draft. *Decided later on
+  2026-12-09: they are placement rules, applied on top of every strategy; see Session 2026-12-09
+  (placement rules and teaching).*
 
 ### Session 2026-12-09 (capacity and the number of games)
 
@@ -147,9 +151,10 @@ above as history.
   number of games; see Session 2026-12-09 (corrections and last answers).*
 - Q: Must tables be full? → A: No. Games need not run at full capacity; a table below its minimum
   stays a warning, not a block.
-- Still open: how a strategy arrives at the number it proposes (proposed for Borda: participants
-  divided by the club's average table size, rounded up), and whether STV's quota stays the game's
-  maximum players now that tables need not be full.
+- Q: How many games does a strategy propose, and what is STV's quota? → A (2026-12-09): The
+  organiser selects the number of games; the default proposed is participants divided by the club's
+  average table size, rounded up. STV's quota for a game is the maximum players its host selected
+  for it (BGG's if the host set none).
 
 ### Session 2026-12-09 (organiser's answers)
 
@@ -196,19 +201,19 @@ defaults; the earlier entries stay above as history.
 - Q: Who sets the points per rank? → A: The club sets them as defaults, and the organiser can
   customise them for a night. They are night-level settings, snapshotted with the night.
 - Q: Do hosts need accounts? → A: No. A name-only member can offer to host and nominate through the
-  open link, and an organiser can nominate for them.
+  club link, and an organiser can nominate for them.
 - Q: What does a person without an account see of features that need one? → A: The feature is still
   shown, but locked and marked "Login required".
-- Q: What can a person do from the link? → A: Everything an attendee does. The open link (and the
-  invite link) is the full attendee system: it shows every upcoming game night, of every series and
+- Q: What can a person do from the link? → A: Everything an attendee does. The club link is the full
+  attendee system: it shows every upcoming game night, of every series and
   one-offs, and the person can register for any, offer to host and nominate for any, and vote on any
   whose voting is open, with no account. Their name is entered or picked once and remembered in
-  their browser. The invite link needs no sign-in: the person enters or picks their name and joins as
+  their browser. The club link is also the invite link and needs no sign-in: the person enters or picks their name and joins as
   a name-only member; signing in is optional and only protects their own entries.
 - Q: What does the bare site address show? → A: The link is the key. A browser that came through the
   club's link keeps a first-party cookie (protected, about a year, renewed on each visit, bound to
-  the link's current version) and gets straight in from the home page on later visits; replacing or
-  closing the link ends that. A browser with neither the cookie nor a link, and not signed in, sees
+  the link's current version) and gets straight in from the home page on later visits; resetting the
+  link ends that. A browser with neither the cookie nor a link, and not signed in, sees
   the club and a plain message to get the link from an organiser, plus "Sign in", and no game
   nights or actions. "Not you? Forget me on this device" clears the cookie.
 - Q: Are tutorials and the newcomer flag in this slice? → A: Yes: a game tutorial link per table, and
@@ -220,12 +225,105 @@ defaults; the earlier entries stay above as history.
 - Q: When do nominations, voting and registration close? → A: When the organiser decides, or on an
   automatic schedule; each series and night chooses. SSBG's organiser decides: manual close is the
   default, and a scheduled close is a setting. No close time is hard-coded.
+- Q: How many links does the club share? → A: One. "There is one link that is used unless reset that
+  grants access to everything not requiring a login." It replaces "the organisers post a link for each
+  game night in the club's WhatsApp group": the club link stays the same until an organiser resets it,
+  and resetting it stops the old link and every cookie bound to it. It is also the invite link, and
+  the published tables are seen through it. There is no closing it.
+
+### Session 2026-12-09 (placement rules and teaching)
+
+These answers settle the question left open under Session 2026-12-09 (table building), replace the
+person rules each strategy kept (FR-022b's Borda rule among them) and move the newcomer weight limit
+out of the club settings; the earlier entries stay above as history.
+
+- Q: Where do rules about who may or should sit where live? → A: In a new extension point,
+  Placement rules, owned by Seating. They are applied on top of whichever table building strategy
+  runs (By hand, Borda, STV, Players claim seats), so no strategy has its own copy.
+- Q: What is a placement rule? → A: A strategy in `Seating/PlacementRules/<Name>/` with its own
+  settings, help text and organiser admin page. It declares its kind, hard (must not be broken) or
+  soft (a preference), and one check: would seating this person at this table break or favour the
+  rule? The answer is allow, block or prefer, with a plain-language reason. It owns its own data,
+  such as the keep-apart list.
+- Q: Who chooses which rules apply? → A: The organiser, not the club's members. In the organiser's
+  admin section an organiser turns each rule on or off and orders them; a night may override that
+  list.
+- Q: Can a rule stop an organiser? → A: No. The organiser can always override any rule, hard ones
+  included, on any seat.
+- Q: How does each strategy use the rules? → A: By hand: a hard rule is a warning on the seat that
+  the organiser may override, a soft rule a hint. Borda: a hard rule means the seat is skipped and
+  the person tries their next choice; soft rules order who gets a contested seat. STV: a hard rule
+  means the person cannot stay at that game and transfers to their next choice; soft rules break
+  ties for who stays at a full game, in the organiser's rule order, before the seeded draw. Players
+  claim seats: a hard rule refuses the claim with the reason; a soft rule is a hint.
+- Q: What happens to what a strategy cannot satisfy? → A: It is listed on the draft for the
+  organiser. Table analyses may report rule breaks.
+- Q: Which rules come first? → A: Keep-apart pairs (hard; an organiser admin list of pairs);
+  Newcomers off heavy games (hard: a newcomer isn't seated at a game above the weight limit, default
+  3.0, unless they ranked it); Newcomers at teaching tables (soft: prefers tables whose host chose
+  "Willing to teach"); Fairness (soft: people who missed their top choices recently get priority;
+  the admin page sets the weeks to look back). Later: Sit-with (soft; members request, organisers
+  see) and Mixing (soft; needs play history).
+- Q: Is "Newcomer" one rule? → A: No. It is separate rules, each chosen on its own by the
+  organiser. "Who is a newcomer" is not a rule: it is shared data both rules read, kept in one
+  place, Membership's newcomer mark.
+- Q: How does the app know who is a newcomer? → A: Automatically, by attendance: a person is flagged
+  for the first N game nights of their person record (default 3), and an organiser can mark or
+  unmark anyone. The flag is a hint for placement rules, never a block on the person.
+- Q: Can the automatic flag be wrong? → A: Yes, in one known case. Without an account, identity
+  rests on the device cookie and the name, so a returning member on a new device who types their
+  name afresh gets a new person record and looks new. It is right when they pick their existing
+  name from the open link's name list, which matches their existing person record. A signed-in
+  member is always matched to their own person record, so the false positive applies only to people
+  taking part without an account. Mitigations: the name picker encourages picking an existing name;
+  an organiser can unmark the newcomer or merge the duplicate person; and the flag never blocks the
+  person.
+- Q: Which rules are in this slice? → A (decided 2026-12-09): Keep-apart pairs and the
+  newcomer flag were already in this slice, so Keep-apart pairs, Newcomers off heavy games and
+  Newcomers at teaching tables are built here. Fairness follows in feature 002: it needs a few
+  weeks of published tables before it has anything to go on.
+- Q: How do players learn a game? → A: At SSBG today they watch a video unless the host says
+  otherwise. So each nomination has a teaching choice: "Watch a video" (the default; the tutorial
+  link is the video), "Willing to teach", or "Must watch a video". The labels are approved as
+  written.
+- Q: Is the teaching choice enforced? → A: Never. It is a suggestion, shown on the game, the vote
+  screen, the game night page, the Build tables screen and the tables link. Time is not enforced
+  either: at most a gentle hint (for example, a long game plus a teach may not finish), and nothing
+  is blocked.
+
+### Session 2026-12-09 (teach answers and the host switch)
+
+These answers add to the teaching choice and the newcomer rules of the session above; nothing there
+is withdrawn.
+
+- Q: Can a voter say whether they know a game? → A: Yes. When voting, for each game they list, a
+  voter can say "Needs a teach" or "Knows the game". It is optional and unanswered by default. The
+  labels are to be used as written.
+- Q: Who sets it? → A: The voter, always. For signed-in members the app offers data to help: how
+  many times they have played the game and how long ago, from play history and, where linked, BGG
+  plays (for example "played twice, last 5 years ago"), possibly with a suggestion. It never sets
+  the answer for them.
+- Q: What is it used for? → A: Hosts see how many of their likely players need a teach. A soft
+  placement rule, Players who need a teach at teaching tables, prefers tables whose host chose
+  "Willing to teach". It shows on Voters by game and the Build tables screen. It can feed the gentle
+  time hint, since a teach is likely.
+- Q: How does it sit with the newcomer rules? → A: A newcomer is likely to need a teach, but needing
+  a teach is per game. Newcomers at teaching tables stays as the guess for a newcomer who has said
+  nothing; a person's own answer for a game is what counts for that game.
+- Q: Which parts are in this slice? → A: The voter's choice and its display. The play data offer
+  depends on play history and BGG plays, which are later releases, so it waits for them.
+- Q: What is the profile switch for hosting called, and whose is it? → A: "Volunteer as Table Host"
+  (it was "Volunteer as Table Lead"). It is the opt-in to the host raffle and belongs to Sortition's
+  Raffle host selection, not to every club: Raffle adds the switch to every member's profile when
+  the club uses it, as a strategy adding its own member setting, and shows nothing when not chosen.
+  A name-only member has no profile: an organiser can set it for them, or they opt in on the open
+  link. Raffle is feature 002, so the switch is not in this slice.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Register and vote from one link, no account (Priority: P1)
 
-A participant taps the game night's open link in WhatsApp, picks their name from the list of
+A participant taps the club link in WhatsApp, opens the game night, picks their name from the list of
 returning name-only members (or types a new one), registers, and ranks their top 3 offered games,
 marking others OK or no. They can come back through the same link to change their votes or
 withdraw until voting closes.
@@ -234,24 +332,29 @@ withdraw until voting closes.
 slower than typing a name into the sheet, members will not move and nothing else matters.
 
 **Independent Test**: With a game night open and some games offered, a tester with no account opens
-the open link on a phone, registers and ranks three games, and the organiser sees the registration
+the club link on a phone, registers and ranks three games, and the organiser sees the registration
 and votes.
 
 **Acceptance Scenarios**:
 
-1. **Given** an open game night and its open link, **When** a person with no account opens the link,
+1. **Given** an open game night and the club link, **When** a person with no account opens the link,
    enters a name and registers, **Then** they appear on the registration list with no further step.
-2. **Given** a name-only member who registered last week, **When** they open this week's link,
+2. **Given** a name-only member who registered last week, **When** they open the club link this week,
    **Then** they can pick their name from a list instead of retyping it.
 3. **Given** a registered participant, **When** they rank up to 3 offered games and mark others OK
    or no, **Then** their ballot is saved; games left unmarked are neither OK nor no.
-4. **Given** voting is open, **When** anyone with the open link changes the votes or registration of
+4. **Given** voting is open, **When** anyone with the club link changes the votes or registration of
    a name-only participant, **Then** the change is saved and recorded in the audit trail with the
-   channel "open link".
-5. **Given** a participant who has an account, **When** someone uses the open link to change that
+   channel "open link" (the club link).
+5. **Given** a participant who has an account, **When** someone uses the club link to change that
    participant's registration or votes, **Then** the change is refused.
-6. **Given** voting has closed, **When** anyone tries to change a vote through the open link,
+6. **Given** voting has closed, **When** anyone tries to change a vote through the club link,
    **Then** the change is refused with a message that voting has closed.
+7. **Given** a participant who has listed a game, with or without an account, **When** they do
+   nothing more, **Then** the game's teach answer is unanswered and the ballot saves as before;
+   **When** they choose "Needs a teach" or "Knows the game", **Then** it is saved with the ballot
+   and they can change or clear it until voting closes; the app never fills it in for them
+   (FR-016d).
 
 ---
 
@@ -263,13 +366,13 @@ screen shows each offered game's points and its voters. By hand, the night's def
 picks the games that run and drags participants onto tables (with button alternatives), opening any
 game to see everyone who voted for it. With Borda, the screen also shows a draft of games and
 seats, which the organiser adjusts. They preview and publish. Everyone gets a "tables
-published" message and a read-only tables link the organiser pastes into WhatsApp.
+published" message, and the tables show on the club link, opened on the night.
 
 **Why this priority**: Seating by hand from vote columns and comments is the organiser's main pain
 and the vision's core promise (minutes, not an evening). With story 1 it completes the weekly cycle.
 
 **Independent Test**: With a game night holding registrations and votes, an organiser builds tables
-By hand and again with Borda, adjusts the draft, publishes, and a member opens the tables link
+By hand and again with Borda, adjusts the draft, publishes, and a member sees the tables through the club link
 without signing in.
 
 **Acceptance Scenarios**:
@@ -294,13 +397,28 @@ without signing in.
    the tables or gets a message; **When** they click "Publish", **Then** messages go out at once.
 7. **Given** published tables, **When** the organiser changes seats, **Then** the changes stay a
    draft until they click "Publish" again, which notifies only people whose seat changed.
-8. **Given** published tables, **When** a person opens the read-only tables link without signing
+8. **Given** published tables, **When** a person opens the club link on that night without signing
    in, **Then** they see each table's game and players by first name only.
 9. **Given** drafts from more than one table building strategy, **When** the organiser compares
    them, **Then** they can adopt one, adjust it and publish it.
 10. **Given** STV is chosen or run on a night whose maximum ranks is 3 or fewer, **When** the
     organiser picks it, **Then** they are warned that it will likely leave many people unseated and
     are pointed to raising the limit, and may still go ahead.
+11. **Given** the organiser has turned Keep-apart pairs on and listed two people as a pair, **When**
+    they seat both at one table By hand, **Then** the seat shows a warning with the reason, the
+    organiser may leave them there, and the override is in the audit trail; **When** they build
+    tables with Borda, **Then** the two are never at the same table, and anyone the rule left
+    unseated is listed on the draft with the reason (FR-043 to FR-045).
+12. **Given** Newcomers off heavy games is on with a weight limit of 3.0 and a newcomer who did not
+    rank a game of weight 3.6, **When** Borda builds tables, **Then** that seat is skipped and the
+    newcomer is seated by their next choice; **Given** the newcomer ranked that game, **Then** the
+    rule allows it (FR-046).
+13. **Given** Newcomers at teaching tables is on and two tables a newcomer could join, one whose
+    host chose "Willing to teach", **When** the organiser seats By hand, **Then** that table shows a
+    hint for the newcomer; **When** Borda has one seat left that a newcomer and another person both
+    want at that table, **Then** the newcomer gets it (FR-046).
+14. **Given** a placement rule the organiser has turned off, or turned off for this night only,
+    **When** tables are built, **Then** it has no effect and shows nothing (FR-043).
 
 ---
 
@@ -329,8 +447,10 @@ game night page with image, player count, playing time and weight.
    most one game, and their preferred game wins a tie between their own nominations.
 4. **Given** a host withdraws a nomination before voting closes, **When** tables are built,
    **Then** votes on the withdrawn game move to each voter's next choice.
-5. **Given** a game whose playing time plus the teach allowance runs past the venue's closing time,
-   **When** it is nominated, **Then** the host is warned but may proceed.
+5. **Given** a game whose playing time, plus the teach allowance when its host is "Willing to
+   teach", runs past the venue's closing time, **When** it is nominated, **Then** the host sees a
+   gentle hint and nothing is blocked (reworded 2026-12-09: it was a warning, with the allowance
+   always added).
 6. **Given** a person using only the club link, **When** they nominate for themselves or another
    name-only member, **Then** the nomination is saved and audited with the channel "open link" (the club link);
    they are not asked to sign in (changed 2026-12-09: before, they were asked to sign in).
@@ -340,34 +460,39 @@ game night page with image, player count, playing time and weight.
    **Then** the feature is shown locked and marked "Login required".
 9. **Given** a host of an offered game, **When** they add a tutorial link, **Then** it shows with
    the game on the game night page and on the game's table once tables are published.
+10. **Given** a new nomination, **When** the host does nothing more, **Then** its teaching choice
+    is "Watch a video"; **When** the host, or an organiser for them, sets "Willing to teach" or
+    "Must watch a video", **Then** that shows with the game on the vote screen, the game night page,
+    the Build tables screen and the tables link, and nobody is stopped from voting for it or being
+    seated at it (FR-012b).
 
 ---
 
-### User Story 4 - Join the club from the invite link, sign-in optional (Priority: P2)
+### User Story 4 - Join the club from the club link, sign-in optional (Priority: P2)
 
-A new member opens the invite link, sees the club, types their name (or picks it from the list of
+A new member opens the club link, sees the club, types their name (or picks it from the list of
 name-only members) and joins as a name-only member, landing on the list of game nights; no sign-in is
 asked for. "Sign in instead" is offered: signing in with a one-time code sent to their email (or
 Google or Microsoft) joins them with an account, which only protects their own entries. An organiser
 can merge a name-only member into an account.
 
 **Why this priority**: Organisers need accounts, but members, hosts included, can take part without
-one, so this follows the open-link stories.
+one, so this follows the club link stories.
 
-**Independent Test**: A tester with no account opens the invite link, types a name and joins, and
+**Independent Test**: A tester with no account opens the club link, types a name and joins, and
 sees the game nights; another chooses "Sign in instead", receives an email code, signs in and
 joins; no password is ever asked for.
 
 **Acceptance Scenarios**:
 
-1. **Given** an invite link, **When** a person with no account enters their name, **Then** they
+1. **Given** the club link, **When** a person with no account enters their name, **Then** they
    become a name-only member and see every upcoming game night, with no sign-in.
-2. **Given** an invite link, **When** a person chooses "Sign in instead" and signs in with an
+2. **Given** the club link, **When** a person chooses "Sign in instead" and signs in with an
    emailed one-time code, **Then** they become a member without creating a password.
 3. **Given** a name-only member who later makes an account, **When** an organiser merges the two,
    **Then** past registrations and votes belong to the account.
-4. **Given** an organiser, **When** they replace or close the open link, **Then** the old link stops
-   working, or only signed-in members can make changes.
+4. **Given** an organiser on the Members screen, **When** they reset the club link (after confirming),
+   **Then** the old link, and every browser it remembered, stop working at once, and the new link works.
 5. **Given** an organiser on the Members screen, **When** they choose "Make organiser" for a member
    with an account, **Then** that member becomes an organiser and can open the organiser pages on
    their next request; a name-only member's "Make organiser" is disabled with the reason (FR-042).
@@ -470,7 +595,7 @@ paper.
   told to retry a new search.
 - An organiser changes a registration, vote or seat after a deadline or after publishing: allowed
   and audited (principle III).
-- The open link leaks: the organiser replaces it; the old link stops working at once.
+- The club link leaks: the organiser resets it; the old link stops working at once.
 - Too few nominations for the expected numbers: the organiser is alerted while the host call is open.
 - More hosts than tables (SSBG often has 13 hosts for 10 tables): the organiser decides how many
   games run; a strategy proposes a number and the organiser can change it. Hosts whose game doesn't
@@ -482,22 +607,43 @@ paper.
 - A host never opens the vote screen: their default picks (their own nominations) stand.
 - Filters that match no game: the list says so and offers to clear them.
 - Fewer than two organisers: the club cannot remove its second-to-last organiser.
+- A returning member without an account uses a new device and types their name afresh instead of
+  picking it from the list: they get a new person record, so the app flags them as a newcomer (a
+  false positive). The name picker encourages picking an existing name; an organiser can unmark
+  them or merge the duplicate person; and the flag is only a hint for placement rules, never a
+  block on the person. A signed-in member is always matched to their own person record, so this
+  never happens to them.
+- A hard placement rule leaves someone with no seat they may take (for example every game they
+  ranked holds their keep-apart pair): they go on the unseated list, and the draft lists the rule
+  and its reason for the organiser, who can seat them anywhere.
+- Two soft placement rules disagree about a contested seat: the rule earlier in the organiser's
+  order wins.
+- A placement rule involves a table's host (for example the host is half of a keep-apart pair): the
+  host stays at their own game and the rule applies to the other person.
+- A host sets "Must watch a video" and gives no tutorial link: it is allowed; players find their
+  own video.
+- A voter says "Needs a teach" for a game whose host chose "Must watch a video": both stand and
+  nothing is blocked; the host sees the count and the organiser sees it on Voters by game.
+- A newcomer says "Knows the game" for a game: their answer counts for that game, so Newcomers at
+  teaching tables does not prefer its table for them; Newcomers off heavy games is unchanged.
+- A voter's listed game is withdrawn, or they unlist it: its teach answer goes with it.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-**Open link and identity**
+**Club link and identity**
 
-- **FR-001**: Each game night MUST have one open link that lets anyone register a name, offer to
-  host and nominate games, rank games, withdraw, and change the entries of name-only members,
-  without an account. The open link (and the invite link) MUST be the full attendee system: it
-  MUST show every upcoming game night (all series and one-offs) and let the person register for,
-  nominate and host for, and vote on any of them. The person's name MUST be entered or picked once
+- **FR-001**: The club MUST have one link, the club link, that stays the same until an organiser
+  resets it and grants everything that needs no sign-in: anyone with it can register a name, offer
+  to host and nominate games (with BGG search), rank games, withdraw, see published tables, and
+  change the entries of name-only members, without an account. It MUST be the full attendee system:
+  it MUST show every upcoming game night (all series and one-offs) and let the person register for,
+  nominate and host for, and vote on any of them. It is also the invite link (FR-006). The person's name MUST be entered or picked once
   and remembered in their browser (a name-only member id, never an account).
 - **FR-001c**: The link is the key. A browser that arrived through the link MUST keep a protected
   first-party cookie, bound to the link's current version, that lets it in from the home page on
-  later visits; replacing or closing the link MUST end that. The bare site address, opened with
+  later visits; resetting the link MUST end that. The bare site address, opened with
   neither the cookie nor a link by someone not signed in, MUST show the club and a message to get
   the link from an organiser, plus "Sign in", and no game nights or actions.
 - **FR-001b**: A feature that needs an account MUST still be shown to a person without one, locked
@@ -505,15 +651,16 @@ paper.
   account.
 - **FR-001a**: A new name that matches an existing member's name MUST be refused until an initial
   or nickname makes it unique; the name list MUST show names in that form.
-- **FR-002**: Registering through the open link MUST take no more steps than typing a name into the
-  sheet: open link, enter or pick a name, register.
+- **FR-002**: Registering through the club link MUST take no more steps than typing a name into the
+  sheet: open the link, enter or pick a name, register.
 - **FR-003**: Entries of members who have an account MUST be changeable only by that member signed
   in, or by an organiser.
-- **FR-004**: Organisers MUST be able to replace or close the open link.
+- **FR-004**: Organisers MUST be able to see and copy the club link, and reset it (after confirming);
+  resetting MUST stop the old link and every cookie bound to it at once.
 - **FR-005**: Members MUST be able to sign in with a one-time email code, Google or Microsoft; the
   system MUST NOT store passwords.
-- **FR-006**: The invite link MUST NOT require sign-in: a person enters or picks their name and
-  joins as a name-only member, with "Sign in instead" offered. Organisers MUST be able to share an invite link, add a name-only member, register,
+- **FR-006**: The club link, which is the invite link, MUST NOT require sign-in: a person enters or picks their name and
+  joins as a name-only member, with "Sign in instead" offered. Organisers MUST be able to share the club link, add a name-only member, register,
   nominate and vote for them by proxy (marked and logged), and merge a name-only member into an
   account.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
@@ -544,18 +691,27 @@ paper.
 
 - **FR-012**: Members, name-only or with an account, MUST be able to nominate up to N games (club setting, default 3)
   during the host call, found by name or BGG link, and mark one as preferred. No account is needed:
-  a name-only member MUST be able to nominate through the open link, and an organiser MUST be able
+  a name-only member MUST be able to nominate through the club link, and an organiser MUST be able
   to nominate for any member (proxy, marked and logged). A name-only host's nominations can be
-  changed through the open link, like their other entries; an account holder's only by that member
+  changed through the club link, like their other entries; an account holder's only by that member
   or an organiser (FR-003).
 - **FR-012a**: A host, or an organiser for them, MUST be able to add a tutorial link to a game they
   offer. It MUST show with the game on the game night page and, once tables are published, on its
-  table, the read-only tables link included.
+  table, the tables on the club link included.
+- **FR-012b**: Each nomination MUST have a teaching choice: "Watch a video" (the default, with the
+  tutorial link as the video when one is given), "Willing to teach" or "Must watch a video". The
+  host, or an organiser for them, MUST be able to set it, with or without an account. It MUST show
+  with the game on the vote screen, the game night page, the Build tables screen and the read-only
+  tables link. It is a suggestion only: the system MUST NOT refuse or block any vote, claim, seat
+  or nomination because of it, and MUST NOT require a tutorial link for any choice.
 - **FR-013**: Each offered game MUST show image, player count and best count, playing time, weight
   and BGG rating, and link to its BGG page, from cached BGG data. Its BGG mechanisms and description
   MUST show on hover and on keyboard focus, and on a phone from a tap.
-- **FR-014**: The system MUST warn, not block, when a game's playing time plus the teach allowance
-  passes the venue's closing time.
+- **FR-014**: The system MUST show a gentle hint, and MUST NOT block, when a game's playing time
+  passes the venue's closing time; the teach allowance is added only when the host is "Willing to
+  teach" (reworded 2026-12-09: it was a warning, with the allowance always added). No time is
+  enforced. Where likely players said "Needs a teach" (FR-016d), the hint MAY say how many, since a
+  teach is then likely.
 - **FR-015**: Hosts MUST be able to withdraw or swap nominations until voting closes; votes on a
   withdrawn game MUST move to each voter's next choice.
 
@@ -564,6 +720,19 @@ paper.
 - **FR-016**: Participants MUST be able to rank up to K offered games (club setting, default 3,
   minimum 1) and mark others OK or no; games left unmarked are neither; ranking MUST work by drag
   and by buttons.
+- **FR-016d**: For each game a participant lists on their ballot (ranked, or marked OK), they MUST
+  be able to say "Needs a teach" or "Knows the game". It MUST be optional and unanswered by default,
+  MUST work with or without an account and on every night, and MUST NOT be needed to save a ballot.
+  The voter always chooses: the system MUST NOT set or change the answer itself. A host MUST see,
+  for each of their own games, how many of its likely players (those who listed it; after
+  publishing, those seated at it) said "Needs a teach", as a count. Voters by game and the Build
+  tables screen MUST show each voter's answer to organisers. The answer MUST NOT change any game's
+  points, choose a game or block a vote, claim or seat. It is not shown beside people's picks on
+  the game night page or on the tables link.
+- **FR-016e**: (Later releases, with play history and BGG plays.) For a signed-in member the vote
+  screen MUST be able to offer, beside the choice, how many times they have played the game and how
+  long ago (for example "played twice, last 5 years ago"), and MAY add a suggestion. It is an offer
+  only and MUST NOT set the answer. Nothing is offered in this slice.
 - **FR-016a**: A host's picks MUST default to their own nominations, preferred game first, until the
   host changes them; they count as the host's ballot at table building, and the game night page MUST show
   them as defaults. Voting for their own games MUST NOT be required: a host MUST be able to replace
@@ -591,7 +760,8 @@ paper.
   seats everyone; any ballot or none) and Borda (stack-ranked ballots only; default points 3, 2, 1
   for 1st to 3rd, 0 for 4th and lower, 0.5 for a game explicitly ticked OK and 0 for an unmarked
   game, which are SSBG's confirmed values and a club setting; it picks the games that run by points, then seats hosts at their own game and participants
-  in rounds by first, second and third choice, then games ticked OK). STV and Players claim seats
+  in rounds by first, second and third choice, then games ticked OK; the placement rules that are
+  on apply to each seat, FR-045). STV and Players claim seats
   are feature 002 and show as unavailable. A ballot type rules out only the strategies that need a
   different ballot.
 - **FR-019a**: Every strategy MUST produce a draft that the organiser can adjust and publish. The
@@ -604,7 +774,9 @@ paper.
   each host's offer MUST count as its own table; and OK marks MUST be ignored. STV MUST NOT be restricted by the rank limit: when it is chosen or
   run on a night whose maximum ranks is 3 or fewer, the organiser MUST be warned that it will likely
   leave many people unseated and pointed to raising the limit. A night MUST be able to switch to
-  STV once voting has closed.
+  STV once voting has closed. A person a hard placement rule blocks from a game MUST NOT stay at
+  it and MUST transfer to their next choice; soft placement rules MUST break ties for who stays at
+  a full game, in the organiser's rule order, before the seeded draw (FR-045).
 - **FR-020**: Table building MUST give the same result whatever order ballots arrive in; where a
   strategy draws lots, the same ballots and the same seed MUST give the same result.
 - **FR-021**: Table building MUST decide the games that run together with the seats: at most one
@@ -626,26 +798,35 @@ paper.
 - **FR-022**: The Build tables screen MUST show, under every strategy, By hand included, and before
   any strategy is run, the games that run, the unseated list, each offered game's points (worked out
   from the ballots with the night's points per rank, FR-021a) and Voters by game: for any offered game,
-  everyone who voted for it, each person's rank for it, those who marked it OK and whether they are
+  everyone who voted for it, each person's rank for it, those who marked it OK, each voter's teach
+  answer with a count of those who said "Needs a teach" (FR-016d) and whether they are
   already seated, with a way to seat them from there. It MUST show the
   number of games that run, as the strategy proposed it, and let the organiser set or change it.
-  The points are on the shared screen, so Borda brings no points table of its own.
+  The points are on the shared screen, so Borda brings no points table of its own. It MUST also
+  show each game's teaching choice (FR-012b), each seat's placement rule warnings and hints, and
+  the list of what a strategy could not satisfy (FR-045).
 - **FR-022a**: (With the library, a later feature.) Beside a game with more voters than it can seat,
   the Build tables screen MUST list the other members who own it, so the organiser can ask one to
   host another table. Until the library is built nothing is listed.
-- **FR-022b**: An organiser MUST be able to mark a member as new, and a member MUST count as new for
-  their first three game nights. The Build tables screen MUST flag newcomers, on the unseated list,
-  in Voters by game and at tables, and MUST warn, without blocking, when a newcomer sits at a game
-  heavier than the club's newcomer weight limit (BGG weight, default 3.0). Borda MUST NOT place a
-  newcomer at such a game unless they ranked it.
+- **FR-022b**: The system MUST flag newcomers automatically: a person counts as new for the first N
+  game nights of their person record (a club setting, default 3). An organiser MUST be able to mark
+  or unmark any member as new. The mark is Membership's, kept in one place. The Build tables screen
+  MUST flag newcomers, on the unseated list, in Voters by game and at tables. The flag is a hint for
+  placement rules and MUST NOT block the person from anything. The warning for a newcomer at a game
+  above the weight limit, and Borda not placing them there unless they ranked it, are now the
+  placement rule Newcomers off heavy games (FR-046; changed 2026-12-09, when the weight limit also
+  moved from the club's settings to that rule's). Known limitation: a person without an account who
+  types their name afresh on a new device gets a new person record and is flagged; the name picker
+  MUST offer existing names first, and an organiser can unmark them or merge the duplicate. A
+  signed-in member is always matched to their own person record.
 - **FR-023**: The organiser MUST be able to seat participants by drag and drop and by buttons; each
   host MUST be seated at their own game; no table may exceed its maximum.
 - **FR-024**: Tables MUST stay a draft, unseen by members, until the organiser explicitly clicks
   "Publish"; the organiser MUST be able to preview what each member will see first. Notifications
   go out on the click. Changes after publishing MUST stay a draft until "Publish" is clicked again,
   which notifies only people whose seat changed. There is no timed undo.
-- **FR-025**: Publishing MUST warn about unseated participants and tables below minimum, without
-  blocking.
+- **FR-025**: Publishing MUST warn about unseated participants, tables below minimum and seats
+  that break a hard placement rule, without blocking.
 - **FR-026**: Published tables MUST be available through a signed, expiring, read-only link that
   shows first names only and needs no sign-in.
 - **FR-027**: Organisers MUST be able to change any registration, vote result, host or seat at any
@@ -654,6 +835,47 @@ paper.
   included (in this slice: display name and which messages they get), to help them. Each change
   MUST be audited with the organiser as actor. A member's sign-in and email are not settings and
   stay theirs.
+
+**Placement rules** (decided 2026-12-09)
+
+- **FR-043**: Seating MUST offer placement rules as an extension point: rules about where a person
+  may or should sit, applied on top of whichever table building strategy runs, so that no strategy
+  holds its own copy of one. The organiser MUST choose which rules apply: in the organiser's admin
+  section an organiser turns each rule on or off and orders them, and can override that list for a
+  night. A rule that is off MUST have no effect and show nothing. Each change MUST be audited.
+- **FR-044**: Each placement rule MUST be a strategy with its own settings, plain-language help
+  (FR-033a) and organiser admin page, and MUST declare its kind, hard (must not be broken) or soft
+  (a preference), and one check: would seating this person at this table break or favour the rule?
+  The check MUST answer allow, block or prefer, with a plain-language reason, and MUST give the same
+  answer for the same seating snapshot. A rule MUST own its own data; data several rules read (who
+  is a newcomer) is not a rule's.
+- **FR-045**: Every table building strategy MUST use the rules that are on. By hand: a hard rule
+  MUST show as a warning on the seat and a soft rule as a hint. Borda: a seat a hard rule blocks
+  MUST be skipped, the person trying their next choice, and soft rules MUST order who gets a
+  contested seat, an earlier rule in the organiser's order outweighing a later one. (Feature 002:
+  STV as in FR-019b; under Players claim seats a hard rule MUST refuse the claim with a reason and a
+  soft rule MUST show as a hint.) Anything a strategy could not satisfy MUST be listed on its draft
+  for the organiser, with the rule and its reason. A host MUST stay at their own game: a rule
+  applies to the other person. Table analyses MAY report rule breaks.
+- **FR-045a**: An organiser MUST be able to override any placement rule, hard ones included, on any
+  seat, in any draft and after publishing. The seat MUST keep its warning, and the override MUST be
+  audited with the rule's name. No rule may block an organiser, and none may block publishing
+  (FR-025).
+- **FR-046a**: (Decided 2026-12-09; in this slice.) A fourth placement rule,
+  **Players who need a teach at teaching tables** (soft), MUST prefer seating a person who said
+  "Needs a teach" for a game at a table of that game whose host chose "Willing to teach". It keeps
+  no data of its own. A person's own answer outranks the newcomer guess: Newcomers at teaching
+  tables MUST NOT prefer a table for a newcomer who said "Knows the game" for its game, and where
+  both rules prefer the same seat it counts once.
+- **FR-046**: This slice MUST build three placement rules. **Keep-apart pairs** (hard): two people
+  an organiser has listed as a pair are not seated at the same table; its admin page is the list of
+  pairs, which only organisers MUST be able to see or change, and a reason shown to anyone else
+  MUST NOT name the pair. **Newcomers off heavy games** (hard): a newcomer is not seated at a game
+  above the weight limit (BGG weight, default 3.0, the rule's setting) unless they ranked it.
+  **Newcomers at teaching tables** (soft): prefers seating a newcomer at a table whose host chose
+  "Willing to teach". **Fairness** (soft: people who missed their top choices in recent weeks get
+  priority; setting: weeks to look back) is feature 002 and shows as unavailable; Sit-with and
+  Mixing come later. (Which rules are in this slice was decided on 2026-12-09.)
 
 **Reminders and export**
 
@@ -679,8 +901,9 @@ paper.
   game night's mode and settings MUST be snapshotted when it opens, and later changes apply from the
   next night. Strategies not yet built MUST be listed as unavailable.
 - **FR-040**: Every extension point in docs/design.md (host selection, game offering, participant
-  choice, table building, host suggestions, ranking algorithms, table analyses) MUST take a strategy
-  chosen by name from the game night's settings snapshot; no strategy may be selected by a fixed
+  choice, table building, placement rules, host suggestions, ranking algorithms, table analyses) MUST take a strategy
+  chosen by name from the game night's settings snapshot (for placement rules, the rules that are on
+  and their order); no strategy may be selected by a fixed
   code path.
 - **FR-041**: For each game night the organiser MUST be able to run any available table building
   strategy that the night's ballots allow on the night's seating snapshot, compare the drafts with
@@ -725,20 +948,30 @@ paper.
 - **Game night series**: a recurrence game nights are created from; a club can have several, each
   with its own venue, times, optional table limit and selection mode.
 - **Game night**: one dated occurrence, from a series or one-off, with its venue, closing time,
-  optional capacity limit (none by default), optional table limit (none by default), open link, phases and settings snapshot
+  optional capacity limit (none by default), optional table limit (none by default), phases and settings snapshot
   (selection mode and stage settings).
 - **Phase**: a timed part of selection contributed by the night's stage strategies (for Democracy: host
   call and voting), which closes when the organiser decides (the default) or at a scheduled time.
 - **Registration**: a member's place on a game night.
 - **Game**: a BGG game with cached details, its mechanisms and description included.
 - **Nomination**: a game a host offers to bring, with whose copy, preferred flag, player limits and
-  an optional tutorial link; the host may be name-only.
+  an optional tutorial link and a teaching choice ("Watch a video" by default, "Willing to teach"
+  or "Must watch a video"); the host may be name-only.
 - **Ballot**: a participant's ranked games and OK/no marks for one game night, collected by voting
-  and assessed only at table building.
+  and assessed only at table building; and, for each game listed, an optional teach answer ("Needs
+  a teach" or "Knows the game"), always the voter's own.
 - **Table and Seat**: seats for one game that runs, each held by one player. The tables of a night
   are its games that run, decided at table building.
 - **Table building strategy**: one way of deciding the games that run and the seats (By hand, Borda;
   later STV, Players claim seats); a night offers several with a default.
+- **Placement rule**: a rule about where a person may or should sit, hard or soft, applied on top of
+  any table building strategy (Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching
+  tables, Players who need a teach at teaching tables; later Fairness, Sit-with, Mixing). The organiser chooses which are on and their order,
+  and can override any of them on any seat. Each rule has its own settings and data.
+- **Keep-apart pair**: two people an organiser wants at different tables; the Keep-apart pairs
+  rule's data, seen by organisers only.
+- **Newcomer mark**: whether a member counts as new: automatic for the first N game nights of their
+  person record, or set by an organiser. Membership's, read by the newcomer rules.
 - **Audit entry**: who did what, when, through which channel.
 
 ## Success Criteria *(mandatory)*
@@ -767,7 +1000,13 @@ paper.
   built-in default.
 - Selection mode is chosen per series and per game night (FR-039). This slice builds the strategies
   Democracy uses; STV table building, Sortition's strategies (raffle hosts, Players claim seats) and curated offering arrive in
-  feature 002 behind the same seams.
+  feature 002 behind the same seams, and so does the Fairness placement rule. Raffle brings its
+  own member setting, "Volunteer as Table Host", the opt-in to the host raffle, with it.
+- The play data that helps a signed-in member choose "Needs a teach" or "Knows the game" (FR-016e)
+  waits for play history and BGG plays in later releases; this slice builds the choice and its
+  display only.
+- A person's first N game nights are counted by attendance. Check-in is not in this slice, so until
+  it is built the count is the nights the person registered for (decided 2026-12-09).
 - When a participant's ranked and OK games don't run, the backup is their want-to-play list
   (arrives with the library in a later feature); in this slice the organiser seats them by hand.
 - No reserve list, swaps between players, check-in, guests, push notifications, library, requests,

@@ -10,7 +10,10 @@
 Run SSBG's weekly Democracy cycle in the app: open-link registration and ranked voting with no
 account, email-code sign-in for organisers and for members who want an account (hosts need none,
 decided 2026-12-09: they nominate through the open link), nominations with cached BGG lookup, a
-tutorial link per game, the newcomer flag, plain-language help on every screen, phases that close
+tutorial link and a teaching choice per game, the newcomer flag, placement rules chosen by the
+organiser and applied on top of any table building strategy (Keep-apart pairs, Newcomers off heavy
+games, Newcomers at teaching tables, Players who need a teach at teaching tables; decided 2026-12-09),
+a voter's optional "Needs a teach" or "Knows the game" for each game they list, plain-language help on every screen, phases that close
 when the organiser decides or on a schedule, table
 building By hand or with Borda on a Build tables screen (each game's points and Voters by game under every strategy, drag and drop plus buttons)
 with an explicit Publish, the tables on the club link, email phase reminders plus a copyable
@@ -115,6 +118,8 @@ src/
     Approaches/AllocatorWithReview/ GameKnights.Seating.Approaches.AllocatorWithReview
     Allocators/Manual/              GameKnights.Seating.Allocators.Manual
     Analyses/                       slot only (ITableAnalysis); no analysis built yet
+    PlacementRules/                 planned, not created yet (tasks T157 to T164): one folder per rule,
+                                    KeepApart/, NewcomersOffHeavyGames/, NewcomersAtTeachingTables/
   Notifications/                    … (messages, channel preferences); .Razor: my emails
     Channels/Email/
   Hosts/

@@ -47,7 +47,7 @@ From `RankedChoiceSettings`:
 
 ## Technical
 
-- **Slot interface:** `IParticipantChoicePolicy` in `GameKnights.Selection.Contracts`. `Validate` checks a ballot.
+- **Extension point interface:** `IParticipantChoicePolicy` in `GameKnights.Selection.Contracts`. `Validate` checks a ballot.
 - **Phases:** Voting: opens when the host call closes and closes on the club's voting deadline.
 - **Messages:** none of its own. Notifications sends `VotingOpen` and `VotingClosesSoon`.
 - **Data:** none of its own. Ballots are Selection's data.

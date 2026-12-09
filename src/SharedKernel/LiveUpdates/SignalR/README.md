@@ -38,7 +38,7 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 
 ## Technical
 
-- **Slot interface:** `ILiveUpdates` in `GameKnights.SharedKernel`.
+- **Extension point interface:** `ILiveUpdates` in `GameKnights.SharedKernel`.
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none.

@@ -8,9 +8,9 @@ Every night is about games. Library keeps game details from BoardGameGeek close 
 
 Games, as a cache of BGG data; game search. Later: collections, club copies and loans.
 
-Projects: `GameKnights.Library` (Domain/, Application/, Data/ and Api/), `GameKnights.Library.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Library.Razor` (screens).
+Projects: `GameKnights.Library` (Domain/, Application/, Data/ and Api/), `GameKnights.Library.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Library.Razor` (screens).
 
-## Slots
+## Extension points
 
 - [Reference](Reference/README.md): where game details come from.
 - Collection import: where a member's games come from (not built).

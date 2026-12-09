@@ -8,9 +8,9 @@ Members need to be told when to act and where they sit, without checking the app
 
 Messages and each member's channel choices.
 
-Projects: `GameKnights.Notifications` (Domain/, Application/, Data/ and Api/), `GameKnights.Notifications.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.Notifications.Razor` (screens).
+Projects: `GameKnights.Notifications` (Domain/, Application/, Data/ and Api/), `GameKnights.Notifications.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Notifications.Razor` (screens).
 
-## Slots
+## Extension points
 
 - [Channels](Channels/README.md): how a message reaches a member.
 

@@ -49,7 +49,7 @@ From configuration (the `Bgg` section):
 
 ## Technical
 
-- **Slot interface:** `IGameReference` in `GameKnights.Library.Contracts`.
+- **Extension point interface:** `IGameReference` in `GameKnights.Library.Contracts`.
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own; the game cache is Library's data.

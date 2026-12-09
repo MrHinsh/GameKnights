@@ -10,7 +10,7 @@ The app's code, one folder per capability. Folders use the club's words; every p
 - [Library](Library/README.md): games (the cache of BGG data) and, later, collections; Games lives here for now.
 - [GameNights](GameNights/README.md): game nights, registrations and the reserve list.
 - [Selection](Selection/README.md): phases, the host call, nominations and ballots. It scores nothing.
-- [Seating](Seating/README.md): table building (the games that run and who sits where), the draft plan and the published tables.
+- [Seating](Seating/README.md): table building (the games that run and who sits where), placement rules (who may or should sit where), the draft plan and the published tables.
 - [Notifications](Notifications/README.md): messages to members through their chosen channels.
 - [SharedKernel](SharedKernel/README.md): ids, results, domain events, the outbox and the live-updates port.
 - [Hosts](Hosts/README.md): the API, the screens, the workers and the one deployable that runs them.
@@ -23,6 +23,8 @@ folder per strategy. The root [README](../README.md#extension-points-and-strateg
 Extension points with strategies today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Seating/Analyses](Seating/Analyses/README.md) (none built), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
 
 Table building (Seating) is being reworked (tasks T130 to T145 in specs/001-first-slice/tasks.md). Until then the code is in older folders that will move to `Seating/TableBuilding/{ByHand,Borda,Stv,PlayersClaimSeats}`: [Selection/VoteScoring](Selection/VoteScoring/README.md), [Seating/Approaches](Seating/Approaches/README.md) and [Seating/Allocators](Seating/Allocators/README.md).
+
+Placement rules (Seating) are specified but not built (tasks T157 to T164 in specs/001-first-slice/tasks.md): rules about where a person may or should sit, chosen by the organiser and applied on top of whichever table building strategy runs. They will follow the same pattern, one folder per rule in `Seating/PlacementRules/<Name>/`: `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (task T171) first, then `Fairness`. No folder exists yet.
 
 ## How a request flows
 

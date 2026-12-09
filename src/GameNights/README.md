@@ -8,9 +8,9 @@ The club meets on set nights, and people need to say they are coming. GameNights
 
 Game nights and series, registrations, the reserve list, guests and check-in. The club link is Membership's.
 
-Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `GameKnights.GameNights.Contracts` (requests, responses, events, queries and slot interfaces), and `GameKnights.GameNights.Razor` (screens).
+Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `GameKnights.GameNights.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.GameNights.Razor` (screens).
 
-## Slots
+## Extension points
 
 - [Links](Links/README.md): how signed links are made and read.
 

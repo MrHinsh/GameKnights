@@ -44,7 +44,7 @@ Anyone can take part from one link with just a name, as with the sheet. The club
 
 ## Technical
 
-- **Slot interface:** `IGameNightLinks` (GameNights.Contracts), `ITableLinks` (Seating.Contracts), `IInviteLinks` (Membership.Contracts) and `IMessageLinks` (Notifications.Contracts).
+- **Extension point interface:** `IGameNightLinks` (GameNights.Contracts), `ITableLinks` (Seating.Contracts), `IInviteLinks` (Membership.Contracts) and `IMessageLinks` (Notifications.Contracts).
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own; the key ring is the deployment's.
