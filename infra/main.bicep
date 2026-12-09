@@ -49,7 +49,7 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: vaultName
 }
 
-// Club images, and the daily copies of the club's database file.
+// The daily copies of the club's database file (the backups container).
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: take('${compact}st${suffix}', 24)
   location: location
@@ -155,23 +155,12 @@ resource siteDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-previ
 
 // Built-in role ids.
 var keyVaultSecretsUser = '4633458b-17de-408a-b874-0445c86b69e6'
-var storageBlobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 
 resource siteReadsSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   scope: vault
   name: guid(vault.id, site.id, keyVaultSecretsUser)
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUser)
-    principalId: site.identity.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-resource siteWritesImages 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: storage
-  name: guid(storage.id, site.id, storageBlobDataContributor)
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageBlobDataContributor)
     principalId: site.identity.principalId
     principalType: 'ServicePrincipal'
   }
