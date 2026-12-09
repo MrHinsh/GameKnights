@@ -1,9 +1,9 @@
-using BoardGameClub.People.Contracts;
-using BoardGameClub.People.Domain;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.People.Contracts;
+using GameKnights.People.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.People.Application;
+namespace GameKnights.People.Application;
 
 /// <summary>Driven port: People's persistence. Save commits the module's outbox too.</summary>
 public interface IPeopleRepository

@@ -1,9 +1,9 @@
 using System.Net.Mail;
-using BoardGameClub.Notifications.Application;
+using GameKnights.Notifications.Application;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace BoardGameClub.Infrastructure.Email;
+namespace GameKnights.Infrastructure.Email;
 
 /// <summary>Where email goes. Off unless switched on: locally Aspire switches it on for smtp4dev;
 /// a deployment's organiser sets up SMTP in the app.</summary>

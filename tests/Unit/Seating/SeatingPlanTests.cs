@@ -1,7 +1,7 @@
-using BoardGameClub.Seating.Domain;
-using BoardGameClub.SharedKernel;
+using GameKnights.Seating.Domain;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Tests.Unit.Seating;
+namespace GameKnights.Tests.Unit.Seating;
 
 /// <summary>data-model.md Table.Seats, Table.MaxPlayers, SeatingPlan.Draft, SeatingPlan.Published; FR-023 to FR-025.</summary>
 public class SeatingPlanTests

@@ -1,13 +1,13 @@
-using BoardGameClub.People.Application;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.People.Domain;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Adapters;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.People.Application;
+using GameKnights.People.Contracts;
+using GameKnights.People.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoardGameClub.People.Adapters;
+namespace GameKnights.People.Adapters;
 
 public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) : OutboxDbContextBase(options)
 {

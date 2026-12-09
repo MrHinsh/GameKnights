@@ -1,4 +1,4 @@
-namespace BoardGameClub.SharedKernel.Events;
+namespace GameKnights.SharedKernel.Events;
 
 /// <summary>A fact one module publishes for others. "Event" always means this.</summary>
 public interface IDomainEvent

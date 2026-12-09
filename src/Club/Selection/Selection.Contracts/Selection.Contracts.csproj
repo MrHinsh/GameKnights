@@ -1,1 +1,1 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><RootNamespace>BoardGameClub.Selection.Contracts</RootNamespace></PropertyGroup><ItemGroup><ProjectReference Include="..\..\SharedKernel\SharedKernel\SharedKernel.csproj" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><RootNamespace>GameKnights.Selection.Contracts</RootNamespace></PropertyGroup><ItemGroup><ProjectReference Include="..\..\SharedKernel\SharedKernel\SharedKernel.csproj" /></ItemGroup></Project>

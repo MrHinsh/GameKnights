@@ -1,7 +1,7 @@
-using BoardGameClub.Selection.Domain.VoteScoring;
-using BoardGameClub.SharedKernel;
+using GameKnights.Selection.Domain.VoteScoring;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Tests.Unit.Selection;
+namespace GameKnights.Tests.Unit.Selection;
 
 /// <summary>FR-021: one game per host, the preferred one wins, only games that can reach their minimum.</summary>
 public class GamesThatRunTests

@@ -1,7 +1,7 @@
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Membership.Contracts;
+namespace GameKnights.Membership.Contracts;
 
 public enum RoleDto
 {

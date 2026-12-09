@@ -1,7 +1,7 @@
-using BoardGameClub.Notifications.Domain;
-using BoardGameClub.SharedKernel;
+using GameKnights.Notifications.Domain;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Tests.Unit.Notifications;
+namespace GameKnights.Tests.Unit.Notifications;
 
 /// <summary>
 /// FR-028: which message each event sends and to whom, honouring each member's channel preferences

@@ -1,7 +1,7 @@
-using BoardGameClub.Selection.Domain.VoteScoring;
-using BoardGameClub.SharedKernel;
+using GameKnights.Selection.Domain.VoteScoring;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Tests.Unit.Selection;
+namespace GameKnights.Tests.Unit.Selection;
 
 /// <summary>Research R4: quota is each game's own minimum players; Gregory surplus; elimination ties.</summary>
 public class StvTests

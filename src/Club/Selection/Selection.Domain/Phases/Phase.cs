@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Selection.Domain.Phases;
+namespace GameKnights.Selection.Domain.Phases;
 
 public enum PhaseKind
 {

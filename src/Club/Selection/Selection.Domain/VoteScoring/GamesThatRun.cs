@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Selection.Domain.VoteScoring;
+namespace GameKnights.Selection.Domain.VoteScoring;
 
 /// <summary>An offer to host one game: which host, how many players, whether it is their preferred game.</summary>
 public sealed record HostOffer(PersonId Host, GameId GameId, int MinPlayers, int MaxPlayers, bool Preferred);

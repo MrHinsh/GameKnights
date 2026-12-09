@@ -1,11 +1,11 @@
-using BoardGameClub.People.Application;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
-using BoardGameClub.Tests.Fakes;
+using GameKnights.People.Application;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using GameKnights.Tests.Fakes;
 using Microsoft.Extensions.Time.Testing;
 
-namespace BoardGameClub.Tests.Unit.People;
+namespace GameKnights.Tests.Unit.People;
 
 public class DisplayNameTests
 {

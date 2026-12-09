@@ -1,19 +1,19 @@
 using System.Text.Json;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.GameNights.Contracts;
-using BoardGameClub.Selection.Application;
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.Selection.Domain.Nominations;
-using BoardGameClub.Selection.Domain.Phases;
-using BoardGameClub.Selection.Domain.Votes;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Adapters;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.People.Contracts;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Selection.Application;
+using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Domain.Nominations;
+using GameKnights.Selection.Domain.Phases;
+using GameKnights.Selection.Domain.Votes;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoardGameClub.Selection.Adapters;
+namespace GameKnights.Selection.Adapters;
 
 public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> options) : OutboxDbContextBase(options)
 {

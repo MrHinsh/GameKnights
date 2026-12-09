@@ -1,7 +1,7 @@
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.People.Contracts;
+namespace GameKnights.People.Contracts;
 
 public enum PersonKindDto
 {

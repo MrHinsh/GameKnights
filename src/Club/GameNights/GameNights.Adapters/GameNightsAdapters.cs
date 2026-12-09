@@ -1,14 +1,14 @@
-using BoardGameClub.GameNights.Application;
-using BoardGameClub.GameNights.Contracts;
-using BoardGameClub.GameNights.Domain;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Adapters;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Application;
+using GameKnights.GameNights.Contracts;
+using GameKnights.GameNights.Domain;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoardGameClub.GameNights.Adapters;
+namespace GameKnights.GameNights.Adapters;
 
 public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> options) : OutboxDbContextBase(options)
 {

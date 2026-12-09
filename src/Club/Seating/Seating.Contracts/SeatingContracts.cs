@@ -1,7 +1,7 @@
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Seating.Contracts;
+namespace GameKnights.Seating.Contracts;
 
 public sealed record TableDto(int TableNo, GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonId> Seats);
 

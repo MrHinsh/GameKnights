@@ -1,15 +1,15 @@
 using System.Globalization;
-using BoardGameClub.GameNights.Contracts;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.Notifications.Contracts;
-using BoardGameClub.Notifications.Domain;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.Seating.Contracts;
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.Notifications.Contracts;
+using GameKnights.Notifications.Domain;
+using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Notifications.Application;
+namespace GameKnights.Notifications.Application;
 
 /// <summary>
 /// Queues one kind of message to account holders for one game night: skips anyone who turned it off,

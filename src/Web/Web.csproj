@@ -1,1 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk.Razor"><PropertyGroup><RootNamespace>BoardGameClub.Web</RootNamespace></PropertyGroup><ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup></Project>

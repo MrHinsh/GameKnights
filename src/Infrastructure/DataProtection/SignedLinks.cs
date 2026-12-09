@@ -1,10 +1,10 @@
 using System.Globalization;
-using BoardGameClub.GameNights.Application;
-using BoardGameClub.SharedKernel;
+using GameKnights.GameNights.Application;
+using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 
-namespace BoardGameClub.Infrastructure.DataProtection;
+namespace GameKnights.Infrastructure.DataProtection;
 
 /// <summary>
 /// Signed open-link tokens. The token names the game night and the link version, so an organiser
@@ -35,7 +35,7 @@ public sealed class GameNightLinks(IDataProtectionProvider provider) : IGameNigh
 }
 
 /// <summary>Signed, expiring read-only tables links (Seating's ITableLinks is wired by the App).</summary>
-public sealed class TableLinkTokens(IDataProtectionProvider provider) : BoardGameClub.Seating.Application.ITableLinks
+public sealed class TableLinkTokens(IDataProtectionProvider provider) : GameKnights.Seating.Application.ITableLinks
 {
     private readonly ITimeLimitedDataProtector _protector = provider.CreateProtector("BoardGameClub.TablesLink.v1").ToTimeLimitedDataProtector();
 
@@ -56,7 +56,7 @@ public sealed class TableLinkTokens(IDataProtectionProvider provider) : BoardGam
 }
 
 /// <summary>The club's invite link: a signed, non-expiring token (one club per deployment).</summary>
-public sealed class InviteLinkTokens(IDataProtectionProvider provider) : BoardGameClub.Membership.Application.Joining.IInviteLinks
+public sealed class InviteLinkTokens(IDataProtectionProvider provider) : GameKnights.Membership.Application.Joining.IInviteLinks
 {
     private const string Payload = "club-invite";
     private readonly IDataProtector _protector = provider.CreateProtector("BoardGameClub.InviteLink.v1");

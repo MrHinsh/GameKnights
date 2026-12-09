@@ -1,4 +1,4 @@
-namespace BoardGameClub.SharedKernel;
+namespace GameKnights.SharedKernel;
 
 /// <summary>A member of the club, with an account or name-only.</summary>
 public readonly record struct PersonId(Guid Value)

@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Notifications.Domain;
+namespace GameKnights.Notifications.Domain;
 
 /// <summary>The messages account holders can get by email (FR-028).</summary>
 public enum MessageKind

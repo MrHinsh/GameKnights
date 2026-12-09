@@ -1,6 +1,6 @@
-using BoardGameClub.Games.Domain;
+using GameKnights.Games.Domain;
 
-namespace BoardGameClub.Tests.Unit.Games;
+namespace GameKnights.Tests.Unit.Games;
 
 /// <summary>FR-014: warn when playing time plus teaching won't fit before closing.</summary>
 public class PlayingTimeFitTests

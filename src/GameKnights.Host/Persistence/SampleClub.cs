@@ -1,0 +1,132 @@
+using GameKnights.Host.Auth;
+using GameKnights.Host.Dispatch;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Games.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+
+namespace GameKnights.Host.Persistence;
+
+/// <summary>The development accounts the dev sign-in page lists.</summary>
+public sealed class DevAccounts
+{
+    public List<PersonId> All { get; } = [];
+}
+
+/// <summary>
+/// Seeds a sample club for local development and tests: two organisers, ten members, one game
+/// night with offered games, the host call closed and voting open. Uses the real use cases.
+/// </summary>
+public static class SampleClub
+{
+    public sealed record Seeded(GameNightId NightId, string OpenLink, PersonId OrganiserA, PersonId OrganiserB, IReadOnlyList<PersonId> Accounts, IReadOnlyList<PersonId> NameOnly);
+
+    public static async Task<Seeded?> SeedAsync(IServiceProvider services, CancellationToken ct = default)
+    {
+        using var scope = services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var membership = sp.GetRequiredService<IMembershipQueries>();
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var nights = sp.GetRequiredService<IGameNightQueries>();
+        var accounts = sp.GetRequiredService<DevAccounts>();
+        if (settings.SetUpComplete)
+        {
+            // Already seeded: rebuild the dev account list only.
+            var organisers = await membership.GetOrganisersAsync(ct);
+            accounts.All.AddRange(organisers.Where(o => !accounts.All.Contains(o)));
+            return null;
+        }
+
+        var signIn = sp.GetRequiredService<ISignIn>();
+        var dispatcher = sp.GetRequiredService<OutboxDispatcher>();
+
+        async Task<PersonId> Account(string name)
+        {
+            var email = $"{name.Split(' ')[0].ToLowerInvariant()}@example.test";
+            var p = await signIn.SignInAsync(SignInEndpoints.DevelopmentProvider, email, email, name, ct);
+            accounts.All.Add(p.Value!.Id);
+            return p.Value.Id;
+        }
+
+        var a = await Account("Alex Organiser");
+        await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(a, new ClubSettingsChange(
+            Name: "Sample Board Game Club", Venue: "The Community Hall, 1 High Street", MeetingDay: DayOfWeek.Monday,
+            StartTime: new TimeOnly(19, 0), ClosingTime: new TimeOnly(23, 0), TimeZone: "Europe/London", Tables: 6), ct);
+
+        var b = await Account("Blair Organiser");
+        await sp.GetRequiredService<IJoinTheClub>().JoinAsync(b, ct);
+        await sp.GetRequiredService<IChangeRole>().ChangeAsync(b, RoleDto.Organiser, a, ct);
+
+        var members = new List<PersonId>();
+        foreach (var n in new[] { "Casey Host", "Dana Player", "Ellis Player" })
+        {
+            var id = await Account(n);
+            await sp.GetRequiredService<IJoinTheClub>().JoinAsync(id, ct);
+            members.Add(id);
+        }
+
+        var addName = sp.GetRequiredService<IAddNameOnlyMember>();
+        var nameOnly = new List<PersonId>();
+        foreach (var n in new[] { "Frankie", "Gus", "Harper", "Indy", "Jo" })
+        {
+            nameOnly.Add((await addName.AddAsync(n, a, Channel.Proxy, ct)).Value!.Id);
+        }
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).DateTime);
+        var date = today.AddDays(7);
+        while (date.DayOfWeek != DayOfWeek.Monday)
+        {
+            date = date.AddDays(1);
+        }
+
+        var night = (await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
+            new ScheduleGameNight(date, new TimeOnly(19, 0), new TimeOnly(23, 0), "The Community Hall, 1 High Street", 6, null), a, ct)).Value!;
+        await dispatcher.DispatchPendingAsync(ct);
+
+        var find = sp.GetRequiredService<IFindAGame>();
+        var nominate = sp.GetRequiredService<INominate>();
+        async Task Offer(PersonId host, int bggId, bool preferred)
+        {
+            var game = await find.GetOrFetchAsync(bggId, ct);
+            await nominate.NominateAsync(new NominateRequest(night.Id, game.Value!.Id, preferred, null, null), host, ct);
+        }
+
+        await Offer(a, 266192, true);   // Wingspan
+        await Offer(a, 230802, false);  // Azul
+        await Offer(b, 30549, true);    // Pandemic
+        await Offer(b, 178900, false);  // Codenames
+        await Offer(members[0], 13, true);      // CATAN
+        await Offer(members[0], 148228, false); // Splendor
+
+        var phases = sp.GetRequiredService<IControlPhases>();
+        await phases.CloseAsync(night.Id, PhaseKindDto.HostCall, a, ct);
+        await phases.ReopenAsync(night.Id, PhaseKindDto.Voting, DateTimeOffset.UtcNow.AddDays(3), a, ct);
+
+        var register = sp.GetRequiredService<IRegister>();
+        foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))
+        {
+            await register.RegisterAsync(night.Id, p, a, Channel.Proxy, ct);
+        }
+
+        // Some votes, so scores and the games that run have something to show. Nobody ranks Wingspan yet.
+        var rank = sp.GetRequiredService<IRankOfferedGames>();
+        var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night.Id, ct)).Select(o => o.GameId).ToList();
+        var byName = await sp.GetRequiredService<IGameQueries>().GetManyAsync(offered, ct);
+        GameId G(string name) => byName.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id;
+        async Task Vote(PersonId who, params string[] games) =>
+            await rank.CastAsync(night.Id, who, games.Select(G).ToList(), [], [], a, Channel.Proxy, ct);
+
+        await Vote(members[1], "CATAN", "Pandemic", "Splendor");   // Dana
+        await Vote(members[2], "Pandemic", "CATAN");               // Ellis
+        await Vote(nameOnly[0], "Pandemic", "Azul");               // Frankie
+        await Vote(nameOnly[2], "CATAN", "Splendor");              // Harper
+
+        await dispatcher.DispatchPendingAsync(ct);
+        var link = await nights.GetOpenLinkTokenAsync(night.Id, ct);
+        return new Seeded(night.Id, link, a, b, members, nameOnly);
+    }
+}

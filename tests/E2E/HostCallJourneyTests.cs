@@ -1,6 +1,6 @@
 using Microsoft.Playwright;
 
-namespace BoardGameClub.Tests.E2E;
+namespace GameKnights.Tests.E2E;
 
 /// <summary>Story 3 (quickstart 4): a signed-in host finds a game, nominates it, and can't pass the limit.</summary>
 [Collection(AppCollection.Name)]

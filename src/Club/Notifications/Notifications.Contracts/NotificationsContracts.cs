@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Notifications.Contracts;
+namespace GameKnights.Notifications.Contracts;
 
 /// <summary>One message kind and whether the member gets it by email.</summary>
 public sealed record ChannelSettingDto(string Kind, string Label, bool On);

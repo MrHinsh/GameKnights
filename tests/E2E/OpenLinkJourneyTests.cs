@@ -1,11 +1,11 @@
 using System.Diagnostics;
-using BoardGameClub.GameNights.Contracts;
+using GameKnights.GameNights.Contracts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
-namespace BoardGameClub.Tests.E2E;
+namespace GameKnights.Tests.E2E;
 
 /// <summary>The app on a real port with the sample club, on a throwaway SQLite file (no Docker).</summary>
 public sealed class RunningApp : IAsyncLifetime

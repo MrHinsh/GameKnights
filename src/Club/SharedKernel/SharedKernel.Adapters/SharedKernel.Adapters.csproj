@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><RootNamespace>BoardGameClub.SharedKernel.Adapters</RootNamespace></PropertyGroup>
+  <PropertyGroup><RootNamespace>GameKnights.SharedKernel.Adapters</RootNamespace></PropertyGroup>
   <ItemGroup><PackageReference Include="Microsoft.EntityFrameworkCore.Relational" /></ItemGroup>
   <ItemGroup><ProjectReference Include="..\SharedKernel\SharedKernel.csproj" /></ItemGroup>
 </Project>

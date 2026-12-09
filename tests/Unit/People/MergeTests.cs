@@ -1,12 +1,12 @@
-using BoardGameClub.GameNights.Domain;
-using BoardGameClub.Membership.Domain;
-using BoardGameClub.People.Domain;
-using BoardGameClub.Seating.Domain;
-using BoardGameClub.Selection.Domain.Votes;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Domain;
+using GameKnights.Membership.Domain;
+using GameKnights.People.Domain;
+using GameKnights.Seating.Domain;
+using GameKnights.Selection.Domain.Votes;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Tests.Unit.People;
+namespace GameKnights.Tests.Unit.People;
 
 /// <summary>
 /// Story 4: an organiser merges a name-only member into an account (data-model.md Person.Kind; PeopleMerged

@@ -1,12 +1,12 @@
-using BoardGameClub.GameNights.Contracts;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.Seating.Contracts;
-using BoardGameClub.Seating.Domain;
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Seating.Domain;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Seating.Application;
+namespace GameKnights.Seating.Application;
 
 public interface ISeatingRepository
 {

@@ -1,8 +1,8 @@
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.Membership.Domain;
-using BoardGameClub.SharedKernel;
+using GameKnights.Membership.Contracts;
+using GameKnights.Membership.Domain;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Membership.Application.Joining;
+namespace GameKnights.Membership.Application.Joining;
 
 /// <summary>Driven port: signs and reads the club's invite token.</summary>
 public interface IInviteLinks

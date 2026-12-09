@@ -1,8 +1,8 @@
-using BoardGameClub.Selection.Application;
-using BoardGameClub.SharedKernel;
+using GameKnights.Selection.Application;
+using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.SignalR;
 
-namespace BoardGameClub.Infrastructure.SignalR;
+namespace GameKnights.Infrastructure.SignalR;
 
 /// <summary>
 /// Hub at /hubs/votes. Clients join a game night's group and receive

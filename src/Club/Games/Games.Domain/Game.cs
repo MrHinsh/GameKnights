@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Games.Domain;
+namespace GameKnights.Games.Domain;
 
 /// <summary>A game, stored once, filled from BGG and refreshed on a schedule, never on page load.</summary>
 public sealed class Game

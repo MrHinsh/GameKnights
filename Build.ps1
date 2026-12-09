@@ -42,7 +42,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $Root = $PSScriptRoot
-$Solution = Join-Path $Root 'BoardGameClub.slnx'
+$Solution = Join-Path $Root 'GameKnights.slnx'
 $Artifacts = Join-Path $Root 'artifacts'
 
 function Write-Step([string]$Name) { Write-Host "`n=== $Name ===" -ForegroundColor Cyan }
@@ -143,7 +143,7 @@ function Invoke-E2E {
 
 function Invoke-Package {
     Write-Step 'Package'
-    Invoke-Native dotnet @('publish', (Join-Path $Root 'src/App/App.csproj'), '-c', $Configuration,
+    Invoke-Native dotnet @('publish', (Join-Path $Root 'src/GameKnights.Host/GameKnights.Host.csproj'), '-c', $Configuration,
         '-o', (Join-Path $Artifacts 'app'), '/t:PublishContainer', '-p:ContainerArchiveOutputPath=' + (Join-Path $Artifacts 'app-image.tar.gz'))
 }
 
@@ -187,7 +187,7 @@ switch ($Target) {
     'Run' {
         Invoke-Setup; Invoke-Restore; $Configuration = 'Debug'; Invoke-Build
         Write-Step 'Run: starting Aspire AppHost'
-        Invoke-Native dotnet @('run', '--project', (Join-Path $Root 'src/AppHost/AppHost.csproj'))
+        Invoke-Native dotnet @('run', '--project', (Join-Path $Root 'src/GameKnights.AppHost/GameKnights.AppHost.csproj'))
         return
     }
     'Perf' {

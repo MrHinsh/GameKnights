@@ -1,17 +1,17 @@
-using BoardGameClub.GameNights.Contracts;
-using BoardGameClub.Notifications.Application;
-using BoardGameClub.Notifications.Contracts;
-using BoardGameClub.Notifications.Domain;
-using BoardGameClub.Seating.Contracts;
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Adapters;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Notifications.Application;
+using GameKnights.Notifications.Contracts;
+using GameKnights.Notifications.Domain;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoardGameClub.Notifications.Adapters;
+namespace GameKnights.Notifications.Adapters;
 
 public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbContext> options) : OutboxDbContextBase(options)
 {

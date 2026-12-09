@@ -1,7 +1,7 @@
-using BoardGameClub.Notifications.Domain;
-using BoardGameClub.SharedKernel;
+using GameKnights.Notifications.Domain;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Notifications.Application;
+namespace GameKnights.Notifications.Application;
 
 /// <summary>One message to one person.</summary>
 public sealed record OutgoingNotification(PersonId To, string Address, string Subject, string Body, string? Link);

@@ -1,9 +1,9 @@
-using BoardGameClub.App.Workers;
-using BoardGameClub.Notifications.Application;
+using GameKnights.Host.Workers;
+using GameKnights.Notifications.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace BoardGameClub.Tests.E2E;
+namespace GameKnights.Tests.E2E;
 
 /// <summary>The background workers' queries run on SQLite, the database a deployment uses.</summary>
 [Collection(AppCollection.Name)]

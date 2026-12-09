@@ -1,8 +1,8 @@
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Selection.Application;
+namespace GameKnights.Selection.Application;
 
 /// <summary>How many people ranked one offered game. Counts only: never who, never the order (FR-018).</summary>
 public sealed record RankedCount(GameId GameId, int Count);

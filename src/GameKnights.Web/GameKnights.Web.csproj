@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor"><PropertyGroup><RootNamespace>GameKnights.Web</RootNamespace><!-- Keeps the asset URLs (/_content/Web/...) the app has always served. --><StaticWebAssetBasePath>_content/Web</StaticWebAssetBasePath></PropertyGroup><ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup></Project>

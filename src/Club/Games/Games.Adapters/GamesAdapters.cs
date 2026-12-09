@@ -1,13 +1,13 @@
-using BoardGameClub.Games.Application;
-using BoardGameClub.Games.Contracts;
-using BoardGameClub.Games.Domain;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Adapters;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Games.Application;
+using GameKnights.Games.Contracts;
+using GameKnights.Games.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoardGameClub.Games.Adapters;
+namespace GameKnights.Games.Adapters;
 
 /// <summary>A lease row: whoever holds it until it expires may call BGG.</summary>
 public sealed class LeaseRow

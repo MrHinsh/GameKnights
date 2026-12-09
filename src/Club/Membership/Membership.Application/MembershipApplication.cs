@@ -1,10 +1,10 @@
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.Membership.Domain;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Membership.Contracts;
+using GameKnights.Membership.Domain;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Membership.Application;
+namespace GameKnights.Membership.Application;
 
 public interface IMembershipRepository
 {

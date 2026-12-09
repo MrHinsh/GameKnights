@@ -1,7 +1,7 @@
-using BoardGameClub.Selection.Domain.VoteScoring;
-using BoardGameClub.SharedKernel;
+using GameKnights.Selection.Domain.VoteScoring;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Tests.Unit.Selection;
+namespace GameKnights.Tests.Unit.Selection;
 
 /// <summary>FR-019: Borda weights 3, 2, 1 by rank, 0.5 for OK, 0 unmarked (the sheet's Vote Stats tab).</summary>
 public class BordaTests

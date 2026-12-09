@@ -1,6 +1,6 @@
 using Microsoft.Playwright;
 
-namespace BoardGameClub.Tests.E2E;
+namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Story 4: a new person opens the invite link, signs in (the development sign-in stands in for the

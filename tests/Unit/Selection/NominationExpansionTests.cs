@@ -1,7 +1,7 @@
-using BoardGameClub.Selection.Domain.Nominations;
-using BoardGameClub.SharedKernel;
+using GameKnights.Selection.Domain.Nominations;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Tests.Unit.Selection;
+namespace GameKnights.Tests.Unit.Selection;
 
 /// <summary>FR-037; data-model.md Nomination.MinPlayers, Nomination.MaxPlayers, Nomination.Expansions.</summary>
 public class NominationExpansionTests

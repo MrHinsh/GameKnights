@@ -1,10 +1,10 @@
 extern alias apphost;
 
-using BoardGameClub.App.Dispatch;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.People.Adapters;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Host.Dispatch;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Adapters;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel.Events;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Aspire.Hosting;
 using Aspire.Hosting.Testing;
 
-namespace BoardGameClub.Tests.Integration;
+namespace GameKnights.Tests.Integration;
 
 /// <summary>
 /// The AppHost's own SQL resource (Azure SQL, run as a container on WSL Containers), with the app
@@ -32,7 +32,7 @@ public sealed class SqlServerApp : IAsyncLifetime
             Environment.SetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME", "wslc");
         }
         var ct = TestContext.Current.CancellationToken;
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync<apphost::Projects.AppHost>(ct);
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<apphost::Projects.GameKnights_AppHost>(ct);
         foreach (var resource in builder.Resources.Where(r => r.Name is "app" or "mail").ToList())
         {
             builder.Resources.Remove(resource);

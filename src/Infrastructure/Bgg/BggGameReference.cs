@@ -2,12 +2,12 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using BoardGameClub.Games.Application;
-using BoardGameClub.Games.Domain;
+using GameKnights.Games.Application;
+using GameKnights.Games.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace BoardGameClub.Infrastructure.Bgg;
+namespace GameKnights.Infrastructure.Bgg;
 
 public sealed class BggOptions
 {

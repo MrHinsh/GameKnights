@@ -1,4 +1,4 @@
-namespace BoardGameClub.People.Application;
+namespace GameKnights.People.Application;
 
 /// <summary>Who an identity provider says a signed-in user is.</summary>
 public sealed record ExternalIdentity(string Provider, string Subject, string Email, string Name);

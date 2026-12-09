@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Selection.Domain.Nominations;
+namespace GameKnights.Selection.Domain.Nominations;
 
 /// <summary>A game a host offers to bring to a game night.</summary>
 public sealed class Nomination

@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace BoardGameClub.Tests.Architecture;
+namespace GameKnights.Tests.Architecture;
 
 /// <summary>The module rules from plan.md, checked on the compiled assemblies.</summary>
 public class BoundaryTests
@@ -61,7 +61,7 @@ public class BoundaryTests
     [Fact]
     public void Only_App_references_Adapters_and_Infrastructure()
     {
-        var all = Modules.SelectMany(m => Layers.Select(l => $"{m}.{l}")).Append("Web").Append("SharedKernel");
+        var all = Modules.SelectMany(m => Layers.Select(l => $"{m}.{l}")).Append("GameKnights.Web").Append("SharedKernel");
         foreach (var assembly in all)
         {
             var bad = Ours(References(assembly))
@@ -75,12 +75,12 @@ public class BoundaryTests
     [Fact]
     public void Web_references_no_module()
     {
-        var bad = Ours(References("Web")).Where(r => Modules.Any(m => r.StartsWith(m + ".", StringComparison.Ordinal))).ToList();
+        var bad = Ours(References("GameKnights.Web")).Where(r => Modules.Any(m => r.StartsWith(m + ".", StringComparison.Ordinal))).ToList();
         Assert.True(bad.Count == 0, $"Web references {string.Join(", ", bad)}");
     }
 
     private static IEnumerable<string> Ours(IEnumerable<string> references) =>
-        references.Where(r => r == "SharedKernel" || r == "Web" || r.StartsWith("SharedKernel.", StringComparison.Ordinal)
+        references.Where(r => r == "SharedKernel" || r == "GameKnights.Web" || r.StartsWith("SharedKernel.", StringComparison.Ordinal)
             || r.StartsWith("Infrastructure.", StringComparison.Ordinal)
             || Modules.Any(m => r.StartsWith(m + ".", StringComparison.Ordinal)));
 }

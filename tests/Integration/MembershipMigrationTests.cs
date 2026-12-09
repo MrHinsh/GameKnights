@@ -1,12 +1,12 @@
-using BoardGameClub.App.Persistence;
-using BoardGameClub.Membership.Adapters;
-using BoardGameClub.Membership.Domain;
+using GameKnights.Host.Persistence;
+using GameKnights.Membership.Adapters;
+using GameKnights.Membership.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
-namespace BoardGameClub.Tests.Integration;
+namespace GameKnights.Tests.Integration;
 
 /// <summary>
 /// A deployed SQLite database made before Membership had migrations keeps its data when the app

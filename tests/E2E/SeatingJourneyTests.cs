@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
-namespace BoardGameClub.Tests.E2E;
+namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Story 2: the organiser decides the games that run, seats people by hand (buttons, not drag),

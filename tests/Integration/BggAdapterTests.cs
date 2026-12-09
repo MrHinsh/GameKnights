@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Net;
-using BoardGameClub.Infrastructure.Bgg;
+using GameKnights.Infrastructure.Bgg;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace BoardGameClub.Tests.Integration;
+namespace GameKnights.Tests.Integration;
 
 /// <summary>The BGG XML API2 adapter against recorded responses (research R7). No network.</summary>
 public class BggAdapterTests

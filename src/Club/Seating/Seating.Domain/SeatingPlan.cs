@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Seating.Domain;
+namespace GameKnights.Seating.Domain;
 
 /// <summary>A game that runs, as Seating needs it to lay out a table.</summary>
 public sealed record TableGame(GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers);

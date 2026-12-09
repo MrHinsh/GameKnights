@@ -1,11 +1,11 @@
-using BoardGameClub.GameNights.Contracts;
-using BoardGameClub.GameNights.Domain;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Contracts;
+using GameKnights.GameNights.Domain;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.GameNights.Application;
+namespace GameKnights.GameNights.Application;
 
 /// <summary>Driven port: signed open-link tokens for a game night.</summary>
 public interface IGameNightLinks

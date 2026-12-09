@@ -1,8 +1,8 @@
-using BoardGameClub.Selection.Domain.Votes;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Selection.Domain.Votes;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Tests.Unit.Selection;
+namespace GameKnights.Tests.Unit.Selection;
 
 public class BallotTests
 {

@@ -1,13 +1,13 @@
-using BoardGameClub.GameNights.Application;
-using BoardGameClub.GameNights.Domain;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.People.Application;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.People.Domain;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Application;
+using GameKnights.GameNights.Domain;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Application;
+using GameKnights.People.Contracts;
+using GameKnights.People.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Tests.Fakes;
+namespace GameKnights.Tests.Fakes;
 
 /// <summary>Collects events a use case adds to its outbox.</summary>
 public sealed class ListOutbox : IOutbox

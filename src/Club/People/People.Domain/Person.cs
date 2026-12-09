@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.People.Domain;
+namespace GameKnights.People.Domain;
 
 public enum PersonKind
 {

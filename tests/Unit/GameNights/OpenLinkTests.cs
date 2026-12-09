@@ -1,13 +1,13 @@
-using BoardGameClub.GameNights.Application;
-using BoardGameClub.GameNights.Domain;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.People.Domain;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
-using BoardGameClub.Tests.Fakes;
+using GameKnights.GameNights.Application;
+using GameKnights.GameNights.Domain;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using GameKnights.Tests.Fakes;
 using Microsoft.Extensions.Time.Testing;
 
-namespace BoardGameClub.Tests.Unit.GameNights;
+namespace GameKnights.Tests.Unit.GameNights;
 
 public class OpenLinkTests
 {

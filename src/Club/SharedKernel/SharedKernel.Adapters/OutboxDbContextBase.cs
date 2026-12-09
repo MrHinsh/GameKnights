@@ -1,8 +1,8 @@
 using System.Text.Json;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 
-namespace BoardGameClub.SharedKernel.Adapters;
+namespace GameKnights.SharedKernel.Adapters;
 
 /// <summary>A domain event saved in the same transaction as the change that raised it.</summary>
 public sealed class OutboxMessage

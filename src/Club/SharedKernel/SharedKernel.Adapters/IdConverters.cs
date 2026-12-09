@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace BoardGameClub.SharedKernel.Adapters;
+namespace GameKnights.SharedKernel.Adapters;
 
 /// <summary>Stores strongly typed ids as plain GUIDs.</summary>
 public static class IdConverters

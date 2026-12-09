@@ -1,7 +1,7 @@
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Selection.Domain.Votes;
+namespace GameKnights.Selection.Domain.Votes;
 
 /// <summary>
 /// A participant's ranked games and OK/no marks for one game night. Every offered game is ranked,

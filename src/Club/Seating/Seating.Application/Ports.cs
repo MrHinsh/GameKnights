@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Seating.Application;
+namespace GameKnights.Seating.Application;
 
 /// <summary>Driven port: signed, time-limited links to a night's published tables.</summary>
 public interface ITableLinks

@@ -1,7 +1,7 @@
-using BoardGameClub.Games.Application;
-using BoardGameClub.Games.Domain;
+using GameKnights.Games.Application;
+using GameKnights.Games.Domain;
 
-namespace BoardGameClub.Infrastructure.Development;
+namespace GameKnights.Infrastructure.Development;
 
 /// <summary>
 /// A recorded stand-in for the BGG XML API, used locally and in tests so no developer needs a BGG

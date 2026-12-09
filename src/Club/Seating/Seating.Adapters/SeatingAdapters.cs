@@ -1,16 +1,16 @@
 using System.Text.Json;
-using BoardGameClub.Seating.Application;
-using BoardGameClub.Seating.Contracts;
-using BoardGameClub.Seating.Domain;
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Adapters;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Seating.Application;
+using GameKnights.Seating.Contracts;
+using GameKnights.Seating.Domain;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoardGameClub.Seating.Adapters;
+namespace GameKnights.Seating.Adapters;
 
 public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options) : OutboxDbContextBase(options)
 {
@@ -77,7 +77,7 @@ public static class SeatingModule
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
         services.AddScoped<IDomainEventHandler<GamesChosen>, LayOutTablesForChosenGames>();
-        services.AddScoped<IDomainEventHandler<BoardGameClub.People.Contracts.PeopleMerged>, RepointMergedSeats>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointMergedSeats>();
         return services;
     }
 }

@@ -1,10 +1,10 @@
 using System.Text.RegularExpressions;
-using BoardGameClub.Games.Contracts;
-using BoardGameClub.Games.Domain;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Games.Contracts;
+using GameKnights.Games.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Games.Application;
+namespace GameKnights.Games.Application;
 
 public sealed record ReferenceSearchHit(int BggId, string Name, int? Year);
 

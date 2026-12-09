@@ -1,14 +1,14 @@
-using BoardGameClub.Membership.Application;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.Membership.Domain;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Adapters;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.Membership.Application;
+using GameKnights.Membership.Contracts;
+using GameKnights.Membership.Domain;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Adapters;
+using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BoardGameClub.Membership.Adapters;
+namespace GameKnights.Membership.Adapters;
 
 public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> options) : OutboxDbContextBase(options)
 {

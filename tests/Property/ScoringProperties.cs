@@ -1,8 +1,8 @@
-using BoardGameClub.Selection.Domain.VoteScoring;
-using BoardGameClub.SharedKernel;
+using GameKnights.Selection.Domain.VoteScoring;
+using GameKnights.SharedKernel;
 using FsCheck.Xunit;
 
-namespace BoardGameClub.Tests.Property;
+namespace GameKnights.Tests.Property;
 
 /// <summary>FR-020: scoring gives the same result whatever order ballots arrive in.</summary>
 public class ScoringProperties

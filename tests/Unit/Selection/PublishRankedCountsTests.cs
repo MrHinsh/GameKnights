@@ -1,10 +1,10 @@
-using BoardGameClub.Selection.Application;
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
-using BoardGameClub.Tests.Fakes;
+using GameKnights.Selection.Application;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using GameKnights.Tests.Fakes;
 
-namespace BoardGameClub.Tests.Unit.Selection;
+namespace GameKnights.Tests.Unit.Selection;
 
 public class PublishRankedCountsTests
 {

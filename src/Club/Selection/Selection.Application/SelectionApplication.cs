@@ -1,17 +1,17 @@
 using System.Text.Json;
-using BoardGameClub.GameNights.Contracts;
-using BoardGameClub.Games.Contracts;
-using BoardGameClub.Membership.Contracts;
-using BoardGameClub.People.Contracts;
-using BoardGameClub.Selection.Contracts;
-using BoardGameClub.Selection.Domain.Nominations;
-using BoardGameClub.Selection.Domain.Phases;
-using BoardGameClub.Selection.Domain.Votes;
-using BoardGameClub.Selection.Domain.VoteScoring;
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Games.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Domain.Nominations;
+using GameKnights.Selection.Domain.Phases;
+using GameKnights.Selection.Domain.Votes;
+using GameKnights.Selection.Domain.VoteScoring;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Selection.Application;
+namespace GameKnights.Selection.Application;
 
 /// <summary>A game that runs, as Selection stores it.</summary>
 public sealed class ChosenGame

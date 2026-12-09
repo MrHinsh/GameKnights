@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace BoardGameClub.Membership.Adapters;
+namespace GameKnights.Membership.Adapters;
 
 /// <summary>
 /// Lets `dotnet ef migrations add` build the context. Migrations target SQLite, the database every

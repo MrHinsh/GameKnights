@@ -1,7 +1,7 @@
-using BoardGameClub.SharedKernel;
-using BoardGameClub.SharedKernel.Events;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
-namespace BoardGameClub.Games.Contracts;
+namespace GameKnights.Games.Contracts;
 
 public sealed record GameDto(
     GameId Id,

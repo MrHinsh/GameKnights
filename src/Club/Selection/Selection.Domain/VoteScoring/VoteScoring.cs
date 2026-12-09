@@ -1,6 +1,6 @@
-using BoardGameClub.SharedKernel;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Selection.Domain.VoteScoring;
+namespace GameKnights.Selection.Domain.VoteScoring;
 
 /// <summary>A ballot as scoring sees it: ranks already stripped of withdrawn games.</summary>
 public sealed record ScoringBallot(PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyCollection<GameId> Ok);

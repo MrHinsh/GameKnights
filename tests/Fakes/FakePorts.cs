@@ -1,12 +1,12 @@
-using BoardGameClub.Games.Application;
-using BoardGameClub.Games.Domain;
-using BoardGameClub.Notifications.Application;
-using BoardGameClub.People.Application;
-using BoardGameClub.Seating.Application;
-using BoardGameClub.Selection.Application;
-using BoardGameClub.SharedKernel;
+using GameKnights.Games.Application;
+using GameKnights.Games.Domain;
+using GameKnights.Notifications.Application;
+using GameKnights.People.Application;
+using GameKnights.Seating.Application;
+using GameKnights.Selection.Application;
+using GameKnights.SharedKernel;
 
-namespace BoardGameClub.Tests.Fakes;
+namespace GameKnights.Tests.Fakes;
 
 /// <summary>BGG stand-in: answers from the games you add; set Down to simulate an outage.</summary>
 public sealed class FakeGameReference : IGameReference

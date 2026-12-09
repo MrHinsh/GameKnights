@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace BoardGameClub.Membership.Adapters.Migrations
+namespace GameKnights.Membership.Adapters.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

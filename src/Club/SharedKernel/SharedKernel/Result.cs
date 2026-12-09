@@ -1,4 +1,4 @@
-namespace BoardGameClub.SharedKernel;
+namespace GameKnights.SharedKernel;
 
 /// <summary>Why a use case refused a request, in words an organiser can explain.</summary>
 public enum RefusalKind
