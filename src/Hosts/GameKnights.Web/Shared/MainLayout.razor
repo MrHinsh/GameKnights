@@ -11,7 +11,8 @@
             <form method="post" action="/auth/sign-out"><button class="link">Sign out</button></form>
         </Authorized>
         <NotAuthorized>
-            <a href="/auth/sign-in?ReturnUrl=%2Forganiser">Sign in</a>
+            @* The dashboard asks for sign-in through whichever sign-in option is configured. *@
+            <a href="/organiser">Sign in</a>
         </NotAuthorized>
     </AuthorizeView>
 </header>

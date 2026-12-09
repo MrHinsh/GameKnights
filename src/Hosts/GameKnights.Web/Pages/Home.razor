@@ -2,7 +2,11 @@
 @using Microsoft.AspNetCore.Components.Authorization
 <PageTitle>Game night</PageTitle>
 
-<h1>Game night</h1>
+<div class="home-head">
+    @* The club's logo when its theme has one (app.css). *@
+    <div class="club-logo" aria-hidden="true"></div>
+    <h1>Game night</h1>
+</div>
 @if (Joined)
 {
     <p class="ok" role="status">Welcome, you've joined the club.</p>
@@ -11,16 +15,20 @@
     <Authorized>
         @if (context.User.IsInRole("Member"))
         {
-            <ul class="links" aria-label="Your pages">
-                <li><a href="/host-call">Nominate games</a></li>
-                <li><a href="/me/channels">Your emails</a></li>
-                @if (context.User.IsInRole("Organiser"))
-                {
-                    <li><a href="/organiser">Organiser dashboard</a></li>
-                    <li><a href="/organiser/seating">Seating</a></li>
-                    <li><a href="/organiser/members">Members</a></li>
-                }
+            <h2 id="yours">Your pages</h2>
+            <ul class="tiles" aria-labelledby="yours">
+                <li><a class="tile accent-2" href="/host-call"><strong>Nominate games</strong><span>Offer the games you'll host</span></a></li>
+                <li><a class="tile" href="/me/channels"><strong>Your emails</strong><span>Choose what we send you</span></a></li>
             </ul>
+            @if (context.User.IsInRole("Organiser"))
+            {
+                <h2 id="org">Organiser</h2>
+                <ul class="tiles" aria-labelledby="org">
+                    <li><a class="tile accent" href="/organiser"><strong>Dashboard</strong><span>The night at a glance, and the club's look</span></a></li>
+                    <li><a class="tile" href="/organiser/seating"><strong>Seating</strong><span>Tables, once voting closes</span></a></li>
+                    <li><a class="tile" href="/organiser/members"><strong>Members</strong><span>Invite and open links</span></a></li>
+                </ul>
+            }
         }
         else
         {
