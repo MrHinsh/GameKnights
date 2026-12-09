@@ -80,6 +80,12 @@ public sealed class ClubSettings
     public decimal BordaOk { get; set; } = 0.5m;
     public int MaxNominationsPerHost { get; set; } = 3;
     public int MaxRanks { get; set; } = 3;
+    /// <summary>The selection mode option, by name; Democracy is how the club has always chosen games.</summary>
+    public string SelectionMode { get; set; } = "Democracy";
+    /// <summary>The seating approach option, by name.</summary>
+    public string SeatingApproach { get; set; } = "AllocatorWithReview";
+    /// <summary>The allocator option the seating approach drafts tables with, by name.</summary>
+    public string Allocator { get; set; } = "Manual";
     public ClubTheme Theme { get; set; } = ClubTheme.Neutral;
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }

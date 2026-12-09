@@ -26,7 +26,8 @@ internal static class MembershipMap
         s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.AverageTableSize, s.Tables,
         s.TeachAllowanceMinutes, s.ScoringMethod == ScoringMethod.Stv ? ScoringMethodDto.Stv : ScoringMethodDto.Borda,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
-        s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral);
+        s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
+        s.SelectionMode, s.SeatingApproach, s.Allocator);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 

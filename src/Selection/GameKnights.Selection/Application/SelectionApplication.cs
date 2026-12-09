@@ -8,6 +8,7 @@ using GameKnights.Selection.Domain.Nominations;
 using GameKnights.Selection.Domain.Phases;
 using GameKnights.Selection.Domain.Votes;
 using GameKnights.Selection.Domain.VoteScoring;
+using GameKnights.SharedKernel.Options;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 
@@ -63,6 +64,50 @@ internal static class SelectionMap
     public static RunningGameDto ToDto(this ChosenGame c) => new(c.GameId, c.Host, c.MinPlayers, c.MaxPlayers);
 }
 
+/// <summary>The options the club's settings choose for each Selection slot (a snapshot per night is T101).</summary>
+public sealed record ChosenSelectionOptions(
+    SelectionClubSettings Club,
+    IHostSelectionPolicy HostSelection,
+    IGameOfferingPolicy GameOffering,
+    IParticipantChoicePolicy ParticipantChoice,
+    IVoteScoringPolicy VoteScoring);
+
+/// <summary>
+/// Resolves the option for each slot by the name the club's settings give, through each slot's
+/// registry. Selection never names or creates an option itself.
+/// </summary>
+public sealed class SelectionOptions(
+    IMembershipQueries membership,
+    OptionRegistry<ISelectionMode> modes,
+    OptionRegistry<IHostSelectionPolicy> hostSelection,
+    OptionRegistry<IGameOfferingPolicy> gameOffering,
+    OptionRegistry<IParticipantChoicePolicy> participantChoice,
+    OptionRegistry<IVoteScoringPolicy> voteScoring)
+{
+    public async Task<ChosenSelectionOptions> ChosenAsync(CancellationToken ct)
+    {
+        var club = ToSelection(await membership.GetClubSettingsAsync(ct));
+        var stages = modes.Get(club.Mode).Stages(club);
+        return new ChosenSelectionOptions(
+            club,
+            hostSelection.Get(stages.HostSelection),
+            gameOffering.Get(stages.GameOffering),
+            participantChoice.Get(stages.ParticipantChoice),
+            voteScoring.Get(stages.VoteScoring));
+    }
+
+    /// <summary>The club's settings as Selection's options read them.</summary>
+    public static SelectionClubSettings ToSelection(ClubSettingsDto s) => new(
+        s.SelectionMode,
+        s.ScoringMethod == ScoringMethodDto.Stv ? "Stv" : "Borda",
+        s.MaxNominationsPerHost,
+        s.MaxRanks,
+        s.Borda.First,
+        s.Borda.Second,
+        s.Borda.Third,
+        s.Borda.Ok);
+}
+
 /// <summary>Shared look-ups used by several Selection use cases.</summary>
 public sealed class SelectionContext(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock)
 {
@@ -102,7 +147,7 @@ public sealed class SetPhaseDeadlines(ISelectionRepository repo, IMembershipQuer
 }
 
 public sealed class RankOfferedGames(
-    ISelectionRepository repo, SelectionContext context, IPeopleQueries people, IGameNightQueries nights, IMembershipQueries membership)
+    ISelectionRepository repo, SelectionContext context, IPeopleQueries people, IGameNightQueries nights, SelectionOptions options)
     : IRankOfferedGames
 {
     public async Task<Result<BallotDto>> CastAsync(
@@ -143,14 +188,14 @@ public sealed class RankOfferedGames(
             return Refuse.Conflict("not-registered", "Register for the game night first, then rank games.");
         }
 
-        var settings = await membership.GetClubSettingsAsync(ct);
+        var chosen = await options.ChosenAsync(ct);
         var offered = SelectionContext.Offered(await repo.GetNominationsAsync(nightId, ct));
         var ballot = await repo.GetBallotAsync(nightId, person, ct);
         var isNew = ballot is null;
         ballot ??= Ballot.Start(nightId, person);
         var isProxy = isOrganiser && actor != person;
         var effectiveChannel = isProxy ? Channel.Proxy : channel;
-        var refused = ballot.Cast(ranks, ok, no, offered, settings.MaxRanks, effectiveChannel, isProxy, context.Now);
+        var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now);
         if (refused is not null)
         {
             return refused;
@@ -169,21 +214,19 @@ public sealed class RankOfferedGames(
 }
 
 public sealed class Nominate(
-    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership)
+    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, SelectionOptions options)
     : INominate
 {
     public async Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct)
     {
-        if (await membership.GetRoleAsync(host, ct) is null)
-        {
-            return Refuse.Forbidden("members-only", "Sign in as a club member to nominate games.");
-        }
-
+        var chosen = await options.ChosenAsync(ct);
+        var role = await membership.GetRoleAsync(host, ct);
         var hostCall = await context.PhaseAsync(request.NightId, PhaseKind.HostCall, ct);
-        var isOrganiser = await context.IsOrganiserAsync(host, ct);
-        if (!isOrganiser && (hostCall is null || !hostCall.IsOpen(context.Now)))
+        var mayHost = chosen.HostSelection.MayHost(
+            new HostCandidate(role is not null, role == RoleDto.Organiser, hostCall is not null && hostCall.IsOpen(context.Now)), chosen.Club);
+        if (mayHost is not null)
         {
-            return Refuse.Conflict("host-call-closed", "Nominations are closed for this game night.");
+            return mayHost;
         }
 
         var found = await games.GetAsync(request.GameId, ct);
@@ -194,12 +237,10 @@ public sealed class Nominate(
 
         var game = Result<GameDto>.Ok(found);
 
-        var settings = await membership.GetClubSettingsAsync(ct);
         var all = await repo.GetNominationsAsync(request.NightId, ct);
         var hostsActive = all.Where(n => n.HostPersonId == host && !n.Withdrawn).ToList();
-        var nomination = HostCall.Nominate(hostsActive, request.NightId, host, game.Value!.Id,
-            new PlayerRange(game.Value.MinPlayers, game.Value.MaxPlayers), request.MinPlayers, request.MaxPlayers, request.Preferred,
-            settings.MaxNominationsPerHost);
+        var nomination = HostCall.Nominate(chosen.GameOffering, chosen.Club, hostsActive, request.NightId, host, game.Value!.Id,
+            new PlayerRange(game.Value.MinPlayers, game.Value.MaxPlayers), request.MinPlayers, request.MaxPlayers, request.Preferred);
         if (!nomination.IsSuccess)
         {
             return nomination.Refusal!;
@@ -253,18 +294,18 @@ public sealed class Nominate(
     }
 
     public Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"players {minPlayers}-{maxPlayers}", (n, bgg) => HostCall.SetPlayers(n, bgg, minPlayers, maxPlayers), ct);
+        Change(nightId, nominationId, actor, $"players {minPlayers}-{maxPlayers}", (offering, n, bgg) => HostCall.SetPlayers(offering, n, bgg, minPlayers, maxPlayers), ct);
 
     public Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct) =>
         Change(nightId, nominationId, actor, $"+{expansion.Name}",
-            (n, _) => HostCall.AddExpansion(n, new NominationExpansion(expansion.BggId, expansion.Name, expansion.MaxPlayers)), ct);
+            (offering, n, _) => HostCall.AddExpansion(offering, n, new NominationExpansion(expansion.BggId, expansion.Name, expansion.MaxPlayers)), ct);
 
     public Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"-{name}", (n, bgg) => HostCall.RemoveExpansion(n, bgg, name), ct);
+        Change(nightId, nominationId, actor, $"-{name}", (offering, n, bgg) => HostCall.RemoveExpansion(offering, n, bgg, name), ct);
 
     // The host, or an organiser, until voting closes (organisers any time), as for withdrawing.
     private async Task<Result<OfferedHostDto>> Change(
-        GameNightId nightId, Guid nominationId, PersonId actor, string change, Func<Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct)
+        GameNightId nightId, Guid nominationId, PersonId actor, string change, Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct)
     {
         var nomination = (await repo.GetNominationsAsync(nightId, ct)).FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn);
         if (nomination is null)
@@ -290,7 +331,8 @@ public sealed class Nominate(
             return Refuse.NotFound("game-not-found", "That game isn't known any more.");
         }
 
-        var done = apply(nomination, new PlayerRange(game.MinPlayers, game.MaxPlayers));
+        var offering = (await options.ChosenAsync(ct)).GameOffering;
+        var done = apply(offering, nomination, new PlayerRange(game.MinPlayers, game.MaxPlayers));
         if (!done.IsSuccess)
         {
             return done.Refusal!;
@@ -367,11 +409,11 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
 }
 
 /// <summary>Builds the scoring inputs once, for the score sheet and the games that run.</summary>
-public sealed class Scorer(ISelectionRepository repo, IMembershipQueries membership)
+public sealed class Scorer(ISelectionRepository repo, SelectionOptions options)
 {
     public async Task<(ScoreSheet Sheet, IReadOnlyList<Nomination> Nominations, int Tables)> ScoreAsync(GameNightId night, int tables, CancellationToken ct)
     {
-        var settings = await membership.GetClubSettingsAsync(ct);
+        var chosen = await options.ChosenAsync(ct);
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
         var games = nominations.GroupBy(n => n.GameId)
@@ -380,10 +422,7 @@ public sealed class Scorer(ISelectionRepository repo, IMembershipQueries members
         var ballots = (await repo.GetBallotsAsync(night, ct))
             .Select(b => new ScoringBallot(b.PersonId, b.EffectiveRanks(offered), b.EffectiveOk(offered)))
             .ToList();
-        IVoteScoringPolicy policy = settings.ScoringMethod == ScoringMethodDto.Stv
-            ? new StvScoring(tables)
-            : new BordaScoring([settings.Borda.First, settings.Borda.Second, settings.Borda.Third], settings.Borda.Ok);
-        return (policy.Score(games, ballots), nominations, tables);
+        return (chosen.VoteScoring.Score(games, ballots, new VoteScoringContext(tables, chosen.Club)), nominations, tables);
     }
 }
 

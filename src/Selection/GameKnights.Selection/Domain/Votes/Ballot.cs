@@ -1,3 +1,4 @@
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 
@@ -28,12 +29,13 @@ public sealed class Ballot
     public static Ballot Start(GameNightId night, PersonId person) =>
         new() { Id = Guid.NewGuid(), GameNightId = night, PersonId = person };
 
-    /// <summary>Replace the ballot's contents after checking the rules.</summary>
+    /// <summary>Replace the ballot's contents once the night's participant choice option accepts them.</summary>
     public Refusal? Cast(
+        IParticipantChoicePolicy choice, SelectionClubSettings club,
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
-        IReadOnlySet<GameId> offered, int maxRanks, Channel channel, bool isProxy, DateTimeOffset now)
+        IReadOnlySet<GameId> offered, Channel channel, bool isProxy, DateTimeOffset now)
     {
-        var refused = Validate(ranks, ok, no, offered, maxRanks);
+        var refused = choice.Validate(ranks, ok, no, offered, club);
         if (refused is not null)
         {
             return refused;
@@ -45,34 +47,6 @@ public sealed class Ballot
         Channel = channel;
         IsProxy = isProxy;
         UpdatedAt = now;
-        return null;
-    }
-
-    public static Refusal? Validate(
-        IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
-        IReadOnlySet<GameId> offered, int maxRanks)
-    {
-        if (ranks.Count < 1)
-        {
-            return Refuse.Invalid("rank-at-least-one", "Rank at least one game.");
-        }
-
-        if (ranks.Count > maxRanks)
-        {
-            return Refuse.Invalid("too-many-ranks", $"You can rank up to {maxRanks} games.");
-        }
-
-        var all = ranks.Concat(ok).Concat(no).ToList();
-        if (all.Count != all.Distinct().Count())
-        {
-            return Refuse.Invalid("game-marked-twice", "Each game can be ranked, OK or no, but only one of them.");
-        }
-
-        if (all.Any(g => !offered.Contains(g)))
-        {
-            return Refuse.Invalid("game-not-offered", "One of those games is no longer offered. Refresh the page.");
-        }
-
         return null;
     }
 

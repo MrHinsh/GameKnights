@@ -1,3 +1,4 @@
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Selection.Domain.Nominations;
@@ -57,43 +58,31 @@ public sealed class Nomination
     }
 }
 
-/// <summary>The player range BGG gives a game, which a host may narrow, or widen only as far as a chosen BGG expansion allows.</summary>
-public sealed record PlayerRange(int Min, int Max);
-
 /// <summary>An expansion on a nomination: from BGG (with its id and player maximum, when BGG gives one) or free text.</summary>
 public sealed record NominationExpansion(int? BggId, string Name, int? MaxPlayers);
 
-/// <summary>A game night's nominations and the host-call rules.</summary>
+/// <summary>
+/// A game night's nominations: applies the night's game offering option's decisions to them. The
+/// rules themselves (limits, player ranges, expansions) belong to the option.
+/// </summary>
 public static class HostCall
 {
-    /// <summary>
-    /// Add a nomination: at most <paramref name="maxPerHost"/> active nominations per host, players within
-    /// BGG's range, and exactly one preferred when the host has any.
-    /// </summary>
+    public static OfferState ToOffer(this Nomination n) =>
+        new(n.Id, n.GameId, n.Preferred, n.MinPlayers, n.MaxPlayers, n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList());
+
+    /// <summary>Add a nomination if the game offering accepts it; a new preferred game replaces the host's old one.</summary>
     public static Result<Nomination> Nominate(
-        IReadOnlyList<Nomination> hostsActive, GameNightId night, PersonId host, GameId game, PlayerRange bgg,
-        int? min, int? max, bool preferred, int maxPerHost)
+        IGameOfferingPolicy offering, SelectionClubSettings club, IReadOnlyList<Nomination> hostsActive,
+        GameNightId night, PersonId host, GameId game, PlayerRange bgg, int? min, int? max, bool preferred)
     {
-        if (hostsActive.Count >= maxPerHost)
+        var offer = offering.Offer(hostsActive.Select(ToOffer).ToList(), game, bgg, min, max, preferred, club);
+        if (!offer.IsSuccess)
         {
-            return Refuse.Conflict("nomination-limit", $"You can nominate up to {maxPerHost} games for a night.");
+            return offer.Refusal!;
         }
 
-        if (hostsActive.Any(n => n.GameId == game))
-        {
-            return Refuse.Conflict("already-nominated", "You've already nominated that game.");
-        }
-
-        var lo = min ?? bgg.Min;
-        var hi = max ?? bgg.Max;
-        if (lo < bgg.Min || hi > bgg.Max || lo > hi || lo < 1)
-        {
-            return Refuse.Invalid("players-out-of-range", $"Players must be within the game's range ({bgg.Min}–{bgg.Max}).");
-        }
-
-        var nomination = Nomination.Create(night, host, game, lo, hi, host);
-        var makePreferred = preferred || hostsActive.Count == 0;
-        if (makePreferred)
+        var nomination = Nomination.Create(night, host, game, offer.Value!.MinPlayers, offer.Value.MaxPlayers, host);
+        if (offer.Value.Preferred)
         {
             foreach (var n in hostsActive)
             {
@@ -101,7 +90,7 @@ public static class HostCall
             }
         }
 
-        nomination.SetPreferred(makePreferred);
+        nomination.SetPreferred(offer.Value.Preferred);
         return Result<Nomination>.Ok(nomination);
     }
 
@@ -126,67 +115,41 @@ public static class HostCall
 
     public static void Repoint(Nomination nomination, PersonId from, PersonId to) => nomination.Repoint(from, to);
 
-    public const int MaxExpansions = 10;
-    public const int MaxExpansionNameLength = 100;
-
-    /// <summary>The most players allowed: BGG's maximum, or more when a chosen BGG expansion supports more.</summary>
-    public static int AllowedMax(Nomination nomination, PlayerRange bgg) =>
-        Math.Max(bgg.Max, nomination.Expansions.Select(e => e.MaxPlayers ?? 0).DefaultIfEmpty(0).Max());
-
-    /// <summary>Set the player range: from BGG's minimum up to <see cref="AllowedMax"/> (FR-037).</summary>
-    public static Result<bool> SetPlayers(Nomination nomination, PlayerRange bgg, int min, int max)
+    public static Result<bool> SetPlayers(IGameOfferingPolicy offering, Nomination nomination, PlayerRange bgg, int min, int max)
     {
-        var allowed = AllowedMax(nomination, bgg);
-        if (min < Math.Max(1, bgg.Min) || max > allowed || min > max)
+        var players = offering.SetPlayers(nomination.ToOffer(), bgg, min, max);
+        if (!players.IsSuccess)
         {
-            var with = allowed > bgg.Max ? $" ({allowed} with the expansions)" : "";
-            return Refuse.Invalid("players-out-of-range", $"Players must be within the game's range ({bgg.Min}–{bgg.Max}{with}).");
+            return players.Refusal!;
         }
 
-        nomination.SetPlayers(min, max);
+        nomination.SetPlayers(players.Value!.Min, players.Value.Max);
         return Result<bool>.Ok(true);
     }
 
-    /// <summary>Add an expansion; the same one twice, a blank name or more than <see cref="MaxExpansions"/> is refused.</summary>
-    public static Result<bool> AddExpansion(Nomination nomination, NominationExpansion expansion)
+    public static Result<bool> AddExpansion(IGameOfferingPolicy offering, Nomination nomination, NominationExpansion expansion)
     {
-        var name = (expansion.Name ?? "").Trim();
-        if (name.Length == 0 || name.Length > MaxExpansionNameLength)
+        var added = offering.AddExpansion(nomination.ToOffer(), new ExpansionDto(expansion.BggId, expansion.Name, expansion.MaxPlayers));
+        if (!added.IsSuccess)
         {
-            return Refuse.Invalid("expansion-name", $"Give the expansion a name of up to {MaxExpansionNameLength} characters.");
+            return added.Refusal!;
         }
 
-        if (nomination.Expansions.Count >= MaxExpansions)
-        {
-            return Refuse.Conflict("expansion-limit", $"A game can have up to {MaxExpansions} expansions.");
-        }
-
-        if (nomination.Expansions.Any(e => (expansion.BggId is not null && e.BggId == expansion.BggId)
-            || string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            return Refuse.Conflict("expansion-already-added", "That expansion is already on this game.");
-        }
-
-        nomination.AddExpansion(expansion with { Name = name, MaxPlayers = expansion.MaxPlayers is > 0 ? expansion.MaxPlayers : null });
+        nomination.AddExpansion(new NominationExpansion(added.Value!.BggId, added.Value.Name, added.Value.MaxPlayers));
         return Result<bool>.Ok(true);
     }
 
-    /// <summary>Remove an expansion; a maximum it allowed shrinks back to what is still allowed.</summary>
-    public static Result<bool> RemoveExpansion(Nomination nomination, PlayerRange bgg, string name)
+    public static Result<bool> RemoveExpansion(IGameOfferingPolicy offering, Nomination nomination, PlayerRange bgg, string name)
     {
-        var expansion = nomination.Expansions.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
-        if (expansion is null)
+        var removed = offering.RemoveExpansion(nomination.ToOffer(), bgg, name);
+        if (!removed.IsSuccess)
         {
-            return Refuse.NotFound("expansion-not-found", "That expansion isn't on this game.");
+            return removed.Refusal!;
         }
 
-        nomination.RemoveExpansion(expansion);
-        var allowed = AllowedMax(nomination, bgg);
-        if (nomination.MaxPlayers > allowed)
-        {
-            nomination.SetPlayers(Math.Min(nomination.MinPlayers, allowed), allowed);
-        }
-
+        var (expansion, players) = removed.Value;
+        nomination.RemoveExpansion(nomination.Expansions.First(e => e.BggId == expansion.BggId && e.Name == expansion.Name));
+        nomination.SetPlayers(players.Min, players.Max);
         return Result<bool>.Ok(true);
     }
 }

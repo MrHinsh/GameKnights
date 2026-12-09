@@ -25,6 +25,14 @@ using GameKnights.Selection.Data;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel.Events;
+using GameKnights.Selection.Modes.Democracy;
+using GameKnights.Selection.HostSelection.Volunteer;
+using GameKnights.Selection.GameOffering.HostPicks;
+using GameKnights.Selection.ParticipantChoice.RankedChoice;
+using GameKnights.Selection.VoteScoring.Borda;
+using GameKnights.Selection.VoteScoring.Stv;
+using GameKnights.Seating.Approaches.AllocatorWithReview;
+using GameKnights.Seating.Allocators.Manual;
 using GameKnights.Api.Client;
 using GameKnights.Host;
 using GameKnights.Web.Api;
@@ -53,6 +61,16 @@ services
     .AddSelectionModule()
     .AddSeatingModule()
     .AddNotificationsModule();
+
+// Options, one per slot today; the club's settings choose among them by name (docs/design.md, Extension points).
+services.AddSingleton<ISelectionMode, Democracy>();
+services.AddSingleton<IHostSelectionPolicy, Volunteer>();
+services.AddSingleton<IGameOfferingPolicy, HostPicks>();
+services.AddSingleton<IParticipantChoicePolicy, RankedChoice>();
+services.AddSingleton<IVoteScoringPolicy, BordaScoring>();
+services.AddSingleton<IVoteScoringPolicy, StvScoring>();
+services.AddSingleton<ISeatingApproach, AllocatorWithReview>();
+services.AddSingleton<IAllocator, ManualAllocator>();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();

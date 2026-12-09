@@ -1,4 +1,7 @@
+using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.Nominations;
+using GameKnights.Selection.GameOffering.HostPicks;
+using GameKnights.Selection.ParticipantChoice.RankedChoice;
 using GameKnights.Selection.Domain.Votes;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
@@ -14,7 +17,7 @@ public class NominationTests
 
     private static Result<Nomination> Nominate(List<Nomination> active, GameId? game = null, int? min = null, int? max = null, bool preferred = false, int limit = 3)
     {
-        var r = HostCall.Nominate(active, Night, Host, game ?? GameId.New(), TwoToFive, min, max, preferred, limit);
+        var r = HostCall.Nominate(new HostPicks(), new SelectionClubSettings(MaxNominationsPerHost: limit), active, Night, Host, game ?? GameId.New(), TwoToFive, min, max, preferred);
         if (r.IsSuccess)
         {
             active.Add(r.Value!);
@@ -118,7 +121,7 @@ public class NominationTests
     {
         GameId a = GameId.New(), b = GameId.New(), c = GameId.New();
         var ballot = Ballot.Start(Night, PersonId.New());
-        ballot.Cast([a, b, c], [], [], new HashSet<GameId> { a, b, c }, 3, Channel.OpenLink, false, DateTimeOffset.UnixEpoch);
+        ballot.Cast(new RankedChoice(), new SelectionClubSettings(), [a, b, c], [], [], new HashSet<GameId> { a, b, c }, Channel.OpenLink, false, DateTimeOffset.UnixEpoch);
 
         // a is withdrawn: b becomes 1st choice and c 2nd.
         Assert.Equal([b, c], ballot.EffectiveRanks(new HashSet<GameId> { b, c }));

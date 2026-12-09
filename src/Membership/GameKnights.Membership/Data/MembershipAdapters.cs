@@ -37,6 +37,10 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(s => s.ScoringMethod).HasConversion<string>().HasMaxLength(8);
             e.Property(s => s.MeetingDay).HasConversion<string>().HasMaxLength(10);
             e.Property(s => s.Theme).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ClubTheme.Neutral).HasSentinel(ClubTheme.Neutral);
+            // Option names per slot; an existing club keeps today's options.
+            e.Property(s => s.SelectionMode).HasMaxLength(64).HasDefaultValue("Democracy");
+            e.Property(s => s.SeatingApproach).HasMaxLength(64).HasDefaultValue("AllocatorWithReview");
+            e.Property(s => s.Allocator).HasMaxLength(64).HasDefaultValue("Manual");
             foreach (var p in new[] { nameof(ClubSettings.BordaFirst), nameof(ClubSettings.BordaSecond), nameof(ClubSettings.BordaThird), nameof(ClubSettings.BordaOk) })
             {
                 e.Property(p).HasPrecision(5, 2);

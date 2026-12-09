@@ -1,3 +1,4 @@
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Selection.Domain.VoteScoring;
@@ -11,7 +12,7 @@ public sealed record RunningGame(GameId GameId, PersonId Host, int MinPlayers, i
 /// <summary>
 /// Decide the games that run from a score sheet. A host runs at most one game; when two of a host's
 /// nominations both qualify, the preferred one runs, else the higher-scoring. A game qualifies when it
-/// can reach its minimum players from its supporters (and, under STV, was elected). Two hosts of the
+/// can reach its minimum players from its supporters (and, when the scoring method elects games, was elected). Two hosts of the
 /// same game both run only if support covers both tables' minimums. At most <c>tables</c> games run.
 /// </summary>
 public static class GamesThatRunRule
@@ -20,7 +21,7 @@ public static class GamesThatRunRule
     {
         var rank = sheet.Games.Select((g, i) => (g.GameId, i)).ToDictionary(x => x.GameId, x => x.i);
         var byGame = sheet.Games.ToDictionary(g => g.GameId);
-        var requireElected = sheet.Method == "STV";
+        var requireElected = sheet.ElectedOnly;
 
         bool Qualifies(HostOffer o) =>
             byGame.TryGetValue(o.GameId, out var s)

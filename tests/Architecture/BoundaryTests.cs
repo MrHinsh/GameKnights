@@ -30,6 +30,16 @@ public class BoundaryTests
         // Sign-in options build the club's cookie through People.Contracts' IClubPrincipals, so they need no Membership.
         ["GameKnights.People.SignIn.Auth0"] = ["People"],
         ["GameKnights.People.SignIn.Development"] = ["People"],
+        // Selection's options: a mode and one option per stage.
+        ["GameKnights.Selection.Modes.Democracy"] = ["Selection"],
+        ["GameKnights.Selection.HostSelection.Volunteer"] = ["Selection"],
+        ["GameKnights.Selection.GameOffering.HostPicks"] = ["Selection"],
+        ["GameKnights.Selection.ParticipantChoice.RankedChoice"] = ["Selection"],
+        ["GameKnights.Selection.VoteScoring.Borda"] = ["Selection"],
+        ["GameKnights.Selection.VoteScoring.Stv"] = ["Selection"],
+        // Seating's options: the approach and the allocator it drafts with.
+        ["GameKnights.Seating.Approaches.AllocatorWithReview"] = ["Seating"],
+        ["GameKnights.Seating.Allocators.Manual"] = ["Seating"],
         // The SharedKernel's own live-updates port: no capability at all.
         ["GameKnights.SharedKernel.LiveUpdates.SignalR"] = [],
     };

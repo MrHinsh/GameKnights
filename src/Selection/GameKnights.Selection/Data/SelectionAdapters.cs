@@ -12,6 +12,8 @@ using GameKnights.SharedKernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using GameKnights.SharedKernel.Options;
 
 namespace GameKnights.Selection.Data;
 
@@ -138,6 +140,9 @@ public static class SelectionModule
     {
         services.AddScoped<ISelectionRepository, SelectionRepository>();
         services.AddScoped<SelectionContext>();
+        // Each slot's options by name; the hosts register the options themselves.
+        services.TryAddSingleton(typeof(OptionRegistry<>));
+        services.AddScoped<SelectionOptions>();
         services.AddScoped<Scorer>();
         services.AddScoped<ISelectionQueries, SelectionQueries>();
         services.AddScoped<IRankOfferedGames, RankOfferedGames>();

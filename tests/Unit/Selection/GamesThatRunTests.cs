@@ -1,3 +1,4 @@
+using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.VoteScoring;
 using GameKnights.SharedKernel;
 
@@ -97,7 +98,7 @@ public class GamesThatRunTests
     [Fact]
     public void Under_STV_only_elected_games_run()
     {
-        var sheet = new ScoreSheet("STV", [new GameScore(A, 3, 3, true, 1), new GameScore(B, 2, 3, false, null)]);
+        var sheet = new ScoreSheet("STV", [new GameScore(A, 3, 3, true, 1), new GameScore(B, 2, 3, false, null)], ElectedOnly: true);
 
         var running = GamesThatRunRule.Choose(sheet, [Offer(Host1, A), Offer(Host2, B)], tables: 4);
 

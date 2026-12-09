@@ -1,4 +1,6 @@
+using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.Votes;
+using GameKnights.Selection.ParticipantChoice.RankedChoice;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 
@@ -11,7 +13,7 @@ public class BallotTests
     private static readonly DateTimeOffset Now = new(2026, 12, 7, 19, 0, 0, TimeSpan.Zero);
 
     private static Refusal? Cast(Ballot b, GameId[] ranks, GameId[]? ok = null, GameId[]? no = null, int max = 3) =>
-        b.Cast(ranks, ok ?? [], no ?? [], Offered, max, Channel.OpenLink, false, Now);
+        b.Cast(new RankedChoice(), new SelectionClubSettings(MaxRanks: max), ranks, ok ?? [], no ?? [], Offered, Channel.OpenLink, false, Now);
 
     private static Ballot New() => Ballot.Start(GameNightId.New(), PersonId.New());
 

@@ -39,7 +39,10 @@ public sealed record ClubSettingsDto(
     int MaxNominationsPerHost,
     int MaxRanks,
     bool SetUpComplete,
-    ClubThemeDto Theme = ClubThemeDto.Neutral);
+    ClubThemeDto Theme = ClubThemeDto.Neutral,
+    string SelectionMode = "Democracy",
+    string SeatingApproach = "AllocatorWithReview",
+    string Allocator = "Manual");
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 

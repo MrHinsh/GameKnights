@@ -1,4 +1,6 @@
-using GameKnights.Selection.Domain.VoteScoring;
+using GameKnights.Selection.Contracts;
+using GameKnights.Selection.VoteScoring.Borda;
+using GameKnights.Selection.VoteScoring.Stv;
 using GameKnights.SharedKernel;
 using FsCheck.Xunit;
 

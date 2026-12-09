@@ -1,101 +1,55 @@
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Options;
 
-namespace GameKnights.Selection.Domain.VoteScoring;
+namespace GameKnights.Selection.VoteScoring.Stv;
 
-/// <summary>A ballot as scoring sees it: ranks already stripped of withdrawn games.</summary>
-public sealed record ScoringBallot(PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyCollection<GameId> Ok);
-
-/// <summary>An offered game as scoring sees it. <see cref="MinPlayers"/> is the STV quota.</summary>
-public sealed record ScoringGame(GameId GameId, int MinPlayers);
-
-public sealed record GameScore(GameId GameId, decimal Score, int Supporters, bool Elected, int? ElectedInRound);
-
-/// <summary>Scores in order: best first. The same input always gives the same output.</summary>
-public sealed record ScoreSheet(string Method, IReadOnlyList<GameScore> Games);
-
-/// <summary>A rule choice for scoring votes. Both options are deterministic and ballot-order independent.</summary>
-public interface IVoteScoringPolicy
-{
-    string Name { get; }
-    ScoreSheet Score(IReadOnlyList<ScoringGame> games, IReadOnlyList<ScoringBallot> ballots);
-}
-
-internal static class Support
-{
-    /// <summary>Distinct voters who ranked the game or ticked it OK.</summary>
-    public static int Count(GameId game, IReadOnlyList<ScoringBallot> ballots) =>
-        ballots.Count(b => b.Ranks.Contains(game) || b.Ok.Contains(game));
-}
-
-/// <summary>
-/// Borda count, as the sheet's Vote Stats tab: by default 3, 2 and 1 points for 1st to 3rd choice,
-/// 0.5 for a game explicitly ticked OK, and 0 for an unmarked game. Ranks past the weights score 0.
-/// </summary>
-public sealed class BordaScoring(IReadOnlyList<decimal> rankWeights, decimal okWeight) : IVoteScoringPolicy
-{
-    public static BordaScoring Default { get; } = new([3m, 2m, 1m], 0.5m);
-
-    public string Name => "Borda";
-
-    public IReadOnlyDictionary<GameId, decimal> Points(IReadOnlyList<ScoringGame> games, IReadOnlyList<ScoringBallot> ballots)
-    {
-        var points = games.ToDictionary(g => g.GameId, _ => 0m);
-        foreach (var b in ballots)
-        {
-            for (var i = 0; i < b.Ranks.Count; i++)
-            {
-                if (points.ContainsKey(b.Ranks[i]) && i < rankWeights.Count)
-                {
-                    points[b.Ranks[i]] += rankWeights[i];
-                }
-            }
-
-            foreach (var g in b.Ok.Where(points.ContainsKey))
-            {
-                points[g] += okWeight;
-            }
-        }
-
-        return points;
-    }
-
-    public ScoreSheet Score(IReadOnlyList<ScoringGame> games, IReadOnlyList<ScoringBallot> ballots)
-    {
-        var points = Points(games, ballots);
-        var ordered = games
-            .Select(g => new GameScore(g.GameId, points[g.GameId], Support.Count(g.GameId, ballots), false, null))
-            .OrderByDescending(s => s.Score)
-            .ThenByDescending(s => s.Supporters)
-            .ThenBy(s => s.GameId.Value)
-            .ToList();
-        return new ScoreSheet(Name, ordered);
-    }
-}
+/// <summary>STV's settings. It has none of its own yet: it elects at most one game per table of the night.</summary>
+public sealed record StvSettings;
 
 /// <summary>
 /// Single transferable vote. Each ballot backs its highest continuing choice. A game whose tally
 /// reaches its own minimum player count is elected and its surplus transfers by fractional (Gregory)
 /// weights; if none reaches its quota, the weakest is dropped and its ballots transfer in full.
-/// Ties: higher tally, then higher Borda score, then game id. OK marks are ignored.
+/// Ties: higher tally, then higher Borda score (3, 2, 1 and 0.5 for OK), then game id. OK marks are
+/// otherwise ignored.
 /// </summary>
 public sealed class StvScoring : IVoteScoringPolicy
 {
+    private static readonly decimal[] TieBreakRankPoints = [3m, 2m, 1m];
+    private const decimal TieBreakOkPoints = 0.5m;
+
     private readonly int _maxElected;
 
-    /// <param name="maxElected">Stop once this many games are elected (the number of tables).</param>
-    public StvScoring(int maxElected = int.MaxValue) => _maxElected = maxElected;
+    public StvScoring()
+        : this(int.MaxValue)
+    {
+    }
 
-    public string Name => "STV";
+    /// <param name="maxElected">Stop once this many games are elected (the number of tables).</param>
+    public StvScoring(int maxElected) => _maxElected = maxElected;
+
+    public string Name => "Stv";
+
+    public OptionDescription Description { get; } = new(
+        "STV",
+        "Each ballot backs its highest choice still in the running; a game is elected once its backers reach its minimum players, and spare or dropped votes pass to the next choice.",
+        []);
+
+    public Type SettingsType => typeof(StvSettings);
+
+    /// <summary>Elects at most one game per table of the night.</summary>
+    public ScoreSheet Score(IReadOnlyList<ScoringGame> games, IReadOnlyList<ScoringBallot> ballots, VoteScoringContext context) =>
+        new StvScoring(context.Tables).Score(games, ballots);
 
     public ScoreSheet Score(IReadOnlyList<ScoringGame> games, IReadOnlyList<ScoringBallot> ballots)
     {
-        var borda = BordaScoring.Default.Points(games, ballots);
+        var borda = TieBreakPoints(games, ballots);
         var quota = games.ToDictionary(g => g.GameId, g => (decimal)Math.Max(1, g.MinPlayers));
         var continuing = new HashSet<GameId>(games.Select(g => g.GameId));
         var weights = ballots.Select(_ => 1m).ToArray();
         var lastTally = games.ToDictionary(g => g.GameId, _ => 0m);
         var electedRound = new Dictionary<GameId, int>();
-        var eliminated = new List<GameId>();
         var round = 0;
         var tolerance = 0.000001m * Math.Max(1, ballots.Count);
 
@@ -148,7 +102,6 @@ public sealed class StvScoring : IVoteScoringPolicy
                 .ThenByDescending(kv => kv.Key.Value)
                 .First().Key;
             continuing.Remove(loser);
-            eliminated.Add(loser);
         }
 
         var electedOrder = electedRound.OrderBy(kv => kv.Value).Select(kv => kv.Key);
@@ -159,10 +112,33 @@ public sealed class StvScoring : IVoteScoringPolicy
             .Select(g => new GameScore(
                 g,
                 Math.Round(lastTally[g], 2),
-                Support.Count(g, ballots),
+                ballots.Count(b => b.Ranks.Contains(g) || b.Ok.Contains(g)),
                 electedRound.ContainsKey(g),
                 electedRound.TryGetValue(g, out var r) ? r : null))
             .ToList();
-        return new ScoreSheet(Name, sheet);
+        return new ScoreSheet(Description.Name, sheet, ElectedOnly: true);
+    }
+
+    /// <summary>Borda points with the default weights, used only to break ties.</summary>
+    private static Dictionary<GameId, decimal> TieBreakPoints(IReadOnlyList<ScoringGame> games, IReadOnlyList<ScoringBallot> ballots)
+    {
+        var points = games.ToDictionary(g => g.GameId, _ => 0m);
+        foreach (var b in ballots)
+        {
+            for (var i = 0; i < b.Ranks.Count && i < TieBreakRankPoints.Length; i++)
+            {
+                if (points.ContainsKey(b.Ranks[i]))
+                {
+                    points[b.Ranks[i]] += TieBreakRankPoints[i];
+                }
+            }
+
+            foreach (var g in b.Ok.Where(points.ContainsKey))
+            {
+                points[g] += TieBreakOkPoints;
+            }
+        }
+
+        return points;
     }
 }
