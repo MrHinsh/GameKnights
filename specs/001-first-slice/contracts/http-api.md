@@ -30,7 +30,7 @@ is also the invite link and opens the full attendee system (decided 2026-12-09).
 | PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/players | Open | `{ minPlayers, maxPlayers }` (FR-037) |
 | POST · DELETE | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/expansions | Open | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
 | PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/teaching | Open | `{ teaching }`: `WatchVideo` (the default), `WillingToTeach` or `MustWatchVideo`, for a name-only host (FR-012b) |
-| GET | /n/{link}/help/{screen} | Open | Plain-language help for a screen; needs no account (FR-033a) |
+| GET | /n/{link}/help/{screen} | Open | Plain-language help for a screen; needs no account (FR-033a). Not built as an operation: each page carries its own help block, club link pages included, and `tests/Architecture/HelpTests.cs` fails when a page has none (7249935) |
 
 **The attendee cookie (not under `/api`).** Opening `/n/{link}` in a browser sets the first-party
 cookie `club_link` (HttpOnly, Secure over HTTPS, SameSite=Lax, protected with Data Protection, one
@@ -104,7 +104,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | POST | /seating/placement-rules/KeepApart/pairs | `{ personA, personB }`: add a pair; 409 when it exists or names one person twice; audited |
 | DELETE | /seating/placement-rules/KeepApart/pairs/{pairId} | Remove a pair; audited |
 | PUT | /game-nights/{id}/nominations/{nid}/teaching/for/{personId} | `{ teaching }`: set a nomination's teaching choice for its host, proxy, marked and audited (FR-012b) |
-| GET · PUT | /members/{personId}/settings | Read and change any member's settings for them, signed-in members included: display name and message choices; audited (FR-027a) |
+| GET · PUT | /members/{personId}/settings | Read and change any member's settings for them, signed-in members included: display name and message choices; audited (FR-027a). Built as a `GET` here with `PUT /members/{personId}/name` and `PUT /members/{personId}/emails` (see Member settings and email setup, as built) |
 | GET | /selection/strategies | Every stage strategy by name, with its settings and whether it is built |
 | POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, their number as set by the organiser or else proposed by the strategy, seats, unseated, and the strategy's own view); the night's placement rules are applied on top of the strategy, and the proposal returns each seat's rule results and the list of what the strategy could not satisfy, each with the rule and its reason (FR-045); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer |
 | GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts |
@@ -243,6 +243,72 @@ three-letter weekday and a time, either side optional: for example
 Not built here: a selection mode or a table limit on a series or a night, changing an open night's
 venue, times or limits (`/game-nights/{id}/settings`), and telling people when a night is cancelled
 or moved.
+
+## Member settings and email setup, as built (organisers)
+
+Built on 2026-12-09 (770e82f, 6880742, fc006b7). Every operation here is for a signed-in organiser:
+without sign-in it is refused with 400 `sign-in-required`, and for anyone else with 403
+`organisers-only`. Each change is audited. The typed client is `ClubApi.MemberSettings.cs` and
+`ClubApi.EmailSetup.cs` in GameKnights.Api.Client; the routes are mapped in `MemberEndpoints.cs` and
+`EmailSetupEndpoints.cs` (GameKnights.Api).
+
+**A member's settings, changed for them** (FR-027a; the screen is `/organiser/members/{id}/settings`,
+reached from Members)
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | /members/{id}/settings | — | `{ personId, name, hasAccount, emails: [{ kind, label, on }] }`: the member's display name and, for an account holder, each kind of email and whether they get it. `emails` is empty for a name-only member, who gets no email. 404 `person-not-found` |
+| PUT | /members/{id}/name | `{ name }` | Change the member's display name, 1 to 40 characters, signed-in members included. 409 `name-taken` when someone else in the club uses it; 404 `person-not-found`; the same name again changes nothing |
+| PUT | /members/{id}/emails | `{ kind, on }` | Turn one kind of email on or off for a member with an account; `kind` is one of those `GET` returns. 400 `needs-account` for a name-only member; 404 `person-not-found` |
+
+Each returns the settings as `GET` does. A change is audited as MemberSettingsChanged on the proxy
+channel with the organiser as actor, the old and new value as before and after; setting what is
+already set is not audited. A member's sign-in and email address are not settings and cannot be
+changed here.
+
+**The club's email** (the screen is `/organiser/email`, Email in the organiser menu; decided
+2026-12-09: it moves to the System admin area, not built, T192; see System admin area, planned)
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | /club/email | — | `{ on, host, port, from, userName?, hasPassword, useSsl }`: the club's own mail account (SMTP) and whether email is on. The password is never returned, only whether one is stored. Before any setup: off, port 587, `useSsl` true |
+| PUT | /club/email | `{ on, host, port, from, userName?, password?, useSsl }` | Save the account and switch email on or off. `password` left out keeps the stored one, empty removes it, anything else replaces it; it is stored encrypted with Data Protection. 400 `email-port` (not 1 to 65535), `email-from` (not an email address), `email-incomplete` (switched on with no server or from address), `email-host` (too long). Audited as EmailSetupChanged, never with the password. Returns the setup as `GET` does |
+| POST | /club/email/test | — | Send a test email to the organiser's own address through the club's account: `{ to, sent, message }`. A mail server that refuses comes back as `sent: false` with the reason in `message`, not as a refusal. 400 `email-off` while email is off; 400 `no-email` when the organiser's account has no address |
+
+Email is off until an organiser sets it up here, and nobody gets any email until then. The
+deployment's `Email:*` configuration is for development only (Aspire's mail catcher); the account
+set up in the app wins.
+
+**A role change is emailed** (FR-042; no operation of its own). After `POST
+/members/{id}/make-organiser` or `/step-down` by another organiser, the person gets "You're now an
+organiser of …" or "You're no longer an organiser of …", unless they turned that email off
+(`RoleChanged` in `GET · PUT /me/channels`). Nobody is emailed about a change they made themselves.
+
+## System admin area, planned (not built)
+
+Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to T196). The
+System admin area is separate from the organiser screens and holds Theme, Email setup, Import,
+Export and Backup. Each moment has its screen, its API operation and its MCP tool
+(contracts/mcp-tools.md), unless the journey list exempts it with a reason. None of the new
+operations below exists; the Theme and Email setup operations are built and decided, with their
+paths as they are. To confirm: who may call them (the owner only, or organisers too), so the Auth
+column is open (the built ones are for organisers today); every path of an operation not built
+is a placeholder name; and which slice or release.
+
+| Method | Path (to confirm) | Auth | Purpose | State |
+|---|---|---|---|---|
+| GET | /club/themes | To confirm | Theme (FR-051, decided): the themes to choose from. Its page moves from `/organiser/theme` into the System admin area (T099, T192) | Operation built; the move is not |
+| PUT | /club/theme | To confirm | Theme (FR-051, decided): choose the club's theme (see Organisers) | Operation built; the move is not |
+| GET · PUT | /club/email | To confirm | Email setup (FR-051a, decided): the club's own SMTP account, set in the app by the club; off by default (see Member settings and email setup, as built). Its page moves from `/organiser/email` into the System admin area (T196, T192) | Operations built; the move is not |
+| POST | /club/email/test | To confirm | Email setup (FR-051a, decided): the test send | Operation built; the move is not |
+| POST | /import | To confirm | Import: load the club's history from the club import file (contracts/club-import.md); the same import the build-time import uses (FR-052) | Not built (T193) |
+| GET | /export | To confirm | Export: the whole club's data, not the per-night CSVs of FR-030 (FR-053). Format to confirm | Not built (T194) |
+| GET | /backups | To confirm | Backup: see the backups (FR-054) | Not built (T195) |
+| POST | /backups | To confirm | Backup: take one now (FR-054) | Not built (T195) |
+| POST | /backups/{id}/restore | To confirm | Backup: restore one (FR-054). How a restore is made safe is to confirm | Not built (T195) |
+
+Whether sign-in setup or the BGG token get operations here is not decided; as built, the BGG token
+is in Key Vault.
 
 ## Published tables (on the club link)
 
