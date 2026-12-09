@@ -168,6 +168,9 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<ClubLookView>> SetThemeAsync(string theme, CancellationToken ct = default) =>
         SendAsync<ClubLookView>(HttpMethod.Put, "api/club/theme", new { theme }, ct);
 
+    public Task<ApiResult<ThemeSettingsView>> GetThemeSettingsAsync(CancellationToken ct = default) =>
+        SendAsync<ThemeSettingsView>(HttpMethod.Get, "api/club/themes", null, ct);
+
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Get, "api/me/channels", null, ct);
 

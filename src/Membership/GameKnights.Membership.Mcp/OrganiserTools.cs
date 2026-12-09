@@ -47,8 +47,13 @@ public sealed class OrganiserTools
         CancellationToken ct) =>
         confirm ? Answer.From(await api.MergeAsync(nameOnlyId, accountId, ct)) : throw new McpException("Not merged: ask the person to confirm, then call again with confirm=true.");
 
+    [McpServerTool(Name = "get_club_themes", ReadOnly = true, Idempotent = true)]
+    [Description("Organisers: the club's theme and every theme it can choose (neutral, ssbg), each with its colours and its WCAG AA contrast check. Choose one with set_club_theme.")]
+    public static async Task<GameKnights.Membership.Contracts.ThemeSettingsView> GetClubThemes(IClubApi api, CancellationToken ct) =>
+        Answer.From(await api.GetThemeSettingsAsync(ct));
+
     [McpServerTool(Name = "set_club_theme", Idempotent = true)]
-    [Description("Organisers: choose the club site's look by theme name (for example neutral or ssbg).")]
+    [Description("Organisers: choose the club site's look by theme name (for example neutral or ssbg). A theme that fails the contrast check is refused.")]
     public static async Task<GameKnights.Membership.Contracts.ClubLookView> SetClubTheme(
         IClubApi api,
         [Description("The theme's name.")] string theme,

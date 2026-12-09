@@ -3,7 +3,6 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject IJSRuntime Js
-@inject NavigationManager Nav
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -72,23 +71,14 @@ else
     private string? NoNight;
     private string? Status;
     private ClubLookView? Look;
-    private string Theme = "";
 
+    // The theme is chosen on its own settings screen, which checks contrast (T099).
     private RenderFragment ClubLook => @<text>
         @if (Look is not null)
         {
             <section aria-labelledby="look">
                 <h2 id="look">Club look</h2>
-                <label for="theme">Theme</label>
-                <div class="row">
-                    <select id="theme" @bind="Theme">
-                        @foreach (var t in Look.Themes)
-                        {
-                            <option value="@t">@ThemeName(t)</option>
-                        }
-                    </select>
-                    <button disabled="@(Theme == Look.Theme)" @onclick="SaveTheme">Use this theme</button>
-                </div>
+                <p>Theme: @ThemeName(Look.Theme). <a href="/organiser/theme">Choose the club theme</a></p>
                 <p class="note">Colours, fonts and the mark beside the club name on every page.</p>
             </section>
         }
@@ -111,7 +101,6 @@ else
             return;
         }
         Look = await Api.GetClubLookAsync();
-        Theme = Look.Theme;
     }
 
     private static string Describe(StageView s) => s.State switch
@@ -123,20 +112,6 @@ else
 
     private static string ThemeName(string t) => t switch { "ssbg" => "SSBG", _ => "Neutral" };
 
-    private async Task SaveTheme()
-    {
-        var r = await Api.SetThemeAsync(Theme);
-        if (r.Ok)
-        {
-            Look = r.Value;
-            // The layout reads the theme when a page loads, so reload to show it.
-            Nav.NavigateTo(Nav.Uri, forceLoad: true);
-        }
-        else
-        {
-            Error = r.Message;
-        }
-    }
 
     private async Task Copy()
     {

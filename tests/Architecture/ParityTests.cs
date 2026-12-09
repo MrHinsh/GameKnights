@@ -110,7 +110,7 @@ public class ParityTests
         new("Membership", "Organiser: merge a name-only member into an account", ["MergeAsync"], Members, ["merge_name_only_member"]),
         new("Membership", "Organiser: make someone an organiser", ["MakeOrganiserAsync"], Members, ["make_organiser"]),
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
-        new("Membership", "Organiser: choose the club's theme", ["SetThemeAsync"], "/organiser", ["set_club_theme"]),
+        new("Membership", "Organiser: choose the club's theme, with its contrast check", ["GetThemeSettingsAsync", "SetThemeAsync"], "/organiser/theme", ["get_club_themes", "set_club_theme"]),
         new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
         new("Membership", "Organiser: see a member's settings", ["GetMemberSettingsAsync"], MemberSettings, ["get_member_settings"]),
         new("Membership", "Organiser: change a member's display name for them", ["RenameMemberAsync"], MemberSettings, ["rename_member"]),

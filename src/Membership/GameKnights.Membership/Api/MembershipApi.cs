@@ -22,6 +22,18 @@ public static class MembershipApi
         api.MapGet("/club/look", async (IMembershipQueries membership, CancellationToken ct) =>
             Results.Ok(View(await membership.GetClubSettingsAsync(ct))));
 
+        // The theme settings screen (T099): every theme with its contrast check; organisers only.
+        api.MapGet("/club/themes", async (IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
+        {
+            if (await IsOrganiserAsync(membership, current, ct) is { } refused)
+            {
+                return Http.From(ApiResult<ThemeSettingsView>.Fail(refused));
+            }
+
+            var look = View(await membership.GetClubSettingsAsync(ct));
+            return Http.From(ApiResult<ThemeSettingsView>.Success(ClubThemes.Settings(look.ClubName, look.Theme)));
+        });
+
         api.MapPut("/club/theme", async (ThemeBody body, IChangeClubSettings change, ICurrentMember current, CancellationToken ct) =>
             Http.From(await SetThemeAsync(change, current, body.Theme, ct)));
 
@@ -65,6 +77,13 @@ public static class MembershipApi
         if (!Enum.TryParse<ClubThemeDto>(theme, ignoreCase: true, out var chosen) || !Enum.IsDefined(chosen))
         {
             return ApiResult<ClubLookView>.Fail("unknown-theme", $"There's no theme called \"{theme}\".");
+        }
+
+        // Every page must meet AA contrast (FR-033): a theme that fails its check is not offered.
+        if (ClubThemes.All.FirstOrDefault(t => string.Equals(t.Theme, chosen.ToString(), StringComparison.OrdinalIgnoreCase)) is { Roles: { } roles }
+            && ClubThemes.Check(roles).FirstOrDefault(c => !c.Passes) is { } failed)
+        {
+            return ApiResult<ClubLookView>.Fail("theme-contrast", $"That theme fails the contrast check: {failed.What} is {failed.Ratio}:1, and needs {failed.Needed}:1.");
         }
 
         var done = await change.ChangeAsync(new ClubSettingsChange(Theme: chosen), me, ct);

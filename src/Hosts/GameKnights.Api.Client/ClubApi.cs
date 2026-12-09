@@ -99,6 +99,8 @@ public partial interface IClubApi
 
     /// <summary>Organisers: choose the club's theme by name (neutral, ssbg).</summary>
     Task<ApiResult<ClubLookView>> SetThemeAsync(string theme, CancellationToken ct = default);
+    /// <summary>Organisers: the club's theme and every theme it can choose, each with its contrast check (FR-038, FR-033).</summary>
+    Task<ApiResult<ThemeSettingsView>> GetThemeSettingsAsync(CancellationToken ct = default);
 
     // The signed-in member's emails.
 
