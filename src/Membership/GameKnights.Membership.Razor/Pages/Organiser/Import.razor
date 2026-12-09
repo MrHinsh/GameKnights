@@ -25,7 +25,7 @@
     <h2 id="import-file">The file</h2>
     <div class="row">
         <label for="import-upload">Club data file</label>
-        <InputFile id="import-upload" accept=".json,application/json" OnChange="Choose" disabled="@Busy" />
+        <ClubFileBox id="import-upload" accept=".json,application/json" OnChange="Choose" OnReady="MarkLive" disabled="@Busy" />
     </div>
     @if (Busy)
     {
@@ -78,18 +78,9 @@
     private bool Busy;
     private bool Live;
 
-    // The page says it is live only once the file box is wired up: InputFile sets up its listener in its
-    // own first after-render, which can run after this one. Yielding first lets that call go out before
-    // the render that marks the page live, so a file chosen at once is never lost.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await Task.Yield();
-            Live = true;
-            StateHasChanged();
-        }
-    }
+    // The page says it is live only once the file box has set up its listener (ClubFileBox.OnReady), so a
+    // file chosen straight away is never lost.
+    private void MarkLive() => Live = true;
 
     private async Task Choose(InputFileChangeEventArgs e)
     {

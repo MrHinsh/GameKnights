@@ -34,6 +34,8 @@ public class ImportJourneyTests(RunningApp shared, ImportApp app) : IClassFixtur
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy link" })).ToHaveCountAsync(0);
         await page.GetByRole(AriaRole.Link, new() { Name = "Import club data" }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/organiser/import$"));
+        // The URL changes before the page does: wait for Import itself, then for it (not Club defaults) to be live.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Bring in club data" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("only adds what is missing");
         await Assertions.Expect(page.GetByLabel("Also apply the file's club settings")).ToHaveCountAsync(0);

@@ -22,6 +22,8 @@ public class ImportRealFileJourneyTests(RunningApp shared, ImportApp app) : ICla
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Import club data" }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/organiser/import$"));
+        // The URL changes before the page does: wait for Import itself, then for it (not Club defaults) to be live.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Bring in club data" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         var clock = Stopwatch.StartNew();
