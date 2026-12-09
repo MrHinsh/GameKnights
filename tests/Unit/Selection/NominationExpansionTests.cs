@@ -17,7 +17,7 @@ public class NominationExpansionTests
     private static readonly NominationExpansion Scoundrels = new(134342, "Lords of Waterdeep: Scoundrels of Skullport", 6);
 
     [Fact]
-    public void A_host_may_narrow_the_player_range_within_BGGs()
+    public void A_host_may_narrow_the_player_range()
     {
         var n = Lords();
 
@@ -27,9 +27,19 @@ public class NominationExpansionTests
 
     [Theory]
     [InlineData(1, 4)]
-    [InlineData(2, 6)]
+    [InlineData(2, 8)]
+    public void BGGs_range_is_a_default_not_a_limit(int min, int max)
+    {
+        var n = Lords();
+
+        Assert.True(HostCall.SetPlayers(Offering, n, TwoToFive, min, max).IsSuccess);
+        Assert.Equal((min, max), (n.MinPlayers, n.MaxPlayers));
+    }
+
+    [Theory]
+    [InlineData(0, 4)]
     [InlineData(4, 3)]
-    public void A_range_outside_BGGs_is_refused(int min, int max)
+    public void Fewer_than_one_player_or_a_minimum_above_the_maximum_is_refused(int min, int max)
     {
         var n = Lords();
 
@@ -81,7 +91,7 @@ public class NominationExpansionTests
     }
 
     [Fact]
-    public void Removing_the_expansion_that_allowed_more_players_shrinks_the_maximum_back()
+    public void Removing_an_expansion_keeps_the_hosts_player_range()
     {
         var n = Lords();
         HostCall.AddExpansion(Offering, n, Scoundrels);
@@ -89,7 +99,7 @@ public class NominationExpansionTests
 
         Assert.True(HostCall.RemoveExpansion(Offering, n, TwoToFive, Scoundrels.Name).IsSuccess);
         Assert.Empty(n.Expansions);
-        Assert.Equal((2, 5), (n.MinPlayers, n.MaxPlayers));
+        Assert.Equal((2, 6), (n.MinPlayers, n.MaxPlayers));
     }
 
     [Fact]

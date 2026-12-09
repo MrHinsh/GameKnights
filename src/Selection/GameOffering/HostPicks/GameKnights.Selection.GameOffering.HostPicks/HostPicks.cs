@@ -43,27 +43,26 @@ public sealed class HostPicks : IGameOfferingPolicy
 
         var lo = min ?? bgg.Min;
         var hi = max ?? bgg.Max;
-        if (lo < bgg.Min || hi > bgg.Max || lo > hi || lo < 1)
+        // BGG's range is the default, not a limit: a host knows how many their copy and house rules seat.
+        if (lo < 1 || lo > hi)
         {
-            return Refuse.Invalid("players-out-of-range", $"Players must be within the game's range ({bgg.Min}–{bgg.Max}).");
+            return Refuse.Invalid("players-out-of-range", "Give at least one player, and no fewer than the most.");
         }
 
         // Preferred only when the host says so: never by the order games were added.
         return Result<NewOffer>.Ok(new NewOffer(lo, hi, preferred));
     }
 
-    /// <summary>The most players allowed: BGG's maximum, or more when a chosen BGG expansion supports more.</summary>
+    /// <summary>The most players BGG suggests: its maximum, or more when a chosen BGG expansion supports more. A hint, not a limit.</summary>
     public int AllowedMax(OfferState offer, PlayerRange bgg) =>
         Math.Max(bgg.Max, offer.Expansions.Select(e => e.MaxPlayers ?? 0).DefaultIfEmpty(0).Max());
 
-    /// <summary>Set the player range: from BGG's minimum up to <see cref="AllowedMax"/> (FR-037).</summary>
+    /// <summary>Set the player range (FR-037): BGG's range is only the default, so any range of at least one player is taken.</summary>
     public Result<PlayerRange> SetPlayers(OfferState offer, PlayerRange bgg, int min, int max)
     {
-        var allowed = AllowedMax(offer, bgg);
-        if (min < Math.Max(1, bgg.Min) || max > allowed || min > max)
+        if (min < 1 || min > max)
         {
-            var with = allowed > bgg.Max ? $" ({allowed} with the expansions)" : "";
-            return Refuse.Invalid("players-out-of-range", $"Players must be within the game's range ({bgg.Min}–{bgg.Max}{with}).");
+            return Refuse.Invalid("players-out-of-range", "Give at least one player, and no fewer than the most.");
         }
 
         return Result<PlayerRange>.Ok(new PlayerRange(min, max));
@@ -92,7 +91,7 @@ public sealed class HostPicks : IGameOfferingPolicy
         return Result<ExpansionDto>.Ok(expansion with { Name = name, MaxPlayers = expansion.MaxPlayers is > 0 ? expansion.MaxPlayers : null });
     }
 
-    /// <summary>Remove an expansion; a maximum it allowed shrinks back to what is still allowed.</summary>
+    /// <summary>Remove an expansion; the host's player range stays as they set it.</summary>
     public Result<(ExpansionDto Removed, PlayerRange Players)> RemoveExpansion(OfferState offer, PlayerRange bgg, string name)
     {
         var expansion = offer.Expansions.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -101,10 +100,7 @@ public sealed class HostPicks : IGameOfferingPolicy
             return Refuse.NotFound("expansion-not-found", "That expansion isn't on this game.");
         }
 
-        var allowed = AllowedMax(offer with { Expansions = offer.Expansions.Where(e => e != expansion).ToList() }, bgg);
-        var players = offer.MaxPlayers > allowed
-            ? new PlayerRange(Math.Min(offer.MinPlayers, allowed), allowed)
-            : new PlayerRange(offer.MinPlayers, offer.MaxPlayers);
+        var players = new PlayerRange(offer.MinPlayers, offer.MaxPlayers);
         return Result<(ExpansionDto, PlayerRange)>.Ok((expansion, players));
     }
 }

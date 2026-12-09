@@ -61,8 +61,8 @@ public sealed record SeatingView(
     string TablesLink);
 
 /// <summary>
-/// One of the host's nominations: players within BGG's range, up to AllowedMax when a chosen BGG expansion
-/// supports more; Available is BGG's expansion list less those already added (FR-037). NeedsTeach is how
+/// One of the host's nominations: players default to BGG's range (AllowedMax is BGG's suggestion, higher when a chosen BGG expansion
+/// supports more, not a limit); Available is BGG's expansion list less those already added (FR-037). NeedsTeach is how
 /// many voters said they need a teach for the game, with no names (FR-016d, T170).
 /// </summary>
 public sealed record MyNominationView(

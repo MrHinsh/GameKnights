@@ -16,7 +16,7 @@ Hosts know which of their games they can bring and run. Players learn a game fro
 1. A host opens Nominate games while the host call is open.
 2. They search for a game by name or paste a BGG link, and nominate it.
 3. No game is preferred until they mark one; withdrawing it leaves none preferred.
-4. They set the player range, within BGG's range or up to an expansion's maximum, and add any expansions.
+4. They set the player range, which starts at BGG's range (or an expansion's maximum) but is not limited by it, and add any expansions.
 5. When voting opens, attendees see the nominated games.
 
 ---

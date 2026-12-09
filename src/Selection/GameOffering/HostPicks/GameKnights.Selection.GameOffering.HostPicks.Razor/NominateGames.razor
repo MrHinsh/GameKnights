@@ -26,9 +26,9 @@
                 @* Player range and expansions (FR-037), as approved. *@
                 <div class="row wrap" role="group" aria-label="@($"Players for {n.Game.Name}")">
                     <label for="@($"min-{n.NominationId}")">Players</label>
-                    <input id="@($"min-{n.NominationId}")" class="num" type="number" min="@n.Game.MinPlayers" max="@n.AllowedMax" @bind="edit.Min" aria-label="@($"Fewest players for {n.Game.Name}")" />
+                    <input id="@($"min-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Min" aria-label="@($"Fewest players for {n.Game.Name}")" />
                     <span>to</span>
-                    <input id="@($"max-{n.NominationId}")" class="num" type="number" min="@n.Game.MinPlayers" max="@n.AllowedMax" @bind="edit.Max" aria-label="@($"Most players for {n.Game.Name}")" />
+                    <input id="@($"max-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Max" aria-label="@($"Most players for {n.Game.Name}")" />
                     <button disabled="@(Busy || (edit.Min == n.MinPlayers && edit.Max == n.MaxPlayers))" @onclick="() => SavePlayers(n, edit)">Save players</button>
                     <span class="meta">BGG says @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
                 </div>

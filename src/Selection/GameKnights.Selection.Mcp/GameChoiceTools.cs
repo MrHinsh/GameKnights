@@ -86,7 +86,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.MarkPreferredAsync(gameNightId, nominationId, ct));
 
     [McpServerTool(Name = "set_nomination_players", Idempotent = true)]
-    [Description("Set how many players your nominated game runs for (within BoardGameGeek's range, or up to what a chosen expansion allows).")]
+    [Description("Set how many players your nominated game runs for (BoardGameGeek's range is the default, not a limit: at least one player, and the fewest no more than the most).")]
     public static async Task<HostCallView> SetPlayers(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,

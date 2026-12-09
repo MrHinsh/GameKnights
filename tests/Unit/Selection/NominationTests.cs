@@ -96,11 +96,14 @@ public class NominationTests
         Assert.Equal((3, 4), (n.MinPlayers, n.MaxPlayers));
     }
 
+    [Fact]
+    public void A_host_may_offer_more_or_fewer_players_than_BGG_says() =>
+        Assert.Equal((1, 7), (Nominate([], min: 1, max: 7).Value!.MinPlayers, Nominate([], min: 1, max: 7).Value!.MaxPlayers));
+
     [Theory]
-    [InlineData(1, 5)]
-    [InlineData(2, 6)]
+    [InlineData(0, 5)]
     [InlineData(4, 3)]
-    public void Players_outside_the_BGG_range_are_refused(int min, int max) =>
+    public void No_players_or_a_minimum_above_the_maximum_is_refused(int min, int max) =>
         Assert.Equal("players-out-of-range", Nominate([], min: min, max: max).Refusal!.Code);
 
     [Fact]
