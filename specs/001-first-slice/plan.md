@@ -24,7 +24,7 @@ pages); EF Core 10 (SQL Server provider); SignalR (live vote counts only); .NET 
 Entra External ID (OIDC, email one-time code, Google, Microsoft); Azure Communication Services
 Email; ASP.NET Core Data Protection (signed links)
 
-**Storage**: Azure SQL; one DbContext, schema, outbox and inbox per module
+**Storage**: SQLite in Azure (one file per deployment), SQL Server locally; one DbContext, outbox and inbox per module (schemas on SQL Server only)
 
 **Testing**: xUnit, FsCheck (property tests), NetArchTest (architecture tests),
 Aspire.Hosting.Testing starting the AppHost's Azure SQL resource on WSL Containers (integration), Playwright for .NET (end to end), `TimeProvider` fakes

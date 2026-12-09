@@ -756,7 +756,7 @@ Prices are US-dollar list prices from Microsoft's pricing pages, found through w
 | Component | Option | List price | One club (about 50 people) | Larger club (per 1,000 people) |
 | --- | --- | --- | --- | --- |
 | Web app, API and workers (one host) | Container Apps consumption / App Service B1 Linux | Free grant each month: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests / about $13.14 per month | $0 (scales to zero; cold starts) | From $13.14 flat (always on); size depends on load, not yet known |
-| Database | Azure SQL free offer, then serverless General Purpose | Free each month: 100,000 vCore-seconds (about 28 vCore-hours) and 32 GB; billed beyond that | $0 | Likely beyond the free offer; paid rates not checked. Whether the free database pauses or bills when the allowance runs out is a setting to verify |
+| Database | SQLite file in the web app's home folder | Part of the B1 plan's 10 GB of storage | $0 | $0 while it fits in the plan's storage |
 | Sign-in | Auth0 (one tenant per deployment) | Free plan: 25,000 monthly active users | $0 | $0 up to 25,000 people |
 | Notifications | Email (Azure Communication Services) and web push | Email $0.00025 each + $0.00012 per MB; push free | About $0.30 | About $5 |
 
@@ -798,7 +798,7 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 
 - [ ] Confirm the proposed rules in Democracy (host call and after publishing), Game nights, attendance and reserves, and the privacy defaults table, including the 2-year retention period.
 - [x] Licence: MIT (decided). BGG access: each deployment registers and configures its own BGG application token, entered in the app (decided).
-- [ ] Set an alert on the database's monthly vCore-seconds; move off the free tiers when it passes 80% of the free offer.
+- [ ] Set an alert on the web app's storage use; act when it passes 80% of the plan's 10 GB.
 - [ ] Confirm the first-release scope: the First slice, and the second option added to Game offering (Curated) and Table allocators (Manual).
 - [ ] Choose a second game reference source (not manual entry).
 - [ ] Confirm the greedy allocator is in the second slice, as proposed.

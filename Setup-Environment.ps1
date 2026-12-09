@@ -9,7 +9,7 @@
 
       1. Key Vault          vault.bicep, so keys have somewhere to go first
       2. Keys               any missing key is asked for (or generated) and stored in the vault
-      3. Azure              main.bicep: web app (App Service B1), SQL, storage, monitoring
+      3. Azure              main.bicep: web app (App Service B1), storage, monitoring
       4. Auth0              the application and its sign-in methods (Management API)
       5. App settings       Auth0 and database keys written to the vault for the web app
 
@@ -163,7 +163,6 @@ else {
 
 Write-Step '2. Keys'
 $keys = @(
-    @{ Name = 'Sql--AdminPassword'; Prompt = $null; Why = 'database administrator password (generated)' }
     @{ Name = 'Site--CustomDomain'; Prompt = 'Custom domain, e.g. club.example.org'; Why = 'web address (blank: <name>.azurewebsites.net)' }
     @{ Name = 'Auth0--Domain'; Prompt = 'Auth0 tenant domain, e.g. myclub.eu.auth0.com'; Why = 'Auth0 tenant' }
     @{ Name = 'Auth0--ManagementClientId'; Prompt = 'Auth0 Management API application client id'; Why = 'lets setup manage Auth0' }
@@ -225,30 +224,23 @@ $mainParameters = @(
     "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName"
 )
 $outputs = $null
-if (-not $vaultName -or $present -notcontains 'Sql--AdminPassword') {
-    Add-Finding 'Azure' 'Web app, SQL, storage, monitoring' 'missing' 'needs the vault and its keys first'
+if (-not $vaultName) {
+    Add-Finding 'Azure' 'Web app, storage, monitoring' 'missing' 'needs the vault first'
 }
 else {
-    $sqlPassword = Get-Key 'Sql--AdminPassword'
-    $passwordFile = New-TemporaryFile
-    try {
-        @{ '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'; contentVersion = '1.0.0.0'
-           parameters = @{ sqlAdminPassword = @{ value = $sqlPassword } } } | ConvertTo-Json -Depth 5 | Set-Content $passwordFile
-        $common = @('-g', $settings.resourceGroup, '--name', "$name-main", '--template-file', (Join-Path $Infra 'main.bicep'),
-            '--parameters', "@$passwordFile", '--parameters') + $mainParameters
-        if ($readOnly) {
-            $whatIf = Invoke-Az (@('deployment', 'group', 'what-if') + $common + @('--result-format', 'ResourceIdOnly', '--no-pretty-print', '-o', 'json')) | ConvertFrom-Json
-            foreach ($c in $whatIf.changes) {
-                $state = switch ($c.changeType) { 'Create' { 'missing' } 'Modify' { 'different' } 'Delete' { 'different' } default { 'ok' } }
-                Add-Finding 'Azure' ($c.resourceId -split '/')[-1] $state $c.changeType
-            }
-        }
-        else {
-            $outputs = (Invoke-Az (@('deployment', 'group', 'create') + $common + @('--query', 'properties.outputs', '-o', 'json')) | ConvertFrom-Json)
-            Add-Finding 'Azure' 'Web app, SQL, storage, monitoring' 'updated' $outputs.siteUrl.value
+    $common = @('-g', $settings.resourceGroup, '--name', "$name-main", '--template-file', (Join-Path $Infra 'main.bicep'),
+        '--parameters') + $mainParameters
+    if ($readOnly) {
+        $whatIf = Invoke-Az (@('deployment', 'group', 'what-if') + $common + @('--result-format', 'ResourceIdOnly', '--no-pretty-print', '-o', 'json')) | ConvertFrom-Json
+        foreach ($c in $whatIf.changes) {
+            $state = switch ($c.changeType) { 'Create' { 'missing' } 'Modify' { 'different' } 'Delete' { 'different' } default { 'ok' } }
+            Add-Finding 'Azure' ($c.resourceId -split '/')[-1] $state $c.changeType
         }
     }
-    finally { Remove-Item $passwordFile -Force }
+    else {
+        $outputs = (Invoke-Az (@('deployment', 'group', 'create') + $common + @('--query', 'properties.outputs', '-o', 'json')) | ConvertFrom-Json)
+        Add-Finding 'Azure' 'Web app, storage, monitoring' 'updated' $outputs.siteUrl.value
+    }
 }
 
 # --- 4. Auth0 ---------------------------------------------------------------------------------
@@ -273,7 +265,7 @@ else {
 
 Write-Step '5. App settings'
 if ($readOnly) {
-    foreach ($k in 'Auth0--ClientId', 'Auth0--ClientSecret', 'ConnectionStrings--club') {
+    foreach ($k in 'Auth0--ClientId', 'Auth0--ClientSecret') {
         Add-Finding 'Keys' $k ($(if ($present -contains $k) { 'ok' } else { 'missing' })) 'written by setup'
     }
 }
@@ -284,9 +276,7 @@ elseif ($outputs) {
         Set-Key 'Auth0--ClientSecret' $auth0Keys.ClientSecret
     }
     else { Add-Finding 'Keys' 'Auth0--ClientId, Auth0--ClientSecret' 'missing' 'after Auth0 is set up' }
-    Set-Key 'ConnectionStrings--club' ("Server=tcp:$($outputs.sqlServerFqdn.value),1433;Database=$($outputs.databaseName.value);" +
-        "User ID=clubadmin;Password=$(Get-Key 'Sql--AdminPassword');Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;")
-    Add-Finding 'Keys' 'Auth0 and database keys' 'updated' 'for the web app'
+    Add-Finding 'Keys' 'Auth0 keys' 'updated' 'for the web app'
     # The web app reads Key Vault references at start; restart so it picks up new values.
     Invoke-Az @('webapp', 'restart', '-g', $settings.resourceGroup, '--name', $outputs.siteName.value) -Quiet
 }

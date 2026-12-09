@@ -15,12 +15,13 @@ One command creates, updates or checks both:
 ## What it does, in order
 
 1. **Key Vault** first, so keys have somewhere to go.
-2. **Keys**: any that are missing are asked for and stored in the vault (the database password
-   is generated). Nothing secret is ever written to the repository.
-3. **Azure**: the web app on App Service B1, Azure SQL (free offer), storage, Application Insights.
+2. **Keys**: any that are missing are asked for and stored in the vault. Nothing secret is ever
+   written to the repository.
+3. **Azure**: the web app on App Service B1, storage, Application Insights. The club's database is
+   a SQLite file in the web app's persistent home folder, `/home/data/club.db`.
 4. **Auth0**: the application, its sign-in and sign-out addresses, and the sign-in methods
    (FR-005): emailed one-time code, Google and Microsoft on; passwords off.
-5. **App settings**: the Auth0 application's keys and the database connection go into the vault,
+5. **App settings**: the Auth0 application's keys go into the vault,
    where the web app reads them.
 
 ## Settings
@@ -35,8 +36,7 @@ up SMTP in the app.
 ## Names
 
 Inside each resource group, `<name>` is the deployment and `<x>` is `uniqueString(resourceGroup().id)`:
-web app `<name>` (so `<name>.azurewebsites.net`), plan `<name>-plan`, SQL server `<name>-sql-<x>`,
-database `club`, SQL login `clubadmin`, firewall rule `AllowAzureServices`, Key Vault and storage
+web app `<name>` (so `<name>.azurewebsites.net`), plan `<name>-plan`, blob container `backups`, Key Vault and storage
 `<name without dashes>kv<x>` and `<name without dashes>st<x>` (cut to 24 characters),
 `<name>-logs`, `<name>-insights`, deployment records `<name>-vault` and `<name>-main`, tags
 `app=board-game-club` and `deployment=<name>`. Vault secrets: `Sql--AdminPassword`,

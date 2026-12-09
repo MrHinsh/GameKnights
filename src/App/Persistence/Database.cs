@@ -16,6 +16,13 @@ public static class Database
     {
         var sql = config.GetConnectionString("club");
         var sqlite = config["Database:Sqlite"] ?? "Data Source=club.db";
+        if (string.IsNullOrWhiteSpace(sql)
+            && Path.GetDirectoryName(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(sqlite).DataSource) is { Length: > 0 } folder)
+        {
+            // SQLite creates the file but not its folder, e.g. /home/data on App Service.
+            Directory.CreateDirectory(folder);
+        }
+
         services.AddDbContext<TContext>(o =>
         {
             if (!string.IsNullOrWhiteSpace(sql))
