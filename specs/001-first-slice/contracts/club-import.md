@@ -1,0 +1,105 @@
+# Club Import File: First Slice
+
+One JSON file carries a club's settings, its people, the games it plays, its past nights and, optionally,
+this week. The "Import club history" use case reads it (`POST /api/import`, MCP `import_club_data`,
+`/organiser/import`); the dev seed and the test scenarios use the same file.
+`tools/club-import` builds it from a club's sheets.
+
+- **Anonymised** (tests, demos): `tests/assets/senario-*.json`. People are `Person NN`, and the club is
+  `Test Club` at `Test Venue`.
+- **Real names** (going live): only ever under `private/`, never committed.
+
+Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM-dd` and times are
+`HH:mm`, both in the club's time zone.
+
+## Top level
+
+| Field | Required | Meaning |
+|---|---|---|
+| `club` | yes | The club's settings (below). Applied only when the import is asked to apply them. |
+| `members` | no | Everyone the file names, once each. A name used anywhere else in the file but not listed here is still imported. |
+| `games` | no | BGG details for every `bggId` the file uses. A game not listed here is looked up through the game reference (BGG). |
+| `history` | no | Past nights, oldest first. |
+| `current` | no | This week: hosts, their games and ballots. Present in test scenarios; absent in a real-names export. |
+
+## `club`
+
+| Field | Required | Type | Notes |
+|---|---|---|---|
+| `name`, `venue` | yes | string | |
+| `meetingDay` | yes | `Monday` … `Sunday` | |
+| `start`, `close` | yes | `HH:mm` | |
+| `timeZone` | yes | IANA or Windows id | e.g. `Europe/London` |
+| `tables` | yes | int | The venue's table limit. |
+| `averageTableSize` | no | int | |
+| `selectionMode` | no | string | `Democracy` (the only mode built). |
+| `scoringMethod` | no | `Borda` \| `Stv` | |
+| `borda` | no | `{ first, second, third, ok }` decimals | For reference: settings cannot change the weights yet (the default is 3/2/1/0.5). |
+| `maxNominationsPerHost`, `maxRanks` | no | int | |
+
+## People
+
+A person is identified by their display name. Matching ignores case. The exporter has already applied
+the club's own name merges, so two spellings of one person arrive as one name. On import, a name that
+matches an existing member is reused; any other name is added as a name-only member.
+
+## `games[]`
+
+| Field | Required | Notes |
+|---|---|---|
+| `bggId` | yes | BGG thing id: the game's identity everywhere in the file. |
+| `name` | yes | BGG primary name. |
+| `imageUrl` | no | |
+| `minPlayers`, `maxPlayers`, `playingTimeMinutes` | yes | ints; 0 when BGG gives none. |
+| `bestPlayers` | no | BGG's most-voted best player count. |
+| `weight`, `bggRating` | yes | decimals, 2 and 1 places. |
+
+## `history[]`: one past night
+
+| Field | Required | Notes |
+|---|---|---|
+| `date` | yes | One entry per date. |
+| `attendees`, `cancelled` | no | Counts from the sheet; null when not recorded (2025). |
+| `tables[]` | yes | The tables that ran. |
+
+`tables[]`:
+
+| Field | Required | Notes |
+|---|---|---|
+| `game` | yes | The name as the club wrote it, kept for display and checking (it may include "+ expansion"). |
+| `bggId` | no | Null when the club's sheets and BGG have no match ("Random Games", "Party Night"). Such a table has no game to record. |
+| `host` | no | A person's name; null when the sheet names nobody. |
+| `players` | yes | Names of everyone seated, possibly empty (2025 recorded hosts only). Usually includes the host. |
+
+Id rules:
+
+- A table's `bggId` comes from the club's own records for the night's year first, then other years, then a
+  BGG search. So one name can map to different editions in different years (e.g. "Container" is 26990 in
+  2025 and 453740 in 2026).
+- One night can have two tables of the same game with different hosts.
+
+## `current`: this week
+
+| Field | Required | Notes |
+|---|---|---|
+| `organiser` | yes | A person's name. In a test scenario, the dev account that sets up the club. |
+| `hosts[]` | yes | `{ name, games: [bggId…] }`; the first game is the host's preferred one. |
+| `ballots[]` | no | `{ voter, top: [bggId…], happy: [bggId…] }`. `top` is ranked first to third, `happy` is "would play". An empty ballot is someone who signed up without voting: register them, cast nothing. An id that isn't offered this week is ignored. |
+
+## Example
+
+```json
+{
+  "club": { "name": "Test Club", "venue": "Test Venue", "meetingDay": "Monday", "start": "18:30", "close": "22:30",
+            "timeZone": "Europe/London", "tables": 14, "averageTableSize": 4, "selectionMode": "Democracy",
+            "scoringMethod": "Borda", "borda": { "first": 3, "second": 2, "third": 1, "ok": 0.5 },
+            "maxNominationsPerHost": 3, "maxRanks": 3 },
+  "members": ["Person 01", "Person 02"],
+  "games": [{ "bggId": 258779, "name": "Planet Unknown", "imageUrl": null, "minPlayers": 1, "maxPlayers": 6,
+              "bestPlayers": 4, "playingTimeMinutes": 80, "weight": 2.26, "bggRating": 7.8 }],
+  "history": [{ "date": "2026-01-05", "attendees": 30, "cancelled": 3,
+                "tables": [{ "game": "Planet Unknown", "bggId": 258779, "host": "Person 01", "players": ["Person 01", "Person 02"] }] }],
+  "current": { "organiser": "Person 01", "hosts": [{ "name": "Person 01", "games": [258779] }],
+               "ballots": [{ "voter": "Person 02", "top": [258779], "happy": [] }] }
+}
+```
