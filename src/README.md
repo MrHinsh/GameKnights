@@ -18,7 +18,9 @@ The app's code, one folder per capability. Folders use the club's words; every p
 Each capability folder holds `GameKnights.<Capability>` (Domain/, Application/, Data/ and Api/),
 `GameKnights.<Capability>.Contracts` (requests, responses, events, queries and slot interfaces) and,
 when it has screens, `GameKnights.<Capability>.Razor`. Slots are subfolders, `<Slot>/<Name>/`, one
-folder per option.
+folder per option. The root [README](../README.md#extensions) explains the extension model and links every slot and option README.
+
+Slots with options today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Selection/VoteScoring](Selection/VoteScoring/README.md), [Seating/Approaches](Seating/Approaches/README.md), [Seating/Allocators](Seating/Allocators/README.md), [Seating/Analyses](Seating/Analyses/README.md) (none built), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
 
 ## How a request flows
 

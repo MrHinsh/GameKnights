@@ -106,8 +106,31 @@ public class OptionTests
         Assert.True(File.Exists(slotReadme), $"src/{capability}/{slot}/README.md is missing.");
         Assert.True(File.ReadAllText(slotReadme).Contains($"]({name}/README.md)", StringComparison.Ordinal), $"src/{capability}/{slot}/README.md does not list {name}.");
 
+        var root = File.ReadAllText(Path.Combine(RepositoryRoot(), "README.md"));
+        Assert.True(root.Contains($"](src/{capability}/{slot}/{name}/README.md)", StringComparison.Ordinal), $"README.md (Extensions) does not link src/{capability}/{slot}/{name}.");
+
         var capabilityReadme = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", capability, "README.md"));
         Assert.True(capabilityReadme.Contains($"]({slot}/README.md)", StringComparison.Ordinal), $"src/{capability}/README.md does not list the {slot} slot.");
+    }
+
+    [Fact]
+    public void Every_option_folder_has_a_README_linked_from_the_root_README()
+    {
+        var root = RepositoryRoot();
+        var readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        var src = Path.Combine(root, "src");
+        var folders = Directory.GetDirectories(src).Where(d => Path.GetFileName(d) != "Hosts")
+            .SelectMany(Directory.GetDirectories)
+            .SelectMany(Directory.GetDirectories)
+            .Where(d => Directory.GetDirectories(d).Any(p => Directory.GetFiles(p, "*.csproj").Length > 0))
+            .Select(d => Path.GetRelativePath(root, d).Replace('\\', '/'))
+            .ToList();
+        Assert.NotEmpty(folders);
+        foreach (var folder in folders)
+        {
+            Assert.True(File.Exists(Path.Combine(root, folder, "README.md")), $"{folder}/README.md is missing.");
+            Assert.True(readme.Contains($"]({folder}/README.md)", StringComparison.Ordinal), $"README.md (Extensions) does not link {folder}.");
+        }
     }
 
     [Fact]
