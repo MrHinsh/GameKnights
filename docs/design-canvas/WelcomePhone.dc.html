@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome (phone) – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.pri{background:#FDB515;color:#111}
+.sm{min-height:36px;padding:0 12px;font-size:14px}
+.ghost{background:transparent;color:#141414;box-shadow:inset 0 0 0 2px #141414}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:0 1 260px}
+.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.tog{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.tog input{width:22px;height:22px}
+.side a{display:block;padding:10px 12px;color:#141414;text-decoration:none;font-size:15px}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1767B5}
+.tbd{background:#FFF4D6;border-radius:6px;padding:2px 6px;font-size:13px;color:#6B4E00}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:#555;padding:10px 12px;border-bottom:2px solid #E7E3D9}
+td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
+.note{margin:0;background:#0B0B0B;color:#fff;border-radius:12px;padding:14px 18px;font-size:15px}
+.note strong{color:#FDB515}
+</style></helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; width: 390px; min-height: 844px; background: #F5F3EE">
+  <header style="background: #0B0B0B; color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 12px">
+    <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 48px; height: 48px">
+    <span style="flex: 1"></span>
+    <a href="#" class="btn pri">Sign in</a>
+  </header>
+  <div style="background: #0B0B0B; color: #fff; padding: 20px 16px 28px; display: flex; flex-direction: column; gap: 10px">
+    <p class="lbl" style="color: #FDB515">Phone · visitor</p>
+    <h1 style="margin: 0; font: 900 34px/1.05 Outfit, sans-serif">South Side Board Games</h1>
+    <p style="margin: 0; font-size: 16px">A free board games night every Monday, 19:00–23:00, on Glasgow's south side.</p>
+  </div>
+  <main style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <section class="card" style="padding: 16px; gap: 10px; box-shadow: 0 0 0 3px #FDB515">
+      <h2 style="margin: 0; font: 800 22px Outfit, sans-serif">How to join</h2>
+      <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+        <li>Ask to join the club's WhatsApp group; each night's link is posted there.</li>
+        <li>Open it, give your name, sign up.</li>
+        <li>Sign in to keep your picks and get reminders.</li>
+      </ol>
+      <a href="#" class="btn pri" style="justify-content: center">Ask to join on WhatsApp</a>
+    </section>
+    <section class="card" style="padding: 16px; gap: 8px">
+      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Coming up</h2>
+      <strong>Monday 14 December</strong>
+      <span class="pill" style="background: #2B8FE0; color: #fff; align-self: flex-start">Voting open · closes Wed 23:59</span>
+    </section>
+    <section class="card" style="padding: 16px; gap: 8px">
+      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">About</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="fact">Mondays 19:00–23:00</span><span class="fact">Free</span><span class="fact">[Venue name], Glasgow</span></div>
+      <a href="#">How a night works</a>
+    </section>
+    <section class="card" style="padding: 16px; gap: 8px">
+      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Find us</h2>
+      <a href="#">Facebook group</a><a href="#">BGG guild</a><a href="#">hello@southsideboardgames.example</a>
+    </section>
+    <p class="help"><span class="tbd">[TBD] whether a visitor sees the bottom tabs</span></p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

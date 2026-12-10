@@ -8,7 +8,7 @@ trail.
 |---|---|---|---|
 | NameOnlyMemberAdded | People | personId, displayName | Membership |
 | PeopleMerged | People | fromPersonId, toPersonId | all modules holding person ids |
-| (self-merge; decided 2026-12-10, FR-006a, T234) | People | a member's own self-merge is a merge with the member as actor; whether it is PeopleMerged or its own event, and the event for an organiser's undo, are not named (plan NM-29) | all modules holding person ids; audit; organisers' notice |
+| NameClaimed, NameClaimUndone (decided 2026-12-10, FR-006a, NM-29, T234) | People | a member's own self-merge (the member as actor), and an organiser's undo of it; both recorded in the audit trail like the organiser merge; NameClaimed gives organisers a dashboard line and an email through Notifications | all modules holding person ids; audit; organisers' notice |
 | RoleChanged, ClubSettingsChanged | Membership | changed values | Notifications (audit only) |
 | GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables (the table limit; empty when the night has none, the default), capacity (empty when the night has no limit, the default), selection mode (how each of its phases closes is part of the mode since 2026-12-09; as built the event carries the phase schedule itself) | Selection (settings snapshot, phases from its selection mode, NM-21), Seating (settings snapshot: the table building strategies offered and their default), Notifications |
 | RegistrationChanged | GameNights | gameNightId, personId, registered/withdrawn | Selection, Seating |
@@ -18,7 +18,7 @@ trail.
 | PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at, actor (the organiser for a manual close, the default; System for a scheduled one). PhaseClosingSoon and PhaseExtended only for a scheduled close | Notifications |
 | GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any, and its teaching choice), actor, channel (a name-only host nominates through the club link, channel OpenLink; an organiser by proxy) | Seating, Notifications, audit |
 | RegistrationClosed, RegistrationReopened | GameNights | **To remove (T197)**: there is no registration phase (decided 2026-12-09); signing up is open while Voting is. As built: gameNightId, actor (the organiser, or System for a scheduled close) | Notifications, audit |
-| MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (the member; organisers no longer change it for them, NM-35) | audit |
+| MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (the member; organisers no longer change it for signed-in members: withdrawn 2026-12-10, plan NM-35, removed in T243; as first written an organiser acting for the member, channel Proxy) | audit |
 | VotesChanged | Selection | gameNightId, personId, channel | audit, live counts |
 | TablesBuilt | Seating | gameNightId, strategy, the placement rules applied (names, in order), seed of any draw, actor | audit |
 | TablesPublished | Seating | gameNightId, changed personIds | GameNights, Selection (lock phases), Notifications |

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Theme – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.pri{background:#FDB515;color:#111}
+.sm{min-height:36px;padding:0 12px;font-size:14px}
+.ghost{background:transparent;color:#141414;box-shadow:inset 0 0 0 2px #141414}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:0 1 260px}
+.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.tog{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.tog input{width:22px;height:22px}
+.side a{display:block;padding:10px 12px;color:#141414;text-decoration:none;font-size:15px}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1767B5}
+.tbd{background:#FFF4D6;border-radius:6px;padding:2px 6px;font-size:13px;color:#6B4E00}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:#555;padding:10px 12px;border-bottom:2px solid #E7E3D9}
+td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
+.note{margin:0;background:#0B0B0B;color:#fff;border-radius:12px;padding:14px 18px;font-size:15px}
+.note strong{color:#FDB515}
+</style></helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Organise</a>
+        <a href="AdminTheme.dc.html" aria-current="true" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Admin</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Martin ▾</button>
+    </div>
+  </header>
+  <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start">
+    <nav aria-label="Admin" class="side" style="flex: 0 0 210px; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+      <a href="AdminTheme.dc.html" aria-current="page" style="font-weight: 700; border-left: 4px solid #FDB515">Theme</a>
+      <a href="AdminEmail.dc.html">Email</a>
+      <a href="AdminImport.dc.html">Import</a>
+      <a href="AdminExport.dc.html">Export</a>
+      <a href="AdminBackups.dc.html">Backups</a>
+      <a href="AdminSystemAdmins.dc.html">System admins</a>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+      <p class="lbl">Desktop · system admin · theme</p>
+      <div>
+        <p style="margin: 0 0 6px; font-size: 13px; color: #555">Admin › Theme</p>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Theme</h1>
+      </div>
+      <p class="note"><strong>Help:</strong> The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.</p>
+      <section class="card" aria-labelledby="pick">
+        <h2 id="pick" style="margin: 0; font: 800 24px Outfit, sans-serif">Club theme</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px" role="radiogroup" aria-labelledby="pick">
+          <label style="flex: 1 1 300px; border-radius: 14px; box-shadow: 0 0 0 3px #FDB515; padding: 16px; display: flex; flex-direction: column; gap: 12px; cursor: pointer">
+            <span class="tog"><input type="radio" name="t" checked> South Side Board Games <span class="pill pri">Current</span></span>
+            <div style="background: #0B0B0B; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; align-items: center; gap: 10px"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="" style="width: 40px; height: 40px"><span style="color: #fff; font: 800 18px Outfit, sans-serif">Monday 14 December</span></div>
+              <div style="display: flex; gap: 8px"><span class="pill" style="background: #FDB515; color: #111">1st pick</span><span class="pill" style="background: #2B8FE0; color: #111">2nd pick</span><span style="color: #FDB515; font-size: 14px; text-decoration: underline">A link</span></div>
+            </div>
+            <span class="help">Dark: black page, white text, yellow and blue accents. Outfit and Inter.</span>
+          </label>
+          <label style="flex: 1 1 300px; border-radius: 14px; box-shadow: 0 0 0 1px #D8D3C6; padding: 16px; display: flex; flex-direction: column; gap: 12px; cursor: pointer">
+            <span class="tog"><input type="radio" name="t"> Neutral</span>
+            <div style="background: #F6F6F4; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 1px #D9D9D4">
+              <div style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #2E5AAC; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">SS</span><span style="font: 700 18px system-ui, sans-serif">Monday 14 December</span></div>
+              <div style="display: flex; gap: 8px"><span class="pill" style="background: #2E5AAC; color: #fff">1st pick</span><span class="pill" style="background: #E3E8F3; color: #1B1B1F">2nd pick</span><span style="color: #1D4FAE; font-size: 14px; text-decoration: underline">A link</span></div>
+            </div>
+            <span class="help">Plain and light, with the club's initials instead of a logo.</span>
+          </label>
+        </div>
+        <p class="help">Every theme passes the AA contrast check before it ships, so there is no check to run here. <span class="tbd">[TBD] the neutral theme's preview colours shown here are placeholders</span></p>
+        <div style="display: flex; gap: 10px"><button class="btn pri">Save theme</button><button class="btn ghost">Cancel</button></div>
+      </section>
+      <p class="help"><span class="tbd">[TBD] whether the theme can be previewed across the site before saving</span> <span class="tbd">[TBD] the phone view (Me › Admin › Theme)</span></p>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

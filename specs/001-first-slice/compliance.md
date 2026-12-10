@@ -132,7 +132,7 @@ strategies.
 | FR-025 | Warn about unseated, below minimum, hard-rule breaks; never block | Partial | `SeatingPlanTests.Publishing_warns_about_unseated_people_and_tables_below_minimum_but_still_publishes` | Hard-rule warnings |
 | FR-026 | Published tables read-only, first names, no sign-in | Partial | `GameNightPage.razor:129-139`; E2E `A_tampered_club_link_shows_no_tables` | Spec still says "signed, expiring" link; design now puts tables on the club link, which does not expire. Spec text to reconcile |
 | FR-027 | Organisers change any registration, vote, host or seat any time | Partial | `OrganiserOverrides.cs`, `SeatingEndpoints.cs:38-41`; `SeatingPlanTests.An_organiser_can_change_a_tables_host_and_limits` | No screen for registration or vote overrides; no test for `OrganiserOverrides` |
-| FR-027a | Organisers can't change a member's settings (reversed 2026-12-10, NM-35) | Built (removed) | `tests/E2E/MembersBoardTests.cs` | T243 |
+| FR-027a | Organisers cannot open or change another member's settings (withdrawn 2026-12-10, NM-35; removal T243, earlier build T154) | Built (removed) | `tests/E2E/MembersBoardTests.cs` | T243 |
 
 ## Placement rules
 

@@ -12,8 +12,9 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   person into their own Account, once, by the same rules (the account's entries win; audited, the
   member as actor); only a NameOnly person can be claimed. Whether the account has had the step
   ("linked", or "None of these, I'm new") is kept so the step never shows again; where and in what
-  field is not decided. An organiser can undo a self-merge; what is kept to make that possible is
-  not decided (NM-29).
+  field is not decided. A self-merge records `NameClaimed`; an organiser's undo records `NameClaimUndone`,
+  both in the audit trail like the organiser merge (NM-29). What is kept to make the undo possible is
+  not decided. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
 - **Test link to a scenario person** (test data only; decided 2026-12-10, FR-038d, T239): seeding a
   test site pre-links a listed scenario person to a tester's email, or to an Auth0 user id given in
   the private test accounts file. The link stores the Auth0 subject (sub) in the person's Identities
@@ -23,10 +24,21 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 - **The club link for Nights** (decided 2026-12-10, FR-055a, T228): nothing is stored on the
   account. A deployment has one club, so for a signed-in member the app resolves the club's current
   link itself (after a reset, the new one, ClubLinkVersion), and the header's Nights opens `/n/{link}`.
-- **BggUsername** (optional member field; added 2026-12-10 with board 22, My account, approved; not
-  confirmed: its use is open): a member sets or clears it on `/me` (M110, T237). Board 22 says it
-  links the member's BGG collection to the club's Collection and later shows their GeekMarket
-  listings, both later releases; its slice is open (NM-31).
+- **BggUsername** (optional member field; added 2026-12-10 with board 22, My account, approved;
+  confirmed 2026-12-10 with its purpose): a member sets or clears it on `/me` (M110, T237). It is
+  used (decided by Martin 2026-12-10) to: (1) fill the Collection page (board 21) with the games
+  members own on BGG, read from each member's BGG collection, each game showing who owns it (M112,
+  T236); (2) read each member's BGG "want to play" list: a member sees their own (M114, T240), and a
+  host, when hosting (board 7), sees for each game how many members want to play it and which (M115,
+  T241). The list of uses is open: more may follow. A member with no username is not counted.
+  Reading BGG follows the existing refresh and cache rules (docs/design.md, Sync and BGG's rate
+  limits: the nightly staggered sync, details stale after 7 days). Board 22 also mentions
+  GeekMarket listings, a later release. The want-to-play sums for hosts are slice 1, read-only from
+  BGG (NM-34); the slice of a member's own list is not decided.
+- **BgaUsername** (optional member field; decided 2026-12-10): a member's Board Game Arena
+  username, set or cleared on `/me` (M116, T242), for planning online games. Planning happens outside
+  the app: the field is stored and nothing else is built for online games now (NM-36); board 22
+  v2 shows it (approved 2026-12-10).
 
 ## Membership
 
@@ -38,6 +50,10 @@ its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelect
   signed token naming this version. Resetting the link bumps it, so the old link and every attendee
   cookie bound to it stop working; it publishes ClubLinkReset. Version 1's token is the invite token
   already shared, so the migration that added it left a working link at once. There is no closing it.
+**WelcomeContent** (decided 2026-12-10, FR-001e, M117, T246): the public welcome page's (board 23)
+text and links, edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"). Markdown (the page's text, as markdown) and
+Links (an ordered list, each a Label and an Address). The links drawn on board 23 stand in for the
+configured ones. Which module owns it, and whether a change is audited, are not decided.
 **Membership**: PersonId, Role (Member | Organiser), Status (Active | Suspended), JoinedAt, IsNew
 (the newcomer mark: automatic for the first N game nights of the member's person record, and an
 organiser can mark or unmark anyone; FR-022b), NewcomerOverride (None | MarkedNew | MarkedNotNew,
@@ -55,7 +71,9 @@ the organiser's choice, which outranks the automatic flag).
   or merge the duplicate. An Account person is always matched to their own record.
 - Keep-apart pairs are not Membership data (decided 2026-12-09): they are the Keep-apart pairs
   rule's, in Seating.
-- An organiser cannot change another member's settings (FR-027a, reversed 2026-12-10, NM-35).
+- An organiser cannot open or change another member's settings (FR-027a, withdrawn 2026-12-10,
+  NM-35; removed in T243); settings are the member's own. Organisers acting for name-only members
+  (proxy sign-up, merge) are unchanged.
 - At least two active organisers once a second exists; the last two cannot be demoted.
 **AuditEntry**: Id, At, ActorPersonId (nullable for the club link), Channel (SignedIn | OpenLink |
 Proxy | System), Action, Subject, Before, After.

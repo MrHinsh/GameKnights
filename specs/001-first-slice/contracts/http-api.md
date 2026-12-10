@@ -111,6 +111,7 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | PUT | /game-nights/{id}/ballots/me | Member | Own ballot, with the same optional `teach` as the club link ballot: "Needs a teach" (`NeedsTeach`) or "Knows the game" (`KnowsGame`) per listed game (FR-016d). The server never fills it in |
 | GET · PUT | /me/notifications | Member | Each notification by email (`on`) and in the browser (`browser`), with the club's reminder times (`when`) for the three "closes soon" rows. PUT `{ kind, on, channel? }`, channel `Browser` for the browser tick. `/me/emails` and `/me/channels` still answer (board 19, T244) |
 | GET · POST · DELETE | /me/notifications/browser | Member | This browser's Web Push subscription: GET gives the VAPID public key and how many of the member's browsers are on; POST `{ endpoint, p256dh, auth }` saves one; DELETE `?endpoint=` forgets one (board 19) |
+| GET · PUT | /me/emails | Member | Email on/off per message kind. Was `/me/channels`; renamed 2026-12-10 with the page (T218). The page is Notifications at `/me/notifications` (decided 2026-12-10), and the `/me/emails` page redirects there; the operation moved to `/me/notifications` (T244), and `/me/emails` still answers for clients built before |
 | GET | /club/look | — | Club name and theme, for every page's layout |
 
 ## Me (account holders, no club link)
@@ -120,7 +121,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/api/me` | `MeView` (id, name, role). Decided 2026-12-10 (FR-055a, T228): nothing about the club link is stored on the account; the app resolves the one club's current link itself |
-| POST | `/api/me/claim-name` | `{ personId \| none }`: the one-time "Are you one of these people?" step; a name-only member's id merges it into your account (the merge's rules; audited; organisers get a notice), `none` ends the step; an account is refused. Decided 2026-12-10 (FR-006a, T234); the name is not confirmed (plan NM-29) |
+| POST | `/api/me/claim-name` | `{ personId \| none }`: the one-time "Are you one of these people?" step; a name-only member's id merges it into your account (the merge's rules; audited; organisers get a notice), `none` ends the step; an account is refused. Decided 2026-12-10 (FR-006a, NM-29, T234) |
 | GET | `/api/me/nights` | `AttendeeNightsView`: every upcoming night; `SignedInAs` is in a night's `RegisteredIds` when you're coming |
 | GET | `/api/me/nights/{id}` | `OpenLinkView` for that night |
 | PUT / DELETE | `/api/me/nights/{id}/registration` | Register / withdraw yourself |
@@ -155,6 +156,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | POST | /seating/placement-rules/KeepApart/pairs | `{ personA, personB }`: add a pair; 409 when it exists or names one person twice; audited |
 | DELETE | /seating/placement-rules/KeepApart/pairs/{pairId} | Remove a pair; audited |
 | PUT | /game-nights/{id}/nominations/{nid}/teaching/for/{personId} | `{ teaching }`: set a nomination's teaching choice for its host, proxy, marked and audited (FR-012b) |
+| GET · PUT | /members/{personId}/settings | Withdrawn 2026-12-10 (plan NM-35) and removed in T243 (the path now answers 404): an organiser cannot open or change another member's settings. It read: read and change any member's settings for them, signed-in members included: display name and message choices; audited (FR-027a). Built as a `GET` here with `PUT /members/{personId}/name` and `PUT /members/{personId}/emails` (see Member settings and email setup, as built) |
 | GET | /selection/strategies | Every stage strategy by name, with its settings and whether it is built |
 | POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, their number as set by the organiser or else proposed by the strategy, seats, unseated, and the strategy's own view); the night's placement rules are applied on top of the strategy, and the proposal returns each seat's rule results and the list of what the strategy could not satisfy, each with the rule and its reason (FR-045); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer |
 | GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts. Not built (T109) |
@@ -164,7 +166,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | POST | /club-link/reset | Reset the club link: a new link; the old link and every cookie bound to it stop working; audited ClubLinkReset. Returns the members view |
 | POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close. Built, with `/open`; `{kind}` is `HostCall` or `Voting` on a Democracy night. `Registration` as a kind is as built and to remove (T197; see Scheduling, as built) |
 | POST | /people/name-only · /people/{id}/merge | Add and merge name-only members |
-| (not named) | undo a member's self-merge | An organiser undoes a self-merge (FR-006a, decided 2026-12-10, T234). Path and method not named (plan NM-29) |
+| POST | `/api/members/{id}/undo-merge` | Organiser: undo a member's self-merge, the "Undo merge" button on the person's row in Members (board 10); records NameClaimUndone (FR-006a, NM-29, T234) |
 | POST | /members/{personId}/make-organiser | Make a member with an account an organiser; a name-only member is refused (`organiser-needs-account`); audited RoleChanged (FR-042). Returns the members view |
 | POST | /members/{personId}/step-down | Step an organiser down to member, the caller included; refused when it would leave no organiser (`organisers-last`) or, with two or more, fewer than two (`organisers-minimum`, 409); audited RoleChanged (FR-042). Returns the members view |
 | PUT | /game-nights/{id}/registrations/{personId} · /ballots/{personId} | Proxy / override |
@@ -331,7 +333,20 @@ without sign-in it is refused with 400 `sign-in-required`, and for anyone else w
 `ClubApi.EmailSetup.cs` in GameKnights.Api.Client; the routes are mapped in `MemberEndpoints.cs` and
 `EmailSetupEndpoints.cs` (GameKnights.Api).
 
-**A member's settings, changed for them** (FR-027a): Removed 2026-12-10 (NM-35, T243): organisers can't open a member's settings. `GET /members/{id}/settings`, `PUT /members/{id}/name` and `PUT /members/{id}/emails` are gone (an unknown `/api` path answers 404), as are their client methods and MCP tools. A member changes their own name on `/api/me/account` and their emails on `/api/me/emails`.
+**A member's settings, changed for them** (FR-027a; the screen was `/organiser/members/{id}/settings`, reached from Members). Withdrawn 2026-12-10 (plan NM-35): an organiser cannot open or change another member's settings. Removed by T243: `GET /members/{id}/settings`, `PUT /members/{id}/name` and `PUT /members/{id}/emails` are gone (an unknown `/api` path answers 404), as are their client methods and MCP tools. A member changes their own name on `/api/me/account` and their emails on `/api/me/notifications` (`/api/me/emails` still answers).
+
+As they were before the removal:
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| GET | /members/{id}/settings | — | `{ personId, name, hasAccount, emails: [{ kind, label, on }] }`: the member's display name and, for an account holder, each kind of email and whether they get it. `emails` is empty for a name-only member, who gets no email. 404 `person-not-found` |
+| PUT | /members/{id}/name | `{ name }` | Change the member's display name, 1 to 40 characters, signed-in members included. 409 `name-taken` when someone else in the club uses it; 404 `person-not-found`; the same name again changes nothing |
+| PUT | /members/{id}/emails | `{ kind, on }` | Turn one kind of email on or off for a member with an account; `kind` is one of those `GET` returns. 400 `needs-account` for a name-only member; 404 `person-not-found` |
+
+Each returns the settings as `GET` does. A change is audited as MemberSettingsChanged on the proxy
+channel with the organiser as actor, the old and new value as before and after; setting what is
+already set is not audited. A member's sign-in and email address are not settings and cannot be
+changed here.
 
 **The club's email** (the screen is `/organiser/email`, Email in the organiser menu; decided
 2026-12-09: it moves to the System admin area at `/admin/email`, system admins only (decided 2026-12-10), not built, T192; see System admin area)
@@ -382,6 +397,7 @@ confirmed, except the System admins ones, which are decided.
 | POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; slice 1, NM-26 (T195) |
 | POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; slice 1, NM-26 (T195) |
 | GET · PUT | /backups/schedule (path not confirmed) | system admin | `GetBackupSchedule`, `SetBackupSchedule` (decided 2026-12-10, NM-26): how often backups run and how long they are kept, chosen by the system admin on `/admin/backups`. SSBG's values: weekly on Tuesday, kept 30 days; the product default is not decided | Not built (T213) |
+| GET · PUT | not confirmed (was `/admin/welcome`) | organiser | `SetWelcomeContent` (name not confirmed; decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). Edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"; NM-37 closed) | Not built (T246) |
 
 Backups are also taken by a scheduled worker into the blob container (T213); it has no operation
 of its own; it follows the backup schedule above.

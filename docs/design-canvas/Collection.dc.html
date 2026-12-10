@@ -26,6 +26,10 @@ input,select{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;b
 .gc .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .gc h3{margin:0;font:800 20px/1.15 Outfit,sans-serif}
 .facts{display:flex;flex-wrap:wrap;gap:6px}
+.new{outline:2px dashed #FDB515;outline-offset:3px;border-radius:8px}
+.newpill{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-right:6px;vertical-align:middle}
+.who summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px;display:flex;align-items:center}
+.who ul{margin:4px 0 0;padding-left:18px;font-size:14px}
 .cx1{background:#DFF0D8;color:#1E4620}.cx2{background:#FFF1CC;color:#6B4700}.cx3{background:#FBE0D0;color:#7A2E00}.cx4{background:#F3D3D3;color:#7A1414}.cx0{background:#E7E3D9;color:#3D3D3D}
 </style>
 </helmet>
@@ -41,8 +45,14 @@ input,select{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;b
   </header>
 
   <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
-    <p class="lbl" style="color: #1767B5">Desktop · member · club library · draft 2026-12-10</p>
-    <div>
+    <aside aria-labelledby="whatsnew" style="background: #fff; border-radius: 16px; padding: 18px 22px; border: 2px dashed #FDB515">
+      <h2 id="whatsnew" style="margin: 0 0 8px; font: 800 20px Outfit, sans-serif">What's new on this board <span style="font: 500 13px Inter, sans-serif; color: #555">(update to approve · decided 2026-12-10)</span></h2>
+      <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6">
+        <li>Each game shows who owns it, read from members' BGG collections.</li>
+        <li>Each game shows "Want to play: n"; hover or tap lists the members (from their BGG want-to-play lists).</li>
+      </ul>
+    </aside>
+    <p class="lbl" style="color: #1767B5">Desktop · member · club library · draft 2026-12-10</p>    <div>
       <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">South Side Board Games</p>
       <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Collection</h1>
       <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">Every game in members' collections, and who owns it. 2,730 games.</p>
@@ -59,12 +69,12 @@ input,select{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;b
     </form>
 
     <ul class="games" aria-label="Games">
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Cascadia</h3><div class="facts"><span class="fact">1–4 players</span><span class="fact">30–45 min</span><span class="pill cx1">Light 1.85</span></div><p class="help">Tile placement · Pattern building · Drafting</p><p style="margin: auto 0 0; font-size: 14px">Owned by Person 04, Person 18</p><a href="#">Cascadia on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Carcassonne</h3><div class="facts"><span class="fact">2–5 players</span><span class="fact">30–45 min</span><span class="pill cx2">Medium 2.27</span></div><p class="help">Tile placement · Area majority</p><p style="margin: auto 0 0; font-size: 14px">Owned by Person 09</p><a href="#">Carcassonne on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Isle of Skye</h3><div class="facts"><span class="fact">2–5 players</span><span class="fact">30–50 min</span><span class="pill cx2">Medium 2.21</span></div><p class="help">Tile placement · Auction</p><p style="margin: auto 0 0; font-size: 14px">Owned by <strong>you</strong></p><a href="#">Isle of Skye on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Castles of Burgundy</h3><div class="facts"><span class="fact">2–4 players</span><span class="fact">30–90 min</span><span class="pill cx3">Heavy 3.00</span></div><p class="help">Tile placement · Dice</p><p style="margin: auto 0 0; font-size: 14px">Owned by Person 12, Person 21, Person 33</p><a href="#">Castles of Burgundy on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[no picture]</div><div class="body"><h3>[Club-made game]</h3><div class="facts"><span class="pill" style="background: #141414; color: #fff">Not on BGG</span><span class="fact">3–6 players</span><span class="fact">40 min</span><span class="pill cx0">Not rated</span></div><p class="help">No mechanisms: not on BGG</p><p style="margin: auto 0 0; font-size: 14px">Added by host Person 04</p><a href="#">Rules link</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Kingdomino</h3><div class="facts"><span class="fact">2–4 players</span><span class="fact">15 min</span><span class="pill cx1">Light 1.21</span></div><p class="help">Tile placement · Drafting</p><p style="margin: auto 0 0; font-size: 14px">Owned by Person 02</p><a href="#">Kingdomino on BGG</a></div></article></li>
+      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Cascadia</h3><div class="facts"><span class="fact">1–4 players</span><span class="fact">30–45 min</span><span class="pill cx1">Light 1.85</span></div><p class="help">Tile placement · Pattern building · Drafting</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 04, Person 18</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 3</summary><ul><li>Person 05</li><li>Person 11</li><li>Person 23</li></ul></details><a href="#">Cascadia on BGG</a></div></article></li>
+      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Carcassonne</h3><div class="facts"><span class="fact">2–5 players</span><span class="fact">30–45 min</span><span class="pill cx2">Medium 2.27</span></div><p class="help">Tile placement · Area majority</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 09</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 1</summary><ul><li>Person 30</li></ul></details><a href="#">Carcassonne on BGG</a></div></article></li>
+      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Isle of Skye</h3><div class="facts"><span class="fact">2–5 players</span><span class="fact">30–50 min</span><span class="pill cx2">Medium 2.21</span></div><p class="help">Tile placement · Auction</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by <strong>you</strong></p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 2</summary><ul><li>Person 14</li><li>Person 27</li></ul></details><a href="#">Isle of Skye on BGG</a></div></article></li>
+      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Castles of Burgundy</h3><div class="facts"><span class="fact">2–4 players</span><span class="fact">30–90 min</span><span class="pill cx3">Heavy 3.00</span></div><p class="help">Tile placement · Dice</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 12, Person 21, Person 33</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 4</summary><ul><li>Person 03</li><li>Person 08</li><li>Person 19</li><li>Person 26</li></ul></details><a href="#">Castles of Burgundy on BGG</a></div></article></li>
+      <li><article class="gc"><div class="img">[no picture]</div><div class="body"><h3>[Club-made game]</h3><div class="facts"><span class="pill" style="background: #141414; color: #fff">Not on BGG</span><span class="fact">3–6 players</span><span class="fact">40 min</span><span class="pill cx0">Not rated</span></div><p class="help">No mechanisms: not on BGG</p><p style="margin: auto 0 0; font-size: 14px">Added by host Person 04</p><p class="help new"><span class="newpill">NEW</span>Want to play: not on BGG, so no lists</p><a href="#">Rules link</a></div></article></li>
+      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Kingdomino</h3><div class="facts"><span class="fact">2–4 players</span><span class="fact">15 min</span><span class="pill cx1">Light 1.21</span></div><p class="help">Tile placement · Drafting</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 02</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 0</summary><p class="help" style="margin-top:4px">No one has it on their BGG want-to-play list.</p></details><a href="#">Kingdomino on BGG</a></div></article></li>
     </ul>
 
     <nav aria-label="Pages of games" style="display: flex; gap: 12px; align-items: center">
@@ -76,7 +86,7 @@ input,select{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;b
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body>

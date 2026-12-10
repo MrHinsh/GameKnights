@@ -87,8 +87,8 @@ and are designed around journeys rather than one per API operation.
 | `get_audit_log` | Membership | Organisers: the audit trail, newest first, filtered by night, person, kind and dates, a page at a time (FR-031) | `GET /api/audit` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
-| `claim_name` (name not confirmed, plan NM-29) | People | Members: the one-time "Are you one of these people?" step; claim your own name-only record, or say none (FR-006a, T234) | `POST /api/me/claim-name` (name not confirmed) |
-| (not named, plan NM-29) | People | Organisers: undo a member's self-merge (FR-006a, T234) | not named |
+| `claim_name` | People | Members: the one-time "Are you one of these people?" step; claim your own name-only record, or say none (FR-006a, T234) | `POST /api/me/claim-name` |
+| `undo_member_merge` | People | Organisers: undo a member's self-merge (FR-006a, NM-29, T234) | `POST /api/members/{id}/undo-merge` |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
 | `get_club_themes`, `set_club_theme` | Membership | Organisers: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
 | `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday and start time (each optional), end time, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
@@ -150,7 +150,7 @@ whoever ran first run, plus the people a system admin names). Each moment has it
 operation and its tool, unless the journey list exempts it with a reason; no exemption is decided.
 The whole area is slice 1, Import, Export and Backup included (NM-26). A caller who is not a system
 admin is refused with `not-system-admin` (NM-24). The tool names below are decided (2026-12-10),
-except the backup schedule ones, which follow the other backup names; the API operations are named
+except `set_welcome_content` and `get_welcome_content` (not confirmed) and the backup schedule ones, which follow the other backup names; the API operations are named
 to match.
 
 | Tool | What it does | API operation | State |
@@ -164,6 +164,7 @@ to match.
 | `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
 | `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/backups/{id}/restore`, not confirmed) | Not built; slice 1, NM-26 (T195) |
 | `get_backup_schedule`, `set_backup_schedule` | Backup: how often backups run and how long they are kept (NM-26); SSBG's values weekly on Tuesday, kept 30 days; the product default is not decided | `GetBackupSchedule`, `SetBackupSchedule` (paths not confirmed) | Not built (T213) |
+| `set_welcome_content` (name not confirmed; with `get_welcome_content`, name not confirmed) | Welcome content (FR-001e, decided 2026-12-10): set the public welcome page's text, as markdown, and its list of links (label and address); edited by organisers in Club settings (decided 2026-12-10; NM-37 closed) | `SetWelcomeContent` (route not confirmed) | Not built (T246) |
 
 Browser notifications (slice 1, NM-25) have no tool named yet: the "turn on notifications" control
 waits on its design (T226). Whether sign-in setup or the BGG
