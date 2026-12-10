@@ -561,3 +561,33 @@ table.audit td, table.audit th { vertical-align: top; }
 .picks-bar button { background: var(--surface); color: var(--ink); }
 tr.me th, tr.me td { background: var(--surface-2); }
 .default-picks { font-style: italic; }
+
+/* Organiser dashboard (design board 8): stage cards, stat tiles, the dark reminder panel. */
+.dash { display: flex; flex-direction: column; gap: 2.25rem; }
+.dash-title { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.05; font-weight: 900; }
+.dash-time { color: var(--accent-2); }
+.dash-h2 { margin: 0 0 .9rem; font-size: 1.4rem; }
+.dash-stages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.dash-stage { flex: 1 1 13.75rem; border-radius: 14px; padding: 1.1rem; display: flex; flex-direction: column; gap: .4rem; background: var(--surface); color: var(--ink-muted); box-shadow: inset 0 0 0 2px var(--ink); }
+.dash-stage.closed { background: var(--surface-2); box-shadow: none; }
+.dash-stage.open { background: var(--accent-2); color: var(--accent-2-ink); box-shadow: none; }
+.dash-stage-state { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.dash-stage-name { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.2rem; color: var(--ink); }
+.dash-stage.open .dash-stage-name { color: var(--accent-2-ink); }
+.dash-stage-when { font-size: .9rem; }
+.dash-stats { margin: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+.dash-stat { flex: 1 1 13.75rem; background: var(--surface); border-radius: 16px; padding: 1.5rem; box-shadow: 0 0 0 1px var(--line); }
+.dash-stat dt { font-weight: 600; color: var(--ink-muted); }
+.dash-stat dd { margin: .5rem 0 0; font-family: var(--font-head); font-weight: 900; font-size: 3rem; line-height: 1; }
+.dash-stat .dash-sub { font-size: 1.1rem; font-weight: 600; color: var(--ink-muted); }
+.dash-stat.lead { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.dash-stat.lead dt, .dash-stat.lead .dash-of { color: var(--accent-ink); }
+.dash-stat .dash-of { font-size: 1.6rem; }
+.dash-reminder { background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 1.75rem; display: flex; flex-wrap: wrap; gap: 1.75rem; }
+.dash-reminder-intro { flex: 1 1 16rem; }
+.dash-reminder-intro h2 { margin: 0 0 .5rem; font-size: 1.6rem; }
+.dash-reminder-intro p { margin: 0; opacity: .85; }
+.dash-reminder-body { flex: 999 1 30rem; min-width: 0; display: flex; flex-direction: column; gap: .9rem; }
+.dash-reminder #remindertext { margin: 0; border: 0; border-radius: 12px; padding: 1rem; line-height: 1.5; background: color-mix(in srgb, var(--bar-ink) 8%, var(--bar)); color: var(--bar-ink); resize: vertical; }
+.dash-reminder .row { gap: .6rem; }
+a.button.dash-ghost { background: transparent; color: var(--bar-ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bar-ink) 35%, var(--bar)); font-weight: 600; }

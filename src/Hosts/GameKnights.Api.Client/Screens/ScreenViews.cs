@@ -89,7 +89,7 @@ public sealed record StageView(string Name, string State, string? When);
 public sealed record DashboardView(
     Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
     IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int? Capacity, int Offered, int Picked,
-    string WhatsAppReminder);
+    string WhatsAppReminder, int Hosts = 0);
 
 /// <summary>
 /// The club link as the full attendee system (docs/design.md, Club link): every upcoming game night and

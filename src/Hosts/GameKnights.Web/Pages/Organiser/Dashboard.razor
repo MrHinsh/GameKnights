@@ -4,9 +4,10 @@
 @inject IClubApi Api
 @inject IJSRuntime Js
 
+@* The organiser dashboard (design board 8, FR-029): where the night stands, the counts and the WhatsApp reminder. *@
 <PageTitle>Dashboard</PageTitle>
 
-<div aria-live="polite" class="sr-status">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 @if (Error is not null)
 {
@@ -30,43 +31,83 @@ else if (View is null)
 }
 else
 {
-    <p class="meta">@View.ClubName</p>
-    <h1>@View.Date.ToString("dddd d MMMM"), @View.StartTime.ToString("HH:mm")</h1>
-
-    <ul class="stages" aria-label="Where the night stands">
-        @foreach (var s in View.Stages)
-        {
-            <li class="@($"stage {s.State.ToLowerInvariant()}")">@s.Name @Describe(s)</li>
-        }
-        <li class="stage">@(View.TablesPublished ? "Tables published" : "Tables not published")</li>
-    </ul>
-
-    <dl class="counts">
-        <div><dt>Registered</dt><dd>@View.Registered@(View.Capacity is { } cap ? $" / {cap}" : "")</dd></div>
-        <div><dt>Games offered</dt><dd>@View.Offered</dd></div>
-        <div><dt>Picked</dt><dd>@View.Picked</dd></div>
-    </dl>
-
-    <section aria-labelledby="reminder">
-        <h2 id="reminder">WhatsApp reminder</h2>
-        <label for="remindertext" class="note">Paste this into the club's WhatsApp group.</label>
-        <textarea id="remindertext" readonly rows="4">@View.WhatsAppReminder</textarea>
-        <div class="row">
-            <button class="primary" @onclick="Copy">Copy text</button>
-            <a href="/organiser/nights">Night control</a>
-            <a href="/organiser/build-tables">Build tables</a>
-            <a href="/organiser/members">Members</a>
+    <div class="dash">
+        <div>
+            <p class="eyebrow">@View.ClubName</p>
+            <h1 class="dash-title">@View.Date.ToString("dddd d MMMM"), <span class="dash-time">@View.StartTime.ToString("HH:mm")</span></h1>
         </div>
-    </section>
-}
 
-<p class="help" role="note"><strong>Help:</strong> The next game night at a glance: who is coming, which phase is open and what needs doing next. Use the links to manage nights, members, tables and the club's settings.</p>
+        <section aria-labelledby="stages">
+            <h2 id="stages" class="dash-h2">Where the night stands</h2>
+            <ol class="dash-stages" aria-label="Where the night stands">
+                @foreach (var s in View.Stages)
+                {
+                    <li class="@($"dash-stage {s.State.ToLowerInvariant()}")">
+                        <span class="dash-stage-state">@StateLabel(s.State)</span>
+                        <span class="dash-stage-name">@s.Name</span>
+                        @if (!string.IsNullOrEmpty(s.When))
+                        {
+                            <span class="dash-stage-when">@s.When</span>
+                        }
+                    </li>
+                }
+                <li class="@($"dash-stage {(View.TablesPublished ? "closed" : "pending")}")">
+                    <span class="dash-stage-state">@(View.TablesPublished ? "Done" : "Not yet")</span>
+                    <span class="dash-stage-name">Tables announced</span>
+                </li>
+            </ol>
+        </section>
+
+        <dl class="dash-stats">
+            <div class="dash-stat lead">
+                <dt>Registered</dt>
+                <dd>@View.Registered@if (View.Capacity is { } cap)
+                    {<span class="dash-of"> / @cap</span>}</dd>
+            </div>
+            <div class="dash-stat">
+                <dt>Games offered</dt>
+                <dd>@View.Offered<span class="dash-sub"> from @View.Hosts @(View.Hosts == 1 ? "host" : "hosts")</span></dd>
+            </div>
+            <div class="dash-stat">
+                <dt>Picked</dt>
+                <dd>@View.Picked<span class="dash-sub"> of @View.Registered have picked</span></dd>
+            </div>
+        </dl>
+
+        <section class="dash-reminder" aria-labelledby="reminder">
+            <div class="dash-reminder-intro">
+                <h2 id="reminder">WhatsApp reminder</h2>
+                <p>Paste this into the club's WhatsApp group. It carries the open link, so people can register and vote without an account.</p>
+            </div>
+            <div class="dash-reminder-body">
+                <label for="remindertext" class="sr-only">Reminder text</label>
+                <textarea id="remindertext" readonly rows="5">@View.WhatsAppReminder</textarea>
+                <div class="row">
+                    <button class="primary" @onclick="Copy">Copy text</button>
+                    <a class="button dash-ghost" href="/organiser/seating">Seating</a>
+                    <a class="button dash-ghost" href="/organiser/members">Members</a>
+                </div>
+            </div>
+        </section>
+    </div>
+}
 
 @code {
     private DashboardView? View;
     private string? Error;
     private string? NoNight;
     private string? Status;
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         var r = await Api.GetDashboardAsync();
@@ -84,11 +125,11 @@ else
         }
     }
 
-    private static string Describe(StageView s) => s.State switch
+    private static string StateLabel(string state) => state switch
     {
-        "Open" => $"open, {s.When}",
-        "Pending" => $"not open yet, {s.When}",
-        _ => "closed",
+        "Open" => "Open now",
+        "Pending" => "Not open yet",
+        _ => "Closed",
     };
 
     private async Task Copy()
