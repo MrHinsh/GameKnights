@@ -24,7 +24,8 @@ public sealed record ExpansionLinkDto(int BggId, string Name);
 /// <summary>One expansion's details from BGG; MaxPlayers is null when BGG gives none.</summary>
 public sealed record ExpansionInfoDto(int BggId, string Name, int? MaxPlayers);
 
-public sealed record GameSearchHit(int BggId, string Name, int? Year, GameId? CachedId);
+/// <summary>A search hit; Game carries its cached BGG details (null when BGG could not give them).</summary>
+public sealed record GameSearchHit(int BggId, string Name, int? Year, GameId? CachedId, GameDto? Game = null);
 
 public interface IGameQueries
 {

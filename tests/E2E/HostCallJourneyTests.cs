@@ -31,4 +31,22 @@ public class HostCallJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" })).ToBeDisabledAsync();
     }
+
+    [Fact]
+    public async Task A_search_shows_each_hit_as_a_game_card()
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/host-call");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Splendor");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+
+        var card = page.GetByRole(AriaRole.List, new() { Name = "Search results" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Splendor" });
+        await Assertions.Expect(card.Locator("article.card img")).ToHaveAttributeAsync("src", new System.Text.RegularExpressions.Regex("geekdo-images"));
+        await Assertions.Expect(card).ToContainTextAsync("2–4 players (best 3)");
+        await Assertions.Expect(card).ToContainTextAsync("weight 1.8");
+        await Assertions.Expect(card.GetByRole(AriaRole.Button, new() { Name = "Nominate Splendor" })).ToBeVisibleAsync();
+    }
 }

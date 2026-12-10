@@ -100,13 +100,29 @@
         <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
         @if (Hits is not null)
         {
-            <ul class="hits" aria-label="Search results">
+            <ul class="games" aria-label="Search results">
                 @foreach (var h in Hits)
                 {
-                    <li class="row spread">
-                        <span>@h.Name@(h.Year is { } y ? $" ({y})" : "")</span>
-                        <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
-                    </li>
+                    @* Each hit shows as the same game card as other pages; no hosts or picks (it is not offered yet). *@
+                    @if (h.Game is { } game)
+                    {
+                        <li>
+                            <GameCard Offered="@(new OfferedGameView(game, [], 0, true, []))" ShowVotes="false">
+                                <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                            </GameCard>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="row spread">
+                            <span>@h.Name@(h.Year is { } y ? $" ({y})" : "")</span>
+                            <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                        </li>
+                    }
+                }
+                @if (Hits.Count >= GameSearchHitView.MaxHits)
+                {
+                    <li class="note">Showing the first @GameSearchHitView.MaxHits matches. Type more of the name to narrow it.</li>
                 }
                 @if (Hits.Count == 0)
                 {

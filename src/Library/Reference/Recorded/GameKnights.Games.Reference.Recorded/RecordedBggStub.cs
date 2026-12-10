@@ -101,9 +101,41 @@ public sealed class RecordedBggStub : IGameReference
         [295947] = (["Tile Placement", "Pattern Building", "Open Drafting"], "Draft habitat tiles and wildlife tokens to build an ecosystem."),
     };
 
+    /// <summary>BGG's box images for the same games (recorded December 2026).</summary>
+    public static IReadOnlyDictionary<int, string> Images { get; } = new Dictionary<int, string>
+    {
+        [13] = "https://cf.geekdo-images.com/0XODRpReiZBFUffEcqT5-Q__original/img/oRc0AomWA9ZtFqQDZiZbIyKE1j0=/0x0/filters:format(png)/pic9156909.png",
+        [822] = "https://cf.geekdo-images.com/peUgu3A20LRmAXAMyDQfpQ__original/img/bP18m_PYjyFOv1IBGgMOteQUneA=/0x0/filters:format(jpeg)/pic8621446.jpg",
+        [9209] = "https://cf.geekdo-images.com/kdWYkW-7AqG63HhqPL6ekA__original/img/rWF8r4JXXCQQ7QhiWHhmT-rQ3Pc=/0x0/filters:format(jpeg)/pic8937637.jpg",
+        [30549] = "https://cf.geekdo-images.com/S3ybV1LAp-8SnHIXLLjVqA__original/img/IsrvRLpUV1TEyZsO5rC-btXaPz0=/0x0/filters:format(jpeg)/pic1534148.jpg",
+        [148228] = "https://cf.geekdo-images.com/vNFe4JkhKAERzi4T0Ntwpw__original/img/rqcUdtu_N4v-SpI96XVmpYHnJww=/0x0/filters:format(png)/pic8234167.png",
+        [230802] = "https://cf.geekdo-images.com/aPSHJO0d0XOpQR5X-wJonw__original/img/AkbtYVc6xXJF3c9EUrakklcclKw=/0x0/filters:format(png)/pic6973671.png",
+        [266192] = "https://cf.geekdo-images.com/yLZJCVLlIx4c7eJEWUNJ7w__original/img/cI782Zis9cT66j2MjSHKJGnFPNw=/0x0/filters:format(jpeg)/pic4458123.jpg",
+        [295947] = "https://cf.geekdo-images.com/MjeJZfulbsM1DSV3DrGJYA__original/img/B374C04Eip7fmQBGJzgiOTp-jyQ=/0x0/filters:format(jpeg)/pic5100691.jpg",
+    };
+
+    public async Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    {
+        var found = new List<GameReferenceData>();
+        foreach (var id in bggIds)
+        {
+            if (await GetAsync(id, ct) is { } g)
+            {
+                found.Add(g);
+            }
+        }
+
+        return found;
+    }
+
     public Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
     {
         var found = games.FirstOrDefault(g => g.BggId == bggId) ?? Expansions.FirstOrDefault(g => g.BggId == bggId);
+        if (found is not null && found.ImageUrl is null && Images.TryGetValue(bggId, out var image))
+        {
+            found = found with { ImageUrl = image };
+        }
+
         return Task.FromResult(found is not null && found.Mechanisms is null && Details.TryGetValue(bggId, out var d)
             ? found with { Mechanisms = d.Mechanisms, Description = d.Description }
             : found);

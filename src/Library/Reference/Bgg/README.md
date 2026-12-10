@@ -15,7 +15,8 @@ Hosts and players need a game's name, picture, player count and expansions witho
 1. A host searches for a game.
 2. Bgg asks BGG's XML API, waiting at least the minimum interval between calls.
 3. If BGG asks it to wait, it retries a few times.
-4. The details are kept in the game cache, so BGG is not asked again for the same game.
+4. BGG's search gives names only, so the details of the first 10 hits not yet cached come from one batched `thing` call (comma-separated ids). Each hit shows as a game card under the game's primary name: BGG's search can match an alternate name, such as "5211: Azul".
+5. The details are kept in the game cache, so BGG is not asked again for the same game.
 
 ---
 

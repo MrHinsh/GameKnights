@@ -8,6 +8,8 @@ public interface IGameReference
 {
     Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct);
     Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct);
+    /// <summary>Details for several games in one call (BGG takes comma-separated ids); unknown ids are left out.</summary>
+    Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
 }
 
 /// <summary>Game details as a game reference source (BGG) returns them.</summary>

@@ -270,7 +270,7 @@ public sealed class OpenLinkScreen(
 
         var hits = await find.SearchAsync(query, ct);
         return hits.IsSuccess
-            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(hits.Value!.Select(h => new GameSearchHitView(h.BggId, h.Name, h.Year)).ToList())
+            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(hits.Value!.Select(GameSearchHitView.From).ToList())
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!.Code, hits.Refusal.Message);
     }
 

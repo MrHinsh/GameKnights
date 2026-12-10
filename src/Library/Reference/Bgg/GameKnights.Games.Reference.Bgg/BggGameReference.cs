@@ -43,6 +43,28 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
         return ParseThing(xml);
     }
 
+    public async Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    {
+        if (bggIds.Count == 0)
+        {
+            return [];
+        }
+
+        // One request for all of them: BGG takes up to 20 comma-separated ids.
+        var found = new List<GameReferenceData>();
+        foreach (var chunk in bggIds.Distinct().Chunk(20))
+        {
+            var ids = string.Join(',', chunk.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+            found.AddRange(ParseThings(await GetXmlAsync($"thing?stats=1&id={ids}", ct)));
+        }
+
+        return found;
+    }
+
+    /// <summary>Every game in a thing response (one per id asked for).</summary>
+    public static IReadOnlyList<GameReferenceData> ParseThings(XDocument xml) =>
+        xml.Root?.Elements("item").Select(i => ParseThing(new XDocument(new XElement("items", i)))).OfType<GameReferenceData>().ToList() ?? [];
+
     public static IReadOnlyList<ReferenceSearchHit> ParseSearch(XDocument xml) =>
         xml.Root?.Elements("item")
             .Select(i => new ReferenceSearchHit(

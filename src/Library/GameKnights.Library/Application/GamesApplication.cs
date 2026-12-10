@@ -56,16 +56,16 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
         {
             var one = await GetOrFetchAsync(bggId, ct);
             return one.IsSuccess
-                ? Result<IReadOnlyList<GameSearchHit>>.Ok([new GameSearchHit(bggId, one.Value!.Name, null, one.Value.Id)])
+                ? Result<IReadOnlyList<GameSearchHit>>.Ok([new GameSearchHit(bggId, one.Value!.Name, null, one.Value.Id, one.Value)])
                 : one.Refusal!;
         }
 
-        var cached = await games.SearchByNameAsync(query, 20, ct);
-        var hits = cached.Select(g => new GameSearchHit(g.BggId, g.Name, null, g.Id)).ToList();
+        var cached = await games.SearchByNameAsync(query, GameSearchHitView.MaxHits, ct);
+        var hits = cached.Select(g => new GameSearchHit(g.BggId, g.Name, null, g.Id, g.ToDto())).ToList();
         try
         {
             var remote = await reference.SearchAsync(query, ct);
-            foreach (var r in remote.Where(r => hits.All(h => h.BggId != r.BggId)).Take(25))
+            foreach (var r in remote.Where(r => hits.All(h => h.BggId != r.BggId)).Take(GameSearchHitView.MaxHits - hits.Count))
             {
                 hits.Add(new GameSearchHit(r.BggId, r.Name, r.Year, null));
             }
@@ -79,7 +79,59 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
             }
         }
 
-        return Result<IReadOnlyList<GameSearchHit>>.Ok(hits);
+        return Result<IReadOnlyList<GameSearchHit>>.Ok(await WithDetailsAsync(hits, ct));
+    }
+
+    /// <summary>
+    /// Card details for the hits not yet cached, in one batched BGG call, added to the cache. A hit takes
+    /// the game's primary name from its details: BGG's search can match an alternate name ("5211: Azul").
+    /// </summary>
+    private async Task<IReadOnlyList<GameSearchHit>> WithDetailsAsync(List<GameSearchHit> hits, CancellationToken ct)
+    {
+        var missing = hits.Where(h => h.Game is null).Select(h => h.BggId).ToList();
+        if (missing.Count == 0)
+        {
+            return hits;
+        }
+
+        IReadOnlyList<GameReferenceData> fetched;
+        try
+        {
+            fetched = await reference.GetManyAsync(missing, ct);
+        }
+        catch (HttpRequestException)
+        {
+            return hits; // Names only: the host can still nominate.
+        }
+
+        var now = clock.GetUtcNow();
+        var added = new Dictionary<int, GameDto>();
+        foreach (var data in fetched.Where(d => missing.Contains(d.BggId)))
+        {
+            if (added.ContainsKey(data.BggId))
+            {
+                continue;
+            }
+
+            var game = await games.FindByBggIdAsync(data.BggId, ct);
+            if (game is null)
+            {
+                game = Game.FromReference(data, now);
+                games.Add(game);
+                games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
+            }
+
+            added[data.BggId] = game.ToDto();
+        }
+
+        if (added.Count > 0)
+        {
+            await games.SaveAsync(ct);
+        }
+
+        return hits.Select(h => h.Game is null && added.TryGetValue(h.BggId, out var g)
+            ? h with { Name = g.Name, CachedId = g.Id, Game = g }
+            : h).ToList();
     }
 
     public async Task<Result<GameDto>> GetOrFetchAsync(int bggId, CancellationToken ct)

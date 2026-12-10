@@ -49,7 +49,7 @@ public sealed class GameChoiceTools
     }
 
     [McpServerTool(Name = "search_games", ReadOnly = true, Idempotent = true)]
-    [Description("Find a board game to nominate, by name or a pasted BoardGameGeek link: the club's cached games first, then BoardGameGeek. Returns bggId, name and year; pass the bggId to nominate_game.")]
+    [Description("Find a board game to nominate, by name or a pasted BoardGameGeek link: the club's cached games first, then BoardGameGeek. Returns at most 10 hits: bggId, name, year and game (image, player range, best count, playing time, weight, BGG rating, mechanisms, description; null when BoardGameGeek gave none); pass the bggId to nominate_game.")]
     public static async Task<IReadOnlyList<GameSearchHitView>> SearchGames(
         IClubApi api,
         [Description("A game name (for example \"Wingspan\") or a boardgamegeek.com link.")] string query,
