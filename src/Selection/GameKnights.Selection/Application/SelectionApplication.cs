@@ -424,7 +424,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
                 IDomainEvent e = a switch
                 {
                     PhaseAnnouncement.Opened => new PhaseOpened(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt) { OccurredAt = now },
-                    PhaseAnnouncement.ClosingSoon => new PhaseClosingSoon(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt!.Value) { OccurredAt = now },
+                    PhaseAnnouncement.ClosingSoon => ClosingSoon(phase, now),
                     _ => new PhaseClosed(phase.GameNightId, phase.Kind.ToDto()) { OccurredAt = now },
                 };
                 repo.Outbox.Add(e);
@@ -434,6 +434,14 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
 
         await repo.SaveAsync(ct);
         return count;
+    }
+
+    /// <summary>"Closes soon", saying which of the phase's reminders it is and how long before the close it was set for.</summary>
+    private static PhaseClosingSoon ClosingSoon(Phase phase, DateTimeOffset now)
+    {
+        var number = Math.Max(1, phase.ReminderNumber(now));
+        var minutes = phase.ReminderMinutes.Count >= number ? phase.ReminderMinutes[number - 1] : (int?)null;
+        return new PhaseClosingSoon(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt!.Value, number, minutes) { OccurredAt = now };
     }
 }
 

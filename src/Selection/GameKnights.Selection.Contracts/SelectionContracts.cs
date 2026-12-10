@@ -127,7 +127,11 @@ public interface IAdvanceDuePhases
 
 public sealed record PhaseOpened(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset? ClosesAt) : DomainEvent;
 
-public sealed record PhaseClosingSoon(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset ClosesAt) : DomainEvent;
+/// <summary>
+/// A phase closes soon. <paramref name="Reminder"/> is which of its reminders this is (1 is the first, the furthest from
+/// the close; up to 3) and <paramref name="MinutesBefore"/> how long before the close that reminder was set for.
+/// </summary>
+public sealed record PhaseClosingSoon(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset ClosesAt, int Reminder = 1, int? MinutesBefore = null) : DomainEvent;
 
 public sealed record PhaseClosed(GameNightId GameNightId, PhaseKindDto Kind) : DomainEvent;
 

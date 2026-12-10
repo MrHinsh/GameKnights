@@ -194,6 +194,13 @@ public sealed class Phase
         return due;
     }
 
+    /// <summary>
+    /// Which "closes soon" reminder is the latest one reached now: 1 for the first (the furthest from the close), up to 3;
+    /// 0 when none is reached. Reminders that fall due together count as the latest of them.
+    /// </summary>
+    public int ReminderNumber(DateTimeOffset now) =>
+        ClosesAt is { } closes ? ReminderMinutes.Count(m => closes - now <= TimeSpan.FromMinutes(m)) : 0;
+
     public void Lock() => Locked = true;
 
     private static string Join(IEnumerable<int> minutes) =>
