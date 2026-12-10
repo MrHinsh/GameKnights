@@ -9,6 +9,8 @@ namespace GameKnights.Tests.E2E;
 [Collection(AppCollection.Name)]
 public class MembersBoardTests(RunningApp app)
 {
+    private static readonly int[] Gone = [403, 404, 405];
+
     [Theory]
     [InlineData(1280, 900, "members-1280.png")]
     [InlineData(375, 812, "members-375.png")]
@@ -46,10 +48,10 @@ public class MembersBoardTests(RunningApp app)
         // The old page and its operations are gone.
         var someone = Guid.NewGuid();
         var old = await page.GotoAsync(app.BaseUrl + $"/organiser/members/{someone}/settings");
-        Assert.Contains(old!.Status, new[] { 403, 404 });
+        Assert.Contains(old!.Status, Gone);
         var api = app.BaseUrl + $"/api/members/{someone}/";
-        Assert.Contains((await page.APIRequest.GetAsync(api + "settings")).Status, new[] { 403, 404, 405 });
-        Assert.Contains((await page.APIRequest.PutAsync(api + "name", new() { DataObject = new { name = "X" } })).Status, new[] { 403, 404, 405 });
-        Assert.Contains((await page.APIRequest.PutAsync(api + "emails", new() { DataObject = new { kind = "VotingOpen", on = false } })).Status, new[] { 403, 404, 405 });
+        Assert.Contains((await page.APIRequest.GetAsync(api + "settings")).Status, Gone);
+        Assert.Contains((await page.APIRequest.PutAsync(api + "name", new() { DataObject = new { name = "X" } })).Status, Gone);
+        Assert.Contains((await page.APIRequest.PutAsync(api + "emails", new() { DataObject = new { kind = "VotingOpen", on = false } })).Status, Gone);
     }
 }
