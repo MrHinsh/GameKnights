@@ -80,8 +80,10 @@
                 <select id="srepeats" @bind="Form.EveryWeeks">
                     <option value="1">Every week</option>
                     <option value="2">Every other week</option>
-                    <option value="3">Every 3 weeks</option>
-                    <option value="4">Every 4 weeks</option>
+                    @if (Form.EveryWeeks > 2)
+                    {
+                        <option value="@Form.EveryWeeks">Every @Form.EveryWeeks weeks</option>
+                    }
                 </select>
             </div>
             <div class="field">
@@ -99,14 +101,14 @@
         <div class="fields">
             <div class="field"><label for="sfirst">First night</label><input id="sfirst" type="date" @bind="Form.FirstNight" /></div>
             <div class="field"><label for="slast">Last night</label><input id="slast" type="date" @bind="Form.LastNight" /><span class="note">Empty for no end date.</span></div>
-            <div class="field"><label for="slimit">Attendee limit</label><input id="slimit" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means the club's (no limit by default).</span></div>
+
         </div>
         <p class="plain">In plain words: <strong>@Plain()</strong>@(Form.Skipped.Count > 0 ? ", except the dates skipped below." : ".")</p>
 
         <h3>Phase schedule</h3>
         <div class="row">
             <input id="sclubschedule" type="checkbox" @bind="Form.UseClubSchedule" />
-            <label for="sclubschedule">Use the club defaults</label>
+            <label for="sclubschedule">Use the club defaults@(ClubSchedule is { Length: > 0 } c ? $" ({c})" : "")</label>
         </div>
         @if (!Form.UseClubSchedule)
         {
@@ -120,7 +122,7 @@
         @if (EditingId is { } seriesId)
         {
             <h3>Skipped dates</h3>
-            <p class="note">No night on these dates.</p>
+            <p class="note">No night on these dates. Attendees see "No game night this week".</p>
             <div class="pills">
                 @foreach (var d in Form.Skipped)
                 {
@@ -192,7 +194,19 @@
         }
     }
 
-    protected override async Task OnInitializedAsync() => await Load();
+    /// <summary>The club's phase schedule in words, for the "Use the club defaults" box.</summary>
+    private string? ClubSchedule;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+        var defaults = await Api.GetClubDefaultsAsync();
+        if (defaults.Ok)
+        {
+            ClubSchedule = string.Join(", ", PhaseRules.Parse(defaults.Value!.PhaseSchedule).Where(r => r.Opens is not null)
+                .Select(r => $"{r.Opens!.Day} {(r.Phase == "HostCall" ? "host call" : "vote")}"));
+        }
+    }
 
     protected override void OnAfterRender(bool firstRender)
     {
