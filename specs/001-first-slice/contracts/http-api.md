@@ -369,7 +369,7 @@ set up in the app wins.
 organiser of …" or "You're no longer an organiser of …", unless they turned that email off
 (`RoleChanged` in `GET · PUT /me/emails`). Nobody is emailed about a change they made themselves.
 
-## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10 except Backups)
+## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10)
 
 Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
 T196) and 2026-12-10 (plan.md, NM-1 to NM-4, NM-24, NM-26). The System admin area is separate from the organiser
@@ -381,7 +381,7 @@ the people a system admin names); Theme and Email setup are system admins' since
 `/admin/people`, `/admin/import`, `/admin/export`, `/admin/backups`. The whole area is slice 1,
 Import, Export and Backup included (decided 2026-12-10, NM-26); each page is built to its approved
 board (25 to 30). The Backups operations (`ListBackups`, `TakeBackup`, `RestoreBackup`,
-`GetBackupSchedule`, `SetBackupSchedule`) are T195 and T213; their paths below are as first written.
+`GetBackupSchedule`, `SetBackupSchedule`) are T195 and T213, built 2026-12-10 under `/api/admin/backups`.
 As built, Import and Export also require the caller to be an organiser (refused 403
 `not-system-admin` otherwise), where FR-052 and FR-053 say system admins only: open for Martin
 (plan NM-38).
@@ -399,14 +399,14 @@ As built, Import and Export also require the caller to be an organiser (refused 
 | GET | /import/last | system admin and organiser, as built | The last import this caller ran since the site started: running, done with what it added and skipped, or failed with why; `no-import` when none | Built (T193) |
 | GET | /admin/export | system admin and organiser, as built (NM-38) | Export (FR-053): what the file holds (counts of people, nights, series, games) and its file name. 403 `not-system-admin`. Page `/admin/export` | Built (T194) |
 | GET | /admin/export/club.json | system admin and organiser, as built | Export (FR-053): the whole club's data as one JSON file in the shape of the club import file, named after the club and the date; not the per-night CSVs of FR-030. Each download audited | Built (T194) |
-| GET | /backups (path not confirmed) | system admin | `ListBackups`: see the backups in blob storage (FR-054). Page `/admin/backups` | Not built; slice 1, NM-26 (T195) |
-| POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; slice 1, NM-26 (T195) |
-| POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; slice 1, NM-26 (T195) |
-| GET · PUT | /backups/schedule (path not confirmed) | system admin | `GetBackupSchedule`, `SetBackupSchedule` (decided 2026-12-10, NM-26): how often backups run and how long they are kept, chosen by the system admin on `/admin/backups`. SSBG's values: weekly on Tuesday, kept 30 days; the product default is not decided | Not built (T213) |
+| GET | /api/admin/backups | system admin | `ListBackups`: the schedule, every backup newest first (when, how, size) and the club's name (FR-054). Page `/admin/backups` | Built 2026-12-10 (T195) |
+| POST | /api/admin/backups | system admin | `TakeBackup`: take one now, into the backups store (FR-054) | Built 2026-12-10 (T195) |
+| POST | /api/admin/backups/{id}/restore | system admin | `RestoreBackup`: restore one (FR-054). The body `{ "clubName" }` carries the club's name, typed to confirm (400 `club-name-mismatch`); a backup of the site as it is now is taken first and returned; 404 `backup-not-found`; 409 `backups-unavailable` off SQLite | Built 2026-12-10 (T195) |
+| GET · PUT | /api/admin/backups/schedule | system admin | `GetBackupSchedule`, `SetBackupSchedule` (NM-26): `{ frequency: Daily|Weekly, day, keepDays (1 to 365) }` and the next backup; runs at 03:00 UTC. Until a system admin chooses: daily, kept 30 days (SSBG's weekly on Tuesday is set on the page) | Built 2026-12-10 (T195, T213) |
 | GET · PUT | /club/welcome | anyone (GET) · organiser (PUT) | `GetWelcome`, `SetWelcomeContent` (decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). GET gives `{ clubName, venue, meetingDay?, startTime?, closingTime, markdown, links: [{ label, address }], isDefault }` (the starting text while none is saved); PUT takes `{ markdown, links }`, saved as given, and refuses a link that is not `https:`, `http:` or `mailto:` (`welcome-invalid`), anyone but an organiser (`organisers-only`). Edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"; NM-37 closed) | Built (T246) |
 
-Backups are also taken by a scheduled worker into the blob container (T213); it has no operation
-of its own; it follows the backup schedule above.
+Backups are also taken by a scheduled worker (`BackupWorker`, every 15 minutes, T213); it has no operation
+of its own; it follows the backup schedule above and removes backups past the kept period, the newest always staying.
 Whether sign-in setup or the BGG token get operations here is not decided; as built, the BGG token
 is in Key Vault.
 

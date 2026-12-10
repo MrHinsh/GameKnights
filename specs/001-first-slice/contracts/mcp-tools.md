@@ -148,7 +148,7 @@ up for the night (T216); `register_for_night` works during the Host call and aft
 (T215); a nomination's player range and expansions can be changed after voting closes by an
 organiser, not the host (`set_nomination_players`, `add_expansion`, `remove_expansion`; T225).
 
-## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10 except Backups)
+## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10)
 
 Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
 T196) and 2026-12-10 (NM-1 to NM-4, NM-24, NM-26): a System admin area, separate from the organiser
@@ -168,10 +168,10 @@ to match.
 | `add_system_admin`, `remove_system_admin` | System admins (NM-24): name or remove a system admin, picked from the club's members who have an account; at least one always remains (`system-admins-last`); audited | `PUT`, `DELETE /api/admin/system-admins/{personId}` | Built (T227) (`SystemAdminTools`) |
 | `import_club_data` (with `get_last_club_import`) | Import (FR-052): load the club's history from the club import file (contracts/club-import.md), adding only what is missing; a dry run unless `confirm` is true; `get_last_club_import` gives the last run's result if the call was cut off; page `/admin/import`. As built the caller must also be an organiser (plan NM-38) | `POST /api/import?dryRun=`, `GET /api/import/last` | Built (T193) (`ImportTools`); named `import_club_data`, not the planned `import_club_history` |
 | `export_club_data` | Export (FR-053): the whole club's data as one JSON file in the shape of the club import file; not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`); page `/admin/export`. As built the caller must also be an organiser (plan NM-38) | `GET /api/admin/export/club.json` (the page's summary is `GET /api/admin/export`) | Built (T194) (`ClubExportTools`) |
-| `list_backups` | Backup: see the backups in blob storage; page `/admin/backups` | `ListBackups` (`GET /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
-| `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
-| `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/backups/{id}/restore`, not confirmed) | Not built; slice 1, NM-26 (T195) |
-| `get_backup_schedule`, `set_backup_schedule` | Backup: how often backups run and how long they are kept (NM-26); SSBG's values weekly on Tuesday, kept 30 days; the product default is not decided | `GetBackupSchedule`, `SetBackupSchedule` (paths not confirmed) | Not built (T213) |
+| `list_backups` | Backup: the schedule and the backups, newest first; page `/admin/backups` | `ListBackups` (`GET /api/admin/backups`) | Built 2026-12-10 (T195) |
+| `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/admin/backups`) | Built 2026-12-10 (T195) |
+| `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/admin/backups/{id}/restore`) | Built 2026-12-10 (T195) |
+| `get_backup_schedule`, `set_backup_schedule` | Backup: how often backups run (Daily, or Weekly on a day) and how many days they are kept (NM-26); until chosen, daily and kept 30 days | `GetBackupSchedule`, `SetBackupSchedule` (`GET`, `PUT /api/admin/backups/schedule`) | Built 2026-12-10 (T195, T213) |
 | `set_welcome_content` (with `get_welcome_content`, which anyone may call) | Welcome content (FR-001e, decided 2026-12-10): set the public welcome page's text, as markdown, and its list of links (label and address); edited by organisers in Club settings (decided 2026-12-10; NM-37 closed) | `GET`/`PUT /api/club/welcome` | Built (T246) (`WelcomeTools`) |
 
 Browser notifications (slice 1, NM-25) have no tool named yet: the "turn on notifications" control

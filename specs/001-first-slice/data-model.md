@@ -137,7 +137,7 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Lin
 > soon" lead time becomes up to 3 reminders, each with its own lead time and its channels (browser
 > notification, email or both) (NM-13); browser notifications have no data model yet. Organisers
 > are not flagged as newcomers automatically (NM-18). Backups are blobs in the blob container
-> named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213). The host
+> named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213), named `backup-<UTC time>-<scheduled|taken|before-restore>[-<person id>].db`; the schedule is `schedule.json` beside them (T195). No table holds them. The host
 > selection strategy Volunteer is renamed "Open host call" (NM-12, T219).
 
 > **Decided 2026-12-10 (plan.md section 9, NM-21, NM-24 to NM-27).** The system admin role lives in
