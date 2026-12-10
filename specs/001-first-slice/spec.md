@@ -823,9 +823,8 @@ Martin answered the questions the session above raised, and closed NM-21.
   can be claimed, never an account; organisers get a notice of each self-merge; an organiser can
   undo a self-merge. Afterwards the step never shows again and the person lands on the night as
   themselves ("You"). A signed-in member is never shown the "Join the club" name step, which is
-  only for a browser with no name and no account. API operation `POST /api/me/claim-name`
-  `{ personId | none }` and MCP tool `claim_name`, and the organiser undo's operation and tool: all
-  names not confirmed (plan NM-29). Visual: a simple list in the existing night-page style; no new
+  only for a browser with no name and no account. API operation `POST /api/me/claim-name` `{ personId | none }` and MCP tool `claim_name`;
+  an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Visual: a simple list in the existing night-page style; no new
   board yet.
 
 ### Session 2026-12-10 (design boards 2 to 16)
@@ -1264,8 +1263,7 @@ paper.
   claimed, never an account. Organisers MUST get a notice of each self-merge, and an organiser MUST
   be able to undo one. A signed-in member MUST NOT be shown the "Join the club" name step, which is
   only for a browser with no name and no account. Operation `POST /api/me/claim-name`
-  `{ personId | none }`, tool `claim_name`, and the undo's operation and tool: names not confirmed
-  (plan NM-29).
+  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
   holder only name and email.
 

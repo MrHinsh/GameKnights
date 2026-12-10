@@ -12,8 +12,9 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   person into their own Account, once, by the same rules (the account's entries win; audited, the
   member as actor); only a NameOnly person can be claimed. Whether the account has had the step
   ("linked", or "None of these, I'm new") is kept so the step never shows again; where and in what
-  field is not decided. An organiser can undo a self-merge; what is kept to make that possible is
-  not decided (NM-29).
+  field is not decided. A self-merge records `NameClaimed`; an organiser's undo records `NameClaimUndone`,
+  both in the audit trail like the organiser merge (NM-29). What is kept to make the undo possible is
+  not decided. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
 - **Test link to a scenario person** (test data only; decided 2026-12-10, FR-038d, T239): seeding a
   test site pre-links a listed scenario person to a tester's email, or to an Auth0 user id given in
   the private test accounts file. The link stores the Auth0 subject (sub) in the person's Identities
