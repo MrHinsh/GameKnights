@@ -51,6 +51,7 @@
         if (defaults.Ok)
         {
             End = defaults.Value!.ClosingTime;
+            Start ??= defaults.Value.StartTime;
         }
     }
 

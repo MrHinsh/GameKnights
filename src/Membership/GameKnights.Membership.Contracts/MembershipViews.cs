@@ -15,13 +15,16 @@ public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<s
 /// by hand. SelectionMode and TableBuilding name the options a new night starts with; Points are the
 /// points per rank and for a game ticked OK. Saving with any of these left out keeps what is stored.
 /// NewcomerNights is how many of a person's first game nights they count as new (FR-022b).
-/// SelectionModes and TableBuildingStrategies list what can be chosen (read only).
+/// SelectionModes and TableBuildingStrategies list what can be chosen, and MaxRanks is how many games each person ranks (read only).
+/// MeetingDay (the usual night) and StartTime are the starting day and time for a new series or one-off night;
+/// unlike the rest they are saved as given, so empty means the club has none.
 /// </summary>
 public sealed record ClubDefaultsView(
     string ClubName, string Venue, TimeOnly ClosingTime, int? Tables, int? Capacity, string PhaseSchedule,
     string? SelectionMode = null, string? TableBuilding = null, BordaWeights? Points = null,
     int? NewcomerNights = null,
-    IReadOnlyList<OptionChoiceView>? SelectionModes = null, IReadOnlyList<OptionChoiceView>? TableBuildingStrategies = null);
+    IReadOnlyList<OptionChoiceView>? SelectionModes = null, IReadOnlyList<OptionChoiceView>? TableBuildingStrategies = null,
+    DayOfWeek? MeetingDay = null, TimeOnly? StartTime = null, int? MaxRanks = null);
 
 /// <summary>One option a club can choose: its stored name, the name people read, and how it works.</summary>
 public sealed record OptionChoiceView(string Name, string DisplayName, string HowItWorks);

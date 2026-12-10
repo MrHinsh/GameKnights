@@ -2,6 +2,8 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
 @rendermode InteractiveServer
 @inject IClubApi Api
+@inject IJSRuntime JS
+@inject NavigationManager Nav
 @using GameKnights.GameNights.Razor
 @using GameKnights.Seating.Razor
 
@@ -35,8 +37,38 @@ else
             <div class="field"><label for="cvenue">Venue</label><input id="cvenue" @bind="Form.Venue" /></div>
         </div>
         <div class="fields">
+            <div class="field">
+                <label for="cday">Usual night</label>
+                <select id="cday" @bind="Form.MeetingDay">
+                    <option value="">None</option>
+                    @foreach (var d in Days)
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+            </div>
+            <div class="field"><label for="cstart">Starts</label><input id="cstart" type="time" @bind="Form.StartTime" /></div>
             <div class="field"><label for="cend">Ends</label><input id="cend" type="time" @bind="Form.ClosingTime" /></div>
         </div>
+        @if (Link is not null)
+        {
+            <div class="cd-link" role="group" aria-labelledby="clublink">
+                <div class="cd-linktext"><p id="clublink" class="cd-linkname">Club link</p><p class="note">One link gives attendees everything for every night, no account needed. It stays the same until you reset it.</p></div>
+                <code class="cd-linkcode">@Link</code>
+                <button class="primary" disabled="@Busy" @onclick="Copy">Copy link</button>
+                <button class="cd-reset" disabled="@Busy" @onclick="() => ConfirmingReset = true">Reset link</button>
+            </div>
+            @if (ConfirmingReset)
+            {
+                <div class="panel" role="alertdialog" aria-labelledby="resetq">
+                    <p id="resetq">Reset the club link? The old link stops working at once, and so does every device it remembered. Share the new link in the WhatsApp group.</p>
+                    <div class="row">
+                        <button class="danger" disabled="@Busy" @onclick="() => Run(Reset)">Reset link</button>
+                        <button disabled="@Busy" @onclick="() => ConfirmingReset = false">Keep the link</button>
+                    </div>
+                </div>
+            }
+        }
     </section>
 
     <section class="panel" aria-labelledby="sched">
@@ -103,6 +135,8 @@ else
     {
         public string ClubName { get; set; } = "";
         public string Venue { get; set; } = "";
+        public DayOfWeek? MeetingDay { get; set; }
+        public TimeOnly? StartTime { get; set; }
         public TimeOnly ClosingTime { get; set; }
         public int? Tables { get; set; }
         public int? Capacity { get; set; }
@@ -119,7 +153,12 @@ else
     private IReadOnlyList<OptionChoiceView> Modes = [];
     private IReadOnlyList<OptionChoiceView> Strategies = [];
 
+    private static readonly DayOfWeek[] Days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
     private DefaultsForm? Form;
+    /// <summary>The club link in full, as attendees open it; null while it loads or where it can't be read.</summary>
+    private string? Link;
+    private bool ConfirmingReset;
     private string? Error;
     private string? Status;
     private bool Live;
@@ -154,6 +193,40 @@ else
         }
 
         Fill(r.Value!);
+        var link = await Api.GetClubLinkAsync();
+        Link = link.Ok ? Absolute(link.Value!.Link) : null;
+    }
+
+    private string Absolute(string path) => Nav.BaseUri.TrimEnd('/') + path;
+
+    private async Task Copy()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Link);
+            Status = "Club link copied.";
+        }
+        catch (JSException)
+        {
+            // The browser refused the clipboard: the link is still there to select and copy.
+            Status = "Couldn't copy. Select the link and copy it.";
+        }
+    }
+
+    private async Task Reset()
+    {
+        var r = await Api.ResetClubLinkAsync();
+        ConfirmingReset = false;
+        if (r.Ok)
+        {
+            Link = Absolute(r.Value!.ClubLink);
+            Error = null;
+            Status = "Club link reset. The old link no longer works; share the new one.";
+        }
+        else
+        {
+            Error = r.Message;
+        }
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -171,7 +244,7 @@ else
         Strategies = d.TableBuildingStrategies ?? [];
         Form = new DefaultsForm
         {
-            ClubName = d.ClubName, Venue = d.Venue, ClosingTime = d.ClosingTime,
+            ClubName = d.ClubName, Venue = d.Venue, MeetingDay = d.MeetingDay, StartTime = d.StartTime, ClosingTime = d.ClosingTime,
             Tables = d.Tables, Capacity = d.Capacity, PhaseSchedule = d.PhaseSchedule,
             SelectionMode = d.SelectionMode ?? "", TableBuilding = d.TableBuilding ?? "",
             First = d.Points?.First ?? 3, Second = d.Points?.Second ?? 2, Third = d.Points?.Third ?? 1, Ok = d.Points?.Ok ?? 0.5m,
@@ -186,7 +259,8 @@ else
         var r = await Api.SaveClubDefaultsAsync(new ClubDefaultsView(Form!.ClubName, Form.Venue, Form.ClosingTime,
             Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
-            new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights));
+            new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights,
+            MeetingDay: Form.MeetingDay, StartTime: Form.StartTime));
         if (r.Ok)
         {
             Fill(r.Value!);

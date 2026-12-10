@@ -50,7 +50,7 @@ public static class SampleClub
         var a = await Account("Alex Organiser");
         await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(a, new ClubSettingsChange(
             Name: "Sample Board Game Club", Venue: "The Community Hall, 1 High Street",
-            ClosingTime: new TimeOnly(23, 0), TimeZone: "Europe/London", Tables: 6), ct);
+            MeetingDay: DayOfWeek.Monday, StartTime: new TimeOnly(19, 0), ClosingTime: new TimeOnly(23, 0), TimeZone: "Europe/London", Tables: 6), ct);
 
         var b = await Account("Blair Organiser");
         await sp.GetRequiredService<IJoinTheClub>().JoinAsync(b, ct);

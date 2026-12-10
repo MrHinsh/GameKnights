@@ -4,7 +4,7 @@
 <div class="table-wrap">
     <table class="scores schedule">
         <thead>
-            <tr><th scope="col">Phase</th><th scope="col">Opens</th><th scope="col">Closes</th></tr>
+            <tr><th scope="col">Phase</th><th scope="col">Opens</th><th scope="col">Closes</th><th scope="col">Closes by</th></tr>
         </thead>
         <tbody>
             @foreach (var row in Rows)
@@ -41,6 +41,7 @@
                             }
                         </div>
                     </td>
+                    <td data-closes-by="@row.Phase">@(row.ClosesDay is null ? "By hand" : "Schedule")</td>
                 </tr>
             }
         </tbody>

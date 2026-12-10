@@ -65,6 +65,10 @@ public sealed class ClubSettings
     public int Id { get; private set; } = 1;
     public string Name { get; set; } = "";
     public string Venue { get; set; } = "";
+    /// <summary>The club's usual night, the starting day for a new series; null (the default) means none (Martin, 2026-12-10, overriding T206).</summary>
+    public DayOfWeek? MeetingDay { get; set; }
+    /// <summary>When the club's nights usually start, the starting time for a new series or one-off night; null (the default) means none.</summary>
+    public TimeOnly? StartTime { get; set; }
     public TimeOnly ClosingTime { get; set; } = new(23, 0);
     public string TimeZone { get; set; } = "Europe/London";
     public int AverageTableSize { get; set; } = 4;

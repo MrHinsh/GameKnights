@@ -53,6 +53,31 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = card, Level = 2 })).ToBeVisibleAsync();
         }
 
+        // The club card has the usual night, start and end times and the club link, as drawn (Martin, 2026-12-10, overriding T206).
+        var theClub = page.GetByRole(AriaRole.Region, new() { Name = "The club" });
+        await Assertions.Expect(theClub.GetByLabel("Usual night")).ToBeVisibleAsync();
+        await Assertions.Expect(theClub.GetByLabel("Starts")).ToBeVisibleAsync();
+        await Assertions.Expect(theClub.GetByLabel("Ends")).ToBeVisibleAsync();
+        var link = theClub.GetByRole(AriaRole.Group, new() { Name = "Club link" });
+        await Assertions.Expect(link.Locator("code")).ToContainTextAsync("/n/");
+        await Assertions.Expect(link.GetByRole(AriaRole.Button, new() { Name = "Copy link" })).ToBeVisibleAsync();
+        await Assertions.Expect(link.GetByRole(AriaRole.Button, new() { Name = "Reset link" })).ToBeVisibleAsync();
+
+        // The phase schedule says how each phase closes, as drawn.
+        var schedule = page.GetByRole(AriaRole.Region, new() { Name = "Phase schedule" });
+        await Assertions.Expect(schedule.GetByRole(AriaRole.Columnheader, new() { Name = "Closes by" })).ToBeVisibleAsync();
+        await Assertions.Expect(schedule.Locator("td[data-closes-by]")).ToHaveCountAsync(2);
+
+        // The usual night and start time are saved and shown again.
+        await theClub.GetByLabel("Usual night").SelectOptionAsync("Monday");
+        await theClub.GetByLabel("Starts").FillAsync("19:00");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save defaults" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Defaults saved.");
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
+        await Assertions.Expect(theClub.GetByLabel("Usual night")).ToHaveValueAsync("Monday");
+        await Assertions.Expect(theClub.GetByLabel("Starts")).ToHaveValueAsync("19:00");
+
         // Table and attendee limits are in "How games are chosen", as drawn; there is no Limits card.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Limits" })).ToHaveCountAsync(0);
         var chosen = page.GetByRole(AriaRole.Region, new() { Name = "How games are chosen" });

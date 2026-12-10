@@ -139,6 +139,8 @@ public class ParityTests
         new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
         new("Membership", "Organiser: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync", "GetLastImportAsync"], "/organiser/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
+        new("Membership", "Organiser: set the club's usual night and start time, the starting day and time for a new series or one-off night", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
+        new("Membership", "Organiser: see, copy and reset the club link on Club defaults", ["GetClubLinkAsync", "ResetClubLinkAsync"], "/organiser/club", ["get_club_link", "reset_club_link"]),
         new("Membership", "Organiser: choose the club's selection mode, table building strategy and points per rank", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Selection", "Organiser: see every selection strategy by stage, its settings and whether it is built", ["ListStrategiesAsync"], null, ["list_strategies"],
             NoScreenBecause: "M49's screens (choosing a strategy and its settings for the club, a series or a night) wait for T100 and an approved design; Club settings already lists the modes."),
