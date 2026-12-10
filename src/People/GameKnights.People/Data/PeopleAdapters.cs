@@ -113,10 +113,6 @@ public static class PeopleModule
         services.AddScoped<ITestAccountLinks, TestAccountLinks>();
         services.AddScoped<IMergePeople, MergePeople>();
         services.AddScoped<IRenameMember, RenameMember>();
-        services.AddScoped<ClaimName>();
-        services.AddScoped<IClaimName>(sp => sp.GetRequiredService<ClaimName>());
-        services.AddScoped<IUndoMerge>(sp => sp.GetRequiredService<ClaimName>());
-        services.AddScoped<IClaimNotices>(sp => sp.GetRequiredService<ClaimName>());
         services.AddScoped<IMyAccount, MyAccount>();
         return services;
     }
