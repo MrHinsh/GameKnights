@@ -61,6 +61,7 @@ no registration phase; where one says "offer to host" in Democracy it means nomi
 | M111 | Past nights (board 20; release 1, after this slice) | T235 |
 | M112 | Collection (board 21; release 2) | T236 |
 | P03 | published tables in a multi-column view reusing board 16's tables view (board 4's condition, FR-026) | T238 |
+| M113 | linking testers to scenario people, test data only (FR-038d) | T239 |
 | M09 | shared "Login required" component, and the check that no weekly action is locked | T150 |
 | M13 | a host's own points and teach count | T146, T170 |
 | M14 to M20 | "nominate" wording; refusals that go | T199, T205 |
@@ -726,6 +727,9 @@ adds or changes a screen or moment adds its API operation and MCP tool, and the 
 - [ ] T238 [US2] Published tables in a multi-column view (FR-026; Martin's condition on board 4: "3 approved - as log as we have a multi column view!"). The published tables a person sees reuse board 16's tables view, in more than one column on wider screens. Row P03 (the board 4 page). Whether the board 4 page needs its own route, operation and tool is not decided (T233); `get_night` already returns the published tables.
   - **Design**: [board 4](../../docs/design-canvas/Tables.dc.html) with [board 16](../../docs/design-canvas/BuildTables.dc.html)'s tables view, both approved 2026-12-10.
   - **E2E test**: in `tests/E2E/OpenLinkJourneyTests.cs`, once tables are published, a desktop width shows them in more than one column and a phone width in one.
+- [ ] T239 Link testers to scenario people, test data only (FR-038d; decided by Martin 2026-12-10). A private, git-ignored `private/test-accounts.json` (on a deployed test site, the same values from Key Vault) maps scenario people to testers: `{"Person 08": {"email": "...", "role": "organiser"}}`, or `sub` (the Auth0 user id) in place of `email`; roles member, host, organiser, system admin. `tests/assets/senario-democracy-01.json` stays free of emails. No email or id value is written in any repo file. Never a real club's accounts; no screen sets it. Row M113 (parity exempt: test seeding only, no screen).
+  - **Build**: the scenario seed reads the test accounts and pre-links each listed person by email, or links an entry with a `sub` at once; on first Auth0 sign-in, an email Auth0 reports as verified links the account to the pre-linked person, gives the role and stores the sub on the link; from then on the link is found by the sub. Files: the scenario seed and `src/People/SignIn/` (not confirmed).
+  - **Tests**: a verified email links the person; an unverified email links no one; an entry with a `sub` is linked at seed time with no sign-in match; the link survives a re-seed (and an email change) through the sub; the listed role is given; a person not listed is not linked (files not named).
 
 ## Slice 1 done: end-to-end journeys
 

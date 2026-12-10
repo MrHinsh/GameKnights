@@ -12,6 +12,10 @@ How someone proves who they are before the club's `club` cookie is issued. The d
 
 Auth0 is for real clubs: emailed code, Google or Microsoft. Development is for developers and tests only, and never runs outside development.
 
+## Linking testers to scenario people (test data only)
+
+Decided 2026-12-10 (FR-038d, T239; not built). When a test site is seeded from a scenario file, each scenario person listed in the private, git-ignored `private/test-accounts.json` (Key Vault on a deployed test site) is pre-linked to a tester by email, or linked at once by Auth0 user id (sub), with a role: member, host, organiser or system admin. On first Auth0 sign-in, an email Auth0 reports as verified links the tester to that person, gives the role and stores the sub on the link, which the link follows from then on. An unverified email never links anyone. The scenario file holds no emails. It never touches a real club's accounts, and no screen sets it.
+
 ## Strategies
 
 | Name | In one line | Status |

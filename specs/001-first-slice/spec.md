@@ -849,6 +849,20 @@ Martin answered the questions the session above raised, and closed NM-21.
   this slice, and Collection release 2, as above; the BGG username's slice and use are open (plan
   NM-31). Every [TBD] left on the boards is open (plan NM-32).
 
+### Session 2026-12-10 (linking testers to scenario people, test data only)
+
+- Q: How do testers sign in as people in the test scenario? → A (Martin, 2026-12-10: "yes, do that
+  for the test data!"): a private, git-ignored `private/test-accounts.json` maps scenario people to
+  testers (`{"Person 08": {"email": "...", "role": "organiser"}}`; roles member, host, organiser,
+  system admin); on a deployed test site the same values come from Key Vault. The scenario file
+  `tests/assets/senario-democracy-01.json` stays free of emails. Seeding from the scenario pre-links
+  each listed person by email; on first sign-in through Auth0, an email Auth0 reports as verified
+  links the tester to that person, gives the role and stores the Auth0 user id (sub) on the link,
+  which from then on follows the sub (it survives an email change and a re-seed). An unverified
+  email never links anyone. An entry may give `sub` instead of `email`; it is linked at seed time.
+  Test seeding only: it never touches a real club's accounts and no screen
+  sets it (FR-038d).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign up by picking games from one link, no account (Priority: P1)
@@ -1590,6 +1604,16 @@ paper.
 - **FR-038b**: (Built 2026-12-09.) The site MUST have one sign-in address, `/sign-in`, that uses
   whichever sign-in the deployment is configured with and returns the person to the page they were
   going to, the home page by default. The header and the home page MUST link to it.
+- **FR-038d** (test data only; no screen; decided by Martin 2026-12-10): When a test site is seeded
+  from the scenario file, each scenario person listed in `private/test-accounts.json` (on a deployed
+  test site, the same values from Key Vault) MUST be pre-linked by email with the listed role
+  (member, host, organiser or system admin). On that person's first Auth0 sign-in, the app MUST link
+  the account to the scenario person and give the role only if Auth0 reports the email as verified,
+  and MUST store the Auth0 user id (sub) on the link; from then on the link MUST follow the sub, so it
+  survives an email change and a re-seed. An entry MAY give `sub` (the Auth0 user id) instead of
+  `email`; such an entry MUST be linked at seed time, with no first-sign-in match. An unverified email MUST NOT link anyone; a person not
+  listed MUST NOT be linked. The scenario file MUST hold no emails. This MUST never apply to a real
+  club's accounts.
 
 **System admin area** (decided 2026-12-09; who, where, which slice and naming system admins decided 2026-12-10; the area is not built)
 

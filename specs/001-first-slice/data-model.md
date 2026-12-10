@@ -14,6 +14,12 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   ("linked", or "None of these, I'm new") is kept so the step never shows again; where and in what
   field is not decided. An organiser can undo a self-merge; what is kept to make that possible is
   not decided (NM-29).
+- **Test link to a scenario person** (test data only; decided 2026-12-10, FR-038d, T239): seeding a
+  test site pre-links a listed scenario person to a tester's email, or to an Auth0 user id given in
+  the private test accounts file. The link stores the Auth0 subject (sub) in the person's Identities
+  (provider Auth0 + subject), set on the first sign-in with a verified email or at seed time when
+  the sub is given; the link is found by the sub from then on, so it survives an email change and a
+  re-seed. The role given is the one listed. Never used for a real club's accounts.
 - **The club link for Nights** (decided 2026-12-10, FR-055a, T228): nothing is stored on the
   account. A deployment has one club, so for a signed-in member the app resolves the club's current
   link itself (after a reset, the new one, ClubLinkVersion), and the header's Nights opens `/n/{link}`.

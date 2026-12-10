@@ -22,6 +22,11 @@ The test scenarios use the same file.
 
 - **Anonymised** (tests, demos): `tests/assets/senario-*.json`. People are `Person NN`, and the club is
   `Test Club` at `Test Venue`.
+  A scenario file holds no emails and no sign-in ids. Testers are linked to scenario people by a
+  side file, `private/test-accounts.json` (git-ignored; on a deployed test site the same values come
+  from Key Vault), keyed by the scenario person's name: `{"Person 08": {"email": "...", "role":
+  "organiser"}}`, or `"sub"` (the Auth0 user id) in place of `"email"`. Roles: `member`, `host`,
+  `organiser`, `system admin`. Test data only (FR-038d); it never touches a real club's accounts.
 - **Real names** (going live): only ever under `private/`, never committed.
 
 Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM-dd` and times are
