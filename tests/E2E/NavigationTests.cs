@@ -234,7 +234,7 @@ public class NavigationTests(RunningApp app)
         var admin = page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" });
         await Assertions.Expect(admin.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Theme", "Email"]);
         await admin.GetByRole(AriaRole.Link, new() { Name = "Email" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email setup" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email", Level = 1 })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Email");
     }
 

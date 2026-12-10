@@ -35,7 +35,32 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     }
 
     [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task Email_shows_the_mail_account_and_email_on_or_off(int width, int height)
+    {
+        var page = await AdminAtAsync("/admin/email", width, height);
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Email");
+        var account = page.GetByRole(AriaRole.Region, new() { Name = "Mail account" });
+        foreach (var label in new[] { "Mail server", "Port", "Send from", "User name (optional)", "Password (optional)", "Use a secure connection (TLS)" })
+        {
+            await Assertions.Expect(account.GetByLabel(label, new() { Exact = true })).ToBeVisibleAsync();
+        }
+
+        var onOff = page.GetByRole(AriaRole.Region, new() { Name = "Email on or off" });
+        await Assertions.Expect(onOff.GetByRole(AriaRole.Switch, new() { Name = "Email is on" })).ToBeVisibleAsync();
+        await Assertions.Expect(onOff.GetByRole(AriaRole.Button, new() { Name = "Send a test email to me" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save email setup" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Cancel" })).ToBeVisibleAsync();
+
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"admin-email-{width}.png");
+    }
+
+    [Theory]
     [InlineData("/admin/theme")]
+    [InlineData("/admin/email")]
     public async Task Another_organiser_is_refused(string path)
     {
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();

@@ -26,7 +26,7 @@ public class SystemAdminAreaTests(RunningApp app)
         var admin = page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" });
         await admin.GetByRole(AriaRole.Link, new() { Name = "Email" }).ClickAsync();
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/admin/email$"));
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email setup" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email", Level = 1 })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
 
         await admin.GetByRole(AriaRole.Link, new() { Name = "Theme" }).ClickAsync();
