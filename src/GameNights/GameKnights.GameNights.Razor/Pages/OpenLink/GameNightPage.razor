@@ -397,13 +397,12 @@ else
     {
         await RememberAsync(person);
         await Reload();
-        // Sign-up is open in the Host call and after Voting closes too (FR-001; NM-8); picks only while Voting is open.
-        var votingOpen = View!.Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
-        Status = votingOpen ? $"{person.Name} added."
-            : View.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed")
-                ? $"{person.Name} added. Voting has closed, so you come with no picks; you'll be fitted in at a table."
-                : $"{person.Name} added. You can pick games once voting opens.";
-        if (votingOpen && View.Participants.FirstOrDefault(p => p.Id == person.Id) is { } me)
+        // Sign-up stays open after Voting closes too (FR-001; NM-8): a late sign-up comes with no picks.
+        var votingClosed = View!.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed");
+        Status = votingClosed
+            ? $"{person.Name} added. Voting has closed, so you come with no picks; you'll be fitted in at a table."
+            : $"{person.Name} added.";
+        if (!votingClosed && View.Participants.FirstOrDefault(p => p.Id == person.Id) is { } me)
         {
             Edit(me);
         }

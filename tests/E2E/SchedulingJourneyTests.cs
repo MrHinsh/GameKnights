@@ -165,7 +165,8 @@ public class SchedulingJourneyTests(FreshApp app)
 
         // The organiser closes voting by hand.
         await organiser.ReloadAsync();
-        await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("1 of 1 have picked");
+        // The organiser who nominated is signed up too, their game their default pick (NM-9): 2 of 2.
+        await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("2 of 2 have picked");
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close voting now" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Closed");
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Reopen voting" })).ToBeVisibleAsync();
