@@ -42,7 +42,11 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         await page.GetByLabel("Starts", new() { Exact = true }).FillAsync("19:00");
         await page.GetByLabel("First night", new() { Exact = true }).FillAsync(first.ToString("yyyy-MM-dd"));
         await Assertions.Expect(page.Locator(".plain")).ToContainTextAsync("the second Wednesday of each month");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save series" }).ClickAsync();
+        // Under a full run the page can still be busy from the date it just took: wait until Save can be pressed.
+        var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+        await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
+        await save.ScrollIntoViewIfNeededAsync();
+        await save.ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"Edit: {name}" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).ToContainTextAsync("Second Wednesday of each month");
 
