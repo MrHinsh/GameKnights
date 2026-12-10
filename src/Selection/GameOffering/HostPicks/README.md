@@ -40,7 +40,7 @@ From `HostPicksSettings`:
 
 ### Host
 
-- Nominate a game, by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link. A game not on BGG can be nominated too (FR-012d, T232; its fields are open, NM-28).
+- Nominate a game, by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link. A game not on BGG can be nominated too (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10; not built).
 - Set players, add or remove expansions, mark a preferred game, withdraw a game → the same area.
 
 ### Attendee

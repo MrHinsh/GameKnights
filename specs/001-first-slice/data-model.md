@@ -48,9 +48,14 @@ Proxy | System), Action, Subject, Before, After.
 
 ## Games
 
-**Game**: GameId, BggId (unique when present; a game not on BGG has none, FR-012d, decided 2026-12-10; which other fields it has, whether it is kept for reuse and how it counts for weight-based placement rules are open, NM-28), Name, ImageUrl, MinPlayers, MaxPlayers, BestPlayers,
-PlayingTimeMinutes, Weight, BggRating, FetchedAt.
+**Game**: GameId, BggId (unique when present; a game not on BGG has none, FR-012d, decided 2026-12-10), Name, ImageUrl, MinPlayers, MaxPlayers, BestPlayers,
+PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Link and its host
+(the person who added it).
 - Stale after 7 days; refreshed by the worker, never on page load.
+- A game not on BGG (NM-28, answered 2026-12-10, T232): Name, MinPlayers, MaxPlayers and
+  PlayingTimeMinutes required; Weight, Link and ImageUrl optional; no BggRating or BestPlayers. It
+  is kept in the club's games for anyone to nominate again, only its host edits it, and the
+  refresh worker skips it. With no Weight, a placement rule that uses weight does not apply to it.
 
 ## GameNights
 

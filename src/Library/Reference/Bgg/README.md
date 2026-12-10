@@ -6,7 +6,7 @@ Hosts and players need a game's name, picture, player count and expansions witho
 
 ## What it allows
 
-- Hosts find a game by name or BGG link when they nominate it. A game that isn't on BGG can be nominated too (FR-012d, T232; what the host enters for it is open, NM-28).
+- Hosts find a game by name or BGG link when they nominate it. A game that isn't on BGG can be nominated too (FR-012d, T232): the host enters a name, players and playing time, with weight, link and picture optional; it has no BGG id, so the BGG refresh skips it (NM-28, decided 2026-12-10; not built).
 - Hosts see a game's expansions and BGG's player range.
 - Attendees see game details on the game night page.
 

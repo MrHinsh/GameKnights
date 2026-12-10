@@ -734,7 +734,7 @@ Martin answered the questions the session above raised, and closed NM-21.
 ### Session 2026-12-10 (navigation, layout C)
 
 - Q: Which navigation layout (NM-10, NM-11)? → A: Layout C, approved for build
-  (`design/navigation/project/OptionC.dc.html`; A and B are history only): a short header (Nights;
+  (`docs/design-canvas/navigation/project/OptionC.dc.html`; A and B are history only): a short header (Nights;
   Organise for organisers; Admin for system admins; the person's name as a Me menu); a side menu
   inside Organise and inside Admin; on a phone up to three bottom tabs (Nights, Organise, Me), with
   Admin under Me. Organise and Admin items are hidden, not disabled, for people without the role
@@ -756,6 +756,16 @@ Martin answered the questions the session above raised, and closed NM-21.
   `/admin` landing page; a role check on each organiser page; Series under Nights
   (`/organiser/nights/series`); Policies linked from Build tables and Series; what Nights shows to a
   signed-in person who has not used the club link.
+
+### Session 2026-12-10 (NM-28, a game not on BGG)
+
+- Q: A game not on BGG: what does the host enter, how does it show, is it kept, and how does it
+  count for weight rules (NM-28)? → A: Name, minimum and maximum players and playing time, with
+  weight, a link and a picture optional; the same game card with a "Not on BGG" label in place of
+  the BGG link and rating, and a plain placeholder without a picture; saved in the club's games
+  (a Game with no BGG id) for anyone to nominate again, editable by its host, skipped by the BGG
+  refresh; a rule that uses weight does not apply without a weight, and Build tables shows the
+  organiser a "no weight" hint (FR-012d, T232).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -1191,10 +1201,14 @@ paper.
   else on the night (other hosts' games and who picked them). There is no separate hosting page;
   `/host-call` goes to the current night's page (task T231).
 - **FR-012d** (decided by Martin 2026-12-10: "I should be able to add games that I cant find on
-  BGG"): A host MUST be able to nominate a game that isn't on BoardGameGeek (task T232). Open, not
-  decided (NM-28): what the host enters for such a game (name, players, playing time, weight, image,
-  link), how it shows without BGG data, whether it is kept for reuse, and how it counts for
-  placement rules that use BGG weight.
+  BGG"): A host MUST be able to nominate a game that isn't on BoardGameGeek (task T232). Decided
+  2026-12-10 (NM-28): the host MUST enter a name, minimum and maximum players, and playing time, and
+  MAY give a weight, a link and a picture. It MUST show on the same game card, with a "Not on BGG"
+  label in place of the BGG link and rating, and a plain placeholder when there is no picture. It
+  MUST be saved in the club's games (Library: a Game with no BGG id), so anyone can nominate it
+  again; its host MUST be able to edit it; the BGG refresh MUST skip it. A placement rule that uses
+  weight MUST NOT apply to it when no weight is given, and Build tables MUST show the organiser a
+  hint that the game has no weight.
 - **FR-012a**: A host, or an organiser for them, MUST be able to add a tutorial link to a game they
   offer. It MUST show with the game on the game night page and, once tables are published, on its
   table, the tables on the club link included.
@@ -1510,7 +1524,7 @@ paper.
   design canvas. "Use with your AI assistant" MUST NOT be in any menu or on any tile: it is shown
   only on the person's own account page, which MUST have an MCP page telling them how to use it.
   **Layout C is approved for build** (decided 2026-12-10;
-  `design/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
+  `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
   - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the
     person's name as a Me menu (My account, Sign out);
   - a side menu inside Organise: Dashboard, Nights and series, Build tables, Members, Policies, Club

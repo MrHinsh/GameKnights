@@ -20,4 +20,4 @@ Projects: `GameKnights.Library` (Domain/, Application/, Data/ and Api/), `GameKn
 
 ## Shared screens
 
-- The game card, used by the game night page, including its "Host games" search (`GameKnights.Library.Razor`). A host can nominate a game that isn't on BGG (FR-012d, T232); how such a game shows without BGG data, and whether it is kept for reuse, is open (NM-28).
+- The game card, used by the game night page, including its "Host games" search (`GameKnights.Library.Razor`). A host can nominate a game that isn't on BGG (FR-012d, T232); the host enters a name, players and playing time (weight, link and picture optional), the card shows it with a "Not on BGG" label in place of the BGG link and rating and a plain placeholder without a picture, and it is kept in the club's games for anyone to nominate again, editable by its host and skipped by the BGG refresh (NM-28, decided 2026-12-10; not built).

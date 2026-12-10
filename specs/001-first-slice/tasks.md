@@ -624,7 +624,7 @@ adds or changes a screen or moment adds its API operation and MCP tool, and the 
   - **Build (2026-12-10; plan.md)**: Rows M14, M21, M32.
 - [ ] T217 Rebuild the navigation (FR-055; NM-10, NM-11). Navigation serves members, organisers and system admins (organisers and system admins may also be members who take part), as one menu or several, following the design canvas. Was blocked on design approval (T224 exports the canvas); layout C was approved on 2026-12-10, see below. Files once approved: `src/Hosts/GameKnights.Web/Shared/MainLayout.razor`, `src/Hosts/GameKnights.Web/wwwroot/app.css`; tests in `tests/E2E/PublicPagesTests.cs` (T198) and `tests/E2E/SystemAdminAreaTests.cs` (T191). No API operation or tool: navigation is a screen behaviour
   - **Build (2026-12-10; plan.md)**: Section 5; pages P01 to P31.
-  - **Answered (2026-12-10; layout C approved)**: No longer blocked on design approval for the navigation itself. Build layout C (`design/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture; spec FR-055; plan.md section 5): a short header with Nights (to `/n/{link}`, T228), Organise (organisers only), Admin (system admins only) and the person's name as a Me menu (My account, Sign out; Sign in when signed out); a side menu inside Organise (Dashboard, Nights and series, Build tables, Members, Policies, Club settings, Audit trail) and inside Admin (Theme, Email, Import, Export, Backups, System admins); on a phone at most three bottom tabs (Nights, Organise, Me) with Admin under Me; Organise and Admin items hidden, not disabled, without the role; the current page marked. Admin side-menu entries for pages not yet built (T193 to T195, T227) appear as each page is built. Takes over the rest of T203's menu (Email leaves the organiser menu with T192). Not decided, and not built until Martin answers: the account page's route, an `/admin` landing page, the Admin link's target, what Nights shows to a signed-in person who has not used the club link.
+  - **Answered (2026-12-10; layout C approved)**: No longer blocked on design approval for the navigation itself. Build layout C (`docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture; spec FR-055; plan.md section 5): a short header with Nights (to `/n/{link}`, T228), Organise (organisers only), Admin (system admins only) and the person's name as a Me menu (My account, Sign out; Sign in when signed out); a side menu inside Organise (Dashboard, Nights and series, Build tables, Members, Policies, Club settings, Audit trail) and inside Admin (Theme, Email, Import, Export, Backups, System admins); on a phone at most three bottom tabs (Nights, Organise, Me) with Admin under Me; Organise and Admin items hidden, not disabled, without the role; the current page marked. Admin side-menu entries for pages not yet built (T193 to T195, T227) appear as each page is built. Takes over the rest of T203's menu (Email leaves the organiser menu with T192). Not decided, and not built until Martin answers: the account page's route, an `/admin` landing page, the Admin link's target, what Nights shows to a signed-in person who has not used the club link.
   - **Build (2026-12-10; layout C)**: Files: `src/Hosts/GameKnights.Web/Shared/MainLayout.razor` (header and Me menu), new layout and menu components in `src/Hosts/GameKnights.Web/Shared/` for the Organise and Admin side menus and the phone tab bar (names not decided), the `/organiser/*` and `/admin/*` pages taking the area's layout (`@layout`), `src/Hosts/GameKnights.Web/Routes.razor`, `src/Hosts/GameKnights.Web/wwwroot/app.css` (theme roles only; no colour or font named), `src/Hosts/GameKnights.Web/Pages/Home.razor` (the "Use with your AI assistant" tiles go, T218). Routes: unchanged by this task. Tests: a new `tests/E2E/NavigationTests.cs` with one test per persona path in docs/design.md (visitor; name-only member arriving by the club link; member with an account opening Nights; organiser through the Organise side menu; first-run organiser landing on Club settings; system admin through Admin; an email link opening the night) and a phone-width test (at most three tabs; Admin under Me for a system admin; no Organise tab for a plain member); cases in `tests/E2E/PublicPagesTests.cs` (T198; no Organise or Admin link for a plain member) and `tests/E2E/SystemAdminAreaTests.cs` (T191). No API operation or tool: navigation is a screen behaviour.
 - [ ] T218 "Use with your AI assistant" on the person's own admin page (NM-11). Remove the claim that it is in a member's menu (done in the docs on 2026-12-10); it is shown only on the person's own admin page, which has an MCP page telling them how to use it (today `/me/ai-assistant`, `src/Hosts/GameKnights.Web/Pages/Me/AiAssistant.razor`, reached from a home tile). The page's route and the home tile's future follow the approved navigation design (layout C approved 2026-12-10, below; the account page's route is still open). Test: `tests/E2E/McpJourneyTests.cs`
   - **Build (2026-12-10; plan.md)**: Row M10; pages P08, P30.
@@ -661,14 +661,33 @@ adds or changes a screen or moment adds its API operation and MCP tool, and the 
   tool already return every nomination. E2E test in `tests/E2E/OpenLinkJourneyTests.cs`: a second
   host sees the first host's games while nominating, from the night's page.
 - [ ] T232 [US3] A host can nominate a game that isn't on BGG (FR-012d, decided by Martin
-  2026-12-10). Open (NM-28), build nothing for them until Martin answers: the fields the host
-  enters (name, players, playing time, weight, image, link), how the game shows without BGG data,
-  whether it is kept for reuse, and how it counts for placement rules that use BGG weight.
-  - **Build**: the nominate flow on the night's page ("Host games", T231), the nominate API
-    operations (`POST /api/game-nights/{id}/nominations` and the club link's nominate) and the
-    `nominate_game` MCP tool accept a game without a `bggId`. E2E test in
-    `tests/E2E/OpenLinkJourneyTests.cs`: a host nominates a game not on BGG from the night's page
-    and it shows on the night.
+  2026-12-10; NM-28 answered 2026-12-10): the host enters a name, minimum and maximum players and
+  playing time, and may give weight, a link and a picture; it shows on the same game card with a
+  "Not on BGG" label in place of the BGG link and rating, and a plain placeholder without a
+  picture; it is saved in the club's games (a Game with no BGG id) so anyone can nominate it again;
+  its host can edit it; the BGG refresh skips it; a rule that uses weight does not apply without a
+  weight, and Build tables shows the organiser a "no weight" hint.
+  - **Build**: "Host games" on the night's page (T231,
+    `src/Selection/GameOffering/HostPicks/GameKnights.Selection.GameOffering.HostPicks.Razor/NominateGames.razor`)
+    offers "Not on BGG" with those fields, and finds saved club games by name; the game card
+    (`src/Library/GameKnights.Library.Razor/GameCard.razor`) shows the "Not on BGG" label and the
+    placeholder; Library saves the Game with no BGG id (BggId nullable) and the refresh worker
+    skips it (M104); `POST /api/game-nights/{id}/nominations` and
+    `POST /api/n/{link}/nights/{nightId}/host-call/{personId}/nominations`
+    (`src/Hosts/GameKnights.Api/Endpoints/NominationEndpoints.cs`) and the `nominate_game` MCP tool
+    (`src/Selection/GameKnights.Selection.Mcp/GameChoiceTools.cs`) take either a BGG game or
+    `{ name, minPlayers, maxPlayers, playingTimeMinutes, weight?, link?, imageUrl? }`; the host edits
+    it by `PUT /api/games/{gameId}` and the `edit_game` MCP tool (both names not confirmed; M14a),
+    added to `tests/Architecture/ParityTests.cs`; Newcomers off heavy games
+    (`src/Seating/PlacementRules/NewcomersOffHeavyGames/.../NewcomersOffHeavyGames.cs`) does not
+    apply to a game with no weight, and Build tables
+    (`src/Seating/GameKnights.Seating.Razor/Pages/Organiser/BuildTables.razor`) hints "no weight".
+    Tests: `tests/Unit/Selection/NominationTests.cs` (nominate without a BGG id; refused without a
+    name, players or playing time), `tests/Unit/Games/GameDetailsTests.cs` (refresh skips it; only
+    its host edits it), `tests/Unit/Seating/PlacementRuleTests.cs` (no weight, no block),
+    `tests/E2E/McpJourneyTests.cs` (`nominate_game` with details), and
+    `tests/E2E/OpenLinkJourneyTests.cs`: a host nominates a game not on BGG from the night's page,
+    it shows on the night with "Not on BGG", and another host finds and nominates it again.
 
 ## Order of work: usable slices
 
