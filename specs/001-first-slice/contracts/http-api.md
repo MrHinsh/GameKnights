@@ -107,7 +107,7 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | PUT | /game-nights/{id}/nominations/{nid}/table-teach | Member (the host) | The host turns table teach on or off for their own table (FR-046a, decided 2026-12-10, T221); body not named |
 | POST · DELETE | /game-nights/{id}/nominations/{nid}/expansions | Member | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
 | PUT | /game-nights/{id}/ballots/me | Member | Own ballot, with the same optional `teach` as the club link ballot: "Needs a teach" (`NeedsTeach`) or "Knows the game" (`KnowsGame`) per listed game (FR-016d). The server never fills it in |
-| GET · PUT | /me/emails | Member | Email on/off per message kind. Was `/me/channels`; renamed 2026-12-10 with the page (T218) |
+| GET · PUT | /me/emails | Member | Email on/off per message kind. Was `/me/channels`; renamed 2026-12-10 with the page (T218). The page is Notifications at `/me/notifications` (decided 2026-12-10), and the `/me/emails` page redirects there; the operation's name is not confirmed |
 | GET | /club/look | — | Club name and theme, for every page's layout |
 
 ## Me (account holders, no club link)
@@ -391,7 +391,7 @@ confirmed, except the System admins ones, which are decided.
 | POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; slice 1, NM-26 (T195) |
 | POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; slice 1, NM-26 (T195) |
 | GET · PUT | /backups/schedule (path not confirmed) | system admin | `GetBackupSchedule`, `SetBackupSchedule` (decided 2026-12-10, NM-26): how often backups run and how long they are kept, chosen by the system admin on `/admin/backups`. SSBG's values: weekly on Tuesday, kept 30 days; the product default is not decided | Not built (T213) |
-| GET · PUT | /admin/welcome (name not confirmed) | system admin | `SetWelcomeContent` (name not confirmed; decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). Where the editor lives is open (plan NM-37) | Not built (T244) |
+| GET · PUT | not confirmed (was `/admin/welcome`) | organiser | `SetWelcomeContent` (name not confirmed; decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). Edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"; NM-37 closed) | Not built (T244) |
 
 Backups are also taken by a scheduled worker into the blob container (T213); it has no operation
 of its own; it follows the backup schedule above.

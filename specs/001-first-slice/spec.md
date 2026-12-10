@@ -870,8 +870,7 @@ Martin answered the questions the session above raised, and closed NM-21.
   Backups and System admins, and Use with your AI assistant) and the updated boards 7, 21 and 22? →
   A (Martin, 2026-12-10): "23 - approved (each of the links needs configured. maybe we can save
   markdown and links?" and then "all approved". Each updated board replaces its original. The
-  welcome page's text and links are configured by a system admin, saved as markdown plus a list of
-  links (FR-001e); where the editor lives is open (plan NM-37). Every [TBD] left on these boards is
+  welcome page's text and links are configured, saved as markdown plus a list of links (FR-001e); later on 2026-12-10 ("accept recommendations") organisers edit them in Club settings (NM-37 closed). Every [TBD] left on these boards is
   open (plan NM-38) and does not block building the rest.
 
 ### Session 2026-12-10 (linking testers to scenario people, test data only)
@@ -1263,10 +1262,9 @@ paper.
   A signed-in person sees their own pages there instead.
 - **FR-001e** (decided 2026-12-10, from Martin's words on board 23: "each of the links needs
   configured. maybe we can save markdown and links?"): The public welcome page's text and its links
-  MUST be configurable. A system admin MUST be able to edit the welcome page's text, saved as
+  MUST be configurable. An organiser MUST be able to edit, in Club settings, the welcome page's text, saved as
   markdown, and its list of links (each a label and an address); the page shows what was saved. The
-  links drawn on board 23 stand in for the configured ones. Where the editor lives, and whether it
-  needs a board, is open (plan NM-37). The operation and tool that set it are not confirmed
+  links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). The operation and tool that set it are not confirmed
   (contracts). Parity applies (M117).
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
@@ -1715,7 +1713,10 @@ paper.
   the MCP page is `/me/ai-assistant`, reached only from inside `/me`. Theme and Email move to
   `/admin` as they are; any visual change to them needs an approved board. Board 5 (Your emails) is
   not approved (2026-12-10): it is to be redrawn as a Notifications page, with email and/or push
-  for each notification; its route and names follow that design.
+  for each notification; its route and names follow that design. Decided 2026-12-10 ("accept
+  recommendations"): Notifications (board 19) is at `/me/notifications`, and `/me/emails` redirects
+  there; Past nights sits under Nights in the menu; Home shows an Admin section to system admins,
+  and no Notifications tile.
   **Layout C is approved for build** (decided 2026-12-10;
   `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
   - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the
