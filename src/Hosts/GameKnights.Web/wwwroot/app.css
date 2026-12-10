@@ -653,6 +653,11 @@ button.me-cancel, a.button.me-cancel { background: transparent; color: var(--ink
 .me-page .nt-banner h2 { font-size: 1.125rem; margin: 0 0 .25rem; }
 .nt-banner p { margin: 0; color: var(--ink-muted); }
 .nt-banner button { min-height: 44px; }
+/* Layout C: Past nights under Nights in the header; on a phone it is in the Me menu. */
+.areas a.areas-sub { font-size: .9em; opacity: .85; }
+.areas a.areas-sub.active { opacity: 1; }
+.me-menu a.me-past { display: none; }
+@media (max-width: 40rem) { .me-menu a.me-past { display: flex; } }
 .me-page .nt-email h2 { flex: 1 1 18rem; font-size: 1.125rem; overflow-wrap: anywhere; }
 .nt-table { width: 100%; border-collapse: collapse; }
 .nt-table th, .nt-table td { text-align: left; vertical-align: top; padding: .85rem .75rem; border-top: 1px solid var(--line); }

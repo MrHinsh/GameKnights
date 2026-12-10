@@ -101,6 +101,22 @@
                         </ul>
                     </section>
                 }
+                @if (context.User.IsInRole("SystemAdmin"))
+                {
+                    @* Board 6b's Admin section: the Admin pages that are built (Backups and System admins join as they are). *@
+                    <section aria-labelledby="adm">
+                        <h2 id="adm">Admin</h2>
+                        <p class="hm-sub">For system admins only.</p>
+                        <ul class="tiles hm-tiles" aria-labelledby="adm">
+                            <li><a class="tile" href="/admin/theme"><strong>Theme</strong><span>The club's colours and logo.</span></a></li>
+                            <li><a class="tile" href="/admin/email"><strong>Email</strong><span>The email sender, and whether email is on.</span>@if (EmailStatus is not null)
+                                {
+                                    <span class="hm-status">@EmailStatus</span>
+                                }</a></li>
+                            <li><a class="tile" href="/organiser/import"><strong>Import and export</strong><span>Load the club's sheet history; export the club's data.</span></a></li>
+                        </ul>
+                    </section>
+                }
                 <p class="note">To register and vote, you can also use the link the organisers share in WhatsApp.</p>
             </div>
         }
@@ -158,6 +174,7 @@
     private string? VotingCloses;
     private string? BuildStatus;
     private string? MembersStatus;
+    private string? EmailStatus;
 
     protected override async Task OnInitializedAsync()
     {
@@ -208,6 +225,11 @@
             await OrganiserStatusAsync();
         }
 
+        if (user.IsInRole("SystemAdmin") && await Api.GetEmailSetupAsync() is { Ok: true, Value: { } email })
+        {
+            EmailStatus = email.On ? "Email is on" : "Email is off";
+        }
+
         Loaded = true;
     }
 
@@ -247,7 +269,8 @@
         if (await Api.GetMembersAsync() is { Ok: true, Value: { } m })
         {
             var count = m.Accounts.Count + m.NameOnly.Count;
-            MembersStatus = $"{count} {(count == 1 ? "member" : "members")}";
+            var fresh = m.Accounts.Count(a => a.IsNew) + m.NameOnly.Count(a => a.IsNew);
+            MembersStatus = $"{count} {(count == 1 ? "member" : "members")}" + (fresh > 0 ? $" · {fresh} new" : "");
         }
     }
 

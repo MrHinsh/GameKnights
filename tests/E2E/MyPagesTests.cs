@@ -11,7 +11,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// A member's own pages: Home with board 6b's "Your pages" (boards 6 and 6b), My account with the BGG username
-/// (board 22, T237), Notifications at /me/emails (board 19) and Past nights (board 20, T235), each on a desktop
+/// (board 22, T237), Notifications at /me/notifications (board 19) and Past nights (board 20, T235), each on a desktop
 /// (1280×900) and a phone (375×812).
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -21,9 +21,14 @@ public class MyPagesTests(RunningApp app)
         ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
         : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
 
-    private async Task<IPage> SignInAsync(string who, string path, bool phone)
+    private async Task<IPage> SignInAsync(string who, string path, bool phone, string? init = null)
     {
         var page = await (await app.Browser.NewContextAsync(Size(phone))).NewPageAsync();
+        if (init is not null)
+        {
+            await page.AddInitScriptAsync(init);
+        }
+
         await page.GotoAsync(app.BaseUrl + path);
         await page.GetByRole(AriaRole.Button, new() { Name = who }).ClickAsync();
         await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
@@ -45,7 +50,7 @@ public class MyPagesTests(RunningApp app)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Home_shows_the_next_night_and_every_page_of_yours_and_the_organisers(bool phone)
+    public async Task Home_shows_the_next_night_your_pages_the_organisers_and_the_admins(bool phone)
     {
         var page = await SignInAsync("Alex Organiser", "/organiser", phone);
         await page.GotoAsync(app.BaseUrl + "/");
@@ -60,9 +65,19 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Dashboard", "Nights and series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
         await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Dashboard") })).ToContainTextAsync("have picked");
 
-        // Not on Home (open questions on board 6b): an Admin section, a Notifications tile, the AI assistant.
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Admin", Exact = true })).ToHaveCountAsync(0);
+        await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Members") })).ToContainTextAsync(new Regex(@"\d+ members?( · \d+ new)?"));
+
+        // Board 6b's Admin section, for system admins (Alex is one): the built Admin pages.
+        var admin = page.GetByRole(AriaRole.List, new() { Name = "Admin" });
+        await Assertions.Expect(admin.Locator("a.tile strong")).ToHaveTextAsync(["Theme", "Email", "Import and export"]);
+        await Assertions.Expect(admin.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Email") })).ToContainTextAsync(new Regex("Email is (on|off)"));
+
+        // Not on Home, by decision: a Notifications tile and the AI assistant.
+        await Assertions.Expect(page.Locator("main a[href='/me/notifications']")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator("a[href*='ai-assistant']")).ToHaveCountAsync(0);
+
+        // Layout C: Past nights sits under Nights in the header, and in the Me menu on a phone.
+        await Assertions.Expect(page.Locator(phone ? "#me-menu a.me-past" : "nav.areas a.areas-sub")).ToHaveAttributeAsync("href", "/past-nights");
         await NoSideScrollAsync(page);
         await Shot(page, phone ? "home-phone-375.png" : "home-desktop-1280.png");
     }
@@ -80,7 +95,7 @@ public class MyPagesTests(RunningApp app)
 
         // The Me menu reaches it; the AI assistant page is linked only from here.
         var settings = page.GetByRole(AriaRole.Navigation, new() { Name = "Your settings" });
-        await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Notifications") })).ToHaveAttributeAsync("href", "/me/emails");
+        await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Notifications") })).ToHaveAttributeAsync("href", "/me/notifications");
         await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Use with your AI assistant") })).ToHaveAttributeAsync("href", "/me/ai-assistant");
         await Assertions.Expect(page.Locator("#me-menu a[href='/me']")).ToHaveTextAsync("My account");
         await NoSideScrollAsync(page);
@@ -108,30 +123,61 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^My account") })).ToContainTextAsync("BGG username not set");
     }
 
+    // A browser push service is not reachable from the test browser: the page's own flow runs, with the browser's
+    // permission prompt and its push subscription stood in for.
+    private const string FakePush = """
+        (() => {
+          let sub = null;
+          Notification.requestPermission = async () => 'granted';
+          PushManager.prototype.getSubscription = async function () { return sub; };
+          PushManager.prototype.subscribe = async function () {
+            sub = { endpoint: 'https://push.example.test/' + Math.random().toString(36).slice(2),
+                    toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'BTestP256dh', auth: 'TestAuth' } }; },
+                    async unsubscribe() { sub = null; return true; } };
+            return sub;
+          };
+        })();
+        """;
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task A_member_chooses_their_email_notifications_and_the_old_address_still_works(bool phone)
+    public async Task A_member_chooses_email_and_browser_per_notification_and_turns_this_browser_on(bool phone)
     {
-        var page = await SignInAsync("Dana Player", "/me/channels", phone);
-        await page.WaitForURLAsync(app.BaseUrl + "/me/emails");
+        var page = await SignInAsync("Dana Player", "/me/channels", phone, FakePush);
+        await page.WaitForURLAsync(app.BaseUrl + "/me/notifications");
+        await page.GotoAsync(app.BaseUrl + "/me/emails");
+        await page.WaitForURLAsync(app.BaseUrl + "/me/notifications");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Notifications", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Email goes to .+@") })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".nt-table tbody th")).ToContainTextAsync(["Nominations open", "Voting open", "Voting closes soon", "Tables published", "Your seat changed"]);
+        await Assertions.Expect(page.Locator(".nt-table tbody th")).ToContainTextAsync([
+            "Nominations open", "Voting open", "Voting closes soon · 1st reminder", "Voting closes soon · 2nd reminder",
+            "Voting closes soon · 3rd reminder", "Tables published", "Your seat changed"]);
+
+        // The banner turns this browser on; then it says so and offers to turn it off.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Browser notifications are off on this device" })).ToBeVisibleAsync();
         await NoSideScrollAsync(page);
         await Shot(page, phone ? "notifications-phone-375.png" : "notifications-desktop-1280.png");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Turn on notifications" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Browser notifications are on on this device" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Browser notifications are on on this device.");
 
+        // Email and browser are ticked separately, and both are kept.
         var tables = page.GetByLabel("Tables published by email");
         await Assertions.Expect(tables).ToBeCheckedAsync();
         await tables.UncheckAsync();
+        await page.GetByLabel("Voting closes soon · 2nd reminder in the browser").CheckAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your notifications are saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Tables published by email")).Not.ToBeCheckedAsync();
+        await Assertions.Expect(page.GetByLabel("Voting closes soon · 2nd reminder in the browser")).ToBeCheckedAsync();
+        await Assertions.Expect(page.GetByLabel("Voting closes soon · 2nd reminder by email")).ToBeCheckedAsync();
 
         await page.GetByLabel("Tables published by email").CheckAsync();
+        await page.GetByLabel("Voting closes soon · 2nd reminder in the browser").UncheckAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your notifications are saved.");
         await page.GetByRole(AriaRole.Link, new() { Name = "Cancel" }).ClickAsync();
@@ -182,10 +228,13 @@ public class PastNightsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await page.GetByRole(AriaRole.Button, new() { Name = "Show nights" }).ClickAsync();
             await Assertions.Expect(page.GetByText("No past nights match.")).ToBeVisibleAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
-            await page.GetByLabel("Game").FillAsync(game[..3]);
+            // Part of the game's first word, so the search term has no space for the page to trim.
+            var part = game.Split(' ')[0][..Math.Min(4, game.Split(' ')[0].Length)];
+            await page.GetByLabel("Game").FillAsync(part);
+            await page.GetByLabel("Game").PressAsync("Tab");
             await page.GetByRole(AriaRole.Button, new() { Name = "Show nights" }).ClickAsync();
             await Assertions.Expect(page.Locator("article.hi-night")).ToHaveCountAsync(1);
-            await Assertions.Expect(page.Locator(".hi-filter .me-hint")).ToHaveTextAsync(new Regex($"^Showing 1 night with {Regex.Escape(game[..3])}"));
+            await Assertions.Expect(page.Locator(".hi-filter .me-hint")).ToHaveTextAsync(new Regex($"^Showing 1 night with {Regex.Escape(part)}"));
         }
 
         // Visitors don't see it: the page asks them to sign in.

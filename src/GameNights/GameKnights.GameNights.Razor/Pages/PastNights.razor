@@ -147,10 +147,14 @@
 
     private bool Filtered => !string.IsNullOrWhiteSpace(Game) || !string.IsNullOrWhiteSpace(Person);
 
+    // What the shown nights were found with: the hint describes the result, not what is being typed.
+    private string? ShownGame;
+    private string? ShownPerson;
+
     private string Summary =>
         $"Showing {View!.Matching} {(View.Matching == 1 ? "night" : "nights")}"
-        + (string.IsNullOrWhiteSpace(Game) ? "" : $" with {Game.Trim()}")
-        + (string.IsNullOrWhiteSpace(Person) ? "" : $" with {Person.Trim()}") + ".";
+        + (ShownGame is null ? "" : $" with {ShownGame}")
+        + (ShownPerson is null ? "" : $" with {ShownPerson}") + ".";
 
     protected override async Task OnInitializedAsync()
     {
@@ -170,9 +174,17 @@
 
     private async Task Load(int page)
     {
-        var r = await Api.GetPastNightsAsync(Game, Person, page);
+        var game = string.IsNullOrWhiteSpace(Game) ? null : Game.Trim();
+        var person = string.IsNullOrWhiteSpace(Person) ? null : Person.Trim();
+        var r = await Api.GetPastNightsAsync(game, person, page);
         Error = r.Ok ? null : r.Message;
         View = r.Ok ? r.Value : View;
+        if (r.Ok)
+        {
+            ShownGame = game;
+            ShownPerson = person;
+        }
+
         Status = r.Ok ? Summary : null;
     }
 

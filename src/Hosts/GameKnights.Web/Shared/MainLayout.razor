@@ -18,7 +18,9 @@
         <header class="topbar">
             <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
             <nav class="areas" aria-label="Main">
-                <a href="@NightsHref" class="@(Area == "" ? "active" : null)" aria-current="@(Area == "" ? "page" : null)">Nights</a>
+                <a href="@NightsHref" class="@(Area == "" && !OnPastNights ? "active" : null)" aria-current="@(Area == "" && !OnPastNights ? "page" : null)">Nights</a>
+                @* Layout C: Past nights sits under Nights (decided 2026-12-10, board 20). *@
+                <a href="/past-nights" class="areas-sub @(OnPastNights ? "active" : null)" aria-current="@(OnPastNights ? "page" : null)">Past nights</a>
                 @if (organiser)
                 {
                     <a href="/organiser" class="@(Area == "organise" ? "active" : null)" aria-current="@(Area == "organise" ? "page" : null)">Organise</a>
@@ -34,6 +36,8 @@
         <nav id="me-menu" class="me-menu" popover aria-label="Me">
             @* Layout C: the Me menu holds My account and Sign out (board 22). *@
             <a href="/me">My account</a>
+            @* On a phone Past nights is reached from here and from Home, under Nights on a wide screen. *@
+            <a href="/past-nights" class="me-past">Past nights</a>
             @if (admin)
             {
                 @* On a phone Admin sits under Me (on a wide screen it is in the header as well). *@
@@ -132,6 +136,8 @@
         "admin" => AdminItems.Where(i => Under(i.Href)).Select(i => "Admin › " + i.Name).LastOrDefault(),
         _ => null,
     };
+
+    private bool OnPastNights => Path == "/past-nights";
 
     private bool Under(string href) => href == "/organiser" ? Path == href : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal);
 
