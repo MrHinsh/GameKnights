@@ -19,10 +19,10 @@
 
     <form role="search" aria-label="Filter past nights" class="panel hi-filter" @onsubmit="Show" @onsubmit:preventDefault @onreset="Clear" @onreset:preventDefault>
         <label class="me-field hi-grow" for="hi-game">Game
-            <input id="hi-game" type="search" placeholder="e.g. Cascadia" @bind="Game" />
+            <input id="hi-game" type="search" placeholder="e.g. Cascadia" @bind="Game" @bind:event="oninput" />
         </label>
         <label class="me-field hi-grow" for="hi-person">Person
-            <input id="hi-person" type="search" placeholder="A first name" @bind="Person" />
+            <input id="hi-person" type="search" placeholder="A first name" @bind="Person" @bind:event="oninput" />
         </label>
         <button type="submit" class="primary">Show nights</button>
         <button type="reset" class="me-cancel">Clear</button>
