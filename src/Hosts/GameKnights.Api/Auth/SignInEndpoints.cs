@@ -11,10 +11,13 @@ namespace GameKnights.Api.Auth;
 /// <summary>The club's cookie sign-in, shared by every sign-in option (Auth0 and the development sign-in).</summary>
 public static class SignInEndpoints
 {
-    public static Task SignInPersonAsync(HttpContext http, PersonSummary person, RoleDto? role) =>
-        http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ClubPrincipal(person, role));
+    /// <summary>The role claim a system admin's cookie carries.</summary>
+    public const string SystemAdminRole = "SystemAdmin";
 
-    public static ClaimsPrincipal ClubPrincipal(PersonSummary person, RoleDto? role)
+    public static Task SignInPersonAsync(HttpContext http, PersonSummary person, RoleDto? role, bool systemAdmin = false) =>
+        http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ClubPrincipal(person, role, systemAdmin));
+
+    public static ClaimsPrincipal ClubPrincipal(PersonSummary person, RoleDto? role, bool systemAdmin = false)
     {
         var claims = new List<Claim>
         {
@@ -29,6 +32,12 @@ public static class SignInEndpoints
         if (role == RoleDto.Organiser)
         {
             claims.Add(new Claim(ClaimTypes.Role, "Organiser"));
+        }
+
+        // The System admin area (FR-050): its pages and the header's Admin link check this role.
+        if (systemAdmin && role is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, SystemAdminRole));
         }
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
@@ -73,21 +82,19 @@ public static class RoleRefresh
             return;
         }
 
-        var role = await context.HttpContext.RequestServices.GetRequiredService<IMembershipQueries>().GetRoleAsync(me, context.HttpContext.RequestAborted);
-        var had = context.Principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).Order().ToList();
-        var now = role switch
-        {
-            RoleDto.Organiser => new List<string> { "Member", "Organiser" },
-            RoleDto.Member => ["Member"],
-            _ => [],
-        };
+        var membership = context.HttpContext.RequestServices.GetRequiredService<IMembershipQueries>();
+        var role = await membership.GetRoleAsync(me, context.HttpContext.RequestAborted);
+        var systemAdmin = role is not null && await membership.IsSystemAdminAsync(me, context.HttpContext.RequestAborted);
+        var had = context.Principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).Order(StringComparer.Ordinal).ToList();
+        var now = SignInEndpoints.ClubPrincipal(new PersonSummary(me, "", PersonKindDto.Account), role, systemAdmin)
+            .FindAll(ClaimTypes.Role).Select(c => c.Value).Order(StringComparer.Ordinal).ToList();
         if (had.SequenceEqual(now))
         {
             return;
         }
 
         var name = context.Principal.FindFirst(ClaimTypes.Name)?.Value ?? "";
-        context.ReplacePrincipal(SignInEndpoints.ClubPrincipal(new PersonSummary(me, name, PersonKindDto.Account), role));
+        context.ReplacePrincipal(SignInEndpoints.ClubPrincipal(new PersonSummary(me, name, PersonKindDto.Account), role, systemAdmin));
         context.ShouldRenew = true;
     }
 }
@@ -96,5 +103,5 @@ public static class RoleRefresh
 public sealed class ClubPrincipals(IMembershipQueries membership) : IClubPrincipals
 {
     public async Task<ClaimsPrincipal> ForAsync(PersonSummary person, CancellationToken ct) =>
-        SignInEndpoints.ClubPrincipal(person, await membership.GetRoleAsync(person.Id, ct));
+        SignInEndpoints.ClubPrincipal(person, await membership.GetRoleAsync(person.Id, ct), await membership.IsSystemAdminAsync(person.Id, ct));
 }

@@ -9,7 +9,7 @@ namespace GameKnights.Membership.Api;
 
 /// <summary>
 /// contracts/http-api.md: the club's name and theme, which every page's layout shows (docs/design.md,
-/// Layout and club theme). Anyone may read it; only organisers change the theme.
+/// Layout and club theme). Anyone may read it; only system admins change the theme (FR-050, FR-051).
 /// </summary>
 public static class MembershipApi
 {
@@ -22,10 +22,10 @@ public static class MembershipApi
         api.MapGet("/club/look", async (IMembershipQueries membership, CancellationToken ct) =>
             Results.Ok(View(await membership.GetClubSettingsAsync(ct))));
 
-        // The theme settings screen (T099): every theme the club can choose; organisers only.
+        // The theme settings screen (T099, /admin/theme): every theme the club can choose; system admins only (T192).
         api.MapGet("/club/themes", async (IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
         {
-            if (await IsOrganiserAsync(membership, current, ct) is { } refused)
+            if (await IsSystemAdminAsync(membership, current, ct) is { } refused)
             {
                 return Http.From(ApiResult<ThemeSettingsView>.Fail(refused));
             }
@@ -34,16 +34,19 @@ public static class MembershipApi
             return Http.From(ApiResult<ThemeSettingsView>.Success(ClubThemes.Settings(look.ClubName, look.Theme)));
         });
 
-        api.MapPut("/club/theme", async (ThemeBody body, IChangeClubSettings change, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await SetThemeAsync(change, current, body.Theme, ct)));
+        api.MapPut("/club/theme", async (ThemeBody body, IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
+            await IsSystemAdminAsync(membership, current, ct) is { } refused
+                ? Http.From(ApiResult<ClubLookView>.Fail(refused))
+                : Http.From(await SetThemeAsync(change, current, body.Theme, ct)));
 
         // The club defaults (/club/defaults) are a screen in GameKnights.Api: they offer Selection's and Seating's options.
         return app;
     }
 
-    private static async Task<Refusal?> IsOrganiserAsync(IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
-        await current.GetPersonIdAsync() is not { } me ? Refuse.Forbidden("sign-in-required", "Sign in as an organiser first.")
-        : await membership.GetRoleAsync(me, ct) != RoleDto.Organiser ? Refuse.Forbidden("organisers-only", "Only organisers can see the club's settings.")
+    /// <summary>The System admin area's check (FR-050): signed in, and a system admin.</summary>
+    private static async Task<Refusal?> IsSystemAdminAsync(IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
+        await current.GetPersonIdAsync() is not { } me ? Refuse.Forbidden("sign-in-required", "Sign in as a system admin first.")
+        : !await membership.IsSystemAdminAsync(me, ct) ? Refuse.Forbidden("system-admins-only", "Only system admins can change the club's theme.")
         : null;
 
     private static async Task<ApiResult<ClubLookView>> SetThemeAsync(IChangeClubSettings change, ICurrentMember current, string theme, CancellationToken ct)

@@ -25,7 +25,7 @@ public sealed record ClubSettingsDto(
     string TimeZone,
     int AverageTableSize,
     int? Tables,
-    int TeachAllowanceMinutes,
+    int? TeachAllowanceMinutes,
     BordaWeights Borda,
     int MaxNominationsPerHost,
     int MaxRanks,
@@ -55,6 +55,8 @@ public interface IMembershipQueries
     /// <summary>The person's role, or null if they are not an active member.</summary>
     Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct);
     Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct);
+    /// <summary>True when the person is a system admin (FR-050): they run the System admin area.</summary>
+    Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct);
     /// <summary>Audit trail, newest first (organisers only; the API checks the role).</summary>
     Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct);
     /// <summary>The audit trail filtered and paged, newest first (organisers only; the API checks the role).</summary>

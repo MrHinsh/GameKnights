@@ -75,11 +75,12 @@ public sealed class EmailSetupScreen(
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
-            return ApiResult<PersonId>.Fail("sign-in-required", "Sign in as an organiser first.");
+            return ApiResult<PersonId>.Fail("sign-in-required", "Sign in as a system admin first.");
         }
 
-        return await membership.GetRoleAsync(me, ct) == RoleDto.Organiser
+        // Email setup is in the System admin area (FR-050, FR-051a; T192).
+        return await membership.IsSystemAdminAsync(me, ct)
             ? ApiResult<PersonId>.Success(me)
-            : ApiResult<PersonId>.Fail("organisers-only", "Only organisers can set up the club's email.");
+            : ApiResult<PersonId>.Fail("system-admins-only", "Only system admins can set up the club's email.");
     }
 }

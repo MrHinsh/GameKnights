@@ -21,6 +21,16 @@
                     <NavLink href="/host-call">Nominate games</NavLink>
                 </nav>
             }
+            @if (context.User.IsInRole("SystemAdmin"))
+            {
+                @* The System admin area (FR-050; NM-3): an "Admin" link in the header, for system admins only.
+                   It opens the area's pages the way the organiser menu does. *@
+                <button type="button" class="link admin-toggle" popovertarget="admin-menu">Admin</button>
+                <nav id="admin-menu" class="admin-nav" popover aria-label="System admin">
+                    <NavLink href="/admin/theme">Theme</NavLink>
+                    <NavLink href="/admin/email">Email</NavLink>
+                </nav>
+            }
             <span class="who">@context.User.Identity?.Name</span>
             <form method="post" action="/auth/sign-out"><button class="link">Sign out</button></form>
         </Authorized>

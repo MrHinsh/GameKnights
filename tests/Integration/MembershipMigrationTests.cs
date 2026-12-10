@@ -69,6 +69,30 @@ public sealed class MembershipMigrationTests : IDisposable
         Assert.Equal(after.Database.GetMigrations(), await after.Database.GetAppliedMigrationsAsync(ct));
     }
 
+    [Fact]
+    public async Task A_club_set_up_before_the_system_admin_role_gives_it_to_the_person_who_ran_first_run()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var first = Guid.NewGuid();
+        var later = Guid.NewGuid();
+        await using (var old = NewContext())
+        {
+            await old.GetService<IMigrator>().MigrateAsync("NoSuspendedStatus", ct);
+            var (a, b, c) = (first.ToString().ToUpperInvariant(), later.ToString().ToUpperInvariant(), Guid.NewGuid().ToString().ToUpperInvariant());
+            await old.Database.ExecuteSqlAsync(
+                $"INSERT INTO membership_Membership (PersonId, JoinedAt, Role) VALUES ({a}, '2026-12-09 10:00:00+00:00', 'Organiser'), ({b}, '2026-12-09 12:00:00+00:00', 'Organiser'), ({c}, '2026-12-09 09:00:00+00:00', 'Member')", ct);
+        }
+
+        await using (var db = NewContext())
+        {
+            await Database.PrepareAsync(db, ct);
+        }
+
+        await using var after = NewContext();
+        var admins = await after.Memberships.Where(m => m.IsSystemAdmin).ToListAsync(ct);
+        Assert.Equal(first, Assert.Single(admins).PersonId.Value);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

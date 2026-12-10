@@ -295,3 +295,15 @@ From the triage of what was built that the spec does not ask for. Each change ha
 - Infra (I12): the site no longer gets the right to write blobs (1c0b9a1).
 - Architecture: `ArchitectureStyleTests` proves Screaming Architecture, Hexagonal cores and Modular Monolith references; a breach fails the build (d424f42).
 - Not changed, waiting on Martin: A6/A7 (current-night addresses: Build tables and Nominate games need a way to choose the night), B9 (built-in defaults: needs first-run questions), I13 (SQL Server beside SQLite).
+## Changed 2026-12-10 (Phase 20, part A)
+
+| Item | Status | Where | Tests |
+|---|---|---|---|
+| FR-050 system admin role (T212) | Partial: first run gives it; a club set up before gets it for its earliest-joined organiser; `GET /api/me` and `who_am_i` say so. Naming another system admin is not built (NM-24) | `Domain/Membership.cs` (`IsSystemAdmin`), `SetUpTheClub`, migrations `SystemAdminAndOptionalTeachAllowance`, `FirstRunPersonIsSystemAdmin`, `Api/Auth/SignInEndpoints.cs` (`SystemAdmin` role claim) | `tests/Unit/Membership/SystemAdminTests.cs`, `tests/Integration/MembershipMigrationTests.cs`, `tests/E2E/FirstRunTests.cs` |
+| T191, T192 System admin area: Theme and Email setup at `/admin/theme`, `/admin/email`, system admins only; Admin link in the header; Email not in the organiser menu | Built | `Pages/Admin/Theme.razor`, `Notifications.Razor/Pages/Admin/EmailSetup.razor`, `MainLayout.razor`, `MembershipApi.cs`, `EmailSetupScreen.cs` (`system-admins-only`, provisional until NM-24) | `tests/E2E/SystemAdminAreaTests.cs`, `tests/E2E/ThemeJourneyTests.cs`, `tests/Architecture/ParityTests.cs` |
+| T214 no contrast check on the Theme page | Built (the page already showed none) | `Pages/Admin/Theme.razor` | `tests/E2E/ThemeJourneyTests.cs`, `tests/Unit/Membership/ClubThemeContrastTests.cs` |
+| NM-23 teach allowance empty at first run | Built | `ClubSettings.TeachAllowanceMinutes` nullable; empty counts as no allowance | `tests/Unit/Membership/SystemAdminTests.cs` |
+| Q3 first organiser lands on Club settings with no club name | Built | `Api/Auth/FirstOrganiserLink.cs` | `tests/E2E/FirstRunTests.cs` |
+| Q4 no 19:00 series start fallback | Built | `Series.razor` asks for the start time | `tests/E2E/SchedulingJourneyTests.cs` |
+| NM-11 no "Use with your AI assistant" tile or menu entry | Built (removed); the page stays unlinked until T218 | `Pages/Home.razor` | `tests/E2E/PublicPagesTests.cs` |
+| `change_night` (NM-17, M50) | Not built: its operation `PUT /api/game-nights/{id}/settings` and its screen are T144, not built; parity needs all three in one commit | none | none |

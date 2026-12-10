@@ -13,13 +13,13 @@ Members need to know when to nominate, when to vote and where they sit. Email re
 
 1. Something happens on a night, such as voting opening.
 2. Notifications finds the members who want that message by email.
-3. Email sends it through the club's own mail account (SMTP), the one an organiser set up on Email setup (`/organiser/email`). While email is off, nothing is sent.
+3. Email sends it through the club's own mail account (SMTP), the one a system admin set up on Email setup (`/admin/email`). While email is off, nothing is sent.
 
 ---
 
 ## Settings
 
-The club's mail account is set up in the app by an organiser, on Email setup (`/organiser/email`): the server, port, from address, user name and password, and whether email is on. Notifications keeps it, with the password encrypted; see [Notifications](../../README.md). Decided 2026-12-09, not built: Email setup moves from the organiser area to the System admin area (FR-051a; task T192), and who may use that area is to confirm.
+The club's mail account is set up in the app by a system admin, on Email setup (`/admin/email`): the server, port, from address, user name and password, and whether email is on. Notifications keeps it, with the password encrypted; see [Notifications](../../README.md).
 
 For development only, from configuration (the `Email` section), which Aspire switches on for its mail catcher. An account set up in the app wins over it:
 
@@ -37,7 +37,7 @@ For development only, from configuration (the `Email` section), which Aspire swi
 ### Organiser
 
 - Get "tables published" and other emails → their inbox.
-- Set up the club's mail account and send a test → Email setup (`/organiser/email`).
+- Set up the club's mail account and send a test → Email setup (`/admin/email`, system admins).
 - Hear that another organiser made them an organiser, or stepped them down → their inbox.
 
 ### Host

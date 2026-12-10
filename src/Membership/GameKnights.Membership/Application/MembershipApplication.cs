@@ -95,6 +95,9 @@ public sealed class MembershipQueries(IMembershipRepository repo) : IMembershipQ
         return m?.Role.ToDto();
     }
 
+    public async Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) =>
+        (await repo.GetMembershipAsync(person, ct))?.IsSystemAdmin == true;
+
     public async Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>
         (await repo.GetActiveOrganisersAsync(ct)).Select(m => m.PersonId).ToList();
 
@@ -115,7 +118,9 @@ public sealed class ChangeClubSettings(IMembershipRepository repo, TimeProvider 
     public async Task<Result<ClubSettingsDto>> ChangeAsync(ClubSettingsChange change, PersonId organiser, CancellationToken ct)
     {
         var member = await repo.GetMembershipAsync(organiser, ct);
-        if (member is not { Role: Role.Organiser })
+        // The theme is chosen in the System admin area (FR-051): a system admin may change it, alone.
+        var themeOnly = change == new ClubSettingsChange(Theme: change.Theme) && change.Theme is not null;
+        if (member is not { Role: Role.Organiser } && !(themeOnly && member is { IsSystemAdmin: true }))
         {
             return Refuse.Forbidden("organisers-only", "Only organisers can change club settings.");
         }
@@ -154,12 +159,16 @@ public sealed class SetUpTheClub(IMembershipRepository repo, TimeProvider clock)
         var existing = await repo.GetMembershipAsync(firstOrganiser, ct);
         if (existing is null)
         {
-            repo.Add(ClubMembership.Join(firstOrganiser, Role.Organiser, clock.GetUtcNow()));
+            existing = ClubMembership.Join(firstOrganiser, Role.Organiser, clock.GetUtcNow());
+            repo.Add(existing);
         }
         else
         {
             existing.ChangeRole(Role.Organiser);
         }
+
+        // Whoever runs first run is the club's system admin (FR-050; NM-1).
+        existing.MakeSystemAdmin();
 
         repo.Outbox.Add(new RoleChanged(firstOrganiser, RoleDto.Organiser, firstOrganiser) { OccurredAt = clock.GetUtcNow() });
         repo.Outbox.Add(new ClubSettingsChanged(firstOrganiser, "First-run setup") { OccurredAt = clock.GetUtcNow() });

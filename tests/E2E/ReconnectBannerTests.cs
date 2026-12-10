@@ -10,7 +10,7 @@ public class ReconnectBannerTests(RunningApp app)
     public async Task The_default_reconnect_box_never_appears_and_the_banner_uses_the_theme_roles()
     {
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + "/organiser/theme");
+        await page.GotoAsync(app.BaseUrl + "/admin/theme");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
