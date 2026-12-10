@@ -92,6 +92,8 @@ public sealed record NominateRequest(GameNightId NightId, GameId GameId, bool Pr
 public interface INominate
 {
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct);
+    /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time (M21; NM-17).</summary>
+    Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, CancellationToken ct);
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId actor, CancellationToken ct);
     Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, CancellationToken ct);
     /// <summary>Set the player range (FR-037): the host or an organiser.</summary>
@@ -138,6 +140,16 @@ public sealed record PhaseChanged(GameNightId GameNightId, PhaseKindDto Kind, st
 }
 
 public sealed record GamesOffered(GameNightId GameNightId, GameId GameId, PersonId Host) : DomainEvent;
+
+/// <summary>An organiser nominated a game for a member (proxy); GamesOffered is raised as well.</summary>
+public sealed record NominatedForMember(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.Proxy;
+    public string Action => nameof(NominatedForMember);
+    public string Subject => $"{GameNightId}/{GameId}";
+    public string? Before => null;
+    public string? After => Host.ToString();
+}
 
 public sealed record NominationWithdrawn(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor) : DomainEvent, IAuditableEvent
 {

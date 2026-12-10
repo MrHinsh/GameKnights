@@ -51,6 +51,7 @@ The minute worker opens each active series' next night once the series has no op
 `GameKnights.GameNights.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
 
 - `list_upcoming_nights`, `get_night`, `register_for_night`, `withdraw_from_night` (`NightTools`), and the read-only resource `club://nights/upcoming`.
+- `sign_up_for_member`: organisers sign a member up or take them off a night, and optionally set their picks, at any time and past any limit (`PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}`; proxy, audited). No screen yet: Build tables' Not seated yet list waits for an approved design (T201). (`SignUpForMemberTools`)
 - Organisers: `get_organiser_dashboard` (`OrganiserNightTools`).
 - Organisers, the night on paper (`ExportTools`): `export_registrations_csv`, everyone registered for a night with their picks, as CSV text (FR-030).
 - Organisers, scheduling (`SchedulingTools`): `list_series`, `create_series`, `edit_series`, `end_series`, `skip_date`, `unskip_date`, `create_one_off_night`, `move_night`, `cancel_night`, `get_night_control`, `close_phase`, `open_phase`, `reopen_phase`, `extend_phase`. `end_series` and `cancel_night` need `confirm=true`.

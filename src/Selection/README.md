@@ -28,3 +28,4 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 
 - `list_offered_games`, `get_my_picks`, `set_my_picks`: the games offered on a night and your picks.
 - `search_games` (BGG), `get_my_nominations`, `nominate_game`, `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players`, `add_expansion`, `remove_expansion`: the host call. (`GameChoiceTools`)
+- `nominate_for_member`: organisers nominate or withdraw a game for a chosen member, at any time, as a proxy change in the audit trail (NominatedForMember); `POST /api/game-nights/{id}/nominations/for/{personId}`, `DELETE …/nominations/for/{personId}/{nid}`. No screen yet: acting for a member on `/host-call` waits for an approved design (T149). After voting closes only an organiser can change a nomination's players or expansions (NM-22). (`NominateForMemberTools`)

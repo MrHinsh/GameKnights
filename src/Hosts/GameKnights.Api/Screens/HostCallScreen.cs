@@ -100,6 +100,28 @@ public sealed class HostCallScreen(
         return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
+    /// <summary>An organiser nominates a game for a chosen member (proxy, audited), at any time (M21).</summary>
+    public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
+        AsMeAsync(async organiser =>
+        {
+            var game = await find.GetOrFetchAsync(bggId, ct);
+            if (!game.IsSuccess)
+            {
+                return OpenLinkScreen.Fail<HostCallView>(game.Refusal!);
+            }
+
+            var r = await nominate.NominateForAsync(new NominateRequest(night, game.Value!.Id, preferred, minPlayers, maxPlayers), member, organiser, ct);
+            return r.IsSuccess ? await GetForAsync(night, member, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        });
+
+    /// <summary>An organiser withdraws a member's nomination for them (M21).</summary>
+    public Task<ApiResult<HostCallView>> WithdrawForMemberAsync(GameNightId night, PersonId member, Guid nominationId, CancellationToken ct) =>
+        AsMeAsync(async organiser =>
+        {
+            var r = await nominate.WithdrawAsync(night, nominationId, organiser, ct);
+            return r.IsSuccess ? await GetForAsync(night, member, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        });
+
     public Task<ApiResult<HostCallView>> WithdrawAsync(GameNightId night, Guid nominationId, CancellationToken ct) =>
         AsMeAsync(me => WithdrawForAsync(night, nominationId, me, ct));
 
