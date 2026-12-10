@@ -300,6 +300,33 @@ public sealed class ArrangeSeating(
             return refused;
         }, ct);
 
+    public Task<Result<SeatingDto>> SeatFirstChoicesAsync(GameNightId night, int tableNo, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, async (plan, _) =>
+        {
+            if (plan.Draft.FirstOrDefault(t => t.TableNo == tableNo) is not { } table)
+            {
+                return Refuse.NotFound("table-not-found", $"There's no table {tableNo} in the draft.");
+            }
+
+            var input = await InputAsync(plan, ct);
+            var firsts = input.Ballots.Where(b => b.PlaceOf(table.GameId) == 0).Select(b => b.Voter).ToHashSet();
+            foreach (var person in plan.Unseated(input.Participants).Where(firsts.Contains))
+            {
+                if (plan.Draft.First(t => t.TableNo == tableNo).IsFull)
+                {
+                    break;
+                }
+
+                var overridden = await OverriddenAsync(plan, person, tableNo, ct);
+                if (plan.Seat(person, tableNo) is null)
+                {
+                    repo.Outbox.Add(new SeatChanged(night, person, tableNo, organiser, overridden) { OccurredAt = clock.GetUtcNow() });
+                }
+            }
+
+            return null;
+        }, ct);
+
     private async Task<Result<SeatingDto>> RunAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, bool adopt, CancellationToken ct)
     {
         IReadOnlyList<string> warnings = [];
@@ -343,6 +370,22 @@ public sealed class ArrangeSeating(
     /// <summary>What a strategy works from: the night's offers, ballots, participants, draft, table limit and points.</summary>
     private async Task<TableBuildingInput> InputAsync(SeatingPlan plan, CancellationToken ct)
     {
+        // Read once per request (this service is scoped): the night's offers, ballots, participants and rules don't change
+        // while seating; the draft and points come from the plan each time.
+        if (_input is { } cached && cached.Night == plan.GameNightId)
+        {
+            return cached.Input with { Draft = plan.DraftView, Points = plan.Points ?? cached.ClubPoints };
+        }
+
+        var read = await ReadInputAsync(plan, ct);
+        _input = (plan.GameNightId, read.Input, read.ClubPoints);
+        return read.Input;
+    }
+
+    private (GameNightId Night, TableBuildingInput Input, PointsPerRank ClubPoints)? _input;
+
+    private async Task<(TableBuildingInput Input, PointsPerRank ClubPoints)> ReadInputAsync(SeatingPlan plan, CancellationToken ct)
+    {
         var night = plan.GameNightId;
         var offers = (await selection.GetOfferedGamesAsync(night, ct))
             .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred)))
@@ -352,15 +395,16 @@ public sealed class ArrangeSeating(
             .ToList();
         var settings = await membership.GetClubSettingsAsync(ct);
         var tables = (await nights.GetAsync(night, ct))?.Tables;
-        return new TableBuildingInput(
+        var club = new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok);
+        return (new TableBuildingInput(
             offers,
             ballots,
             await ParticipantsAsync(night, ct),
             plan.DraftView,
             tables is > 0 ? tables : null,
-            plan.Points ?? new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok),
+            plan.Points ?? club,
             MaxRanks: settings.MaxRanks,
-            Rules: placement is null ? null : await placement.ForNightAsync(night, ballots, ct));
+            Rules: placement is null ? null : await placement.ForNightAsync(night, ballots, ct)), club);
     }
 
     /// <summary>The hard rules a seat breaks, named for the audit trail (FR-045a); null when none.</summary>

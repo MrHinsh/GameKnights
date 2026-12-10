@@ -107,6 +107,7 @@ public class ParityTests
         new("Seating", "Organiser: add, drop or change the game of a table", ["AddTableAsync", "RemoveTableAsync", "SwapTableGameAsync"], BuildTables,
             ["add_table", "remove_table", "swap_table_game"]),
         new("Seating", "Organiser: seat, move or unseat a person", ["SeatAsync", "UnseatAsync"], BuildTables, ["seat_person"]),
+        new("Seating", "Organiser: seat all of a table's 1st choices up to its most players", ["SeatFirstChoicesAsync"], BuildTables, ["seat_first_choices"]),
         new("Seating", "Organiser: change a draft table's host and its fewest and most players", ["SetTableAsync"], null, ["set_table", "set_table_players"],
             NoScreenBecause: "The Build tables design board has no control for it; a screen waits for Martin to approve one."),
         new("Seating", "Organiser: publish the tables", ["PublishTablesAsync"], BuildTables, ["publish_tables"]),

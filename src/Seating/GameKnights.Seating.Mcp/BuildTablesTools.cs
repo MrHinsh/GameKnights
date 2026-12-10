@@ -121,6 +121,15 @@ public sealed class BuildTablesTools
             : await api.UnseatAsync(night.GameNightId, personId, ct));
     }
 
+    [McpServerTool(Name = "seat_first_choices", Destructive = true, Idempotent = true)]
+    [Description("Organisers only. Seat everyone not seated yet whose 1st choice is a table's game at that table, in sign-up order, until the table is full. Members see nothing until the tables are published.")]
+    public static async Task<SeatingView> SeatFirstChoices(
+        IClubApi api, [Description("The table number, from get_build_tables.")] int tableNo, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.SeatFirstChoicesAsync(night.GameNightId, tableNo, ct));
+    }
+
     [McpServerTool(Name = "set_table", Destructive = true, Idempotent = true)]
     [Description("Organisers only. Change a table in the current night's draft: who hosts it and its fewest and most players. The organiser has the final say; tables need not be full.")]
     public static async Task<SeatingView> SetTable(

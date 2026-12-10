@@ -20,7 +20,7 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         await page.GotoAsync(app.BaseUrl + "/organiser/seating");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/organiser/build-tables$"));
-        await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("Tick the games that run");
+        await Assertions.Expect(page.Locator("[role=note]")).ToContainTextAsync("Tick the games that run");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         // By hand is the default; Borda and STV are offered.
@@ -29,21 +29,23 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         await Assertions.Expect(strategy.Locator("option")).ToHaveTextAsync(["By hand", "Borda", "STV"]);
 
         // Points and voters by game, before anything runs: Dana, Ellis and Harper, and Casey's default picks as its host (FR-016a).
-        var points = page.GetByRole(AriaRole.Table);
+        await page.GetByText("Points and voters by game", new() { Exact = true }).ClickAsync();
+        var points = page.GetByRole(AriaRole.Table, new() { Name = "Points and voters by game" });
         var catan = points.GetByRole(AriaRole.Row).Filter(new() { HasText = "CATAN" });
         // 3 points each for Casey (a host's default picks rank their own nomination 1st), Dana and Harper, 2 for Ellis; nobody ticked it OK.
         await Assertions.Expect(catan.Locator("td.points")).ToHaveTextAsync(new Regex(@"^\s*11\s*$"));
         await Assertions.Expect(catan).ToContainTextAsync("Casey, Dana, Harper · Ellis");
-        await Assertions.Expect(page.GetByText("No tables yet.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("Tick games on the left to make tables.")).ToBeVisibleAsync();
 
         // The organiser decides the games that run.
-        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Run CATAN" }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Run CATAN", Exact = true }).ClickAsync();
         await Assertions.Expect(Table(page, "CATAN")).ToContainTextAsync("Casey Host");
-        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Run Pandemic" }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Run Pandemic", Exact = true }).ClickAsync();
         await Assertions.Expect(Table(page, "Pandemic")).ToContainTextAsync("Blair Organiser");
         await Assertions.Expect(page.GetByText("Members can't see these tables until you publish.")).ToBeVisibleAsync();
 
-        // Everyone registered and not seated is listed, with their picks or "Didn't vote".
+        // Everyone registered and not seated is listed, with their picks or "Didn't vote", once "Voted for this game" is off.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Voted for the focused game" }).ClickAsync();
         var unseated = page.GetByRole(AriaRole.List, new() { Name = "Not seated yet" });
         await Assertions.Expect(unseated.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Gus" })).ToContainTextAsync("Didn't vote");
         await Assertions.Expect(unseated.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Harper" })).ToContainTextAsync("1st CATAN");
@@ -105,19 +107,29 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
     private static ILocator Table(IPage page, string game) =>
         page.Locator("section.table").Filter(new() { Has = page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex($": {Regex.Escape(game)}$") }) });
 
-    /// <summary>Seat someone with the "Move to table…" control, the button alternative to dragging.</summary>
-    private static async Task Seat(IPage page, string person, string game)
+    /// <summary>Seat someone with buttons, the alternative to dragging: unseat them if seated, focus the table, tap their name in the tray (filter off).</summary>
+    internal static async Task Seat(IPage page, ILocator table, string person, string game)
     {
-        var heading = await Table(page, game).GetByRole(AriaRole.Heading).InnerTextAsync();
-        var tableNo = TableNumber().Match(heading).Groups[1].Value;
-        await page.GetByLabel($"Table for {person}", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Value = tableNo });
-        await page.GetByRole(AriaRole.Button, new() { Name = $"Seat {person}", Exact = true }).ClickAsync();
-        await Assertions.Expect(Table(page, game)).ToContainTextAsync(person);
+        var unseat = page.GetByRole(AriaRole.Button, new() { Name = $"Unseat {person}", Exact = true });
+        if (await unseat.CountAsync() > 0)
+        {
+            await unseat.ClickAsync();
+            await Assertions.Expect(unseat).ToHaveCountAsync(0);
+        }
+
+        await table.GetByRole(AriaRole.Button, new() { Name = $"Focus {game}" }).ClickAsync();
+        var filter = page.GetByRole(AriaRole.Button, new() { Name = "Voted for the focused game" });
+        if (await filter.GetAttributeAsync("aria-pressed") == "true")
+        {
+            await filter.ClickAsync();
+        }
+
+        await page.GetByRole(AriaRole.List, new() { Name = "Not seated yet" })
+            .GetByRole(AriaRole.Button, new() { Name = $"Seat {person} at {game}", Exact = true }).ClickAsync();        await Assertions.Expect(table).ToContainTextAsync(person);
     }
+
+    private static Task Seat(IPage page, string person, string game) => Seat(page, Table(page, game), person, game);
 
     [GeneratedRegex(@"Published\. \d+ people told")]
     private static partial Regex PeopleTold();
-
-    [GeneratedRegex(@"Table (\d+):")]
-    private static partial Regex TableNumber();
 }

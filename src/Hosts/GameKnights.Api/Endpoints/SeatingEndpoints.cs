@@ -70,6 +70,9 @@ public static class SeatingEndpoints
         g.MapPut("/seating/tables/{tableNo:int}/game", async (Guid id, int tableNo, OfferBody body, SeatingScreen s, CancellationToken ct) =>
             Http.From(await s.SwapGameAsync(new GameNightId(id), tableNo, body.OfferId, ct)));
 
+        g.MapPost("/seating/tables/{tableNo:int}/first-choices", async (Guid id, int tableNo, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.SeatFirstChoicesAsync(new GameNightId(id), tableNo, ct)));
+
         g.MapGet("/seating/draft", async (Guid id, SeatingScreen s, CancellationToken ct) => Http.From(await s.GetAsync(new GameNightId(id), ct)));
 
         g.MapPut("/seating/draft", async (Guid id, SeatBody body, SeatingScreen s, CancellationToken ct) =>

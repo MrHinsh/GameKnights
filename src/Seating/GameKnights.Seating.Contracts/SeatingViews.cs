@@ -6,7 +6,7 @@ namespace GameKnights.Seating.Contracts;
 public sealed record SeatingTableView(
     int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats,
     decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null,
-    IReadOnlyList<SeatRuleView>? Rules = null)
+    IReadOnlyList<SeatRuleView>? Rules = null, Guid? OfferId = null)
 {
     public bool Full => Seats.Count >= MaxPlayers;
     public bool BelowMinimum => Seats.Count < MinPlayers;
@@ -28,7 +28,10 @@ public sealed record OfferPointsView(
     IReadOnlyList<string> First, IReadOnlyList<string> Second, IReadOnlyList<string> Third, IReadOnlyList<string> Ok);
 
 /// <summary>Someone not seated yet, with what they voted for ("1st Brass · 2nd Ark Nova", or "Didn't vote").</summary>
-public sealed record UnseatedView(PersonView Person, string Picks);
+public sealed record UnseatedView(PersonView Person, string Picks, IReadOnlyList<PickView>? Ranked = null);
+
+/// <summary>One of a person's picks, for an offered game: Place 0 to 2 is their 1st to 3rd choice, 3 is OK.</summary>
+public sealed record PickView(Guid OfferId, string GameName, int Place);
 
 /// <summary>The Build tables screen's table building part (FR-019, FR-021, FR-022).</summary>
 public sealed record BuildTablesView(

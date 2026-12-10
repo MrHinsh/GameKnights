@@ -68,6 +68,8 @@ public interface IArrangeSeating
     Task<Result<SeatingDto>> RemoveTableAsync(GameNightId night, int tableNo, PersonId organiser, CancellationToken ct);
     /// <summary>By hand: change a table's game to another offer; its players stay.</summary>
     Task<Result<SeatingDto>> SwapGameAsync(GameNightId night, int tableNo, Guid offerId, PersonId organiser, CancellationToken ct);
+    /// <summary>By hand: seat everyone not seated yet whose 1st choice is the table's game, in sign-up order, until the table is full.</summary>
+    Task<Result<SeatingDto>> SeatFirstChoicesAsync(GameNightId night, int tableNo, PersonId organiser, CancellationToken ct);
 }
 
 /// <summary>The organiser adopted a kept proposal as the draft.</summary>

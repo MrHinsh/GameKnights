@@ -80,7 +80,7 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         }
 
         var page = await app.OrganiserAtAsync("/organiser/build-tables", "/organiser/build-tables");
-        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Run CATAN" }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Run CATAN", Exact = true }).ClickAsync();
         var catan = page.Locator("section.table").Filter(new() { Has = page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex(": CATAN$") }) });
         await Assertions.Expect(catan).ToContainTextAsync("Casey Host");
 
@@ -92,6 +92,7 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         await Assertions.Expect(page.Locator("p.problem")).ToHaveCountAsync(0);
 
         // Drafts to compare: Borda's and STV's are kept side by side, and one is used.
+        await page.GetByText("Strategy and drafts", new() { Exact = true }).ClickAsync();
         await page.GetByLabel("Strategy").SelectOptionAsync("Borda");
         await Assertions.Expect(page.Locator("p.note").Filter(new() { HasTextRegex = new Regex("^Borda: ") })).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Keep a draft to compare" }).ClickAsync();
@@ -107,6 +108,7 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Using the Borda draft.");
 
         // This night's own rules: Keep-apart off for this night only, then back to the club's.
+        await page.Locator("summary").Filter(new() { HasText = "This night's policies" }).ClickAsync();
         var nightRules = page.Locator("section[aria-labelledby=nightrules]");
         await nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") }).UncheckAsync();
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("for this night");
@@ -116,15 +118,7 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         await Assertions.Expect(nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") })).ToBeCheckedAsync();
     }
 
-    /// <summary>Seat someone with the "Move to table…" control.</summary>
-    private static async Task Seat(IPage page, ILocator table, string person)
-    {
-        var heading = await table.GetByRole(AriaRole.Heading).InnerTextAsync();
-        var tableNo = Regex.Match(heading, @"Table (\d+):").Groups[1].Value;
-        await page.GetByLabel($"Table for {person}", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Value = tableNo });
-        await page.GetByRole(AriaRole.Button, new() { Name = $"Seat {person}", Exact = true }).ClickAsync();
-        await Assertions.Expect(table).ToContainTextAsync(person);
-    }
+    private static Task Seat(IPage page, ILocator table, string person) => SeatingJourneyTests.Seat(page, table, person, "CATAN");
 }
 
 /// <summary>FR-010, T072: cancelling a night gives the organiser the text to paste into the club's WhatsApp group. Its own club, so the sample night stays for other tests.</summary>

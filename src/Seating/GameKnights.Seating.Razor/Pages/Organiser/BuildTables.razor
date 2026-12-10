@@ -22,83 +22,248 @@
 else
 {
     var build = View.Build;
-    <div class="row spread build-head">
-        <div>
-            <p class="eyebrow">Build tables</p>
-            <h1>@View.Date.ToString("dddd d MMMM")</h1>
+    var focused = Focused;
+    var shown = TrayPeople(focused);
+    var seatedCount = View.Tables.Sum(t => t.Seats.Count);
+    <div class="bt">
+        <div class="bt-head">
+            <div>
+                <p class="eyebrow">Build tables</p>
+                <h1>@View.Date.ToString("dddd") <span class="bt-date">@View.Date.ToString("d MMMM")</span></h1>
+            </div>
+            <div class="bt-head-actions">
+                <span class="bt-summary">@seatedCount of @(seatedCount + build.Unseated.Count) seated · @View.Tables.Count @(View.Tables.Count == 1 ? "table" : "tables")</span>
+                <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish<span class="bt-wide"> tables</span></button>
+            </div>
         </div>
-        <div class="row">
-            <label for="strategy">Strategy</label>
-            <select id="strategy" value="@Strategy" disabled="@Busy" @onchange="ChooseStrategy">
-                @foreach (var s in build.Strategies)
+
+        @if (Error is not null)
+        {
+            <p class="problem" role="alert">@Error</p>
+        }
+        @foreach (var w in build.Warnings ?? [])
+        {
+            <div class="warn" role="status"><p>@w</p></div>
+        }
+
+        <div class="bt-panes">
+            <section aria-labelledby="games" class="bt-games @(GamesOpen ? "open" : "")">
+                <h2 id="games" class="bt-wide-block">Games by points <span class="bt-sub">tick to run</span></h2>
+                <button class="bt-games-toggle" aria-expanded="@(GamesOpen ? "true" : "false")" @onclick="() => GamesOpen = !GamesOpen">
+                    <span class="bt-games-title">Games by points</span>
+                    <span class="bt-sub">@View.Tables.Count running @(GamesOpen ? "▴" : "▾")</span>
+                </button>
+                @if (build.Games.Count == 0)
                 {
-                    <option value="@s.Name">@s.DisplayName</option>
+                    <p class="empty bt-pad">No games offered for this night yet.</p>
                 }
-            </select>
-            <label for="games">Games to run</label>
-            <input id="games" class="num" type="number" min="1" placeholder="Any" value="@GamesToRun" disabled="@Busy" @onchange="SaveGamesToRun" />
-            <button disabled="@Busy" @onclick="BuildAgain">Build again</button>
-            <button disabled="@Busy" @onclick="KeepDraft">Keep a draft to compare</button>
-            <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
-        </div>
-    </div>
-    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like; once you have tables, building again keeps the new draft to compare and your tables change only when you use one. Turn policies on or off, or reorder them, for this night only; "Use the club's policies" goes back. Every change is saved as you make it; nothing is shown to attendees until you publish.</p>
-    @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
-    {
-        <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
-    }
-    @if (Error is not null)
-    {
-        <p class="problem" role="alert">@Error</p>
-    }
-    @foreach (var w in build.Warnings ?? [])
-    {
-        <div class="warn" role="status"><p>@w</p></div>
-    }
-
-    @if ((build.Proposals ?? []).Count > 0)
-    {
-        <section aria-labelledby="compare">
-            <h2 id="compare">Drafts to compare</h2>
-            <p class="note">Each kept draft is what its strategy would do. Your draft below doesn't change until you use one.</p>
-            <table class="scores">
-                <thead><tr><th scope="col">Strategy</th><th scope="col">Games</th><th scope="col">Seated</th><th scope="col">Got their 1st choice</th><th scope="col">Not seated</th><th scope="col">Tables</th><th scope="col"><span class="sr-only">Use</span></th></tr></thead>
-                <tbody>
-                    @foreach (var p in build.Proposals!)
+                <div class="bt-game-list">
+                    @foreach (var g in build.Games)
                     {
-                        <tr>
-                            <th scope="row">@p.Strategy<br /><span class="note">@p.At.ToLocalTime().ToString("HH:mm")</span></th>
-                            <td>@p.Tables.Count</td>
-                            <td>@p.Seated</td>
-                            <td>@p.FirstChoices</td>
-                            <td>@(p.Unseated.Count == 0 ? "Nobody" : string.Join(", ", p.Unseated))</td>
-                            <td>@string.Join(" · ", p.Tables.Select(t => $"{t.GameName} ({t.Players.Count})"))
-                                @foreach (var w in p.Warnings)
-                                {
-                                    <br /><span class="note">@w</span>
-                                }
-                            </td>
-                            <td><button disabled="@Busy" aria-label="@($"Use the {p.Strategy} draft from {p.At.ToLocalTime():HH:mm}")" @onclick="() => Adopt(p)">Use this draft</button></td>
-                        </tr>
+                        var firsts = build.Unseated.Count(u => (u.Ranked ?? []).Any(p => p.OfferId == g.OfferId && p.Place == 0));
+                        <div class="bt-game @(g.Runs ? "runs" : "")" @key="g.OfferId">
+                            <button class="bt-tick" aria-pressed="@(g.Runs ? "true" : "false")" aria-label="@($"Run {g.GameName}")" disabled="@Busy" @onclick="() => ToggleRuns(g, !g.Runs)">@(g.Runs ? "✓" : "")</button>
+                            <span class="bt-game-name"><strong>@g.GameName</strong><br /><span class="bt-sub"><span class="bt-wide">@g.Host.Name · @firsts unseated 1st picks</span><span class="bt-narrow">@Pts(g.Points) pts · @firsts 1st</span></span></span>
+                            <span class="bt-pts bt-wide">@Pts(g.Points)</span>
+                        </div>
                     }
-                </tbody>
-            </table>
-        </section>
-    }
+                </div>
+            </section>
 
-    <section aria-labelledby="nightrules">
-        <h2 id="nightrules">This night's policies</h2>
-        <p class="note">The club's rules apply unless you change them here, for this night only. Seats show the rules they break or meet.</p>
-        <PlacementRulesPicker NightId="View.GameNightId" Legend="Policies for this night" Changed="RulesChanged" />
-    </section>
-
-    <section aria-labelledby="pts">
-        <div class="row spread">
-            <h2 id="pts">Points and voters by game <span class="note">(@Pts(build.Points.First) for a 1st, @Pts(build.Points.Second) for a 2nd, @Pts(build.Points.Third) for a 3rd, @Pts(build.Points.Ok) for OK@(build.NightPoints ? ", this night only" : ""))</span></h2>
-            <span class="note">@View.Tables.Count @(build.TableLimit is { } limit ? $"of {limit} tables used" : View.Tables.Count == 1 ? "game runs" : "games run")</span>
+            <section aria-labelledby="tables" class="bt-tables">
+                <h2 id="tables">Tables <span class="bt-sub bt-wide">Focus a table, then seat people from the tray below</span></h2>
+                @if (View.Tables.Count > 0)
+                {
+                    <div role="tablist" aria-label="Tables" class="bt-tabs">
+                        @foreach (var t in View.Tables)
+                        {
+                            <button role="tab" aria-selected="@(t.TableNo == focused?.TableNo ? "true" : "false")" @onclick="() => FocusOn(t.TableNo)">@t.GameName</button>
+                        }
+                    </div>
+                }
+                <div class="bt-cards">
+                    @foreach (var t in View.Tables)
+                    {
+                        var isFocused = t.TableNo == focused?.TableNo;
+                        var wants = Wants(t);
+                        var firstN = wants.Count(w => w.Place == 0);
+                        var n = t.Seats.Count;
+                        var countClass = n > t.MaxPlayers ? "no" : n < t.MinPlayers ? "short" : "ok";
+                        var open = OpenWants == t.TableNo;
+                        <section @key="t.TableNo" class="table bt-card @(isFocused ? "focused" : "") @(t.BelowMinimum ? "short" : "")" aria-labelledby="@($"t{t.TableNo}")"
+                                 @ondragover:preventDefault @ondrop="() => DropOn(t.TableNo)">
+                            <div class="bt-card-head">
+                                <button class="bt-step" aria-label="Previous table" @onclick="() => Step(-1)">‹</button>
+                                <div class="bt-title"><h3 id="@($"t{t.TableNo}")"><span class="sr-only">Table @t.TableNo:</span> @t.GameName</h3><span class="bt-pos">@(View.Tables.ToList().IndexOf(t) + 1) of @View.Tables.Count</span></div>
+                                <button class="bt-step" aria-label="Next table" @onclick="() => Step(1)">›</button>
+                                <button class="bt-focus" aria-pressed="@(isFocused ? "true" : "false")" aria-label="@($"Focus {t.GameName}")" @onclick="() => FocusOn(t.TableNo)">@(isFocused ? "Focused" : "Focus")</button>
+                            </div>
+                            <span class="bt-count @countClass">@n seated · min @t.MinPlayers · max @t.MaxPlayers</span>
+                            <button class="bt-wants-toggle" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleWants(t.TableNo)">@(open ? "▾" : "▸") Who wants this (@wants.Count)</button>
+                            @if (open)
+                            {
+                                <div class="bt-wants">
+                                    <button class="bt-seat-all" disabled="@(Busy || t.Full)" @onclick="() => SeatFirsts(t)">@(t.Full ? "Table is full" : $"Seat all 1st choices ({firstN})")</button>
+                                    @for (var place = 0; place < 4; place++)
+                                    {
+                                        var at = wants.Where(w => w.Place == place).ToList();
+                                        <div class="bt-group">
+                                            <span class="bt-group-label">@Places[place] (@at.Count)</span>
+                                            @foreach (var w in at)
+                                            {
+                                                <div class="bt-want-row" @key="w.Person.Id"><strong>@w.Person.Name</strong><button class="bt-seat" disabled="@(Busy || t.Full)" aria-label="@($"Seat {w.Person.Name} at {t.GameName}")" @onclick="() => Seat((w.Person, t.TableNo))">@(t.Full ? "Full" : "Seat")</button></div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            <ul aria-label="@($"Table {t.TableNo} players")">
+                                @for (var i = 0; i < t.Seats.Count; i++)
+                                {
+                                    var p = t.Seats[i];
+                                    var note = t.Notes is { } notes && i < notes.Count ? notes[i] : "";
+                                    var isHost = p.Id == t.Host.Id;
+                                    <li class="seat" @key="p.Id" draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id">
+                                        <span class="name"><strong>@p.Name</strong> <span class="bt-rank">@(isHost ? "Host" : note.Length > 0 ? note : "No vote")</span></span>
+                                        @foreach (var r in (t.Rules ?? []).Where(r => r.PersonId == p.Id))
+                                        {
+                                            <span class="@(r.Warning ? "warn" : "note")" role="@(r.Warning ? "alert" : null)" title="@r.Rule">@(r.Warning ? "Breaks " : "")@r.Reason</span>
+                                        }
+                                        @if (!isHost)
+                                        {
+                                            <button class="bt-x" aria-label="@($"Unseat {p.Name}")" disabled="@Busy" @onclick="() => Unseat(p)">×</button>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </div>
+                @if (View.Tables.Count == 0)
+                {
+                    <p class="bt-empty"><span class="bt-wide">Tick games on the left to make tables.</span><span class="bt-narrow">Open Games and tick some to make tables.</span></p>
+                }
+            </section>
         </div>
-        <details>
-            <summary>Points for this night</summary>
+
+        <section aria-labelledby="publish" class="publish">
+            <h2 id="publish" class="sr-only">Publish</h2>
+            <p>@seatedCount seated · @build.Unseated.Count still to seat@(View.TablesBelowMinimum.Count > 0 ? $" · table {string.Join(", table ", View.TablesBelowMinimum)} below minimum" : "")</p>
+            @if (build.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0)
+            {
+                <div class="warn" role="status">
+                    @if (build.Unseated.Count > 0)
+                    {
+                        <p>Not seated: @string.Join(", ", build.Unseated.Select(p => p.Person.Name)).</p>
+                    }
+                    <p>You can still publish.</p>
+                </div>
+            }
+            <p class="meta">
+                @if (!View.Published)
+                {
+                    <text>Members can't see these tables until you publish.</text>
+                }
+                else if (View.HasUnpublishedChanges)
+                {
+                    <text>You have changes members can't see yet. Publishing tells only the people whose seat changed.</text>
+                }
+                else
+                {
+                    <text>Published @View.PublishedAt?.ToLocalTime().ToString("ddd HH:mm"). Members see these tables.</text>
+                }
+            </p>
+            @if (Published is not null)
+            {
+                <p class="ok" role="status">
+                    Published. @Published.Told.Count @(Published.Told.Count == 1 ? "person" : "people") told: @string.Join(", ", Published.Told).
+                </p>
+            }
+
+            <details>
+                <summary>Preview what members see</summary>
+                <PublicTables Tables="View.Preview" />
+            </details>
+
+            @if (View.Published)
+            {
+                <label for="tableslink">Tables on the club link (for WhatsApp)</label>
+                <input id="tableslink" readonly value="@(Nav.BaseUri.TrimEnd('/') + View.TablesLink)" />
+            }
+        </section>
+
+        <details class="bt-more">
+            <summary>Strategy and drafts</summary>
+            <p role="note" class="help"><strong>Help:</strong> Tick the games that run, focus a table, then seat people from the Not seated yet tray, or open "Who wants this" on a table. You can also drag people onto tables. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like; once you have tables, building again keeps the new draft to compare and your tables change only when you use one. Turn policies on or off, or reorder them, for this night only; "Use the club's policies" goes back. Every change is saved as you make it; nothing is shown to attendees until you publish.</p>
+            <div class="row">
+                <label for="strategy">Strategy</label>
+                <select id="strategy" value="@Strategy" disabled="@Busy" @onchange="ChooseStrategy">
+                    @foreach (var s in build.Strategies)
+                    {
+                        <option value="@s.Name">@s.DisplayName</option>
+                    }
+                </select>
+                <label for="gamescount">Games to run</label>
+                <input id="gamescount" class="num" type="number" min="1" placeholder="Any" value="@GamesToRun" disabled="@Busy" @onchange="SaveGamesToRun" />
+                <button disabled="@Busy" @onclick="BuildAgain">Build again</button>
+                <button disabled="@Busy" @onclick="KeepDraft">Keep a draft to compare</button>
+            </div>
+            @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
+            {
+                <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
+            }
+            @if ((build.Proposals ?? []).Count > 0)
+            {
+                <section aria-labelledby="compare">
+                    <h2 id="compare">Drafts to compare</h2>
+                    <p class="note">Each kept draft is what its strategy would do. Your draft above doesn't change until you use one.</p>
+                    <table class="scores">
+                        <thead><tr><th scope="col">Strategy</th><th scope="col">Games</th><th scope="col">Seated</th><th scope="col">Got their 1st choice</th><th scope="col">Not seated</th><th scope="col">Tables</th><th scope="col"><span class="sr-only">Use</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var p in build.Proposals!)
+                            {
+                                <tr>
+                                    <th scope="row">@p.Strategy<br /><span class="note">@p.At.ToLocalTime().ToString("HH:mm")</span></th>
+                                    <td>@p.Tables.Count</td>
+                                    <td>@p.Seated</td>
+                                    <td>@p.FirstChoices</td>
+                                    <td>@(p.Unseated.Count == 0 ? "Nobody" : string.Join(", ", p.Unseated))</td>
+                                    <td>@string.Join(" · ", p.Tables.Select(t => $"{t.GameName} ({t.Players.Count})"))
+                                        @foreach (var w in p.Warnings)
+                                        {
+                                            <br /><span class="note">@w</span>
+                                        }
+                                    </td>
+                                    <td><button disabled="@Busy" aria-label="@($"Use the {p.Strategy} draft from {p.At.ToLocalTime():HH:mm}")" @onclick="() => Adopt(p)">Use this draft</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </section>
+            }
+            @if (View.Tables.Count > 0 && build.Games.Any(g => !g.Runs))
+            {
+                <h3>Change a table's game</h3>
+                <div class="row">
+                    @foreach (var t in View.Tables)
+                    {
+                        <label for="@($"swap{t.TableNo}")">@t.GameName</label>
+                        <select id="@($"swap{t.TableNo}")" disabled="@Busy" @onchange="e => Swap(t, e)">
+                            <option value="">Change game…</option>
+                            @foreach (var g in build.Games.Where(g => !g.Runs))
+                            {
+                                <option value="@g.OfferId">@g.GameName (@g.Host.Name)</option>
+                            }
+                        </select>
+                    }
+                </div>
+            }
+        </details>
+
+        <details class="bt-more">
+            <summary>Points and voters by game</summary>
+            <p class="note">@Pts(build.Points.First) for a 1st, @Pts(build.Points.Second) for a 2nd, @Pts(build.Points.Third) for a 3rd, @Pts(build.Points.Ok) for OK@(build.NightPoints ? ", this night only" : "").
+                @View.Tables.Count @(build.TableLimit is { } limit ? $"of {limit} tables used." : View.Tables.Count == 1 ? "game runs." : "games run.")</p>
             <div class="row">
                 <label for="p1">1st</label><input id="p1" class="num" type="number" min="0" step="0.5" @bind="P1" />
                 <label for="p2">2nd</label><input id="p2" class="num" type="number" min="0" step="0.5" @bind="P2" />
@@ -110,181 +275,96 @@ else
                     <button class="link" disabled="@Busy" @onclick="ClubPoints">Use the club's points</button>
                 }
             </div>
+            @if (build.Games.Count > 0)
+            {
+                <table class="scores" aria-label="Points and voters by game">
+                    <thead><tr><th scope="col">Game</th><th scope="col">Host</th><th scope="col">Points</th><th scope="col">Voters (1st · 2nd · 3rd · OK)</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in build.Games)
+                        {
+                            <tr class="@(g.Runs ? "runs" : "")">
+                                <th scope="row">@g.GameName</th>
+                                <td>@g.Host.Name</td>
+                                <td class="points">@Pts(g.Points)</td>
+                                <td>@string.Join(" · ", new[] { g.First, g.Second, g.Third, g.Ok }.Select(l => string.Join(", ", l)))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
         </details>
-        @if (build.Games.Count == 0)
-        {
-            <p class="empty">No games offered for this night yet.</p>
-        }
-        else
-        {
-            <table class="scores">
-                <thead><tr><th scope="col">Runs</th><th scope="col">Game</th><th scope="col">Host</th><th scope="col">Points</th><th scope="col">Voters (1st · 2nd · 3rd · OK)</th></tr></thead>
-                <tbody>
-                    @foreach (var g in build.Games)
-                    {
-                        <tr class="@(g.Runs ? "runs" : "")">
-                            <td><input type="checkbox" checked="@g.Runs" disabled="@Busy" aria-label="@($"Run {g.GameName}")" @onchange="e => ToggleRuns(g, (bool)e.Value!)" /></td>
-                            <th scope="row">@g.GameName</th>
-                            <td>@g.Host.Name</td>
-                            <td class="points">@Pts(g.Points)</td>
-                            <td>@string.Join(" · ", new[] { g.First, g.Second, g.Third, g.Ok }.Select(l => string.Join(", ", l)))</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-    </section>
 
-    <div class="build-grid">
-        <section aria-labelledby="unseated" class="unseated" @ondragover:preventDefault @ondrop="() => DropOn(null)">
-            <h2 id="unseated">Not seated yet (@build.Unseated.Count)</h2>
-            <p class="note">Drag a name onto a table. People who didn't vote land here.</p>
-            <ul aria-label="Not seated yet">
-                @foreach (var u in build.Unseated)
-                {
-                    <li draggable="true" @ondragstart="() => Dragging = u.Person.Id">
-                        <span class="name"><strong>@u.Person.Name</strong><br /><span class="note">@u.Picks</span></span>
-                        <MoveTo Person="u.Person" Tables="View.Tables" OnMove="Seat" />
-                    </li>
-                }
-                @if (build.Unseated.Count == 0)
-                {
-                    <li class="empty">Everyone has a seat.</li>
-                }
-            </ul>
+        <details class="bt-more">
+            <summary>This night's policies</summary>
+            <section aria-labelledby="nightrules">
+                <h2 id="nightrules" class="sr-only">This night's policies</h2>
+                <p class="note">The club's rules apply unless you change them here, for this night only. Seats show the rules they break or meet.</p>
+                <PlacementRulesPicker NightId="View.GameNightId" Legend="Policies for this night" Changed="RulesChanged" />
+            </section>
+        </details>
+
+        <section aria-labelledby="paper" class="publish">
+            <h2 id="paper">On paper</h2>
+            <p class="note">In case the app fails on the night: print the published tables and everyone's picks, or download them as CSV for a spreadsheet.</p>
+            <div class="row">
+                <a class="button" href="@($"/organiser/nights/{View.GameNightId}/print")">Print the night</a>
+                <a class="button" href="@HttpClubApi.RegistrationsCsvPath(View.GameNightId)" download>Registrations CSV</a>
+                <a class="button" href="@HttpClubApi.TablesCsvPath(View.GameNightId)" download>Tables CSV</a>
+            </div>
         </section>
 
-        <section aria-labelledby="tables" class="build-tables">
-            <h2 id="tables">Tables</h2>
-            @if (View.Tables.Count == 0)
-            {
-                <p class="note">No tables yet. Tick the games that run, or choose Borda for a draft.</p>
-            }
-            <div class="tables">
-                @foreach (var t in View.Tables)
-                {
-                    <section class="table @(t.BelowMinimum ? "short" : "")" aria-labelledby="@($"t{t.TableNo}")"
-                             @ondragover:preventDefault @ondrop="() => DropOn(t.TableNo)">
-                        <p class="eyebrow">Table @t.TableNo · @Pts(t.Points) points</p>
-                        <h3 id="@($"t{t.TableNo}")">Table @t.TableNo: @t.GameName</h3>
-                        <p class="meta">@t.Seats.Count of @t.MaxPlayers seats@(t.BelowMinimum ? $", below the minimum of {t.MinPlayers}" : "")</p>
-                        <ul aria-label="@($"Table {t.TableNo} players")">
-                            @for (var i = 0; i < t.Seats.Count; i++)
-                            {
-                                var p = t.Seats[i];
-                                var note = t.Notes is { } n && i < n.Count ? n[i] : "";
-                                var isHost = p.Id == t.Host.Id;
-                                <li class="seat" draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id">
-                                    <span class="name"><strong>@p.Name</strong> <span class="note">@note</span></span>
-                                    @foreach (var r in (t.Rules ?? []).Where(r => r.PersonId == p.Id))
-                                    {
-                                        <span class="@(r.Warning ? "warn" : "note")" role="@(r.Warning ? "alert" : null)" title="@r.Rule">@(r.Warning ? "Breaks " : "")@r.Reason</span>
-                                    }
-                                    @if (!isHost)
-                                    {
-                                        <MoveTo Person="p" Tables="View.Tables" OnMove="Seat" />
-                                        <button aria-label="@($"Unseat {p.Name}")" disabled="@Busy" @onclick="() => Unseat(p)">Unseat</button>
-                                    }
-                                </li>
-                            }
-                            @if (!t.Full)
-                            {
-                                <li class="drop note">Drop a name here</li>
-                            }
-                        </ul>
-                        <div class="row">
-                            <label for="@($"swap{t.TableNo}")" class="sr-only">Change table @t.TableNo's game</label>
-                            <select id="@($"swap{t.TableNo}")" disabled="@Busy" @onchange="e => Swap(t, e)">
-                                <option value="">Change game…</option>
-                                @foreach (var g in build.Games.Where(g => !g.Runs))
-                                {
-                                    <option value="@g.OfferId">@g.GameName (@g.Host.Name)</option>
-                                }
-                            </select>
-                            <button class="link" disabled="@Busy" aria-label="@($"Drop table {t.TableNo}")" @onclick="() => Drop(t)">Drop table</button>
-                        </div>
-                        @* Placement-rule warnings go here once placement rules exist (T157, T159, T164). *@
-                    </section>
-                }
-            </div>
-            @if (build.Games.Any(g => !g.Runs))
-            {
-                <div class="row">
-                    <label for="addtable">Add a table</label>
-                    <select id="addtable" disabled="@Busy" @onchange="Add">
-                        <option value="">Choose a game…</option>
-                        @foreach (var g in build.Games.Where(g => !g.Runs))
-                        {
-                            <option value="@g.OfferId">@g.GameName (@g.Host.Name)</option>
-                        }
-                    </select>
+        <section aria-labelledby="tray" class="bt-tray @(SheetOpen ? "open" : "")" @ondragover:preventDefault @ondrop="() => DropOn(null)">
+            <div class="bt-tray-inner">
+                <button class="bt-sheet-toggle" aria-expanded="@(SheetOpen ? "true" : "false")" aria-controls="traybody" @onclick="() => SheetOpen = !SheetOpen">
+                    <span class="bt-grip" aria-hidden="true"></span>
+                    <span class="bt-tray-title">Not seated yet <span class="bt-tray-n">(@build.Unseated.Count)</span> @(SheetOpen ? "▾" : "▴")</span>
+                </button>
+                <div class="bt-tray-bar">
+                    <h2 id="tray">Not seated yet <span class="bt-tray-n">(@build.Unseated.Count)</span></h2>
+                    <span class="bt-filter bt-wide-flex"><button class="bt-tick" aria-pressed="@(OnlyVoters ? "true" : "false")" aria-label="Voted for the focused game" @onclick="() => OnlyVoters = !OnlyVoters">@(OnlyVoters ? "✓" : "")</button>Voted for @(focused?.GameName ?? "the focused table")</span>
+                    <span class="bt-tray-note bt-wide">@TrayNote(focused, shown.Count, "Click a name to seat them", "Focus a table to seat people")</span>
                 </div>
-            }
+                <div id="traybody" class="bt-tray-body">
+                    <span class="bt-filter bt-narrow-flex"><button class="bt-tick" aria-pressed="@(OnlyVoters ? "true" : "false")" aria-label="Voted for the focused game" @onclick="() => OnlyVoters = !OnlyVoters">@(OnlyVoters ? "✓" : "")</button>Voted for @(focused?.GameName ?? "the focused table")</span>
+                    <span class="bt-tray-note bt-narrow">@TrayNote(focused, shown.Count, "Tap Seat to seat them", "Pick a table to seat people")</span>
+                    <ul aria-label="Not seated yet" class="bt-people">
+                        @foreach (var u in shown)
+                        {
+                            var place = focused?.OfferId is { } fo ? (u.Ranked ?? []).FirstOrDefault(p => p.OfferId == fo)?.Place : null;
+                            <li @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id">
+                                <button class="bt-pc" disabled="@(Busy || focused is null)" aria-label="@($"Seat {u.Person.Name} at {focused?.GameName ?? "the focused table"}")" @onclick="() => SeatFocused(u.Person)">
+                                    <span class="bt-pc-text">
+                                        <span class="bt-pc-name">@u.Person.Name <span class="bt-pc-rank">@(place is { } pl ? Places[pl] : "")</span></span>
+                                        <span class="bt-chips">
+                                            @if ((u.Ranked ?? []).Count == 0)
+                                            {
+                                                <span class="bt-chip">@u.Picks</span>
+                                            }
+                                            @foreach (var c in u.Ranked ?? [])
+                                            {
+                                                <span class="bt-chip @(c.OfferId == focused?.OfferId ? "on" : "")">@Places[c.Place] @c.GameName</span>
+                                            }
+                                        </span>
+                                    </span>
+                                    <span class="bt-pc-seat" aria-hidden="true">Seat</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                    @if (shown.Count == 0)
+                    {
+                        <p class="bt-tray-note">@(build.Unseated.Count == 0 ? "Everyone has a seat." : focused is null ? "No table focused." : "Nobody unseated voted for this game. Switch the filter off to see everyone.")</p>
+                    }
+                </div>
+            </div>
         </section>
     </div>
-
-    <section aria-labelledby="publish" class="publish">
-        <h2 id="publish" class="sr-only">Publish</h2>
-        <p>@View.Tables.Sum(t => t.Seats.Count) seated · @build.Unseated.Count still to seat@(View.TablesBelowMinimum.Count > 0 ? $" · table {string.Join(", table ", View.TablesBelowMinimum)} below minimum" : "")</p>
-        @if (build.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0)
-        {
-            <div class="warn" role="status">
-                @if (build.Unseated.Count > 0)
-                {
-                    <p>Not seated: @string.Join(", ", build.Unseated.Select(p => p.Person.Name)).</p>
-                }
-                <p>You can still publish.</p>
-            </div>
-        }
-        <p class="meta">
-            @if (!View.Published)
-            {
-                <text>Members can't see these tables until you publish.</text>
-            }
-            else if (View.HasUnpublishedChanges)
-            {
-                <text>You have changes members can't see yet. Publishing tells only the people whose seat changed.</text>
-            }
-            else
-            {
-                <text>Published @View.PublishedAt?.ToLocalTime().ToString("ddd HH:mm"). Members see these tables.</text>
-            }
-        </p>
-        <div class="row">
-            <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
-        </div>
-        @if (Published is not null)
-        {
-            <p class="ok" role="status">
-                Published. @Published.Told.Count @(Published.Told.Count == 1 ? "person" : "people") told: @string.Join(", ", Published.Told).
-            </p>
-        }
-
-        <details>
-            <summary>Preview what members see</summary>
-            <PublicTables Tables="View.Preview" />
-        </details>
-
-        @if (View.Published)
-        {
-            <label for="tableslink">Tables on the club link (for WhatsApp)</label>
-            <input id="tableslink" readonly value="@(Nav.BaseUri.TrimEnd('/') + View.TablesLink)" />
-        }
-    </section>
-
-    <section aria-labelledby="paper" class="publish">
-        <h2 id="paper">On paper</h2>
-        <p class="note">In case the app fails on the night: print the published tables and everyone's picks, or download them as CSV for a spreadsheet.</p>
-        <div class="row">
-            <a class="button" href="@($"/organiser/nights/{View.GameNightId}/print")">Print the night</a>
-            <a class="button" href="@HttpClubApi.RegistrationsCsvPath(View.GameNightId)" download>Registrations CSV</a>
-            <a class="button" href="@HttpClubApi.TablesCsvPath(View.GameNightId)" download>Tables CSV</a>
-        </div>
-    </section>
 }
 
 @code {
     [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private static readonly string[] Places = ["1st", "2nd", "3rd", "OK"];
 
     private SeatingView? View;
     private PublishView? Published;
@@ -296,9 +376,67 @@ else
     private bool Live;
     private Guid? Dragging;
 
+    // Board 16: the focused table, the "Voted for this game" filter (on by default), the open "Who wants this".
+    // Board 16b (phone): the games picker starts closed, the tray starts open.
+    private int? FocusTable;
+    private bool OnlyVoters = true;
+    private int? OpenWants;
+    private bool GamesOpen;
+    private bool SheetOpen = true;
+
     private bool PublishDisabled => Busy || View is null || View.Tables.Count == 0 || (View.Published && !View.HasUnpublishedChanges);
 
+    private SeatingTableView? Focused => View?.Tables.FirstOrDefault(t => t.TableNo == FocusTable) ?? View?.Tables.FirstOrDefault();
+
     private static string Pts(decimal points) => points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+
+    /// <summary>Unseated people who picked this table's game, with their place for it.</summary>
+    private List<(PersonView Person, int Place)> Wants(SeatingTableView t) =>
+        View!.Build.Unseated
+            .Select(u => (u.Person, Pick: (u.Ranked ?? []).FirstOrDefault(p => p.OfferId == t.OfferId)))
+            .Where(x => t.OfferId is not null && x.Pick is not null)
+            .Select(x => (x.Person, x.Pick!.Place))
+            .ToList();
+
+    /// <summary>The tray: everyone unseated, or with the filter on only those who picked the focused table's game, best place first.</summary>
+    private List<UnseatedView> TrayPeople(SeatingTableView? focused)
+    {
+        var all = View!.Build.Unseated;
+        if (focused is null || !OnlyVoters)
+        {
+            return all.ToList();
+        }
+
+        return all
+            .Select(u => (u, Pick: (u.Ranked ?? []).FirstOrDefault(p => p.OfferId == focused.OfferId)))
+            .Where(x => focused.OfferId is not null && x.Pick is not null)
+            .OrderBy(x => x.Pick!.Place)
+            .Select(x => x.u)
+            .ToList();
+    }
+
+    private static string TrayNote(SeatingTableView? focused, int shown, string act, string none) =>
+        focused is null ? none : $"{(focused.Full ? "Table is full" : act)} · {shown} shown";
+
+    private void FocusOn(int tableNo) => FocusTable = tableNo;
+
+    private void Step(int by)
+    {
+        var tables = View!.Tables;
+        if (tables.Count == 0)
+        {
+            return;
+        }
+
+        var i = Math.Max(0, tables.ToList().FindIndex(t => t.TableNo == Focused?.TableNo));
+        FocusTable = tables[(i + by + tables.Count) % tables.Count].TableNo;
+    }
+
+    private void ToggleWants(int tableNo)
+    {
+        OpenWants = OpenWants == tableNo ? null : tableNo;
+        FocusTable = tableNo;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -354,13 +492,6 @@ else
 
     private Task ClubPoints() => Run(() => Api.SetNightPointsAsync(View!.GameNightId, null), "Back to the club's points.");
 
-    private Task Add(ChangeEventArgs e) =>
-        Guid.TryParse(e.Value?.ToString(), out var offer)
-            ? Run(() => Api.AddTableAsync(View!.GameNightId, offer), "Table added.")
-            : Task.CompletedTask;
-
-    private Task Drop(SeatingTableView t) => Run(() => Api.RemoveTableAsync(View!.GameNightId, t.TableNo), $"Table {t.TableNo} dropped.");
-
     private Task Swap(SeatingTableView t, ChangeEventArgs e) =>
         Guid.TryParse(e.Value?.ToString(), out var offer)
             ? Run(() => Api.SwapTableGameAsync(View!.GameNightId, t.TableNo, offer), $"Table {t.TableNo}'s game changed.")
@@ -398,22 +529,36 @@ else
         return Run(() => Api.BuildTablesAsync(View.GameNightId, Strategy, GamesToRun), hadDraft ? $"{name} draft kept to compare." : $"{name} drafted the tables.");
     }
 
-    private Task ToggleRuns(OfferPointsView game, bool runs)
+    /// <summary>Ticking a game adds its table and focuses it; unticking drops it (board 16).</summary>
+    private async Task ToggleRuns(OfferPointsView game, bool runs)
     {
-        var ids = View!.Build.Games.Where(g => g.Runs && g.OfferId != game.OfferId).Select(g => g.OfferId).ToList();
         if (runs)
         {
-            ids.Add(game.OfferId);
+            await Run(() => Api.AddTableAsync(View!.GameNightId, game.OfferId), $"{game.GameName} runs.");
+            if (View?.Tables.FirstOrDefault(t => t.OfferId == game.OfferId) is { } added)
+            {
+                FocusTable = added.TableNo;
+            }
+
+            return;
         }
 
-        return Run(() => Api.SetGamesThatRunAsync(View!.GameNightId, ids), runs ? $"{game.GameName} runs." : $"{game.GameName} doesn't run.");
+        if (View!.Tables.FirstOrDefault(t => t.OfferId == game.OfferId) is { } table)
+        {
+            await Run(() => Api.RemoveTableAsync(View!.GameNightId, table.TableNo), $"{game.GameName} doesn't run.");
+        }
     }
 
     private Task Seat((PersonView Person, int TableNo) move) =>
         Run(() => Api.SeatAsync(View!.GameNightId, move.Person.Id, move.TableNo), $"{move.Person.Name} seated at table {move.TableNo}.");
 
-    private Task Unseat(PersonView p) => Run(() => Api.UnseatAsync(View!.GameNightId, p.Id), $"{p.Name} unseated.");
+    private Task SeatFocused(PersonView person) =>
+        Focused is { } t ? Seat((person, t.TableNo)) : Task.CompletedTask;
 
+    private Task SeatFirsts(SeatingTableView t) =>
+        Run(() => Api.SeatFirstChoicesAsync(View!.GameNightId, t.TableNo), $"1st choices seated at {t.GameName}.");
+
+    private Task Unseat(PersonView p) => Run(() => Api.UnseatAsync(View!.GameNightId, p.Id), $"{p.Name} unseated.");
 
     private async Task DropOn(int? tableNo)
     {
