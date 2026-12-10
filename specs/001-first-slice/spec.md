@@ -798,7 +798,7 @@ Martin answered the questions the session above raised, and closed NM-21.
 - Q: Policies (board 18)? → A: Club, series and night policies screens are all built now.
   Operations `GET · PUT /api/series/{id}/policies` and `GET · PUT /api/game-nights/{id}/policies`;
   tools `get_policies` and `set_policies`, taking a scope of club, series or night. A series or night
-  inherits until changed, and does not freeze when a night opens. A series or night turns policies on
+  inherits until changed, and a night freezes its policies when it opens. A series or night turns policies on
   or off and changes their settings; the order is the club's. Groups shown: Keep apart always;
   Newcomers when NewcomerNights is 1 or more; Teaching when any series uses a teaching choice; any
   policy that is on. "Manage pairs (n)" expands in place; "Mark new" leaves the page and stays on
@@ -1419,7 +1419,7 @@ paper.
   policies screens MUST all be built in this slice, through `GET · PUT /api/series/{id}/policies`,
   `GET · PUT /api/game-nights/{id}/policies` and the tools `get_policies` and `set_policies`, which
   take a scope of club, series or night. A series or night MUST inherit its parent's policies until
-  changed, and MUST NOT freeze when a night opens. A series or night MAY turn policies on or off and
+  changed, and a night MUST freeze its policies when it opens (decided by Martin 2026-12-10), and an organiser MAY still change that night's policies. A series or night MAY turn policies on or off and
   change their settings; the order is always the club's. Groups shown: Keep apart always; Newcomers
   when NewcomerNights is 1 or more; Teaching when any series uses a teaching choice; and any policy
   that is on. "Manage pairs (n)" MUST expand in place; "Mark new" leaves the page for Members (board

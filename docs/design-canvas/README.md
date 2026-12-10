@@ -81,7 +81,7 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
 - **Board 18, Policies** ([FR-044a](../../specs/001-first-slice/spec.md), [T222](../../specs/001-first-slice/tasks.md)):
   club, series and night policies screens are all built now (`GET · PUT /api/series/{id}/policies`,
   `GET · PUT /api/game-nights/{id}/policies`; tools `get_policies` and `set_policies` with a scope of
-  club, series or night). A series or night inherits until changed and does not freeze when a night
+  club, series or night). A series or night inherits until changed and a night freezes its policies when it
   opens; it turns policies on or off and changes their settings, in the club's order. Groups shown:
   Keep apart always; Newcomers when NewcomerNights is 1 or more; Teaching when any series uses a
   teaching choice; any policy that is on. "Manage pairs (n)" expands in place; "Mark new" leaves the

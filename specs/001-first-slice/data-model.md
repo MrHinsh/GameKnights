@@ -90,7 +90,7 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Lin
 > keep their built names until T222 renames them; there are Club policies and Night and series
 > policies, which take the club's default and may differ. Decided 2026-12-10 (board 18, FR-044a):
 > a series and a night each have their own policy list, which inherits its parent's until changed
-> and does not freeze when a night opens; it holds which policies are on and their settings, while
+> and a night freezes its policies when it opens; it holds which policies are on and their settings, while
 > the order is always the club's (fields not named; T222). "Table teach" (Players who need a teach
 > at teaching tables) is on or off by default as the club's policy sets it, and a host may override
 > it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; where the host's choice is stored is not decided). The "closes

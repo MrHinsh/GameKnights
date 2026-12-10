@@ -144,7 +144,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | PUT | /seating/placement-rules/{name}/settings | A rule's own settings, for example `{ weightLimit: 3.0 }` for `NewcomersOffHeavyGames`; audited |
 | GET · PUT · DELETE | /game-nights/{id}/seating/placement-rules | Read and override the list for one night: which rules are on and their order; `DELETE` returns the night to the standing list (as built, 21c2ecc); audited (FR-043) |
 | GET · PUT | /series/{id}/policies | A series' policies (decided 2026-12-10, board 18, FR-044a, T222): inherits the club's until changed; which are on and their settings, in the club's order; audited |
-| GET · PUT | /game-nights/{id}/policies | A night's policies (decided 2026-12-10, FR-044a, T222): inherits its series' or the club's until changed, and does not freeze when the night opens; which are on and their settings, in the club's order; audited. How it relates to `/game-nights/{id}/seating/placement-rules` is settled in T222 |
+| GET · PUT | /game-nights/{id}/policies | A night's policies (decided 2026-12-10, FR-044a, T222): inherits its series' or the club's until changed, and freezes when the night opens (decided by Martin 2026-12-10); an organiser can still change that night's policies; which are on and their settings, in the club's order; audited. How it relates to `/game-nights/{id}/seating/placement-rules` is settled in T222 |
 | GET | /seating/placement-rules/KeepApart/pairs | The Keep-apart pairs rule's admin list; organisers only (FR-046) |
 | POST | /seating/placement-rules/KeepApart/pairs | `{ personA, personB }`: add a pair; 409 when it exists or names one person twice; audited |
 | DELETE | /seating/placement-rules/KeepApart/pairs/{pairId} | Remove a pair; audited |
