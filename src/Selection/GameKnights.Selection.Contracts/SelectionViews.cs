@@ -33,3 +33,11 @@ public static class TeachAnswers
 }
 
 public sealed record ScoreView(string GameName, decimal Score, int Supporters, bool Elected, bool Runs);
+
+/// <summary>
+/// One stage strategy as `GET /api/selection/strategies` lists it (M49; `list_strategies`): its stage
+/// (Mode, HostSelection, GameOffering or ParticipantChoice), its name and what people see it called, how
+/// it works, its phases, its settings with their defaults (JSON) and whether it is built.
+/// </summary>
+public sealed record SelectionStrategyView(
+    string Stage, string Name, string DisplayName, string HowItWorks, IReadOnlyList<string> Phases, string Settings, bool Built);

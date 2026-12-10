@@ -28,3 +28,4 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 
 - `list_offered_games`, `get_my_picks`, `set_my_picks`: the games offered on a night and your picks.
 - `search_games` (BGG), `get_my_nominations`, `nominate_game`, `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players`, `add_expansion`, `remove_expansion`: the host call. (`GameChoiceTools`)
+- Organisers: `list_strategies`, every selection strategy by stage with its settings and whether it is built (`GET /api/selection/strategies`, M49). (`StrategyTools`)
