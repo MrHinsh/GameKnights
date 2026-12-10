@@ -169,7 +169,7 @@ public static class SeatingModule
         services.AddScoped<IPlacementSettingsRepository, PlacementSettingsRepository>();
         services.AddScoped<IManagePlacementRules, ManagePlacementRules>();
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointPlacementData>();
-        services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, SnapshotNightPolicies>();
+        services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, RecordNightSeries>();
         services.AddScoped<IRecordPastTables, RecordPastTables>();
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointMergedSeats>();
         return services;

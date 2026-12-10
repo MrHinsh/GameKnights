@@ -99,7 +99,7 @@ public class PlacementOverrideTests
     // Policies at three levels (T222, NM-16): the club's, a series' and a night's.
 
     private Task OpenNight(GameNightId night, Guid? series) =>
-        new SnapshotNightPolicies(_settings).HandleAsync(
+        new RecordNightSeries(_settings).HandleAsync(
             new GameKnights.GameNights.Contracts.GameNightOpened(night, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null, null, series)
             { OccurredAt = _clock.GetUtcNow() }, Ct);
 
@@ -150,18 +150,21 @@ public class PlacementOverrideTests
     }
 
     [Fact]
-    public async Task A_night_keeps_the_policies_it_opened_with_when_the_club_or_series_changes_later()
+    public async Task An_open_night_follows_a_later_change_to_its_series_unless_it_differs()
     {
         var series = Guid.NewGuid();
         await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
-        var night = GameNightId.New();
-        await OpenNight(night, series);
+        GameNightId following = GameNightId.New(), differing = GameNightId.New();
+        await OpenNight(following, series);
+        await OpenNight(differing, series);
+        await _settings.SetAsync(PolicyLevels.NightKey(differing), "[{\"name\":\"KeepApart\",\"on\":true}]", Ct);
 
-        await _rules.ChooseAsync([new("KeepApart", false)], _organiser, Ct);
-        await _rules.SetSeriesAsync(series, [new("NewcomersOffHeavyGames", true), new("KeepApart", false)], _organiser, Ct);
-        await OpenNight(night, series); // announced again: the snapshot stays
+        await _rules.SetSeriesAsync(series, [new("KeepApart", false)], _organiser, Ct);
+        await OpenNight(following, Guid.NewGuid()); // announced again: it stays in its first series
 
-        Assert.Contains("\"name\":\"KeepApart\",\"on\":true", PolicyLevels.Night(await _settings.GetAllAsync(Ct), night), StringComparison.Ordinal);
+        var stored = await _settings.GetAllAsync(Ct);
+        Assert.Contains("\"name\":\"KeepApart\",\"on\":false", PolicyLevels.Night(stored, following), StringComparison.Ordinal);
+        Assert.Contains("\"name\":\"KeepApart\",\"on\":true", PolicyLevels.Night(stored, differing), StringComparison.Ordinal);
     }
 
     [Fact]

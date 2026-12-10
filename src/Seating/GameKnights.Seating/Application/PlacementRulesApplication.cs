@@ -434,10 +434,10 @@ public sealed class ManagePlacementRules(
 }
 
 /// <summary>
-/// When a night opens it takes its series' (or the club's) policies as they are then, so a later change to
-/// the club or the series does not reach it (NM-16, T222).
+/// When a night opens it records the series it belongs to, so it follows that series' policies (or the
+/// club's) until it has its own (NM-16, T222).
 /// </summary>
-public sealed class SnapshotNightPolicies(IPlacementSettingsRepository repo) : IDomainEventHandler<GameNightOpened>
+public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDomainEventHandler<GameNightOpened>
 {
     public async Task HandleAsync(GameNightOpened domainEvent, CancellationToken cancellationToken)
     {
