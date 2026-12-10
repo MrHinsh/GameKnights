@@ -148,11 +148,11 @@ public sealed record NominationWithdrawn(GameNightId GameNightId, GameId GameId,
     public string? After => null;
 }
 
-/// <summary>A nomination's player range or expansions changed.</summary>
+/// <summary>A nomination's player range or expansions changed; by someone else than the host (an organiser) it is a proxy change (NM-22).</summary>
 public sealed record NominationChanged(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor, string Change)
     : DomainEvent, IAuditableEvent
 {
-    public Channel Channel => Channel.SignedIn;
+    public Channel Channel => Actor is { } a && a != Host ? Channel.Proxy : Channel.SignedIn;
     public string Action => nameof(NominationChanged);
     public string Subject => $"{GameNightId}/{GameId}";
     public string? Before => null;

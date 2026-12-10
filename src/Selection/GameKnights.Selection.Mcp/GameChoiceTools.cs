@@ -86,7 +86,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.MarkPreferredAsync(gameNightId, nominationId, ct));
 
     [McpServerTool(Name = "set_nomination_players", Idempotent = true)]
-    [Description("Set how many players your nominated game runs for (BoardGameGeek's range is the default, not a limit: at least one player, and the fewest no more than the most).")]
+    [Description("Set how many players your nominated game runs for (BoardGameGeek's range is the default, not a limit: at least one player, and the fewest no more than the most). Until voting closes; after that only an organiser can change it (refused with voting-closed).")]
     public static async Task<HostCallView> SetPlayers(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -96,7 +96,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetPlayersAsync(gameNightId, nominationId, minPlayers, maxPlayers, ct));
 
     [McpServerTool(Name = "add_expansion")]
-    [Description("Add an expansion you will bring to one of your nominations: one from BoardGameGeek's list for the game (its bggId, listed as Available in get_my_nominations) or a name in free text.")]
+    [Description("Add an expansion you will bring to one of your nominations: one from BoardGameGeek's list for the game (its bggId, listed as Available in get_my_nominations) or a name in free text. Until voting closes; after that only an organiser can change it.")]
     public static async Task<HostCallView> AddExpansion(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -106,7 +106,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.AddExpansionAsync(gameNightId, nominationId, bggId, name, ct));
 
     [McpServerTool(Name = "remove_expansion", Destructive = true, Idempotent = true)]
-    [Description("Remove an expansion from one of your nominations, by its name.")]
+    [Description("Remove an expansion from one of your nominations, by its name. Until voting closes; after that only an organiser can change it.")]
     public static async Task<HostCallView> RemoveExpansion(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
