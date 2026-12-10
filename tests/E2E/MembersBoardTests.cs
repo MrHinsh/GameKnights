@@ -30,13 +30,26 @@ public class MembersBoardTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Mark Alex Organiser new to the club" }).Or(
             page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser is no longer new" }))).ToBeVisibleAsync();
 
+        // Organisers can't open a member's settings (T243): no Settings link beside anyone.
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator("a[href*='/settings']")).ToHaveCountAsync(0);
+
         // Nothing spills sideways on a phone.
         Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= window.innerWidth + 1"));
 
-        if (Environment.GetEnvironmentVariable("MB_SHOTS") is { Length: > 0 } folder)
+        if ((Environment.GetEnvironmentVariable("ORG_SHOTS") ?? Environment.GetEnvironmentVariable("MB_SHOTS")) is { Length: > 0 } folder)
         {
             Directory.CreateDirectory(folder);
             await page.ScreenshotAsync(new() { Path = Path.Combine(folder, shot), FullPage = true });
         }
+
+        // The old page and its operations are gone.
+        var someone = Guid.NewGuid();
+        var old = await page.GotoAsync(app.BaseUrl + $"/organiser/members/{someone}/settings");
+        Assert.Contains(old!.Status, new[] { 403, 404 });
+        var api = app.BaseUrl + $"/api/members/{someone}/";
+        Assert.Contains((await page.APIRequest.GetAsync(api + "settings")).Status, new[] { 403, 404, 405 });
+        Assert.Contains((await page.APIRequest.PutAsync(api + "name", new() { DataObject = new { name = "X" } })).Status, new[] { 403, 404, 405 });
+        Assert.Contains((await page.APIRequest.PutAsync(api + "emails", new() { DataObject = new { kind = "VotingOpen", on = false } })).Status, new[] { 403, 404, 405 });
     }
 }

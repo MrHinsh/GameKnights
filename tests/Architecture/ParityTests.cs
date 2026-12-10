@@ -36,7 +36,6 @@ public class ParityTests
     private const string HostCall = NightPage;
     private const string TablesPage = "/n/{Link}/nights/{NightId:guid}/tables";
     private const string Members = "/organiser/members";
-    private const string MemberSettings = "/organiser/members/{PersonId:guid}/settings";
     private const string BuildTables = "/organiser/build-tables";
     private const string NameOnly = "Name-only members have no account; the MCP server needs one (no MCP through the club link).";
 
@@ -138,9 +137,6 @@ public class ParityTests
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
         new("Membership", "System admin: choose the club's theme", ["GetThemeSettingsAsync", "SetThemeAsync"], "/admin/theme", ["get_club_themes", "set_club_theme"]),
         new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
-        new("Membership", "Organiser: see a member's settings", ["GetMemberSettingsAsync"], MemberSettings, ["get_member_settings"]),
-        new("Membership", "Organiser: change a member's display name for them", ["RenameMemberAsync"], MemberSettings, ["rename_member"]),
-        new("Membership", "Organiser: change which emails a member gets, for them", ["SetMemberEmailAsync"], MemberSettings, ["set_member_email"]),
         new("Membership", "Organiser: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync", "GetLastImportAsync"], "/organiser/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Membership", "Organiser: choose the club's selection mode, table building strategy and points per rank", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),

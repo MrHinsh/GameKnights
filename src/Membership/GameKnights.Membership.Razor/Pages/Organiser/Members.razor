@@ -69,7 +69,6 @@ else
                         </span>
                         <span class="mb-acts mb-more">
                             <button disabled="@Busy" aria-label="@NewLabel(p)" @onclick="() => ToggleNew(p)">@(p.IsNew ? "Not new" : "Mark new")</button>
-                            <a href="@($"/organiser/members/{p.Id}/settings")" aria-label="@($"Settings for {p.Name}")">Settings</a>
                             <button disabled aria-label="@($"Make {p.Name} organiser")" aria-describedby="needs-account">Make organiser</button>
                         </span>
                     </li>
@@ -102,7 +101,6 @@ else
                         <span class="meta mb-role">@(a.Role ?? "Not joined")</span>
                         <span class="mb-acts mb-more">
                             <button disabled="@Busy" aria-label="@NewLabel(a)" @onclick="() => ToggleNew(a)">@(a.IsNew ? "Not new" : "Mark new")</button>
-                            <a href="@($"/organiser/members/{a.Id}/settings")" aria-label="@($"Settings for {a.Name}")">Settings</a>
                             @if (a.Role == "Organiser")
                             {
                                 <button disabled="@Busy" aria-label="@($"Step {a.Name} down to member")" @onclick="() => StepDown(a)">Step down to member</button>
@@ -128,7 +126,7 @@ else
         </section>
     </div>
 }
-<p class="help" role="note"><strong>Help:</strong> Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. Use "Settings" to change a member's name or emails for them; the change is recorded in the audit trail. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club defaults), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it.</p>
+<p class="help" role="note"><strong>Help:</strong> Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club defaults), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it.</p>
 
 @code {
     private MembersView? View;
