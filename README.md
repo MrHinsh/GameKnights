@@ -182,7 +182,6 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | [HostSelection](src/Selection/HostSelection/README.md) | Who hosts | The selection mode | [Open host call](src/Selection/HostSelection/Volunteer/README.md) (built as Volunteer; renamed 2026-12-10), Raffle (not built) |
 | [GameOffering](src/Selection/GameOffering/README.md) | Which games are offered | The selection mode | [HostPicks](src/Selection/GameOffering/HostPicks/README.md), Curated (not built) |
 | [ParticipantChoice](src/Selection/ParticipantChoice/README.md) | How players say what they want | The selection mode | [RankedChoice](src/Selection/ParticipantChoice/RankedChoice/README.md), NoChoice (not built) |
-| [VoteScoring](src/Selection/VoteScoring/README.md) (being replaced) | Moving to table building: Borda and STV become table building strategies | The club (`ScoringMethod`) | [Borda](src/Selection/VoteScoring/Borda/README.md), [Stv](src/Selection/VoteScoring/Stv/README.md) |
 | Host suggestions | Games suggested to a host | The club | Requests (not built), Most popular (not built) |
 
 ### Seating
@@ -190,10 +189,8 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [TableBuilding](src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](src/Seating/TableBuilding/Borda/README.md), [Stv](src/Seating/TableBuilding/Stv/README.md) |
-| [Approaches](src/Seating/Approaches/README.md) (being replaced) | Merged into table building | The club (`SeatingApproach`) | [AllocatorWithReview](src/Seating/Approaches/AllocatorWithReview/README.md), Players claim seats (not built) |
-| [Allocators](src/Seating/Allocators/README.md) (being replaced) | Merged into table building | The approach (`Allocator`) | [Manual](src/Seating/Allocators/Manual/README.md) (becoming By hand) |
 | [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |
-| PlacementRules (not built) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which rules are on, their order, and an override on any seat | KeepApart (not built), NewcomersOffHeavyGames (not built), NewcomersAtTeachingTables (not built), NeedsATeachAtTeachingTables (not built), Fairness (not built) |
+| [PlacementRules](src/Seating/PlacementRules/README.md) (shown as Policies since 2026-12-10) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which policies are on, their order, and an override on any seat; club, series and night levels | [KeepApart](src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md), Fairness (not built) |
 
 ### Notifications
 
