@@ -184,6 +184,13 @@ function Invoke-Deploy([switch]$WhatIf) {
         Start-Sleep -Seconds 30
         Invoke-Native az $deploy
     }
+
+    # App Service caches Key Vault references and can go on serving a rotated secret's old value
+    # (seen 2026-12-10 with Bgg--Token): make it read every reference again now.
+    $sub = (az account show --query id -o tsv).Trim()
+    $refresh = "https://management.azure.com/subscriptions/$sub/resourceGroups/$($settings.resourceGroup)/providers/Microsoft.Web/sites/$($settings.name)/config/configreferences/appsettings/refresh?api-version=2022-03-01"
+    Invoke-Native az @('rest', '--method', 'post', '--url', $refresh)
+    Invoke-Native az @('webapp', 'restart', '-g', $settings.resourceGroup, '--name', $settings.name)
 }
 
 function Invoke-Smoke {
