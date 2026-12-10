@@ -15,7 +15,7 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **Game nights**: one-off or recurring, with an optional capacity limit, reserves and cancellations. A club can turn on a Maybe answer, so people say Going, Maybe or Can't make it (off by default), and a night can have a standing open table, with no host or game, for drop-ins *(both later)*.
 - **Selection**: hosts are chosen, they offer games, and players vote, using a selection mode such as Democracy or, later, Sortition.
 - **Table building**: the organiser builds the tables by hand or from a draft (Borda, STV), seeing every game's points and everyone who voted for it, then publishes them.
-- **Placement rules**: the organiser chooses rules about who may or should sit where, such as keeping two people apart or keeping newcomers off heavy games. They apply however the tables are built, and the organiser can override any of them on any seat.
+- **Placement rules**: the organiser chooses rules about who may or should sit where, such as keeping two people apart or keeping newcomers off heavy games. They apply however the tables are built, and the organiser can override any of them on any seat. Decided 2026-12-10: they are renamed **Policies**, set on one page grouped by feature, as Club policies and Night and series policies that take the club's default but may differ (not yet renamed in the app).
 - **Teaching**: each host says how their game is learned: "Watch a video" (the default), "Willing to teach" or "Must watch a video". It is a suggestion and is never enforced. When voting, a player can say "Needs a teach" or "Knows the game" for each game they list; it is optional and always their own choice, and hosts see how many of their likely players need a teach.
 - **Games**: details from BoardGameGeek (BGG), a club library built by syncing members' BGG collections, with search, filters and each game's owners, made to cope with thousands of games, game requests and host suggestions.
 - **For sale** *(later)*: anyone in the club can list a game they want to sell, with a price or "offers", its condition and a note. Members with a BGG username also get a link to their listings on BGG's marketplace. Buyers and sellers deal directly; the app takes no payment.
@@ -25,7 +25,7 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
 - **No lock-in**: every night can be exported as CSV or a printable list and run on paper.
 - **Audit trail**: organisers see who did what, when and how.
-- **System admin** *(later; decided 2026-12-09)*: an area separate from the organiser screens, holding Theme, Email setup, Import (the club's history, for example from its sign-up sheet), Export (the whole club's data) and Backup (see backups, take one now, restore). Theme and Email setup are built, as organiser pages today, and move there; Import, Export and Backup are not built. Who may use the area is to confirm. See [docs/design.md](docs/design.md#system-admin-area).
+- **System admin** *(decided 2026-12-09 and 2026-12-10)*: an area separate from the organiser screens, holding Theme, Email setup, Import (the club's history, for example from its sign-up sheet), Export (the whole club's data) and Backup (see backups, take one now, restore). Theme and Email setup are built, as organiser pages today, and move there; Import, Export and Backup are not built. Decided 2026-12-10: only system admins use it (whoever ran first run, plus people they name), through an "Admin" link in the header; the area, Theme (`/admin/theme`) and Email setup (`/admin/email`) are slice 1, and Import, Export and Backup (`/admin/import`, `/admin/export`, `/admin/backups`) a later slice. Export is one JSON file in the club import file's shape; a restore is confirmed by typing the club's name and takes a backup first; backups are kept in blob storage by a scheduled worker, still to be built. See [docs/design.md](docs/design.md#system-admin-area).
 
 No account is needed to register, vote or host: the club has one link, the same every week until an organiser resets it, and anyone who has it can do all of that. Features that need one are shown but locked and marked "Login required". With an account, you can also use the club from an AI assistant: its MCP server at `https://<your site>/mcp` lets the assistant see nights, register, nominate, vote and find your table for you ("Use with your AI assistant" in your pages says how to connect). Organisers can change anyone's entries and settings to help them, and every change is recorded.
 
@@ -82,7 +82,7 @@ An **extension point** is a place where the app can work in more than one way. A
    - Take turns *(later)*: players pick seats in turn, those who missed out recently first.
    - Matchmaking *(later)*: no hosts; tables form from tastes, then an owner is asked to bring each game.
 2. **Host selection**: who hosts.
-   - Volunteer: members put themselves forward.
+   - Open host call (named Volunteer until 2026-12-10): members put themselves forward.
    - Raffle *(later)*: X hosts are drawn at random, weighted by tickets earned by attending. It adds a "Volunteer as Table Host" switch to every member's profile, the opt-in to the draw, only when the club uses it; a member without an account opts in on the club link, or an organiser sets it for them. Each member sees their own ticket count, the night page explains how hosts are drawn, and everyone's counts show once the draw is done.
    - Elected *(later)*: players vote for hosts, and the votes are counted when the host vote closes.
    - Rota *(later)*: hosts take turns in a fixed order.
@@ -103,7 +103,7 @@ An **extension point** is a place where the app can work in more than one way. A
    - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.
-6. **Placement rules**: where a person may or should sit, on top of whichever table building strategy runs. Core: they change where people sit. Each rule is hard (must not be broken) or soft (a preference). The organiser chooses which rules apply and their order, and can override any rule on any seat.
+6. **Placement rules**: where a person may or should sit, on top of whichever table building strategy runs. Core: they change where people sit. Each rule is hard (must not be broken) or soft (a preference). The organiser chooses which rules apply and their order, and can override any rule on any seat. Renamed Policies (decided 2026-12-10).
    - Keep-apart pairs (hard): two people the organiser has listed are not seated at the same table.
    - Newcomers off heavy games (hard): a newcomer isn't seated at a game above the weight limit unless they ranked it.
    - Newcomers at teaching tables (soft): prefers tables whose host is "Willing to teach".
@@ -179,9 +179,10 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [Modes](src/Selection/Modes/README.md) | The preset naming each stage's strategy | The club (`SelectionMode`) | [Democracy](src/Selection/Modes/Democracy/README.md), Sortition (not built), Custom (not built) |
-| [HostSelection](src/Selection/HostSelection/README.md) | Who hosts | The selection mode | [Volunteer](src/Selection/HostSelection/Volunteer/README.md), Raffle (not built) |
+| [HostSelection](src/Selection/HostSelection/README.md) | Who hosts | The selection mode | [Open host call](src/Selection/HostSelection/Volunteer/README.md) (built as Volunteer; renamed 2026-12-10), Raffle (not built) |
 | [GameOffering](src/Selection/GameOffering/README.md) | Which games are offered | The selection mode | [HostPicks](src/Selection/GameOffering/HostPicks/README.md), Curated (not built) |
 | [ParticipantChoice](src/Selection/ParticipantChoice/README.md) | How players say what they want | The selection mode | [RankedChoice](src/Selection/ParticipantChoice/RankedChoice/README.md), NoChoice (not built) |
+| [VoteScoring](src/Selection/VoteScoring/README.md) (being replaced) | Moving to table building: Borda and STV become table building strategies | The club (`ScoringMethod`) | [Borda](src/Selection/VoteScoring/Borda/README.md), [Stv](src/Selection/VoteScoring/Stv/README.md) |
 | Host suggestions | Games suggested to a host | The club | Requests (not built), Most popular (not built) |
 
 ### Seating
@@ -189,8 +190,10 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [TableBuilding](src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](src/Seating/TableBuilding/Borda/README.md), [Stv](src/Seating/TableBuilding/Stv/README.md) |
+| [Approaches](src/Seating/Approaches/README.md) (being replaced) | Merged into table building | The club (`SeatingApproach`) | [AllocatorWithReview](src/Seating/Approaches/AllocatorWithReview/README.md), Players claim seats (not built) |
+| [Allocators](src/Seating/Allocators/README.md) (being replaced) | Merged into table building | The approach (`Allocator`) | [Manual](src/Seating/Allocators/Manual/README.md) (becoming By hand) |
 | [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |
-| [PlacementRules](src/Seating/PlacementRules/README.md) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which rules are on, their order, and an override on any seat | [KeepApart](src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md), Fairness (not built) |
+| PlacementRules (not built) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which rules are on, their order, and an override on any seat | KeepApart (not built), NewcomersOffHeavyGames (not built), NewcomersAtTeachingTables (not built), NeedsATeachAtTeachingTables (not built), Fairness (not built) |
 
 ### Notifications
 

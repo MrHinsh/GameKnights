@@ -24,7 +24,7 @@ Extension points with strategies today: [People/SignIn](People/SignIn/README.md)
 
 Table building (Seating) is being reworked (tasks T130 to T146 in specs/001-first-slice/tasks.md). `Seating/TableBuilding/{ByHand,Borda,Stv}` are built and are what the Build tables screen runs; `PlayersClaimSeats` is not built. Selection's old vote scoring (Borda and STV) and its `ChosenGame` table are removed (T135). Seating by hand and publishing are part of the Seating core; the older Approaches and Allocators slots are removed.
 
-Placement rules (Seating) are specified but not built (tasks T157 to T164 in specs/001-first-slice/tasks.md): rules about where a person may or should sit, chosen by the organiser and applied on top of whichever table building strategy runs. They will follow the same pattern, one folder per rule in `Seating/PlacementRules/<Name>/`: `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (task T171) first, then `Fairness`. No folder exists yet.
+Placement rules (Seating) are built (21c2ecc; tasks T157 to T164 and T171 in specs/001-first-slice/tasks.md say what remains): rules about where a person may or should sit, chosen by the organiser and applied on top of whichever table building strategy runs. They follow the same pattern, one folder per rule in `Seating/PlacementRules/<Name>/`: `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (task T171) first, then `Fairness`. No folder exists yet. Decided 2026-12-10: placement rules are renamed Policies, grouped by feature on one page, with Club policies and Night and series policies (task T222).
 
 ## How a request flows
 

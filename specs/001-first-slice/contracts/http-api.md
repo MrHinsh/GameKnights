@@ -4,6 +4,45 @@ Minimal API endpoints under `/api`, mapped by GameKnights.Api, all thin adapters
 (there is no tables token since 2026-12-09: the tables are on the club link). Auth: **Open** = the club link's current token, **Member** / **Organiser** =
 signed in with that role. Errors use RFC 9457 problem details.
 
+## In line with the plan (2026-12-09)
+
+`plan.md` section 4 lists every journey moment of slice 1 (M01 to M96) with the operation it uses;
+this file holds each operation's body and refusals. Decided 2026-12-09 and applied here:
+
+- **No registration phase.** Signing up and voting are one act: a person adds their name and picks
+  their games (M23). The registration operations stay, as the record of who is coming and the way to
+  withdraw (M27); the screen calls registration and ballot together. A Democracy night has two
+  phases, `HostCall` and `Voting`. `Registration` as a phase kind, the three
+  `/game-nights/{id}/registration/…` routes and the Registration part of a phase schedule are as
+  built and are to be removed (T197); they are marked "to remove" where they appear below.
+- **Phases belong to the selection mode.** How Host call and Voting close is a setting of Democracy
+  (see Selection mode), not a general club setting. As built it travels as `phaseSchedule` in the
+  club defaults and the series (T102 moves it).
+- **Nominating makes a host.** In Democracy there is no "offer to host" operation: a person who
+  nominates a game for a night is a host of that night. Offer to host is Sortition's (feature 002).
+- **State of each operation** is in `plan.md` section 4. Not built: `PUT /game-nights/{id}/settings`
+  (M50), `/game-nights/{id}/nominations/for/{personId}` and `…/teaching/for/{personId}` (M21),
+  `GET /selection/strategies` (M49), `GET …/seating/proposals/{pid}/analyses` (T109),
+  `GET …/seating/check` (the rule results come back on each seat of the draft instead), `PUT
+  /club/settings` (built as `/club/defaults`) and the new System admin operations.
+### Decided later on 2026-12-09 (plan.md section 4i)
+
+To remove (T204): the club link operations with no night in the address (`GET /n/{link}`, `POST
+/n/{link}/registrations`, `DELETE /n/{link}/registrations/{personId}`, `GET · PUT
+/n/{link}/ballots/{personId}`); the "current night" addresses `GET /host-call` and `GET
+/seating/current` (use `GET /game-nights/{id}/host-call` and `GET /game-nights/{id}/seating/draft`);
+`fitPhases` on `POST /game-nights`. To remove (T206): `meetingDay` and `startTime` from `GET · PUT
+/club/defaults`; a series and a one-off night must be given their own times. To change (T205): a
+ballot `PUT` with no ranked game is saved; `PUT …/players` is not refused for a range outside
+BGG's; `PUT …/tutorial` and `…/teaching` work after voting closes; a first nomination is not marked
+preferred by itself. To change (T208): `POST …/seating/build` adopts its draft only when none is
+adopted, otherwise keeps a proposal; `PUT …/seating/draft` seating a person who has not signed up
+signs them up. To change (T202): `tables` on the club defaults is empty for none, the default. Kept
+as decided: `POST /auth/sign-out` (not under `/api`); `PUT …/seating/draft/tables/{tableNo}` `{
+minPlayers, maxPlayers }`; the answer to `POST …/seating/publish` names everyone who was told; the
+answers to `/move` and `/cancel` carry a text for WhatsApp. The `suspended` notice code goes (T207).
+The BGG token has no operation: it stays in Key Vault.
+
 ## Club link (no account)
 
 `{link}` is the club link: one link for the whole club, the same until an organiser resets it, which
@@ -20,16 +59,17 @@ is also the invite link and opens the full attendee system (decided 2026-12-09).
 | POST | /n/{link}/people | Open | Join as a name-only member `{ name }` (the club link needs no sign-in) |
 | GET | /n/{link}/games/search?q= | Open | Search cached games, then BGG, to nominate without an account |
 | GET | /n/{link}/nights/{nightId} | Open | One upcoming night's page, as `GET /n/{link}` |
-| POST | /n/{link}/nights/{nightId}/registrations | Open | Register for that night `{ name }` or `{ personId }` |
+| POST | /n/{link}/nights/{nightId}/registrations | Open | Sign up for that night `{ name }` or `{ personId }`; the picks screen sends it with the ballot `PUT` below, as one act (M23) |
 | DELETE | /n/{link}/nights/{nightId}/registrations/{personId} | Open | Withdraw from that night |
 | GET · PUT | /n/{link}/nights/{nightId}/ballots/{personId} | Open | That night's ballot |
 | GET | /n/{link}/nights/{nightId}/host-call/{personId} | Open | That night's host call and the person's own nominations |
-| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations | Open | A name-only member offers to host: `{ bggId, preferred, minPlayers?, maxPlayers? }` (decided 2026-12-09: hosts need no account) |
+| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations | Open | A name-only member nominates a game, which makes them a host: `{ bggId, preferred, minPlayers?, maxPlayers? }` (decided 2026-12-09: hosts need no account; until 2026-12-09 this row said "offers to host", which is Sortition's wording) |
 | DELETE | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid} | Open | Withdraw a name-only host's nomination |
 | POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/preferred | Open | Mark it preferred |
 | PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/players | Open | `{ minPlayers, maxPlayers }` (FR-037) |
 | POST · DELETE | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/expansions | Open | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
 | PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/teaching | Open | `{ teaching }`: `WatchVideo` (the default), `WillingToTeach` or `MustWatchVideo`, for a name-only host (FR-012b) |
+| PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/tutorial | Open | `{ tutorialLink }`: a name-only host's tutorial link for the game (FR-012a; built, d964d8d) |
 | GET | /n/{link}/help/{screen} | Open | Plain-language help for a screen; needs no account (FR-033a). Not built as an operation: each page carries its own help block, club link pages included, and `tests/Architecture/HelpTests.cs` fails when a page has none (7249935) |
 
 **The attendee cookie (not under `/api`).** Opening `/n/{link}` in a browser sets the first-party
@@ -85,21 +125,22 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 
 | Method | Path | Purpose |
 |---|---|---|
-| PUT | /club/settings | Club defaults: default venue, closing time, optional table limit (none by default), optional capacity limit (none by default), how phases and registration close (manual by default, or scheduled), default points per rank, newcomer nights (how many of a person's first game nights flag them as new; default 3), default selection mode and stage settings. The newcomer weight limit left this operation on 2026-12-09: it is the setting of the placement rule Newcomers off heavy games. Not built under this path: the part that is built is `GET · PUT /club/defaults` (see Scheduling, as built) |
+| PUT | /club/settings | Club defaults: default venue, closing time, optional table limit (none by default), optional capacity limit (none by default), default points per rank, newcomer nights (how many of a person's first game nights flag them as new; default 3), default selection mode and stage settings (how Democracy's phases close is among them since 2026-12-09; there is no registration close). The newcomer weight limit left this operation on 2026-12-09: it is the setting of the placement rule Newcomers off heavy games. Not built under this path: the part that is built is `GET · PUT /club/defaults` (see Scheduling, as built) |
+| GET | /club/themes | The themes to choose from, with the club's current one (built, 9348788) |
 | PUT | /club/theme | { theme }: neutral or ssbg (FR-038) |
-| GET · POST | /series | List series; create one (recurrence, venue, times, table limit, how each phase and registration closes, selection mode). Built without the table limit and the selection mode (see Scheduling, as built) |
+| GET · POST | /series | List series; create one (recurrence, venue, times, table limit, selection mode with how each of its phases closes). Built without the table limit and the selection mode (see Scheduling, as built) |
 | PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night). Built as `PUT /series/{id}` to change and `POST /series/{id}/end` to end; there is no `DELETE` (see Scheduling, as built) |
 | POST | /game-nights | Create a one-off game night (date, venue, selection mode). Built without the selection mode (see Scheduling, as built) |
-| PUT | /game-nights/{id}/settings | Change a night's venue, table limit, capacity limit, how its phases and registration close, or selection mode before it opens. Not built: an open night's phases are changed through Night control |
+| PUT | /game-nights/{id}/settings | Change a night's venue, closing time, table limit or capacity limit, and its selection mode before it opens (M50). Not built: an open night's phases are changed through Night control |
 | PUT | /game-nights/{id}/seating/games-to-run | `{ count }`: the organiser sets or changes how many games run, up to the night's table limit where one is set; cleared, the strategy proposes the number |
 | PUT | /game-nights/{id}/seating/points | `{ perRank: [3, 2, 1], ok: 0.5 }`: customise the points for this night; the club's values are the defaults (FR-021a) |
-| POST | /game-nights/{id}/registration/close · /reopen | Close or reopen registration by hand (the default way it closes). Built, with `/extend` (see Scheduling, as built) |
+| POST | /game-nights/{id}/registration/close · /reopen | **To remove (T197)**: there is no registration phase (decided 2026-12-09). As built: close or reopen registration by hand, with `/extend` (see Scheduling, as built) |
 | POST · PUT · DELETE | /game-nights/{id}/nominations/for/{personId} | Nominate, change or withdraw for any member, proxy, marked and audited (FR-012) |
 | PUT | /members/{personId}/new | `{ isNew }`: mark or unmark a member as new, over the automatic flag; `{ isNew: null }` returns them to the automatic flag (FR-022b) |
 | GET | /seating/placement-rules | The organiser's standing list: every placement rule by name, with its kind (hard or soft), its help text, whether it is built, whether it is on, its place in the order and its settings (FR-043, FR-044) |
 | PUT | /seating/placement-rules | `{ rules: [{ name, on }] }`, in order: turn rules on or off and order them; audited PlacementRulesChanged (FR-043) |
 | PUT | /seating/placement-rules/{name}/settings | A rule's own settings, for example `{ weightLimit: 3.0 }` for `NewcomersOffHeavyGames`; audited |
-| GET · PUT | /game-nights/{id}/seating/placement-rules | Read and override the list for one night: which rules are on and their order; `PUT` with no body returns the night to the standing list; audited (FR-043) |
+| GET · PUT · DELETE | /game-nights/{id}/seating/placement-rules | Read and override the list for one night: which rules are on and their order; `DELETE` returns the night to the standing list (as built, 21c2ecc); audited (FR-043) |
 | GET | /seating/placement-rules/KeepApart/pairs | The Keep-apart pairs rule's admin list; organisers only (FR-046) |
 | POST | /seating/placement-rules/KeepApart/pairs | `{ personA, personB }`: add a pair; 409 when it exists or names one person twice; audited |
 | DELETE | /seating/placement-rules/KeepApart/pairs/{pairId} | Remove a pair; audited |
@@ -107,12 +148,12 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | GET · PUT | /members/{personId}/settings | Read and change any member's settings for them, signed-in members included: display name and message choices; audited (FR-027a). Built as a `GET` here with `PUT /members/{personId}/name` and `PUT /members/{personId}/emails` (see Member settings and email setup, as built) |
 | GET | /selection/strategies | Every stage strategy by name, with its settings and whether it is built |
 | POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, their number as set by the organiser or else proposed by the strategy, seats, unseated, and the strategy's own view); the night's placement rules are applied on top of the strategy, and the proposal returns each seat's rule results and the list of what the strategy could not satisfy, each with the rule and its reason (FR-045); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer |
-| GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts |
-| POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft |
+| GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts. Not built (T109) |
+| POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft (built, 1220743) |
 | POST | /game-nights/{id}/cancel · /move | Calendar exceptions. Built (see Scheduling, as built) |
 | GET | /club-link | The club link, as a path (`/n/{link}`) |
 | POST | /club-link/reset | Reset the club link: a new link; the old link and every cookie bound to it stop working; audited ClubLinkReset. Returns the members view |
-| POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close. Built, with `/open` and with `Registration` as a kind (see Scheduling, as built) |
+| POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close. Built, with `/open`; `{kind}` is `HostCall` or `Voting` on a Democracy night. `Registration` as a kind is as built and to remove (T197; see Scheduling, as built) |
 | POST | /people/name-only · /people/{id}/merge | Add and merge name-only members |
 | POST | /members/{personId}/make-organiser | Make a member with an account an organiser; a name-only member is refused (`organiser-needs-account`); audited RoleChanged (FR-042). Returns the members view |
 | POST | /members/{personId}/step-down | Step an organiser down to member, the caller included; refused when it would leave no organiser (`organisers-last`) or, with two or more, fewer than two (`organisers-minimum`, 409); audited RoleChanged (FR-042). Returns the members view |
@@ -121,11 +162,11 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | GET | /members | The club link, members and name-only members |
 | GET | /seating/current | Draft tables, the unseated list, each offered game's points, Voters by game and the strategies offered (with the default, By hand in Democracy) for the current night; the same under every strategy and before any is run |
 | GET | /game-nights/{id}/seating/voters | Points and Voters by game: each offered game's points, who voted for it, their rank for it, who marked it OK, each voter's teach answer and the game's count of "Needs a teach", who is new and whether they are seated; with the library (a later feature), the other owners of a game with more voters than seats |
-| POST · DELETE | /game-nights/{id}/seating/tables | By hand: add a table for an offered game and its host; drop a table |
-| PUT | /game-nights/{id}/seating/games-that-run | `{ offerIds }`: the Runs tickboxes on Build tables: the offers (nominations) that run, one table each with its host seated; tables already running keep their place and seats; 409 `one-game-per-host` when a host has two, 409 `table-limit` past the night's table limit; audited GamesThatRunSet. Built in slice 1 in place of `seating/tables` |
-| POST | /game-nights/{id}/seating/build | `{ strategy, gamesToRun? }` (`ByHand`, `Borda` or `Stv`; `gamesToRun` the organiser's number of games, omitted for the strategy to propose one): run a table building strategy and take its draft at once, with any warnings (STV with 3 ranks or fewer, draws); audited TablesBuilt with the strategy, number and seed. Built in slice 1 in place of proposals and adopt (comparing proposals is T134) |
-| GET · PUT | /game-nights/{id}/seating/draft | Read and edit draft tables. Each seat comes back with its placement rule results (a hard rule's block as a warning, a soft rule's prefer as a hint, each with its reason) and each table with its game's teaching choice. A `PUT` that seats someone against a hard rule is never refused: the organiser can override any rule on any seat; the seat keeps its warning and the override is audited with the rule's name (FR-045a) |
-| GET | /game-nights/{id}/seating/check?personId=&tableNo= | What the night's placement rules say about seating this person at this table, before the organiser does it: each rule's verdict (allow, block or prefer) and reason |
+| POST · DELETE · PUT | /game-nights/{id}/seating/tables | By hand (built, 1220743): `POST /seating/tables` `{ offerId }` adds a table for an offered game and its host; `DELETE /seating/tables/{tableNo}` drops a table; `PUT /seating/tables/{tableNo}/game` `{ offerId }` changes a table's game. 409 `one-game-per-host`, 409 `table-limit` |
+| PUT | /game-nights/{id}/seating/games-that-run | `{ offerIds }`: the Runs tickboxes on Build tables: the offers (nominations) that run, one table each with its host seated; tables already running keep their place and seats; 409 `one-game-per-host` when a host has two, 409 `table-limit` past the night's table limit; audited GamesThatRunSet. Built in slice 1 beside `seating/tables` |
+| POST | /game-nights/{id}/seating/build | `{ strategy, gamesToRun? }` (`ByHand`, `Borda` or `Stv`; `gamesToRun` the organiser's number of games, omitted for the strategy to propose one): run a table building strategy and take its draft at once, with any warnings (STV with 3 ranks or fewer, draws); audited TablesBuilt with the strategy, number and seed. Built in slice 1 beside proposals and adopt, which keep several drafts to compare (1220743) |
+| GET · PUT | /game-nights/{id}/seating/draft | Read and edit draft tables (one table: `PUT /game-nights/{id}/seating/draft/tables/{tableNo}`). Each seat comes back with its placement rule results (a hard rule's block as a warning, a soft rule's prefer as a hint, each with its reason) and each table with its game's teaching choice. A `PUT` that seats someone against a hard rule is never refused: the organiser can override any rule on any seat; the seat keeps its warning and the override is audited with the rule's name (FR-045a) |
+| GET | /game-nights/{id}/seating/check?personId=&tableNo= | What the night's placement rules say about seating this person at this table, before the organiser does it: each rule's verdict (allow, block or prefer) and reason. Not built: the draft returns each seat's rule results instead |
 | POST | /game-nights/{id}/seating/publish | Publish (warnings returned, not blocking, seats that break a hard placement rule among them) |
 | GET | /game-nights/{id}/reminder/whatsapp | Ready-to-paste text with the club link, opened on the night |
 | GET | /game-nights/{id}/exports | The night on paper (FR-030), organisers only: `{ gameNightId, clubName, nightName, date, startTime, closingTime, venue, registrations: [{ name, registeredAt, channel, ranked, ok, no }], tablesPublished, tables: [{ tableNo, game, host, players }] }`, names in full, times in the club's time zone, a table's players host first. The print view (`/organiser/nights/{id}/print`) shows it |
@@ -179,8 +220,8 @@ are mapped in `GameNightsApi.cs` (GameNights), `NightControlEndpoints.cs` (GameK
 `MembershipApi.cs` (Membership). Dates are `yyyy-MM-dd`, times of day `HH:mm`, and a moment
 (`until`) carries its UTC offset.
 
-A **phase schedule** is a list of `{ phase, opens?, closes? }`, where `phase` is `HostCall`, `Voting`
-or `Registration` and `opens` and `closes` are each `{ day, time }`: a weekday and a time, taken as
+A **phase schedule** is a list of `{ phase, opens?, closes? }`, where `phase` is `HostCall` or `Voting`
+(as built also `Registration`, to remove: T197) and `opens` and `closes` are each `{ day, time }`: a weekday and a time, taken as
 the last one at or before the night starts, in the club's time zone. A phase with no `closes` stays
 open until an organiser closes it; with no `opens` it opens when the phase before it closes (the
 host call, at once). An empty schedule means every phase closes by hand, which is the default.
@@ -205,9 +246,9 @@ Each returns the series (the list, for `GET`).
 | POST | /game-nights | `{ date, startTime?, closingTime?, name?, venue?, capacity?, fitPhases? }` | Create a one-off night, outside any series. Empty times, venue and attendee limit use the club's (`capacity: 0` means no limit for this night); `fitPhases` (true when left out) uses the club's phase schedule, false leaves every phase to be closed by hand. `date-in-past` for a date before today |
 | POST | /game-nights/{id}/cancel | — | Cancel an open night; it leaves the club link. `night-not-open` when it is already closed or cancelled |
 | POST | /game-nights/{id}/move | `{ date }` | Move an open night to another date; registrations and votes stay. `date-in-past`, `night-not-open` |
-| POST | /game-nights/{id}/registration/close | — | Close registration now. Organisers can still add people |
-| POST | /game-nights/{id}/registration/reopen | `{ until? }` | Reopen registration until a time, or with no `until` until it is closed by hand. `reopen-in-past` |
-| POST | /game-nights/{id}/registration/extend | `{ until }` | Give registration a new closing time. `until-required`, `close-in-past` |
+| POST | /game-nights/{id}/registration/close | — | To remove (T197). Close registration now. Organisers can still add people |
+| POST | /game-nights/{id}/registration/reopen | `{ until? }` | To remove (T197). Reopen registration until a time, or with no `until` until it is closed by hand. `reopen-in-past` |
+| POST | /game-nights/{id}/registration/extend | `{ until }` | To remove (T197). Give registration a new closing time. `until-required`, `close-in-past` |
 
 Each returns the night; an unknown night is `night-not-found`. The three registration routes have no
 operation of their own in the typed client: the screens and the MCP tools change registration through
@@ -217,14 +258,15 @@ the phase routes below, with `Registration` as the kind.
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | /night-control?night={id} | — | The upcoming nights, skipped series dates among them, and for one night (the next when `night` is left out) each phase: host call, voting and registration, whether it is pending, open or closed, when it opens or closes in the club's time zone, its count line (hosts and games offered, how many have picked, how many signed up against the limit) and whether it is locked because tables are published |
+| GET | /night-control?night={id} | — | The upcoming nights, skipped series dates among them, and for one night (the next when `night` is left out) each phase: host call and voting (as built also registration, to remove: T197), whether it is pending, open or closed, when it opens or closes in the club's time zone, its count line (hosts and games offered, how many have picked, how many signed up against the limit) and whether it is locked because tables are published |
 | POST | /game-nights/{id}/phases/{kind}/close | — | Close the phase now; the next phase opens. A phase that hadn't opened opens and closes at once. `phase-closed` when it is already closed |
 | POST | /game-nights/{id}/phases/{kind}/open | — | Open a phase that hasn't opened yet, now. `phase-not-pending` otherwise |
 | POST | /game-nights/{id}/phases/{kind}/reopen | `{ until? }` | Reopen a closed phase until a time, or with no `until` until it is closed by hand. `reopen-in-past` |
 | POST | /game-nights/{id}/phases/{kind}/extend | `{ until? }` | Give an open phase a new closing time, or with no `until` leave it open until it is closed by hand; a phase that opens when this one closes moves with it. `close-before-open` |
 
-`{kind}` is `HostCall`, `Voting` or `Registration` (any case); anything else is `phase-not-found`.
-The body may be left out. For `Registration` the same four actions act on the night's registration
+`{kind}` is `HostCall` or `Voting` (any case); anything else is `phase-not-found`. As built
+`Registration` is a third kind, to remove (T197): there is no registration phase.
+The body may be left out. As built, for `Registration` the same four actions act on the night's registration
 window: `open` is the same as `reopen`, and `extend` with no `until` leaves it open until closed by
 hand. Host call and voting changes are refused with `tables-published` once tables are published.
 Each returns the night control view for that night, as `GET /night-control` does.
@@ -240,9 +282,36 @@ Here `phaseSchedule` is text, one part per phase separated by `;`, each `Phase=o
 three-letter weekday and a time, either side optional: for example
 `HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00`. Empty text means every phase closes by hand.
 
+The table limit is 12 by default as built; decided 2026-12-09: none by default (T202).
+
 Not built here: a selection mode or a table limit on a series or a night, changing an open night's
 venue, times or limits (`/game-nights/{id}/settings`), and telling people when a night is cancelled
 or moved.
+
+## Selection mode (M49; not built, T100)
+
+Decided 2026-12-09: the club has a default selection mode, a series can override it and a night
+can until it opens; a night keeps the mode it opened with. The mode's settings are shown under the
+mode. The fields are those of SelectionMode in data-model.md; they travel as `selectionMode` in
+`PUT /club/defaults`, `POST /series`, `PUT /series/{id}`, `POST /game-nights` and `PUT
+/game-nights/{id}/settings`, and come back from the matching reads. Left out, the level above
+applies.
+
+| Field | Holds | Democracy's value |
+|---|---|---|
+| `preset` | The preset's name, where one was chosen | `Democracy` |
+| `hostSelection` | `{ strategy, settings }` | `Volunteer` as built (the strategy is renamed "Open host call", decided 2026-12-10, T219); games each host may run: 1 |
+| `gameOffering` | `{ strategy, settings }` | `HostPicks`; games per host: 3 |
+| `participantChoice` | `{ strategy, settings }` | `RankedChoice`; maximum ranks 3, minimum 1 |
+| `tableBuilding` | `{ offered: [strategy], default }` | offered `ByHand`, `Borda`, `Stv`; default `ByHand` |
+| `phases` | for each phase of the mode, `{ phase, opens?, closes? }` as in a phase schedule | `HostCall` then `Voting`, each closed by hand |
+
+Refusals: 409 when the combination is not compatible (Borda and STV need ranked ballots; By hand
+takes any ballot or none), naming the stage and the reason; 400 for a strategy that is not built
+(Raffle, Curated and Players claim seats are feature 002). STV with a maximum of 3 ranks or fewer
+is saved with a warning, never refused. `GET /selection/strategies` lists every stage strategy by
+name, with its settings and whether it is built, so the screens draw the choices from it. Audited
+SelectionModeChanged.
 
 ## Member settings and email setup, as built (organisers)
 
@@ -267,7 +336,7 @@ already set is not audited. A member's sign-in and email address are not setting
 changed here.
 
 **The club's email** (the screen is `/organiser/email`, Email in the organiser menu; decided
-2026-12-09: it moves to the System admin area, not built, T192; see System admin area, planned)
+2026-12-09: it moves to the System admin area at `/admin/email`, system admins only (decided 2026-12-10), not built, T192; see System admin area)
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
@@ -284,29 +353,35 @@ set up in the app wins.
 organiser of …" or "You're no longer an organiser of …", unless they turned that email off
 (`RoleChanged` in `GET · PUT /me/channels`). Nobody is emailed about a change they made themselves.
 
-## System admin area, planned (not built)
+## System admin area (planned; decided 2026-12-09 and 2026-12-10)
 
-Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to T196). The
-System admin area is separate from the organiser screens and holds Theme, Email setup, Import,
-Export and Backup. Each moment has its screen, its API operation and its MCP tool
-(contracts/mcp-tools.md), unless the journey list exempts it with a reason. None of the new
-operations below exists; the Theme and Email setup operations are built and decided, with their
-paths as they are. To confirm: who may call them (the owner only, or organisers too), so the Auth
-column is open (the built ones are for organisers today); every path of an operation not built
-is a placeholder name; and which slice or release.
+Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
+T196) and 2026-12-10 (plan.md, NM-1 to NM-4). The System admin area is separate from the organiser
+screens and holds Theme, Email setup, Import, Export and Backup. Each moment has its screen, its API
+operation and its MCP tool (contracts/mcp-tools.md), unless the journey list exempts it with a
+reason. Only a **system admin** may call these operations (a new role: whoever ran first run, plus
+the people a system admin names); as built, the Theme and Email setup operations are for organisers
+and change to system admins (T192, T212). The refusal code for a caller who is not a system admin is
+not named yet. Pages: `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`,
+`/admin/backups`. The area, Theme and Email setup are slice 1; Import, Export and Backup are a later
+slice. The new operations are named to match their tools (`ImportClubHistory`, `ExportClubData`,
+`ListBackups`, `TakeBackup`, `RestoreBackup`); their paths below are as first written and are not
+yet confirmed.
 
-| Method | Path (to confirm) | Auth | Purpose | State |
+| Method | Path | Auth | Purpose | State |
 |---|---|---|---|---|
-| GET | /club/themes | To confirm | Theme (FR-051, decided): the themes to choose from. Its page moves from `/organiser/theme` into the System admin area (T099, T192) | Operation built; the move is not |
-| PUT | /club/theme | To confirm | Theme (FR-051, decided): choose the club's theme (see Organisers) | Operation built; the move is not |
-| GET · PUT | /club/email | To confirm | Email setup (FR-051a, decided): the club's own SMTP account, set in the app by the club; off by default (see Member settings and email setup, as built). Its page moves from `/organiser/email` into the System admin area (T196, T192) | Operations built; the move is not |
-| POST | /club/email/test | To confirm | Email setup (FR-051a, decided): the test send | Operation built; the move is not |
-| POST | /import | To confirm | Import: load the club's history from the club import file (contracts/club-import.md); the same import the build-time import uses (FR-052) | Not built (T193) |
-| GET | /export | To confirm | Export: the whole club's data, not the per-night CSVs of FR-030 (FR-053). Format to confirm | Not built (T194) |
-| GET | /backups | To confirm | Backup: see the backups (FR-054) | Not built (T195) |
-| POST | /backups | To confirm | Backup: take one now (FR-054) | Not built (T195) |
-| POST | /backups/{id}/restore | To confirm | Backup: restore one (FR-054). How a restore is made safe is to confirm | Not built (T195) |
+| GET | /club/themes | system admin | Theme (FR-051): the themes to choose from. Page `/admin/theme` (T192). The contrast check shown on the page is removed (decided 2026-12-10, T214) | Operation built for organisers; the move is not |
+| PUT | /club/theme | system admin | Theme (FR-051): choose the club's theme | Operation built for organisers; the move is not |
+| GET · PUT | /club/email | system admin | Email setup (FR-051a): the club's own SMTP account, set in the app; off by default (see Member settings and email setup, as built). Page `/admin/email` (T196, T192) | Operations built for organisers; the move is not |
+| POST | /club/email/test | system admin | Email setup (FR-051a): the test send | Operation built for organisers; the move is not |
+| POST | /import (path not confirmed) | system admin | `ImportClubHistory`: load the club's history from the club import file (contracts/club-import.md); the same import the build-time import uses (FR-052). Page `/admin/import` | Not built; later slice (T193) |
+| GET | /export (path not confirmed) | system admin | `ExportClubData`: the whole club's data as one JSON file in the shape of the club import file (FR-053); not the per-night CSVs of FR-030. Page `/admin/export` | Not built; later slice (T194) |
+| GET | /backups (path not confirmed) | system admin | `ListBackups`: see the backups in blob storage (FR-054). Page `/admin/backups` | Not built; later slice (T195) |
+| POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; later slice (T195) |
+| POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; later slice (T195) |
 
+Backups are also taken by a scheduled worker into the blob container (T213); it has no operation
+of its own. Naming another system admin is a moment with no operation or tool named yet (NM-24).
 Whether sign-in setup or the BGG token get operations here is not decided; as built, the BGG token
 is in Key Vault.
 

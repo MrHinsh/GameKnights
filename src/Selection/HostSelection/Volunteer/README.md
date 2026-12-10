@@ -1,5 +1,7 @@
 # Volunteer (Selection › HostSelection)
 
+Decided 2026-12-10: this strategy is renamed **Open host call** (task T219). Whether the folder and project names change too is not decided (plan.md, NM-27). Also decided 2026-12-10: adding your name and clicking "Host games" makes you a host, and then you pick games, so host selection and game offering stay two stages; which strategy owns the Host call phase in code is still open (NM-21). Nominating a game signs the host up for the night (task T216).
+
 ## Why it exists
 
 A night needs hosts who bring and run games. At SSBG, anyone who wants to host simply puts their name down. Volunteer keeps that: members choose to host, and nobody is drafted.
@@ -41,7 +43,7 @@ From `VolunteerSettings`:
 
 ### Attendee
 
-- Offer to host and nominate games for any upcoming night → "Nominate games" beside the night on the club's link, then `/n/{link}/nights/{nightId}/host`. Works without an account; the browser remembers the name given on the link.
+- Nominate games for any upcoming night, which is what makes a person a host (there is no "offer to host" step in Democracy, decided 2026-12-09) → "Nominate games" beside the night on the club's link, then `/n/{link}/nights/{nightId}/host`. Works without an account; the browser remembers the name given on the link.
 
 ## Technical
 

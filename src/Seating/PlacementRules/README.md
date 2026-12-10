@@ -6,7 +6,7 @@ Some seats should not happen, or are better than others, whatever strategy build
 
 ## What choosing it decides
 
-Which rules apply to a night's seating, and in what order. Each rule is hard (strategies never break it) or soft (a preference). The organiser turns rules on or off and orders them on the Placement rules page (/organiser/placement-rules), can change the list for one night, and can override any rule on any seat: the seat keeps its warning and the audit trail names the rule.
+Which rules apply to a night's seating, and in what order. Each rule is hard (strategies never break it) or soft (a preference). The organiser turns rules on or off and orders them on the Placement rules page (/organiser/placement-rules), can change the list for one night, and can override any rule on any seat: the seat keeps its warning and the audit trail names the rule. Decided 2026-12-10: placement rules are renamed Policies, grouped on the page by the feature they come from, showing only those for configured things, as Club policies and Night and series policies that take the club's default but may differ (task T222).
 
 ## How the choices differ
 

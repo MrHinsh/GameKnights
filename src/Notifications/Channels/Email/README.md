@@ -21,7 +21,7 @@ Members need to know when to nominate, when to vote and where they sit. Email re
 
 The club's mail account is set up in the app by an organiser, on Email setup (`/organiser/email`): the server, port, from address, user name and password, and whether email is on. Notifications keeps it, with the password encrypted; see [Notifications](../../README.md). Decided 2026-12-09, not built: Email setup moves from the organiser area to the System admin area (FR-051a; task T192), and who may use that area is to confirm.
 
-For development only, from configuration (the `Email` section), which Aspire switches on for its mail catcher. Outside the Development environment these settings are ignored, so a deployment sends email only through the account set up in the app. An account set up in the app wins over them:
+For development only, from configuration (the `Email` section), which Aspire switches on for its mail catcher. An account set up in the app wins over it:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |

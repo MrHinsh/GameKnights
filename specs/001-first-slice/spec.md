@@ -22,8 +22,8 @@ the design doc wins and this spec is corrected.
 **Goal**: SSBG runs its whole weekly cycle (nominate, vote, build tables, publish) in the app, beside
 the sheet, so the sheet can later be retired. Every stage and table building choice in docs/design.md
 is a strategy of an extension point, chosen per game night from settings, never a fixed code path.
-This slice builds the seams for every extension point and the strategies Democracy needs (volunteer
-hosts, host picks, ranked choice, table building By hand, with Borda and with STV (STV moved into this slice on
+This slice builds the seams for every extension point and the strategies Democracy needs (Open host
+call, named Volunteer until 2026-12-10, host picks, ranked choice, table building By hand, with Borda and with STV (STV moved into this slice on
 2026-12-09), and the placement rules
 Keep-apart pairs, Newcomers off heavy games and Newcomers at teaching tables);
 the Fairness placement rule,
@@ -264,8 +264,8 @@ out of the club settings; the earlier entries stay above as history.
 - Q: What happens to what a strategy cannot satisfy? → A: It is listed on the draft for the
   organiser. Table analyses may report rule breaks.
 - Q: Which rules come first? → A: Keep-apart pairs (hard; an organiser admin list of pairs);
-  Newcomers off heavy games (hard: a newcomer isn't seated at a game above the weight limit, default
-  3.0, unless they ranked it); Newcomers at teaching tables (soft: prefers tables whose host chose
+  Newcomers off heavy games (hard: a newcomer isn't seated at a game at or above the weight limit, default
+  3.0, "no 3.0+", unless they ranked it; corrected 2026-12-09 from "above"); Newcomers at teaching tables (soft: prefers tables whose host chose
   "Willing to teach"); Fairness (soft: people who missed their top choices recently get priority;
   the admin page sets the weeks to look back). Later: Sit-with (soft; members request, organisers
   see) and Mixing (soft; needs play history).
@@ -545,21 +545,159 @@ To confirm (not decided):
 - Which slice or release it is built in.
 - How a restore is made safe.
 - The export's format.
-- Whether sign-in setup or the BGG token appear in the area (as built, the BGG token is in Key
-  Vault).
+- Whether sign-in setup appears in the area. (The BGG token does not: decided 2026-12-09, it stays
+  in Key Vault.)
 - The area's addresses and the names of its new operations and tools.
 - Whether the theme page checks contrast before saving: T099 no longer says so.
 - That backups are in fact copied to storage: on 2026-12-09 only the `backups` container and the
   app setting `Database__BackupContainer` were found (`infra/main.bicep`), and no code that takes
   or copies a backup.
 
+### Session 2026-12-09 (the plan by journey moment, and the triage)
+
+Martin's decisions of 2026-12-09, written in with plan.md (its rows M01 to M104, pages, settings and
+section 4i). Where an earlier session or requirement says otherwise, this session wins; the earlier
+words stay as the record of what was asked then.
+
+- Q: Is there a registration phase? → A: No. Signing up and voting are one act: a person adds their
+  name and picks their games, and that signs them up. A Democracy night has two phases, Host call
+  then Voting. Table building is the organiser's work after voting closes, not a phase. Where this
+  spec says "register", "registration list" or "registration closes" it means signing up, the list
+  of who is coming, and nothing that closes by itself. (docs/design.md, Open questions.)
+- Q: Whose are the phases? → A: The selection mode's. How Host call and Voting close is a setting of
+  Democracy, shown under it, not a general club setting.
+- Q: Is there an "offer to host" step in Democracy? → A: No. Nominating a game is what makes a
+  person a host. Offer to host ("Volunteer as Table Host"), raffle tickets, host pick and claiming
+  seats are Sortition's only (feature 002). Where this spec says a member "offers to host" in
+  Democracy it means they nominate.
+- Q: Can a person sign up without picking any game? → A: Yes. A ballot with no ranked game is not
+  refused.
+- Q: What about a latecomer? → A: An organiser seating a person who has not signed up signs them up
+  in the same step. Organisers can sign anyone up at any time, past a capacity limit too.
+- Q: Where is the BGG token? → A: In Key Vault, asked for at deploy. It is not entered in the app
+  (FR-036 corrected).
+- Q: Are SSBG's Monday, 19:00 to 23:00, Europe/London and 15-minute teach allowance product
+  defaults? → A: No. Other clubs host their own copy. The club's name, time zone, venue and teach
+  allowance are asked for at first run, and each series has its own day and times; the club
+  defaults hold no "usual night" or start time. The club's name is never set at deploy.
+- Q: Newcomers off heavy games: at the limit, or above it? → A: At the limit and above: "no 3.0+".
+- Q: What else is decided to exist? → A: The site can be installed on a phone as an app. The top
+  bar shows the person's name and Sign out. "Welcome, you've joined the club." after joining. A
+  person signed in who is not a member is told to open the club's link, which an organiser gives
+  them. A padlock (a themed icon, not an emoji) beside the name of anyone with an account. Signing
+  in a new way with the same verified email joins the existing account. The sign-in page takes the
+  club's colours and logo. A phase can be opened early by hand. A series has a last night and can
+  be ended; a skipped date can be put back. Each filter choice shows how many games have it. The
+  night's page shows how many are coming, against the limit where one is set. A host sets the
+  player range, which defaults to BGG's and is not held inside it, and can raise the maximum when
+  expansions allow more; after voting closes the host can still change the tutorial link and the
+  teaching choice. The published tables name each table's host. On a merge the account's own
+  entries win and what was dropped is recorded in the audit trail. An organiser can change a
+  table's minimum and maximum players. The last 6 drafts are kept. When a draft is already adopted,
+  running a strategy again keeps the new run as a proposal. After publishing, the organiser sees by
+  name everyone who was told. After moving or cancelling a night the organiser gets a text to paste
+  into WhatsApp. A role change by someone else is emailed. The "tables published" and "your seat
+  changed" emails carry the tutorial link. Email setup has "Use a secure connection (TLS)" and
+  "Remove the saved password". Organisers read the audit trail. Import shows a preview first, takes
+  a file of up to 20 MB and brings people in as name-only members. Cached BGG details are refreshed
+  in the background after 7 days. "Closes soon" is a setting, never fixed in code. Docker runs the
+  containers on Linux, macOS and CI. The site sends its console, application and HTTP logs to the
+  club's Log Analytics workspace, with Application Insights, with no names or personal data in
+  telemetry.
+- Q: What is decided not to exist? → A: A "Dashboard" link for a member who is not an organiser.
+  The "Club look" section on the dashboard. "Fit the phases around this date" on a one-off night.
+  A second "open" email when a phase is reopened. Addresses for "the current night" with no night
+  named, and club link operations with no night named. A host's first nomination marked preferred
+  by itself. A Suspended membership state. The Save draft button and its tool. When and how each
+  person signed up, on the print page. A copy of the club link on the club defaults. "Also apply
+  the file's club settings" on Import. A name made from a person's email when their name is taken:
+  they are asked for one that is free. `ScoringMethod`, "Seating approach" and "Allocator" as
+  settings or extension points. A table limit of 12 by default. Email sent from deployment
+  configuration outside development. Storage for club images. SQL Server as a second database:
+  SQLite is the one database.
+- Still open, listed once in plan.md section 9 (Needs Martin): NM-1 to NM-4, NM-6, NM-8 to NM-14 and
+  NM-16 to NM-23. (Answered 2026-12-10: see the next session.)
+
+### Session 2026-12-10 (the Needs Martin answers)
+
+Martin's answers to plan.md section 9 (NM-1 to NM-23) and two questions from the build. Where an
+earlier session or requirement says otherwise, this session wins; the earlier words stay as the
+record of what was asked then.
+
+- Q: Who may use the System admin area (NM-1)? → A: The owner only: whoever ran first run, plus
+  people they name. This is a new role, **system admin**. Organisers who are not system admins
+  cannot open it.
+- Q: Which slice (NM-2)? → A: The area and the moves of Theme and Email setup into it are slice 1.
+  Import, Export and Backup come in a later slice (which one is not decided).
+- Q: Addresses and names (NM-3)? → A: `/admin/theme`, `/admin/email`, `/admin/import`,
+  `/admin/export`, `/admin/backups`. An "Admin" link in the header is seen only by system admins.
+  Tools: `import_club_history`, `export_club_data`, `list_backups`, `take_backup`,
+  `restore_backup`, with API operations named to match.
+- Q: Export's format and a safe restore (NM-4)? → A: Export is one JSON file, the same shape as the
+  club import file (contracts/club-import.md). A restore is confirmed by typing the club's name and
+  takes a backup automatically first. Backups are stored in blob storage. Nothing writes them today
+  (`Storage__BlobEndpoint` and `Database__BackupContainer` are read by nothing): a scheduled worker
+  that takes backups into the blob container is to be built.
+- Q: The contrast check organisers see on the Theme page (NM-6)? → A: Removed. The automated
+  contrast test stays.
+- Q: When can a person add their own name (NM-8)? → A: During the Host call, and late, after Voting
+  closes. Sign-up does not close when voting closes. A late sign-up carries no ballot; table
+  building fits them in.
+- Q: Does nominating a game sign the host up (NM-9)? → A: Yes. "Signed up" means on the night's
+  list: counted and seated by table building, shown on the sign-up list and sent the night's
+  emails. Their nominated game counts as one of their picks.
+- Q: The organiser and member menus (NM-10, NM-11)? → A: Follow the design canvas, and the whole
+  navigation is rebuilt. Correction: it was never decided that "Use with your AI assistant" goes in
+  a member's menu; that claim is withdrawn everywhere. It is shown nowhere except the person's own
+  admin page, which has an MCP page telling them how to use it. Navigation must serve members,
+  organisers and system admins (organisers and system admins may also be members who take part); it
+  may be one menu or several. It is not designed yet: a new design is needed and must be approved
+  by Martin before any of it is built.
+- Q: The name of Democracy's host selection strategy (NM-12)? → A: "Open host call" (it was
+  "Volunteer").
+- Q: "Closes soon" (NM-13)? → A: Up to 3 reminders, each on its own timer before a scheduled close,
+  configurable. Each can go to browser notifications, email, or both. Browser notifications are new
+  and needed by this decision; their design is not decided, and which slice they are built in is
+  open.
+- Q: Players who need a teach at teaching tables, on by default (NM-14)? → A: The club's policies
+  set whether "table teach" is on or off by default; each host can override it for their own table.
+- Q: Placement rules, one page each or one shared page (NM-16)? → A: Placement rules are renamed
+  **Policies**. Strategies stay "strategies"; the earlier ban on the word "policy" no longer applies
+  to them. One shared page, as built, but the policies are grouped by the feature they come from and
+  pertain to, and only policies that apply to things that are configured are shown. There are Club
+  policies, and Night and series policies, which take the club's default but may differ; the
+  inheritance must be well tested. Where this spec says "placement rule" it now means policy.
+- Q: Tool names for five organiser moments (NM-17)? → A: `nominate_for_member` (M21),
+  `sign_up_for_member` (M34), `list_strategies` (M49), `change_night` (M50), `set_table_players`
+  (M101).
+- Q: Are organisers flagged as newcomers (NM-18)? → A: No, as built.
+- Q: Unpublish tables (NM-19)? → A: Later, not slice 1. Organisers can still move seats after
+  publishing.
+- Q: The design canvas (NM-20)? → A: Export it into the repository with each board's approval
+  status, link it from each page in the plan, and keep it up to date for each page.
+- Q: Who owns the Host call phase (NM-21)? → A: Adding your name and clicking "Host games" makes you
+  a host, and then you pick games, so it is still two stages: host selection, then game offering.
+  Which strategy owns the Host call phase in code is still open.
+- Q: Can a nomination's player range or expansions change after voting closes (NM-22)? → A: An
+  organiser can; the host cannot.
+- Q: Is the teach allowance required at first run (NM-23)? → A: No. It may be left empty: no
+  allowance is added.
+- Q: Where does the first organiser land when the club has no name (from the build)? → A: On Club
+  settings, not `/organiser`.
+- Q: A 19:00 start time when none is set (from the build)? → A: No fallback in code; the series
+  start time is asked at first run.
+- Still open: which strategy owns the Host call phase in code (NM-21); the navigation's design
+  (NM-11); the design of browser notifications and their slice (NM-13); the slice of Import, Export
+  and Backup (NM-2).
+
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Register and vote from one link, no account (Priority: P1)
+### User Story 1 - Sign up by picking games from one link, no account (Priority: P1)
 
 A participant taps the club link in WhatsApp, opens the game night, picks their name from the list of
-returning name-only members (or types a new one), registers, and ranks their top 3 offered games,
-marking others OK or no. They can come back through the same link to change their votes or
+returning name-only members (or types a new one), and ranks their top 3 offered games,
+marking others OK or no; saving signs them up (one act, decided 2026-12-09; they may also save with
+no picks). They can come back through the same link to change their votes or
 withdraw until voting closes.
 
 **Why this priority**: This is the organiser's first condition and principle I. If taking part is
@@ -572,7 +710,7 @@ and votes.
 **Acceptance Scenarios**:
 
 1. **Given** an open game night and the club link, **When** a person with no account opens the link,
-   enters a name and registers, **Then** they appear on the registration list with no further step.
+   enters a name and saves their picks, **Then** they appear on the list of who is coming with no further step.
 2. **Given** a name-only member who registered last week, **When** they open the club link this week,
    **Then** they can pick their name from a list instead of retyping it.
 3. **Given** a registered participant, **When** they rank up to 3 offered games and mark others OK
@@ -658,7 +796,7 @@ without signing in.
 
 ### User Story 3 - Host nominates games with BGG lookup (Priority: P1)
 
-During the host call, a member offers to host and nominates up to 3 games, found by name or BGG
+During the host call, a member nominates up to 3 games (nominating is what makes them a host; there is no "offer to host" step in Democracy), found by name or BGG
 link, and marks one as preferred. No account is needed: a name-only member does it through the club
 link, or an organiser does it for them. The game night page lists the offered games with
 their BGG details and who has ranked each, and at what position.
@@ -778,8 +916,8 @@ by email with a one-click link, and the organiser copies a reminder containing t
 The organiser sets up the club's defaults once (default venue, closing time, tables, time zone,
 default selection mode) and one or more series, each with its own recurrence, venue and selection
 mode (SSBG: Monday with Democracy, Thursday with another mode), and can add one-off nights. Each
-series' next night opens on time. Each series and night chooses how nominations, voting and
-registration close: when the organiser decides (the default, and SSBG's way) or on an automatic
+series' next night opens on time. Each series and night chooses how nominations and voting close (the phases are the
+selection mode's; there is no registration phase): when the organiser decides (the default, and SSBG's way) or on an automatic
 schedule. The organiser can always close a phase, extend it or reopen it before publishing.
 
 **Why this priority**: The cycle must run each week without manual set-up, but a single night can
@@ -935,7 +1073,8 @@ paper.
   from the club), and one-off game nights.
 - **FR-009**: The system MUST open each series' next game night automatically and run the phases its
   selection mode's stages contribute (for Democracy: host call, voting). Each series and night MUST
-  choose how nominations, voting and registration close: when the organiser decides (the default),
+  choose how nominations and voting close (there is no registration phase, decided 2026-12-09; the
+  choice is a setting of the selection mode): when the organiser decides (the default),
   or on a schedule in the club's time zone. A phase that closes when the organiser decides MUST stay
   open until they close it; the next phase opens when it closes. No close time may be fixed in code
   or set as a default.
@@ -1001,8 +1140,8 @@ paper.
 
 **Voting and table building**
 
-- **FR-016**: Participants MUST be able to rank up to K offered games (club setting, default 3,
-  minimum 1) and mark others OK or no; games left unmarked are neither; ranking MUST work by drag
+- **FR-016**: Participants MUST be able to rank up to K offered games (a setting of the Ranked choice strategy, default 3;
+  a person may also sign up with no picks, decided 2026-12-09) and mark others OK or no; games left unmarked are neither; ranking MUST work by drag
   and by buttons.
 - **FR-016d**: For each game a participant lists on their ballot (ranked, or marked OK), they MUST
   be able to say "Needs a teach" or "Knows the game". It MUST be optional and unanswered by default,
@@ -1102,7 +1241,8 @@ paper.
   moved from the club's settings to that rule's). Known limitation: a person without an account who
   types their name afresh on a new device gets a new person record and is flagged; the name picker
   MUST offer existing names first, and an organiser can unmark them or merge the duplicate. A
-  signed-in member is always matched to their own person record.
+  signed-in member is always matched to their own person record. Organisers are not flagged as
+  newcomers automatically (decided 2026-12-10, as built); an organiser can still be marked by hand.
 - **FR-023**: The organiser MUST be able to seat participants by drag and drop and by buttons; each
   host MUST be seated at their own game; no table may exceed its maximum.
 - **FR-024**: Tables MUST stay a draft, unseen by members, until the organiser explicitly clicks
@@ -1129,8 +1269,14 @@ paper.
   holds its own copy of one. The organiser MUST choose which rules apply: in the organiser's admin
   section an organiser turns each rule on or off and orders them, and can override that list for a
   night. A rule that is off MUST have no effect and show nothing. Each change MUST be audited.
-- **FR-044**: Each placement rule MUST be a strategy with its own settings, plain-language help
-  (FR-033a) and organiser admin page, and MUST declare its kind, hard (must not be broken) or soft
+- **FR-044**: (Reworded 2026-12-10: placement rules are now called **Policies**.) Each policy MUST
+  be a strategy with its own settings and plain-language help (FR-033a). All policies are set on one
+  shared page, as built, grouped by the feature they come from and pertain to; only policies that
+  apply to things that are configured MUST be shown. There MUST be Club policies, and Night and
+  series policies that take the club's default but may differ for a series or a night; this
+  inheritance MUST be tested. "Table teach" (Players who need a teach at teaching tables, FR-046a)
+  is a Club policy, on or off by default as the club sets it, and each host MAY override it for
+  their own table. Each policy MUST declare its kind, hard (must not be broken) or soft
   (a preference), and one check: would seating this person at this table break or favour the rule?
   The check MUST answer allow, block or prefer, with a plain-language reason, and MUST give the same
   answer for the same seating snapshot. A rule MUST own its own data; data several rules read (who
@@ -1157,7 +1303,8 @@ paper.
   an organiser has listed as a pair are not seated at the same table; its admin page is the list of
   pairs, which only organisers MUST be able to see or change, and a reason shown to anyone else
   MUST NOT name the pair. **Newcomers off heavy games** (hard): a newcomer is not seated at a game
-  above the weight limit (BGG weight, default 3.0, the rule's setting) unless they ranked it.
+  at or above the weight limit (BGG weight, default 3.0, the rule's setting; "no 3.0+", corrected
+  2026-12-09 from "above") unless they ranked it.
   **Newcomers at teaching tables** (soft): prefers seating a newcomer at a table whose host chose
   "Willing to teach". **Fairness** (soft: people who missed their top choices in recent weeks get
   priority; setting: weeks to look back) is feature 002 and shows as unavailable; Sit-with and
@@ -1166,7 +1313,7 @@ paper.
 **Reminders and export**
 
 - **FR-028**: Account holders MUST receive email for nominations open, voting open, voting closes
-  soon (only where voting's close is scheduled), tables published and seat changed, each with a
+  soon (only where voting's close is scheduled; up to 3 reminders, by email, browser notification or both: FR-056), tables published and seat changed, each with a
   direct link; members MUST be able to turn message types off.
 - **FR-029**: The organiser screen MUST offer a ready-to-paste WhatsApp reminder that carries the
   club link and the next deadline, where a close is scheduled; otherwise it says what is open now.
@@ -1180,8 +1327,12 @@ paper.
   answers MUST be saved so a re-run prompts for nothing.
 - **FR-035**: A first deploy MUST print a one-time setup link; whoever opens it signs in, becomes the
   first organiser and enters the club's details in the app; the link MUST then stop working.
-- **FR-036**: Club settings (name, default venue, time zone, game night series, BGG token and all others) MUST be
-  entered and changed in the app, never at deploy time; the BGG token MUST be stored encrypted.
+- **FR-036**: Club settings (name, default venue, time zone, teach allowance, game night series and all
+  others) MUST be entered and changed in the app, never at deploy time, and none may have a club's
+  own values built in: the name, time zone, venue and teach allowance are asked for at first run and
+  each series has its own day and times. Corrected 2026-12-09: the BGG token is not a club setting;
+  it is asked for at deploy and kept in Key Vault (it read "BGG token … entered in the app … stored
+  encrypted").
 - **FR-039**: Each series and each game night MUST be able to use any selection mode (a preset or a
   combination of the four stage strategies) and its own stage settings, defaulting from the club; a
   game night's mode and settings MUST be snapshotted when it opens, and later changes apply from the
@@ -1205,7 +1356,7 @@ paper.
   Build tables screen MUST show the expansions with the game and use the host's player range.
 - **FR-038**: Every page MUST use the shared layout and take its colours, fonts and logo from the club's
   theme (docs/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
-  theme; an organiser MUST be able to choose between them in the app, and a club that hasn't chosen
+  theme; a system admin MUST be able to choose between them in the app (an organiser as first written; decided 2026-12-10), and a club that hasn't chosen
   gets the neutral theme. Both MUST meet FR-033's contrast rules. The SSBG theme is dark, as in the
   design canvas (2026-12-09): a black page, white text, yellow and blue accents and its logo, which
   replaces the club's initials in the header and shows on the home page and the centred pages; the
@@ -1216,7 +1367,7 @@ paper.
   the shared layout and the club's theme that says what happened in plain language and offers a way
   on, never a bare error page:
   - a **notice** (`/notice/{code}`; only the code travels in the address, and the page holds the
-    wording) for: a club link that is no longer valid; a suspended membership; a club that is
+    wording) for: a club link that is no longer valid; a club that is
     already set up; a club with no name at set-up; a sign-in that didn't work; and a plain fallback
     for any other code;
   - **Page not found**, for any address with nothing there, answered as not found (404);
@@ -1226,18 +1377,24 @@ paper.
   whichever sign-in the deployment is configured with and returns the person to the page they were
   going to, the home page by default. The header and the home page MUST link to it.
 
-**System admin area** (decided 2026-12-09; the area is not built; which slice or release is to confirm)
+**System admin area** (decided 2026-12-09; who, where and which slice decided 2026-12-10; the area is not built)
 
 - **FR-050**: The app MUST have a System admin area, separate from the organiser screens, that
   holds Theme, Email setup, Import, Export and Backup. Every moment in it MUST have its screen, its
   API operation and its MCP tool, unless the journey list exempts that moment with a reason, and
-  the parity test MUST pass. To confirm: who may use the area (the owner only, or organisers too),
-  and whether sign-in setup or the BGG token appear in it.
-- **FR-051**: (Decided 2026-12-09.) The System admin area MUST have a Theme page where the club's
+  the parity test MUST pass. Only a **system admin** MAY use it (decided 2026-12-10): a new role,
+  held by whoever ran first run and by the people a system admin names; organisers who are not
+  system admins cannot open it. Its pages are `/admin/theme`, `/admin/email`, `/admin/import`,
+  `/admin/export` and `/admin/backups`, and an "Admin" link in the header MUST be shown to system
+  admins only. The area, Theme and Email setup are slice 1; Import, Export and Backup are a later
+  slice (which one is not decided). To confirm: whether sign-in setup appears in it (the BGG token
+  does not: it stays in Key Vault).
+- **FR-051**: (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
   theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
   and its MCP tool (`set_club_theme`; `get_club_themes` reads the themes to choose from). The page,
   the operations and the tools are built, with the page in the organiser area as
-  `/organiser/theme`; the page MUST move to the System admin area.
+  `/organiser/theme`; the page MUST move to the System admin area. The contrast check shown on the
+  page MUST be removed (decided 2026-12-10); the automated contrast test stays.
 - **FR-051a**: (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
   club sets its own mail account (SMTP) in the app: the server, port, from address, user name and
   password, and whether email is on. Email MUST be off by default, and nobody gets any email until
@@ -1245,14 +1402,33 @@ paper.
   (`GET` and `PUT /api/club/email`, `POST /api/club/email/test`) and its MCP tool
   (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
   are built, with the page in the organiser area as `/organiser/email`; the page MUST move to the
-  System admin area.
-- **FR-052**: Import MUST load the club's history from the club import file
+  System admin area (`/admin/email`).
+- **FR-052**: (Later slice.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
   (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
   build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import.
-- **FR-053**: Export MUST give the whole club's data. It is separate from the per-night exports of
-  FR-030, which stay. To confirm: its format.
-- **FR-054**: Backup MUST let the person see the backups, take one now and restore one. To
-  confirm: how a restore is made safe.
+- **FR-053**: (Later slice.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
+  club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
+  is separate from the per-night exports of FR-030, which stay.
+- **FR-054**: (Later slice.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
+  `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
+  MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
+  restore MUST be confirmed by typing the club's name and MUST take a backup automatically first
+  (decided 2026-12-10).
+
+**Navigation** (decided 2026-12-10; not designed)
+
+- **FR-055**: Navigation MUST serve members, organisers and system admins; organisers and system
+  admins may also be members who take part. It may be one menu or several. The whole navigation is
+  to be rebuilt, following the design canvas, from a new design that Martin approves before any of
+  it is built. "Use with your AI assistant" MUST NOT be in any menu: it is shown only on the
+  person's own admin page, which MUST have an MCP page telling them how to use it.
+
+**Closes soon reminders** (decided 2026-12-10)
+
+- **FR-056**: Before a scheduled close, up to 3 "closes soon" reminders MUST be sent, each on its
+  own timer, configurable. Each reminder MUST go to browser notifications, email, or both, as set.
+  Browser notifications are new and needed by this decision; their design is not decided, and which
+  slice builds them is open.
 
 **Audit and privacy**
 

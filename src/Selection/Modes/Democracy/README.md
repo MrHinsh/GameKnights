@@ -39,7 +39,7 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 - Choose the mode for the club → club settings (`SelectionMode`); no screen yet.
 - Watch nominations and votes → Dashboard (`/organiser`).
-- Build and publish tables → Seating (`/organiser/seating`).
+- Build and publish tables → Build tables (`/organiser/build-tables`).
 - Set up a night by assistant → MCP (not built).
 
 ### Host
@@ -48,7 +48,7 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 ### Attendee
 
-- Register for any upcoming night, offer to host, and rank games → the club's link (`/n/{link}`), from the Volunteer, HostPicks and RankedChoice strategies. Works without an account.
+- Sign up for any upcoming night by picking games (one act; there is no registration phase, decided 2026-12-09), nominate games (which makes a person a host) and rank games → the club's link (`/n/{link}`), from the Volunteer, HostPicks and RankedChoice strategies. Works without an account.
 - See the published tables → the club link, on the night (`/n/{link}/nights/{nightId}`). Works without an account.
 
 ## Technical

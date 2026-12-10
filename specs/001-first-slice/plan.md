@@ -1,152 +1,665 @@
 # Implementation Plan: First Slice — Run the Weekly Game Night Without the Sheet
 
-**Branch**: `001-first-slice` | **Date**: 2026-12-07 | **Spec**: [spec.md](spec.md)
+**Branch**: `001-first-slice` | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `specs/001-first-slice/spec.md`; architecture from
-`docs/design.md` (primary) and `.specify/memory/constitution.md` v2.0.0.
+**Input**: `specs/001-first-slice/spec.md`; `docs/design.md` (primary: its dated "decided" entries and
+ticked open questions); `.specify/memory/constitution.md`. The plan of 2026-12-07 is kept whole in
+[plan.history.md](plan.history.md).
 
-## Summary
+## How to read this plan
 
-Reconciled with the code and the decisions of 2026-12-09: "the open link" is now the one club link;
-sign-in is Auth0, email is SMTP, and the deployed database is a SQLite file on App Service B1.
-Where this plan first said otherwise, the change is noted in place.
+This plan is written so the slice can be built without guessing. It has five lists:
 
-Run SSBG's weekly Democracy cycle in the app: registration and ranked voting through the club link with no
-account, email-code sign-in for organisers and for members who want an account (hosts need none,
-decided 2026-12-09: they nominate through the club link), nominations with cached BGG lookup, a
-tutorial link and a teaching choice per game, the newcomer flag, placement rules chosen by the
-organiser and applied on top of any table building strategy (Keep-apart pairs, Newcomers off heavy
-games, Newcomers at teaching tables, Players who need a teach at teaching tables; decided 2026-12-09),
-a voter's optional "Needs a teach" or "Knows the game" for each game they list, plain-language help on every screen, phases that close
-when the organiser decides or on a schedule, table
-building By hand or with Borda on a Build tables screen (each game's points and Voters by game under every strategy, drag and drop plus buttons)
-with an explicit Publish, the tables on the club link, email phase reminders plus a copyable
-WhatsApp reminder, and CSV and printable exports. Voting only collects ballots; the games that run
-and the seats are decided together at table building, in Seating. Built as the design doc's .NET
-modular monolith, but only the seven modules this slice needs; STV table building, Sortition,
-reserves, library and tastes wait for later features.
+1. **Journey moments** (section 4): one row for every thing a person, or the app itself, does in
+   slice 1. Each row names who, where, the page, the API operation, the MCP tool, the owning module,
+   the settings read, the events, the data, the tests and the requirement.
+2. **Pages** (section 5): every page, its route, who may open it, where it sits in the menu, and how
+   it behaves on a phone.
+3. **Settings** (section 6): every setting, its level, its default and its owner.
+4. **Section 4i** amends the rows with Martin's later decisions of 2026-12-09 (what each row gains
+   or loses, and the task that does it). Where a row and 4i differ, 4i wins.
+5. **Needs Martin** (section 9): everything a builder would otherwise have to invent. Nothing in
+   that list is written into a row as if it were decided; a cell that depends on it says `NM-n`.
 
-## Technical Context
+**Rule used to write it**: a cell holds only what is decided (a dated "decided" entry or a ticked
+item in `docs/design.md`, or a Clarification in `spec.md`), what Martin said
+(`private/martin-decisions-by-mode.md`), what the mode matrix records
+(`private/decisions-2026-12-09.md`; the triage Martin decided on 2026-12-09,
+`private/spec-check/triage.md`: every "Keep" and every item a decision already asked for is a
+decided feature, every "Remove" and every item that contradicted a decision is decided not to
+exist), or what the code already does (named "as built", with its
+file). Questions and hypotheticals are not decisions.
 
-**Language/Version**: C# 14 on .NET 10 (current LTS)
+## 1. Summary
 
-**Primary Dependencies**: ASP.NET Core minimal APIs; Blazor Web App (interactive server render
-mode for the organiser's Build tables screen, static SSR plus small interactive islands for the club link's
-pages); EF Core 10 (SQLite and SQL Server providers); SignalR (live vote counts only); .NET Aspire (local);
-Auth0 (OIDC, email one-time code, Google, Microsoft; it replaced Entra External ID on 2026-12-08,
-research R3); email by SMTP (it replaced Azure Communication Services Email on 2026-12-08);
-ASP.NET Core Data Protection (signed links)
+SSBG runs its weekly Democracy cycle in the app, beside the sheet. Slice 1 is Democracy and
+everything that belongs to every mode; Sortition (offer to host, raffle tickets, host pick, claiming
+seats) is feature 002.
 
-**Storage**: SQLite in Azure (one file per deployment), SQL Server locally; one DbContext, outbox and inbox per module (schemas on SQL Server only)
+Decisions of 2026-12-09 that shape this plan:
 
-**Testing**: xUnit, FsCheck (property tests), NetArchTest (architecture tests),
-Aspire.Hosting.Testing starting the AppHost's Azure SQL resource on WSL Containers (integration), Playwright for .NET (end to end), `TimeProvider` fakes
+- **No registration phase.** Signing up and voting are one act: a person adds their name and ranks
+  games, and that signs them up. A Democracy night has two phases, **Host call** then **Voting**.
+  Table building is the organiser's work after voting closes, not a phase.
+- **Phases belong to the selection mode.** Democracy's two phases and how they close are settings
+  under Democracy, not general club settings.
+- **Features belong to their modes.** In Democracy, nominating a game is what makes a person a
+  host; there is no "offer to host" step. Offer to host ("Volunteer as Table Host"), raffle tickets,
+  host pick and claiming seats are Sortition only.
+- **STV is in slice 1**, offered beside By hand (the default) and Borda.
+- **No table limit and no capacity limit by default.**
+- **Votes are open**: everyone with the club link sees everyone's picks, first names only.
+- **System admin area**: a separate area holding Theme, Email setup, Import, Export and Backup.
+- **Answers of 2026-12-10** (section 9): the System admin area is for system admins only (a new role) and is slice 1 with Theme and Email setup, at `/admin/…`; nominating a game signs the host up; a person can add their name during the Host call and late after Voting closes; placement rules are renamed Policies; Democracy's host selection strategy is "Open host call"; up to 3 "closes soon" reminders; the whole navigation is rebuilt from a design Martin approves first.
+- **Later the same day** (section 4i): a sign-up with no picks is allowed; seating a latecomer signs
+  them up; the BGG token stays in Key Vault; the club's name, time zone, venue and each series' day
+  and times are asked for in the app, never built in (SSBG's Monday, 19:00 to 23:00 and 15-minute
+  teach allowance are not product defaults); there is no "current night" address, no Save draft
+  button, no Suspended state, no SQL Server; SQLite is the one database.
 
-**Target Platform**: Linux container on Azure; browsers on phones (iOS Safari 16.4+, Android
-Chrome) and laptops; installable PWA
+## 2. Technical Context
+
+**Language/Version**: C# 14 on .NET 10
+
+**Primary Dependencies**: ASP.NET Core minimal APIs; Blazor Web App (interactive server); EF Core
+10; SignalR (live picks); .NET Aspire (local); Auth0 (OIDC: email one-time code, Google,
+Microsoft); SMTP email, set up in the app; ASP.NET Core Data Protection (the club link, stored
+secrets); ModelContextProtocol server at `/mcp`
+
+**Storage**: SQLite, a file per deployment, everywhere (decided 2026-12-09: SQL Server as a second
+engine is removed, T211); one DbContext, outbox and inbox per module
+
+**Testing**: xUnit, FsCheck, NetArchTest, Aspire.Hosting.Testing, Playwright for .NET, `TimeProvider` fakes
+
+**Target Platform**: Linux App Service B1; phones (iOS Safari 16.4+, Android Chrome) and laptops
 
 **Project Type**: Web application, single deployable (modular monolith)
 
-**Performance Goals**: Club link register-and-vote under 60 s for a first-time phone user
-(SC-001); vote-close spike of ~50 members in 10 minutes with page responses under 1 s
+**Performance Goals**: register and vote from the club link in under 60 s on a phone (SC-001); about
+50 members voting in 10 minutes with pages under 1 s
 
-**Constraints**: No passwords; no club id on rows; one use case writes one DbContext; Domain and
-Application free of EF Core, ASP.NET Core and SignalR; BGG calls throttled through one leased
-worker; WCAG 2.2 AA; every drag has buttons
+**Constraints**: no passwords; no club id on rows; one use case writes one DbContext; Domain and
+Application free of EF Core, ASP.NET Core and SignalR; BGG calls through one leased worker; WCAG
+2.2 AA; every drag has buttons; parity (screen, API operation and MCP tool) on every commit
 
-**Scale/Scope**: One club, ~50 participants a week, ~15 offered games, ~12 tables; ~10 screens
+**Scale/Scope**: one club, about 50 participants a week, about 15 offered games, about 12 tables;
+102 journey moments (104 rows: M63 is removed and M94 records that the BGG token is the deployment's), 30 pages (P27 to P30 added 2026-12-10, not built), 58 settings (sections 4 to 6)
 
-## Constitution Check
+## 3. Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*GATE: passes before Phase 0 and again after Phase 1 design.*
 
 | Rule | How this plan meets it | Status |
 |---|---|---|
-| I. No harder than the sheet | Club link: name (or pick from list) → Register → rank; no sign-in screen on that path | Pass |
-| II. Rules, not AI | Table building strategies are pure domain functions that give the same tables for the same ballots and seed; By hand is the organiser's own choice; no AI anywhere | Pass |
-| III. Organisers have the final say | Organiser use cases override registrations, votes, hosts and seats at any time; all auditable events go to Membership's audit trail | Pass |
-| IV. Keep data small, keep it fixable | Name-only = name; account = name + email; no passwords; CSV and print exports | Pass |
-| V. Named after the club's work | Modules People, Membership, GameNights, Selection, Seating, Games, Notifications; BGG, sign-in, email behind driven ports | Pass |
-| Architecture: one club per deployment | No ClubId column or parameter anywhere | Pass |
-| Architecture: dependency direction | Only the left-to-right query order from the constitution; cross-module change by domain events | Pass |
-| Architecture: one DbContext per use case, outbox | Each module's Adapters owns its DbContext with Outbox and Inbox tables | Pass |
-| Architecture: fakes for every driven port | `tests/Fakes` holds IGameReference, IIdentifyMembers, INotificationChannel, IClubLinks (in place of IGameNightLinks and ITableLinks since the one club link, 2026-12-09), ILiveVotes, IOutbox fakes | Pass |
-| Definition of done | Build.ps1 targets Test, IntegrationTest, E2E planned from the first task | Pass |
-| TODO(HOSTING) | Not needed to build this slice; Bicep targets Container Apps by default and can swap (research R9). Decided since: App Service B1, with no switch in the Bicep (docs/design.md, Technology choices) | Decided |
+| I. No harder than the sheet | Rows M02, M22: open the link, add a name, pick games; no sign-in on that path | Pass |
+| II. Rules, not AI | Table building strategies and placement rules are pure functions of the seating snapshot and a seed | Pass |
+| III. Organisers have the final say | Rows M34, M62, M42 to M45: organisers override registrations, picks, seats and phases; every override audited | Pass |
+| IV. Keep data small, keep it fixable | Name-only = name; account = name and email; CSV and print (M71 to M73) | Pass |
+| V. Named after the club's work | Modules People, Membership, GameNights, Selection, Seating, Library, Notifications | Pass |
+| One club per deployment | No club id anywhere | Pass |
+| Dependency direction; one DbContext per use case; outbox | Section 4 names one owning module per row; cross-module change is by the events in `contracts/domain-events.md` | Pass |
+| Parity | Every row has page, operation and tool, or a reason in the journey list (`tests/Architecture/ParityTests.cs`) | Pass |
+| Nothing a strategy is chosen by code | Rows M47, M50 and tasks T100 to T102, T108, T111 finish the settings snapshot | Open work, no violation |
 
-Post-design re-check (after Phase 1): still passes; no violations, so Complexity Tracking is empty.
+No violations, so Complexity Tracking is empty.
 
-## Project Structure
+## 4. Journey moments
+
+**Legend**
+
+- **Who**: **L** = visitor through the club link (a name-only member; no account); **M** = member
+  signed in; **H** = host (a person who nominated a game for that night; L or M); **O** =
+  organiser; **S** = system admin (decided 2026-12-10, NM-1: a new role, held by whoever ran first run and the people a system admin names; as built, organisers); **App** = the app
+  itself (a worker or an event handler).
+- **Mode**: **All** = every selection mode; **Democracy** = Democracy only. Sortition's moments are
+  feature 002 and have no row.
+- **Stage**: the stage and strategy the moment belongs to, and the phase it needs open.
+- **Page**: route · Razor component · project. Projects: **GN** =
+  `src/GameNights/GameKnights.GameNights.Razor`; **VOL** =
+  `src/Selection/HostSelection/Volunteer/GameKnights.Selection.HostSelection.Volunteer.Razor`;
+  **HP** = `src/Selection/GameOffering/HostPicks/GameKnights.Selection.GameOffering.HostPicks.Razor`;
+  **RC** = `src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor`;
+  **SEAT** = `src/Seating/GameKnights.Seating.Razor`; **MEM** =
+  `src/Membership/GameKnights.Membership.Razor`; **NOT** =
+  `src/Notifications/GameKnights.Notifications.Razor`; **WEB** = `src/Hosts/GameKnights.Web`.
+- **API**: every route is under `/api` unless it starts with `/n/`, where it is `/api/n/…`, or is
+  marked "(page address)". Bodies and full refusal lists are in
+  [contracts/http-api.md](contracts/http-api.md). Refusals named here: **link** = 404
+  `link-invalid`; **acct** = 403 `account-holder` (the person has an account, so the link cannot
+  change their entries); **closed** = 409 phase closed; **full** = 409 `night-full` (only where a
+  capacity limit is set); **org** = 400 `sign-in-required`, 403 `organisers-only`; **mem** = 403
+  `members-only`.
+- **Tool**: the MCP tool (account holders only). "none: name-only" = name-only members have no
+  account and the MCP server needs one, the journey list's recorded reason.
+- **State**: Built · Part (built in part; the task says what is missing) · Not built.
+
+### 4a. Getting in and finding your way (all modes)
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M01 | See the public home page at the bare address | All | none | anyone | `/` · `Pages/Home.razor` · WEB | GET `/club/look` | none: a page that links into the journeys | Membership · club look query | Club name, theme (club) | none | ClubSettings | to write: `tests/E2E/PublicPagesTests.cs` (T198) | FR-001c, FR-001d | Built, untested |
+| M02 | Join by name through the club link | All | none | L | `/n/{Link}` · `Pages/OpenLink/GameNightPage.razor` · GN | POST `/n/{link}/people` `{ name }` · refusals: link, 409 duplicate name | none: name-only | People · `IAddNameOnlyMember`; Membership handles NameOnlyMemberAdded | Club link version (club) | NameOnlyMemberAdded | Person, Membership, cookie `club_link` | `tests/Unit/People/DisplayNameTests.cs`, `tests/E2E/AttendeeWithoutAccountJourneyTests.cs`, `tests/E2E/ClubLinkJourneyTests.cs` | FR-001, FR-001a, FR-002, FR-006 | Built |
+| M03 | Be remembered on this device, or "Forget me on this device" | All | none | L | `/n/{Link}` · `GameNightPage.razor` · GN; `/` · `Home.razor` · WEB | GET `/attend/remember?link=&person=&returnUrl=`, GET `/attend/forget?returnUrl=` (page addresses) | none: name-only | GameKnights.Api · `Auth/AttendeeCookie.cs` | Club link version (club) | none | cookie `club_link` | `tests/E2E/AttendeeWithoutAccountJourneyTests.cs` | FR-001, FR-001c | Built |
+| M04 | Sign in, or "Sign in instead" from the club link | All | none | L, M, O | `/sign-in`, `/join/{link}` (page addresses; no component) | GET `/sign-in?returnUrl=`, GET `/join/{link}?signin=1` · refusals redirect to `/notice/{code}`: `invite-invalid`, `suspended`, `sign-in-failed` | none: the MCP server signs people in itself | People · `ISignIn`; Membership · `IJoinTheClub` | Sign-in strategy (deployment) | MemberJoined | Person, Membership | `tests/E2E/JoinAndMergeJourneyTests.cs` | FR-005, FR-006, FR-038b | Built |
+| M05 | See who I am signed in as | All | none | M, O | none: the top bar of every page shows the name (`Shared/MainLayout.razor` · WEB) | GET `/me` · mem | `who_am_i` | People · `IPeopleQueries` | none | none | Person | `tests/E2E/McpJourneyTests.cs` | FR-005 | Built |
+| M06 | See the upcoming nights | All | none | L, M | `/n/{Link}` · `GameNightPage.razor` · GN | GET `/n/{link}/nights` · link; GET `/me/nights` · mem | `list_upcoming_nights` | GameNights · `IGameNightQueries` | none | none | GameNight, Registration | `tests/E2E/AttendeeWithoutAccountJourneyTests.cs`, `tests/E2E/McpJourneyTests.cs` | FR-001 | Built |
+| M07 | Open one night: games offered, who is coming with their picks, the tables once published | All | none | L, M | `/n/{Link}/nights/{NightId:guid}` · `GameNightPage.razor` · GN | GET `/n/{link}/nights/{nightId}` · link; GET `/me/nights/{id}` · mem | `get_night` | GameKnights.Api · `Screens/OpenLinkScreen.cs` (composes GameNights, Selection, Seating, Library) | Max ranks (strategy, night snapshot) | none | GameNight, Nomination, Ballot, SeatingPlan.Published | `tests/E2E/OpenLinkJourneyTests.cs`, `tests/E2E/PrivacyTests.cs` | FR-018, FR-026, FR-032 | Built |
+| M08 | See what happened when something can't go ahead | All | none | anyone | `/notice/{Code}` · `Pages/Notice.razor`; `/not-found`, `/{*path:nonfile}` · `Pages/NotFound.razor`; `/error` · `Pages/Error.razor`; "Sign in first" in `Routes.razor` · all WEB | none (page addresses); unknown `/api` paths answer problem details 404 | none: pages that end a journey | GameKnights.Api · `Auth/Notice.cs` | Club name, theme (club) | none | none | to write: `tests/E2E/PublicPagesTests.cs` (T198) | FR-038a | Built, untested |
+| M09 | See a feature that needs an account as locked, marked "Login required" | All | none | L | `/n/{Link}` · `GameNightPage.razor` · GN; `/` · `Home.razor` · WEB | carried in GET `/n/{link}/nights/{nightId}` | none: name-only | GameKnights.Api · `Screens/OpenLinkScreen.cs` | none | none | none | `tests/E2E/AttendeeWithoutAccountJourneyTests.cs`; to write: no weekly-cycle action is locked (T150) | FR-001b | Part |
+| M10 | Set up an AI assistant | All | none | M, O (L sees it locked) | `/me/ai-assistant` · `Pages/Me/AiAssistant.razor` · WEB | none | none: an assistant needs the steps before it can connect | none | none | none | none | `tests/E2E/McpJourneyTests.cs` | design: MCP setup on the screens | Built |
+| M11 | Choose which emails I get | All | none | M, O | `/me/channels` · `Pages/Me/Channels.razor` · NOT | GET · PUT `/me/channels` `{ kind, on }` · mem | `get_my_emails`, `set_my_email` | Notifications · `IChannelPreferences` | Email per message kind (member) | none | ChannelPreference | `tests/Unit/Notifications/MessageRulesTests.cs` | FR-028 | Built |
+
+### 4b. Host call phase (Democracy: Open host call, Host picks)
+
+Nominating a game is what makes a person a host. There is no "offer to host" step in Democracy.
+Decided 2026-12-10 (NM-21): adding your name and clicking "Host games" makes you a host, and then you
+pick games, so it is still two stages: host selection (Open host call, named Volunteer as built and
+in the **VOL** project), then game offering (Host picks). Which strategy owns the Host call phase in
+code is still open (NM-21). Nominating a game signs the host up for the night, and the nominated
+game counts as one of their picks (NM-9, T216).
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M12 | Find a game on BoardGameGeek | Democracy | 2 Game offering: Host picks · Host call open | L, M | `/host-call` · `Pages/HostCall.razor` · VOL; `/n/{Link}/nights/{NightId:guid}/host` · `Pages/LinkHostCall.razor` · VOL (area `NominateGames.razor` · HP) | GET `/games/search?q=`; GET `/n/{link}/games/search?q=` · link | `search_games` | Library · `IFindAGame` (cache, then BGG through `IGameReference`) | BGG token (deployment, Key Vault) | GameUpdated | Game | `tests/Integration/BggAdapterTests.cs`, `tests/E2E/HostCallJourneyTests.cs` | FR-012, FR-013 | Built |
+| M13 | See the host call and my nominations, each with its points and how many likely players need a teach | Democracy | 2 Host picks | H (L, M) | as M12 | GET `/game-nights/{id}/host-call`; GET `/n/{link}/nights/{nightId}/host-call/{personId}` · link (`GET /host-call`, "the current night", is removed: 4i) | `get_my_nominations` (takes the night) | GameKnights.Api · `Screens/HostCallScreen.cs` (Selection `ISelectionQueries`; Seating points for own games) | Games per host (strategy); points per rank (night) | none | Nomination, Ballot | `tests/E2E/HostCallJourneyTests.cs`; to write: a host sees points for their own games only (T146) | FR-016c, FR-016d | Part |
+| M14 | Nominate a game, which makes me a host | Democracy | 1 Host selection: Open host call; 2 Host picks · Host call open | L, M | as M12 | POST `/game-nights/{id}/nominations` `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink?, teaching? }`; POST `/n/{link}/nights/{nightId}/host-call/{personId}/nominations` `{ bggId, preferred, minPlayers?, maxPlayers? }` · refusals: link, acct, closed, 409 over the limit | `nominate_game` | Selection · `INominate` | Games per host, default 3 (strategy) | GamesOffered (actor, channel); the host is signed up (NM-9) | Nomination, Registration | `tests/Unit/Selection/NominationTests.cs`, `tests/E2E/HostCallJourneyTests.cs`, `tests/E2E/AttendeeWithoutAccountJourneyTests.cs` | FR-001, FR-012 | Built; wording to fix (T199); signing the host up is T216 |
+| M15 | Withdraw a nomination | Democracy | 2 Host picks · until Voting closes | H | as M12 | DELETE `/game-nights/{id}/nominations/{nid}`; DELETE `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}` · link, acct, closed | `withdraw_nomination` | Selection · `INominate` | none | NominationWithdrawn | Nomination; votes on it move up | `tests/Unit/Selection/NominationTests.cs` | FR-015 | Built |
+| M16 | Mark a nomination preferred | Democracy | 2 Host picks | H | as M12 | POST `…/nominations/{nid}/preferred` (member and club link forms) · link, acct | `mark_preferred_nomination` | Selection · `INominate` | none | GamesOffered | Nomination.Preferred | `tests/Unit/Selection/NominationTests.cs` | FR-012 | Built |
+| M17 | Set a nomination's minimum and maximum players | Democracy | 2 Host picks | H | as M12 | PUT `…/nominations/{nid}/players` `{ minPlayers, maxPlayers }` (member and club link forms) | `set_nomination_players` | Selection · `INominate` | none | GamesOffered | Nomination.MinPlayers, MaxPlayers | `tests/Unit/Selection/NominationTests.cs` | FR-037 | Built; after Voting closes an organiser may change it, the host may not (NM-22, T225) |
+| M18 | Add or remove an expansion | Democracy | 2 Host picks | H | as M12 | POST · DELETE `…/nominations/{nid}/expansions` `{ bggId?, name }`, `?name=` (member and club link forms) | `add_expansion`, `remove_expansion` | Selection · `INominate` | none | GamesOffered | Nomination.Expansions | `tests/Unit/Selection/NominationExpansionTests.cs` | FR-037 | Built; after Voting closes an organiser may change them, the host may not (NM-22, T225) |
+| M19 | Say how players learn the game (the teaching choice) | Democracy | 2 Host picks | H | as M12 | PUT `/game-nights/{id}/nominations/{nid}/teaching` `{ teaching }`; PUT `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/teaching` | `set_nomination_teaching` | Selection · `INominate` | Teaching choice of a new nomination: "Watch a video" (strategy) | GamesOffered | Nomination.Teaching | `tests/Unit/Selection/NominationTeachingTests.cs` | FR-012b | Built |
+| M20 | Give the game a tutorial link | Democracy | 2 Host picks | H | as M12 | PUT `/game-nights/{id}/nominations/{nid}/tutorial` `{ tutorialLink }`; the club link form under `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/tutorial` | `set_tutorial_link` | Selection · `INominate` | none | GamesOffered | Nomination.TutorialLink | `tests/Unit/Selection/NominationTeachingTests.cs` | FR-012a | Built |
+| M21 | Organiser nominates, changes or withdraws for any member (proxy) | Democracy | 2 Host picks · any time | O | `/host-call` · `HostCall.razor` · VOL, acting for a chosen member | POST · PUT · DELETE `/game-nights/{id}/nominations/for/{personId}`; PUT `/game-nights/{id}/nominations/{nid}/teaching/for/{personId}` · org | `nominate_for_member` (named 2026-12-10, NM-17; not built) | Selection · `INominate` (proxy) | none | GamesOffered, NominationWithdrawn (channel Proxy) | Nomination.IsProxy | to write: `tests/Unit/Selection/NominationTests.cs` proxy cases; `tests/E2E/HostCallJourneyTests.cs` (T149) | FR-006, FR-012 | Not built |
+| M22 | See a gentle hint when a game may not finish before closing | Democracy | 2 Host picks | H | on the game card: `GameCard.razor` · `src/Library/GameKnights.Library.Razor` | carried in M13 | carried in `get_my_nominations` | Library · playing-time fit (pure rule) | Closing time (night); teach allowance (club) | none | Game, Nomination.Teaching | `tests/Unit/Games/PlayingTimeFitTests.cs` | FR-014 | Part (T167) |
+
+### 4c. Voting phase (Democracy: Ranked choice). Signing up is voting
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M23 | Sign up for a night: add my name and pick my games, in one act | Democracy | 3 Participant choice: Ranked choice · Voting open; adding my name alone also during the Host call and late after Voting closes, with no ballot (decided 2026-12-10, NM-8; T215) | L, M | `/n/{Link}/nights/{NightId:guid}/picks/{PersonId:guid}` · `Pages/OpenLink/PicksPage.razor` · GN (area `EditPicks.razor` · RC) | The screen calls, in turn: POST `/n/{link}/nights/{nightId}/registrations` `{ name }` or `{ personId }`, then PUT `/n/{link}/nights/{nightId}/ballots/{personId}`; signed in: PUT `/me/nights/{id}/registration`, then PUT `/me/nights/{id}/ballot` · refusals: link, acct, closed, full, 409 duplicate name | `register_for_night` then `set_my_picks` | GameNights · `IRegister` (who is coming); Selection · `IRankOfferedGames` (the ballot) | Capacity limit (night); max and min ranks (strategy, night snapshot) | RegistrationChanged, VotesChanged | Registration, Ballot | `tests/E2E/OpenLinkJourneyTests.cs` (under 60 s), `tests/Unit/Selection/BallotTests.cs` | FR-001, FR-002, FR-011, FR-016 | Built as two steps; one act on the screen is T200. A sign-up with no picks is allowed (decided 2026-12-09; T205) |
+| M24 | See my picks | Democracy | 3 Ranked choice | L, M | `/n/{Link}/nights/{NightId:guid}` · `GameNightPage.razor` · GN | GET `/n/{link}/nights/{nightId}/ballots/{personId}`; GET `/me/nights/{id}/ballot` | `get_my_picks` | Selection · `ISelectionQueries` | none | none | Ballot | `tests/E2E/McpJourneyTests.cs` | FR-016 | Built |
+| M25 | Change my picks until voting closes: 1st, 2nd, 3rd by buttons and by drag, OK and Not for me | Democracy | 3 Ranked choice · Voting open | L, M | PicksPage (as M23) | PUT `/n/{link}/nights/{nightId}/ballots/{personId}` `{ ranks, ok, no, teach? }`; PUT `/me/nights/{id}/ballot` · link, acct, closed | `set_my_picks` | Selection · `IRankOfferedGames` | Max ranks 3, min 1; OK and no marks shown, hidden on a night that starts as STV (strategy, night snapshot) | VotesChanged (actor, channel) | Ballot | `tests/Unit/Selection/BallotTests.cs`, `tests/E2E/AttendeeScreensJourneyTests.cs` | FR-016, FR-016b, FR-017, FR-033 | Built; STV-night hiding is T142 |
+| M26 | Say "Needs a teach" or "Knows the game" for a game on my picks | Democracy | 3 Ranked choice · Voting open | L, M | PicksPage (area `TeachAnswers.razor` · RC) | `teach` in the ballot PUT of M25 | `set_teach_answers` | Selection · `IRankOfferedGames` | none | VotesChanged (carries no answer) | Ballot.Teach | `tests/Unit/Selection/BallotTeachTests.cs`, `tests/E2E/TeachAnswerJourneyTests.cs` | FR-016d | Built |
+| M27 | Withdraw from a night | All | none · until Voting closes in Democracy | L, M | `/n/{Link}/nights/{NightId:guid}` · `GameNightPage.razor` · GN | DELETE `/n/{link}/nights/{nightId}/registrations/{personId}` · link, acct; DELETE `/me/nights/{id}/registration` | `withdraw_from_night` | GameNights · `IRegister` | none | RegistrationChanged | Registration.Withdrawn | `tests/E2E/OpenLinkJourneyTests.cs` | FR-001 | Built |
+| M28 | Search, filter (complexity, host, mechanism) and sort the games offered | Democracy | 3 Ranked choice | L, M | `/n/{Link}/nights/{NightId:guid}` · `GameNightPage.razor` · GN (`GameFinder.razor` · `src/Library/GameKnights.Library.Razor`) | carried in M07 | `list_offered_games` | GameKnights.Api.Client · `Screens/OfferedGameFinder.cs` (no rule on the server) | none | none | none | `tests/Unit/Games/OfferedGameFinderTests.cs`, `tests/E2E/AttendeeScreensJourneyTests.cs` | FR-018a | Built (9640338) |
+| M29 | Search, filter and sort the games while picking | Democracy | 3 Ranked choice | L, M | PicksPage (as M23) | carried in M07 | `list_offered_games` | as M28 | none | none | none | as M28 | FR-018a | Built (9640338) |
+| M30 | Find a person or a game in who is coming, me first, hosts marked | All | none | L, M | `/n/{Link}/nights/{NightId:guid}` · `GameNightPage.razor` · GN | carried in M07 | `get_night` | GameKnights.Api · `Screens/OpenLinkScreen.cs` | none | none | Registration, Ballot | `tests/E2E/AttendeeScreensJourneyTests.cs` | FR-018 | Built (9640338) |
+| M31 | See each game's BGG details, with mechanisms and description on hover, focus or tap | All | none | L, M, O | game card: `GameCard.razor` · `src/Library/GameKnights.Library.Razor` | carried in M07 and M13 | `list_offered_games` | Library · `IGameQueries` | none | GameUpdated | Game (mechanisms, description cached) | `tests/Unit/Games/GameDetailsTests.cs`, `tests/Integration/BggGameDetailsTests.cs` | FR-013 | Built (9640338) |
+| M32 | A host's picks default to their own nominations, preferred first, until they change them | Democracy | 3 Ranked choice | App, for H | shown as defaults on GameNightPage and PicksPage | carried in the ballot GET of M24 | carried in `get_my_picks` | Selection · `ISelectionQueries` (default ballot) | none | none | Ballot (default), Nomination | `tests/Unit/Selection/HostDefaultPicksTests.cs` | FR-016a | Built (9640338) |
+| M33 | See everyone's picks update live | Democracy | 3 Ranked choice | L, M | GameNightPage | SignalR hub `/hubs/votes`: `RankedCounts(gameNightId, [{ gameId, count }])`, then the page reloads M07 | none: live updates are a screen behaviour | Selection · `Application/LiveVotes.cs` through the SharedKernel live-updates port | none | handles VotesChanged | none | `tests/Unit/Selection/PublishRankedCountsTests.cs` | FR-018 | Built |
+| M34 | Organiser signs a member up, or sets their picks, for them (proxy), at any time | All | none · 3 Ranked choice | O | not on any page today: T201 puts it on `/organiser/build-tables` (the "Not seated yet" list and Voters by game) | PUT `/game-nights/{id}/registrations/{personId}`, PUT `/game-nights/{id}/ballots/{personId}` · org | `sign_up_for_member` (named 2026-12-10, NM-17; not built) | GameKnights.Api · `Screens/OrganiserOverrides.cs` over `IRegister`, `IRankOfferedGames` | none | RegistrationChanged, VotesChanged (channel Proxy) | Registration, Ballot (IsProxy) | `tests/E2E/AuditTrailCoverageTests.cs` | FR-006, FR-027 | Part: operations built; no page, no tool (T201), not in the journey list |
+
+### 4d. Nights, series and phases (organiser; the phases are the mode's)
+
+`{kind}` is `HostCall` or `Voting` on a Democracy night. `Registration` as a kind, the
+`/registration/close|reopen|extend` routes and the Registration row of the phase schedule are as
+built and are removed (T197): there is no registration phase.
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M35 | The night at a glance, and the WhatsApp reminder to copy | All | none | O | `/organiser` · `Pages/Organiser/Dashboard.razor` · WEB | GET `/dashboard`; GET `/game-nights/{id}/reminder/whatsapp` · org | `get_organiser_dashboard` | GameKnights.Api · `Screens/DashboardScreen.cs` | Club link (club); how the open phase closes (mode, night snapshot) | none | GameNight, Phase, Registration, Nomination | `tests/E2E/SchedulingJourneyTests.cs` | FR-029 | Built |
+| M36 | See the series | All | none | O | `/organiser/series` · `Pages/Organiser/Series.razor` · GN | GET `/series` · org | `list_series` | GameNights · `IScheduleNights` | none | none | GameNightSeries | `tests/E2E/SchedulingJourneyTests.cs` | FR-008 | Built |
+| M37 | Create or edit a series | All | none | O | `/organiser/series` · `Series.razor` · GN | POST `/series`, PUT `/series/{id}` `{ name, weekday, everyWeeks, startTime, closingTime, venue?, capacity?, firstNight, lastNight?, phaseSchedule? }` · org, 400 `series-invalid`, 404 `series-not-found` | `create_series`, `edit_series` | GameNights · `IScheduleNights` | Club defaults (club) | GameNightOpened (its next night) | GameNightSeries | `tests/Unit/GameNights/WeeklyCycleTests.cs`, `tests/E2E/SchedulingJourneyTests.cs` | FR-008 | Part: no table limit or selection mode on a series (T070, T100, T145) |
+| M38 | End a series | All | none | O | `/organiser/series` · `Series.razor` · GN | POST `/series/{id}/end` · org | `end_series` (confirm) | GameNights · `IScheduleNights` | none | audited | GameNightSeries | `tests/Unit/GameNights/WeeklyCycleTests.cs` | FR-008 | Built |
+| M39 | Skip a series date, or put it back | All | none | O | `/organiser/series` · `Series.razor` · GN | POST `/series/{id}/skipped` `{ date }`, DELETE `/series/{id}/skipped/{date}` · org, 400 `not-a-series-date` | `skip_date`, `unskip_date` | GameNights · `IScheduleNights` | none | GameNightCancelled, GameNightOpened | GameNightSeries, GameNight | `tests/Unit/GameNights/WeeklyCycleTests.cs` | FR-010 | Built |
+| M40 | Create a one-off night | All | none | O | `/organiser/nights/new` · `Pages/Organiser/OneOffNight.razor` · GN | POST `/game-nights` `{ date, startTime?, closingTime?, name?, venue?, capacity?, fitPhases? }` · org, 400 `date-in-past` | `create_one_off_night` | GameNights · `IScheduleNights` | Club defaults (club) | GameNightOpened | GameNight | `tests/E2E/SchedulingJourneyTests.cs` | FR-008 | Part: no selection mode or table limit on the night (T100, T145) |
+| M41 | See each phase of a night: pending, open or closed, when, and its counts | Democracy (the phases shown are the mode's) | Phases: Host call, Voting | O | `/organiser/nights` · `Pages/Organiser/Nights.razor` · GN | GET `/night-control?night={id}` · 403 `organisers-only` | `get_night_control` | GameKnights.Api · `Screens/NightControlScreen.cs` (Selection `ISelectionQueries`, GameNights) | How each phase closes (mode, night snapshot) | none | Phase, GameNight | `tests/E2E/SchedulingJourneyTests.cs` | FR-009, FR-010 | Built; shows a Registration phase to remove (T197) |
+| M42 | Close a phase now (the default way a phase ends); the next phase opens | Democracy | Phases | O | `/organiser/nights` · `Nights.razor` · GN | POST `/game-nights/{id}/phases/{kind}/close` · org, 409 `phase-closed`, 409 `tables-published`, 404 `phase-not-found` | `close_phase` | Selection · `IControlPhases` | none | PhaseClosed, PhaseOpened (actor) | Phase | `tests/Unit/Selection/PhaseTests.cs`, `tests/E2E/SchedulingJourneyTests.cs` | FR-009, FR-010 | Built |
+| M43 | Open a phase that hasn't opened yet, now | Democracy | Phases | O | `/organiser/nights` · `Nights.razor` · GN | POST `…/phases/{kind}/open` · org, 409 `phase-not-pending` | `open_phase` | Selection · `IControlPhases` | none | PhaseOpened | Phase | `tests/Unit/Selection/PhaseTests.cs` | FR-010 | Built |
+| M44 | Reopen a closed phase, until a time or until closed by hand; not after tables are published | Democracy | Phases | O | `/organiser/nights` · `Nights.razor` · GN | POST `…/phases/{kind}/reopen` `{ until? }` · org, 400 `reopen-in-past`, 409 `tables-published` | `reopen_phase` | Selection · `IControlPhases` | none | PhaseOpened | Phase | `tests/E2E/SchedulingJourneyTests.cs` | FR-010 | Built |
+| M45 | Extend an open phase | Democracy | Phases | O | `/organiser/nights` · `Nights.razor` · GN | POST `…/phases/{kind}/extend` `{ until? }` · org, 400 `close-before-open` | `extend_phase` | Selection · `IControlPhases` | none | PhaseExtended | Phase | `tests/E2E/SchedulingJourneyTests.cs` | FR-010 | Built |
+| M46 | Move a night to another date; the people signed up are told | All | none | O | `/organiser/nights` · `Nights.razor` · GN | POST `/game-nights/{id}/move` `{ date }` · org, 400 `date-in-past`, 409 `night-not-open` | `move_night` | GameNights · `IScheduleNights` | none | GameNightMoved | GameNight | `tests/Unit/GameNights/WeeklyCycleTests.cs`, `tests/Unit/Notifications/NightChangeNoticeTests.cs` | FR-010 | Built (d33bff2) |
+| M47 | Cancel a night; the people signed up are told | All | none | O | `/organiser/nights` · `Nights.razor` · GN | POST `/game-nights/{id}/cancel` · org, 409 `night-not-open` | `cancel_night` (confirm) | GameNights · `IScheduleNights` | none | GameNightCancelled | GameNight.Status | as M46 | FR-010 | Built (d33bff2) |
+| M48 | See and change the club's defaults | All | none | O | `/organiser/club` · `Pages/Organiser/ClubSettings.razor` · WEB | GET · PUT `/club/defaults` `{ clubName, venue, meetingDay, startTime, closingTime, tables, capacity?, phaseSchedule }` · org | `get_club_defaults`, `set_club_defaults` | Membership · `IChangeClubSettings` | every Club row of section 6 | ClubSettingsChanged | ClubSettings | `tests/E2E/SchedulingJourneyTests.cs` | FR-008, FR-036 | Part: `phaseSchedule` moves under Democracy (T102, T136); table limit default is 12, must be none (T202) |
+| M49 | Choose the selection mode and its settings: the club's default, a series', a night's (until it opens) | All | Selection.Modes | O | sections of `/organiser/club` · `ClubSettings.razor` · WEB, `/organiser/series` · `Series.razor` · GN and `/organiser/nights/new` · `OneOffNight.razor` · GN; the Democracy section holds its phases, games per host, maximum ranks and the table building strategies offered with their default | GET `/selection/strategies` (every stage strategy by name, its settings and whether it is built); the mode travels in the club defaults, series and night bodies (fields in `contracts/http-api.md`, Selection mode) · org, 409 when the combination is not compatible | carried by `set_club_defaults`, `create_series`, `edit_series`, `create_one_off_night`; reading the strategies: `list_strategies` (named 2026-12-10, NM-17; not built) | Selection · Choose a selection mode (`ISelectionMode` registry; compatibility check) | Default selection mode (club → series → night) | SelectionModeChanged | SelectionMode | to write: `tests/Unit/Selection/SelectionModeTests.cs` (T100) | FR-039, FR-040 | Not built (T100) |
+| M50 | Change an open night's venue, closing time, capacity limit or table limit | All | none | O | `/organiser/nights` · `Nights.razor` · GN | PUT `/game-nights/{id}/settings` · org | `change_night` (named 2026-12-10, NM-17; not built) | GameNights · Edit a game night | none | GameNightEdited | GameNight | to write: `tests/Unit/GameNights/WeeklyCycleTests.cs` (T144) | FR-008, FR-011 | Not built (T144) |
+| M51 | Each series' next night opens by itself when it has no open night | All | none | App (minute worker) | none | none | none | GameNights · `IOpenNextNights`; `src/Hosts/GameKnights.Workers/MinuteWorker.cs` | Series recurrence, skipped dates (series) | GameNightOpened | GameNight | `tests/Unit/GameNights/WeeklyCycleTests.cs`, `tests/E2E/WorkersOnSqliteTests.cs` | FR-009 | Built |
+| M52 | Each module snapshots the night's mode and settings when the night opens | All | all | App (handlers of GameNightOpened) | none | none | none | Selection (mode, stage settings, phases from its strategies); Seating (strategies offered, default, points, placement rule list) | every mode, strategy and night row of section 6 | handles GameNightOpened | settings snapshots | to write: `tests/Unit/GameNights/WeeklyCycleTests.cs` snapshot case (T069, T101) | FR-039, FR-040 | Not built (T101, T102) |
+| M53 | A phase with a scheduled close closes within a minute; a phase closed by hand never closes by itself | Democracy | Phases | App (minute worker) | none | none | none | Selection · `IAdvanceDuePhases` | How each phase closes; up to 3 "closes soon" reminders, each with its own lead time and channels (mode; decided 2026-12-10, NM-13) | PhaseOpened, PhaseClosed, PhaseClosingSoon | Phase | `tests/Unit/Selection/PhaseTests.cs` | FR-009 | Built; one reminder fixed at 3 hours in code (T148, T220) |
+
+### 4e. Table building and publishing (stage 4; not a phase)
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M54 | See each offered game's points and its voters (Voters by game), under every strategy and before any is run | Democracy (needs ranked ballots; By hand shows the games with no points on other nights) | 4 Table building | O | `/organiser/build-tables` · `Pages/Organiser/BuildTables.razor` · SEAT | GET `/game-nights/{id}/seating/draft`; GET `/game-nights/{id}/seating/voters` · org (`GET /seating/current` is removed: 4i) | `get_build_tables` (takes the night) | Seating · `ISeatingQueries` (GamePoints view; ballots read from Selection by query) | Points per rank and for OK (club default, night) | none | Ballot (read), SeatingPlan | `tests/Unit/Seating/BuildTablesUseCaseTests.cs`, `tests/E2E/SeatingJourneyTests.cs` | FR-022, SC-005 | Built |
+| M55 | Run a table building strategy (By hand, Borda or STV) and take its draft | Democracy offers all three, By hand the default | 4 Table building | O | BuildTables | POST `/game-nights/{id}/seating/build` `{ strategy, gamesToRun? }` · org; warnings returned (STV with 3 ranks or fewer; draws) | `choose_table_building_strategy` | Seating · `IArrangeSeating` (Build tables) through `ITableBuildingStrategy` | Strategies offered and default (mode, night snapshot); number of games (night); table limit (night); placement rule list (night) | TablesBuilt (strategy, rules applied, seed, actor) | SeatingPlan.Draft | `tests/Unit/Seating/TableBuildingTests.cs`, `tests/Unit/Seating/StvTableBuildingTests.cs`, `tests/Property/ScoringProperties.cs` | FR-019, FR-019a, FR-019b, FR-020, FR-021 | Built; offers every built strategy, not the night's (T108) |
+| M56 | Choose the games that run by ticking them (By hand) | All | 4 Table building: By hand | O | BuildTables | PUT `/game-nights/{id}/seating/games-that-run` `{ offerIds }` · org, 409 `one-game-per-host`, 409 `table-limit` | `set_games_that_run` | Seating · `IArrangeSeating` | Table limit (night) | GamesThatRunSet (audited) | SeatingPlan.Draft | `tests/Unit/Seating/BuildTablesUseCaseTests.cs`, `tests/E2E/SeatingJourneyTests.cs` | FR-021 | Built |
+| M57 | Keep a strategy's draft as a proposal, to compare with others | Democracy | 4 Table building | O | BuildTables | POST `/game-nights/{id}/seating/proposals` `{ strategy, gamesToRun? }` · org | `propose_tables` | Seating · `IArrangeSeating` | as M55 | TablesBuilt | Proposal | `tests/Unit/Seating/BuildTablesUseCaseTests.cs` | FR-019a, FR-041 | Built (1220743); analyses to compare with are T109 |
+| M58 | Adopt a kept proposal as the draft | Democracy | 4 Table building | O | BuildTables | POST `/game-nights/{id}/seating/proposals/{pid}/adopt` · org | `adopt_tables_proposal` | Seating · `IArrangeSeating` (Adopt a draft) | none | audited | SeatingPlan.Draft | `tests/Unit/Seating/BuildTablesUseCaseTests.cs` | FR-041 | Built (1220743) |
+| M59 | Set or change how many games run | All | 4 Table building | O | BuildTables | PUT `/game-nights/{id}/seating/games-to-run` `{ count }` · org; cleared, the strategy proposes participants ÷ average table size, rounded up | `set_games_to_run` | Seating · `IArrangeSeating` | Average table size (club); table limit (night) | audited | SeatingPlan.GamesToRun | `tests/Unit/Seating/BuildTablesUseCaseTests.cs` | FR-021, FR-022 | Built (1220743) |
+| M60 | Customise the points per rank for this night | Democracy | 4 Table building | O | BuildTables | PUT `/game-nights/{id}/seating/points` `{ perRank: [3, 2, 1], ok: 0.5 }` · org | `set_night_points` | Seating · `IArrangeSeating` | Points per rank (club default) | audited | TableBuildingSettings (night) | `tests/Unit/Seating/BuildTablesUseCaseTests.cs` | FR-021a | Built (1220743) |
+| M61 | Add a table for an offered game and its host, drop a table, or change a table's game | All | 4 Table building: By hand | O | BuildTables | POST `/game-nights/{id}/seating/tables`, DELETE `…/seating/tables/{tableNo}`, PUT `…/seating/tables/{tableNo}/game` · org, 409 `one-game-per-host`, 409 `table-limit` | `add_table`, `remove_table`, `swap_table_game` | Seating · `IArrangeSeating` | Table limit (night) | audited | SeatingPlan.Draft | `tests/Unit/Seating/SeatingPlanTests.cs` | FR-021, FR-023 | Built (1220743) |
+| M62 | Seat, move or unseat a person, by drag and by buttons, seeing each placement rule's warning or hint; an organiser may override any rule | All | 4 Table building; placement rules | O | BuildTables (`MoveTo.razor` · SEAT) | PUT `/game-nights/{id}/seating/draft`, PUT `…/seating/draft/tables/{tableNo}` · org; never refused because of a rule; each seat comes back with its rule results | `seat_person` | Seating · `IArrangeSeating` (Override a seat); `IPlacementRules` | Placement rule list (night); each rule's settings | SeatChanged (naming any hard rule overridden) | SeatingPlan.Draft, Seat.OverriddenRules | `tests/Unit/Seating/SeatingPlanTests.cs`, `tests/Unit/Seating/PlacementOverrideTests.cs`, `tests/E2E/AuditTrailCoverageTests.cs` | FR-023, FR-027, FR-045, FR-045a | Built (21c2ecc) |
+| M63 | **Removed** (decided 2026-12-09): the Save draft button and the `save_tables_draft` tool promised something that does not exist; every change to a draft is saved as it is made | All | 4 Table building | — | — | — | — | — | — | — | — | — | FR-024 | Built; to remove (T204) |
+| M64 | Preview, then publish the tables; a later publish tells only the people whose seat changed | All | 4 Table building | O | BuildTables | POST `/game-nights/{id}/seating/publish` · org; warnings returned, never blocking: people not seated, tables below minimum, seats that break a hard rule | `publish_tables` | Seating · `IArrangeSeating` (Publish tables) | none | TablesPublished (changed personIds) | SeatingPlan.Published | `tests/Unit/Seating/SeatingPlanTests.cs`, `tests/E2E/SeatingJourneyTests.cs` | FR-024, FR-025 | Built |
+| M65 | See where I am sitting, once published, first names only | All | 4 Table building | L, M | `/n/{Link}/nights/{NightId:guid}` · `GameNightPage.razor` · GN (`PublicTables.razor` · SEAT) | carried in M07; GET `/me/nights/{id}/table` · mem | `where_am_i_sitting` | Seating · `ISeatingQueries` | none | none | SeatingPlan.Published | `tests/E2E/SeatingJourneyTests.cs`, `tests/E2E/PrivacyTests.cs` | FR-026 | Built |
+| M66 | Turn placement rules on or off and order them (the organiser's standing list) | All | Placement rules | O | `/organiser/placement-rules` · `Pages/Organiser/PlacementRules.razor` · SEAT | GET · PUT `/seating/placement-rules` `{ rules: [{ name, on }] }` · org | `get_placement_rules`, `set_placement_rules` | Seating · `IManagePlacementRules` | Placement rule list (organiser's standing list) | PlacementRulesChanged | PlacementRuleList | `tests/Unit/Seating/PlacementRuleTests.cs` | FR-043, FR-044 | Built (21c2ecc); decided 2026-12-10 (NM-16): renamed Policies, one shared page grouped by feature, only policies for configured things shown, club and night or series levels (T222) |
+| M67 | Change a placement rule's settings (Newcomers off heavy games: the weight limit) | All | Placement rules | O | PlacementRules | PUT `/seating/placement-rules/{name}/settings` `{ weightLimit }` · org | `set_placement_rule_settings` | Seating · `IManagePlacementRules` | Weight limit 3.0 (rule) | PlacementRulesChanged | rule settings | `tests/Unit/Seating/PlacementRuleTests.cs` | FR-044, FR-046 | Built (21c2ecc) |
+| M68 | Keep two people apart: add or remove a pair; only organisers ever see the pairs | All | Placement rules: Keep-apart pairs | O | PlacementRules | GET · POST `/seating/placement-rules/KeepApart/pairs` `{ personA, personB }`, DELETE `…/pairs/{pairId}` · org, 409 when it exists or names one person twice | `add_keep_apart_pair`, `remove_keep_apart_pair` | Seating · `IManagePlacementRules` | none | PlacementRulesChanged | KeepApartPair | `tests/Unit/Seating/PlacementRuleTests.cs`; to write: a privacy case that no one else reads a pair (T077) | FR-046 | Built (21c2ecc) |
+| M69 | Mark or unmark a member as new, over the automatic flag | All | none (Membership's newcomer mark) | O | PlacementRules | PUT `/members/{personId}/new` `{ isNew }` (`null` returns to automatic) · org | `mark_newcomer` | Membership owns the mark (decided); as built it is set through Seating's `PlacementRulesApplication.cs`: moves in T152 | Newcomer nights (club) | NewcomerMarkChanged | Membership.NewcomerOverride | `tests/Unit/Seating/PlacementRuleTests.cs` | FR-022b | Part (T152) |
+| M70 | Change one night's placement rules, or return the night to the standing list | All | Placement rules | O | PlacementRules (night chosen on the page) | GET · PUT · DELETE `/game-nights/{id}/seating/placement-rules` · org | `set_placement_rules`, `clear_night_placement_rules` | Seating · `IManagePlacementRules` | Placement rule list (night) | PlacementRulesChanged | NightPlacementRules | `tests/Unit/Seating/PlacementRuleTests.cs` | FR-043 | Built (21c2ecc) |
+| M71 | A person counts as new for their first N game nights | All | none | App | flagged on BuildTables: the Not seated yet list, Voters by game and tables | carried in M54 | carried in `get_build_tables` | Membership · newcomer marks query | Newcomer nights, default 3 (club) | none | Membership.IsNew; counted from the nights signed up for until check-in exists | to write: `tests/Unit/Membership/NewcomerMarkTests.cs` (T152) | FR-022b | Part; organisers are not flagged, as built (decided 2026-12-10, NM-18) |
+| M72 | Export a night's registrations with picks as CSV | All | none | O | `/organiser/nights` · `Nights.razor` · GN (link "On paper") | GET `/game-nights/{id}/exports/registrations.csv` · 403 `organisers-only`, 404 `night-not-found` | `export_registrations_csv` | GameKnights.Api · `Screens/ExportsScreen.cs` | none | none | Registration, Ballot | `tests/Unit/Exports/CsvExportTests.cs`, `tests/E2E/ExportJourneyTests.cs` | FR-030 | Built |
+| M73 | Export a night's published tables as CSV | All | none | O | BuildTables (link "On paper") | GET `/game-nights/{id}/exports/tables.csv` | `export_tables_csv` | GameKnights.Api · `Screens/ExportsScreen.cs` | none | none | SeatingPlan.Published | as M72 | FR-030 | Built |
+| M74 | Print the night: tables and everyone signed up with their picks | All | none | O | `/organiser/nights/{NightId:guid}/print` · `Pages/Organiser/PrintNight.razor` · SEAT | GET `/game-nights/{id}/exports` | none: a print stylesheet is web-only; an assistant gets the same lists as CSV | GameKnights.Api · `Screens/ExportsScreen.cs` | none | none | as M72, M73 | `tests/E2E/ExportJourneyTests.cs` | FR-030 | Built |
+
+### 4f. Members and the club (organiser)
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M75 | See and copy the club link | All | none | O | `/organiser/members` · `Pages/Organiser/Members.razor` · MEM | GET `/club-link` · org | `get_club_link` | Membership · `IClubLink` | Club link version (club) | none | ClubSettings.ClubLinkVersion | `tests/Unit/Membership/ClubLinkTests.cs`, `tests/E2E/ClubLinkJourneyTests.cs` | FR-004 | Built |
+| M76 | Reset the club link, after confirming; the old link and its cookies stop at once | All | none | O | Members | POST `/club-link/reset` · org | `reset_club_link` (confirm) | Membership · `IClubLink` | none | ClubLinkReset | ClubSettings.ClubLinkVersion | as M75 | FR-004 | Built |
+| M77 | See the members and name-only members | All | none | O | Members | GET `/members` · org | `list_members` | GameKnights.Api · `Screens/MembersScreen.cs` | none | none | Person, Membership | `tests/E2E/JoinAndMergeJourneyTests.cs` | FR-006 | Built |
+| M78 | Add a name-only member | All | none | O | Members | POST `/people/name-only` `{ name }` · org, 409 duplicate name | `add_name_only_member` | People · `IAddNameOnlyMember` | none | NameOnlyMemberAdded | Person | `tests/Unit/People/DisplayNameTests.cs` | FR-006 | Built |
+| M79 | Merge a name-only member into an account | All | none | O | Members | POST `/people/{id}/merge` · org | `merge_name_only_member` (confirm) | People · `IMergePeople` | none | PeopleMerged | every module's person ids | `tests/Unit/People/MergeTests.cs`, `tests/E2E/JoinAndMergeJourneyTests.cs` | FR-006 | Built |
+| M80 | Make a member with an account an organiser; they are emailed | All | none | O | Members | POST `/members/{personId}/make-organiser` · org, `organiser-needs-account` | `make_organiser` (confirm) | Membership · `IChangeRole` | none | RoleChanged | Membership.Role | `tests/Unit/Membership/RoleChangeTests.cs`, `tests/E2E/OrganiserRoleJourneyTests.cs`, `tests/Unit/Notifications/RoleChangeMessageTests.cs` | FR-042 | Built |
+| M81 | Step an organiser down, oneself included; the club keeps at least two | All | none | O | Members | POST `/members/{personId}/step-down` · org, `organisers-last`, 409 `organisers-minimum` | `step_down_organiser` (confirm) | Membership · `IChangeRole` | none | RoleChanged | Membership.Role | as M80 | FR-042 | Built |
+| M82 | See a member's settings | All | none | O | `/organiser/members/{PersonId:guid}/settings` · `Pages/Organiser/MemberSettings.razor` · MEM | GET `/members/{id}/settings` · org, 404 `person-not-found` | `get_member_settings` | GameKnights.Api · `Screens/MemberSettingsScreen.cs` | Display name, emails (member) | none | Person, ChannelPreference | `tests/Unit/People/MemberSettingsTests.cs` | FR-027a | Built |
+| M83 | Change a member's display name for them | All | none | O | MemberSettings | PUT `/members/{id}/name` `{ name }` · org, 409 `name-taken` | `rename_member` (confirm) | People · `IRenameMember` | none | MemberSettingsChanged (channel Proxy) | Person.DisplayName | `tests/Unit/People/MemberSettingsTests.cs` | FR-027a | Built |
+| M84 | Change which emails a member gets, for them | All | none | O | MemberSettings | PUT `/members/{id}/emails` `{ kind, on }` · org, 400 `needs-account` | `set_member_email` (confirm) | Notifications · `ISetMemberEmails` | none | MemberSettingsChanged | ChannelPreference | `tests/Unit/People/MemberSettingsTests.cs` | FR-027a | Built |
+| M85 | Read the audit trail, filtered by night, person, kind and dates | All | none | O | `/organiser/audit` · `Pages/Organiser/Audit.razor` · MEM | GET `/audit?night=&person=&kind=&from=&to=&page=&pageSize=` · 403 `organisers-only`, 400 `dates-invalid` | `get_audit_log` | Membership · audit trail query | none | handles every auditable event | AuditEntry | `tests/E2E/AuditJourneyTests.cs`, `tests/E2E/AuditTrailCoverageTests.cs` | FR-031, SC-006 | Built |
+| M86 | Open the one-time setup link, become the first organiser and enter the club's details | All | none | first organiser | `/setup/{token}` (page address); the first-run page `Pages/Setup/FirstRun.razor` · WEB is not built | GET `/setup/{token}` · refusals redirect to `/notice/already-set-up`, `/notice/club-name-required` | none: there is no account yet | Membership · `ISetUpTheClub` | Club name (club; from configuration as built) | RoleChanged, ClubSettingsChanged | Membership, ClubSettings | `tests/E2E/FirstRunTests.cs` | FR-035, FR-036 | Part: no club details in the flow (T086) |
+
+### 4g. System admin area
+
+Decided: the area is separate from the organiser screens and holds Theme, Email setup, Import,
+Export and Backup; Theme and Email setup move into it. Decided 2026-12-10: only system admins use
+it (NM-1); the area and the moves of Theme and Email setup are slice 1, and Import, Export and
+Backup a later slice, not yet named (NM-2); its pages are `/admin/theme`, `/admin/email`,
+`/admin/import`, `/admin/export` and `/admin/backups`, with an "Admin" link in the header seen only
+by system admins; the new tools are `import_club_history`, `export_club_data`, `list_backups`,
+`take_backup` and `restore_backup`, with API operations named to match (NM-3); Export is one JSON
+file in the shape of the club import file, a restore is confirmed by typing the club's name and
+takes a backup first, and backups are kept in blob storage, taken by a scheduled worker (NM-4).
+The page and its operations' paths for naming another system admin are not named (NM-24).
+Decided 2026-12-09 for Import: it shows a preview first and takes a file of up to
+20 MB; it never changes club settings; imported people are name-only members, never accounts. The built operations and tools keep their paths and names.
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M87 | Choose the club's theme | All | none | S | `/admin/theme` (decided 2026-12-10; as built `/organiser/theme`) · `Pages/Organiser/Theme.razor` · WEB | GET `/club/themes`, PUT `/club/theme` `{ theme }` (`neutral` or `ssbg`) · org as built; system admins only (T192) | `get_club_themes`, `set_club_theme` | Membership · `IChangeClubSettings` | Theme (club) | ClubSettingsChanged | ClubSettings.Theme | `tests/E2E/ThemeJourneyTests.cs`, `tests/Unit/Membership/ClubThemeContrastTests.cs` | FR-038, FR-051 | Built; the move is T192; the contrast check on the page is removed, the automated contrast test stays (decided 2026-12-10, NM-6; T214) |
+| M88 | See the club's email setup | All | none | S | `/admin/email` (decided 2026-12-10; as built `/organiser/email`) · `Pages/Organiser/EmailSetup.razor` · NOT | GET `/club/email` · org as built; system admins only (T192) | `get_email_setup` | Notifications · `IEmailSetup` | Email setup (club) | none | EmailSetup | `tests/Unit/Notifications/EmailSetupTests.cs` | FR-051a | Built; the move is T192 |
+| M89 | Set the club's mail account and switch email on or off | All | none | S | as M88 | PUT `/club/email` `{ on, host, port, from, userName?, password?, useSsl }` · 400 `email-port`, `email-from`, `email-incomplete`, `email-host` | `set_email_setup` (confirm; never takes the password) | Notifications · `IEmailSetup` | none | EmailSetupChanged (never with the password) | EmailSetup (password encrypted) | `tests/Unit/Notifications/EmailSetupTests.cs` | FR-051a | Built |
+| M90 | Send a test email to myself | All | none | S | as M88 | POST `/club/email/test` · 400 `email-off`, `no-email` | `send_test_email` | Notifications · `IEmailSetup` | none | none | none | `tests/Unit/Notifications/EmailSetupTests.cs` | FR-051a | Built |
+| M91 | Import the club's history from the club import file | All | none | S | `/admin/import` (not built) | `ImportClubHistory` (path not confirmed) | `import_club_history` | one "Import club history" use case, the same one `Build.ps1` and the seed use; composed over People, GameNights and Seating | none | the events of the use cases it calls; no email is sent for an imported night | Person, GameNight, SeatingPlan.Published | to write with T193 | FR-052 | Not built; a later slice (NM-2) |
+| M92 | Export the whole club's data | All | none | S | `/admin/export` (not built) | `ExportClubData` (path not confirmed) | `export_club_data` | one JSON file in the shape of the club import file (NM-4); composed over every module | none | audited | every module's data | to write with T194 | FR-053 | Not built; a later slice (NM-2) |
+| M93 | See the backups, take one now, restore one | All | none | S | `/admin/backups` (not built) | `ListBackups`, `TakeBackup`, `RestoreBackup` (paths not confirmed) | `list_backups`, `take_backup`, `restore_backup` | a restore is confirmed by typing the club's name and takes a backup first; a scheduled worker takes backups (NM-4; T213) | none | audited | blobs in the `backups` container | to write with T195, T213 | FR-054 | Not built; a later slice (NM-2) |
+| M94 | **Not a moment** (decided 2026-12-09): the BGG token is asked for at deploy and kept in Key Vault (`Bgg--Token`); nobody enters it in the app | All | none | the person who deploys | none | none | none | Library · `src/Library/Reference/Bgg/` reads it from configuration | BGG token (deployment) | none | Key Vault | `tests/Integration/BggAdapterTests.cs` | FR-036 (corrected) | Built; T087 is void |
+
+### 4h. Messages (the app; account holders only)
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M95 | Email at each phase: "nominations open", "voting open", "voting closes soon" (scheduled close only) | Democracy | Phases | App → M | the email links to the club link opened on the night (M07) | none | none | Notifications · handlers in `Application/NotificationsApplication.cs` | Email on (club); email per kind (member) | handles PhaseOpened, PhaseClosingSoon | Message | `tests/Unit/Notifications/MessageRulesTests.cs` | FR-028 | Built; the three kinds are fixed in Notifications, not declared by Democracy's strategies (T124) |
+| M96 | Email for every mode: "tables published", "your seat changed", "night cancelled", "night moved", "role changed" | All | none | App → M | the email links to the night (M07) | none | none | Notifications · as M95, `Application/RoleChangeMessages.cs` | as M95 | handles TablesPublished, SeatChanged, GameNightCancelled, GameNightMoved, RoleChanged | Message | `tests/Unit/Notifications/MessageRulesTests.cs`, `tests/Unit/Notifications/NightChangeNoticeTests.cs`, `tests/Unit/Notifications/RoleChangeMessageTests.cs` | FR-028, FR-042 | Built |
+
+### 4i. Decided 2026-12-09, after the rows above were written
+
+Source: `private/spec-check/triage.md`, decided by Martin on 2026-12-09. New moments first, then
+what existing rows gain or lose.
+
+**New moments**
+
+| # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| M97 | Sign out; the top bar shows my name | All | none | M, O | top bar of every page · `Shared/MainLayout.razor` · WEB | POST `/auth/sign-out` (page address; `src/Hosts/GameKnights.Api/Auth/SignInEndpoints.cs`) | none: a tool call carries its own token and has no browser session to end | GameKnights.Api · sign-in endpoints | none | none | the sign-in cookie | to write: `tests/E2E/PublicPagesTests.cs` (T198) | FR-005 | Built, untested |
+| M98 | A person who is signed in but is not a member is told to open the club's link, which they get from an organiser | All | none | signed in, not a member | `/` · `Pages/Home.razor` · WEB | GET `/me` · 403 `members-only` | none: not a member, so no tool answers | Membership · `IMembershipQueries` | none | none | none | to write: `tests/E2E/PublicPagesTests.cs` (T198) | FR-005, FR-038b | Built, untested |
+| M99 | "Welcome, you've joined the club." after joining | All | none | L, M | `/` · `Pages/Home.razor` · WEB | carried by the join (M02, M04) | none: a screen message | Membership · `IJoinTheClub` | none | MemberJoined | none | `tests/E2E/JoinAndMergeJourneyTests.cs` | FR-005 | Built |
+| M100 | Install the site on a phone as an app | All | none | anyone | the web app manifest linked from `App.razor` · WEB | none | none: a browser feature | none | Club name, theme (club) | none | none | to write: `tests/E2E/PublicPagesTests.cs` checks the manifest answers (T198) | design: App experience | Built, untested |
+| M101 | Change a table's minimum and maximum players (tables need not be full) | All | 4 Table building | O | BuildTables | PUT `/game-nights/{id}/seating/draft/tables/{tableNo}` `{ minPlayers, maxPlayers }` · org; a maximum below the people already seated is refused | `set_table_players` (named 2026-12-10, NM-17; not built: the operation has no tool yet, which breaks parity) | Seating · `IArrangeSeating` | none | audited | SeatingPlan.Draft | `tests/Unit/Seating/SeatingPlanTests.cs` (`A_tables_maximum_cannot_drop_below_the_people_already_seated`) | FR-023 | Part: no tool (T208) |
+| M102 | After publishing, see by name everyone who was told, so the rest can be told in WhatsApp | All | 4 Table building | O | BuildTables | carried in the answer to POST `/game-nights/{id}/seating/publish` | carried in `publish_tables` | Seating · `IArrangeSeating`; Notifications | none | TablesPublished | Message | `tests/E2E/SeatingJourneyTests.cs` | FR-025, FR-029 | Built |
+| M103 | After moving or cancelling a night, get a text to paste into WhatsApp (name-only members get no email) | All | none | O | `/organiser/nights` · `Nights.razor` · GN | carried in the answers to POST `/game-nights/{id}/move` and `/cancel` | carried in `move_night`, `cancel_night` | GameNights · `IScheduleNights` (`Application/Scheduling.cs`) | Club link (club) | GameNightMoved, GameNightCancelled | none | `tests/Unit/Notifications/NightChangeNoticeTests.cs`, `tests/E2E/SchedulingJourneyTests.cs` | FR-029, FR-010 | Built |
+| M104 | Cached BGG details are refreshed in the background once they are 7 days old | All | none | App | none | none | none | Library · `IFindAGame` through the one throttled BGG worker | none | GameUpdated | Game | `tests/Unit/Games/GameDetailsTests.cs` | FR-013 | Built |
+
+**What existing rows gain (decided features)**
+
+| Row | Gains | Task |
+|---|---|---|
+| M04 | Signing in a new way with the same verified email joins the existing account, never a second one. The Auth0 sign-in page takes the club's colours and logo | built; test in T198 |
+| M07 | The night's page shows how many are coming, against the capacity limit where one is set and alone where there is none | built |
+| M17 | A host can raise a game's maximum players when its expansions allow more. The range defaults to BGG's and is the host's to set: a range outside BGG's is not refused | T205 |
+| M19, M20 | A host can change the teaching choice and the tutorial link after voting closes (the host journey's "Prepare players") | T205 |
+| M28, M29 | Each filter choice shows how many games have it | built |
+| M30 | A person with an account has a padlock beside their name, to show why their entry cannot be changed through the link. A themed icon, not an emoji | T210 |
+| M34 | An organiser can sign someone up past the capacity limit, and at any time | built |
+| M35 | The dashboard shows where each phase stands and three counts: people signed up, games offered, people who have picked | built; the label "Registered" is reworded in T197 |
+| M38, M39, M43 | Kept as decided: a series has a last night and can be ended; a skipped date can be put back, with its night and sign-ups; a phase can be opened early by hand | built |
+| M55 | When a draft is already adopted, running a strategy again keeps the new run as a proposal to compare; only a first build is adopted at once | T208 |
+| M57 | The last 6 drafts are kept (S38) | built |
+| M62 | Seating a person who has not signed up signs them up in the same step (latecomers) | T208 |
+| M65 | The published tables name each table's host | built |
+| M79 | On a merge the account's own sign-up, picks and seat win; what was dropped from the name-only member is recorded in the audit trail | T210 |
+| M85, M96 | Kept as decided: organisers read the audit trail; a role change by someone else is emailed | built |
+| M89 | Email setup has "Use a secure connection (TLS)" and "Remove the saved password" | built |
+| M91 | Import shows a preview first and takes a file of up to 20 MB | with T193 |
+| M96 | The "tables published" and "your seat changed" emails carry the game's tutorial link | built |
+| M71, S37 | Newcomers off heavy games blocks a game at the weight limit and above ("no 3.0+"), not only above it | built; wording corrected in the spec |
+| Deployment | Docker runs the containers on Linux, macOS and CI (Windows stays WSL only). Log Analytics and Application Insights stay, with no names in telemetry | built |
+
+**What existing rows lose (decided not to exist)**
+
+| Row | Loses | Task |
+|---|---|---|
+| M04, M08 | The Suspended membership state and its `suspended` notice: nothing can set it | T207 |
+| M04 | A new account whose name is taken is never given a name made from their email: they are asked for a name that is free (FR-001a) | T210 |
+| M06, M07, M23, M24, M27 | The club link operations with no night in the address (`GET /n/{link}`, `POST /n/{link}/registrations`, `DELETE /n/{link}/registrations/{personId}`, `GET · PUT /n/{link}/ballots/{personId}`): one club link, every night named. The `/n/{link}/nights/{nightId}/…` operations stay | T204 |
+| M13, M54 | The "current night" addresses `GET /host-call` and `GET /seating/current`: with several series there is no single current night | T204 |
+| M16 | A host's first nomination is no longer marked preferred by itself, and the mark no longer passes on when it is withdrawn: the host chooses | T205 |
+| M25 | A ballot with no ranked game is no longer refused | T205 |
+| M35 | The "Club look" section on the dashboard: Theme is in the System admin area | T204 (the link), T192 |
+| M40 | The one-off night switch "Fit the phases around this date" (`fitPhases`): a night follows its mode's schedule like any other | T204 |
+| M44 | Reopening a phase no longer sends the "open" email again | T209 |
+| M48 | "Usual night" and "Starts" on the club defaults (S04), the built-in Monday, 19:00, 23:00, Europe/London and 15 minutes, and the copy of the club link with its Copy button (the link's one home is Members, M75) | T206 |
+| M48, M52 | `ScoringMethod`, "Seating approach" (`AllocatorWithReview`) and "Allocator" (`Manual`) as club settings and extension points: By hand is the table building strategy | T207 |
+| M63 | The row itself: Save draft and `save_tables_draft` | T204 |
+| M74 | When and how each person signed up, on the print page: paper is for running the night; the audit trail has it | T204 |
+| M86 | The club's name set at deploy (`Club__Name`): it is entered in the app at first run | T086 |
+| M88 to M90 | Email sent from deployment configuration when the app has no setup: in development only | T209 |
+| M91 | "Also apply the file's club settings" on Import; imported people as accounts (the Sheet seed makes `…@example.test` accounts today) | T209, T193 |
+| Deployment | Storage for "club images" and the site's right to write blobs (the backups container stays); SQL Server as a second database engine and its baseline-migration logic | T211 |
+
+**Counts**: 104 rows, 102 live moments (M63 is removed; M94 is kept only as a record): 11 getting in, 11 host call,
+12 voting, 19 nights and phases, 20 table building, 12 members and the club, 8 system admin (M94 is
+kept as a record that the token is the deployment's), 2 messages, 8 added on 2026-12-09. Democracy's own rows are M12 to M26, M28, M29, M32, M33 and M95; the phase rows (M41 to M45, M53) show whatever phases the night's mode has; the rest are for every mode.
+
+## 5. Pages
+
+Every page uses the shared layout (`src/Hosts/GameKnights.Web/Shared/MainLayout.razor`) and the
+theme roles in `src/Hosts/GameKnights.Web/wwwroot/app.css`, follows the design canvas, and carries a
+plain-language help block (`tests/Architecture/HelpTests.cs` fails when one is missing). No page is built or added until Martin has approved its design (AGENTS.md).
+
+**The menu as built** (`MainLayout.razor`): the club's name and mark link to `/`. An organiser gets
+a row of links: Dashboard, Nights, Build tables, Members, Audit trail, Club settings, Email. A
+signed-in member who is not an organiser gets one link, "Dashboard" (to `/organiser`, which they
+cannot open: decided 2026-12-09 that it goes, T203). Everyone signed in gets their name and "Sign out"; everyone else gets
+"Sign in". **Decided changes**: Email leaves the organiser menu for the System admin area (T192);
+an "Admin" link in the header, seen only by system admins, leads to the System admin area (decided
+2026-12-10, NM-3). **The navigation is rebuilt** (decided 2026-12-10, NM-10, NM-11): it follows the
+design canvas and serves members, organisers and system admins (organisers and system admins may
+also be members who take part), as one menu or several. It is not designed yet; a new design must
+be approved by Martin before any of it is built (T217). Correction (2026-12-10): it was never
+decided that "Use with your AI assistant" goes in a member's menu. It is in no menu: it is shown
+only on the person's own admin page, which has an MCP page telling them how to use it (P30, T218).
+As built it is a tile on the home page.
+
+**Design boards** (decided 2026-12-10, NM-20): the design canvas is exported into the repository with
+each board's approval status, and each page row below links to its board once exported (T224). Until
+then no row has a link.
+
+**On a phone** (as built, `app.css`): one breakpoint at `max-width: 40rem`; below it the content is
+one column and the tables of people and games stack. Attendee pages are designed phone-first (the
+participant's and host's main device is the phone); Build tables is designed for a laptop and
+stays usable on a phone because every drag has a button ("Move to table…"). Game details that show
+on hover on a laptop show on focus and from a tap on a phone (FR-013). A print stylesheet leaves
+out the top bar and buttons.
+
+| # | Route | Component · project | Who may open it | In the menu | Not in the menu: reached from | On a phone | Moments |
+|---|---|---|---|---|---|---|---|
+| P01 | `/` | `Pages/Home.razor` · WEB | anyone; shows the public welcome, or "Your pages" tiles when signed in or remembered | the club's name in the top bar | | one column of tiles | M01, M03, M09 |
+| P02 | `/n/{Link}` | `Pages/OpenLink/GameNightPage.razor` · GN | anyone with the club link | no | the link shared in WhatsApp; the cookie from `/` | phone-first; nights as a list | M02, M03, M06 |
+| P03 | `/n/{Link}/nights/{NightId:guid}` (also `/n/{Link}?night=`) | `GameNightPage.razor` · GN | anyone with the club link | no | P02; links in emails and the WhatsApp reminder | phone-first; games as cards, people table stacks; details from a tap | M07, M24, M27, M28, M30, M65 |
+| P04 | `/n/{Link}/nights/{NightId:guid}/picks/{PersonId:guid}` | `Pages/OpenLink/PicksPage.razor` · GN, with `EditPicks.razor` and `TeachAnswers.razor` · RC | anyone with the club link, for a name-only person; the member themself when signed in | no | P03 "Pick your games" | phone-first; 1st, 2nd, 3rd, OK and Not for me are buttons; reorder by buttons | M23, M25, M26, M29 |
+| P05 | `/n/{Link}/nights/{NightId:guid}/host` | `Pages/LinkHostCall.razor` · VOL, with `NominateGames.razor` · HP | anyone with the club link, for a name-only person | no | P02 and P03 "Nominate games" | phone-first | M12 to M20 |
+| P06 | `/host-call` | `Pages/HostCall.razor` · VOL, with `NominateGames.razor` · HP | member | no | home tile "Nominate games" | phone-first | M12 to M21 |
+| P07 | `/me/channels` | `Pages/Me/Channels.razor` · NOT | member | no | home tile "Your emails" | one column of switches | M11 |
+| P08 | `/me/ai-assistant` | `Pages/Me/AiAssistant.razor` · WEB | member; shown locked with "Login required" to others | no (corrected 2026-12-10: in no menu; it becomes the MCP page of the person's own admin page, P30, T218) | home tile "Use with your AI assistant", as built | one column | M10 |
+| P09 | `/organiser` | `Pages/Organiser/Dashboard.razor` · WEB | organiser | Dashboard | | one column; the reminder has a Copy button. No "Club look" section (decided 2026-12-09) | M35 |
+| P10 | `/organiser/nights` | `Pages/Organiser/Nights.razor` · GN | organiser | Nights | | phase rows stack; every action is a button | M41 to M47, M50, M72 |
+| P11 | `/organiser/nights/new` | `Pages/Organiser/OneOffNight.razor` · GN | organiser | no | P10 "Add a one-off night" | form in one column | M40, M49 |
+| P12 | `/organiser/series` | `Pages/Organiser/Series.razor` · GN, with `PhaseScheduleEditor.razor` | organiser | no | P10 and P15 | form in one column | M36 to M39, M49 |
+| P13 | `/organiser/build-tables` | `Pages/Organiser/BuildTables.razor` · SEAT, with `MoveTo.razor` | organiser | Build tables | | built for a laptop; usable by buttons | M34, M54 to M64, M73 |
+| P14 | `/organiser/placement-rules` | `Pages/Organiser/PlacementRules.razor` · SEAT | organiser | no | P13 and P15 | list; reorder by buttons | M66 to M70 |
+| P15 | `/organiser/club` | `Pages/Organiser/ClubSettings.razor` · WEB | organiser | Club settings | | form in one column | M48, M49 |
+| P16 | `/organiser/members` | `Pages/Organiser/Members.razor` · MEM | organiser | Members | | list stacks | M75 to M81 |
+| P17 | `/organiser/members/{PersonId:guid}/settings` | `Pages/Organiser/MemberSettings.razor` · MEM | organiser | no | P16, beside a member | form in one column | M82 to M84 |
+| P18 | `/organiser/audit` | `Pages/Organiser/Audit.razor` · MEM | organiser | Audit trail | | entries stack | M85 |
+| P19 | `/organiser/nights/{NightId:guid}/print` | `Pages/Organiser/PrintNight.razor` · SEAT | organiser | no | P10 and P13 "On paper" | prints | M74 |
+| P20 | `/admin/theme` (decided 2026-12-10; as built `/organiser/theme`) | `Pages/Organiser/Theme.razor` · WEB | as built organiser; system admin only (decided 2026-12-10, NM-1) | no | the "Admin" link in the header (system admins only); as built P09 "Club look", which is removed (4i) | one column | M87 |
+| P21 | `/admin/email` (decided 2026-12-10; as built `/organiser/email`) | `Pages/Organiser/EmailSetup.razor` · NOT | as built organiser; system admin only (decided 2026-12-10, NM-1) | Email, as built; leaves the organiser menu (T192) | the "Admin" link in the header (system admins only) | form in one column | M88 to M90 |
+| P22 | `/notice/{Code}` | `Pages/Notice.razor` · WEB | anyone | no | redirects from `/join/{link}`, `/setup/{token}` and sign-in | centred page | M08 |
+| P23 | `/not-found`, `/{*path:nonfile}` | `Pages/NotFound.razor` · WEB | anyone | no | any address with nothing there (404) | centred page | M08 |
+| P24 | `/error` | `Pages/Error.razor` · WEB | anyone | no | a failure on the server | centred page | M08 |
+| P25 | `/organiser/seating` | `Pages/Organiser/Seating.razor` · SEAT | organiser | no | old links only: it redirects to P13 | redirects | none |
+| P26 | "Sign in first" (no route of its own) | `Routes.razor` · WEB | anyone not signed in who opens a page that needs an account | no | any member or organiser page | centred page with a Sign in button | M08 |
+| P27 | `/admin/import` (decided 2026-12-10; not built; later slice) | not named | system admin | no | the System admin area | not designed | M91 |
+| P28 | `/admin/export` (decided 2026-12-10; not built; later slice) | not named | system admin | no | the System admin area | not designed | M92 |
+| P29 | `/admin/backups` (decided 2026-12-10; not built; later slice) | not named | system admin | no | the System admin area | not designed | M93 |
+| P30 | The MCP page of the person's own admin page (decided 2026-12-10; route not named; not built) | not named | member | not decided: the navigation is not designed (T217) | the person's own admin page | not designed | M10 |
+
+Page addresses with no component: `/sign-in`, `/join/{link}`, `/setup/{token}`, `/attend/remember`,
+`/attend/forget`, `/auth/sign-out`, `/mcp` (see `contracts/http-api.md`).
+
+**Pages that do not exist and are not planned**: a separate registration page (signing up is
+picking, P04); an "offer to host" page; `/t/{tables}` (the tables are on P03); a first-run page
+(T086, when built: `Pages/Setup/FirstRun.razor` · WEB). The System admin area's pages are P20, P21
+and P27 to P29 (decided 2026-12-10); no page is built until Martin has approved its design.
+
+**Counts**: 30 pages (26 as built: 25 routes with a component and "Sign in first"; P27 to P30 added 2026-12-10): 8 for attendees and
+members, 13 for organisers (two of them move to the System admin area), 5 that end a journey or
+redirect. Added 2026-12-10 and not built (P27 to P30): the three later System admin pages and the
+MCP page.
+
+## 6. Settings
+
+Levels: **club** (the club's default; set on `/organiser/club`) → **mode** (the selection mode's
+own settings, shown under that mode: Democracy) → **strategy** (a stage strategy's setting, shown
+under its mode) → **series** → **night** (snapshotted when the night opens; a later change applies
+from the next night) → **member**. A series or night row that says "from the club" starts from the
+level above and can override it. Owner = the module that stores it.
+
+"As built" says where the code keeps it today when that differs; the task moves it.
+
+### 6a. Club (Membership unless said)
+
+| # | Setting | Level | Default | Owner | As built |
+|---|---|---|---|---|---|
+| S01 | Club name | club | none: entered at first run (decided 2026-12-09: never set at deploy) | Membership | from configuration `Club:Name` and `Club__Name` in `infra/` (T086) |
+| S02 | Default venue | club → series → night | none | Membership; GameNights for a series and night | built |
+| S03 | Time zone | club | none: asked at first run | Membership | Europe/London built in (T206) |
+| S04 | Day, start time, closing time | series; night | none: entered for each series and each one-off night. Not a club setting (decided 2026-12-09: a club can have a Monday night and a Thursday night) | GameNights | club defaults hold "Usual night", "Starts" and a closing time, with Monday, 19:00 and 23:00 built in (T206) |
+| S05 | Capacity limit (people) | club → series → night | none: nobody is refused | Membership; GameNights | built ("attendee limit" on the screens) |
+| S06 | Table limit (caps the games that run, never the players at a table) | club → series → night | none | Membership; GameNights | default 12 as built; not on a series or night (T202, T145) |
+| S07 | Average table size | club | 4 | Membership | built |
+| S08 | Teach allowance, minutes (a gentle hint only; added only when the host is "Willing to teach") | club | none: asked at first run and may be left empty, when no allowance is added (decided 2026-12-10, NM-23; 15 is SSBG's value, not a product default) | Membership | 15 built in (T206) |
+| S09 | Newcomer nights | club | 3 | Membership | T152 |
+| S10 | Theme | club | neutral | Membership | built |
+| S11 | Club link (its version; reset only) | club | version 1 | Membership | built |
+| S12 | BGG token | deployment (not a club setting; decided 2026-12-09) | none: asked for at deploy | Key Vault `Bgg--Token` | built |
+| S13 | Email setup: on, server, port, from, user name, password (which can be removed), "Use a secure connection (TLS)" | club | off; port 587; secure connection on | Notifications | built; sends from deployment configuration when nothing is set up, outside development too (T209) |
+| S14 | Default selection mode | club → series → night | Democracy | Selection | Membership `ClubSettings.SelectionMode`; no series or night choice (T100) |
+
+### 6b. Democracy (mode) and its stage strategies (Selection unless said)
+
+| # | Setting | Level | Default | Owner | As built |
+|---|---|---|---|---|---|
+| S15 | How Host call closes | mode → series → night | by hand; or scheduled (a weekday and time on a series, a date and time on a one-off night) | Selection | club and series `phaseSchedule` in Membership and GameNights (T102) |
+| S16 | How Voting closes | mode → series → night | by hand; or scheduled | Selection | as S15 |
+| S17 | "Closes soon" reminders (scheduled closes only): up to 3, each with its own lead time and its channels, browser notification, email or both (decided 2026-12-10, NM-13) | mode | settings, never fixed in code (decided 2026-12-09); their default lead times and channels are not decided (NM-25) | Selection | one reminder, 3 hours fixed in `SelectionApplication.cs` (T148, T220) |
+| S18 | Host selection: Open host call (as built Volunteer; renamed 2026-12-10, T219) · games each host may run | strategy | 1; the preferred game wins a tie between a host's own nominations | Selection | built as a rule |
+| S19 | Game offering: Host picks · games per host | strategy | 3 | Selection | Membership `ClubSettings` (T136) |
+| S20 | Host picks · time limit to pick | strategy | none in Democracy | Selection | not applicable until Sortition |
+| S21 | Host picks · duplicate nominations allowed | strategy | yes | Selection | built as a rule |
+| S22 | Host picks · teaching choice of a new nomination | strategy (per nomination) | "Watch a video" | Selection | built |
+| S23 | Participant choice: Ranked choice · maximum ranks | strategy | 3 | Selection | Membership `ClubSettings` (T136) |
+| S24 | Ranked choice · minimum ranks | strategy | none: a person may sign up with no picks (decided 2026-12-09; it was 1) | Selection | a ballot with no ranked game is refused (T205) |
+| S25 | Ranked choice · OK and no marks | strategy | shown; hidden on a night that starts as STV | Selection | always shown (T142) |
+| S26 | Table building · strategies offered | mode → series → night | By hand, Borda, STV | Selection stores; Seating reads | every built strategy is offered (T108) |
+| S27 | Table building · default strategy | mode → series → night | By hand | Selection stores; Seating reads | built as By hand |
+
+### 6c. Table building and placement rules (Seating)
+
+| # | Setting | Level | Default | Owner | As built |
+|---|---|---|---|---|---|
+| S28 | Points per rank | club → night | 3, 2, 1 for 1st to 3rd; 0 for 4th and lower | Seating | the club's in Membership `ClubSettings` (T136); the night's built |
+| S29 | Points for a game marked OK | club → night | 0.5; an unmarked game 0 | Seating | as S28 |
+| S30 | Number of games that run | night | proposed: participants ÷ average table size, rounded up; the organiser sets or changes it | Seating | built |
+| S31 | STV · seat limit per game (the quota) | strategy | the host's maximum players for the game (BGG's if none) | Seating | built |
+| S32 | STV · final tie-break | strategy | a seeded draw, logged | Seating | built |
+| S33 | STV · low-rank warning | strategy | warn when the night's maximum ranks is 3 or fewer | Seating | built |
+| S34 | Placement rules · which are on, and their order (the standing list) | organiser's standing list | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables: on, in that order. Players who need a teach at teaching tables ("table teach"): on or off by default as the club's policy sets it, and each host may override it for their table (decided 2026-12-10, NM-14; T221). Renamed Policies, club and night or series levels (NM-16; T222) | Seating | built |
+| S35 | Placement rules for one night | night | the standing list when the night opens | Seating | built |
+| S36 | Keep-apart pairs · the pairs | rule data | none | Seating | built |
+| S37 | Newcomers off heavy games · weight limit | rule | BGG weight 3.0; a game at the limit or above is blocked ("no 3.0+") unless the newcomer ranked it | Seating | built (blocks at the limit) |
+| S38 | Drafts kept to compare | fixed | the last 6 (decided 2026-12-09); every run stays in the audit trail | Seating | built (`Domain/SeatingPlan.cs`) |
+
+### 6d. Series and night (GameNights unless said)
+
+| # | Setting | Level | Default | Owner | As built |
+|---|---|---|---|---|---|
+| S39 | Series name | series | none | GameNights | built |
+| S40 | Recurrence: every 1 to 8 weeks on a weekday | series | every week | GameNights | built |
+| S41 | First night, last night | series | last night empty | GameNights | built |
+| S42 | Skipped dates | series | none | GameNights | built |
+| S43 | When the next night opens | series | when the series has no open night (open on close) | GameNights | built; no "days ahead" choice in slice 1 |
+| S44 | Night date, name | night | none | GameNights | built |
+| S45 | Venue, start time, closing time | series, night | from the club (S02, S04) | GameNights | built |
+| S46 | Capacity limit | series, night | from the club (S05) | GameNights | built; not changeable once open (T144) |
+| S47 | Table limit | series, night | from the club (S06) | GameNights | T145 |
+| S48 | Selection mode and its settings | series, night (until it opens) | from the club (S14 to S27) | Selection | T100, T101 |
+| S49 | The games that run (the Runs ticks) | night | none until table building | Seating | built |
+
+### 6e. Member
+
+| # | Setting | Level | Default | Owner | Who sets it |
+|---|---|---|---|---|---|
+| S50 | Display name (unique in the club; 1 to 40 characters) | member | as typed or from sign-in | People | the member; an organiser for them (M83) |
+| S51 | Email "nominations open" | member | on | Notifications | the member (M11); an organiser for them (M84) |
+| S52 | Email "voting open" | member | on | Notifications | as S51 |
+| S53 | "Voting closes soon" (email; browser notifications too once built, NM-13, NM-25) | member | on | Notifications | as S51 |
+| S54 | Email "tables published" | member | on | Notifications | as S51 |
+| S55 | Email "your seat changed" | member | on | Notifications | as S51 |
+| S56 | Email "night cancelled", "night moved" | member | on | Notifications | as S51 |
+| S57 | Email "role changed" | member | on | Notifications | as S51 |
+| S58 | Newcomer mark | member | automatic (S09) | Membership | an organiser marks or unmarks (M69) |
+| S59 | Remembered name on this device | device | none | the `club_link` cookie | the person (M03) |
+
+Not settings in slice 1: "Volunteer as Table Host" (Sortition's Raffle, feature 002); the Maybe
+answer (after slice 1); the standing open table (feature 002); a member's sign-in and email
+address (theirs, never changed for them).
+
+Not settings (decided 2026-12-09, removed from the code by T207): `ScoringMethod`, "Seating
+approach" and "Allocator" on the club. Auto-publish is later, not slice 1.
+
+**Counts**: 58 settings: 13 club (S01 to S14 without S12, which is the deployment's), 13 Democracy,
+11 table building and placement rules, 11 series and night, 10 member.
+
+## 7. Contracts
+
+Brought in line with sections 4 to 6 on 2026-12-09:
+
+- [contracts/http-api.md](contracts/http-api.md): section 4 of this plan is the index from moment
+  to operation, and the contract holds each body and refusal. Signing up and picking are described
+  as one act; "offers to host" wording is gone from Democracy; `Registration` as a phase kind and
+  the registration window routes are marked as built and to remove (T197); the operations built
+  since (tables, the club link tutorial link, clearing a night's placement rules, themes) are
+  listed; what is not built is named; a Selection mode section says what M49 sends.
+- [contracts/mcp-tools.md](contracts/mcp-tools.md): the 19 tools built since the last reconcile
+  are listed; `nominate_game` no longer says "offer to host"; the four moments with no tool name
+  are named (NM-17).
+- [contracts/domain-events.md](contracts/domain-events.md): RegistrationClosed and
+  RegistrationReopened are marked to remove (T197); the events the code publishes that were
+  missing (GamesThatRunSet, EmailSetupChanged, GameUpdated, MemberJoined) and the two planned ones
+  (SelectionModeChanged, GameNightEdited) are listed.
+- `contracts/club-import.md` was unchanged on 2026-12-09 (it belongs to M91); see below for 2026-12-10.
+
+Brought in line with the answers of 2026-12-10 (section 9): http-api.md and mcp-tools.md name the
+System admin area's pages, its system-admin-only access and its tools (`import_club_history`,
+`export_club_data`, `list_backups`, `take_backup`, `restore_backup`), and the five organiser tools
+of NM-17; club-import.md names `/admin/import`, `import_club_history` and Export's use of its
+shape; domain-events.md records the "closes soon" reminders, the host's sign-up from a nomination,
+the system admin role, Policies and Unpublish tables as later. data-model.md gains a dated note.
+
+`data-model.md` gains a dated note for the same decisions (no registration window; the club's
+default mode is Selection's; the fourth placement rule). `research.md` and `quickstart.md` are
+unchanged.
+
+## 8. Project Structure
 
 ### Documentation (this feature)
 
 ```text
 specs/001-first-slice/
-├── plan.md
+├── plan.md               this file
+├── plan.history.md       the plan before 2026-12-09, whole
 ├── research.md
 ├── data-model.md
 ├── quickstart.md
-├── contracts/
-│   ├── http-api.md
-│   └── domain-events.md
-└── tasks.md             # next: /speckit-tasks
+├── compliance.md         requirement-by-requirement state of the code (written against 9e42d87)
+├── contracts/            http-api.md, mcp-tools.md, domain-events.md, club-import.md
+├── tasks.md              one task per piece of work, each naming its rows
+└── tasks.history.md      tasks.md before 2026-12-09, whole
 ```
 
 ### Source Code (repository root)
 
 ```text
-Build.ps1
-infra/                       main.bicep, vault.bicep, Auth0.ps1, environments/<name>.json (public names only)
-Setup-Environment.ps1
 src/
-  README.md                         capabilities in one line each; how a request flows
-  SharedKernel/
-    GameKnights.SharedKernel/       PersonId, GameId, GameNightId, Result, ApiResult and its HTTP mapping
-                                    (Api/), current-member port, events, outbox (Data/ for the EF base),
-                                    live-updates port (LiveUpdates/)
-    LiveUpdates/SignalR/            GameKnights.SharedKernel.LiveUpdates.SignalR (hub at /hubs/votes)
-  People/                           GameKnights.People (Domain/, Application/, Data/; Api/ where a
-                                    capability has operations of its own), GameKnights.People.Contracts
-    SignIn/Auth0/  SignIn/Development/   GameKnights.People.SignIn.Auth0, .Development
-  Membership/                       … (club settings and look, roles, audit trail); .Razor: members page
-  Library/                          … (BGG cache, playing-time fit; the design's Games); .Razor: game card
-    Reference/Bgg/  Reference/Recorded/   GameKnights.Games.Reference.* (names kept for the Games split)
-  GameNights/                       … (series, game night, registration); .Razor: the club link's game night page
-    Links/DataProtection/
-  Selection/                        … (phases, nominations, ballots, games that run; resolves each slot's option by name);
-                                    .Razor: phase banner
-    Modes/Democracy/                GameKnights.Selection.Modes.Democracy (preset naming each stage's option)
-    HostSelection/Volunteer/        GameKnights.Selection.HostSelection.Volunteer, .Razor (host call page)
-    GameOffering/HostPicks/         GameKnights.Selection.GameOffering.HostPicks, .Razor (nominate area)
-    ParticipantChoice/RankedChoice/ GameKnights.Selection.ParticipantChoice.RankedChoice, .Razor (edit picks area)
-    VoteScoring/Borda/  VoteScoring/Stv/   GameKnights.Selection.VoteScoring.*
-  Seating/                          … (tables, seats, draft vs published plan); .Razor: Build tables
-    Approaches/AllocatorWithReview/ GameKnights.Seating.Approaches.AllocatorWithReview
-    Allocators/Manual/              GameKnights.Seating.Allocators.Manual
-    Analyses/                       slot only (ITableAnalysis); no analysis built yet
-    PlacementRules/                 planned, not created yet (tasks T157 to T164): one folder per rule,
-                                    KeepApart/, NewcomersOffHeavyGames/, NewcomersAtTeachingTables/
-  Notifications/                    … (messages, channel preferences); .Razor: my emails
-    Channels/Email/
+  SharedKernel/                     ids, Result, ApiResult, events, outbox, live-updates port
+  People/                           GameKnights.People, .Contracts, .Mcp; SignIn/Auth0, SignIn/Development
+  Membership/                       GameKnights.Membership, .Contracts, .Razor, .Mcp
+  Library/                          GameKnights.Library, .Contracts, .Razor (GameCard, GameFinder); Reference/Bgg, Reference/Recorded
+  GameNights/                       GameKnights.GameNights, .Contracts, .Razor, .Mcp; Links/DataProtection
+  Selection/                        GameKnights.Selection, .Contracts, .Razor, .Mcp
+    Modes/Democracy/
+    HostSelection/Volunteer/        + .Razor (HostCall, LinkHostCall)
+    GameOffering/HostPicks/         + .Razor (NominateGames)
+    ParticipantChoice/RankedChoice/ + .Razor (EditPicks, TeachAnswers)
+  Seating/                          GameKnights.Seating, .Contracts, .Razor, .Mcp
+    TableBuilding/ByHand/  Borda/  Stv/
+    PlacementRules/KeepApart/  NewcomersOffHeavyGames/  NewcomersAtTeachingTables/  NeedsATeachAtTeachingTables/
+    Approaches/  Allocators/  Analyses/
+  Notifications/                    GameKnights.Notifications, .Contracts, .Razor, .Mcp; Channels/Email
   Hosts/
-    GameKnights.Api/                Maps each capability's Api/ and the screens composed across
-                                    capabilities (Screens/, Endpoints/); club cookie sign-in with the
-                                    sign-in strategies (one /sign-in), the club link, notices, privacy;
-                                    /openapi/v1.json
-    GameKnights.Api.Client/         IClubApi and HttpClubApi; views of cross-capability screens (Screens/);
-                                    each capability's responses are in its Contracts
-    GameKnights.Web/                Screen host: App, Routes, layout, Home, Notice, NotFound, Error, dashboard;
-                                    wwwroot/app.css, themes/<theme>/, fonts/; serves every .Razor
-    GameKnights.Workers/            Outbox dispatcher, minute worker, message worker
-    GameKnights.Host/               The deployable: composes Api, Web and Workers, the database and strategies
-    GameKnights.AppHost/            Aspire
-    GameKnights.ServiceDefaults/
+    GameKnights.Api/                Endpoints/, Screens/, Auth/
+    GameKnights.Api.Client/         IClubApi (ClubApi*.cs), HttpClubApi, Screens/ views
+    GameKnights.Web/                Shared/MainLayout.razor, Pages/, wwwroot/app.css, themes/, fonts/
+    GameKnights.Mcp/  GameKnights.Workers/  GameKnights.Host/  GameKnights.AppHost/  GameKnights.ServiceDefaults/
 tests/
   Unit/ Property/ Architecture/ Integration/ E2E/ Perf/ Fakes/
 ```
 
-**Structure Decision**: The design doc's layout, limited to the seven modules this slice needs.
-Tastes and PlayHistory projects are not created until a feature needs them; Games and Library stay one project, GameKnights.Library, until a feature needs them apart.
+**Structure Decision**: unchanged from the plan of 2026-12-07 (see plan.history.md): the design
+doc's layout, limited to the seven modules this slice needs.
+
+## 9. Needs Martin
+
+One line each. Until answered, the cells that name them stay as they are and their tasks are
+blocked. NM-1 to NM-23 were answered by Martin on 2026-12-10 (NM-21 in part); the new open questions
+those answers raise are NM-24 to NM-27.
+
+| # | Question | Answer | Blocks |
+|---|---|---|---|
+| NM-1 | System admin area: who may use it, the owner only or every organiser? | Answered 2026-12-10: the owner only (whoever ran first run, plus people they name); a new system admin role (T212). | — |
+| NM-2 | System admin area: are the area, Import, Export and Backup slice 1, or later? | Answered 2026-12-10: the area and the moves of Theme and Email setup are slice 1; Import, Export and Backup are a later slice (which one: NM-26). | — |
+| NM-3 | System admin area: addresses, where it is linked from, names of operations and tools. | Answered 2026-12-10: `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`, `/admin/backups`; an "Admin" link in the header for system admins only; tools `import_club_history`, `export_club_data`, `list_backups`, `take_backup`, `restore_backup`, API operations named to match. | — |
+| NM-4 | Export's format; a safe restore; are backups really taken? | Answered 2026-12-10: one JSON file in the club import file's shape; a restore is confirmed by typing the club's name and takes a backup first; backups in blob storage, taken by a scheduled worker to be built (T213). | — |
+| NM-5 | Answered 2026-12-09: the BGG token stays in Key Vault. | — | — |
+| NM-6 | Theme page: remove the contrast check that organisers see? | Answered 2026-12-10: removed; the automated contrast test stays (T214). | — |
+| NM-7 | Answered 2026-12-09: a sign-up with no picks is allowed. | — | — |
+| NM-8 | Can a person add their own name during Host call, and after Voting closes? | Answered 2026-12-10: yes, both; a late sign-up carries no ballot and table building fits them in; sign-up does not close when Voting closes (T215). | — |
+| NM-9 | Does nominating a game sign the host up? | Answered 2026-12-10: yes; signed up means on the night's list (counted and seated by table building, on the sign-up list, sent the night's emails); the nominated game counts as one of their picks (T216). | — |
+| NM-10 | Organiser menu: which entries, in what order? | Answered 2026-12-10: follow the design canvas; the whole navigation is rebuilt (NM-11; T217). | — |
+| NM-11 | Members' menu and "Use with your AI assistant". | Answered 2026-12-10: correction, it was never decided to be in a member's menu; it is only on the person's own admin page, as its MCP page (T218). Navigation serves members, organisers and system admins, one menu or several; a new design is needed and approved before any build (T217). | T217, T218 wait on the design's approval |
+| NM-12 | Democracy's host selection strategy: keep "Volunteer" or rename? | Answered 2026-12-10: renamed "Open host call" (T219). | — |
+| NM-13 | "Voting closes soon": how long before a scheduled close? | Answered 2026-12-10: up to 3 reminders, each on its own timer, configurable; each by browser notification, email or both (T220). Browser notifications: NM-25. | — |
+| NM-14 | Is "Players who need a teach at teaching tables" on by default? | Answered 2026-12-10: the club's policies set "table teach" on or off by default; each host can override it for their table (T221). | — |
+| NM-15 | Answered 2026-12-09: SSBG's day, times and teach allowance are not product defaults. | — | — |
+| NM-16 | Placement rules: one page per rule or the shared page? | Answered 2026-12-10: renamed Policies; one shared page grouped by feature, only policies for configured things shown; Club policies and Night and series policies that take the club's default; inheritance well tested; FR-044 reworded (T222). | — |
+| NM-17 | Names of five organiser tools. | Answered 2026-12-10: `nominate_for_member` (M21), `sign_up_for_member` (M34), `list_strategies` (M49), `change_night` (M50), `set_table_players` (M101) (T223). | — |
+| NM-18 | Are organisers flagged as newcomers? | Answered 2026-12-10: no, as built; FR-022b reworded. | — |
+| NM-19 | Is "Unpublish tables" in slice 1? | Answered 2026-12-10: later; organisers can still move seats after publishing. | — |
+| NM-20 | Where does a builder read the design canvas? | Answered 2026-12-10: export it into the repository with each board's approval status, linked from each page here, kept up to date per page (T224). | T073, T112 wait on the export and approval |
+| NM-21 | Which strategy contributes the Host call phase? | Answered in part 2026-12-10: adding your name and clicking "Host games" makes you a host, then you pick games, so it is still two stages (host selection, then game offering). Still open: which strategy owns the Host call phase in code. | T102 |
+| NM-22 | May a host change a nomination's player range or expansions after voting closes? | Answered 2026-12-10: an organiser can; the host cannot (T225). | — |
+| NM-23 | Is the teach allowance required at first run? | Answered 2026-12-10: it may be left empty (no allowance added) (T086, T206). | — |
+| NM-24 | Naming another system admin (NM-1): its page, API operation, MCP tool, and the refusal code for a caller who is not a system admin. | Open | T212 in part |
+| NM-25 | Browser notifications (NM-13): their design, and which slice builds them; and the default lead times and channels of the 3 reminders. | Open | T220 in part, T226 |
+| NM-26 | Import, Export and Backup (NM-2): which later slice? | Open | T193 to T195, T213 |
+| NM-27 | "Open host call" (NM-12): are the code names renamed too (the `src/Selection/HostSelection/Volunteer/` folder, its projects, and the `Volunteer` strategy name in the API), or only what people see? | Open | T219 in part |
+
+Answered from the build on 2026-12-10: when the club has no name, the first organiser lands on Club
+settings, not `/organiser` (T086); there is no 19:00 start-time fallback in code, and the series
+start time is asked at first run (T206).
 
 ## Complexity Tracking
 

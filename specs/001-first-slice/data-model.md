@@ -50,6 +50,45 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt.
 
 ## GameNights
 
+> **Decided 2026-12-09 (no registration phase; phases belong to the mode).** Signing up and voting
+> are one act, so a series and a night have no registration window: `RegistrationCloses` and
+> `RegistrationClosedAt` below are as built and are to be removed (T197). A person can add their
+> name while the mode lets them (in Democracy, from the Host call on, and late after Voting closes: decided 2026-12-10,
+> NM-8); organisers can add anyone at any time. How each phase closes is part of the night's
+> SelectionMode (Selection), not a field of the series or night. The club's default selection mode
+> is Selection's to store (as built it is on Membership's ClubSettings; T100). Tables, the table
+> limit, is none by default (as built the club default is 12; T202).
+>
+> **Decided later on 2026-12-09 (plan.md section 4i).** ClubSettings holds no usual weekday or start
+> time and no built-in time zone, times or teach allowance (asked at first run; T206); a series and
+> a one-off night carry their own day and times. ClubSettings.ScoringMethod, SeatingApproach and
+> Allocator, and the Suspended membership state, are removed (T207). The BGG token is not data: it
+> is in Key Vault. Ballot: a ballot may hold no ranked game (minimum ranks no longer refuses a
+> sign-up; T205). Nomination.Preferred is set only by the host. NewcomersOffHeavyGamesSettings.
+> WeightLimit blocks at the limit and above. SeatingPlan keeps the last 6 proposals. SQLite is the
+> one database (T211).
+>
+> **Decided 2026-12-10 (plan.md section 9, NM-1 to NM-23).** Membership gains a **system admin**
+> role (NM-1): held by whoever ran first run and by the people a system admin names; it opens the
+> System admin area. A system admin may also be an organiser and a member who takes part; how the
+> role is stored beside Role is not decided (T212). ClubSettings.TeachAllowanceMinutes is optional:
+> left empty at first run, no allowance is added (NM-23); no start time falls back to 19:00 (the
+> series start time is asked at first run). Registration: a person can add their own name during
+> the Host call and after Voting closes; sign-up does not close when Voting closes, and a late
+> sign-up has no Ballot (NM-8). A Nomination signs its host up: the host has a Registration for the
+> night and the nominated game counts as one of their picks (NM-9). After Voting closes an
+> organiser, not the host, may change Nomination.MinPlayers, MaxPlayers and Expansions (NM-22).
+> Placement rules are renamed **Policies** (NM-16): PlacementRuleList and NightPlacementRules below
+> keep their built names until T222 renames them; there are Club policies and Night and series
+> policies, which take the club's default and may differ. "Table teach" (Players who need a teach
+> at teaching tables) is on or off by default as the club's policy sets it, and a host may override
+> it for their own table (NM-14; where the host's choice is stored is not decided). The "closes
+> soon" lead time becomes up to 3 reminders, each with its own lead time and its channels (browser
+> notification, email or both) (NM-13); browser notifications have no data model yet. Organisers
+> are not flagged as newcomers automatically (NM-18). Backups are blobs in the blob container
+> named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213). The host
+> selection strategy Volunteer is renamed "Open host call" (NM-12, T219).
+
 **GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00), Venue (optional;
 the club's DefaultVenue when empty), ClosingTime, Tables (optional table limit; empty means no limit, the default), Capacity (optional; empty means no limit, the default), RegistrationCloses (Manual, default | Scheduled at a weekday and time), NextOpens (OnPreviousClose, default | DaysBefore n), SelectionMode (optional;
 the club's default when empty).
@@ -83,7 +122,7 @@ night opens).
 ## Selection
 
 **SelectionMode**: PresetName (optional), and for each stage the strategy name and its typed settings:
-HostSelection (Volunteer | Raffle), GameOffering (HostPicks | Curated), ParticipantChoice
+HostSelection (Volunteer, renamed "Open host call" on 2026-12-10 | Raffle), GameOffering (HostPicks | Curated), ParticipantChoice
 (RankedChoice | None), TableBuilding (the strategies offered, from ByHand | Borda | Stv |
 PlayersClaimSeats, and which is the default). Strategies are resolved by name from each module's
 registry; an unbuilt strategy is listed as unavailable. This slice builds Volunteer, HostPicks,
