@@ -52,31 +52,32 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // The club has Keep-apart on.
         var page = await app.OrganiserAtAsync("/organiser/placement-rules", "/organiser/placement-rules");
         await page.SetViewportSizeAsync(width, height);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         var club = page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First;
         await club.SetCheckedAsync(true);
         await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
 
         // The organiser turns it off for the night: it applies, and is marked changed.
-        await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString());
+        await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync("policies");
         await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(false);
         await page.GetByRole(AriaRole.Button, new() { Name = "Save night policies" }).ClickAsync();
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
-        await page.ReloadAsync();
+        await page.ReloadAsync(); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
         await Assertions.Expect(page.Locator(".pol-changed").First).ToBeVisibleAsync();
         await Shot(page, $"policies-night-{width}.png");
 
         // A later club change leaves the night as it is.
-        await page.GotoAsync(new Uri(new Uri(page.Url), "/organiser/placement-rules").ToString());
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/organiser/placement-rules").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(false);
         await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
         await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(true);
         await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
-        await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString());
+        await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
     }
 

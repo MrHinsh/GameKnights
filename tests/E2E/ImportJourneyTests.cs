@@ -30,8 +30,8 @@ public class ImportJourneyTests(RunningApp shared, ImportApp app) : IClassFixtur
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" }).GetByRole(AriaRole.Link, new() { Name = "Import" })).ToHaveCountAsync(0);
-        // The club link is copied on Members only; Club defaults has no copy of it.
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy link" })).ToHaveCountAsync(0);
+        // Club defaults has board 11's Club link block, with its Copy button.
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy link" })).ToHaveCountAsync(1);
         await page.GetByRole(AriaRole.Link, new() { Name = "Import club data" }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/organiser/import$"));
         // The URL changes before the page does: wait for Import itself, then for it (not Club defaults) to be live.
