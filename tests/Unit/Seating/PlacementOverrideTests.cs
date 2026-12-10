@@ -60,7 +60,7 @@ public class PlacementOverrideTests
             new BallotDto(_ann, [_ark, _azul], [], [], Channel.OpenLink, false, _clock.GetUtcNow()),
             new BallotDto(_ben, [_ark, _azul], [], [], Channel.OpenLink, false, _clock.GetUtcNow()),
         ];
-        var registry = new OptionRegistry<IPlacementRule>([new KeepApart(), new NewcomersOffHeavyGames()]);
+        var registry = new OptionRegistry<IPlacementRule>([new KeepApart(), new NewcomersOffHeavyGames(), new GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables.NeedsATeachAtTeachingTables()]);
         var queries = new GameNightQueries(_nights, _membership, _clock);
         _rules = new ManagePlacementRules(_settings, _membership, queries, _selection, new Games(), registry, _clock);
         var options = new SeatingOptions(
@@ -78,7 +78,7 @@ public class PlacementOverrideTests
         var list = (await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true), new("KeepApart", false)], _organiser, Ct)).Value!;
 
         // Fairness is not built, so it is not shown (NM-16); turning it on is still refused.
-        Assert.Equal(["NewcomersOffHeavyGames", "KeepApart"], list.Select(r => r.Name));
+        Assert.Equal(["NewcomersOffHeavyGames", "KeepApart", "NeedsATeachAtTeachingTables"], list.Select(r => r.Name));
         Assert.True(list[0].On);
         Assert.Equal("rule-not-built", (await _rules.ChooseAsync([new("Fairness", true)], _organiser, Ct)).Refusal!.Code);
         Assert.Single(_settings.Events.Events.OfType<PlacementRulesChanged>());
@@ -105,6 +105,22 @@ public class PlacementOverrideTests
 
     private static async Task<bool> KeepApartOn(Task<Result<IReadOnlyList<PlacementRuleDto>>> list) =>
         (await list).Value!.Single(r => r.Name == "KeepApart").On;
+
+    [Fact]
+    public async Task The_clubs_table_teach_policy_is_the_default_for_every_night_that_does_not_differ()
+    {
+        // T221: the club's policies set whether Players who need a teach at teaching tables is on.
+        static async Task<PlacementRuleDto> Teach(Task<Result<IReadOnlyList<PlacementRuleDto>>> list) =>
+            (await list).Value!.Single(r => r.Name == "NeedsATeachAtTeachingTables");
+
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", true)], _organiser, Ct);
+        var on = await Teach(_rules.GetNightAsync(_night, _organiser, Ct));
+        Assert.True(on.On);
+        Assert.Equal(PolicyFeature.Teaching, on.Feature);
+
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", false)], _organiser, Ct);
+        Assert.False((await Teach(_rules.GetNightAsync(_night, _organiser, Ct))).On);
+    }
 
     [Fact]
     public async Task A_series_with_no_list_of_its_own_takes_the_clubs()
