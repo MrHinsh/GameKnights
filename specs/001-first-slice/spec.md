@@ -935,7 +935,12 @@ without signing in.
    ranked ballots or with none.
 4. **Given** participants not yet seated, **When** the organiser places them on tables, **Then** each
    is removed from the unseated list, each host sits at their own game, and no table exceeds its
-   maximum players.
+   maximum players. When seating a table, the unseated list offers a filter "Voted for this game",
+   on by default, showing only unseated people who ranked or marked OK that table's game; turning
+   it off shows everyone unseated, since some may want no game in particular (decided by Martin
+   2026-12-10). The tables being built are the page's main area, visible without scrolling; points
+   and voters by game and the night's policies take little room until opened (Martin 2026-12-10:
+   "too busy", board 16).
 5. **Given** a table below its minimum or anyone unseated, **When** the organiser publishes,
    **Then** they are warned but may still publish.
 6. **Given** draft tables, **When** the organiser has not clicked "Publish", **Then** no member sees
