@@ -35,7 +35,7 @@ Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM
 | `members` | no | Everyone the file names, once each. A name used anywhere else in the file but not listed here is still imported. |
 | `games` | no | BGG details for every `bggId` the file uses. A game not listed here is looked up through the game reference (BGG). |
 | `history` | no | Past nights, oldest first. |
-| `current` | no | This week: hosts, their games and ballots. Present in test scenarios, and in a real-names export whenever the sheet's "Sign Up Here" tab has entries: the export builds it from that tab (hosts, their games, sign-ups and votes). Corrected 2026-12-10: it read "absent in a real-names export", and the 14 December 2026 entries were left out. |
+| `current` | no | This week, with its `date` (the night's date, yyyy-MM-dd): hosts, their games and ballots. Present in test scenarios, and in a real-names export whenever the sheet's "Sign Up Here" tab has entries: the export builds it from that tab (hosts, their games, sign-ups and votes). Corrected 2026-12-10: it read "absent in a real-names export", and the 14 December 2026 entries were left out. |
 
 ## `club`
 

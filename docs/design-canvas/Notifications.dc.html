@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.tbd{font-size:12px;font-weight:600;color:#7A4B00;background:#FFF1CC;border-radius:6px;padding:2px 6px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:14px 12px;border-top:1px solid #E7E3D9;vertical-align:top}
+th{font-size:13px;color:#555;font-weight:600;border-top:0}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:#1767B5}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #FDB515; box-shadow: inset 0 -3px 0 #FDB515">Person 07 ▾</button>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <p class="lbl" style="color: #1767B5">Desktop · member · /me/notifications · draft 2026-12-10, replaces board 5</p>
+    <div>
+      <p style="margin: 0 0 6px; font-size: 15px"><a href="MeProfile.dc.html">My account</a> › Notifications</p>
+      <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Notifications</h1>
+      <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">Choose how we tell you about each step of a game night: by email, by a notification in this browser, or both.</p>
+    </div>
+
+    <section aria-labelledby="push" class="card" style="background: #0B0B0B; color: #fff; box-shadow: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 20px">
+      <div style="flex: 1 1 420px">
+        <h2 id="push" style="margin: 0 0 6px; font: 800 22px Outfit, sans-serif">Browser notifications are off on this device</h2>
+        <p style="margin: 0; font-size: 15px; color: #D9D9D9">Turn them on to get the ticked notifications below in this browser. Your browser asks you to allow it. Do this on each phone or computer you use.</p>
+      </div>
+      <button class="btn" style="background: #FDB515; color: #111">Turn on notifications</button>
+    </section>
+
+    <section aria-labelledby="email" class="card" style="flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h2 id="email" style="margin: 0; font: 800 18px Outfit, sans-serif; flex: 1 1 300px">Email goes to person07@example.org</h2>
+      <a href="MeProfile.dc.html">Change it in My account</a>
+    </section>
+
+    <section aria-labelledby="list" class="card">
+      <h2 id="list" style="margin: 0; font: 800 24px Outfit, sans-serif">What we send</h2>
+      <table>
+        <thead><tr><th scope="col" style="width: 46%">Notification</th><th scope="col">When</th><th scope="col">Email</th><th scope="col">Browser</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-size: 16px; color: #141414">Nominations open<br><span class="help">When the Host call opens and hosts can put games forward</span></th><td>When it opens</td><td><label class="chk"><input type="checkbox" checked> Email</label></td><td><label class="chk"><input type="checkbox"> Browser</label> <span class="tbd">[TBD] spec names browser only for reminders</span></td></tr>
+          <tr><th scope="row" style="font-size: 16px; color: #141414">Voting open<br><span class="help">When sign-up and picks open</span></th><td>When it opens</td><td><label class="chk"><input type="checkbox" checked> Email</label></td><td><label class="chk"><input type="checkbox"> Browser</label> <span class="tbd">[TBD]</span></td></tr>
+          <tr><th scope="row" style="font-size: 16px; color: #141414">Voting closes soon · 1st reminder<br><span class="help">Only where voting's close is scheduled</span></th><td>12 hours before the close</td><td><label class="chk"><input type="checkbox"> Email</label></td><td><label class="chk"><input type="checkbox" checked> Browser</label></td></tr>
+          <tr><th scope="row" style="font-size: 16px; color: #141414">Voting closes soon · 2nd reminder</th><td>5 hours before the close</td><td><label class="chk"><input type="checkbox"> Email</label></td><td><label class="chk"><input type="checkbox" checked> Browser</label></td></tr>
+          <tr><th scope="row" style="font-size: 16px; color: #141414">Voting closes soon · 3rd reminder</th><td>1 hour before the close</td><td><label class="chk"><input type="checkbox"> Email</label></td><td><label class="chk"><input type="checkbox" checked> Browser</label></td></tr>
+          <tr><th scope="row" style="font-size: 16px; color: #141414">Tables published<br><span class="help">Which table you're at, with a link to the tables</span></th><td>When an organiser publishes</td><td><label class="chk"><input type="checkbox" checked> Email</label></td><td><label class="chk"><input type="checkbox"> Browser</label> <span class="tbd">[TBD]</span></td></tr>
+          <tr><th scope="row" style="font-size: 16px; color: #141414">Your seat changed<br><span class="help">If an organiser moves you after the tables are out</span></th><td>When it happens</td><td><label class="chk"><input type="checkbox" checked> Email</label></td><td><label class="chk"><input type="checkbox"> Browser</label> <span class="tbd">[TBD]</span></td></tr>
+        </tbody>
+      </table>
+      <p class="help">Ticks shown are sample choices, not defaults: the reminders' default channels are not decided <span class="tbd">[TBD] NM-25</span>. The reminder times are the club's (organisers can change them); members cannot change them here <span class="tbd">[TBD]</span>.</p>
+      <div style="display: flex; gap: 12px"><button class="btn" style="background: #FDB515; color: #111">Save</button><a href="MeProfile.dc.html" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</a></div>
+      <p class="help">Every email has a link back here to turn it off. An organiser can change these for you, and that is recorded.</p>
+    </section>
+
+    <section aria-labelledby="phone" style="display: flex; flex-direction: column; gap: 12px">
+      <p id="phone" class="lbl" style="color: #1767B5">Phone · member · Me tab › Notifications</p>
+      <div style="width: 390px; height: 844px; border-radius: 28px; background: #F5F3EE; box-shadow: 0 0 0 1px rgba(0,0,0,.12); overflow: hidden; display: flex; flex-direction: column">
+        <div style="background: #0B0B0B; color: #fff; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 16px">
+          <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 40px; height: 40px">
+          <span style="font: 800 20px Outfit, sans-serif">Notifications</span>
+        </div>
+        <div style="flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <div class="card" style="padding: 16px; gap: 10px; background: #0B0B0B; color: #fff; box-shadow: none">
+            <p style="margin: 0; font-weight: 600">Notifications are off on this phone</p>
+            <button class="btn" style="background: #FDB515; color: #111; justify-content: center">Turn on notifications</button>
+          </div>
+          <div class="card" style="padding: 8px 16px; gap: 0">
+            <div style="padding: 10px 0"><strong>Nominations open</strong><br><span class="help">When the Host call opens</span><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox" checked> Email</label><label class="chk"><input type="checkbox"> Browser</label></div></div>
+            <div style="padding: 10px 0; border-top: 1px solid #E7E3D9"><strong>Voting open</strong><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox" checked> Email</label><label class="chk"><input type="checkbox"> Browser</label></div></div>
+            <div style="padding: 10px 0; border-top: 1px solid #E7E3D9"><strong>Closes soon · 12 h before</strong><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox"> Email</label><label class="chk"><input type="checkbox" checked> Browser</label></div></div>
+            <div style="padding: 10px 0; border-top: 1px solid #E7E3D9"><strong>Closes soon · 5 h before</strong><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox"> Email</label><label class="chk"><input type="checkbox" checked> Browser</label></div></div>
+            <div style="padding: 10px 0; border-top: 1px solid #E7E3D9"><strong>Closes soon · 1 h before</strong><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox"> Email</label><label class="chk"><input type="checkbox" checked> Browser</label></div></div>
+            <div style="padding: 10px 0; border-top: 1px solid #E7E3D9"><strong>Tables published</strong><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox" checked> Email</label><label class="chk"><input type="checkbox"> Browser</label></div></div>
+            <div style="padding: 10px 0; border-top: 1px solid #E7E3D9"><strong>Your seat changed</strong><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox" checked> Email</label><label class="chk"><input type="checkbox"> Browser</label></div></div>
+          </div>
+          <button class="btn" style="background: #FDB515; color: #111; justify-content: center">Save</button>
+        </div>
+        <nav aria-label="Tabs" style="background: #fff; border-top: 1px solid #E7E3D9; height: 64px; display: flex; font-size: 13px">
+          <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #555; text-decoration: none">Nights</a>
+          <a href="MeProfile.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; font-weight: 700; text-decoration: none; border-top: 3px solid #FDB515">Me</a>
+        </nav>
+      </div>
+      <p class="help">The route <code>/me/notifications</code> replaces <code>/me/emails</code> <span class="tbd">[TBD] route to confirm</span>.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2200}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

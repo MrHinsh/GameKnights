@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0B}
+.tile{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:150px;padding:22px;border-radius:18px;text-decoration:none;box-sizing:border-box;height:100%}
+.tile:hover{transform:translateY(-2px)}
+.dark{background:#1A1A1A;color:#fff;box-shadow:inset 0 0 0 2px #333}
+.t{font:800 24px Outfit,sans-serif}
+.p{font-size:14px;color:#D9D9D9}
+.s{font-size:14px;font-weight:600;color:#FDB515}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tbd{font-size:12px;font-weight:600;color:#111;background:#FFF1CC;border-radius:6px;padding:2px 6px}
+h2{margin:0 0 6px;font:800 24px Outfit,sans-serif}
+.sub{margin:0 0 14px;font-size:14px;color:#BDBDBD}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #fff; min-height: 100vh; background: #0B0B0B">
+  <main style="max-width: 1160px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <p style="margin: 0; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #2B8FE0">Board 6b · draft 2026-12-10 · a fuller "Your pages" (NM-30)</p>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px">
+      <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 220px; height: 220px; display: block">
+      <div style="flex: 1 1 420px">
+        <p style="margin: 0 0 10px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #2B8FE0">Next game night</p>
+        <h1 style="margin: 0; font: 900 64px/1 Outfit, sans-serif">Monday <span style="color: #FDB515">14 December</span></h1>
+        <p style="margin: 14px 0 0; font-size: 18px; color: #D9D9D9">35 of 40 places taken · sign-up &amp; voting open until Wednesday 23:59</p>
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; margin-top: 22px; min-height: 52px; padding: 0 26px; border-radius: 12px; background: #FDB515; color: #111; font: 800 18px Outfit, sans-serif; text-decoration: none">See who's coming and pick games</a>
+      </div>
+    </div>
+
+    <section aria-labelledby="yours">
+      <h2 id="yours">Your pages</h2>
+      <p class="sub">For every member.</p>
+      <ul class="grid">
+        <li><a href="NightsList.dc.html" class="tile dark"><span class="t">Nights</span><span class="p">Every scheduled night, the current one first.</span><span class="s">2 open now</span></a></li>
+        <li><a href="EditPicks.dc.html" class="tile" style="background: #2B8FE0; color: #fff"><span class="t">Your picks</span><span style="font-size: 14px">Rank the games you want to play on Monday.</span><span style="font-size: 14px; font-weight: 700">3 of 3 picked · change until Wed 23:59</span></a></li>
+        <li><a href="Main.dc.html" class="tile dark"><span class="t">Host games</span><span class="p">Offer games for Monday, with the other hosts' games in view.</span><span class="s">You're hosting: 2 games</span></a></li>
+        <li><a href="Tables.dc.html" class="tile dark"><span class="t">Your table</span><span class="p">Which table and game you're on.</span><span class="s">Out when voting closes</span></a></li>
+        <li><a href="History.dc.html" class="tile dark"><span class="t">Past nights</span><span class="p">Every past night with its tables and who played what.</span><span class="s">Last: Mon 7 December, 5 tables</span></a></li>
+        <li><a href="Collection.dc.html" class="tile dark"><span class="t">Collection</span><span class="p">The club's games and who owns them.</span><span class="s">2,730 games</span></a></li>
+        <li><a href="MeProfile.dc.html" class="tile dark"><span class="t">My account</span><span class="p">Your name, email and BGG username.</span><span class="s">BGG username not set</span></a></li>
+        <li><a href="Notifications.dc.html" class="tile dark"><span class="t">Notifications</span><span class="p">Email or browser alerts for each step of a night.</span><span class="s">5 of 7 on</span></a></li>
+      </ul>
+      <p style="margin: 12px 0 0; font-size: 13px; color: #BDBDBD">Past nights and Collection are later releases (release 1 after this slice, and release 2); their tiles show only once built <span class="tbd">[TBD] NM-31</span>. Whether Notifications gets a tile or is only inside My account <span class="tbd">[TBD]</span>. "Use with your AI assistant" is on no tile, by decision.</p>
+    </section>
+
+    <section aria-labelledby="org">
+      <h2 id="org">Organise</h2>
+      <p class="sub">For organisers only; hidden from everyone else.</p>
+      <ul class="grid">
+        <li><a href="Dashboard.dc.html" class="tile" style="background: #FDB515; color: #111"><span class="t">Dashboard</span><span style="font-size: 14px">The current night at a glance and the WhatsApp reminder.</span><span style="font-size: 14px; font-weight: 700">30 of 35 have picked</span></a></li>
+        <li><a href="NightControl.dc.html" class="tile dark"><span class="t">Nights and series</span><span class="p">Open, close and move phases; series and one-off nights.</span><span class="s">Voting closes Wed 23:59</span></a></li>
+        <li><a href="BuildTables.dc.html" class="tile dark"><span class="t">Build tables</span><span class="p">Run a strategy, adjust the draft and publish.</span><span class="s">Opens when voting closes</span></a></li>
+        <li><a href="Members.dc.html" class="tile dark"><span class="t">Members</span><span class="p">Invite, merge names and make organisers.</span><span class="s">58 members · 4 new</span></a></li>
+        <li><a href="Policies.dc.html" class="tile dark"><span class="t">Policies</span><span class="p">The placement rules every strategy applies.</span><span class="s">3 on · 2 pairs kept apart</span></a></li>
+        <li><a href="ClubDefaults.dc.html" class="tile dark"><span class="t">Club settings</span><span class="p">Name, venue, time zone and defaults.</span></a></li>
+        <li><a href="#" class="tile dark"><span class="t">Audit trail</span><span class="p">Every change, who made it and when.</span><span class="s">[no board yet]</span></a></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="adm">
+      <h2 id="adm">Admin</h2>
+      <p class="sub">For system admins only.</p>
+      <ul class="grid">
+        <li><a href="#" class="tile dark"><span class="t">Theme</span><span class="p">The club's colours and logo.</span></a></li>
+        <li><a href="#" class="tile dark"><span class="t">Email</span><span class="p">The email sender, and whether email is on.</span><span class="s">Email is off</span></a></li>
+        <li><a href="#" class="tile dark"><span class="t">Import and export</span><span class="p">Load the club's sheet history; export the club's data.</span></a></li>
+        <li><a href="#" class="tile dark"><span class="t">Backups</span><span class="p">Scheduled backups and restore.</span><span class="s">Weekly on Tuesday · kept 30 days</span></a></li>
+        <li><a href="#" class="tile dark"><span class="t">System admins</span><span class="p">Who can run the site.</span><span class="s">2 system admins</span></a></li>
+      </ul>
+      <p style="margin: 12px 0 0; font-size: 13px; color: #BDBDBD">The Admin pages have no boards yet <span class="tbd">[TBD]</span>. Whether Home repeats the Organise and Admin side menus as tiles at all <span class="tbd">[TBD]</span>.</p>
+    </section>
+    <p style="margin: 0; font-size: 14px; color: #BDBDBD">To register and vote, you can also use the link the organisers share in WhatsApp.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1800}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

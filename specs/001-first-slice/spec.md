@@ -828,6 +828,27 @@ Martin answered the questions the session above raised, and closed NM-21.
   names not confirmed (plan NM-29). Visual: a simple list in the existing night-page style; no new
   board yet.
 
+### Session 2026-12-10 (design boards 2 to 16)
+
+- Q: Which design boards are approved? → A: Boards 2, 3 ("1 VOte - Aproved"), 4, 6, 7, 8, 9,
+  10 to 16 approved, with conditions: board 7 "with the games listed as cards with more info...
+  (also no expansions hsould be listed)": the host's search and list show each game as the shared
+  game card with its full information, and expansions are not listed as games to host (they are
+  added to a base game) (FR-012c); board 4 "as log as we have a multi column view!": the published
+  tables use more than one column on wider screens (FR-026); boards 8, 14 to 16 and 9: "love the
+  "tables" view and it shuld be reused for showing people what they are on": the Build tables
+  (board 16) tables view is reused for the published tables a person sees (board 4, FR-026).
+  Board 5 is not approved: "emails? Why is this not "notifications" with "email" and/or "push"";
+  it is to be redrawn as a Notifications page with email and/or push per notification (FR-055).
+  Board 6 is approved; Martin's question why "Your pages" is so sparse is open (plan NM-30).
+  Pages Martin found missing (a history page, a Collection page, where a person sets their BGG
+  name) need boards (plan NM-31).
+- Q: The five draft boards (19 Notifications, 20 Past nights, 21 Collection, 22 My account, 6b
+  Home's fuller "Your pages")? → A (Martin, 2026-12-10): "All approved". Board 19 replaces board 5;
+  board 6b's "Your pages" replaces board 6's (NM-30 answered). Past nights stays release 1, after
+  this slice, and Collection release 2, as above; the BGG username's slice and use are open (plan
+  NM-31). Every [TBD] left on the boards is open (plan NM-32).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign up by picking games from one link, no account (Priority: P1)
@@ -1284,7 +1305,7 @@ paper.
   other hosts are offering for that night: each game already nominated and who is hosting it.
   Hosting happens on the night's page: "Host games" there adds the host's games beside everything
   else on the night (other hosts' games and who picked them). There is no separate hosting page;
-  `/host-call` goes to the current night's page (task T231). Decided 2026-12-10: the "Host games" button is in the "Coming along?" card and opens the BGG search and the host's nominations in place, above "Games offered".
+  `/host-call` goes to the current night's page (task T231). Decided 2026-12-10: the "Host games" button is in the "Coming along?" card and opens the BGG search and the host's nominations in place, above "Games offered". Decided 2026-12-10 (board 7 approved): the games in the host's search and list MUST show as the shared game card with its full information, and expansions MUST NOT be listed as games to host (an expansion is added to a base game, FR-037).
 - **FR-012d** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place) (decided by Martin 2026-12-10: "I should be able to add games that I cant find on
   BGG"): A host MUST be able to nominate a game that isn't on BoardGameGeek (task T232). Decided
   2026-12-10 (NM-28): the host MUST enter a name, minimum and maximum players, and playing time, and
@@ -1430,7 +1451,9 @@ paper.
 - **FR-026** (design: [board 4](../../docs/design-canvas/Tables.dc.html)): Published tables MUST be seen, read-only, by anyone with the club link, opened on the
   night, showing first names only and needing no sign-in (reworded 2026-12-09 for the one club
   link: it was "a signed, expiring, read-only link"; the club link is signed and does not expire,
-  it stops only when an organiser resets it).
+  it stops only when an organiser resets it). Decided 2026-12-10 (board 4 approved): the published
+  tables MUST reuse the tables view of Build tables (board 16) and MUST show more than one column on
+  wider screens.
 - **FR-027** (design: [board 14](../../docs/design-canvas/NightControl.dc.html), [board 16](../../docs/design-canvas/BuildTables.dc.html)): Organisers MUST be able to change any registration, vote result, host or seat at any
   time, including after deadlines and publishing.
 - **FR-027a** (design: [board 10](../../docs/design-canvas/Members.dc.html)): Organisers MUST be able to change any member's settings for them, signed-in members
@@ -1625,7 +1648,9 @@ paper.
   only on the person's own account page, which MUST have an MCP page telling them how to use it.
   Decided 2026-12-10: the account page is `/me`; Your emails is `/me/emails` (was `/me/channels`);
   the MCP page is `/me/ai-assistant`, reached only from inside `/me`. Theme and Email move to
-  `/admin` as they are; any visual change to them needs an approved board.
+  `/admin` as they are; any visual change to them needs an approved board. Board 5 (Your emails) is
+  not approved (2026-12-10): it is to be redrawn as a Notifications page, with email and/or push
+  for each notification; its route and names follow that design.
   **Layout C is approved for build** (decided 2026-12-10;
   `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
   - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My account – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.tbd{font-size:12px;font-weight:600;color:#7A4B00;background:#FFF1CC;border-radius:6px;padding:2px 6px}
+input{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid #8C8C8C;padding:0 12px;box-sizing:border-box;background:#fff;color:#141414;width:100%}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-top:1px solid #E7E3D9;text-decoration:none;color:#141414}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #FDB515; box-shadow: inset 0 -3px 0 #FDB515">Person 07 ▾</button>
+    </div>
+  </header>
+
+  <main style="max-width: 760px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <p class="lbl" style="color: #1767B5">Desktop · member · /me · draft 2026-12-10</p>
+    <div>
+      <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">My account</h1>
+      <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">Your name, your email and your BoardGameGeek username.</p>
+    </div>
+
+    <form class="card" aria-labelledby="you">
+      <h2 id="you" style="margin: 0; font: 800 24px Outfit, sans-serif">You</h2>
+      <label class="field">Your name<input value="Person 07" maxlength="40"><span class="help">How you show on nights and tables. 1 to 40 characters, and no one else in the club may have it.</span></label>
+      <div class="field">Email<p style="margin: 0; font-size: 16px; font-weight: 500">person07@example.org</p><span class="help">You sign in with this. It is yours: organisers cannot change it. Changing it here <span class="tbd">[TBD] not in the spec</span>.</span></div>
+      <label class="field">BoardGameGeek username (optional)<input value="" placeholder="Your BGG username"><span class="help">Links your BGG collection so your games join the club's Collection, and later shows your GeekMarket listings in For sale. Both come in later releases.</span></label>
+      <p class="help"><span class="tbd">[TBD]</span> No BGG username field exists in the data model yet (Person holds name and email only), and whether it is in slice 1 is open (NM-31).</p>
+      <div style="display: flex; gap: 12px"><button class="btn" style="background: #FDB515; color: #111">Save</button><button type="reset" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</button></div>
+    </form>
+
+    <nav class="card" aria-label="Your settings" style="gap: 0; padding-top: 8px; padding-bottom: 8px">
+      <a href="Notifications.dc.html" class="row" style="border-top: 0"><span><strong style="display: block; font-size: 17px">Notifications</strong><span class="help">Email and browser notifications for each step of a night · 5 of 7 on</span></span><span aria-hidden="true">›</span></a>
+      <a href="#" class="row"><span><strong style="display: block; font-size: 17px">Use with your AI assistant</strong><span class="help">How to connect an AI assistant to the club through MCP</span></span><span aria-hidden="true">›</span></a>
+    </nav>
+
+    <p class="help">The AI assistant page (<code>/me/ai-assistant</code>) has no board yet <span class="tbd">[TBD]</span>; it is reached only from here. Sign out is in the Me menu.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -13,23 +13,28 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | # | Board | File | Built as | Approved by Martin |
 |---|-------|------|----------|--------------------|
 | 1 | Game night (overview) | Main.dc.html | `/n/{link}/nights/{id}`, the night's page | Not recorded |
-| 2 | Edit picks (desktop) | EditPicks.dc.html | The vote screen | Not recorded |
-| 3 | Edit picks (phone) | Phone.dc.html | The vote screen on a phone | Not recorded |
-| 4 | Published tables (phone) | Tables.dc.html | The night's published tables | Not recorded |
-| 5 | Your emails (phone) | Emails.dc.html | `/me/emails` (was `/me/channels`) | Not recorded |
-| 6 | Home (signed in) | Home.dc.html | `/` | Not recorded |
-| 7 | Nominate games (host) | Nominate.dc.html | The host's nomination screen | Not recorded |
-| 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Not recorded |
-| 9 | Seating (organiser) | Seating.dc.html | `/organiser/seating` | Not recorded |
-| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Not recorded |
-| 11 | Club defaults (organiser) | ClubDefaults.dc.html | Club defaults | Not recorded |
-| 12 | Series list and editor (organiser) | Series.dc.html | Series | Not recorded |
-| 13 | One-off night (organiser) | OneOffNight.dc.html | One-off night | Not recorded |
-| 14 | Night control (organiser) | NightControl.dc.html | Night control | Not recorded |
-| 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Not recorded |
-| 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Not recorded |
+| 2 | Edit picks (desktop) | EditPicks.dc.html | The vote screen | Approved 2026-12-10: "1 VOte - Aproved" |
+| 3 | Edit picks (phone) | Phone.dc.html | The vote screen on a phone | Approved 2026-12-10: "1 VOte - Aproved" |
+| 4 | Published tables (phone) | Tables.dc.html | The night's published tables | Approved 2026-12-10: "3 approved - as log as we have a multi column view!"; reuses the board 16 tables view ("5 - approved - love the "tables" view and it shuld be reused for showing people what they are on (so for 3/4 published tables)") |
+| 5 | Your emails (phone) | Emails.dc.html | `/me/emails` (was `/me/channels`) | Not approved 2026-12-10: "emails? Why is this not "notifications" with "email" and/or "push""; replaced by board 19 (approved 2026-12-10) |
+| 6 | Home (signed in) | Home.dc.html | `/` | Approved 2026-12-10: "Home - this is aproved (why is "your pages" so parse?)"; its "Your pages" section is replaced by board 6b's (NM-30, answered) |
+| 7 | Nominate games (host) | Nominate.dc.html | The host's nomination screen | Approved 2026-12-10: "2 Host games - aproved with the games listed as cards with more info... (also no expansions hsould be listed)" |
+| 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Approved 2026-12-10: "5 - approved - love the "tables" view ..." |
+| 9 | Seating (organiser) | Seating.dc.html | `/organiser/seating` | Approved 2026-12-10: "5 - approved ..." |
+| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
+| 11 | Club defaults (organiser) | ClubDefaults.dc.html | Club defaults | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
+| 12 | Series list and editor (organiser) | Series.dc.html | Series | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
+| 13 | One-off night (organiser) | OneOffNight.dc.html | One-off night | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
+| 14 | Night control (organiser) | NightControl.dc.html | Night control | Approved 2026-12-10: "5 - approved ..." |
+| 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Approved 2026-12-10: "5 - approved ..." |
+| 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Approved 2026-12-10: "5 - approved - love the "tables" view and it shuld be reused for showing people what they are on" |
 | 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 |
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 |
+| 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (route to confirm), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 |
+| 20 | Past nights (club night history) | History.dc.html | Not routed yet (NM-31) | Approved 2026-12-10: "All approved" |
+| 21 | Collection (the club library) | Collection.dc.html | Not routed yet (NM-31; library is release 2) | Approved 2026-12-10: "All approved" |
+| 22 | My account | MeProfile.dc.html | `/me` | Approved 2026-12-10: "All approved" |
+| 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled
@@ -93,5 +98,17 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   the one-time step on board 1 for a signed-in member not yet linked to a name-only member is a
   simple list of the club's name-only members and "None of these, I'm new", in the night page's
   existing style. No new board for now. A signed-in member never sees "Join the club".
+- **Boards 2 to 16** (decided by Martin 2026-12-10, his words in the table above): approved except
+  board 5. Board 7: the games in the host's search and list show as the shared game card with full
+  information, and expansions are not listed as games to host; they are added to a base game
+  (FR-012c). Board 4: a multi-column view on wider screens, reusing the board 16 tables view for
+  the published tables a person sees (FR-026). Board 5: to be redrawn as a Notifications page, with
+  email and/or push per notification (FR-055); nothing on it is built until then. Board 6: why
+  "Your pages" is so sparse is open (plan NM-30). Missing boards he noticed: a history page, a
+  Collection page, and where a person sets their BGG name (plan NM-31).
+- **Boards 19 to 22 and 6b** (approved by Martin 2026-12-10: "All approved"): board 19,
+  Notifications, replaces board 5; board 6b's fuller "Your pages" replaces board 6's version of that
+  section, answering NM-30; boards 20 (Past nights), 21 (Collection) and 22 (My account, `/me`) are
+  designed. Every [TBD] left on these boards stays an open question (plan NM-32).
 - **Theme and Email** (no board): moved to `/admin` as they are; any visual change needs an
   approved board.

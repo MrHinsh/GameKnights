@@ -17,6 +17,10 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 - **The club link for Nights** (decided 2026-12-10, FR-055a, T228): nothing is stored on the
   account. A deployment has one club, so for a signed-in member the app resolves the club's current
   link itself (after a reset, the new one, ClubLinkVersion), and the header's Nights opens `/n/{link}`.
+- **BggUsername** (optional member field; added 2026-12-10 with board 22, My account, approved; not
+  confirmed: its use is open): a member sets or clears it on `/me` (M110, T237). Board 22 says it
+  links the member's BGG collection to the club's Collection and later shows their GeekMarket
+  listings, both later releases; its slice is open (NM-31).
 
 ## Membership
 
