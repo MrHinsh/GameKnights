@@ -23,7 +23,7 @@ public class ClaimNameJourneyTests(RunningApp app)
     {
         var night = await NightAsync();
         var tag = width > 600 ? "Desk" : "Phone";
-        var name = $"Quinn{tag.ToLowerInvariant()}";
+        var name = $"Morgan{tag.ToLowerInvariant()}";
 
         // Pat comes through the club link without an account and signs up for the night.
         var pat = await (await app.Browser.NewContextAsync()).NewPageAsync();
