@@ -6,7 +6,7 @@ Every night needs hosts to bring and run games. Clubs differ in how they find th
 
 ## What choosing it decides
 
-Who hosts on a game night. The night's selection mode chooses (Democracy names Volunteer).
+Who hosts on a game night. The night's selection mode chooses (Democracy names Volunteer, renamed "Open host call" on 2026-12-10, task T219).
 
 ## How the choices differ
 
@@ -16,5 +16,5 @@ Volunteer lets anyone put themselves forward. Raffle would draw hosts at random,
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [Volunteer](Volunteer/README.md) | Any member can volunteer while the host call is open; organisers can add a host at any time. | Built |
+| [Open host call](Volunteer/README.md) (built as Volunteer) | Any member can volunteer while the host call is open; organisers can add a host at any time. | Built |
 | Raffle | A set number of hosts are drawn at random, weighted by tickets earned by attending. It will add its own member setting, "Volunteer as Table Host", the opt-in to the draw, shown on profiles only when the club uses Raffle. | Not built |

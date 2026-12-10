@@ -59,5 +59,18 @@ entrant's ticket count at the draw, which the night page then shows (FR-049).
 `plan.md` section 4 names, for each journey moment (M01 to M96), the events it raises and handles.
 The phases of a Democracy night are `HostCall` and `Voting`; the Phase events carry no other kind
 once T197 is done. No event exists for "offer to host", raffle tickets, host pick or claiming a
-seat: those are Sortition's (feature 002). Unpublishing tables has no event: whether it is in this
-slice is open (plan.md, NM-19).
+seat: those are Sortition's (feature 002). Unpublishing tables has no event: it comes later, not in slice 1 (decided
+2026-12-10, NM-19); organisers can still move seats after publishing (SeatChanged).
+
+## Decided 2026-12-10 (plan.md section 9)
+
+- PhaseClosingSoon is raised up to 3 times before a scheduled close, once for each configured
+  reminder; Notifications sends each by email, browser notification or
+  both as that reminder is set (NM-13, T220). Browser notifications have no event of their own yet:
+  their design is not decided.
+- A nomination signs the host up for the night, so it leads to a RegistrationChanged; which event
+  carries it between Selection and GameNights is for T216 to settle (NM-9).
+- Giving or taking the system admin role is audited; whether RoleChanged carries it is for T212 to
+  settle (NM-1).
+- PlacementRulesChanged keeps its built name until the rename to Policies reaches the code (NM-16,
+  T222). Which event records a host's override of "table teach" is for T221 to settle (NM-14).

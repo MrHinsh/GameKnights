@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: switch between Playing, Organising, Admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,sans-serif}
+a{color:#1d4fae}a:hover{color:#163d87}
+</style>
+</helmet>
+<div style="width:1320px;height:900px;box-sizing:border-box;padding:40px;background:#f6f6f4;color:#1b1b1f;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:30px">B · Switch between Playing, Organising and Admin</h1>
+<p style="margin:0;font-size:15px;color:#5c5c63;max-width:900px">A switch in the header changes the whole menu. Members never see it. Organisers and admins flip to the hat they are wearing; the menu then shows only that hat's pages.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Desktop · Playing</div>
+<div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px;border-radius:10px">
+<div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
+<div style="display:flex;gap:22px;font-size:15px;flex:1"><span style="font-weight:700">Tonight</span><span>Nights</span></div>
+<div style="display:flex;border:1px solid #5c5f66;border-radius:8px;overflow:hidden;font-size:14px"><span style="background:#2e5aac;padding:8px 14px">Playing</span><span style="padding:8px 14px">Organising</span><span style="padding:8px 14px">Admin</span></div>
+<span style="font-size:14px">Martin ▾</span>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em;padding-top:10px">Desktop · Organising</div>
+<div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px;border-radius:10px">
+<div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
+<div style="display:flex;gap:20px;font-size:15px;flex:1"><span style="font-weight:700">Dashboard</span><span>Nights</span><span>Build tables</span><span>Members</span><span>Policies</span><span>Club settings</span><span>Audit</span></div>
+<div style="display:flex;border:1px solid #5c5f66;border-radius:8px;overflow:hidden;font-size:14px"><span style="padding:8px 14px">Playing</span><span style="background:#2e5aac;padding:8px 14px">Organising</span><span style="padding:8px 14px">Admin</span></div>
+<span style="font-size:14px">Martin ▾</span>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em;padding-top:10px">Desktop · Admin</div>
+<div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px;border-radius:10px">
+<div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
+<div style="display:flex;gap:22px;font-size:15px;flex:1"><span style="font-weight:700">Theme</span><span>Email</span><span>Import</span><span>Export</span><span>Backups</span></div>
+<div style="display:flex;border:1px solid #5c5f66;border-radius:8px;overflow:hidden;font-size:14px"><span style="padding:8px 14px">Playing</span><span style="padding:8px 14px">Organising</span><span style="background:#2e5aac;padding:8px 14px">Admin</span></div>
+<span style="font-size:14px">Martin ▾</span>
+</div>
+</div>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · drawer open, Organising</div>
+<div style="width:300px;height:330px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:#23262d;color:#ffffff;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:15px"><span>SSBG</span><span>✕</span></div>
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:2px;font-size:15px">
+<div style="display:flex;border:1px solid #d9d9d4;border-radius:8px;overflow:hidden;font-size:13px;margin-bottom:8px"><span style="flex:1;text-align:center;padding:8px 0">Playing</span><span style="flex:1;text-align:center;padding:8px 0;background:#2e5aac;color:#ffffff">Organising</span><span style="flex:1;text-align:center;padding:8px 0">Admin</span></div>
+<span style="padding:6px 0;font-weight:700">Dashboard</span><span style="padding:6px 0">Nights</span><span style="padding:6px 0">Build tables</span><span style="padding:6px 0">Members · Policies</span><span style="padding:6px 0">Club settings · Audit</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:15px;max-width:600px;padding-top:28px">
+<div style="font-weight:700">A plain member sees only</div>
+<div style="color:#5c5c63">Tonight · Nights · their name menu (My account, Use with AI, Sign out). No switch.</div>
+<div style="font-weight:700;padding-top:8px">For</div>
+<div style="color:#5c5c63">Each menu stays short; organisers can play without admin clutter; works well on a phone.</div>
+<div style="font-weight:700;padding-top:8px">Against</div>
+<div style="color:#5c5c63">One extra step to change hats; a person may forget which hat they are wearing.</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

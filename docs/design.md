@@ -349,7 +349,7 @@ A selection mode is itself a strategy, in the Selection.Modes slot. Democracy an
 
 | Extension point | Interface | Kind (owner) | Who chooses | First release (at least two strategies) | Later ideas |
 | --- | --- | --- | --- | --- | --- |
-| Host selection | `HostSelectionStrategy` | Rule choice (Selection) | Organiser, via preset | Volunteer; Raffle | Elected (members vote for hosts; host ballots are counted when the host vote closes); Rota; None |
+| Host selection | `HostSelectionStrategy` | Rule choice (Selection) | Organiser, via preset | Open host call (named Volunteer until 2026-12-10); Raffle | Elected (members vote for hosts; host ballots are counted when the host vote closes); Rota; None |
 | Game offering | `GameOfferingStrategy` | Rule choice (Selection) | Organiser, via preset | Host picks; Curated (organiser sets the list) | From requests |
 | Participant choice | `ParticipantChoiceStrategy` | Rule choice (Selection) | Organiser, via preset | Ranked choice (stack-ranked ballots for games); None | Approval; Points bidding; host ballots, with Elected |
 | Table building | `TableBuildingStrategy` | Rule choice (Seating) | Organiser, via preset: the night offers several with one as its default, and the organiser can run any the ballots allow and compare the drafts | By hand; Borda; STV; Players claim seats | Take turns; Optimiser (OR-Tools, through `ISeatingSolver`) |
@@ -411,23 +411,27 @@ Decided by Martin on 2026-12-09. The app has a System admin area, separate from 
 | Export | The whole club's data. This is not the per-night CSVs and print view organisers already have (FR-030); those stay where they are |
 | Backup | See the backups, take one now, and restore one |
 
-- **Theme and Email setup move.** As built on 2026-12-09 they are separate pages in the organiser area, `/organiser/theme` and `/organiser/email` (Email is in the organiser menu, and the dashboard links to the theme page). The code must move both into the System admin area (task T192).
+- **Theme and Email setup move.** As built on 2026-12-09 they are separate pages in the organiser area, `/organiser/theme` and `/organiser/email` (Email is in the organiser menu, and the dashboard links to the theme page). The code must move both into the System admin area, to `/admin/theme` and `/admin/email` (task T192; addresses decided 2026-12-10).
 - **Theme page (decided).** The club's theme is chosen on the Theme page, through its API operations (`GET /api/club/themes`, `PUT /api/club/theme`) and its MCP tool (`set_club_theme`). All are built; only the page's place changes.
 - **Email setup (decided).** The club sets its own mail account (SMTP) in the app. Email is off by default, and the page has a test send. It has its API operations (`GET` and `PUT /api/club/email`, `POST /api/club/email/test`) and its MCP tools (`get_email_setup`, `set_email_setup`, `send_test_email`). All are built; only the page's place changes.
 - **One import.** The import run at build time (from `Build.ps1`, or as the seed) and the Import page use the same import: one use case, reading the one club import file.
-- **Backup.** The deployment already has storage for backups: the `backups` blob container and the app setting `Database__BackupContainer` (`infra/main.bicep`). To confirm: on 2026-12-09 no code was found that takes a backup or copies one there.
+- **Backup.** The deployment already has storage for backups: the `backups` blob container and the app setting `Database__BackupContainer` (`infra/main.bicep`). On 2026-12-09 no code was found that takes a backup or copies one there; decided 2026-12-10 that a scheduled worker is built to take them into the blob container.
 - **Parity.** Each moment in the area has its screen, its API operation and its MCP tool, as everywhere else, unless the journey list exempts it with a reason. No exemption is decided.
 - **Not built.** The area itself, Import, Export and Backup do not exist yet; Theme and Email setup exist as organiser pages. The contracts list its operations and tools as planned (tasks T099 and T191 to T196).
 
-To confirm (not decided):
+Decided 2026-12-10 (specs/001-first-slice/plan.md section 9, NM-1 to NM-6):
 
-- Who may use the area: the owner only, or organisers too.
-- Which slice or release it is built in.
-- How a restore is made safe.
-- The format of the export.
+- **Who.** The owner only: whoever ran first run, plus people they name. This is a new role, system admin.
+- **When.** The area and the moves of Theme and Email setup are slice 1; Import, Export and Backup come in a later slice.
+- **Where and names.** `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`, `/admin/backups`; an "Admin" link in the header seen only by system admins. Tools `import_club_history`, `export_club_data`, `list_backups`, `take_backup`, `restore_backup`, with API operations named to match.
+- **Export and restore.** Export is one JSON file, the same shape as the club import file. A restore is confirmed by typing the club's name and takes a backup automatically first. Backups are stored in blob storage; a scheduled worker that takes them into the blob container is to be built (nothing writes them today: `Storage__BlobEndpoint` and `Database__BackupContainer` are read by nothing).
+- **Contrast.** The contrast check organisers see on the Theme page is removed; the automated contrast test stays.
+
+Still to confirm (not decided):
+
 - Whether sign-in setup appears in the area. The BGG token does not: it stays in Key Vault (`Bgg--Token`), decided 2026-12-09.
-- The area's addresses, and the names of its new operations and tools (the names in the contracts are placeholders).
-- Whether the theme page checks contrast before saving. The task for the theme page (T099) no longer says so.
+- Which later slice builds Import, Export and Backup.
+- How another system admin is named: its page, operation and tool.
 
 ## Selection modes
 
@@ -435,7 +439,7 @@ A selection mode is a named preset of four stages. Each stage is an extension po
 
 | Stage | Extension point | Strategies |
 | --- | --- | --- |
-| 1. Host selection | `HostSelectionStrategy` | Volunteer · Raffle · Elected · Rota · None |
+| 1. Host selection | `HostSelectionStrategy` | Open host call (was Volunteer) · Raffle · Elected · Rota · None |
 | 2. Game offering | `GameOfferingStrategy` | Host picks (up to N games, optional time limit) · Curated by organiser · From requests |
 | 3. Participant choice | `ParticipantChoiceStrategy` | Ranked choice (up to N, or unlimited) · Approval (tick every game you'd play) · Points bidding · None |
 | 4. Table building | `TableBuildingStrategy` (owned by Seating) | By hand · Borda · STV · Players claim seats · Take turns · Optimiser |
@@ -452,7 +456,7 @@ How the stages fit together:
 
 ### Democracy
 
-Volunteer hosts → host picks (up to 3) → ranked choice (up to 3, matching the sheet) → table building, with By hand as the default and Borda and STV also offered, as a draft the organiser adjusts and publishes (decided 2026-12-09, replacing the same day's earlier decision that Borda was the default). This is the club's current process; both limits and the table building strategies are settings.
+Open host call → host picks (up to 3) → ranked choice (up to 3, matching the sheet) → table building, with By hand as the default and Borda and STV also offered, as a draft the organiser adjusts and publishes (decided 2026-12-09, replacing the same day's earlier decision that Borda was the default). This is the club's current process; both limits and the table building strategies are settings.
 
 1. **Register:** members register for the game night; registration, not voting, holds a place; check-in on the night records attendance. A game night has no capacity limit unless the club sets one, so by default no registration is refused; where a limit is set, registrations beyond it join the reserve list (see Game nights, attendance and reserves).
 2. **Host call:** any member nominates up to N games to host (default 3) and marks one as preferred. Each nomination records whose copy is coming. Proposed rules:
@@ -522,7 +526,7 @@ Every value a club might reasonably vary is a setting with a default; none is fi
 | Scope | Setting | Default |
 | --- | --- | --- |
 | Democracy: phases (a setting of the mode; there is no registration phase, decided 2026-12-09) | How nominations (host call) and voting close | When the organiser decides (manual; SSBG's way). A series or night may instead set a scheduled close, a weekday and time on a series or a date and time on a one-off night; no close time is a built-in default |
-| Host selection: Volunteer | Games each host may run | 1 |
+| Host selection: Open host call (was Volunteer) | Games each host may run | 1 |
 | Host selection: Raffle | Hosts drawn | Participants ÷ average table size, rounded up |
 | Host selection: Raffle | Tickets per attendance; ticket value after hosting | 1; 1 |
 | Host selection: Raffle | Weekly opt-out allowed; declining keeps tickets | Yes; yes |
@@ -873,7 +877,7 @@ Any member can host; organisers run the club; privacy defaults keep personal dat
 - **Roles:** member and organiser (the first organiser comes from the one-time setup link printed by Deploy; from then on the club keeps at least two). Participant and host are not roles: they are facts about one game night, and any member can host, with or without an account.
 - **Login required:** a feature that needs an account is still shown to people without one, locked and marked "Login required" (decided 2026-12-09). Registering, hosting, nominating and voting never need an account; organising does.
 - **MCP for account holders (decided 2026-12-09):** everything a participant can do on the screens, they can do through the MCP server once they have an account: see nights, register, nominate, vote, see their table; organisers also get their tools. The MCP server signs people in with their account; there is no MCP access through the club link.
-- **MCP setup on the screens (decided 2026-12-09):** every member's menu has "Use with your AI assistant", with step-by-step setup instructions (server address, how to connect, what it can do). Without an account it is shown locked and marked "Login required", with a "Create an account" button.
+- **MCP setup on the screens (corrected 2026-12-10):** it was never decided that "Use with your AI assistant" goes in a member's menu, and it is in no menu. It is shown only on the person's own admin page, which has an MCP page with step-by-step setup instructions (server address, how to connect, what it can do). Without an account it is shown locked and marked "Login required", with a "Create an account" button.
 - **Organiser changes at any time:** an organiser can register, withdraw or move anyone (seating them with Override a seat), after the registration window closes and after tables are published. Each change is audited, and only the people affected are notified.
 - **Organisers help with settings (decided 2026-12-09):** an organiser can change any member's settings for them, signed-in members included: profile, message and channel choices, ranking choice and privacy choices. Each change is audited with the organiser as actor (principle 3). A member's sign-in and email stay theirs.
 - **Co-organisers and handover:** the club has at least two organisers with equal rights (SSBG has a co-organiser), so a week never depends on one person. An organiser can mark themselves away, and the club's auto-publish setting covers weeks when no one acts.
@@ -1202,12 +1206,30 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 - [x] For sale, what was proposed is decided as written (2026-12-09): a listing holds the game, a price or "offers", one of five conditions, a note and the seller's first name; contact stays outside the app; seen by anyone with the club link and by signed-in members, not by visitors; a listing expires after 60 days unless renewed; Library owns it, with a Sale listing sources extension point (In-app listings, BGG GeekMarket); release 2, with the library. Decided with it: the 60 days is a club setting; a name-only member's listing is changed through the club link; an organiser can remove any listing; a member can turn off the BGG part; and the names Sale listing sources, In-app listings and BGG GeekMarket stand.
 - [ ] For sale, to check against BGG before building (task T187; the one part of For sale still open): that the collection's "for trade" flag can be read for a member; whether the XML API's per-game marketplace listings are current and name the seller; whether a user's own GeekMarket listings have any public API; the addresses to link to; and that BGG's terms allow showing marketplace data. Where the answer is no, the app links out.
 - [x] System admin area (decided 2026-12-09): an area separate from the organiser screens that holds Theme, Email setup, Import, Export and Backup. Theme and Email setup move there from the organiser area (`/organiser/theme`, `/organiser/email`). Import loads the club's history (for example the SSBG sheet, built by `tools/club-import`), and the build-time import and the page use the same import. Export is the whole club's data, not the per-night CSVs (FR-030). Backup: see backups, take one now, restore. See System admin area.
-- [ ] System admin area, to confirm: who may use it (the owner only, or organisers too); which slice or release; how a restore is made safe; the export's format; whether sign-in setup appears there (the BGG token stays in Key Vault, decided); the area's addresses and the names of its operations and tools; whether the theme page checks contrast before saving; and that backups are in fact copied to the `backups` storage container (only the container and its app setting were found).
+- [ ] System admin area, to confirm (answered 2026-12-10 except whether sign-in setup appears there; see the entries dated 2026-12-10 below): who may use it (the owner only, or organisers too); which slice or release; how a restore is made safe; the export's format; whether sign-in setup appears there (the BGG token stays in Key Vault, decided); the area's addresses and the names of its operations and tools; whether the theme page checks contrast before saving; and that backups are in fact copied to the `backups` storage container (only the container and its app setting were found).
 - [x] The triage of 2026-12-09 (decided by Martin; the full list is in specs/001-first-slice/spec.md, Clarifications, "the plan by journey moment, and the triage", and plan.md section 4i). Decided to exist: installing the site on a phone; the name and Sign out in the top bar; the welcome after joining; a signed-in non-member told to open the club's link; a themed padlock beside account holders; one account for one verified email; the club's look on the sign-in page; opening a phase early; ending a series and putting a skipped date back; filter counts; how many are coming on the night's page; a host's own player range, raised with expansions; the tutorial link and teaching choice changeable after voting closes; hosts named on published tables; merges audited; a table's minimum and maximum set by the organiser; the last 6 drafts kept; a second run kept as a proposal; who was told after publishing; the WhatsApp text after moving or cancelling; the role-change email; the tutorial link in the table emails; TLS and removing the saved password on Email setup; organisers reading the audit trail; Import with a preview, a 20 MB limit and name-only people; BGG details refreshed after 7 days; "closes soon" as a setting; seating a latecomer signs them up; a sign-up with no picks. Decided not to exist: the Dashboard link for non-organisers; "Club look" on the dashboard; "Fit the phases around this date"; a second "open" email on reopen; "current night" addresses and club link operations with no night; the automatic preferred mark; the Suspended state; Save draft; sign-up time and channel on the print page; the club link copied on club defaults; an import that changes club settings; names made from emails; `ScoringMethod`, "Seating approach" and "Allocator"; a table limit of 12; email from deployment configuration outside development; club images storage; SQL Server.
 - [x] No club's values built in (decided 2026-12-09): SSBG's Monday, 19:00 to 23:00, Europe/London and 15-minute teach allowance are not product defaults. The club's name, time zone, venue and teach allowance are asked for at first run; each series has its own day and times; the club defaults hold no usual night.
 - [x] Logs (decided 2026-12-09; built, f57efe8): the site sends its console, application and HTTP logs to the club's Log Analytics workspace, with Application Insights. No names or personal data go into telemetry.
 - [x] Newcomers off heavy games blocks at the weight limit and above ("no 3.0+"; decided 2026-12-09, correcting "above").
-- [ ] Needs Martin: the open questions a builder would otherwise have to guess are listed once, in specs/001-first-slice/plan.md section 9 (NM-1 to NM-23).
+- [ ] Needs Martin: the open questions a builder would otherwise have to guess are listed once, in specs/001-first-slice/plan.md section 9 (NM-1 to NM-23 answered 2026-12-10, NM-21 in part; NM-24 to NM-27 open).
+- [x] System admin area (decided 2026-12-10): only the owner uses it, whoever ran first run plus people they name, through a new system admin role. The area and the moves of Theme and Email setup into it are slice 1; Import, Export and Backup come in a later slice. Its pages are `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export` and `/admin/backups`, with an "Admin" link in the header seen only by system admins. Its tools are `import_club_history`, `export_club_data`, `list_backups`, `take_backup` and `restore_backup`, with API operations named to match.
+- [x] Export and Backup (decided 2026-12-10): Export is one JSON file, the same shape as the club import file. A restore is confirmed by typing the club's name and takes a backup automatically first. Backups are stored in blob storage, and a scheduled worker that actually takes backups into the blob container is to be built.
+- [x] Theme contrast (decided 2026-12-10): the contrast check organisers see on the Theme page is removed; the automated contrast test stays.
+- [x] Signing up (decided 2026-12-10): a person can add their own name during the Host call and late, after Voting closes; a late sign-up carries no ballot and table building fits them in. Sign-up does not close when voting closes.
+- [x] Nominating signs the host up (decided 2026-12-10): nominating a game signs the host up for the night. "Signed up" means on the night's list: counted and seated by table building, shown on the sign-up list and sent the night's emails. Their nominated game counts as one of their picks.
+- [x] Navigation (decided 2026-12-10): follow the design canvas, and rebuild the entire navigation. It must support members, organisers and system admins (organisers and system admins may also be members who take part), as one menu or several. It is not designed yet: a new design must be approved by Martin before any of it is built.
+- [x] "Use with your AI assistant" (corrected 2026-12-10): it was never decided that it goes in a member's menu. It is not in any menu: it is only on the person's own admin page, which has an MCP page telling them how to use it.
+- [x] Democracy's host selection strategy (decided 2026-12-10): renamed "Open host call" (it was "Volunteer").
+- [x] "Closes soon" reminders (decided 2026-12-10): up to 3 reminders, each on its own timer before a scheduled close, configurable; each goes to browser notifications, email, or both. Browser notifications are new and needed by this decision; their design and which slice builds them are not decided.
+- [x] Table teach (decided 2026-12-10): the club's policies set whether "table teach" (players who need a teach at teaching tables) is on or off by default; each host can override it for their table.
+- [x] Policies (decided 2026-12-10): placement rules are renamed Policies; strategies stay strategies, and the earlier ban on the word "policy" no longer applies to them. One shared page, as built, with policies grouped by the feature they come from and pertain to, showing only policies that apply to things that are configured. There are Club policies, and Night and series policies that take the club's default but may differ; the inheritance must be well tested.
+- [x] Organiser tools (decided 2026-12-10): `nominate_for_member`, `sign_up_for_member`, `list_strategies`, `change_night` and `set_table_players`.
+- [x] Newcomers (decided 2026-12-10): organisers are not flagged as newcomers, as built.
+- [x] Unpublish tables (decided 2026-12-10): later, not in the first slice; organisers can still move seats after publishing.
+- [x] The design canvas (decided 2026-12-10): exported into the repository with each board's approval status, linked from each page in the plan, and kept up to date for each page.
+- [x] Host call (decided 2026-12-10): adding your name and clicking "Host games" makes you a host, and then you pick games, so it is still two stages, host selection then game offering. Which strategy owns the Host call phase in code is still open.
+- [x] Changes after voting closes (decided 2026-12-10): an organiser can change a nomination's player range or expansions; the host cannot.
+- [x] First run (decided 2026-12-10): the teach allowance may be left empty (no allowance added); when the club has no name the first organiser lands on Club settings, not `/organiser`; there is no 19:00 start-time fallback in code, and the series start time is asked at first run.
 - [ ] Module name: keep "Seating", or rename it now that it also decides the games that run ("Tables" is the candidate; "TableBuilding" names only the stage).
 - [x] UI render mode: Blazor Server (decided).
 - [ ] Confirm always-on App Service B1 hosting.
