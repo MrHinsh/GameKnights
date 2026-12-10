@@ -41,6 +41,9 @@ public class ImportRealFileJourneyTests(RunningApp shared, ImportApp app) : ICla
         await Assertions.Expect(page.GetByLabel("Club data file")).ToBeEnabledAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
         await Assertions.Expect(result.GetByRole(AriaRole.Row).Filter(new() { HasText = "Members" })).Not.ToContainTextAsync(new Regex(@"^\s*Members\s*0\s"));
+        // The file's Monday series and its one-off night come in too.
+        await Assertions.Expect(result.GetByRole(AriaRole.Row).Filter(new() { HasText = "Series" })).ToContainTextAsync(new Regex(@"^\s*Series\s*1\s*0\s*$"));
+        await Assertions.Expect(result.GetByRole(AriaRole.Row).Filter(new() { HasText = "One-off nights" })).ToContainTextAsync(new Regex(@"^\s*One-off nights\s*1\s*0\s*$"));
 
         // A reload (say, after the connection dropped) shows the last import's result.
         await page.ReloadAsync();

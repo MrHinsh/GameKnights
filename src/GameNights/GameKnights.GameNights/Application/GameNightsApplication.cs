@@ -78,7 +78,7 @@ public sealed class ScheduleGameNightUseCase(IGameNightRepository nights, IMembe
         var settings = await membership.GetClubSettingsAsync(ct);
         // No capacity unless one was asked for or the club set one: nobody is turned away by default (FR-011).
         var night = NightOpener.Open(nights, settings, PhaseSchedule.Parse(settings.PhaseSchedule), request.Date, request.StartTime,
-            request.ClosingTime, request.Venue, request.Tables, request.Capacity ?? settings.Capacity, null, null, clock.GetUtcNow());
+            request.ClosingTime, request.Venue, request.Tables, request.Capacity ?? settings.Capacity, request.SeriesId, request.Name, clock.GetUtcNow());
         await nights.SaveAsync(ct);
         return Result<GameNightDto>.Ok(night.ToDto(clock.GetUtcNow()));
     }
@@ -228,7 +228,7 @@ public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQue
             return Refuse.Conflict("night-exists", $"There is already a game night on {past.Date:yyyy-MM-dd}.");
         }
 
-        var night = GameNight.Schedule(past.Date, past.StartTime, past.ClosingTime, past.Venue, past.Tables, null, null, null);
+        var night = GameNight.Schedule(past.Date, past.StartTime, past.ClosingTime, past.Venue, past.Tables, null, past.SeriesId, past.Name);
         foreach (var person in past.Attendees.Distinct())
         {
             night.Register(person, Channel.Import, now, byOrganiser: true);

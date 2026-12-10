@@ -19,6 +19,24 @@
     "maxNominationsPerHost": 3,
     "maxRanks": 3
   },
+  "series": [
+    {
+      "name": "Monday Game Night",
+      "weekday": "Monday",
+      "start": "18:30",
+      "close": "22:30",
+      "venue": "Test Venue"
+    }
+  ],
+  "oneOffs": [
+    {
+      "name": "Christmas Games Day",
+      "date": "2026-12-19",
+      "start": "12:00",
+      "close": "22:30",
+      "venue": "Test Venue"
+    }
+  ],
   "members": [
     "Alex Archer",
     "Bella Baker",

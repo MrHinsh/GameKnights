@@ -32,6 +32,7 @@ public sealed class ClubImport(
     IRecordPastTables pastTables,
     IGameNightQueries nights,
     IScheduleGameNight schedule,
+    IScheduleNights scheduling,
     IRegister register,
     ISelectionQueries selection,
     INominate nominate,
@@ -41,7 +42,15 @@ public sealed class ClubImport(
     public static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     // The file's shape (contracts/club-import.md); unknown properties are ignored.
-    public sealed record ClubFile(ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current);
+    public sealed record ClubFile(
+        ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current,
+        SeriesData[]? Series = null, OneOffData[]? OneOffs = null);
+
+    /// <summary>A weekly series; the file's past nights and this week's night on its weekday are its nights.</summary>
+    public sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
+
+    /// <summary>A one-off night outside any series.</summary>
+    public sealed record OneOffData(DateOnly Date, string? Name, TimeOnly Start, TimeOnly? Close, string? Venue);
 
     public sealed record ClubData(
         string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables,
@@ -224,23 +233,109 @@ public sealed class ClubImport(
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
 
-        await ImportHistoryAsync(file, settings, today, organiser, dry, Who, games, T, warnings, ct);
+        var seriesByDay = await ImportSeriesAsync(file, today, organiser, dry, T, warnings, ct);
+        await ImportHistoryAsync(file, settings, today, organiser, dry, Who, games, seriesByDay, T, warnings, ct);
 
         Guid? currentId = null;
         DateOnly? currentDate = null;
         if (file.Current is { } week)
         {
-            (currentId, currentDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, Who, IsNameOnly, games, T, warnings, ct);
+            (currentId, currentDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, Who, IsNameOnly, games, seriesByDay, T, warnings, ct);
         }
 
-        var order = new[] { "Members", "Games", "Past nights", "Past tables", "This week's night", "Nominations", "Registrations", "Ballots" };
+        await ImportOneOffsAsync(file, today, organiser, dry, T, warnings, ct);
+
+        var order = new[] { "Members", "Games", "Series", "Past nights", "Past tables", "This week's night", "One-off nights", "Nominations", "Registrations", "Ballots" };
         var counts = order.Where(tallies.ContainsKey).Select(k => new ImportCountView(k, tallies[k].Added, tallies[k].Skipped)).ToList();
         return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, counts, warnings, currentId, currentDate));
     }
 
+    /// <summary>
+    /// The file's weekly series, by weekday; a series already in the club (same name, ignoring case) is kept as it is.
+    /// A new series starts on the first of the file's nights on its weekday, and opens its next night straight away.
+    /// </summary>
+    private async Task<Dictionary<DayOfWeek, (Guid Id, string Name)>> ImportSeriesAsync(
+        ClubFile file, DateOnly today, PersonId organiser, bool dry, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
+    {
+        var byDay = new Dictionary<DayOfWeek, (Guid Id, string Name)>();
+        if (file.Series is not { Length: > 0 } wanted)
+        {
+            return byDay;
+        }
+
+        var existing = (await scheduling.ListSeriesAsync(organiser, ct)).Value ?? [];
+        foreach (var s in wanted)
+        {
+            if (existing.FirstOrDefault(e => string.Equals(e.Name, s.Name.Trim(), StringComparison.OrdinalIgnoreCase)) is { } kept)
+            {
+                byDay.TryAdd(kept.Weekday, (kept.Id, kept.Name));
+                t("Series").Skipped++;
+                continue;
+            }
+
+            var first = (file.History ?? []).Select(n => n.Date).Where(d => d.DayOfWeek == s.Weekday).DefaultIfEmpty(today).Min();
+            while (first.DayOfWeek != s.Weekday)
+            {
+                first = first.AddDays(1);
+            }
+
+            if (dry)
+            {
+                byDay.TryAdd(s.Weekday, (Guid.NewGuid(), s.Name));
+                t("Series").Added++;
+                continue;
+            }
+
+            var created = await scheduling.CreateSeriesAsync(
+                new SeriesRequest(s.Name, s.Weekday, 1, s.Start, s.Close, s.Venue, null, first, null, null), organiser, ct);
+            if (!created.IsSuccess)
+            {
+                warnings.Add($"The series {s.Name} could not be created: {created.Refusal!.Message}");
+                continue;
+            }
+
+            byDay.TryAdd(s.Weekday, (created.Value!.Id, created.Value.Name));
+            t("Series").Added++;
+        }
+
+        return byDay;
+    }
+
+    /// <summary>The file's one-off nights; one in the past, or on a date that already has a night, is left out.</summary>
+    private async Task ImportOneOffsAsync(
+        ClubFile file, DateOnly today, PersonId organiser, bool dry, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
+    {
+        foreach (var o in file.OneOffs ?? [])
+        {
+            if (o.Date < today)
+            {
+                warnings.Add($"The one-off night on {o.Date:yyyy-MM-dd} is in the past; left out.");
+                continue;
+            }
+
+            if ((await pastNights.GetOnDateAsync(o.Date, ct)).Any(n => n.Status != GameNightStatusDto.Cancelled))
+            {
+                t("One-off nights").Skipped++;
+                continue;
+            }
+
+            if (!dry)
+            {
+                var created = await scheduling.CreateOneOffAsync(new OneOffNightRequest(o.Date, o.Start, o.Close, o.Name, o.Venue, null), organiser, ct);
+                if (!created.IsSuccess)
+                {
+                    warnings.Add($"The one-off night on {o.Date:yyyy-MM-dd} could not be created: {created.Refusal!.Message}");
+                    continue;
+                }
+            }
+
+            t("One-off nights").Added++;
+        }
+    }
+
     private async Task ImportHistoryAsync(
         ClubFile file, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
-        Func<string?, PersonId?> who, Dictionary<int, GameDto> games, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
+        Func<string?, PersonId?> who, Dictionary<int, GameDto> games, Dictionary<DayOfWeek, (Guid Id, string Name)> seriesByDay, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
     {
         var noGame = 0;
         var noHost = 0;
@@ -296,7 +391,8 @@ public sealed class ClubImport(
             }
 
             var recorded = await pastNights.RecordAsync(
-                new PastNight(night.Date, file.Club!.Start, settings.ClosingTime, settings.Venue, tables.Count, attendees), organiser, ct);
+                new PastNight(night.Date, file.Club!.Start, settings.ClosingTime, settings.Venue, tables.Count, attendees,
+                    seriesByDay.TryGetValue(night.Date.DayOfWeek, out var series) ? series.Id : null, series.Name), organiser, ct);
             if (!recorded.IsSuccess)
             {
                 t("Past nights").Added--;
@@ -334,7 +430,8 @@ public sealed class ClubImport(
 
     private async Task<(Guid?, DateOnly?)> ImportCurrentAsync(
         CurrentData week, ClubData club, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
-        Func<string?, PersonId?> who, Func<PersonId, bool> isNameOnly, Dictionary<int, GameDto> games, Func<string, Tally> t,
+        Func<string?, PersonId?> who, Func<PersonId, bool> isNameOnly, Dictionary<int, GameDto> games,
+        Dictionary<DayOfWeek, (Guid Id, string Name)> seriesByDay, Func<string, Tally> t,
         List<string> warnings, CancellationToken ct)
     {
         // The club has no usual weekday or start time: this week's night is on the file's.
@@ -356,7 +453,8 @@ public sealed class ClubImport(
             if (!dry)
             {
                 var scheduled = await schedule.ScheduleAsync(
-                    new ScheduleGameNight(date, club.Start, settings.ClosingTime, settings.Venue, settings.Tables, null), organiser, ct);
+                    new ScheduleGameNight(date, club.Start, settings.ClosingTime, settings.Venue, settings.Tables, null,
+                        seriesByDay.TryGetValue(date.DayOfWeek, out var series) ? series.Id : null, series.Name), organiser, ct);
                 if (!scheduled.IsSuccess)
                 {
                     warnings.Add($"This week's night ({date:yyyy-MM-dd}) could not be created: {scheduled.Refusal!.Message}");
@@ -364,12 +462,13 @@ public sealed class ClubImport(
                 }
 
                 nightId = scheduled.Value!.Id;
-                // Selection sets up the night's phases as the night's opening is delivered.
-                for (var i = 0; i < 80 && (await selection.GetPhasesAsync(nightId.Value, ct)).Count == 0; i++)
-                {
-                    await Task.Delay(250, ct);
-                }
             }
+        }
+
+        // Selection sets up the night's phases as the night's opening is delivered (a series created by this import may have just opened it).
+        for (var i = 0; !dry && nightId is { } opening && i < 80 && (await selection.GetPhasesAsync(opening, ct)).Count == 0; i++)
+        {
+            await Task.Delay(250, ct);
         }
 
         var accountsLeftOut = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

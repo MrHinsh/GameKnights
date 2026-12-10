@@ -3,8 +3,10 @@ using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.GameNights.Contracts;
 
-/// <summary>A night that already happened, as a club's records give it: when, where and who came.</summary>
-public sealed record PastNight(DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int Tables, IReadOnlyList<PersonId> Attendees);
+/// <summary>A night that already happened, as a club's records give it: when, where and who came, and the series it was part of, if any.</summary>
+public sealed record PastNight(
+    DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int Tables, IReadOnlyList<PersonId> Attendees,
+    Guid? SeriesId = null, string? Name = null);
 
 /// <summary>
 /// Driving port: a club's history (the club import). A past night is written straight as a closed night

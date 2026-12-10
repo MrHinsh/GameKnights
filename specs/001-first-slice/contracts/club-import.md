@@ -41,6 +41,29 @@ Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM
 | `games` | no | BGG details for every `bggId` the file uses. A game not listed here is looked up through the game reference (BGG). |
 | `history` | no | Past nights, oldest first. |
 | `current` | no | This week, with its `date` (the night's date, yyyy-MM-dd): hosts, their games and ballots. Present in test scenarios, and in a real-names export whenever the sheet's "Sign Up Here" tab has entries: the export builds it from that tab (hosts, their games, sign-ups and votes). Corrected 2026-12-10: it read "absent in a real-names export", and the 14 December 2026 entries were left out. |
+| `series` | no | Weekly series (below). A file without it loads as before. |
+| `oneOffs` | no | One-off nights outside any series (below). |
+
+## `series[]`: a weekly series
+
+| Field | Required | Notes |
+|---|---|---|
+| `name` | yes | A series with this name already in the club (ignoring case) is kept as it is. |
+| `weekday` | yes | `Monday` … `Sunday`. Every `history` night and this week's night on this weekday become the series' nights. |
+| `start`, `close` | yes | `HH:mm`. |
+| `venue` | no | Empty uses the club's. |
+
+The series starts on the first `history` date on its weekday (or the next such day) and repeats every week;
+its next night opens as it is created (the series use case), and this week's night is that night.
+
+## `oneOffs[]`: a one-off night
+
+| Field | Required | Notes |
+|---|---|---|
+| `date` | yes | Today or later; an earlier one is left out with a warning. A date that already has a night is skipped. |
+| `name` | no | |
+| `start` | yes | `HH:mm`. |
+| `close`, `venue` | no | Empty uses the club's. |
 
 ## `club`
 

@@ -39,7 +39,9 @@ public interface IGameNightQueries
     Task<int> CountNightsRegisteredAsync(PersonId person, DateOnly upTo, CancellationToken ct);
 }
 
-public sealed record ScheduleGameNight(DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int? Tables, int? Capacity);
+/// <summary>Schedule a night; a series id (and its name) makes it one of that series' nights.</summary>
+public sealed record ScheduleGameNight(
+    DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, int? Tables, int? Capacity, Guid? SeriesId = null, string? Name = null);
 
 public interface IScheduleGameNight
 {

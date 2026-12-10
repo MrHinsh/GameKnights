@@ -23,7 +23,13 @@ public static class SheetClub
 {
     private sealed record Data(
         ClubData Club, CurrentData? Current, string? Organiser, HostData[]? Hosts, BallotData? Ballot, VoteData[]? Ballots,
-        GameData[]? Games, NightData[]? History);
+        GameData[]? Games, NightData[]? History, SeriesData[]? Series = null, OneOffData[]? OneOffs = null);
+
+    /// <summary>A weekly series: every past and current night on its weekday is one of its nights.</summary>
+    private sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
+
+    /// <summary>A one-off night outside any series; a date before today is left out.</summary>
+    private sealed record OneOffData(DateOnly Date, string? Name, TimeOnly Start, TimeOnly? Close, string? Venue);
 
     /// <summary>The club's settings. Selection mode and Borda weights are recorded for reference: the seed uses the app's defaults (Democracy, 3/2/1/0.5).</summary>
     private sealed record ClubData(
@@ -114,9 +120,26 @@ public static class SheetClub
             AverageTableSize: club.AverageTableSize,
             MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks), ct);
 
+        // Series first: their next night opens as each is created, and past nights on their weekday join them.
+        var scheduling = sp.GetRequiredService<IScheduleNights>();
+        var seriesByDay = new Dictionary<DayOfWeek, GameNightSeriesDto>();
+        foreach (var s in data.Series ?? [])
+        {
+            var first = (data.History ?? []).Select(n => n.Date).Where(d => d.DayOfWeek == s.Weekday).DefaultIfEmpty(DateOnly.FromDateTime(DateTime.Today)).Min();
+            while (first.DayOfWeek != s.Weekday)
+            {
+                first = first.AddDays(1);
+            }
+
+            var created = await scheduling.CreateSeriesAsync(
+                new SeriesRequest(s.Name, s.Weekday, 1, s.Start, s.Close, s.Venue, null, first, null, null), organiser, ct);
+            seriesByDay[s.Weekday] = created.Value ?? throw new InvalidOperationException($"Could not create the series {s.Name}: {created.Refusal}");
+            await dispatcher.DispatchPendingAsync(ct);
+        }
+
         foreach (var night in (data.History ?? []).OrderBy(n => n.Date))
         {
-            await ReplayAsync(sp, club, night, organiser, Member, ct);
+            await ReplayAsync(sp, club, night, organiser, Member, seriesByDay.GetValueOrDefault(night.Date.DayOfWeek), ct);
             await dispatcher.DispatchPendingAsync(ct);
         }
 
@@ -132,9 +155,21 @@ public static class SheetClub
             date = date.AddDays(1);
         }
 
-        var thisWeek = (await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
+        // A series on the meeting day has already opened this week's night; otherwise it is scheduled here.
+        var opened = seriesByDay.GetValueOrDefault(club.MeetingDay) is { NextNight: { } next }
+            ? (await sp.GetRequiredService<IRecordPastNights>().GetOnDateAsync(next, ct))
+                .FirstOrDefault(n => n.SeriesId == seriesByDay[club.MeetingDay].Id && n.Status == GameNightStatusDto.Open)
+            : null;
+        var thisWeek = opened ?? (await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
             new ScheduleGameNight(date, club.Start, club.Close, club.Venue, club.Tables, null), organiser, ct)).Value!;
         await dispatcher.DispatchPendingAsync(ct);
+
+        foreach (var o in data.OneOffs ?? [])
+        {
+            // A one-off in the past is refused by the use case, and so left out.
+            await scheduling.CreateOneOffAsync(new OneOffNightRequest(o.Date, o.Start, o.Close, o.Name, o.Venue, null), organiser, ct);
+            await dispatcher.DispatchPendingAsync(ct);
+        }
 
         var find = sp.GetRequiredService<IFindAGame>();
         var nominate = sp.GetRequiredService<INominate>();
@@ -188,7 +223,8 @@ public static class SheetClub
     /// BGG id are left out; a host runs one table, so a second table goes to one of its players.
     /// </summary>
     private static async Task ReplayAsync(
-        IServiceProvider sp, ClubData club, NightData night, PersonId organiser, Func<string, Task<PersonId>> member, CancellationToken ct)
+        IServiceProvider sp, ClubData club, NightData night, PersonId organiser, Func<string, Task<PersonId>> member,
+        GameNightSeriesDto? series, CancellationToken ct)
     {
         var tables = new List<(GameId Game, PersonId Host, List<PersonId> Players)>();
         var find = sp.GetRequiredService<IFindAGame>();
@@ -224,7 +260,8 @@ public static class SheetClub
         }
 
         var scheduled = await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
-            new ScheduleGameNight(night.Date, club.Start, club.Close, club.Venue, Math.Max(club.Tables, tables.Count), null), organiser, ct);
+            new ScheduleGameNight(night.Date, club.Start, club.Close, club.Venue, Math.Max(club.Tables, tables.Count), null,
+                series?.Id, series?.Name), organiser, ct);
         var id = scheduled.Value?.Id ?? throw new InvalidOperationException($"Could not schedule the past night {night.Date}: {scheduled.Refusal}");
 
         var nominate = sp.GetRequiredService<INominate>();
