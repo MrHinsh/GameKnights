@@ -315,7 +315,7 @@ shared screen), BuiltAt.
 
 ## Notifications
 
-**ChannelPreference**: PersonId, Email on/off per message kind. Set by the member only (audited;
+**ChannelPreference**: PersonId, Email on/off per message kind, and the kinds wanted as a browser notification (BrowserOn; none by default). **PushSubscription**: Id, PersonId, Endpoint, P256dh, Auth, CreatedAt: one per browser a member turned notifications on in; removed when the push service says it is gone. The "closes soon" reminder is three kinds, one per reminder (VotingClosesSoon, VotingClosesSoon2, VotingClosesSoon3). Set by the member only (audited;
 FR-027a, reversed 2026-12-10, NM-35).
 **Message**: Id, PersonId, Kind, Link, SentAt, Status.
 

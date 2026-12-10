@@ -109,7 +109,8 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | PUT | /game-nights/{id}/nominations/{nid}/table-teach | Member (the host) | The host turns table teach on or off for their own table (FR-046a, decided 2026-12-10, T221): `{ on }`, true or false, or null to follow the club's policy again; also under `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/table-teach` |
 | POST · DELETE | /game-nights/{id}/nominations/{nid}/expansions | Member | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
 | PUT | /game-nights/{id}/ballots/me | Member | Own ballot, with the same optional `teach` as the club link ballot: "Needs a teach" (`NeedsTeach`) or "Knows the game" (`KnowsGame`) per listed game (FR-016d). The server never fills it in |
-| GET · PUT | /me/emails | Member | Email on/off per message kind. Was `/me/channels`; renamed 2026-12-10 with the page (T218) |
+| GET · PUT | /me/notifications | Member | Each notification by email (`on`) and in the browser (`browser`), with the club's reminder times (`when`) for the three "closes soon" rows. PUT `{ kind, on, channel? }`, channel `Browser` for the browser tick. `/me/emails` and `/me/channels` still answer (board 19, T244) |
+| GET · POST · DELETE | /me/notifications/browser | Member | This browser's Web Push subscription: GET gives the VAPID public key and how many of the member's browsers are on; POST `{ endpoint, p256dh, auth }` saves one; DELETE `?endpoint=` forgets one (board 19) |
 | GET | /club/look | — | Club name and theme, for every page's layout |
 
 ## Me (account holders, no club link)
