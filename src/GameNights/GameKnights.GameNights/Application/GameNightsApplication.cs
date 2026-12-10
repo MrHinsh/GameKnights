@@ -32,7 +32,7 @@ internal static class GameNightMap
     public static GameNightDto ToDto(this GameNight n, DateTimeOffset now) => new(
         n.Id, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Tables, n.Capacity,
         n.Status switch { GameNightStatus.Cancelled => GameNightStatusDto.Cancelled, GameNightStatus.Closed => GameNightStatusDto.Closed, _ => GameNightStatusDto.Open },
-        n.Active.Count(), n.Name, n.SeriesId, n.IsRegistrationOpen(now), n.RegistrationClosedAt is null ? n.RegistrationClosesAt : null);
+        n.Active.Count(), n.Name, n.SeriesId);
 
     public static RegistrationDto ToDto(this Registration r) => new(r.PersonId, r.RegisteredAt, r.Channel);
 }
@@ -93,11 +93,10 @@ internal static class NightOpener
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var phases = schedule.For(date, start, zone);
-        var registrationCloses = phases.FirstOrDefault(p => p.Phase == "Registration")?.ClosesAt;
-        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name, registrationCloses);
+        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name);
         nights.Add(night);
         nights.Outbox.Add(new GameNightOpened(night.Id, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Tables, night.Capacity,
-            phases.Where(p => p.Phase != "Registration").ToList(), seriesId) { OccurredAt = now });
+            phases.ToList(), seriesId) { OccurredAt = now });
         return night;
     }
 }

@@ -5,12 +5,13 @@ namespace GameKnights.GameNights.Domain;
 /// <summary>
 /// When each phase opens and closes, counted from the night (FR-009). A phase with no close here closes
 /// when the organiser closes it, the default; nothing is scheduled unless the club, a series or a night
-/// says so. Stored as text: "HostCall=Tue 09:00/Tue 23:59;Voting=/Wed 23:59;Registration=/Mon 17:00",
-/// each side optional (empty opens: when the phase before closes, or at once for the first).
+/// says so. Stored as text: "HostCall=Tue 09:00/Tue 23:59;Voting=/Wed 23:59", each side optional (empty
+/// opens: when the phase before closes, or at once for the first). A night has two phases; voting is how
+/// people sign up, so an old "Registration=" rule is read and dropped.
 /// </summary>
 public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
 {
-    public static readonly string[] Phases = ["HostCall", "Voting", "Registration"];
+    public static readonly string[] Phases = ["HostCall", "Voting"];
 
     public static PhaseSchedule Manual { get; } = new([]);
 

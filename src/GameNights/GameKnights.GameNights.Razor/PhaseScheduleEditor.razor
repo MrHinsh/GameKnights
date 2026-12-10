@@ -1,5 +1,6 @@
 @* When each phase opens and closes, counted back from the night (FR-009). "By hand" is the default: the
-   organiser closes it on Night control. Used by Club settings and the series editor. *@
+   organiser closes it on Night control. Used by Club settings and the series editor.
+   Two phases: host call, then voting. Voting is how people sign up, so it has no registration row. *@
 <div class="table-wrap">
     <table class="scores schedule">
         <thead>
@@ -13,7 +14,7 @@
                     <td>
                         <div class="row">
                             <select aria-label="@($"{row.Name} opens on")" value="@DayValue(row.OpensDay)" @onchange="e => Set(row, opens: true, e.Value as string, null)">
-                                <option value="">@(row.Phase == "HostCall" ? "When the night opens" : row.Phase == "Registration" ? "When the night opens" : "When the phase before closes")</option>
+                                <option value="">@(row.Phase == "HostCall" ? "When the night opens" : "When the phase before closes")</option>
                                 @foreach (var d in Days)
                                 {
                                     <option value="@d">@d</option>
@@ -76,7 +77,7 @@
 
         _loaded = Value;
         var rules = PhaseRules.Parse(Value);
-        Rows = [new("HostCall", "Host call"), new("Voting", "Voting"), new("Registration", "Registration")];
+        Rows = [new("HostCall", "Host call"), new("Voting", "Voting")];
         foreach (var row in Rows)
         {
             if (rules.FirstOrDefault(r => r.Phase == row.Phase) is { } rule)

@@ -66,10 +66,6 @@ public interface IScheduleNights
     Task<Result<GameNightDto>> CreateOneOffAsync(OneOffNightRequest request, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightDto>> MoveAsync(GameNightId nightId, DateOnly to, PersonId organiser, CancellationToken ct);
-    /// <summary>Registration: close now, or reopen (until a time, or until closed by hand when null).</summary>
-    Task<Result<GameNightDto>> CloseRegistrationAsync(GameNightId nightId, PersonId organiser, CancellationToken ct);
-    Task<Result<GameNightDto>> ReopenRegistrationAsync(GameNightId nightId, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
-    Task<Result<GameNightDto>> ExtendRegistrationAsync(GameNightId nightId, DateTimeOffset until, PersonId organiser, CancellationToken ct);
 }
 
 /// <summary>Opens the next night of each active series; safe to run twice (the minute worker runs it).</summary>
@@ -87,6 +83,7 @@ public sealed record SeriesChanged(Guid SeriesId, string Change, string? Detail,
     public string? After => Detail;
 }
 
+/// <summary>No longer raised (there is no registration phase); kept so events already stored still read.</summary>
 public sealed record RegistrationWindowChanged(GameNightId GameNightId, string Change, DateTimeOffset? ClosesAt, PersonId? Actor) : DomainEvent, IAuditableEvent
 {
     public Channel Channel => Channel.SignedIn;
@@ -105,6 +102,12 @@ public static class PhaseRules
         foreach (var part in (text ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var bits = part.Split('=', 2);
+            // Older schedules had a Registration phase; signing up is now part of voting, so it is read and dropped.
+            if (bits[0].Equals("Registration", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var sides = (bits.Length > 1 ? bits[1] : "").Split('/');
             rules.Add(new PhaseRuleDto(bits[0], ParseTime(sides[0]), sides.Length > 1 ? ParseTime(sides[1]) : null));
         }

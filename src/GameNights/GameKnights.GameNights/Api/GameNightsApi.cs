@@ -9,13 +9,11 @@ namespace GameKnights.GameNights.Api;
 
 /// <summary>
 /// contracts/http-api.md, Scheduling (organisers only): series, skipped dates, one-off nights, cancel
-/// and move, and the registration window (FR-008 to FR-011).
+/// and move (FR-008 to FR-011). There is no registration window: signing up is part of voting.
 /// </summary>
 public static class GameNightsApi
 {
     public sealed record DateBody(DateOnly Date);
-
-    public sealed record UntilBody(DateTimeOffset? Until);
 
     public static IEndpointRouteBuilder MapGameNightsApi(this IEndpointRouteBuilder app)
     {
@@ -47,17 +45,6 @@ public static class GameNightsApi
 
         api.MapPost("/game-nights/{id:guid}/move", (Guid id, DateBody body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
             As(me, o => s.MoveAsync(new GameNightId(id), body.Date, o, ct)));
-
-        api.MapPost("/game-nights/{id:guid}/registration/close", (Guid id, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.CloseRegistrationAsync(new GameNightId(id), o, ct)));
-
-        api.MapPost("/game-nights/{id:guid}/registration/reopen", (Guid id, UntilBody body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.ReopenRegistrationAsync(new GameNightId(id), body.Until, o, ct)));
-
-        api.MapPost("/game-nights/{id:guid}/registration/extend", (Guid id, UntilBody body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            body.Until is { } until
-                ? As(me, o => s.ExtendRegistrationAsync(new GameNightId(id), until, o, ct))
-                : Task.FromResult(Http.From(ApiResult<GameNightDto>.Fail("until-required", "Say when registration should close."))));
 
         return app;
     }
