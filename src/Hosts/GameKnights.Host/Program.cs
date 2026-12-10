@@ -99,6 +99,16 @@ services.Configure<EmailOptions>(o =>
     o.Enabled &= emailFromConfig;
 });
 services.AddSingleton<GameKnights.Notifications.Contracts.INotificationChannel, EmailChannel>();
+// Browser notifications (board 19): the second channel; VAPID keys from Key Vault (WebPush--PublicKey, WebPush--PrivateKey).
+services.Configure<GameKnights.Notifications.Channels.WebPush.WebPushOptions>(o =>
+{
+    config.GetSection("WebPush").Bind(o);
+    if (config["Site:BaseUrl"] is { Length: > 0 } site && site.StartsWith("https://", StringComparison.Ordinal))
+    {
+        o.Subject = site;
+    }
+});
+services.AddHttpClient<GameKnights.Notifications.Contracts.IBrowserPushSender, GameKnights.Notifications.Channels.WebPush.WebPushSender>();
 services.AddScoped<GameKnights.Notifications.Contracts.IMessageLinks, MessageLinks>();
 services.AddSingleton<SetupLinkTokens>();
 services.AddSingleton<GameKnights.Membership.Contracts.IClubLinks, ClubLinkTokens>();

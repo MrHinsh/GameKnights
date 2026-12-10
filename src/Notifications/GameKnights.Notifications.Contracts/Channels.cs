@@ -11,6 +11,25 @@ public interface INotificationChannel
     Task SendAsync(OutgoingNotification notification, CancellationToken ct);
 }
 
+/// <summary>One browser notification to one browser's push subscription.</summary>
+public sealed record PushMessage(string Endpoint, string P256dh, string Auth, string Title, string Body, string? Link);
+
+/// <summary>What the browser's push service said: taken, or the subscription is gone and must be forgotten.</summary>
+public enum PushOutcome
+{
+    Sent,
+    Gone,
+}
+
+/// <summary>Slot: delivers a browser notification (Web Push with the club's VAPID keys), the second channel beside email.</summary>
+public interface IBrowserPushSender
+{
+    /// <summary>The VAPID public key browsers subscribe with (base64url), or null when push isn't set up.</summary>
+    string? PublicKey { get; }
+
+    Task<PushOutcome> SendAsync(PushMessage message, CancellationToken ct);
+}
+
 /// <summary>Driven port: the absolute links a message carries (the host knows the site address and signs links).</summary>
 public interface IMessageLinks
 {

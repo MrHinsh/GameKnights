@@ -1,20 +1,21 @@
-@page "/me/emails"
+@page "/me/notifications"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @rendermode InteractiveServer
 @inject IClubApi Api
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Notifications</PageTitle>
 
 @* Board 19, Notifications (docs/design-canvas/Notifications.dc.html, approved 2026-12-10; replaces board 5), inside
-   My account. Email per notification is built; browser notifications (the board's banner and Browser column) wait
-   for push delivery, which is not built. *@
+   My account: each notification by email and in the browser (Web Push), the three "closes soon" reminders as rows. *@
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <div class="me-page wide">
     <div>
         <p class="me-crumb"><a href="/me">My account</a> › Notifications</p>
         <h1>Notifications</h1>
-        <p class="lead">Choose which steps of a game night we tell you about by email.</p>
+        <p class="lead">Choose how we tell you about each step of a game night: by email, by a notification in this browser, or both.</p>
     </div>
 
     @if (Error is not null)
@@ -31,6 +32,31 @@
     }
     else
     {
+        @if (Browser is { Supported: true, Endpoint: null })
+        {
+            <section class="panel nt-banner" aria-labelledby="push-off">
+                <div>
+                    <h2 id="push-off">Browser notifications are off on this device</h2>
+                    <p>Turn them on to get the ticked notifications below in this browser. Your browser asks you to allow it. Do this on each phone or computer you use.</p>
+                </div>
+                <button class="primary" disabled="@(Busy || Key is null)" @onclick="TurnOn">Turn on notifications</button>
+            </section>
+        }
+        else if (Browser is { Supported: true })
+        {
+            <section class="panel nt-banner on" aria-labelledby="push-on">
+                <div>
+                    <h2 id="push-on">Browser notifications are on on this device</h2>
+                    <p>The notifications ticked under Browser come to this browser.</p>
+                </div>
+                <button disabled="@Busy" @onclick="TurnOff">Turn off on this device</button>
+            </section>
+        }
+        else if (Browser is { Supported: false })
+        {
+            <p class="me-hint">This browser can't show notifications. Use email, or open this page in another browser.</p>
+        }
+
         @if (Email is not null)
         {
             <section class="panel nt-email" aria-labelledby="email">
@@ -42,7 +68,7 @@
         <section class="panel" aria-labelledby="list">
             <h2 id="list">What we send</h2>
             <table class="nt-table">
-                <thead><tr><th scope="col">Notification</th><th scope="col">When</th><th scope="col">Email</th></tr></thead>
+                <thead><tr><th scope="col">Notification</th><th scope="col">When</th><th scope="col">Email</th><th scope="col">Browser</th></tr></thead>
                 <tbody>
                     @foreach (var r in Rows)
                     {
@@ -52,9 +78,11 @@
                                 {
                                     <span class="me-hint">@d</span>
                                 }</th>
-                            <td class="nt-when">@When(r.Kind)</td>
+                            <td class="nt-when">@(r.When ?? When(r.Kind))</td>
                             <td><label class="nt-chk"><input type="checkbox" checked="@r.On" disabled="@Busy" aria-label="@($"{r.Label} by email")"
                                        @onchange="e => r.On = e.Value is true" /> Email</label></td>
+                            <td><label class="nt-chk"><input type="checkbox" checked="@r.Browser" disabled="@Busy" aria-label="@($"{r.Label} in the browser")"
+                                       @onchange="e => r.Browser = e.Value is true" /> Browser</label></td>
                         </tr>
                     }
                 </tbody>
@@ -68,27 +96,38 @@
     }
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Tick the notifications you want by email and press Save. Untick any you don't want. You can change this at any time, and an organiser can change it for you if you ask.</p>
+<p class="help" role="note"><strong>Help:</strong> Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Turn on notifications. The reminder times are the club's. You can change this at any time, and an organiser can change your emails for you if you ask.</p>
 
 @code {
     private sealed class Row(ChannelSettingView s)
     {
         public string Kind { get; } = s.Kind;
         public string Label { get; } = s.Label;
+        public string? When { get; } = s.When;
         public bool Was { get; set; } = s.On;
         public bool On { get; set; } = s.On;
+        public bool BrowserWas { get; set; } = s.Browser;
+        public bool Browser { get; set; } = s.Browser;
     }
 
+    private sealed record PushState(bool Supported, string Permission, string? Endpoint);
+
+    private sealed record Subscription(string? Endpoint, string? P256dh, string? Auth, string? Error);
+
     // The board's order first; the night cancelled, moved and role messages follow.
-    private static readonly string[] Order = ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged"];
+    private static readonly string[] Order =
+        ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged"];
 
     private List<Row>? Rows;
     private string? Email;
     private string? Error;
     private string? Status;
+    private string? Key;
+    private PushState? Browser;
+    private IJSObjectReference? Push;
     private bool Busy;
 
-    private bool Changed => Rows?.Any(r => r.On != r.Was) == true;
+    private bool Changed => Rows?.Any(r => r.On != r.Was || r.Browser != r.BrowserWas) == true;
 
     protected override async Task OnInitializedAsync()
     {
@@ -96,6 +135,64 @@
         if (await Api.GetMyAccountAsync() is { Ok: true, Value: { } me })
         {
             Email = me.Email;
+        }
+
+        if (await Api.GetMyBrowserPushAsync() is { Ok: true, Value: { } push })
+        {
+            Key = push.PublicKey;
+        }
+    }
+
+    private async Task TurnOn()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var sub = await Push!.InvokeAsync<Subscription>("subscribe", Key);
+            if (sub.Error is not null || sub.Endpoint is null)
+            {
+                Error = sub.Error ?? "This browser could not turn notifications on.";
+                return;
+            }
+
+            var saved = await Api.SubscribeMyBrowserAsync(new PushSubscriptionChange(sub.Endpoint, sub.P256dh!, sub.Auth!));
+            if (!saved.Ok)
+            {
+                Error = saved.Message;
+                return;
+            }
+
+            Browser = await Push!.InvokeAsync<PushState>("state");
+            Status = "Browser notifications are on on this device.";
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task TurnOff()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            if (await Push!.InvokeAsync<string?>("unsubscribe") is { } endpoint)
+            {
+                var r = await Api.UnsubscribeMyBrowserAsync(endpoint);
+                if (!r.Ok)
+                {
+                    Error = r.Message;
+                }
+            }
+
+            Browser = await Push!.InvokeAsync<PushState>("state");
+            Status = "Browser notifications are off on this device.";
+        }
+        finally
+        {
+            Busy = false;
         }
     }
 
@@ -105,17 +202,31 @@
         Error = null;
         try
         {
-            ApiResult<IReadOnlyList<ChannelSettingView>>? last = null;
-            foreach (var r in Rows!.Where(r => r.On != r.Was).ToList())
+            foreach (var r in Rows!.Where(r => r.On != r.Was || r.Browser != r.BrowserWas).ToList())
             {
-                last = await Api.SetMyChannelAsync(r.Kind, r.On);
-                if (!last.Ok)
+                if (r.On != r.Was)
                 {
-                    Error = last.Message;
-                    return;
+                    var set = await Api.SetMyChannelAsync(r.Kind, r.On);
+                    if (!set.Ok)
+                    {
+                        Error = set.Message;
+                        return;
+                    }
+
+                    r.Was = r.On;
                 }
 
-                r.Was = r.On;
+                if (r.Browser != r.BrowserWas)
+                {
+                    var set = await Api.SetMyBrowserNotificationAsync(r.Kind, r.Browser);
+                    if (!set.Ok)
+                    {
+                        Error = set.Message;
+                        return;
+                    }
+
+                    r.BrowserWas = r.Browser;
+                }
             }
 
             Status = "Your notifications are saved.";
@@ -151,19 +262,42 @@
     private static string When(string kind) => kind switch
     {
         "NominationsOpen" or "VotingOpen" => "When it opens",
-        "VotingClosesSoon" => "At the club's reminder times before the close",
         "TablesPublished" => "When an organiser publishes",
         _ => "When it happens",
     };
 
     private bool Live;
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            try
+            {
+                Push = await JS.InvokeAsync<IJSObjectReference>("import", "/push.js");
+                Browser = await Push!.InvokeAsync<PushState>("state");
+            }
+            catch (JSException)
+            {
+                Browser = new PushState(false, "denied", null);
+            }
+
             Live = true;
             StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Push is not null)
+        {
+            try
+            {
+                await Push.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
         }
     }
 }

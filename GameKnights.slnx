@@ -80,6 +80,7 @@
     <Project Path="src/Notifications/GameKnights.Notifications.Mcp/GameKnights.Notifications.Mcp.csproj" />
     <Project Path="src/Notifications/GameKnights.Notifications.Razor/GameKnights.Notifications.Razor.csproj" />
     <Project Path="src/Notifications/Channels/Email/GameKnights.Notifications.Channels.Email/GameKnights.Notifications.Channels.Email.csproj" />
+    <Project Path="src/Notifications/Channels/WebPush/GameKnights.Notifications.Channels.WebPush/GameKnights.Notifications.Channels.WebPush.csproj" />
     <Project Path="src/Notifications/GameKnights.Notifications.Contracts/GameKnights.Notifications.Contracts.csproj" />
     <Project Path="src/Notifications/GameKnights.Notifications/GameKnights.Notifications.csproj" />
   </Folder>

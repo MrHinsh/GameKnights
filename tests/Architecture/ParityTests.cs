@@ -151,7 +151,9 @@ public class ParityTests
         new("Notifications", "System admin: see the club's email setup", ["GetEmailSetupAsync"], "/admin/email", ["get_email_setup"]),
         new("Notifications", "System admin: set up the club's mail account and switch email on or off", ["SaveEmailSetupAsync"], "/admin/email", ["set_email_setup"]),
         new("Notifications", "System admin: send a test email", ["SendTestEmailAsync"], "/admin/email", ["send_test_email"]),
-        new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/emails", ["get_my_emails", "set_my_email"]),
+        new("Notifications", "Choose which notifications I get, by email and in the browser", ["GetMyChannelsAsync", "SetMyChannelAsync", "SetMyBrowserNotificationAsync"], "/me/notifications", ["get_my_emails", "set_my_email", "set_my_browser_notification"]),
+        new("Notifications", "Turn browser notifications on or off in this browser", ["GetMyBrowserPushAsync", "SubscribeMyBrowserAsync", "UnsubscribeMyBrowserAsync"], "/me/notifications", [],
+            NoToolBecause: "A push subscription belongs to a browser, which only the browser can make; an AI assistant has none to give."),
 
         // The AI front end's own setup (T155)
         new("People", "Set up an AI assistant", [], "/me/ai-assistant", [],
@@ -167,7 +169,8 @@ public class ParityTests
         ["/{*path:nonfile}"] = "The not-found page for any unknown path.",
         ["/notice/{Code}"] = "Plain notices (link reset, sign-in failed) that end a journey.",
         ["/organiser/seating"] = "The old seating address: redirects to Build tables.",
-        ["/me/channels"] = "The old Notifications address: redirects to /me/emails.",
+        ["/me/channels"] = "The old Notifications address: redirects to /me/notifications.",
+        ["/me/emails"] = "The old Notifications address: redirects to /me/notifications.",
         ["/host-call"] = "The old hosting address: goes to the current night's page with hosting open (T231).",
         ["/n/{Link}/nights/{NightId:guid}/host"] = "The old hosting address through the club link: goes to the night's page with hosting open (T231).",
     };

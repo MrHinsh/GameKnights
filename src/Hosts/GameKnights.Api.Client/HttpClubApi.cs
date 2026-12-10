@@ -160,10 +160,10 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
         SendAsync<ThemeSettingsView>(HttpMethod.Get, "api/club/themes", null, ct);
 
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Get, "api/me/emails", null, ct);
+        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Get, "api/me/notifications", null, ct);
 
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Put, "api/me/emails", new { kind, on }, ct);
+        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Put, "api/me/notifications", new { kind, on }, ct);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {

@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><RootNamespace>GameKnights.Notifications.Channels.WebPush</RootNamespace></PropertyGroup><ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup><ItemGroup><ProjectReference Include="..\..\..\GameKnights.Notifications.Contracts\GameKnights.Notifications.Contracts.csproj" /></ItemGroup></Project>

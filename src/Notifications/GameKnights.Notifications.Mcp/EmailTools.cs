@@ -10,7 +10,7 @@ namespace GameKnights.Notifications.Mcp;
 public sealed class EmailTools
 {
     [McpServerTool(Name = "get_my_emails", ReadOnly = true, Idempotent = true)]
-    [Description("Which emails the club sends you (each kind, for example reminders or tables published, and whether it is on).")]
+    [Description("Which notifications the club sends you (each kind, for example the three closes-soon reminders or tables published), whether each comes by email (On) and whether in the browser (Browser).")]
     public static async Task<IReadOnlyList<ChannelSettingView>> GetMyEmails(IClubApi api, CancellationToken ct) =>
         Answer.From(await api.GetMyChannelsAsync(ct));
 
@@ -21,4 +21,12 @@ public sealed class EmailTools
         [Description("The email kind from get_my_emails.")] string kind,
         [Description("True to receive it, false to stop it.")] bool on,
         CancellationToken ct) => Answer.From(await api.SetMyChannelAsync(kind, on, ct));
+
+    [McpServerTool(Name = "set_my_browser_notification", Idempotent = true)]
+    [Description("Turn one kind of club notification on or off as a browser notification (it reaches every browser you turned notifications on in, from the Notifications page). Use a kind from get_my_emails; its Browser field shows the current choice.")]
+    public static async Task<IReadOnlyList<ChannelSettingView>> SetMyBrowserNotification(
+        IClubApi api,
+        [Description("The notification kind from get_my_emails.")] string kind,
+        [Description("True to get it in the browser, false to stop it.")] bool on,
+        CancellationToken ct) => Answer.From(await api.SetMyBrowserNotificationAsync(kind, on, ct));
 }
