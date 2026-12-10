@@ -79,6 +79,9 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         Assert.Contains("/nights/" + app.CurrentNight.Value, link);
         var member = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await member.GotoAsync(link);
+        // The night's page links to the tables page (board 4) once published.
+        await Assertions.Expect(member.Locator("[data-hero-line]")).ToContainTextAsync("Tables are out.");
+        await member.GetByRole(AriaRole.Link, new() { Name = "See the tables" }).ClickAsync();
         await Assertions.Expect(member.GetByRole(AriaRole.Heading, new() { Name = "Where you're sitting" })).ToBeVisibleAsync();
         var tables = member.GetByRole(AriaRole.List, new() { Name = "Tables", Exact = true });
         var pandemic = tables.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Pandemic" }).First;
@@ -88,9 +91,9 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         await Assertions.Expect(tables.GetByText("Dana Player")).ToHaveCountAsync(0);
         await Assertions.Expect(tables.GetByText("Dana", new() { Exact = true })).ToBeVisibleAsync();
 
-        // The night on the club link's list offers its tables.
+        // The night on the club link's list says its tables are published.
         await member.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        await Assertions.Expect(member.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Tables for ") })).ToBeVisibleAsync();
+        await Assertions.Expect(member.GetByText("Tables published").First).ToBeVisibleAsync();
     }
 
     [Fact]

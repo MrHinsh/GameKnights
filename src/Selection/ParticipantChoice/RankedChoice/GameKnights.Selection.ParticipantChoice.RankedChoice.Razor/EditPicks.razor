@@ -2,8 +2,8 @@
    no marks (hidden where votes are counted by STV, FR-016b), and the ranked list, reordered by buttons (FR-016, FR-033). *@
 
 <section aria-labelledby="mine" class="picks-bar">
-    <h2 id="mine">@Who.FirstName's picks</h2>
-    <p>Press @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
+    <h1 id="mine">@Who.FirstName's picks</h1>
+    <p>Tap @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
     @if (Who.PicksAreDefault && !_changed)
     {
         <p class="default-picks">These are your own nominations, as your picks until you change them.</p>

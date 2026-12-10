@@ -36,6 +36,8 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
             e.HasIndex(g => g.BggId).IsUnique();
             e.Property(g => g.Name).HasMaxLength(300);
             e.Property(g => g.ImageUrl).HasMaxLength(500);
+            e.Property(g => g.Link).HasMaxLength(500);
+            e.Property(g => g.TutorialLink).HasMaxLength(500);
             e.Ignore(g => g.Expansions);
             e.Property<List<ExpansionLink>>("_expansions")
                 .HasColumnName("Expansions")
@@ -80,7 +82,7 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
     {
         var cutoff = now - Game.StaleAfter;
         var all = await db.Games.ToListAsync(ct);
-        return all.Where(g => g.FetchedAt < cutoff).OrderBy(g => g.FetchedAt).Take(take).ToList();
+        return all.Where(g => g.BggId != null && g.FetchedAt < cutoff).OrderBy(g => g.FetchedAt).Take(take).ToList();
     }
 
     public void Add(Game game) => db.Games.Add(game);

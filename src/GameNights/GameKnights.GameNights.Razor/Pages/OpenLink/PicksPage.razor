@@ -11,7 +11,7 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<p><a href="@NightHref">Back to the game night</a></p>
+<p class="back"><a href="@NightHref"><span aria-hidden="true">‹ </span>Game night@(View is null ? "" : $", {View.Date:dddd d MMMM}")</a>@if (View is not null) {<span class="meta"> · @Places</span>}</p>
 
 @if (Error is not null)
 {
@@ -31,8 +31,8 @@ else if (Who.HasAccount && View.SignedInAs != Who.Id)
 }
 else
 {
-    <h1>@View.Date.ToString("dddd d MMMM"): @Who.FirstName's picks</h1>
     <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="Shown.Count" />
+    <p class="note">Each host runs one game, so spreading your picks across hosts helps everyone get a table. Search a name to see what a friend picked.</p>
     @if (Areas.For(ScreenAreas.ParticipantChoice) is { } choice)
     {
         <DynamicComponent Type="choice" Parameters="ChoiceParameters()" />
@@ -53,6 +53,9 @@ else
     private bool Live;
 
     private string NightHref => $"/n/{Link}/nights/{NightId}";
+
+    /// <summary>The places, as on the phone board: "35 / 40 places", or "{n} coming" with no limit.</summary>
+    private string Places => View!.Capacity is { } cap ? $"{View.Registered} / {cap} places" : $"{View.Registered} coming";
 
     private IReadOnlyList<OfferedGameView> Shown => View is null ? [] : Finder.Apply(View.OfferedGames);
 

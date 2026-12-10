@@ -1,0 +1,235 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using GameKnights.GameNights.Contracts;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// The attendee night experience to the approved boards: the night's page (board 1, FR-055c), hosting in place with
+/// a game not on BGG (board 7 inside board 1; T231, T232), the vote screen (boards 2 and 3) and the nights list
+/// (board 17, FR-055d), each at 1280x900 and 375x812. Screenshots go to NIGHT_SHOTS when it is set.
+/// </summary>
+[Collection(AppCollection.Name)]
+public class NightPageBoardTests(RunningApp app)
+{
+    public static TheoryData<int, int> Sizes => new() { { 1280, 900 }, { 375, 812 } };
+
+    private async Task<IPage> PageAsync(int width, int height) =>
+        await (await app.Browser.NewContextAsync(width < 768
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height }, IsMobile = true, HasTouch = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
+
+    private async Task<IReadOnlyList<GameNightDto>> UpcomingAsync()
+    {
+        using var scope = app.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static string When(GameNightDto n) => n.Date.ToString("dddd d MMMM", CultureInfo.InvariantCulture);
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task The_night_page_shows_the_hero_phases_places_who_is_coming_and_the_club_link(int width, int height)
+    {
+        var page = await PageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+
+        // One pill per phase, each with its close time or "until an organiser closes it".
+        var phases = page.GetByRole(AriaRole.List, new() { Name = "Phases" }).GetByRole(AriaRole.Listitem);
+        await Assertions.Expect(phases).ToHaveCountAsync(2);
+        await Assertions.Expect(phases.First).ToContainTextAsync("Host nominations");
+        await Assertions.Expect(phases.Nth(1)).ToContainTextAsync(new Regex("Sign-up & voting open · (closes|until an organiser closes it)"));
+        await Assertions.Expect(page.Locator(".gn-count .count")).ToContainTextAsync(new Regex(@"\d+ (/ \d+ places|coming)"));
+
+        // Who's coming beside "Coming along?", then the games offered; the footer has the club link to copy; help at the end.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Coming along?" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Games offered" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".gn-foot a")).ToHaveAttributeAsync("href", new Regex("/n/[^/]+$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy the club link" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game nights" })).ToHaveCountAsync(0);
+        await Shot(page, $"night-{width}.png");
+    }
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_host_hosts_from_the_night_page_with_the_other_hosts_games_in_view_and_adds_a_game_not_on_BGG(int width, int height)
+    {
+        var night = (await UpcomingAsync())[1]; // the Host call is open on the second night
+        var path = app.ClubLinkPath + "/nights/" + night.Id.Value;
+
+        // A first host offers Carcassonne.
+        var first = await PageAsync(width, height);
+        await JoinAndHost(first, path, $"Hostfirst{width}");
+        await first.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
+        await first.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await first.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
+        await Assertions.Expect(first.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync("Carcassonne");
+
+        // A second host, hosting on the same page, sees the first host's game and who hosts it.
+        var page = await PageAsync(width, height);
+        await JoinAndHost(page, path, $"Hostsecond{width}");
+        var offered = page.Locator(".gn-games");
+        await Assertions.Expect(offered.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })).ToContainTextAsync($"Hostfirst{width}");
+
+        // Expansions are never listed as games to host.
+        await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Cascadia");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        var hits = page.GetByRole(AriaRole.List, new() { Name = "Search results" });
+        await Assertions.Expect(hits).ToContainTextAsync("Cascadia");
+        await Assertions.Expect(hits).Not.ToContainTextAsync("Landmarks");
+
+        // Not on BGG: the host adds it with its details; its card says "Not on BGG" with a placeholder.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Not on BGG? Add it yourself" }).ClickAsync();
+        var form = page.GetByRole(AriaRole.Form, new() { Name = "A game not on BGG" });
+        var name = $"Homebrew Quest {width}";
+        await form.GetByLabel("Name").FillAsync(name);
+        await form.GetByLabel("Fewest players").FillAsync("2");
+        await form.GetByLabel("Most players").FillAsync("5");
+        await form.GetByLabel("Playing time (minutes)").FillAsync("45");
+        await Shot(page, $"host-form-{width}.png");
+        await form.GetByRole(AriaRole.Button, new() { Name = "Add and nominate" }).ClickAsync();
+        var mine = page.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = name });
+        await Assertions.Expect(mine).ToContainTextAsync("Not on BGG");
+        await Assertions.Expect(mine).ToContainTextAsync("2–5 players");
+        await Assertions.Expect(mine.Locator(".placeholder")).ToHaveTextAsync("H");
+        await Assertions.Expect(offered.GetByRole(AriaRole.Listitem).Filter(new() { HasText = name })).ToContainTextAsync("Not on BGG");
+
+        // Its host changes its details.
+        await mine.GetByRole(AriaRole.Button, new() { Name = $"Change the details of {name}" }).ClickAsync();
+        await page.GetByRole(AriaRole.Form, new() { Name = "Change the game's details" }).GetByLabel("Most players").FillAsync("6");
+        await page.Keyboard.PressAsync("Tab");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save details" }).ClickAsync();
+        await Assertions.Expect(mine).ToContainTextAsync("2–6 players");
+
+        // Saved in the club's games: the first host finds it by name and can nominate it too.
+        await first.GetByLabel("Game name or BoardGameGeek link").FillAsync(name);
+        await first.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = $"Nominate {name}" })).ToBeEnabledAsync();
+        await Shot(page, $"hosting-{width}.png");
+    }
+
+    [Fact]
+    public async Task A_tutorial_link_is_kept_on_the_game_and_prefilled_on_the_next_nomination()
+    {
+        var night = (await UpcomingAsync())[1];
+        var path = app.ClubLinkPath + "/nights/" + night.Id.Value;
+        var first = await PageAsync(1280, 900);
+        await JoinAndHost(first, path, "Tutorfirst");
+        await NominateAsync(first, "Splendor");
+        var item = first.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Splendor" });
+        var tutorial = item.GetByLabel("Tutorial link");
+        await Assertions.Expect(tutorial).ToHaveValueAsync(""); // no stored link: empty
+        await tutorial.FillAsync("https://example.test/splendor-1");
+        await tutorial.PressAsync("Tab");
+        await item.GetByRole(AriaRole.Button, new() { Name = "Save link" }).ClickAsync();
+        await Assertions.Expect(first.GetByText("Tutorial link saved for Splendor.")).ToBeAttachedAsync();
+
+        // The next host to offer it gets the link prefilled, and their change becomes the game's.
+        var second = await PageAsync(1280, 900);
+        await JoinAndHost(second, path, "Tutorsecond");
+        await NominateAsync(second, "Splendor");
+        var theirItem = second.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Splendor" });
+        var theirs = theirItem.GetByLabel("Tutorial link");
+        await Assertions.Expect(theirs).ToHaveValueAsync("https://example.test/splendor-1");
+        await theirs.FillAsync("https://example.test/splendor-2");
+        await theirs.PressAsync("Tab");
+        await theirItem.GetByRole(AriaRole.Button, new() { Name = "Save link" }).ClickAsync();
+        await Assertions.Expect(second.GetByText("Tutorial link saved for Splendor.")).ToBeAttachedAsync();
+
+        var third = await PageAsync(1280, 900);
+        await JoinAndHost(third, path, "Tutorthird");
+        await NominateAsync(third, "Splendor");
+        await Assertions.Expect(third.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Splendor" }).GetByLabel("Tutorial link"))
+            .ToHaveValueAsync("https://example.test/splendor-2");
+    }
+
+    private static async Task NominateAsync(IPage page, string game)
+    {
+        await page.GetByLabel("Game name or BoardGameGeek link").FillAsync(game);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Nominate {game}" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync(game);
+    }
+
+    [Fact]
+    public async Task The_old_hosting_address_opens_the_night_page_with_hosting_shown()
+    {
+        var night = (await UpcomingAsync())[1];
+        var page = await PageAsync(1280, 900);
+        await JoinAndHost(page, app.ClubLinkPath + "/nights/" + night.Id.Value, "Oldaddress");
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Id.Value + "/host");
+        await page.WaitForURLAsync(new Regex($"/nights/{night.Id.Value}\\?host=1$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your games (0 of 3)" })).ToBeVisibleAsync(new() { Timeout = 15000 });
+    }
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_person_votes_from_the_night_page_on_the_vote_screen(int width, int height)
+    {
+        var page = await PageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await page.GetByLabel("Not on the list? Type your name").FillAsync($"Voter{width}");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"Voter{width}'s picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Game night, ") })).ToBeVisibleAsync();
+        await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Azul" }).ClickAsync();
+        await Shot(page, $"vote-{width}.png");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await Assertions.Expect(page.GetByText($"Voter{width}'s picks saved.")).ToBeAttachedAsync();
+        await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("Azul");
+    }
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task The_nights_list_shows_each_night_as_a_card_with_its_phase_and_tags(int width, int height)
+    {
+        var nights = await UpcomingAsync();
+        var page = await PageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Live(page);
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToBeVisibleAsync();
+        var first = page.GetByRole(AriaRole.Article, new() { Name = When(nights[0]) });
+        await Assertions.Expect(first).ToContainTextAsync("Next night");
+        await Assertions.Expect(first).ToContainTextAsync(new Regex("Voting open · (closes|until)"));
+        await Assertions.Expect(first).ToContainTextAsync("signed up");
+        var second = page.GetByRole(AriaRole.Article, new() { Name = When(nights[1]) });
+        await Assertions.Expect(second).ToContainTextAsync(new Regex("Host call open · (closes|until)"));
+        await Shot(page, $"nights-{width}.png");
+
+        await second.GetByRole(AriaRole.Link, new() { Name = $"Open {When(nights[1])}" }).ClickAsync();
+        await page.WaitForURLAsync(new Regex($"/nights/{nights[1].Id.Value}$"));
+    }
+
+    private async Task JoinAndHost(IPage page, string path, string name)
+    {
+        await page.GotoAsync(app.BaseUrl + path);
+        await Live(page);
+        await page.GetByLabel("Not on the list? Type your name").FillAsync(name);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await page.WaitForURLAsync(new Regex("/picks/"));
+        await page.GotoAsync(app.BaseUrl + path);
+        await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Host games for ") })).ToBeVisibleAsync();
+    }
+
+    private static Task Live(IPage page) => Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+    private static async Task Shot(IPage page, string name)
+    {
+        if (Environment.GetEnvironmentVariable("NIGHT_SHOTS") is { Length: > 0 } folder)
+        {
+            Directory.CreateDirectory(folder);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, name), FullPage = true });
+        }
+    }
+}

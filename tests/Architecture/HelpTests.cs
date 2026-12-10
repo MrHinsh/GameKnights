@@ -14,6 +14,8 @@ public partial class HelpTests
     {
         ["Seating.razor"] = "The old seating address: it only redirects to Build tables, which has help.",
         ["OldChannels.razor"] = "The old Notifications address (/me/channels): it only redirects to /me/emails, which has help.",
+        ["HostCall.razor"] = "The old hosting address: it only goes to the night's page, which has help (T231).",
+        ["LinkHostCall.razor"] = "The old hosting address through the club link: it only goes to the night's page, which has help (T231).",
     };
 
     public static TheoryData<string> Pages()

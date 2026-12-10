@@ -14,7 +14,7 @@ namespace GameKnights.Api.Client.Screens;
 public sealed record OfferedGameView(
     GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight, IReadOnlyList<PickerView> PickedBy,
     IReadOnlyList<string>? Expansions = null, int? MinPlayers = null, int? MaxPlayers = null,
-    string? Teaching = null, string? TutorialLink = null);
+    string? Teaching = null, string? TutorialLink = null, bool HostsFirstChoice = false);
 
 /// <summary>
 /// One person coming, with their picks in order (FR-018, FR-032). <c>PicksAreDefault</c>: a host's picks
@@ -41,8 +41,16 @@ public sealed record OpenLinkView(
     IReadOnlyList<ParticipantView> Participants,
     Guid? SignedInAs,
     IReadOnlyList<PublicTableView>? Tables = null,
-    bool ShowOkMarks = true)
+    bool ShowOkMarks = true,
+    string? Name = null,
+    int? TableCount = null,
+    bool Cancelled = false)
 {
+    /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>
+    public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");
+
+    public bool HostCallOpen => Phases.Any(p => p.Kind == "HostCall" && p.State == "Open");
+
     public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
 }
 
@@ -112,8 +120,18 @@ public sealed record AttendeeNightView(
     int Registered,
     IReadOnlyList<PhaseView> Phases,
     IReadOnlyList<Guid> RegisteredIds,
-    bool TablesPublished = false)
+    bool TablesPublished = false,
+    string? Name = null,
+    IReadOnlyList<Guid>? HostIds = null,
+    bool Cancelled = false)
 {
+    /// <summary>The phase open now, else the next to open, else the last (board 17: one phase per night).</summary>
+    public PhaseView? CurrentPhase =>
+        Phases.FirstOrDefault(p => p.State == "Open") ?? Phases.FirstOrDefault(p => p.State == "Pending") ?? (Phases.Count > 0 ? Phases[^1] : null);
+
+    /// <summary>Not open yet: its Host call has not started (FR-055d).</summary>
+    public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");
+
     public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
     public bool HostCallOpen => Phases.Any(p => p.Kind == "HostCall" && p.State == "Open");
 

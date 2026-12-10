@@ -7,7 +7,7 @@
 }
 
 <section aria-labelledby="mine">
-    <h2 id="mine">Your games (@View.Mine.Count of @View.MaxNominations)</h2>
+    <h3 id="mine">Your games (@View.Mine.Count of @View.MaxNominations)</h3>
     @if (View.Mine.Count == 0)
     {
         <p class="note">You haven't nominated anything yet.</p>
@@ -18,6 +18,15 @@
             var edit = EditFor(n);
             <li>
                 <GameCard Offered="@(new OfferedGameView(n.Game, [], 0, n.FitsTheNight, [], n.Expansions, n.MinPlayers, n.MaxPlayers))" ShowVotes="false" />
+                @if (!n.Game.OnBgg && n.Game.AddedBy == PersonId)
+                {
+                    @* Its host changes a game they added that is not on BGG (FR-012d). *@
+                    <button disabled="@Busy" aria-label="@($"Change the details of {n.Game.Name}")" @onclick="() => StartEdit(n)">Change details</button>
+                    @if (EditingId == n.Game.Id && Own is not null)
+                    {
+                        @OwnForm
+                    }
+                }
                 @if (n.Preferred)
                 {
                     <p class="meta">Your preferred game</p>
@@ -30,7 +39,7 @@
                     <span>to</span>
                     <input id="@($"max-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Max" aria-label="@($"Most players for {n.Game.Name}")" />
                     <button disabled="@(Busy || (edit.Min == n.MinPlayers && edit.Max == n.MaxPlayers))" @onclick="() => SavePlayers(n, edit)">Save players</button>
-                    <span class="meta">BGG says @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
+                    <span class="meta">@(n.Game.OnBgg ? "BGG says" : "The game says") @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
                 </div>
 
                 <div class="row wrap" role="group" aria-label="@($"Expansions for {n.Game.Name}")">
@@ -91,13 +100,22 @@
 @if (View.CanNominate)
 {
     <section aria-labelledby="find">
-        <h2 id="find">Find a game</h2>
+        <h3 id="find">Find a game</h3>
         <label for="q">Game name or BoardGameGeek link</label>
         <div class="row">
             <input id="q" @bind="Query" @bind:event="oninput" @onkeydown="SearchOnEnter" maxlength="200" />
             <button class="primary" disabled="@(Busy || (Query?.Trim().Length ?? 0) < 2)" @onclick="Search">Search</button>
         </div>
         <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
+        @if (View.Mine.Count >= View.MaxNominations)
+        {
+            <p class="note">You have @View.Mine.Count of @View.MaxNominations games. Withdraw one to nominate another.</p>
+        }
+        <p><button class="link" disabled="@Busy" aria-expanded="@(Own is not null && EditingId is null ? "true" : "false")" @onclick="StartOwn">Not on BGG? Add it yourself</button></p>
+        @if (Own is not null && EditingId is null)
+        {
+            @OwnForm
+        }
         @if (Hits is not null)
         {
             <ul class="games" aria-label="Search results">
@@ -185,7 +203,87 @@
         }
     }
 
-    private Task Nominate(GameSearchHitView h) => Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, h.BggId, Preferred) : Api.NominateAsync(View.GameNightId, h.BggId, Preferred), $"{h.Name} nominated.");
+    /// <summary>A BGG game by its id; a club game not on BGG by its game id (FR-012d).</summary>
+    private Task Nominate(GameSearchHitView h) => Nominate(
+        h.BggId is { } bggId ? GameChoiceInput.Bgg(bggId) : new GameChoiceInput(GameId: h.Game!.Id), $"{h.Name} nominated.");
+
+    private Task Nominate(GameChoiceInput game, string done) =>
+        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred) : Api.NominateAsync(View.GameNightId, game, Preferred), done);
+
+    /// <summary>The "Not on BGG" form (FR-012d, NM-28): name, players and playing time; weight, a link and a picture optional.</summary>
+    private sealed class OwnGame
+    {
+        public string Name { get; set; } = "";
+        public int Min { get; set; } = 2;
+        public int Max { get; set; } = 4;
+        public int Minutes { get; set; } = 60;
+        public decimal? Weight { get; set; }
+        public string? Link { get; set; }
+        public string? Image { get; set; }
+
+        public OwnGameInput Input => new(Name.Trim(), Min, Max, Minutes, Weight, Link, Image);
+    }
+
+    private OwnGame? Own;
+    private Guid? EditingId;
+
+    private void StartOwn()
+    {
+        EditingId = null;
+        Own = Own is null ? new OwnGame { Name = Query?.Trim() ?? "" } : null;
+    }
+
+    private void StartEdit(MyNominationView n)
+    {
+        EditingId = n.Game.Id;
+        Own = new OwnGame
+        {
+            Name = n.Game.Name, Min = n.Game.MinPlayers, Max = n.Game.MaxPlayers, Minutes = n.Game.PlayingTimeMinutes,
+            Weight = n.Game.Weight > 0 ? n.Game.Weight : null, Link = n.Game.Link, Image = n.Game.ImageUrl,
+        };
+    }
+
+    private async Task SaveOwn()
+    {
+        var own = Own!;
+        if (EditingId is { } id)
+        {
+            await Run(() => ByLink ? Api.EditGameAsync(Link!, View.GameNightId, PersonId!.Value, id, own.Input) : Api.EditGameAsync(View.GameNightId, id, own.Input), $"{own.Name.Trim()} changed.");
+        }
+        else
+        {
+            await Nominate(new GameChoiceInput(NotOnBgg: own.Input), $"{own.Name.Trim()} added and nominated.");
+        }
+        if (Error is null)
+        {
+            Own = null;
+            EditingId = null;
+        }
+    }
+
+    private RenderFragment OwnForm => __builder =>
+    {
+        var own = Own!;
+        <form class="own-game" aria-label="@(EditingId is null ? "A game not on BGG" : "Change the game's details")" @onsubmit="SaveOwn" @onsubmit:preventDefault>
+            <div class="field">
+                <label for="own-name">Name</label>
+                <input id="own-name" maxlength="200" required @bind="own.Name" @bind:event="oninput" />
+            </div>
+            <div class="row wrap">
+                <div class="field"><label for="own-min">Fewest players</label><input id="own-min" class="num" type="number" min="1" required @bind="own.Min" /></div>
+                <div class="field"><label for="own-max">Most players</label><input id="own-max" class="num" type="number" min="1" required @bind="own.Max" /></div>
+                <div class="field"><label for="own-time">Playing time (minutes)</label><input id="own-time" class="num" type="number" min="1" required @bind="own.Minutes" /></div>
+                <div class="field"><label for="own-weight">Weight, 1 to 5 (optional)</label><input id="own-weight" class="num" type="number" min="1" max="5" step="0.1" @bind="own.Weight" /></div>
+            </div>
+            <div class="field"><label for="own-link">Link (optional)</label><input id="own-link" type="url" maxlength="500" placeholder="https://" @bind="own.Link" /></div>
+            <div class="field"><label for="own-image">Picture address (optional)</label><input id="own-image" type="url" maxlength="500" placeholder="https://" @bind="own.Image" /></div>
+            <p class="note">It's saved in the club's games, so anyone can nominate it again. Without a weight, rules that use weight don't apply to it.</p>
+            <div class="row">
+                <button type="submit" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(own.Name) || (EditingId is null && View.Mine.Count >= View.MaxNominations))">@(EditingId is null ? "Add and nominate" : "Save details")</button>
+                <button type="button" disabled="@Busy" @onclick="() => { Own = null; EditingId = null; }">Cancel</button>
+            </div>
+        </form>
+    };
 
     private Task Withdraw(MyNominationView n) => Run(() => ByLink ? Api.WithdrawNominationAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.WithdrawNominationAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
 

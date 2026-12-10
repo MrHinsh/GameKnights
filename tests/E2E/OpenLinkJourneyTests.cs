@@ -125,7 +125,7 @@ public class OpenLinkJourneyTests(RunningApp app)
         // The watcher's page updates without a reload, with Quinn's name next to their picks.
         var quinn = watcherPage.GetByRole(AriaRole.Row).Filter(new() { HasText = "Quinn" });
         await Assertions.Expect(quinn).ToContainTextAsync("Wingspan · Azul", new() { Timeout = 10_000 });
-        var wingspan = watcherPage.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" }).Filter(new() { HasText = "Hosted by" });
+        var wingspan = watcherPage.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" }).Filter(new() { HasText = "Host Alex" });
         // Alex hosts Wingspan, so it is already Alex's default 1st (FR-016a); Quinn joins them.
         await Assertions.Expect(wingspan).ToContainTextAsync(new System.Text.RegularExpressions.Regex("1st [^·]*Quinn"));
 

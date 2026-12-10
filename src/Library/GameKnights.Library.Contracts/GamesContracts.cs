@@ -5,7 +5,7 @@ namespace GameKnights.Library.Contracts;
 
 public sealed record GameDto(
     GameId Id,
-    int BggId,
+    int? BggId,
     string Name,
     string? ImageUrl,
     int MinPlayers,
@@ -16,7 +16,17 @@ public sealed record GameDto(
     decimal BggRating,
     IReadOnlyList<ExpansionLinkDto>? Expansions = null,
     IReadOnlyList<string>? Mechanisms = null,
-    string? Description = null);
+    string? Description = null,
+    string? Link = null,
+    PersonId? AddedBy = null,
+    string? TutorialLink = null);
+
+/// <summary>
+/// A game not on BGG, as its host describes it (FR-012d): name, player range and playing time; weight, a
+/// link and a picture are optional. With no weight, a rule that uses weight does not apply to it.
+/// </summary>
+public sealed record OwnGameInput(
+    string Name, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal? Weight = null, string? Link = null, string? ImageUrl = null);
 
 /// <summary>An expansion BGG lists for a game.</summary>
 public sealed record ExpansionLinkDto(int BggId, string Name);
@@ -25,7 +35,7 @@ public sealed record ExpansionLinkDto(int BggId, string Name);
 public sealed record ExpansionInfoDto(int BggId, string Name, int? MaxPlayers);
 
 /// <summary>A search hit; Game carries its cached BGG details (null when BGG could not give them).</summary>
-public sealed record GameSearchHit(int BggId, string Name, int? Year, GameId? CachedId, GameDto? Game = null);
+public sealed record GameSearchHit(int? BggId, string Name, int? Year, GameId? CachedId, GameDto? Game = null);
 
 public interface IGameQueries
 {
@@ -43,6 +53,12 @@ public interface IFindAGame
     Task<Result<GameDto>> GetOrFetchAsync(int bggId, CancellationToken ct);
     /// <summary>An expansion's name and player maximum, from BGG (not cached).</summary>
     Task<Result<ExpansionInfoDto>> GetExpansionAsync(int bggId, CancellationToken ct);
+    /// <summary>Save a game that is not on BGG in the club's games, so anyone can nominate it again (FR-012d).</summary>
+    Task<Result<GameDto>> AddNotOnBggAsync(OwnGameInput input, PersonId by, CancellationToken ct);
+    /// <summary>Its host changes a game not on BGG (FR-012d); refused for a BGG game or anyone else.</summary>
+    /// <summary>A host's tutorial link becomes the game's, prefilled on later nominations of it; empty clears it.</summary>
+    Task<Result<GameDto>> SetTutorialLinkAsync(GameId id, string? link, CancellationToken ct);
+    Task<Result<GameDto>> EditNotOnBggAsync(GameId id, OwnGameInput input, PersonId by, CancellationToken ct);
 }
 
 public sealed record GameUpdated(GameId GameId) : DomainEvent;

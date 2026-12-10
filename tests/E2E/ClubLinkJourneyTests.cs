@@ -39,6 +39,6 @@ public class ClubLinkJourneyTests(RunningApp app)
         await member.GotoAsync(old);
         await Assertions.Expect(member.GetByRole(AriaRole.Alert)).ToContainTextAsync("isn't valid");
         await member.GotoAsync(fresh);
-        await Assertions.Expect(member.GetByRole(AriaRole.List, new() { Name = "Game nights" })).ToBeVisibleAsync();
+        await Assertions.Expect(member.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
     }
 }

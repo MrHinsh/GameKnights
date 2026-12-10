@@ -29,7 +29,7 @@ internal static class GameMap
 {
     public static GameDto ToDto(this Game g) =>
         new(g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
-            g.Expansions.Select(e => new ExpansionLinkDto(e.BggId, e.Name)).ToList(), g.Mechanisms, g.Description);
+            g.Expansions.Select(e => new ExpansionLinkDto(e.BggId, e.Name)).ToList(), g.Mechanisms, g.Description, g.Link, g.AddedBy, g.TutorialLink);
 }
 
 public sealed partial class FindAGame(IGameRepository games, IGameReference reference, TimeProvider clock) : IFindAGame
@@ -88,7 +88,7 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
     /// </summary>
     private async Task<IReadOnlyList<GameSearchHit>> WithDetailsAsync(List<GameSearchHit> hits, CancellationToken ct)
     {
-        var missing = hits.Where(h => h.Game is null).Select(h => h.BggId).ToList();
+        var missing = hits.Where(h => h.Game is null && h.BggId is not null).Select(h => h.BggId!.Value).ToList();
         if (missing.Count == 0)
         {
             return hits;
@@ -129,7 +129,7 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
             await games.SaveAsync(ct);
         }
 
-        return hits.Select(h => h.Game is null && added.TryGetValue(h.BggId, out var g)
+        return hits.Select(h => h.Game is null && h.BggId is { } id && added.TryGetValue(id, out var g)
             ? h with { Name = g.Name, CachedId = g.Id, Game = g }
             : h).ToList();
     }
@@ -180,6 +180,67 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
             ? Refuse.NotFound("expansion-not-found", $"No expansion with BGG id {bggId}.")
             : Result<ExpansionInfoDto>.Ok(new ExpansionInfoDto(data.BggId, data.Name, data.MaxPlayers > 0 ? data.MaxPlayers : null));
     }
+
+    public async Task<Result<GameDto>> AddNotOnBggAsync(OwnGameInput input, PersonId by, CancellationToken ct)
+    {
+        if (Check(input) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var now = clock.GetUtcNow();
+        var game = Game.NotOnBgg(input, by, now);
+        games.Add(game);
+        games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
+        await games.SaveAsync(ct);
+        return Result<GameDto>.Ok(game.ToDto());
+    }
+
+    public async Task<Result<GameDto>> SetTutorialLinkAsync(GameId id, string? link, CancellationToken ct)
+    {
+        var game = await games.GetAsync(id, ct);
+        if (game is null)
+        {
+            return Refuse.NotFound("game-not-found", "That game isn't in the club's games.");
+        }
+
+        game.SetTutorialLink(link);
+        await games.SaveAsync(ct);
+        return Result<GameDto>.Ok(game.ToDto());
+    }
+
+    public async Task<Result<GameDto>> EditNotOnBggAsync(GameId id, OwnGameInput input, PersonId by, CancellationToken ct)
+    {
+        var game = await games.GetAsync(id, ct);
+        if (game is null)
+        {
+            return Refuse.NotFound("game-not-found", "That game isn't in the club's games.");
+        }
+
+        if (game.BggId is not null || game.AddedBy != by)
+        {
+            return Refuse.Forbidden("not-your-game", "Only the host who added a game that isn't on BGG can change it.");
+        }
+
+        if (Check(input) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var now = clock.GetUtcNow();
+        game.Describe(input, now);
+        games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
+        await games.SaveAsync(ct);
+        return Result<GameDto>.Ok(game.ToDto());
+    }
+
+    /// <summary>A name, players and playing time are needed; weight is 1 to 5 when given (FR-012d).</summary>
+    private static Refusal? Check(OwnGameInput input) =>
+        string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > 200 ? Refuse.Invalid("game-name", "Give the game's name.")
+        : input.MinPlayers < 1 || input.MaxPlayers < input.MinPlayers ? Refuse.Invalid("game-players", "Give the fewest and most players, the most at least the fewest.")
+        : input.PlayingTimeMinutes < 1 ? Refuse.Invalid("game-time", "Give the playing time in minutes.")
+        : input.Weight is { } w && (w < 1 || w > 5) ? Refuse.Invalid("game-weight", "Weight is from 1 to 5, or leave it out.")
+        : null;
 }
 
 /// <summary>Refresh stale games, holding a lease so only one worker calls BGG.</summary>
@@ -195,7 +256,12 @@ public sealed class RefreshGames(IGameRepository games, IGameReference reference
         var refreshed = 0;
         foreach (var game in await games.GetStaleAsync(clock.GetUtcNow(), batch, ct))
         {
-            var data = await reference.GetAsync(game.BggId, ct);
+            if (game.BggId is not { } bggId)
+            {
+                continue; // A game not on BGG is never refreshed (FR-012d).
+            }
+
+            var data = await reference.GetAsync(bggId, ct);
             if (data is null)
             {
                 continue;
@@ -238,7 +304,7 @@ public sealed class RecordGames(IGameRepository games, TimeProvider clock) : IRe
         var game = Game.FromReference(data, now);
         games.Add(game);
         games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
-        games.Outbox.Add(new GameImported(game.Id, game.BggId, game.Name, organiser) { OccurredAt = now });
+        games.Outbox.Add(new GameImported(game.Id, data.BggId, game.Name, organiser) { OccurredAt = now });
         await games.SaveAsync(ct);
         return (game.ToDto(), true);
     }

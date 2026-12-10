@@ -1,3 +1,5 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.Library.Contracts;
 using GameKnights.Api.Screens;
 using GameKnights.SharedKernel;
 
@@ -6,8 +8,11 @@ namespace GameKnights.Api.Endpoints;
 /// <summary>contracts/http-api.md "Members": nominations (game search is the Library API's).</summary>
 public static class NominationEndpoints
 {
-    /// <summary>A nomination by BGG id (the game is fetched into the cache if needed).</summary>
-    public sealed record NominateBody(int BggId, bool Preferred, int? MinPlayers, int? MaxPlayers);
+    /// <summary>A nomination by BGG id (fetched into the cache if needed), a club game by id, or a game not on BGG (FR-012d).</summary>
+    public sealed record NominateBody(int? BggId, bool Preferred, int? MinPlayers, int? MaxPlayers, Guid? GameId = null, OwnGameInput? NotOnBgg = null)
+    {
+        public GameChoiceInput Choice => new(BggId, GameId, NotOnBgg);
+    }
 
     /// <summary>The players a nomination runs for (FR-037).</summary>
     public sealed record PlayersBody(int MinPlayers, int MaxPlayers);
@@ -29,14 +34,18 @@ public static class NominationEndpoints
             Http.From(await s.GetAsync(new GameNightId(id), ct)));
 
         api.MapPost("/game-nights/{id:guid}/nominations", async (Guid id, NominateBody body, HostCallScreen s, CancellationToken ct) =>
-            Http.From(await s.NominateAsync(new GameNightId(id), body.BggId, body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
+            Http.From(await s.NominateAsync(new GameNightId(id), body.Choice, body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
 
         // An organiser acting for a chosen member (proxy, audited), at any time (M21; NM-17).
         api.MapPost("/game-nights/{id:guid}/nominations/for/{personId:guid}", async (Guid id, Guid personId, NominateBody body, HostCallScreen s, CancellationToken ct) =>
-            Http.From(await s.NominateForMemberAsync(new GameNightId(id), new PersonId(personId), body.BggId, body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
+            Http.From(await s.NominateForMemberAsync(new GameNightId(id), new PersonId(personId), body.Choice, body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
 
         api.MapDelete("/game-nights/{id:guid}/nominations/for/{personId:guid}/{nid:guid}", async (Guid id, Guid personId, Guid nid, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.WithdrawForMemberAsync(new GameNightId(id), new PersonId(personId), nid, ct)));
+
+        // Its host changes a game they added that is not on BGG (FR-012d).
+        api.MapPut("/game-nights/{id:guid}/games/{gameId:guid}", async (Guid id, Guid gameId, OwnGameInput body, HostCallScreen s, CancellationToken ct) =>
+            Http.From(await s.EditGameAsync(new GameNightId(id), gameId, body, ct)));
 
         api.MapDelete("/game-nights/{id:guid}/nominations/{nid:guid}", async (Guid id, Guid nid, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.WithdrawAsync(new GameNightId(id), nid, ct)));

@@ -12,12 +12,13 @@ public sealed class NightTools
     /// <summary>One upcoming night as an assistant reads it.</summary>
     public sealed record NightSummary(
         Guid GameNightId, DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue,
-        int? Capacity, int Registered, bool YouAreComing, bool HostCallOpen, bool VotingOpen, bool TablesPublished);
+        int? Capacity, int Registered, bool YouAreComing, bool HostCallOpen, bool VotingOpen, bool TablesPublished,
+        string? Name, string? Phase, string? PhaseState, DateTimeOffset? PhaseClosesAt, DateTimeOffset? OpensAt, bool YouAreHosting, bool Cancelled);
 
     public sealed record UpcomingNights(string ClubName, IReadOnlyList<NightSummary> Nights);
 
     [McpServerTool(Name = "list_upcoming_nights", ReadOnly = true, Idempotent = true)]
-    [Description("Every upcoming game night of the club, soonest first: date, times, venue, places taken, whether you are coming, and which stage is open (host call for nominating games, voting for picks, tables published). Use a night's gameNightId with the other tools.")]
+    [Description("Every upcoming game night of the club, soonest first: date, times, venue, places taken, whether you are coming or hosting, the one-off's name, and its phase with when it closes (host call for nominating games, voting for picks, tables published), or when it opens if not open yet. Use a night's gameNightId with the other tools.")]
     public static async Task<UpcomingNights> ListUpcomingNights(IClubApi api, CancellationToken ct)
     {
         var view = Answer.From(await api.GetMyNightsAsync(ct));
@@ -72,7 +73,9 @@ public sealed class NightTools
 
     private static NightSummary Summary(AttendeeNightView n, Guid? me) => new(
         n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
-        me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished);
+        me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished,
+        n.Name, n.CurrentPhase?.Kind, n.CurrentPhase?.State, n.CurrentPhase?.ClosesAt, n.OpensAt,
+        me is { } host && (n.HostIds?.Contains(host) ?? false), n.Cancelled);
 }
 
 /// <summary>The upcoming nights as a read-only resource, for assistants that read context before acting.</summary>

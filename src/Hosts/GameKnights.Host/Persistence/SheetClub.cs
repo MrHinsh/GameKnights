@@ -259,7 +259,7 @@ public static class SheetClub
         {
             var games = sp.GetRequiredService<IGameQueries>();
             var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(thisWeek.Id, ct)).Select(o => o.GameId).ToList();
-            var byBgg = (await games.GetManyAsync(offered, ct)).Values.ToDictionary(g => g.BggId, g => g.Id);
+            var byBgg = (await games.GetManyAsync(offered, ct)).Values.Where(g => g.BggId is not null).ToDictionary(g => g.BggId!.Value, g => g.Id);
             List<GameId> Ids(int[] bgg) => [.. bgg.Where(byBgg.ContainsKey).Select(b => byBgg[b])];
             foreach (var v in votes.Where(v => v.Top.Length + v.Happy.Length > 0))
             {

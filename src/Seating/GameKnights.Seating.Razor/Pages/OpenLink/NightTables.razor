@@ -1,0 +1,78 @@
+@page "/n/{Link}/nights/{NightId:guid}/tables"
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject IAttendeePassReader Pass
+@* The night's published tables (board 4, docs/design-canvas/Tables.dc.html; FR-026, T238): where you're sitting
+   first, then every table, several columns on wider screens (the tables view of board 16), first names only. *@
+
+<PageTitle>@(View is null ? "Tables" : $"Tables — {View.Date:dddd d MMMM}")</PageTitle>
+
+<p><a href="@($"/n/{Link}/nights/{NightId}")">Back to the game night</a></p>
+
+@if (View is null)
+{
+    <h1>Tables</h1>
+    <p class="@(Error is null ? "skeleton" : "problem")" role="@(Error is null ? "status" : "alert")">@(Error ?? "Loading…")</p>
+}
+else if (View.Tables is not { } tables)
+{
+    <h1>@View.Date.ToString("dddd d MMMM")</h1>
+    <p class="note">The tables aren't published yet. Come back when the organisers have built them.</p>
+}
+else
+{
+    <header class="tables-hero">
+        <p class="eyebrow">Tables are out</p>
+        <h1 class="display">@View.Date.ToString("dddd d MMMM")</h1>
+        <p class="where">@View.StartTime.ToString("HH:mm") · @View.Venue</p>
+    </header>
+    @if (Mine(tables) is { } mine)
+    {
+        <section class="your-table" aria-labelledby="yours">
+            <p id="yours" class="eyebrow">You're at</p>
+            <p class="your-game">Table @mine.TableNo: @mine.GameName</p>
+            <p class="note">Hosted by @mine.HostFirstName</p>
+        </section>
+    }
+    <section aria-labelledby="tables">
+        <h2 id="tables">Where you're sitting</h2>
+        <PublicTables Tables="tables" />
+    </section>
+}
+
+<p class="help" role="note"><strong>Help:</strong> These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the first names of the people at it.</p>
+
+@code {
+    [Parameter] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+
+    [PersistentState] public Guid? Me { get; set; }
+
+    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
+
+    private OpenLinkView? View;
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
+        {
+            Me = account;
+        }
+        else if (Me is null && Pass.Read() is { PersonId: { } remembered, Link: var link } && link == Link)
+        {
+            Me = remembered;
+        }
+
+        var r = await Api.GetNightAsync(Link, NightId);
+        View = r.Value;
+        Error = r.Ok ? null : r.Message;
+    }
+
+    /// <summary>The viewer's own table, by their first name at a table they registered for (FR-026: first names only).</summary>
+    private PublicTableView? Mine(IReadOnlyList<PublicTableView> tables)
+    {
+        var me = View?.Participants.FirstOrDefault(p => p.Id == Me);
+        return me is null ? null : tables.FirstOrDefault(t => t.FirstNames.Contains(me.FirstName) || t.HostFirstName == me.FirstName);
+    }
+}

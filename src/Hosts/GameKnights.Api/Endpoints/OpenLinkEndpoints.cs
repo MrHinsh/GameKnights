@@ -1,3 +1,5 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.Library.Contracts;
 using GameKnights.Api.Screens;
 using GameKnights.Selection.Contracts;
 
@@ -14,7 +16,8 @@ public static class OpenLinkEndpoints
 
     public sealed record NameBody(string Name);
 
-    public sealed record NominateBody(int BggId, bool Preferred, int? MinPlayers, int? MaxPlayers);
+    /// <summary>A nomination: a BGG game, a club game by id, or a game not on BGG (FR-012d).</summary>
+    public sealed record NominateBody(int? BggId, bool Preferred, int? MinPlayers, int? MaxPlayers, Guid? GameId = null, OwnGameInput? NotOnBgg = null);
 
     public static IEndpointRouteBuilder MapOpenLinkEndpoints(this IEndpointRouteBuilder app)
     {
@@ -51,7 +54,11 @@ public static class OpenLinkEndpoints
             Http.From(await s.GetHostCallAsync(link, nightId, personId, ct)));
 
         n.MapPost("/host-call/{personId:guid}/nominations", async (string link, Guid nightId, Guid personId, NominateBody body, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.NominateAsync(link, nightId, personId, body.BggId, body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
+            Http.From(await s.NominateAsync(link, nightId, personId, new GameChoiceInput(body.BggId, body.GameId, body.NotOnBgg), body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
+
+        // Its host changes a game they added that is not on BGG (FR-012d).
+        n.MapPut("/host-call/{personId:guid}/games/{gameId:guid}", async (string link, Guid nightId, Guid personId, Guid gameId, OwnGameInput body, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.EditGameAsync(link, nightId, personId, gameId, body, ct)));
 
         n.MapDelete("/host-call/{personId:guid}/nominations/{nid:guid}", async (string link, Guid nightId, Guid personId, Guid nid, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.WithdrawNominationAsync(link, nightId, personId, nid, ct)));

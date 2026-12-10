@@ -32,7 +32,9 @@ public class ParityTests
     private const string NightPage = "/n/{Link}/nights/{NightId:guid}";
     private const string LinkPage = "/n/{Link}";
     private const string PicksPage = "/n/{Link}/nights/{NightId:guid}/picks/{PersonId:guid}";
-    private const string HostCall = "/host-call";
+    // Hosting happens on the night's page (T231, FR-012c): "Host games" opens the search and the host's nominations in place.
+    private const string HostCall = NightPage;
+    private const string TablesPage = "/n/{Link}/nights/{NightId:guid}/tables";
     private const string Members = "/organiser/members";
     private const string MemberSettings = "/organiser/members/{PersonId:guid}/settings";
     private const string BuildTables = "/organiser/build-tables";
@@ -78,6 +80,8 @@ public class ParityTests
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "See my nominations", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Nominate a game to host", ["NominateAsync"], HostCall, ["nominate_game"]),
+        new("Selection", "Nominate a game that is not on BGG, or a club game added before", ["NominateAsync"], HostCall, ["nominate_game"]),
+        new("Selection", "Change a game I added that is not on BGG", ["EditGameAsync"], HostCall, ["edit_game"]),
         new("Selection", "Withdraw a nomination", ["WithdrawNominationAsync"], HostCall, ["withdraw_nomination"]),
         new("Selection", "Mark a nomination preferred", ["MarkPreferredAsync"], HostCall, ["mark_preferred_nomination"]),
         new("Selection", "Set a nomination's players", ["SetPlayersAsync"], HostCall, ["set_nomination_players"]),
@@ -90,14 +94,15 @@ public class ParityTests
         new("GameNights", "Organiser: sign a member up, or set their picks, for them, at any time", ["SetRegistrationForMemberAsync", "SetBallotForMemberAsync"], null, ["sign_up_for_member"],
             NoScreenBecause: "Build tables' Not seated yet list is where it goes (T201), once Martin has approved its design; the operations and tool come first (NM-17)."),
         new("Selection", "Nominate as a name-only member through the club link", ["GetHostCallAsync", "NominateAsync"],
-            "/n/{Link}/nights/{NightId:guid}/host", [], NoToolBecause: NameOnly),
+            NightPage, [], NoToolBecause: NameOnly),
 
         // Seating
-        new("Seating", "See where I am sitting", ["GetMyTableAsync", "GetNightAsync"], NightPage, ["where_am_i_sitting"]),
-        new("Seating", "Organiser: turn placement rules on or off and order them", ["GetPlacementRulesAsync", "SetPlacementRulesAsync"], "/organiser/placement-rules", ["get_placement_rules", "set_placement_rules"]),
-        new("Seating", "Organiser: change a placement rule's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/placement-rules", ["set_placement_rule_settings"]),
+        new("Seating", "See where I am sitting", ["GetMyTableAsync", "GetNightAsync"], TablesPage, ["where_am_i_sitting"]),
+        new("Seating", "Organiser: turn the club's policies on or off and order them", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/placement-rules", ["get_policies", "set_policies"]),
+        new("Seating", "Organiser: change a policy's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/placement-rules", ["set_placement_rule_settings"]),
         new("Seating", "Organiser: keep two people apart", ["AddKeepApartPairAsync", "RemoveKeepApartPairAsync"], "/organiser/placement-rules", ["add_keep_apart_pair", "remove_keep_apart_pair"]),
-        new("Seating", "Organiser: mark someone new to the club", ["SetNewcomerAsync"], "/organiser/placement-rules", ["mark_newcomer"]),
+        new("Seating", "Organiser: a series' policies differ from the club's", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/series/{SeriesId:guid}/policies", ["get_policies", "set_policies"]),
+        new("Seating", "Organiser: a night's policies differ, before or after it opens", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/nights/{NightId:guid}/policies", ["get_policies", "set_policies"]),
         new("Seating", "Organiser: change one night's placement rules", ["GetPlacementRulesAsync", "SetPlacementRulesAsync", "ClearNightPlacementRulesAsync"], BuildTables, ["get_placement_rules", "set_placement_rules", "clear_night_placement_rules"]),
         new("Seating", "Organiser: see points and voters by game", ["GetSeatingAsync", "GetVotersAsync"], BuildTables, ["get_build_tables"]),
         new("Seating", "Organiser: choose the table building strategy", ["BuildTablesAsync"], BuildTables, ["choose_table_building_strategy"]),
@@ -164,6 +169,8 @@ public class ParityTests
         ["/notice/{Code}"] = "Plain notices (link reset, sign-in failed) that end a journey.",
         ["/organiser/seating"] = "The old seating address: redirects to Build tables.",
         ["/me/channels"] = "The old Notifications address: redirects to /me/emails.",
+        ["/host-call"] = "The old hosting address: goes to the current night's page with hosting open (T231).",
+        ["/n/{Link}/nights/{NightId:guid}/host"] = "The old hosting address through the club link: goes to the night's page with hosting open (T231).",
     };
 
     private static IEnumerable<Assembly> ScreenAssemblies() => GameKnights.Web.ScreenAssemblies.All.Append(typeof(GameKnights.Web.ScreenAssemblies).Assembly);

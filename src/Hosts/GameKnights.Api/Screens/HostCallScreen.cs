@@ -5,6 +5,7 @@ using GameKnights.Membership.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.Api.Client;
+using GameKnights.Api.Client.Screens;
 
 namespace GameKnights.Api.Screens;
 
@@ -85,26 +86,77 @@ public sealed class HostCallScreen(
                 .ToList()));
     }
 
-    public Task<ApiResult<HostCallView>> NominateAsync(GameNightId night, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsMeAsync(me => NominateForAsync(night, bggId, preferred, minPlayers, maxPlayers, me, ct));
+    public Task<ApiResult<HostCallView>> NominateAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
+        AsMeAsync(me => NominateForAsync(night, choice, preferred, minPlayers, maxPlayers, me, ct));
 
-    public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, int bggId, bool preferred, int? minPlayers, int? maxPlayers, PersonId me, CancellationToken ct)
+    public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, PersonId me, CancellationToken ct)
     {
-        var game = await find.GetOrFetchAsync(bggId, ct);
+        var game = await ChooseAsync(choice, me, ct);
         if (!game.IsSuccess)
         {
             return OpenLinkScreen.Fail<HostCallView>(game.Refusal!);
         }
 
         var r = await nominate.NominateAsync(new NominateRequest(night, game.Value!.Id, preferred, minPlayers, maxPlayers), me, ct);
+        if (r.IsSuccess && game.Value.TutorialLink is { } tutorial)
+        {
+            // The game's stored tutorial link is prefilled on the new nomination (spec cab7997).
+            await nominate.SetTutorialLinkAsync(night, r.Value!.NominationId, tutorial, me, ct);
+        }
+
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    /// <summary>
+    /// The game a nomination is for: a BGG game (fetched into the cache if needed), a game already in the
+    /// club's games, or a new game not on BGG, saved in the club's games with the host as who added it (FR-012d).
+    /// </summary>
+    private async Task<Result<GameDto>> ChooseAsync(GameChoiceInput choice, PersonId me, CancellationToken ct)
+    {
+        if (choice.NotOnBgg is { } own)
+        {
+            return await find.AddNotOnBggAsync(own, me, ct);
+        }
+
+        if (choice.GameId is { } id)
+        {
+            return await games.GetAsync(new GameId(id), ct) is { } saved
+                ? Result<GameDto>.Ok(saved)
+                : Refuse.NotFound("game-not-found", "That game isn't in the club's games.");
+        }
+
+        return choice.BggId is { } bggId
+            ? await find.GetOrFetchAsync(bggId, ct)
+            : Refuse.Invalid("game-missing", "Choose a game: a BGG game, a club game, or one that isn't on BGG.");
+    }
+
+    /// <summary>The host who added a game not on BGG changes its details (FR-012d); the night's host call comes back.</summary>
+    public Task<ApiResult<HostCallView>> EditGameAsync(GameNightId night, Guid gameId, OwnGameInput input, CancellationToken ct) =>
+        AsMeAsync(me => EditGameForAsync(night, gameId, input, me, ct));
+
+    public async Task<ApiResult<HostCallView>> EditGameForAsync(GameNightId night, Guid gameId, OwnGameInput input, PersonId me, CancellationToken ct)
+    {
+        var r = await find.EditNotOnBggAsync(new GameId(gameId), input, me, ct);
+        if (r.IsSuccess)
+        {
+            // The host's own nomination of it takes the new player range (FR-037).
+            foreach (var o in (await selection.GetOfferedGamesAsync(night, ct)).Where(o => o.GameId.Value == gameId))
+            {
+                foreach (var h in o.Hosts.Where(h => h.Host == me))
+                {
+                    await nominate.SetPlayersAsync(night, h.NominationId, input.MinPlayers, input.MaxPlayers, me, ct);
+                }
+            }
+        }
+
         return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
     /// <summary>An organiser nominates a game for a chosen member (proxy, audited), at any time (M21).</summary>
-    public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
+    public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
         AsMeAsync(async organiser =>
         {
-            var game = await find.GetOrFetchAsync(bggId, ct);
+            var game = await ChooseAsync(choice, member, ct);
             if (!game.IsSuccess)
             {
                 return OpenLinkScreen.Fail<HostCallView>(game.Refusal!);
@@ -171,6 +223,13 @@ public sealed class HostCallScreen(
     public async Task<ApiResult<HostCallView>> SetTutorialLinkForAsync(GameNightId night, Guid nominationId, string? tutorialLink, PersonId me, CancellationToken ct)
     {
         var r = await nominate.SetTutorialLinkAsync(night, nominationId, tutorialLink, me, ct);
+        if (r.IsSuccess
+            && (await selection.GetOfferedGamesAsync(night, ct)).FirstOrDefault(o => o.Hosts.Any(h => h.NominationId == nominationId)) is { } offered)
+        {
+            // The latest change becomes the game's tutorial link, prefilled on later nominations of it (spec cab7997).
+            await find.SetTutorialLinkAsync(offered.GameId, tutorialLink, ct);
+        }
+
         return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 

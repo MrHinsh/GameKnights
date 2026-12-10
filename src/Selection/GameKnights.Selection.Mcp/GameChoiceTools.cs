@@ -16,9 +16,9 @@ public sealed class GameChoiceTools
 {
     /// <summary>A game offered on a night, with what an assistant needs to help someone choose.</summary>
     public sealed record OfferedGame(
-        Guid GameId, string Name, int BggId, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal Weight,
+        Guid GameId, string Name, int? BggId, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal Weight,
         IReadOnlyList<string> Hosts, int RankedCount, bool FitsTheNight, IReadOnlyList<string> Expansions,
-        string Complexity, IReadOnlyList<string> Mechanisms, string? Description, string BggUrl);
+        string Complexity, IReadOnlyList<string> Mechanisms, string? Description, string? BggUrl);
 
     public sealed record OfferedGames(
         Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool OkAndNoMarks, string Shown, IReadOnlyList<OfferedGame> Games);
@@ -61,13 +61,39 @@ public sealed class GameChoiceTools
         Answer.From(await api.GetHostCallAsync(ct));
 
     [McpServerTool(Name = "nominate_game")]
-    [Description("Offer to host a game on a night (you bring and teach it). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Find the bggId with search_games first.")]
+    [Description("Offer to host a game on a night (you bring and teach it). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Give one of: bggId (from search_games), gameId (a club game from search_games, such as one not on BGG added before), or name with minPlayers, maxPlayers and playingTimeMinutes for a game that is not on BoardGameGeek (weight, link and imageUrl optional); that game is saved in the club's games so anyone can nominate it again.")]
     public static async Task<HostCallView> NominateGame(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
-        [Description("The game's BoardGameGeek id, from search_games.")] int bggId,
         [Description("True to mark it as the game you would most like to run.")] bool preferred,
-        CancellationToken ct) => Answer.From(await api.NominateAsync(gameNightId, bggId, preferred, ct));
+        [Description("The game's BoardGameGeek id, from search_games.")] int? bggId = null,
+        [Description("A club game's id, from search_games (game.id), for a game not on BGG added before.")] Guid? gameId = null,
+        [Description("Not on BGG: the game's name.")] string? name = null,
+        [Description("Not on BGG: the fewest players.")] int? minPlayers = null,
+        [Description("Not on BGG: the most players.")] int? maxPlayers = null,
+        [Description("Not on BGG: the playing time in minutes.")] int? playingTimeMinutes = null,
+        [Description("Not on BGG, optional: weight from 1 (light) to 5 (heavy).")] decimal? weight = null,
+        [Description("Not on BGG, optional: a link about the game.")] string? link = null,
+        [Description("Not on BGG, optional: a picture's address.")] string? imageUrl = null,
+        CancellationToken ct = default) =>
+        Answer.From(await api.NominateAsync(gameNightId, new GameChoiceInput(bggId, gameId,
+            name is null ? null : new OwnGameInput(name, minPlayers ?? 0, maxPlayers ?? 0, playingTimeMinutes ?? 0, weight, link, imageUrl)), preferred, ct));
+
+    [McpServerTool(Name = "edit_game", Idempotent = true)]
+    [Description("Change a game you added that is not on BoardGameGeek: its name, player range, playing time, and optional weight, link and picture. Refused for a BGG game or a game someone else added. The gameId is in get_my_nominations (game.id).")]
+    public static async Task<HostCallView> EditGame(
+        IClubApi api,
+        [Description("The night's gameNightId, whose host call comes back.")] Guid gameNightId,
+        [Description("The game's id.")] Guid gameId,
+        [Description("The game's name.")] string name,
+        [Description("The fewest players.")] int minPlayers,
+        [Description("The most players.")] int maxPlayers,
+        [Description("The playing time in minutes.")] int playingTimeMinutes,
+        [Description("Optional: weight from 1 (light) to 5 (heavy); leave out for no weight.")] decimal? weight = null,
+        [Description("Optional: a link about the game.")] string? link = null,
+        [Description("Optional: a picture's address.")] string? imageUrl = null,
+        CancellationToken ct = default) =>
+        Answer.From(await api.EditGameAsync(gameNightId, gameId, new OwnGameInput(name, minPlayers, maxPlayers, playingTimeMinutes, weight, link, imageUrl), ct));
 
     [McpServerTool(Name = "withdraw_nomination", Destructive = true, Idempotent = true)]
     [Description("Take back one of your own nominations while the host call is open. The nominationId is in get_my_nominations.")]

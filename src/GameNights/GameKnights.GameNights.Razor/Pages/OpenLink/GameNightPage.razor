@@ -1,247 +1,224 @@
-@page "/n/{Link}"
 @page "/n/{Link}/nights/{NightId:guid}"
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
 @inject IAttendeePassReader Pass
 @inject IJSRuntime JS
-@inject TimeProvider Clock
+@inject ScreenAreas Areas
 @implements IDisposable
-@* The club link as the full attendee system (docs/design.md, Club link): every upcoming night, and the chosen one. *@
+@* The night's page (board 1, docs/design-canvas/Main.dc.html; FR-055c, T233): the hero with one pill per phase and
+   the places, who's coming and their picks beside "Coming along?", hosting in place (board 7 inside board 1; T231,
+   T232), the games offered, the club link to share, and the help note at the end. *@
 
 <PageTitle>@(View is null ? "Game night" : $"{View.ClubName} — {View.Date:dddd d MMMM}")</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-@if (Nights is not null)
+@if (View is null)
 {
-    <h1>@Nights.ClubName</h1>
-    @if (SignedIn is null && MyName is { } name)
+    <h1>Game night</h1>
+    @if (Error is not null)
     {
-        <p class="note">You're @name on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
+        <p class="problem" role="alert">@Error</p>
+        <p><a href="@($"/n/{Link}")">See every night</a></p>
     }
-
-    @if (Me is null && SignedIn is null && Chosen is null)
-    {
-        <section aria-labelledby="join">
-            <h2 id="join">Join the club</h2>
-            <p>No account needed: type your name, or pick it if you've been before.</p>
-            <label for="joinname">Your name</label>
-            <div class="row">
-                <input id="joinname" @bind="JoinName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
-                <button class="primary" disabled="@(string.IsNullOrWhiteSpace(JoinName) || Busy)" @onclick="Join">Join</button>
-            </div>
-            @if (Nights.KnownNames.Count > 0)
-            {
-                <label for="joinknown">Been before? Pick your name</label>
-                <div class="row">
-                    <select id="joinknown" @bind="JoinKnownId">
-                        <option value="">Choose…</option>
-                        @foreach (var k in Nights.KnownNames)
-                        {
-                            <option value="@k.Id">@k.Name</option>
-                        }
-                    </select>
-                    <button disabled="@(JoinKnownId is null || Busy)" @onclick="JoinKnown">That's me</button>
-                </div>
-            }
-            <p class="note">Have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in instead</a>. Signing in only protects your own entries.</p>
-        </section>
-    }
-
-    <section aria-labelledby="nights">
-        <h2 id="nights">Game nights</h2>
-        @if (Nights.Nights.Count == 0)
-        {
-            <p class="empty">No game nights coming up yet.</p>
-        }
-        else if (!Nights.Nights.Any(n => n.IsActive(Clock.GetLocalNow().DateTime)))
-        {
-            @* No active night: the next one is on top, with when it opens (T230). *@
-            var next = Nights.Nights[0];
-            <p class="note" data-next-opens>Nothing is open yet. @next.Date.ToString("dddd d MMMM") opens @(next.OpensAt is { } opens ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm") : "soon").</p>
-        }
-        <ul aria-label="Game nights">
-            @foreach (var n in Nights.Nights)
-            {
-                var when = n.Date.ToString("dddd d MMMM");
-                var coming = Who is { } me && n.RegisteredIds.Contains(me);
-                <li>
-                    <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-current="@(View?.GameNightId == n.GameNightId ? "page" : null)"><strong>@when</strong></a>
-                    <span class="meta">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm"), @n.Venue · @Places(n.Registered, n.Capacity)</span>
-                    <div class="row wrap">
-                        @if (Who is not null)
-                        {
-                            @if (coming)
-                            {
-                                <span class="ok">You're coming</span>
-                                <button disabled="@Busy" aria-label="@($"Can't come on {when}")" @onclick="() => WithdrawFrom(n)">Can't come</button>
-                            }
-                            else
-                            {
-                                <button class="primary" disabled="@Busy" aria-label="@($"Register for {when}")" @onclick="() => RegisterFor(n)">Register me</button>
-                            }
-                        }
-                        @if (n.VotingOpen)
-                        {
-                            <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-label="@($"Vote for {when}")">Vote</a>
-                        }
-                        @if (n.HostCallOpen && Who is not null)
-                        {
-                            <a href="@($"/n/{Link}/nights/{n.GameNightId}/host")" aria-label="@($"Nominate games for {when}")">Nominate games</a>
-                        }
-                        @if (n.TablesPublished)
-                        {
-                            <a href="@($"/n/{Link}/nights/{n.GameNightId}#tables")" aria-label="@($"Tables for {when}")">Tables</a>
-                        }
-                    </div>
-                </li>
-            }
-        </ul>
-    </section>
-}
-
-@if (Error is not null && View is null)
-{
-    @if (Nights is null)
-    {
-        <h1>Game night</h1>
-    }
-    <p class="problem" role="alert">@Error</p>
-}
-else if (View is null)
-{
-    @* The club link with no night chosen is just the list: nothing more is loading. *@
-    @if (Nights is null || Chosen is not null)
+    else
     {
         <p class="skeleton" role="status">Loading…</p>
     }
 }
 else
 {
-    <h2>@View.Date.ToString("dddd d MMMM")</h2>
-    <p class="night">
-        <strong>@View.Date.ToString("dddd d MMMM")</strong>, @View.StartTime.ToString("HH:mm")–@View.ClosingTime.ToString("HH:mm")<br />
-        @View.Venue<br />
-        <span>@Places(View.Registered, View.Capacity)</span>
-    </p>
-    <PhaseBanner Phases="View.Phases" />
+    var hostCount = View.Participants.Count(p => p.Hosting);
+    var actions = !View.NotOpenYet && !View.Cancelled;
+    <section class="gn-hero" aria-labelledby="night-title">
+        <div class="gn-hero-main">
+            <p class="eyebrow">@View.ClubName · Game night@(View.Name is { Length: > 0 } title ? $" · {title}" : "")</p>
+            <h1 id="night-title" class="display">@View.Date.ToString("dddd") <span class="date">@View.Date.ToString("d MMMM")</span></h1>
+            <p class="where">@View.StartTime.ToString("HH:mm")–@View.ClosingTime.ToString("HH:mm") · @View.Venue</p>
+            <ul class="gn-phases" aria-label="Phases">
+                @foreach (var p in View.Phases)
+                {
+                    <li><span class="pill @(p.State == "Open" ? "p2" : null)">@PhaseText(p)</span></li>
+                }
+                @if (View.Tables is not null)
+                {
+                    <li><span class="pill p1">Tables published</span></li>
+                }
+            </ul>
+            @if (HeroLine() is { } line)
+            {
+                <p class="gn-line" data-hero-line>@line @if (View.Tables is not null && !View.Cancelled) {<a href="@TablesHref">See the tables</a>}</p>
+            }
+        </div>
+        <div class="gn-count">
+            @if (View.Capacity is { } cap)
+            {
+                <p class="count">@View.Registered<span> / @cap places</span></p>
+                <div class="bar" role="meter" aria-label="Places taken" aria-valuemin="0" aria-valuemax="@cap" aria-valuenow="@View.Registered"><div style="@($"width:{Math.Min(100, View.Registered * 100 / Math.Max(1, cap))}%")"></div></div>
+            }
+            else
+            {
+                <p class="count">@View.Registered<span> coming</span></p>
+            }
+            @if (View.TableCount is { } tables && tables > 0)
+            {
+                <p class="note">@tables tables of about @Math.Max(1, (View.Capacity ?? View.Registered) / tables).@if (hostCount > tables) {<text> @hostCount hosts offered games, so @(hostCount - tables) won't run a table this week.</text>}</p>
+            }
+        </div>
+    </section>
 
     @if (Error is not null)
     {
         <p class="problem" role="alert">@Error</p>
     }
 
-    @if (View.Tables is { } tables)
-    {
-        @* Published tables, as members see them: each game and its players by first name only (FR-026). *@
-        <section aria-labelledby="tables">
-            <h2 id="tables">Where you're sitting</h2>
-            <ol class="public-tables" aria-label="Tables">
-                @foreach (var t in tables)
+    <div class="gn-grid">
+        <section aria-labelledby="who" class="gn-who">
+            <h2 id="who">Who's coming and their picks <span class="count">(@View.Participants.Count)</span></h2>
+            <p class="note">Pick your top @View.MaxRanks from the nominations. You can edit anyone without a lock.</p>
+            <label for="whosearch">Find a person or game</label>
+            <input id="whosearch" type="search" placeholder="Find a person or game" @bind="PeopleSearch" @bind:event="oninput" />
+            <div class="table-scroll">
+                <table class="picks">
+                    <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th><span class="sr-only">Change</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var p in People())
+                        {
+                            <tr class="@(IsViewer(p) ? "me" : null)">
+                                <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")@if (IsViewer(p)) {<span class="pill p1 you">You</span><span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill p3">Hosting</span>}</th>
+                                <td>
+                                    @if (p.Picks.Count == 0)
+                                    {
+                                        <span class="meta">no picks yet</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(p.PicksAreDefault ? "pills default-picks" : "pills")">@for (var i = 0; i < p.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@NameOf(p.Picks[i])</span>@if (i < p.Picks.Count - 1) {<span class="sr-only"> · </span>}}</span>
+                                        @if (p.PicksAreDefault)
+                                        {
+                                            <span class="meta"> Their own games until they change them</span>
+                                        }
+                                    }
+                                </td>
+                                <td>
+                                    @if (!actions)
+                                    {
+                                    }
+                                    else if (CanEdit(p))
+                                    {
+                                        <button aria-label="@($"Edit {p.FirstName}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">Edit</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="meta">signed in</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (View.Participants.Count == 0)
+                        {
+                            <tr><td colspan="3" class="empty">Nobody yet.</td></tr>
+                        }
+                        else if (!People().Any())
+                        {
+                            <tr><td colspan="3" class="empty">Nobody matches "@PeopleSearch".</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">Anyone can edit a name without the lock. Signed-in people can only be changed by themselves.</p>
+        </section>
+
+        <aside class="gn-coming" aria-labelledby="coming">
+            <h2 id="coming">Coming along?</h2>
+            @if (View.Cancelled)
+            {
+                <p>This night is cancelled.</p>
+            }
+            else if (View.NotOpenYet)
+            {
+                <p>Not open yet — opens @OpensText.</p>
+            }
+            else
+            {
+                <p>No account needed. Add your name, then pick your top @View.MaxRanks.</p>
+                @if (Who is { } known)
                 {
-                    <li>
-                        <h3>Table @t.TableNo: @t.GameName</h3>
-                        <p>Hosted by @t.HostFirstName</p>
-                        <ul aria-label="@($"Table {t.TableNo} players")">
-                            @foreach (var name in t.FirstNames)
-                            {
-                                <li>@name</li>
-                            }
-                        </ul>
-                    </li>
+                    @* A known viewer (account, or the name this browser remembers) is never asked who they are again. *@
+                    @if (View.Participants.All(p => p.Id != known))
+                    {
+                        <div class="row">
+                            <button class="primary" disabled="@Busy" @onclick="RegisterThisNight">I'm coming</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="ok">You're coming.</p>
+                    }
+                    @if (SignedIn is null && (View.KnownNames.FirstOrDefault(k => k.Id == known)?.Name ?? View.Participants.FirstOrDefault(p => p.Id == known)?.FirstName) is { } myName)
+                    {
+                        <p class="note">You're @myName on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you?</a></p>
+                    }
                 }
-            </ol>
+                else
+                {
+                    <label for="newname">Not on the list? Type your name</label>
+                    <div class="row">
+                        <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
+                        <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
+                    </div>
+                    @if (View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
+                    {
+                        <label for="known">Been before? Pick your name</label>
+                        <div class="row">
+                            <select id="known" @bind="KnownId">
+                                <option value="">Choose…</option>
+                                @foreach (var k in View.KnownNames.Where(k => View.Participants.All(p => p.Id != k.Id)))
+                                {
+                                    <option value="@k.Id">@k.Name</option>
+                                }
+                            </select>
+                            <button disabled="@(KnownId is null || Busy)" @onclick="AddKnown">That's me</button>
+                        </div>
+                    }
+                }
+                @if (CanHost)
+                {
+                    @* Hosting happens here, with the other hosts' games in view (T231, FR-012c). *@
+                    <button class="gn-host" aria-expanded="@(Hosting ? "true" : "false")" aria-controls="hosting" disabled="@Busy" @onclick="ToggleHosting">@(Hosting ? "Done hosting" : "Host games")</button>
+                }
+            }
+            <p class="note">@hostCount hosts are bringing @View.OfferedGames.Count games this week.</p>
+        </aside>
+    </div>
+
+    @if (Hosting && HostCall is not null)
+    {
+        <section id="hosting" aria-labelledby="hosting-title" class="gn-hosting">
+            <p class="eyebrow">Hosting</p>
+            <h2 id="hosting-title">Host games for @View.Date.ToString("dddd d MMMM")</h2>
+            @if (HostCall.HostCall is { } phase)
+            {
+                <p class="note">@(phase.State switch
+                {
+                    "Open" => phase.ClosesAt is { } closes ? $"Nominations close {closes.ToLocalTime():dddd HH:mm}." : "Nominations are open until an organiser closes them.",
+                    "Pending" => phase.OpensAt is { } opens ? $"Nominations open {opens.ToLocalTime():dddd HH:mm}." : "Nominations open soon.",
+                    _ => HostCall.CanNominate ? "Nominations have closed. As an organiser you can still add games." : "Nominations have closed.",
+                })</p>
+            }
+            @if (Areas.For(ScreenAreas.GameOffering) is { } offering)
+            {
+                <DynamicComponent Type="offering" Parameters="OfferingParameters" />
+            }
+            <p class="note">The other hosts' games are below, with who picked them.</p>
         </section>
     }
 
-    <section aria-labelledby="who">
-        <h2 id="who">Who's coming and their picks</h2>
-        @* The viewer's own row first, hosts marked, searchable by name or game (FR-018). *@
-        <label for="whosearch" class="sr-only">Find a person or a game</label>
-        <input id="whosearch" type="search" placeholder="Find a person or a game" @bind="PeopleSearch" @bind:event="oninput" />
-        <table class="picks">
-            <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th><span class="sr-only">Change</span></th></tr></thead>
-            <tbody>
-                @foreach (var p in People())
-                {
-                    <tr class="@(IsViewer(p) ? "me" : null)">
-                        <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")@if (IsViewer(p)) {<span class="meta"> (you)</span>}@if (p.Hosting) {<span class="badge">hosting</span>}</th>
-                        <td>
-                            @if (p.Picks.Count == 0)
-                            {
-                                <span class="meta">no picks yet</span>
-                            }
-                            else
-                            {
-                                <span class="@(p.PicksAreDefault ? "pills default-picks" : "pills")">@for (var i = 0; i < p.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@NameOf(p.Picks[i])</span>@if (i < p.Picks.Count - 1) {<span class="sr-only"> · </span>}}</span>
-                                @if (p.PicksAreDefault)
-                                {
-                                    <span class="meta"> their own games, by default</span>
-                                }
-                            }
-                        </td>
-                        <td>
-                            @if (CanEdit(p))
-                            {
-                                <button aria-label="@($"Edit {p.FirstName}'s picks")" disabled="@Busy" @onclick="() => Edit(p)">Edit</button>
-                            }
-                            else
-                            {
-                                <span class="meta">signed in</span>
-                            }
-                        </td>
-                    </tr>
-                }
-                @if (View.Participants.Count == 0)
-                {
-                    <tr><td colspan="3" class="empty">Nobody yet. Add your name below.</td></tr>
-                }
-                else if (!People().Any())
-                {
-                    <tr><td colspan="3" class="empty">Nobody matches "@PeopleSearch".</td></tr>
-                }
-            </tbody>
-        </table>
-
-        @if (Who is { } known)
-        {
-            @* A known viewer (account, or the name this browser remembers) is never asked who they are again. *@
-            @if (View.Participants.All(p => p.Id != known))
-            {
-                <div class="row">
-                    <button class="primary" disabled="@Busy" @onclick="RegisterThisNight">I'm coming</button>
-                </div>
-            }
-        }
-        else
-        {
-        <label for="newname">Not on the list? Type your name</label>
-        <div class="row">
-            <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
-            <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
-        </div>
-        }
-        @if (Who is null && View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
-        {
-            <label for="known">Been before? Pick your name</label>
-            <div class="row">
-                <select id="known" @bind="KnownId">
-                    <option value="">Choose…</option>
-                    @foreach (var k in View.KnownNames.Where(k => View.Participants.All(p => p.Id != k.Id)))
-                    {
-                        <option value="@k.Id">@k.Name</option>
-                    }
-                </select>
-                <button disabled="@(KnownId is null || Busy)" @onclick="AddKnown">That's me</button>
-            </div>
-        }
-        <p class="note">Anyone can edit a name without the lock. Signed-in people can only be changed by themselves.</p>
-    </section>
-
-    <section aria-labelledby="games">
-        <h2 id="games">Games offered (@View.OfferedGames.Count)</h2>
+    <section aria-labelledby="games" class="gn-games">
+        <h2 id="games">Games offered <span class="count">(@View.OfferedGames.Count)</span></h2>
         <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="ShownGames.Count" />
+        <p class="note">Each host runs one game, so a host's first choice is the one most likely to run. Hover over a game, or tab to it, for its BGG mechanisms and description.</p>
         <ul class="games">
             @foreach (var g in ShownGames)
             {
@@ -249,73 +226,38 @@ else
             }
         </ul>
     </section>
+
+    <footer class="gn-foot">
+        <span><strong>@View.ClubName</strong></span>
+        <span class="row">Share the sign-up: <a href="@ClubLink">@ClubLink</a> <button type="button" @onclick="CopyLink" aria-label="Copy the club link">@(Copied ? "Copied" : "Copy")</button></span>
+    </footer>
 }
 
-@if (Nights is not null && SignedIn is not null)
-{
-    @* Signed in: the account's own pages; Organiser tools only for organisers. *@
-    <section aria-labelledby="account">
-        <h2 id="account">With an account</h2>
-        <ul class="tiles" aria-labelledby="account">
-            <li><a class="tile" href="/me/channels"><strong>Your emails</strong><span>Choose what we send you</span></a></li>
-            <li><a class="tile" href="/" aria-label="Your profile"><strong>Your profile</strong><span>Your pages</span></a></li>
-            @if (Organiser)
-            {
-                <li><a class="tile accent" href="/organiser"><strong>Organiser tools</strong><span>The night at a glance</span></a></li>
-            }
-        </ul>
-    </section>
-}
-else if (Nights is { SignedInAs: null })
-{
-    @* Features that need an account are shown, locked (docs/design.md, Login required); the weekly cycle never is. *@
-    <section aria-labelledby="account">
-        <h2 id="account">With an account</h2>
-        <ul class="tiles" aria-labelledby="account">
-            @foreach (var feature in new[] { "Your emails", "Your profile", "Organiser tools" })
-            {
-                <li><span class="tile" aria-disabled="true"><strong>@feature</strong><span>Login required</span><a href="@SignInHref" data-enhance-nav="false" aria-label="@($"Sign in for {feature}")">Sign in</a></span></li>
-            }
-        </ul>
-        <p class="note">Registering, hosting, nominating and voting never need an account.</p>
-    </section>
-}
-<p class="help" role="note"><strong>Help:</strong> This is the club's page for game nights. Pick your name (or add it) once and this browser remembers you. Then choose a night: say you're coming, offer to host a game, rank the games you'd like to play, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
+<p class="help" role="note"><strong>Help:</strong> This is the club's page for this game night. Add or pick your name once and this browser remembers you. Then say you're coming, host games, rank the games you'd like to play, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
 
 @code {
     [Parameter] public string Link { get; set; } = "";
-    [Parameter] public Guid? NightId { get; set; }
-
-    /// <summary>A message's deep link to one night: /n/{link}?night={id}.</summary>
-    [SupplyParameterFromQuery(Name = "night")] public Guid? NightQuery { get; set; }
-
-    /// <summary>The night chosen by the path or the deep link; none shows the list (and the current night once known).</summary>
-    private Guid? Chosen => NightId ?? NightQuery;
+    [Parameter] public Guid NightId { get; set; }
 
     /// <summary>The name-only member this browser remembers for this link (the attendee cookie), read while prerendering.</summary>
-    [PersistentState(AllowUpdates = true)] public Guid? Me { get; set; } // AllowUpdates: enhanced navigation (Nights, a night) brings the cookie's person from the server render; the circuit cannot read the cookie itself
+    [PersistentState(AllowUpdates = true)] public Guid? Me { get; set; } // AllowUpdates: enhanced navigation brings the cookie's person from the server render; the circuit cannot read the cookie itself
 
-    /// <summary>The signed-in account: already a member with a name, so it never sees the Join step (17.2, FR-055a).</summary>
+    /// <summary>The signed-in account: already a member with a name, so it never sees the Join step (FR-055a).</summary>
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
     private Guid? SignedIn;
-    private bool Organiser;
-    private bool _arrived;
-
-    /// <summary>Sign in, then come back to this page.</summary>
-    private string SignInHref => "/sign-in?returnUrl=" + Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri));
 
     /// <summary>Who the viewer is: their account when signed in, else the name this device remembers.</summary>
     private Guid? Who => SignedIn ?? Me;
 
-    private AttendeeNightsView? Nights;
-    private string JoinName = "";
-    private Guid? JoinKnownId;
-    private string? MyName => Me is { } me ? Nights?.KnownNames.FirstOrDefault(k => k.Id == me)?.Name : null;
-
     /// <summary>Back from the vote screen: whose picks were just saved.</summary>
     [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
 
+    /// <summary>Open with hosting already shown: /n/{link}/nights/{id}?host=1 (the old hosting pages redirect here).</summary>
+    [SupplyParameterFromQuery(Name = "host")] public string? HostQuery { get; set; }
+
     private OpenLinkView? View;
+    private HostCallView? HostCall;
+    private bool Hosting;
     private OfferedGameFinder Finder = new();
     private string PeopleSearch = "";
     private IReadOnlyList<OfferedGameView> ShownGames => View is null ? [] : Finder.Apply(View.OfferedGames);
@@ -324,8 +266,17 @@ else if (Nights is { SignedInAs: null })
     private string? Error;
     private string? Status;
     private bool Busy;
+    private bool Copied;
     // True once the page is interactive (after prerendering); tests wait for it before typing.
     private bool Live;
+
+    private string TablesHref => $"/n/{Link}/nights/{NightId}/tables";
+    private string ClubLink => Nav.ToAbsoluteUri($"/n/{Link}").ToString();
+    private bool CanHost => Who is not null && View is { Cancelled: false } v && (v.HostCallOpen || HostCall?.CanNominate == true);
+
+    private string OpensText => View!.Phases.FirstOrDefault(p => p.Kind == "HostCall")?.OpensAt is { } opens
+        ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm")
+        : "soon";
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -346,6 +297,42 @@ else if (Nights is { SignedInAs: null })
         {
             Status = $"{saved}'s picks saved.";
         }
+        if (HostQuery is "1" or "true" && !Hosting && Who is not null && View is { Cancelled: false })
+        {
+            await ToggleHosting();
+        }
+    }
+
+    /// <summary>One pill per phase, with its close date and time or "until an organiser closes it" (FR-055c).</summary>
+    private static string PhaseText(PhaseView p)
+    {
+        var name = p.Kind == "Voting" ? "Sign-up & voting" : "Host nominations";
+        return p.State switch
+        {
+            "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : "until an organiser closes it"),
+            "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "when the step before it closes"),
+            _ => $"{name} closed" + (p.ClosesAt is { } closed ? $" ({closed.ToLocalTime():ddd})" : ""),
+        };
+    }
+
+    /// <summary>One hero line for each state (FR-055c): cancelled, not open yet, tables published, voting closed.</summary>
+    private string? HeroLine()
+    {
+        if (View!.Cancelled)
+        {
+            return "This night is cancelled.";
+        }
+        if (View.NotOpenYet)
+        {
+            return $"Not open yet — opens {OpensText}.";
+        }
+        if (View.Tables is not null)
+        {
+            return "Tables are out.";
+        }
+        return View.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed")
+            ? "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table."
+            : null;
     }
 
     /// <summary>The viewer: the signed-in account, or the name this device remembers.</summary>
@@ -367,7 +354,6 @@ else if (Nights is { SignedInAs: null })
         if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
         {
             SignedIn = account;
-            Organiser = (await Auth).User.IsInRole("Organiser");
         }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
             && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
@@ -375,42 +361,20 @@ else if (Nights is { SignedInAs: null })
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
         }
-        var nights = await Api.GetAttendeeNightsAsync(Link);
-        Nights = nights.Value;
-        if (Nights is not null && Chosen is null && !_arrived
-            && CurrentNight.OnlyActive(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
-        {
-            // Current night first (T230): exactly one active night opens directly; two or more, or none, show the list.
-            _arrived = true;
-            Nav.NavigateTo($"/n/{Link}/nights/{only.GameNightId}", replace: true);
-            return;
-        }
-        _arrived = true;
-        if (Nights is not null && Chosen is null && Me is null && SignedIn is null)
-        {
-            // The club link: join by name first, then the nights.
-            View = null;
-            Error = null;
-            return;
-        }
 
-        // One club link: a night is shown only when the address names it; otherwise the list of nights.
-        if (Chosen is not { } night)
-        {
-            View = null;
-            Error = Nights is null ? nights.Message : null;
-            return;
-        }
-
-        var r = await Api.GetNightAsync(Link, night);
+        var r = await Api.GetNightAsync(Link, NightId);
         View = r.Value;
         // Never left on the loading skeleton: a night that can't be shown (gone, past, or any refusal) says so.
         Error = r.Ok && View is not null ? null : r.Message ?? "This game night can't be shown. Choose a night from the list.";
+        if (Hosting && Who is { } host)
+        {
+            HostCall = (await Api.GetHostCallAsync(Link, NightId, host)).Value ?? HostCall;
+        }
         if (View is not null && _watchedNight != View.GameNightId)
         {
             _watch?.Dispose();
             _watchedNight = View.GameNightId;
-            // Someone's picks changed: reload so everyone's picks are current (FR-018).
+            // Someone's picks or games changed: reload so everyone's picks are current (FR-018).
             _watch = Api.WatchRankedCounts(View.GameNightId, changed => _ = InvokeAsync(async () =>
             {
                 await Reload();
@@ -421,17 +385,51 @@ else if (Nights is { SignedInAs: null })
 
     public void Dispose() => _watch?.Dispose();
 
-    private bool CanEdit(ParticipantView p) =>
-        !p.HasAccount || View!.SignedInAs == p.Id;
+    private bool CanEdit(ParticipantView p) => !p.HasAccount || View!.SignedInAs == p.Id;
 
     private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
 
-    /// <summary>Picks are edited on the vote screen (design canvas: Edit picks).</summary>
-    private void Edit(ParticipantView p) => Nav.NavigateTo($"/n/{Link}/nights/{View!.GameNightId}/picks/{p.Id}");
+    /// <summary>Picks are edited on the vote screen (boards 2 and 3).</summary>
+    private string PicksHref(ParticipantView p) => $"/n/{Link}/nights/{NightId}/picks/{p.Id}";
+
+    private Dictionary<string, object?> OfferingParameters => new()
+    {
+        ["View"] = HostCall,
+        ["ViewChanged"] = EventCallback.Factory.Create<HostCallView>(this, async v =>
+        {
+            HostCall = v;
+            // The night's games offered and its hosts change with the host's nominations.
+            View = (await Api.GetNightAsync(Link, NightId)).Value ?? View;
+        }),
+        ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => Status = s),
+        ["Link"] = Link,
+        ["PersonId"] = Who,
+    };
+
+    private async Task ToggleHosting() => await Run(async () =>
+    {
+        if (Hosting)
+        {
+            Hosting = false;
+            return null;
+        }
+
+        var r = await Api.GetHostCallAsync(Link, NightId, Who!.Value);
+        HostCall = r.Value;
+        Hosting = r.Ok;
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task CopyLink()
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", ClubLink);
+        Copied = true;
+        Status = "Club link copied.";
+    }
 
     private async Task AddMe() => await Run(async () =>
     {
-        var r = await Api.RegisterNewNameAsync(Link, View!.GameNightId, NewName.Trim());
+        var r = await Api.RegisterNewNameAsync(Link, NightId, NewName.Trim());
         if (r.Ok)
         {
             NewName = "";
@@ -443,7 +441,7 @@ else if (Nights is { SignedInAs: null })
 
     private async Task AddKnown() => await Run(async () =>
     {
-        var r = await Api.RegisterExistingAsync(Link, View!.GameNightId, KnownId!.Value);
+        var r = await Api.RegisterExistingAsync(Link, NightId, KnownId!.Value);
         if (r.Ok)
         {
             KnownId = null;
@@ -455,7 +453,7 @@ else if (Nights is { SignedInAs: null })
 
     private async Task RegisterThisNight() => await Run(async () =>
     {
-        var r = await Api.RegisterExistingAsync(Link, View!.GameNightId, Who!.Value);
+        var r = await Api.RegisterExistingAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {
             await Added(r.Value!);
@@ -475,7 +473,7 @@ else if (Nights is { SignedInAs: null })
             : $"{person.Name} added.";
         if (!votingClosed && View.Participants.FirstOrDefault(p => p.Id == person.Id) is { } me)
         {
-            Edit(me);
+            Nav.NavigateTo(PicksHref(me));
         }
     }
 
@@ -491,53 +489,6 @@ else if (Nights is { SignedInAs: null })
         Me = person.Id;
     }
 
-    private async Task Join() => await Run(async () =>
-    {
-        var r = await Api.JoinByNameAsync(Link, JoinName.Trim());
-        if (r.Ok)
-        {
-            JoinName = "";
-            await RememberAsync(r.Value!);
-            await Reload();
-            Status = $"Welcome, {r.Value!.Name}. Pick a game night.";
-        }
-
-        return r.Ok ? null : r.Message;
-    });
-
-    private async Task JoinKnown() => await Run(async () =>
-    {
-        var person = Nights!.KnownNames.First(k => k.Id == JoinKnownId);
-        await RememberAsync(person);
-        await Reload();
-        Status = $"Welcome back, {person.Name}.";
-        return null;
-    });
-
-    private async Task RegisterFor(AttendeeNightView n) => await Run(async () =>
-    {
-        var r = await Api.RegisterExistingAsync(Link, n.GameNightId, Who!.Value);
-        if (r.Ok)
-        {
-            await Reload();
-            Status = $"You're coming on {n.Date:dddd d MMMM}.";
-        }
-
-        return r.Ok ? null : r.Message;
-    });
-
-    private async Task WithdrawFrom(AttendeeNightView n) => await Run(async () =>
-    {
-        var r = await Api.WithdrawAsync(Link, n.GameNightId, Who!.Value);
-        if (r.Ok)
-        {
-            await Reload();
-            Status = $"You can't come on {n.Date:dddd d MMMM}.";
-        }
-
-        return r.Ok ? null : r.Message;
-    });
-
     private async Task Run(Func<Task<string?>> action)
     {
         Busy = true;
@@ -551,8 +502,4 @@ else if (Nights is { SignedInAs: null })
             Busy = false;
         }
     }
-
-    /// <summary>No limit is the default (FR-011): then it just says how many are coming.</summary>
-    private static string Places(int registered, int? capacity) =>
-        capacity is { } c ? $"{registered} of {c} places taken" : $"{registered} coming";
 }

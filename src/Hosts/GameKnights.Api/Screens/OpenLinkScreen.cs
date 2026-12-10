@@ -57,7 +57,10 @@ public sealed class OpenLinkScreen(
                 n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
                 phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
                 registrations.Select(r => r.PersonId.Value).ToList(),
-                await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null));
+                await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null,
+                n.Name,
+                (await selection.GetOfferedGamesAsync(n.Id, ct)).SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
+                n.Status == GameNightStatusDto.Cancelled));
         }
 
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
@@ -137,7 +140,9 @@ public sealed class OpenLinkScreen(
                     o.Hosts.Count == 0 ? null : o.Hosts.Max(h => h.MaxPlayers),
                     // How it is learned (FR-012b): willing to teach when any host is; the first tutorial link given (FR-012a).
                     (o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach) ? TeachingChoice.WillingToTeach : o.Hosts.Select(h => h.Teaching).FirstOrDefault()).Words(),
-                    o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null));
+                    o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null),
+                    // A host's first choice is the one most likely to run (board 1).
+                    o.Hosts.Any(h => h.Preferred));
             })
             .OrderBy(o => o.Game.Name)
             .ToList();
@@ -160,7 +165,10 @@ public sealed class OpenLinkScreen(
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
             // OK and no marks are hidden where votes are counted by STV (FR-016b; per night with T142).
-            ShowOkMarks: true));
+            ShowOkMarks: true,
+            Name: details.Name,
+            TableCount: details.Tables,
+            Cancelled: details.Status == GameNightStatusDto.Cancelled));
     }
 
     public async Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid night, string name, CancellationToken ct)
@@ -277,8 +285,12 @@ public sealed class OpenLinkScreen(
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.GetForAsync(n, me, ct), ct);
 
-    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.NominateForAsync(n, bggId, preferred, minPlayers, maxPlayers, me, ct), ct);
+    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, me, ct), ct);
+
+    /// <summary>A name-only host changes a game they added that is not on BGG (FR-012d).</summary>
+    public Task<ApiResult<HostCallView>> EditGameAsync(string link, Guid night, Guid personId, Guid gameId, OwnGameInput input, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.EditGameForAsync(n, gameId, input, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid night, Guid personId, Guid nominationId, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.WithdrawForAsync(n, nominationId, me, ct), ct);
@@ -376,9 +388,7 @@ public sealed class OpenLinkScreen(
     private static PersonView LinkView(PersonSummary p) =>
         new(p.Id.Value, p.Kind == PersonKindDto.Account ? FirstName(p.DisplayName) : p.DisplayName, p.Kind == PersonKindDto.Account);
 
-    internal static GameView ToView(GameDto g) =>
-        new(g.Id.Value, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
-            g.Mechanisms ?? [], g.Description);
+    internal static GameView ToView(GameDto g) => GameSearchHitView.ToView(g);
 
     private static BallotView ToView(PersonId person, BallotDto? b) =>
         new(person.Value,

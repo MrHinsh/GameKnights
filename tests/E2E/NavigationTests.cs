@@ -82,6 +82,12 @@ public class NavigationTests(RunningApp app)
 
         foreach (var reload in new[] { false, true })
         {
+            if (reload)
+            {
+                // The night's page has no list of nights (board 1): the list is the club link (board 17).
+                await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+            }
+
             var night = page.Locator("a[href*='/nights/']").First;
             var href = await night.GetAttributeAsync("href");
             if (reload)
@@ -104,7 +110,8 @@ public class NavigationTests(RunningApp app)
         }
 
         // A night they aren't coming to yet: one click, and their row is marked "(you)".
-        var other = await page.Locator("ul[aria-label='Game nights'] > li > a[href*='/nights/']").Last.GetAttributeAsync("href");
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        var other = await page.Locator("article a[href*='/nights/']").Last.GetAttributeAsync("href");
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
@@ -125,7 +132,7 @@ public class NavigationTests(RunningApp app)
         var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
         await nights.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
-        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Game nights" }).GetByRole(AriaRole.Listitem)).ToHaveCountAsync(2);
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Open now" }).GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
         await Assertions.Expect(page.Locator("[data-next-opens]")).ToHaveCountAsync(0);
 
         var options = phone
@@ -150,9 +157,8 @@ public class NavigationTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        // A visitor's account tiles lead somewhere: Sign in, back to this page.
-        var signIn = page.GetByRole(AriaRole.Link, new() { Name = "Sign in for Your emails" });
-        Assert.Contains("returnUrl=%2Fn%2F", await signIn.GetAttributeAsync("href"));
+        // Board 17 has no account tiles: sign-in is offered in the join box.
+        Assert.Contains("signin=1", await page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).GetAttributeAsync("href"));
 
         var known = page.Locator("#joinknown");
         await known.SelectOptionAsync((await known.Locator("option:not([value=''])").First.GetAttributeAsync("value"))!);

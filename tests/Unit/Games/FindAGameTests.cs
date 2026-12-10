@@ -98,4 +98,39 @@ public class FindAGameTests
         Assert.Equal("Wingspan", hit.Name);
         Assert.Null(hit.Game);
     }
-}
+
+    [Fact]
+    public async Task A_game_not_on_BGG_is_saved_with_no_BGG_id_found_by_name_and_changed_only_by_its_host()
+    {
+        var games = new Games();
+        var find = new FindAGame(games, new FakeGameReference(), TimeProvider.System);
+        var host = PersonId.New();
+
+        var added = await find.AddNotOnBggAsync(new OwnGameInput("Homebrew Quest", 2, 5, 45), host, Ct);
+        Assert.True(added.IsSuccess);
+        Assert.Null(added.Value!.BggId);
+        Assert.Equal(0m, added.Value.Weight); // no weight: rules that use weight don't apply
+        Assert.False(games.All[0].IsStale(DateTimeOffset.MaxValue)); // the BGG refresh skips it
+
+        var hits = await find.SearchAsync("Homebrew", Ct);
+        Assert.Contains(hits.Value!, h => h.BggId is null && h.CachedId == added.Value.Id);
+
+        Assert.False((await find.EditNotOnBggAsync(added.Value.Id, new OwnGameInput("Hijack", 1, 2, 10), PersonId.New(), Ct)).IsSuccess);
+        var changed = await find.EditNotOnBggAsync(added.Value.Id, new OwnGameInput("Homebrew Quest", 2, 6, 45, 2.5m), host, Ct);
+        Assert.Equal(6, changed.Value!.MaxPlayers);
+        Assert.Equal(2.5m, changed.Value.Weight);
+        Assert.False((await find.AddNotOnBggAsync(new OwnGameInput(" ", 2, 5, 45), host, Ct)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task A_tutorial_link_is_kept_on_the_game_and_an_empty_one_clears_it()
+    {
+        var games = new Games();
+        games.Add(Game.FromReference(Data(1, "Azul"), DateTimeOffset.UnixEpoch));
+        var find = new FindAGame(games, new FakeGameReference(), TimeProvider.System);
+        var id = games.All[0].Id;
+        Assert.Null(games.All[0].TutorialLink);
+
+        Assert.Equal("https://example.test/azul", (await find.SetTutorialLinkAsync(id, "https://example.test/azul", Ct)).Value!.TutorialLink);
+        Assert.Null((await find.SetTutorialLinkAsync(id, "", Ct)).Value!.TutorialLink);
+    }}

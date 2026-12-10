@@ -93,23 +93,22 @@ public class SignedInStateTests(RunningApp app)
     }
 
     [Fact]
-    public async Task The_account_boxes_show_the_signed_in_links()
+    public async Task Signed_in_the_account_links_are_in_the_header_not_on_the_nights()
     {
+        // Boards 1 and 17 (FR-055c, FR-055d): sign-in and the account's pages are in layout C's header and Me menu.
         var page = await SignInAsSomeoneNewAsync($"boxes-{Guid.NewGuid():N}@example.test");
 
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
 
-        var account = page.GetByRole(AriaRole.Region, new() { Name = "With an account" });
-        await Assertions.Expect(account.GetByRole(AriaRole.Link, new() { Name = "Your emails" })).ToHaveAttributeAsync("href", "/me/channels");
-        await Assertions.Expect(account.GetByRole(AriaRole.Link, new() { Name = "Your profile" })).ToBeVisibleAsync();
-        await Assertions.Expect(account).Not.ToContainTextAsync("Login required");
-        await Assertions.Expect(account).Not.ToContainTextAsync("Organiser tools");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "With an account" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Organise" })).ToHaveCountAsync(0);
 
         var organiser = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await organiser.GotoAsync(app.BaseUrl + "/dev/sign-in");
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await organiser.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        var tools = organiser.GetByRole(AriaRole.Region, new() { Name = "With an account" }).GetByRole(AriaRole.Link, new() { Name = "Organiser tools" });
-        await Assertions.Expect(tools).ToHaveAttributeAsync("href", "/organiser");
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Organise" })).ToHaveAttributeAsync("href", "/organiser");
     }
 }

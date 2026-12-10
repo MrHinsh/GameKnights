@@ -39,10 +39,13 @@ namespace GameKnights.Library.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("AddedBy")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("BestPlayers")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("BggId")
+                    b.Property<int?>("BggId")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("BggRating")
@@ -60,6 +63,10 @@ namespace GameKnights.Library.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Link")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("MaxPlayers")
                         .HasColumnType("INTEGER");
 
@@ -73,6 +80,10 @@ namespace GameKnights.Library.Data.Migrations
 
                     b.Property<int>("PlayingTimeMinutes")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("TutorialLink")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
 
                     b.Property<decimal>("Weight")
                         .HasPrecision(4, 2)

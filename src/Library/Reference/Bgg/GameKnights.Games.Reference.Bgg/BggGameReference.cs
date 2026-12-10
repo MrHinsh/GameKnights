@@ -67,6 +67,8 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
 
     public static IReadOnlyList<ReferenceSearchHit> ParseSearch(XDocument xml) =>
         xml.Root?.Elements("item")
+            // Expansions are never listed as games to host; they are added to a base game (board 7, FR-012c).
+            .Where(i => (string?)i.Attribute("type") != "boardgameexpansion")
             .Select(i => new ReferenceSearchHit(
                 Int(i.Attribute("id")?.Value) ?? 0,
                 (string?)i.Elements("name").FirstOrDefault(n => (string?)n.Attribute("type") == "primary")?.Attribute("value")

@@ -1,52 +1,81 @@
+@* The shared game card (design canvas boards 1, 2 and 7): picture or a plain placeholder, name and expansions, host,
+   BGG's mechanisms and description on hover, focus or tap (FR-013), facts, who picked it, and the BGG page; a game
+   not on BGG says so in place of the BGG link and rating (FR-012d). *@
 <article class="card">
     @if (!string.IsNullOrEmpty(Offered.Game.ImageUrl))
     {
         <img src="@Offered.Game.ImageUrl" alt="" loading="lazy" />
     }
+    else
+    {
+        <span class="placeholder" aria-hidden="true">@Initial</span>
+    }
     <div>
-        @* BGG's mechanisms and description show on hover, on keyboard focus and, on a phone, from a tap (FR-013). *@
         <div class="about" tabindex="0" aria-describedby="@AboutId">
             <h3>@Offered.Game.Name@if (Offered.Expansions is { Count: > 0 } ex) {<span class="expansions"> + @string.Join(" + ", ex)</span>}</h3>
+            @if (ShowVotes && Offered.HostNames.Count > 0)
+            {
+                <p class="host">Host <strong>@string.Join(" and ", Offered.HostNames)</strong>@if (Offered.HostsFirstChoice) {<span class="first-choice">Host's first choice</span>}</p>
+            }
             <div class="more" id="@AboutId" role="tooltip">
-                <p class="mechanisms">@(Offered.Game.Mechanisms is { Count: > 0 } m ? string.Join(", ", m) : "No mechanisms from BGG yet")</p>
+                <p class="mechanisms">@(Offered.Game.Mechanisms is { Count: > 0 } m ? string.Join(", ", m) : Offered.Game.OnBgg ? "No mechanisms from BGG yet" : "Not on BGG: no mechanisms or description")</p>
                 @if (!string.IsNullOrEmpty(Offered.Game.Description))
                 {
                     <p>@Offered.Game.Description</p>
                 }
-                <a href="@Offered.Game.BggUrl" target="_blank" rel="noopener">More on BGG</a>
+                @if (Offered.Game.BggUrl is { } more)
+                {
+                    <a href="@more" target="_blank" rel="noopener">More on BGG</a>
+                }
             </div>
         </div>
         <p class="facts">
             @* The host's player range when they set one (FR-037), else BGG's. *@
             <span>@(Offered.MinPlayers ?? Offered.Game.MinPlayers)–@(Offered.MaxPlayers ?? Offered.Game.MaxPlayers) players@(Offered.Game.BestPlayers is { } b ? $" (best {b})" : "")</span>
             <span>@Offered.Game.PlayingTimeMinutes min</span>
-            <span>weight @Offered.Game.Weight.ToString("0.0")</span>
-            <span>BGG @Offered.Game.BggRating.ToString("0.0")</span>
-        </p>
-        <p class="meta">
-            @if (ShowVotes)
+            @if (Offered.Game.Weight > 0)
             {
-                <text>Hosted by @string.Join(" and ", Offered.HostNames)</text>
+                <span>weight @Offered.Game.Weight.ToString("0.0")</span>
+            }
+            @if (Offered.Game.OnBgg)
+            {
+                <span>BGG @Offered.Game.BggRating.ToString("0.0")</span>
+            }
+            else
+            {
+                <span class="not-on-bgg">Not on BGG</span>
+            }
+        </p>
+        @if (!Offered.FitsTheNight)
+        {
+            <p class="note">May run past closing time</p>
+        }
+        @if (ShowVotes)
+        {
+            <div class="pickers">
                 @if (Offered.PickedBy.Count == 0)
                 {
-                    <text> · no picks yet</text>
+                    <span class="meta">No picks yet</span>
                 }
-                else
+                @foreach (var g in PickerGroups())
                 {
-                    <text> · </text><span class="pickers">@foreach (var g in PickerGroups()) {<span class="@($"pill p{Math.Min(g.Key, 4)}")">@Ordinals[Math.Min(g.Key, Ordinals.Length) - 1] @string.Join(", ", g.Select(p => p.FirstName))</span><span class="sr-only"> · </span>}</span>
+                    <p class="picked"><span class="@($"pill p{Math.Min(g.Key, 4)}")">@Ordinals[Math.Min(g.Key, Ordinals.Length) - 1]</span> @string.Join(", ", g.Select(p => p.FirstName))</p>
                 }
-            }
-            @if (!Offered.FitsTheNight)
-            {
-                <span class="note"> · may run past closing time</span>
-            }
-        </p>
+            </div>
+        }
         @if (Offered.Teaching is not null || Offered.TutorialLink is not null)
         {
             @* How the game is learned (FR-012b) and its tutorial (FR-012a). *@
             <p class="meta">@Offered.Teaching@if (Offered.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
         }
-        <a href="@Offered.Game.BggUrl" target="_blank" rel="noopener">BGG page</a>
+        @if (Offered.Game.BggUrl is { } bggPage)
+        {
+            <a href="@bggPage" target="_blank" rel="noopener">BGG page</a>
+        }
+        else if (Offered.Game.Link is { } link)
+        {
+            <a href="@link" target="_blank" rel="noopener nofollow">About this game</a>
+        }
         @ChildContent
     </div>
 </article>
@@ -61,8 +90,10 @@
 
     private string AboutId => $"about-{Offered.Game.Id:N}";
 
+    private string Initial => Offered.Game.Name.Length > 0 ? Offered.Game.Name[..1].ToUpperInvariant() : "?";
+
     private static readonly string[] Ordinals = ["1st", "2nd", "3rd", "4th", "5th"];
 
-    /// <summary>Who picked it, by position: pills reading "1st Ellis, Frankie", "2nd Dana" (FR-018).</summary>
+    /// <summary>Who picked it, by position: lines reading "1st Ellis, Frankie", "2nd Dana" (FR-018).</summary>
     private IEnumerable<IGrouping<int, PickerView>> PickerGroups() => Offered.PickedBy.GroupBy(p => p.Position).OrderBy(g => g.Key);
 }
