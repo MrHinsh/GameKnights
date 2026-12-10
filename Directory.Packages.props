@@ -1,5 +1,11 @@
 <Project>
+  <PropertyGroup>
+    <!-- Lets a PackageVersion below pin a package that only comes in transitively (security fixes). -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
   <ItemGroup>
+    <!-- Security: 10.0.15 has GHSA-jhxf-6qff-p2jg; it comes in transitively. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Runtime (pinned to .NET 10 LTS) -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
