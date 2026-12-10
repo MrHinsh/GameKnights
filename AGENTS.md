@@ -8,6 +8,8 @@ This repository is public, and other groups host their own copies.
 - Never overwrite or rewrite a file in `private/`. Read it first and change only the entry being
   added; never remove or blank a value someone else wrote.
 - At no time lose anything.
+- No folder is created under `D:\source\repos\` other than this repository. Worktrees go only under
+  `.claude/worktrees/` in this repository, and each chat has at most one.
 - Every page uses the shared layout and the theme roles in src/Hosts/GameKnights.Web/wwwroot/app.css, and follows the
   design canvas. No page is built or added until Martin has approved its design. No page names a colour or font directly; a new page is not done until it matches the
   design.

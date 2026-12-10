@@ -17,6 +17,9 @@ Thumbs.db
 *.tmp
 *.swp
 
+# Worktrees (AGENTS.md: worktrees go only here)
+.claude/worktrees/
+
 # Secrets and local settings
 .env*
 appsettings.*.local.json
