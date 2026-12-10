@@ -3,13 +3,13 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 
-<PageTitle>Placement rules</PageTitle>
+<PageTitle>Policies</PageTitle>
 
 <div aria-live="polite" class="sr-status">@Status</div>
 
-<h1>Placement rules</h1>
+<h1>Policies</h1>
 
-<p class="help" role="note"><strong>Help:</strong> Placement rules apply on top of whichever way you build tables. A hard rule is never broken when tables are drafted; a soft rule is a preference, and rules higher in the list weigh more. On Build tables each seat shows the rules it breaks or meets, and you can still seat anyone anywhere: the seat keeps its warning and the audit trail records the rule you overrode. Keep-apart pairs are seen only by organisers.</p>
+<p class="help" role="note"><strong>Help:</strong> These are the club's policies about who sits where. They apply on top of whichever way you build tables, grouped by the feature they belong to; only policies for things the club has set up are shown. A hard policy is never broken when tables are drafted; a soft one is a preference, and policies higher in the list weigh more. Each game night takes the club's policies when it opens, and you can change them for one night on Build tables. On Build tables each seat shows the policies it breaks or meets, and you can still seat anyone anywhere: the seat keeps its warning and the audit trail records the policy you overrode. Keep-apart pairs are seen only by organisers.</p>
 
 @if (Error is not null)
 {
@@ -26,12 +26,13 @@
 else
 {
     <section aria-labelledby="rules">
-        <h2 id="rules">Rules, in order</h2>
-        <ol class="people" aria-label="Placement rules">
-            @for (var i = 0; i < View.Rules.Count; i++)
+        <h2 id="rules">Club policies, in order</h2>
+        @foreach (var group in View.Rules.Select((r, i) => (Rule: r, Index: i)).GroupBy(x => x.Rule.Feature))
+        {
+        <h3>@group.Key</h3>
+        <ol class="people" aria-label="@($"{group.Key} policies")">
+            @foreach (var (r, index) in group)
             {
-                var r = View.Rules[i];
-                var index = i;
                 <li>
                     <div class="row spread">
                         <label for="@($"rule-{r.Name}")"><strong>@r.DisplayName</strong> <span class="note">@(r.Kind == "Hard" ? "Hard" : "Soft")@(r.Built ? "" : " · not built yet")</span></label>
@@ -57,6 +58,7 @@ else
                 </li>
             }
         </ol>
+        }
     </section>
 
     <section aria-labelledby="pairs">
@@ -97,7 +99,7 @@ else
 
     <section aria-labelledby="newcomers">
         <h2 id="newcomers">New to the club</h2>
-        <p class="note">People marked new show on Build tables, and the newcomer rules use the mark.</p>
+        <p class="note">People marked new show on Build tables, and the newcomer policies use the mark.</p>
         <ul class="people" aria-label="Newcomers">
             @foreach (var p in View.Newcomers)
             {

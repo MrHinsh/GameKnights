@@ -23,6 +23,8 @@ public sealed class NewcomersAtTeachingTables : IPlacementRule
 
     public Type SettingsType => typeof(NewcomersAtTeachingTablesSettings);
 
+    public PolicyFeature Feature => PolicyFeature.Newcomers;
+
     public PlacementRuleKind Kind => PlacementRuleKind.Soft;
 
     public string Help =>

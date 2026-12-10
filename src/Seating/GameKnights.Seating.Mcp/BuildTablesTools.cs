@@ -2,6 +2,7 @@ using System.ComponentModel;
 using GameKnights.Api.Client;
 using GameKnights.Api.Client.Screens;
 using GameKnights.Seating.Contracts;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
 namespace GameKnights.Seating.Mcp;
@@ -132,6 +133,21 @@ public sealed class BuildTablesTools
     {
         var night = Answer.From(await api.GetSeatingAsync(ct));
         return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, hostId, minPlayers, maxPlayers, ct));
+    }
+
+    [McpServerTool(Name = "set_table_players", Destructive = true, Idempotent = true)]
+    [Description("Organisers only. Change a table's fewest and most players in the current night's draft; its host stays. Tables need not be full; a most below the people already seated is refused.")]
+    public static async Task<SeatingView> SetTablePlayers(
+        IClubApi api,
+        [Description("The table number, from get_build_tables.")] int tableNo,
+        [Description("The fewest players the table runs with.")] int minPlayers,
+        [Description("The most players the table seats.")] int maxPlayers,
+        CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var table = night.Tables.FirstOrDefault(t => t.TableNo == tableNo)
+            ?? throw new McpException($"There's no table {tableNo} in the draft; get_build_tables lists them.");
+        return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, table.Host.Id, minPlayers, maxPlayers, ct));
     }
 
     [McpServerTool(Name = "publish_tables", Destructive = true)]

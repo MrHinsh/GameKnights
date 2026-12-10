@@ -230,6 +230,22 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task An_organiser_lists_the_selection_strategies_and_a_member_cannot()
+    {
+        await using var client = await ConnectAsync("Alex Organiser");
+        var strategies = (await CallAsync(client, "list_strategies", [])).EnumerateArray().ToList();
+
+        Assert.Contains(strategies, s => s.GetProperty("stage").GetString() == "Mode" && s.GetProperty("name").GetString() == "Democracy");
+        var host = Assert.Single(strategies, s => s.GetProperty("stage").GetString() == "HostSelection");
+        Assert.Equal("Volunteer", host.GetProperty("name").GetString());
+        Assert.Equal("Open host call", host.GetProperty("displayName").GetString());
+        Assert.All(strategies, s => Assert.True(s.GetProperty("built").GetBoolean()));
+
+        await using var member = await ConnectAsync("Dana Player");
+        Assert.True((await member.CallToolAsync("list_strategies", cancellationToken: TestContext.Current.CancellationToken)).IsError);
+    }
+
+    [Fact]
     public async Task An_organiser_reads_the_audit_log_filtered_by_person_and_kind()
     {
         await using var client = await ConnectAsync("Alex Organiser");

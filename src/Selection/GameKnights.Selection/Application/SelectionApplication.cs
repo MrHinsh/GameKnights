@@ -121,9 +121,9 @@ public sealed class SetUpPhases(ISelectionRepository repo) : IDomainEventHandler
         var hostCall = Times(nameof(PhaseKind.HostCall));
         var voting = Times(nameof(PhaseKind.Voting));
         var hostOpens = hostCall?.OpensAt ?? e.OccurredAt;
-        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.HostCall, hostOpens, hostCall?.ClosesAt));
+        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.HostCall, hostOpens, hostCall?.ClosesAt, hostCall?.RemindMinutesBefore));
         // Voting opens at its own time, else when the host call closes: at its scheduled close, or by hand.
-        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.Voting, voting?.OpensAt ?? hostCall?.ClosesAt, voting?.ClosesAt));
+        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.Voting, voting?.OpensAt ?? hostCall?.ClosesAt, voting?.ClosesAt, voting?.RemindMinutesBefore));
         await repo.SaveAsync(cancellationToken);
     }
 }
@@ -410,15 +410,13 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
 }
 public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clock) : IAdvanceDuePhases
 {
-    public static TimeSpan ClosingSoonWindow { get; set; } = TimeSpan.FromHours(3);
-
     public async Task<int> AdvanceAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var count = 0;
         foreach (var phase in await repo.GetUnsettledPhasesAsync(ct))
         {
-            foreach (var a in phase.TakeDueAnnouncements(now, ClosingSoonWindow))
+            foreach (var a in phase.TakeDueAnnouncements(now))
             {
                 IDomainEvent e = a switch
                 {

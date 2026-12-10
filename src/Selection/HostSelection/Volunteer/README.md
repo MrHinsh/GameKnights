@@ -1,10 +1,12 @@
-# Volunteer (Selection › HostSelection)
+# Open host call (Selection › HostSelection)
+
+Shown to people as "Open host call" since 2026-12-10 (task T219). The code, folder and the strategy's API name are still `Volunteer`; whether they are renamed is open (NM-27).
 
 Decided 2026-12-10: this strategy is renamed **Open host call** (task T219). Whether the folder and project names change too is not decided (plan.md, NM-27). Also decided 2026-12-10: adding your name and clicking "Host games" makes you a host, and then you pick games, so host selection and game offering stay two stages; which strategy owns the Host call phase in code is still open (NM-21). Nominating a game signs the host up for the night (task T216).
 
 ## Why it exists
 
-A night needs hosts who bring and run games. At SSBG, anyone who wants to host simply puts their name down. Volunteer keeps that: members choose to host, and nobody is drafted.
+A night needs hosts who bring and run games. At SSBG, anyone who wants to host simply puts their name down. Open host call keeps that: members choose to host, and nobody is drafted.
 
 ## What it allows
 

@@ -60,7 +60,7 @@ public class PlacementOverrideTests
             new BallotDto(_ann, [_ark, _azul], [], [], Channel.OpenLink, false, _clock.GetUtcNow()),
             new BallotDto(_ben, [_ark, _azul], [], [], Channel.OpenLink, false, _clock.GetUtcNow()),
         ];
-        var registry = new OptionRegistry<IPlacementRule>([new KeepApart(), new NewcomersOffHeavyGames()]);
+        var registry = new OptionRegistry<IPlacementRule>([new KeepApart(), new NewcomersOffHeavyGames(), new GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables.NeedsATeachAtTeachingTables()]);
         var queries = new GameNightQueries(_nights, _membership, _clock);
         _rules = new ManagePlacementRules(_settings, _membership, queries, _selection, new Games(), registry, _clock);
         var options = new SeatingOptions(
@@ -77,9 +77,9 @@ public class PlacementOverrideTests
 
         var list = (await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true), new("KeepApart", false)], _organiser, Ct)).Value!;
 
-        Assert.Equal(["NewcomersOffHeavyGames", "KeepApart", "Fairness"], list.Select(r => r.Name));
+        // Fairness is not built, so it is not shown (NM-16); turning it on is still refused.
+        Assert.Equal(["NewcomersOffHeavyGames", "KeepApart", "NeedsATeachAtTeachingTables"], list.Select(r => r.Name));
         Assert.True(list[0].On);
-        Assert.False(list[2].Built);
         Assert.Equal("rule-not-built", (await _rules.ChooseAsync([new("Fairness", true)], _organiser, Ct)).Refusal!.Code);
         Assert.Single(_settings.Events.Events.OfType<PlacementRulesChanged>());
     }
@@ -94,6 +94,140 @@ public class PlacementOverrideTests
 
         var back = (await _rules.SetNightAsync(_night, null, _organiser, Ct)).Value!;
         Assert.True(back.Single(r => r.Name == "KeepApart").On);
+    }
+
+    // Policies at three levels (T222, NM-16): the club's, a series' and a night's.
+
+    private Task OpenNight(GameNightId night, Guid? series) =>
+        new RecordNightSeries(_settings).HandleAsync(
+            new GameKnights.GameNights.Contracts.GameNightOpened(night, new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null, null, series)
+            { OccurredAt = _clock.GetUtcNow() }, Ct);
+
+    private static async Task<bool> KeepApartOn(Task<Result<IReadOnlyList<PlacementRuleDto>>> list) =>
+        (await list).Value!.Single(r => r.Name == "KeepApart").On;
+
+    [Fact]
+    public async Task The_clubs_table_teach_policy_is_the_default_for_every_night_that_does_not_differ()
+    {
+        // T221: the club's policies set whether Players who need a teach at teaching tables is on.
+        static async Task<PlacementRuleDto> Teach(Task<Result<IReadOnlyList<PlacementRuleDto>>> list) =>
+            (await list).Value!.Single(r => r.Name == "NeedsATeachAtTeachingTables");
+
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", true)], _organiser, Ct);
+        var on = await Teach(_rules.GetNightAsync(_night, _organiser, Ct));
+        Assert.True(on.On);
+        Assert.Equal(PolicyFeature.Teaching, on.Feature);
+
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", false)], _organiser, Ct);
+        Assert.False((await Teach(_rules.GetNightAsync(_night, _organiser, Ct))).On);
+    }
+
+    [Fact]
+    public async Task A_series_with_no_list_of_its_own_takes_the_clubs()
+    {
+        var series = Guid.NewGuid();
+        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
+
+        Assert.True(await KeepApartOn(_rules.GetSeriesAsync(series, _organiser, Ct)));
+        await _rules.ChooseAsync([new("KeepApart", false)], _organiser, Ct);
+        Assert.False(await KeepApartOn(_rules.GetSeriesAsync(series, _organiser, Ct)));
+    }
+
+    [Fact]
+    public async Task A_night_with_no_list_of_its_own_takes_its_series()
+    {
+        var series = Guid.NewGuid();
+        await _rules.ChooseAsync([new("KeepApart", false)], _organiser, Ct);
+        await _rules.SetSeriesAsync(series, [new("KeepApart", true)], _organiser, Ct);
+
+        var night = GameNightId.New();
+        await OpenNight(night, series);
+
+        Assert.True(await KeepApartOn(_rules.GetNightAsync(_night, _organiser, Ct)) == false);
+        Assert.True(PolicyLevels.Night(await _settings.GetAllAsync(Ct), night)!.Contains("\"on\":true", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_change_to_the_club_reaches_the_series_and_nights_that_follow_it_and_no_others()
+    {
+        Guid following = Guid.NewGuid(), differing = Guid.NewGuid();
+        await _rules.SetSeriesAsync(differing, [new("KeepApart", false)], _organiser, Ct);
+
+        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
+        GameNightId fromFollowing = GameNightId.New(), fromDiffering = GameNightId.New();
+        await OpenNight(fromFollowing, following);
+        await OpenNight(fromDiffering, differing);
+
+        Assert.True(await KeepApartOn(_rules.GetSeriesAsync(following, _organiser, Ct)));
+        Assert.False(await KeepApartOn(_rules.GetSeriesAsync(differing, _organiser, Ct)));
+        var stored = await _settings.GetAllAsync(Ct);
+        Assert.Contains("\"on\":true", PolicyLevels.Night(stored, fromFollowing), StringComparison.Ordinal);
+        Assert.Contains("\"on\":false", PolicyLevels.Night(stored, fromDiffering), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_open_night_follows_a_later_change_to_its_series_unless_it_differs()
+    {
+        var series = Guid.NewGuid();
+        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
+        GameNightId following = GameNightId.New(), differing = GameNightId.New();
+        await OpenNight(following, series);
+        await OpenNight(differing, series);
+        await _settings.SetAsync(PolicyLevels.NightKey(differing), "[{\"name\":\"KeepApart\",\"on\":true}]", Ct);
+
+        await _rules.SetSeriesAsync(series, [new("KeepApart", false)], _organiser, Ct);
+        await OpenNight(following, Guid.NewGuid()); // announced again: it stays in its first series
+
+        var stored = await _settings.GetAllAsync(Ct);
+        Assert.Contains("\"name\":\"KeepApart\",\"on\":false", PolicyLevels.Night(stored, following), StringComparison.Ordinal);
+        Assert.Contains("\"name\":\"KeepApart\",\"on\":true", PolicyLevels.Night(stored, differing), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_night_and_a_series_go_back_to_their_parents_list_as_it_is_now()
+    {
+        var series = Guid.NewGuid();
+        await _rules.ChooseAsync([new("KeepApart", false)], _organiser, Ct);
+        await _rules.SetSeriesAsync(series, [new("KeepApart", true)], _organiser, Ct);
+        var night = GameNightId.New();
+        await OpenNight(night, series);
+        _nights.Add(GameNight.Schedule(new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null));
+
+        // The night differs, then goes back: it takes the series' list as it is now.
+        await _settings.SetAsync(PolicyLevels.NightKey(night), "[{\"name\":\"KeepApart\",\"on\":false}]", Ct);
+        Assert.True(PolicyLevels.NightDiffers(await _settings.GetAllAsync(Ct), night));
+        foreach (var (key, value) in PolicyLevels.NightBackToParent(await _settings.GetAllAsync(Ct), night))
+        {
+            await _settings.SetAsync(key, value, Ct);
+        }
+
+        Assert.False(PolicyLevels.NightDiffers(await _settings.GetAllAsync(Ct), night));
+        Assert.Contains("\"on\":true", PolicyLevels.Night(await _settings.GetAllAsync(Ct), night), StringComparison.Ordinal);
+
+        // The series goes back to the club's.
+        await _rules.SetSeriesAsync(series, null, _organiser, Ct);
+        Assert.False(PolicyLevels.SeriesDiffers(await _settings.GetAllAsync(Ct), series));
+        Assert.False(await KeepApartOn(_rules.GetSeriesAsync(series, _organiser, Ct)));
+        Assert.Contains(_settings.Events.Events.OfType<PlacementRulesChanged>(), e => e.Subject == $"series/{series}");
+    }
+
+    [Fact]
+    public async Task Only_policies_for_features_the_club_has_set_up_are_listed_and_any_that_is_on()
+    {
+        _membership.Settings = _membership.Settings! with { NewcomerNights = 0 };
+
+        var list = (await _rules.GetAsync(_organiser, Ct)).Value!;
+        Assert.DoesNotContain(list, r => r.Feature == PolicyFeature.Newcomers);
+        Assert.Contains(list, r => r.Name == "KeepApart" && r.Feature == PolicyFeature.KeepApart);
+
+        // On, it shows whatever its feature: nothing on is ever hidden.
+        list = (await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true)], _organiser, Ct)).Value!;
+        Assert.Contains(list, r => r.Name == "NewcomersOffHeavyGames");
+
+        // Marking someone new sets up the newcomers feature.
+        await _rules.ChooseAsync([new("NewcomersOffHeavyGames", false)], _organiser, Ct);
+        await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        Assert.Contains((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
     }
 
     [Fact]

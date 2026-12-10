@@ -27,7 +27,7 @@ From `DemocracySettings`:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| `HostSelection` | The host selection strategy the night uses | Volunteer |
+| `HostSelection` | The host selection strategy the night uses | Volunteer (shown as "Open host call") |
 | `GameOffering` | The game offering strategy the night uses | HostPicks |
 | `ParticipantChoice` | The participant choice strategy the night uses | RankedChoice |
 
@@ -44,11 +44,11 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 ### Host
 
-- Volunteer and nominate games → Nominate games (`/host-call`), from the Volunteer and HostPicks strategies.
+- Volunteer and nominate games → Nominate games (`/host-call`), from the Open host call (`Volunteer`) and HostPicks strategies.
 
 ### Attendee
 
-- Sign up for any upcoming night by picking games (one act; there is no registration phase, decided 2026-12-09), nominate games (which makes a person a host) and rank games → the club's link (`/n/{link}`), from the Volunteer, HostPicks and RankedChoice strategies. Works without an account.
+- Sign up for any upcoming night by picking games (one act; there is no registration phase, decided 2026-12-09), nominate games (which makes a person a host) and rank games → the club's link (`/n/{link}`), from the Open host call (`Volunteer`), HostPicks and RankedChoice strategies. Works without an account.
 - See the published tables → the club link, on the night (`/n/{link}/nights/{nightId}`). Works without an account.
 
 ## Technical

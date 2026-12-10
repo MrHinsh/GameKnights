@@ -107,7 +107,7 @@ public class ParityTests
         new("Seating", "Organiser: add, drop or change the game of a table", ["AddTableAsync", "RemoveTableAsync", "SwapTableGameAsync"], BuildTables,
             ["add_table", "remove_table", "swap_table_game"]),
         new("Seating", "Organiser: seat, move or unseat a person", ["SeatAsync", "UnseatAsync"], BuildTables, ["seat_person"]),
-        new("Seating", "Organiser: change a draft table's host and its fewest and most players", ["SetTableAsync"], null, ["set_table"],
+        new("Seating", "Organiser: change a draft table's host and its fewest and most players", ["SetTableAsync"], null, ["set_table", "set_table_players"],
             NoScreenBecause: "The Build tables design board has no control for it; a screen waits for Martin to approve one."),
         new("Seating", "Organiser: publish the tables", ["PublishTablesAsync"], BuildTables, ["publish_tables"]),
 
@@ -135,6 +135,8 @@ public class ParityTests
         new("Membership", "Organiser: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync", "GetLastImportAsync"], "/organiser/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Membership", "Organiser: choose the club's selection mode, table building strategy and points per rank", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
+        new("Selection", "Organiser: see every selection strategy by stage, its settings and whether it is built", ["ListStrategiesAsync"], null, ["list_strategies"],
+            NoScreenBecause: "M49's screens (choosing a strategy and its settings for the club, a series or a night) wait for T100 and an approved design; Club settings already lists the modes."),
         new("Seating", "Organiser: turn the club's placement rules on or off and order them on its defaults", ["GetPlacementRulesAsync", "SetPlacementRulesAsync"], "/organiser/club", ["get_placement_rules", "set_placement_rules"]),
 
         // Notifications

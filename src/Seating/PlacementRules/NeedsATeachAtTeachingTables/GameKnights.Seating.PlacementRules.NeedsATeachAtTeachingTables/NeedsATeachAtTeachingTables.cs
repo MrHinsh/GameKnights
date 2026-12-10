@@ -22,6 +22,8 @@ public sealed class NeedsATeachAtTeachingTables : IPlacementRule
 
     public Type SettingsType => typeof(NeedsATeachAtTeachingTablesSettings);
 
+    public PolicyFeature Feature => PolicyFeature.Teaching;
+
     public PlacementRuleKind Kind => PlacementRuleKind.Soft;
 
     public string Help =>

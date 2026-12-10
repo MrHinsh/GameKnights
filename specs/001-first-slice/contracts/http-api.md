@@ -288,7 +288,7 @@ Not built here: a selection mode or a table limit on a series or a night, changi
 venue, times or limits (`/game-nights/{id}/settings`), and telling people when a night is cancelled
 or moved.
 
-## Selection mode (M49; not built, T100)
+## Selection mode (M49; T100 not built; `GET /selection/strategies` built 2026-12-10)
 
 Decided 2026-12-09: the club has a default selection mode, a series can override it and a night
 can until it opens; a night keeps the mode it opened with. The mode's settings are shown under the

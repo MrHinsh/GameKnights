@@ -25,6 +25,8 @@ public sealed class NewcomersOffHeavyGames : IPlacementRule
 
     public Type SettingsType => typeof(NewcomersOffHeavyGamesSettings);
 
+    public PolicyFeature Feature => PolicyFeature.Newcomers;
+
     public PlacementRuleKind Kind => PlacementRuleKind.Hard;
 
     public string Help =>

@@ -31,6 +31,8 @@ public partial interface IClubApi
 
     Task<ApiResult<ClubDefaultsView>> GetClubDefaultsAsync(CancellationToken ct = default);
     Task<ApiResult<ClubDefaultsView>> SaveClubDefaultsAsync(ClubDefaultsView defaults, CancellationToken ct = default);
+    /// <summary>Every stage strategy by name, its settings and whether it is built (M49).</summary>
+    Task<ApiResult<IReadOnlyList<GameKnights.Selection.Contracts.SelectionStrategyView>>> ListStrategiesAsync(CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -82,4 +84,7 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<ClubDefaultsView>> SaveClubDefaultsAsync(ClubDefaultsView defaults, CancellationToken ct = default) =>
         SendAsync<ClubDefaultsView>(HttpMethod.Put, "api/club/defaults", defaults, ct);
+
+    public Task<ApiResult<IReadOnlyList<GameKnights.Selection.Contracts.SelectionStrategyView>>> ListStrategiesAsync(CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameKnights.Selection.Contracts.SelectionStrategyView>>(HttpMethod.Get, "api/selection/strategies", null, ct);
 }

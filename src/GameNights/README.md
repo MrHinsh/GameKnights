@@ -24,6 +24,7 @@ Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `Gam
 - Series (`/organiser/series`, organisers): the list of series and the editor: name, weekday, every how many weeks, times, first and last night, venue, attendee limit and its own phase schedule or the club's; skip a date or put it back; end the series. Creating a series opens its next night at once.
 - One-off night (`/organiser/nights/new`, organisers): a single night outside any series, using the club's times, venue, limit and phase schedule unless told otherwise.
 - The club's defaults for new nights are on Membership's Club settings screen (`/organiser/club`), which uses this capability's phase schedule editor (`PhaseScheduleEditor`).
+- "Closes soon" reminders (FR-056, T220, decided 2026-12-10): each phase with a scheduled close may carry up to 3 reminders, each its own number of minutes before the close, in the club's, a series' or a night's phase schedule (`remindMinutesBefore`; as text, a third part such as `Voting=/Sun 23:59/1440,180`). None is sent unless set; there is no fixed 3 hours any more. They are set through `PUT /api/club/defaults`, the series operations, `set_club_defaults`, `create_series` and `edit_series`; the phase schedule editor keeps them as they are and has no field for them until a design is approved. Reminders go by email (voting's); browser notifications are not built (NM-25).
 
 ## Journeys
 

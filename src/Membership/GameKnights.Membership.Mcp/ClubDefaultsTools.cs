@@ -10,7 +10,7 @@ namespace GameKnights.Membership.Mcp;
 public sealed class ClubDefaultsTools
 {
     [McpServerTool(Name = "get_club_defaults", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: the club's defaults for new nights: name, venue, end time, table limit (empty is none), attendee limit (empty is none) and phase schedule (text such as \"HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00\"; empty means every phase closes by hand), the selection mode, the table building strategy Build tables opens with (selectionModes and tableBuildingStrategies list the choices), and the points per rank (first, second, third, ok). The placement rules are get_placement_rules.")]
+    [Description("Organisers: the club's defaults for new nights: name, venue, end time, table limit (empty is none), attendee limit (empty is none) and phase schedule (text such as \"HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00/1440,180\"; empty means every phase closes by hand; an optional third part is up to 3 \"closes soon\" reminders, minutes before a scheduled close, sent by email; none unless set), the selection mode, the table building strategy Build tables opens with (selectionModes and tableBuildingStrategies list the choices), and the points per rank (first, second, third, ok). The policies (placement rules) are get_placement_rules.")]
     public static async Task<ClubDefaultsView> GetClubDefaults(IClubApi api, CancellationToken ct) => Answer.From(await api.GetClubDefaultsAsync(ct));
 
     [McpServerTool(Name = "set_club_defaults", Idempotent = true)]

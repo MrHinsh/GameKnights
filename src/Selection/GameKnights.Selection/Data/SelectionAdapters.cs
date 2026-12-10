@@ -53,6 +53,9 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.HasKey(p => p.Id);
             e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(16);
             e.Property(p => p.Announced).HasConversion<string>().HasMaxLength(16);
+            e.Property(p => p.Reminders).HasMaxLength(64);
+            e.Property(p => p.RemindersSent).HasMaxLength(64);
+            e.Ignore(p => p.ReminderMinutes);
             e.HasIndex(p => new { p.GameNightId, p.Kind }).IsUnique();
         });
         modelBuilder.Entity<Nomination>(e =>

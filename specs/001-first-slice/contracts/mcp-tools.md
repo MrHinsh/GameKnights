@@ -114,9 +114,9 @@ tools is built yet:
 | --- | --- | --- | --- | --- |
 | `nominate_for_member` | Selection | Organisers: nominate, change or withdraw a nomination for a chosen member (proxy) | `POST`/`PUT`/`DELETE /api/game-nights/{id}/nominations/for/{personId}`, `PUT /api/game-nights/{id}/nominations/{nid}/teaching/for/{personId}` | M21 · T149 |
 | `sign_up_for_member` | GameNights, Selection | Organisers: sign a member up, or set their picks, for them (proxy), at any time | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT /api/game-nights/{id}/ballots/{personId}` | M34 · T201 |
-| `list_strategies` | Selection | Organisers: every stage strategy by name, its settings and whether it is built | `GET /api/selection/strategies` | M49 · T100 |
+| `list_strategies` | Selection | Organisers: every stage strategy by name, its settings and whether it is built | `GET /api/selection/strategies` | M49 · T100 (built 2026-12-10, p20-C) |
 | `change_night` | GameNights | Organisers: change an open night's venue, closing time, capacity limit or table limit | `PUT /api/game-nights/{id}/settings` | M50 · T144 |
-| `set_table_players` | Seating | Organisers: change a table's minimum and maximum players | `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}` | M101 · T208 |
+| `set_table_players` | Seating | Organisers: change a table's minimum and maximum players | `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}` | M101 · T208 (built 2026-12-10, p20-C) |
 
 Offer to host, raffle tickets, host pick and claiming seats are Sortition's (feature 002) and have
 no tool here.

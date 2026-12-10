@@ -46,6 +46,11 @@ public sealed class ClubDefaultsScreen(
             return ApiResult<ClubDefaultsView>.Fail("strategy-unavailable", $"'{strategy}' isn't a table building strategy this club offers.");
         }
 
+        if (GameKnights.GameNights.Contracts.PhaseRules.ReminderProblem(GameKnights.GameNights.Contracts.PhaseRules.Parse(body.PhaseSchedule ?? "")) is { } reminders)
+        {
+            return ApiResult<ClubDefaultsView>.Fail("reminders-invalid", reminders);
+        }
+
         var done = await change.ChangeAsync(new ClubSettingsChange(
             Name: body.ClubName, Venue: body.Venue, ClosingTime: body.ClosingTime,
             Tables: body.Tables ?? 0, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",

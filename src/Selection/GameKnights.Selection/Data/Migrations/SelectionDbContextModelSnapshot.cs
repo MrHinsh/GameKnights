@@ -83,9 +83,6 @@ namespace GameKnights.Selection.Data.Migrations
                     b.Property<DateTimeOffset?>("ClosesAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("ClosingSoonAnnounced")
-                        .HasColumnType("INTEGER");
-
                     b.Property<Guid>("GameNightId")
                         .HasColumnType("TEXT");
 
@@ -98,6 +95,16 @@ namespace GameKnights.Selection.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTimeOffset?>("OpensAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reminders")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RemindersSent")
+                        .IsRequired()
+                        .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
