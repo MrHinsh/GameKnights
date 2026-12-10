@@ -1269,7 +1269,9 @@ paper.
   links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). It is read and saved
   through `GET · PUT /api/club/welcome` and the tools `get_welcome_content` and `set_welcome_content`
   (built, T246). The markdown is shown safely: everything typed is encoded, so no HTML gets through, and a
-  link is made only to an `https:`, `http:` or `mailto:` address. Parity applies (M117).
+  link is made only to an `https:`, `http:` or `mailto:` address. Parity applies (M117). Open for
+  Martin (plan NM-38): board 23's "Coming up" nights against FR-001c (a visitor sees no nights),
+  and board 23's "Free" fact and Map link, which no setting holds.
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.
@@ -1298,7 +1300,7 @@ paper.
   claimed, never an account. Organisers MUST get a notice of each self-merge, and an organiser MUST
   be able to undo one. A signed-in member MUST NOT be shown the "Join the club" name step, which is
   only for a browser with no name and no account. Operation `POST /api/me/claim-name`
-  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
+  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off); the dashboard's lines are `GET /api/members/claims` and `DELETE /api/members/{id}/claim-notice`, with the MCP tools `list_name_claims` and `dismiss_name_claim`, kept for parity (Martin, 2026-12-10). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
   holder only name and email.
 
@@ -1660,7 +1662,7 @@ paper.
   listed MUST NOT be linked. The scenario file MUST hold no emails. This MUST never apply to a real
   club's accounts.
 
-**System admin area** (decided 2026-12-09; who, where, which slice and naming system admins decided 2026-12-10; the area is not built)
+**System admin area** (decided 2026-12-09; who, where, which slice and naming system admins decided 2026-12-10; built 2026-12-10 except Backups, T195)
 
 - **FR-050** (design: boards 25 to 30, the Admin pages, approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): The app MUST have a System admin area, separate from the organiser screens, that
   holds Theme, Email setup, Import, Export and Backup. Every moment in it MUST have its screen, its
@@ -1671,13 +1673,15 @@ paper.
   `/admin/import`, `/admin/export` and `/admin/backups`, and an "Admin" link in the header MUST be
   shown to system admins only. The whole area is slice 1, Import, Export and Backup included
   (decided 2026-12-10, NM-26). Its new pages (System admins, Import, Export, Backups) MUST NOT be
-  built until Martin has approved their designs. To confirm: whether sign-in setup appears in it (the BGG token
+  built until Martin has approved their designs. As built (2026-12-10): Theme, Email, Import,
+  Export and System admins, each to its board, in the Admin side menu and on Home's Admin tiles;
+  Backups is T195. To confirm: whether sign-in setup appears in it (the BGG token
   does not: it stays in Key Vault).
 - **FR-051** (design: [board 25](../../docs/design-canvas/AdminTheme.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
   theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
   and its MCP tool (`set_club_theme`; `get_club_themes` reads the themes to choose from). The page,
-  the operations and the tools are built, with the page in the organiser area as
-  `/organiser/theme`; the page MUST move to the System admin area. The contrast check shown on the
+  the operations and the tools are built, the page at `/admin/theme` and the operations and tools
+  for system admins only (T192). The contrast check shown on the
   page MUST be removed (decided 2026-12-10); the automated contrast test stays.
 - **FR-051a** (design: [board 26](../../docs/design-canvas/AdminEmail.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
   club sets its own mail account (SMTP) in the app: the server, port, from address, user name and
@@ -1685,14 +1689,20 @@ paper.
   it is set up and switched on. The page MUST offer a test send. Each MUST have its API operation
   (`GET` and `PUT /api/club/email`, `POST /api/club/email/test`) and its MCP tool
   (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
-  are built, with the page in the organiser area as `/organiser/email`; the page MUST move to the
-  System admin area (`/admin/email`).
+  are built, the page at `/admin/email` and the operations and tools for system admins only (T192).
 - **FR-052** (design: [board 27](../../docs/design-canvas/AdminImport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
   (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
-  build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import.
+  build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import. Built
+  (T193): the page checks the file first (what it will add) and then imports; operation
+  `POST /api/import` (`?dryRun=`) with `GET /api/import/last`, tools `import_club_data` and
+  `get_last_club_import`. Open for Martin (plan NM-38): the built tool name differs from
+  `import_club_history`, and as built the caller must also be an organiser.
 - **FR-053** (design: [board 28](../../docs/design-canvas/AdminExport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
   club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
-  is separate from the per-night exports of FR-030, which stay.
+  is separate from the per-night exports of FR-030, which stay. Built (T194): `GET /api/admin/export`
+  (what the file holds) and `GET /api/admin/export/club.json` (the file, named after the club and
+  the date); each download is audited. Open for Martin (plan NM-38): as built the caller must also
+  be an organiser.
 - **FR-054** (design: [board 29](../../docs/design-canvas/AdminBackups.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
   `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
   MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
@@ -1703,10 +1713,11 @@ paper.
   the product default is not decided.
 - **FR-054a** (design: [board 30](../../docs/design-canvas/AdminSystemAdmins.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-10, NM-24.) The System admin area MUST have a "System admins" page
   (`/admin/people`) where a system admin picks from the club's members who have an account and adds
-  or removes a system admin, with its API operations (`PUT` and `DELETE
-  /api/admin/system-admins/{personId}`) and its MCP tools (`add_system_admin`,
-  `remove_system_admin`). A caller who is not a system admin MUST be refused with 403
-  `not-system-admin`. There MUST always be at least one system admin. The role lives in Membership,
+  or removes a system admin, with its API operations (`GET /api/admin/system-admins`, `PUT` and
+  `DELETE /api/admin/system-admins/{personId}`) and its MCP tools (`list_system_admins`,
+  `add_system_admin`, `remove_system_admin`). A caller who is not a system admin MUST be refused
+  with 403 `not-system-admin`. There MUST always be at least one system admin: removing the last is
+  refused with 409 `system-admins-last`. Built (T227). The role lives in Membership,
   and every change MUST be audited.
 
 **Navigation** (decided 2026-12-10; layout C approved the same day)

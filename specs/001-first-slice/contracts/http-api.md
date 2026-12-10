@@ -351,8 +351,8 @@ channel with the organiser as actor, the old and new value as before and after; 
 already set is not audited. A member's sign-in and email address are not settings and cannot be
 changed here.
 
-**The club's email** (the screen is `/organiser/email`, Email in the organiser menu; decided
-2026-12-09: it moves to the System admin area at `/admin/email`, system admins only (decided 2026-12-10), not built, T192; see System admin area)
+**The club's email** (the screen is `/admin/email`, Email in the Admin side menu, system admins only;
+built 2026-12-10, T192; see System admin area)
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
@@ -360,7 +360,7 @@ changed here.
 | PUT | /club/email | `{ on, host, port, from, userName?, password?, useSsl }` | Save the account and switch email on or off. `password` left out keeps the stored one, empty removes it, anything else replaces it; it is stored encrypted with Data Protection. 400 `email-port` (not 1 to 65535), `email-from` (not an email address), `email-incomplete` (switched on with no server or from address), `email-host` (too long). Audited as EmailSetupChanged, never with the password. Returns the setup as `GET` does |
 | POST | /club/email/test | — | Send a test email to the organiser's own address through the club's account: `{ to, sent, message }`. A mail server that refuses comes back as `sent: false` with the reason in `message`, not as a refusal. 400 `email-off` while email is off; 400 `no-email` when the organiser's account has no address |
 
-Email is off until an organiser sets it up here, and nobody gets any email until then. The
+Email is off until a system admin sets it up here, and nobody gets any email until then. The
 deployment's `Email:*` configuration is for development only (Aspire's mail catcher); the account
 set up in the app wins.
 
@@ -369,33 +369,36 @@ set up in the app wins.
 organiser of …" or "You're no longer an organiser of …", unless they turned that email off
 (`RoleChanged` in `GET · PUT /me/emails`). Nobody is emailed about a change they made themselves.
 
-## System admin area (planned; decided 2026-12-09 and 2026-12-10)
+## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10 except Backups)
 
 Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
 T196) and 2026-12-10 (plan.md, NM-1 to NM-4, NM-24, NM-26). The System admin area is separate from the organiser
 screens and holds Theme, Email setup, System admins, Import, Export and Backup. Each moment has its screen, its API
 operation and its MCP tool (contracts/mcp-tools.md), unless the journey list exempts it with a
 reason. Only a **system admin** may call these operations (a new role: whoever ran first run, plus
-the people a system admin names); as built, the Theme and Email setup operations are for organisers
-and change to system admins (T192, T212). A caller who is not a system admin is refused with 403
+the people a system admin names); Theme and Email setup are system admins' since T192. A caller who is not a system admin is refused with 403
 `not-system-admin` (decided 2026-12-10, NM-24). Pages: `/admin/theme`, `/admin/email`,
 `/admin/people`, `/admin/import`, `/admin/export`, `/admin/backups`. The whole area is slice 1,
-Import, Export and Backup included (decided 2026-12-10, NM-26); the new pages are built only once
-Martin has approved their designs. The new operations are named to match their tools
-(`ImportClubHistory`, `ExportClubData`, `ListBackups`, `TakeBackup`, `RestoreBackup`,
-`GetBackupSchedule`, `SetBackupSchedule`); their paths below are as first written and are not yet
-confirmed, except the System admins ones, which are decided.
+Import, Export and Backup included (decided 2026-12-10, NM-26); each page is built to its approved
+board (25 to 30). The Backups operations (`ListBackups`, `TakeBackup`, `RestoreBackup`,
+`GetBackupSchedule`, `SetBackupSchedule`) are T195 and T213; their paths below are as first written.
+As built, Import and Export also require the caller to be an organiser (refused 403
+`not-system-admin` otherwise), where FR-052 and FR-053 say system admins only: open for Martin
+(plan NM-38).
 
 | Method | Path | Auth | Purpose | State |
 |---|---|---|---|---|
-| GET | /club/themes | system admin | Theme (FR-051): the themes to choose from. Page `/admin/theme` (T192). The contrast check shown on the page is removed (decided 2026-12-10, T214) | Operation built for organisers; the move is not |
-| PUT | /club/theme | system admin | Theme (FR-051): choose the club's theme | Operation built for organisers; the move is not |
-| GET · PUT | /club/email | system admin | Email setup (FR-051a): the club's own SMTP account, set in the app; off by default (see Member settings and email setup, as built). Page `/admin/email` (T196, T192) | Operations built for organisers; the move is not |
-| POST | /club/email/test | system admin | Email setup (FR-051a): the test send | Operation built for organisers; the move is not |
-| PUT | /admin/system-admins/{personId} | system admin | `AddSystemAdmin` (decided 2026-12-10, NM-24): make a club member who has an account a system admin. Page `/admin/people` "System admins". 403 `not-system-admin`. Audited | Not built (T227) |
-| DELETE | /admin/system-admins/{personId} | system admin | `RemoveSystemAdmin`: take the role away; there is always at least one system admin, so removing the last is refused. Audited | Not built (T227) |
-| POST | /import (path not confirmed) | system admin | `ImportClubHistory`: load the club's history from the club import file (contracts/club-import.md); the same import the build-time import uses (FR-052). Page `/admin/import` | Not built; slice 1, NM-26 (T193) |
-| GET | /export (path not confirmed) | system admin | `ExportClubData`: the whole club's data as one JSON file in the shape of the club import file (FR-053); not the per-night CSVs of FR-030. Page `/admin/export` | Not built; slice 1, NM-26 (T194) |
+| GET | /club/themes | system admin | Theme (FR-051): the themes to choose from. Page `/admin/theme`. The contrast check shown on the page is removed (decided 2026-12-10, T214) | Built (T192) |
+| PUT | /club/theme | system admin | Theme (FR-051): choose the club's theme | Built (T192) |
+| GET · PUT | /club/email | system admin | Email setup (FR-051a): the club's own SMTP account, set in the app; off by default (see Member settings and email setup, as built). Page `/admin/email` (T196, T192) | Built (T192) |
+| POST | /club/email/test | system admin | Email setup (FR-051a): the test send | Built (T192) |
+| GET | /admin/system-admins | system admin | The System admins page (FR-054a, board 30): `{ admins: [{ personId, name, email?, you }], candidates: [{ personId, name }] }`, the candidates being the club's members with an account who are not system admins. Page `/admin/people` "System admins" | Built (T227) |
+| PUT | /admin/system-admins/{personId} | system admin | `AddSystemAdmin` (decided 2026-12-10, NM-24): make a club member who has an account a system admin. 403 `not-system-admin`; 400 `system-admin-needs-account`. Audited (SystemAdminChanged). Returns the page as GET does | Built (T227) |
+| DELETE | /admin/system-admins/{personId} | system admin | `RemoveSystemAdmin`: take the role away; there is always at least one system admin, so removing the last is refused with 409 `system-admins-last`. Audited (SystemAdminChanged). Returns the page as GET does | Built (T227) |
+| POST | /import?dryRun= | system admin and organiser, as built (NM-38) | Import (FR-052): the club import file as the JSON body (contracts/club-import.md), adding only what is missing; `dryRun=true` is the page's "Check what will be imported" step and changes nothing. The import runs apart from the request and carries on if the caller goes away. 403 `not-system-admin`. Page `/admin/import` | Built (T193) |
+| GET | /import/last | system admin and organiser, as built | The last import this caller ran since the site started: running, done with what it added and skipped, or failed with why; `no-import` when none | Built (T193) |
+| GET | /admin/export | system admin and organiser, as built (NM-38) | Export (FR-053): what the file holds (counts of people, nights, series, games) and its file name. 403 `not-system-admin`. Page `/admin/export` | Built (T194) |
+| GET | /admin/export/club.json | system admin and organiser, as built | Export (FR-053): the whole club's data as one JSON file in the shape of the club import file, named after the club and the date; not the per-night CSVs of FR-030. Each download audited | Built (T194) |
 | GET | /backups (path not confirmed) | system admin | `ListBackups`: see the backups in blob storage (FR-054). Page `/admin/backups` | Not built; slice 1, NM-26 (T195) |
 | POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; slice 1, NM-26 (T195) |
 | POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; slice 1, NM-26 (T195) |

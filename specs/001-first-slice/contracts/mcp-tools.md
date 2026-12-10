@@ -91,13 +91,18 @@ and are designed around journeys rather than one per API operation.
 | `undo_member_merge` | People | Organisers: undo a member's self-merge (FR-006a, NM-29, T234) | `POST /api/members/{id}/undo-merge` |
 | `list_name_claims` | People | Organisers: the members' claims not yet dismissed (FR-006a, T234) | `GET /api/members/claims` |
 | `dismiss_name_claim` | People | Organisers: take a claim off the dashboard (FR-006a, T234) | `DELETE /api/members/{id}/claim-notice` |
+
+`list_name_claims` and `dismiss_name_claim` are the tool side of the organiser's notice of a name
+claim (row M108): the dashboard line "X claimed Y" until an organiser dismisses it. Martin keeps both
+tools for parity (2026-12-10), so an assistant can see and clear the same notices an organiser sees
+on the dashboard; they are not a separate journey.
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
-| `get_club_themes`, `set_club_theme` | Membership | Organisers: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
+| `get_club_themes`, `set_club_theme` | Membership | System admins: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
 | `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday and start time (each optional), end time, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
 | `get_my_emails`, `set_my_email`, `set_my_browser_notification` | Notifications | Which club notifications you get, by email and in the browser | `GET`/`PUT /api/me/notifications` (was `/api/me/emails`, `/api/me/channels`) |
-| `get_email_setup` | Notifications | Organisers: the club's mail account (server, port, from address, user name, whether a password is stored) and whether email is on; the password is never shown | `GET /api/club/email` |
-| `set_email_setup` (confirm) | Notifications | Organisers: change the club's mail account or switch email on or off. It keeps the stored password: a password is never sent through an assistant, and the organiser types it on the Email setup screen | `PUT /api/club/email` |
-| `send_test_email` | Notifications | Organisers: send a test email to your own address through the club's mail account | `POST /api/club/email/test` |
+| `get_email_setup` | Notifications | System admins: the club's mail account (server, port, from address, user name, whether a password is stored) and whether email is on; the password is never shown | `GET /api/club/email` |
+| `set_email_setup` (confirm) | Notifications | System admins: change the club's mail account or switch email on or off. It keeps the stored password: a password is never sent through an assistant, and the system admin types it on the Email setup screen | `PUT /api/club/email` |
+| `send_test_email` | Notifications | System admins: send a test email to your own address through the club's mail account | `POST /api/club/email/test` |
 
 The scheduling tools (`SchedulingTools` in `GameKnights.GameNights.Mcp`) and the club defaults tools
 (`ClubDefaultsTools` in `GameKnights.Membership.Mcp`) were added on 2026-12-09 (94597c4). A phase is
@@ -143,7 +148,7 @@ up for the night (T216); `register_for_night` works during the Host call and aft
 (T215); a nomination's player range and expansions can be changed after voting closes by an
 organiser, not the host (`set_nomination_players`, `add_expansion`, `remove_expansion`; T225).
 
-## System admin area (planned; decided 2026-12-09 and 2026-12-10)
+## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10 except Backups)
 
 Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
 T196) and 2026-12-10 (NM-1 to NM-4, NM-24, NM-26): a System admin area, separate from the organiser
@@ -157,11 +162,12 @@ to match.
 
 | Tool | What it does | API operation | State |
 | --- | --- | --- | --- |
-| `set_club_theme` (with `get_club_themes`, which reads the themes) | Theme (FR-051): choose the club's theme; page `/admin/theme` | `PUT /api/club/theme`, `GET /api/club/themes` | Tools built, for organisers; system admins only and the move are T192 |
-| `get_email_setup`, `set_email_setup`, `send_test_email` | Email setup (FR-051a): the club's own SMTP account set in the app, off by default, with a test send; page `/admin/email` | `GET`/`PUT /api/club/email`, `POST /api/club/email/test` | Tools built, for organisers; system admins only and the move are T192 |
-| `add_system_admin`, `remove_system_admin` (confirm) | System admins (NM-24): name or remove a system admin, picked from the club's members who have an account; at least one always remains; audited; page `/admin/people` | `PUT`, `DELETE /api/admin/system-admins/{personId}` | Not built (T227) |
-| `import_club_history` | Import: load the club's history from the club import file (contracts/club-import.md); page `/admin/import` | `ImportClubHistory` (path as first written `POST /api/import`, not confirmed) | Not built; slice 1, NM-26 (T193) |
-| `export_club_data` | Export: the whole club's data as one JSON file in the shape of the club import file; not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`); page `/admin/export` | `ExportClubData` (`GET /api/export`, not confirmed) | Not built; slice 1, NM-26 (T194) |
+| `set_club_theme` (with `get_club_themes`, which reads the themes) | Theme (FR-051): choose the club's theme; page `/admin/theme` | `PUT /api/club/theme`, `GET /api/club/themes` | Built (T192) |
+| `get_email_setup`, `set_email_setup`, `send_test_email` | Email setup (FR-051a): the club's own SMTP account set in the app, off by default, with a test send; page `/admin/email` | `GET`/`PUT /api/club/email`, `POST /api/club/email/test` | Built (T192) |
+| `list_system_admins` | System admins (FR-054a): the system admins (name, email, you) and the members with an account who could be added; page `/admin/people` | `GET /api/admin/system-admins` | Built (T227) (`SystemAdminTools`) |
+| `add_system_admin`, `remove_system_admin` | System admins (NM-24): name or remove a system admin, picked from the club's members who have an account; at least one always remains (`system-admins-last`); audited | `PUT`, `DELETE /api/admin/system-admins/{personId}` | Built (T227) (`SystemAdminTools`) |
+| `import_club_data` (with `get_last_club_import`) | Import (FR-052): load the club's history from the club import file (contracts/club-import.md), adding only what is missing; a dry run unless `confirm` is true; `get_last_club_import` gives the last run's result if the call was cut off; page `/admin/import`. As built the caller must also be an organiser (plan NM-38) | `POST /api/import?dryRun=`, `GET /api/import/last` | Built (T193) (`ImportTools`); named `import_club_data`, not the planned `import_club_history` |
+| `export_club_data` | Export (FR-053): the whole club's data as one JSON file in the shape of the club import file; not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`); page `/admin/export`. As built the caller must also be an organiser (plan NM-38) | `GET /api/admin/export/club.json` (the page's summary is `GET /api/admin/export`) | Built (T194) (`ClubExportTools`) |
 | `list_backups` | Backup: see the backups in blob storage; page `/admin/backups` | `ListBackups` (`GET /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
 | `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
 | `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/backups/{id}/restore`, not confirmed) | Not built; slice 1, NM-26 (T195) |

@@ -147,7 +147,13 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Lin
 > channels are not decided; where a person's browser notification subscription is kept is not
 > decided (it waits on the design). Backups are slice 1 (NM-26): how often they run and how long they
 > are kept is a club setting the system admin chooses (plan.md S60); SSBG's values are weekly on
-> Tuesday, kept 30 days; whether that is the product default is not decided. The strategy id of Open
+> Tuesday, kept 30 days; whether that is the product default is not decided. As built (2026-12-10,
+> T212, T227): the role is **Membership.IsSystemAdmin** (bool, beside Role; migrations
+> `SystemAdminAndOptionalTeachAllowance` and `FirstRunPersonIsSystemAdmin`, which marks the first-run
+> person), changed through `IManageSystemAdmins` and audited as **SystemAdminChanged** (PersonId,
+> IsSystemAdmin, Actor); only a member with an account can hold it, and the last one cannot be
+> removed. Each club export download is audited as **ClubDataExported** (Actor, FileName); the
+> export itself stores nothing (T194). The strategy id of Open
 > host call is `open-host-call` at every layer (NM-27): a data migration rewrites stored
 > SelectionMode snapshots and nights holding `Volunteer`. A night's Phases come from its selection
 > mode, never from its strategies (NM-21).
