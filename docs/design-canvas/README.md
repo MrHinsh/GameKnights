@@ -28,8 +28,8 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 14 | Night control (organiser) | NightControl.dc.html | Night control | Not recorded |
 | 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Not recorded |
 | 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Not recorded |
-| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Draft 2026-12-10, not approved |
-| 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Draft 2026-12-10, not approved |
+| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 |
+| 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled
