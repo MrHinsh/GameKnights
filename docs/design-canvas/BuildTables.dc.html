@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build tables – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+td,th{padding:9px 12px;text-align:left;border-top:1px solid #E7E3D9;font-size:14px;vertical-align:top}
+.seat{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F5F3EE;font-size:14px;cursor:grab}
+.warn{background:#FFF4D6;box-shadow:inset 0 0 0 2px #C98A00}
+.drag{background:#1F1F1F;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;cursor:grab}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
+        <a href="NightControl.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
+        <a href="BuildTables.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Build tables</a>
+        <a href="Members.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Members</a>
+        <a href="ClubDefaults.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Club settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div>
+        <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Build tables</p>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December</span></h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <label style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600">Strategy<select style="min-height: 44px; border: 2px solid #D8D3C6; border-radius: 10px; padding: 0 10px; font: 15px Inter, sans-serif; background: #fff"><option>By hand</option><option>Borda</option></select></label>
+        <button class="btn" style="background: #FDB515; color: #111">Publish tables</button>
+      </div>
+    </div>
+    <p role="note" style="margin: 0; background: #0B0B0B; color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong style="color: #FDB515">Help:</strong> Tick the games that run, then drag people onto tables. Points and voters show under every strategy. A yellow seat breaks a placement rule: you can keep it, but check first. Nothing is shown to attendees until you publish.</p>
+
+    <section aria-labelledby="pts">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px">
+        <h2 id="pts" style="margin: 0; font: 800 26px Outfit, sans-serif">Points and voters by game <span style="font: 500 15px Inter, sans-serif; color: #555">(3 for a 1st, 2 for a 2nd, 1 for a 3rd, 0.5 for OK)</span></h2>
+        <span style="font-size: 14px; color: #444">5 of 8 tables used</span>
+      </div>
+      <div style="background: #fff; border-radius: 16px; overflow-x: auto; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr style="font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: .06em"><th scope="col" style="border-top: 0">Runs</th><th scope="col" style="border-top: 0">Game</th><th scope="col" style="border-top: 0">Host</th><th scope="col" style="border-top: 0">Points</th><th scope="col" style="border-top: 0">Voters (1st · 2nd · 3rd · OK)</th></tr></thead>
+          <tbody>
+            <tr><td><input type="checkbox" checked aria-label="Run Ark Nova" style="width: 20px; height: 20px"></td><th scope="row">Ark Nova</th><td>Rachel</td><td style="font: 800 16px Outfit, sans-serif">17.5</td><td>Callum, Priya, Fraser · Iona, Kenji · Mhairi, Tom · Ewan</td></tr>
+            <tr><td><input type="checkbox" checked aria-label="Run Cascadia" style="width: 20px; height: 20px"></td><th scope="row">Cascadia</th><td>Duncan</td><td style="font: 800 16px Outfit, sans-serif">14</td><td>Aisha, Leah · Sam, Morag · Zainab · Ewan, Kenji</td></tr>
+            <tr><td><input type="checkbox" checked aria-label="Run Brass: Birmingham" style="width: 20px; height: 20px"></td><th scope="row">Brass: Birmingham</th><td>Gregor</td><td style="font: 800 16px Outfit, sans-serif">12</td><td>Ross, Tom · Callum, Niamh · Fraser</td></tr>
+            <tr><td><input type="checkbox" checked aria-label="Run Wingspan" style="width: 20px; height: 20px"></td><th scope="row">Wingspan</th><td>Fiona</td><td style="font: 800 16px Outfit, sans-serif">10.5</td><td>Morag · Leah, Aisha · Sam, Jo · Kirsty</td></tr>
+            <tr><td><input type="checkbox" checked aria-label="Run The Crew" style="width: 20px; height: 20px"></td><th scope="row">The Crew</th><td>Hamish</td><td style="font: 800 16px Outfit, sans-serif">8</td><td>Jo, Kirsty · Niamh · Ross</td></tr>
+            <tr style="color: #555"><td><input type="checkbox" aria-label="Run Spirit Island" style="width: 20px; height: 20px"></td><th scope="row">Spirit Island</th><td>Euan</td><td style="font: 800 16px Outfit, sans-serif">5</td><td>Zainab · Mhairi</td></tr>
+            <tr style="color: #555"><td><input type="checkbox" aria-label="Run Azul" style="width: 20px; height: 20px"></td><th scope="row">Azul</th><td>Lorna</td><td style="font: 800 16px Outfit, sans-serif">2.5</td><td>· · Priya · Sam</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section aria-labelledby="unseated" style="flex: 1 1 260px; background: #0B0B0B; color: #fff; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 id="unseated" style="margin: 0; font: 800 22px Outfit, sans-serif">Not seated yet <span style="color: #FDB515">(4)</span></h2>
+        <p style="margin: 0; font-size: 13px; color: #BDBDBD">Drag a name onto a table. People who didn't vote land here.</p>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <li class="drag" draggable="true"><span style="font-weight: 600">Kenji</span><span style="font-size: 12px; color: #BDBDBD">1st Brass · 2nd Ark Nova</span></li>
+          <li class="drag" draggable="true"><span style="font-weight: 600">Ellie <span style="color: #FDB515; font-size: 12px">New</span></span><span style="font-size: 12px; color: #BDBDBD">Didn't vote</span></li>
+          <li class="drag" draggable="true"><span style="font-weight: 600">Zainab</span><span style="font-size: 12px; color: #BDBDBD">1st Spirit Island (not running)</span></li>
+          <li class="drag" draggable="true"><span style="font-weight: 600">Mhairi</span><span style="font-size: 12px; color: #BDBDBD">1st Spirit Island (not running)</span></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="tables" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <h2 id="tables" style="margin: 0; font: 800 26px Outfit, sans-serif">Tables</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px">
+          <section aria-label="Table 1, Ark Nova" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 1 · 17.5 POINTS</p>
+            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Ark Nova</h3>
+            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #1C6B2E">4 of 4 seats</p>
+            <div class="seat"><span><strong>Rachel</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
+            <div class="seat"><span><strong>Callum</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat"><span><strong>Priya</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat"><span><strong>Fraser</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+          </section>
+          <section aria-label="Table 2, Cascadia" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 2 · 14 POINTS</p>
+            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Cascadia</h3>
+            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">3 of 4 seats</p>
+            <div class="seat"><span><strong>Duncan</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
+            <div class="seat"><span><strong>Aisha</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat"><span><strong>Leah</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat" style="background: transparent; box-shadow: inset 0 0 0 2px #D8D3C6; color: #555; cursor: default">Drop a name here</div>
+          </section>
+          <section aria-label="Table 3, Brass: Birmingham" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px #C98A00">
+            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 3 · 12 POINTS</p>
+            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Brass: Birmingham <span style="font: 500 12px Inter, sans-serif; color: #555">weight 3.9</span></h3>
+            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">4 of 4 seats</p>
+            <div class="seat"><span><strong>Gregor</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
+            <div class="seat"><span><strong>Ross</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat"><span><strong>Tom</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat warn"><span><strong>Niamh</strong> <span style="font-size: 12px; color: #555">2nd · New</span></span></div>
+            <p role="alert" style="margin: 0; font-size: 13px; color: #6B4A00"><strong>Breaks a rule:</strong> Newcomers off heavy games. Niamh is new and didn't rank this first.</p>
+          </section>
+          <section aria-label="Table 4, Wingspan" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px #C98A00">
+            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 4 · 10.5 POINTS</p>
+            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Wingspan</h3>
+            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">4 of 5 seats</p>
+            <div class="seat"><span><strong>Fiona</strong> <span style="font-size: 12px; color: #555">Host · teaches</span></span></div>
+            <div class="seat"><span><strong>Morag</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat warn"><span><strong>Sam</strong> <span style="font-size: 12px; color: #555">3rd</span></span></div>
+            <div class="seat warn"><span><strong>Jo</strong> <span style="font-size: 12px; color: #555">3rd</span></span></div>
+            <p role="alert" style="margin: 0; font-size: 13px; color: #6B4A00"><strong>Breaks a rule:</strong> Keep-apart pair. Sam and Jo asked not to share a table.</p>
+          </section>
+          <section aria-label="Table 5, The Crew" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 5 · 8 POINTS</p>
+            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">The Crew</h3>
+            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">4 of 5 seats</p>
+            <div class="seat"><span><strong>Hamish</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
+            <div class="seat"><span><strong>Kirsty</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
+            <div class="seat"><span><strong>Iona</strong> <span style="font-size: 12px; color: #555">2nd</span></span></div>
+            <div class="seat"><span><strong>Ewan</strong> <span style="font-size: 12px; color: #555">OK</span></span></div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <div style="background: #0B0B0B; color: #fff; border-radius: 16px; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+      <p style="margin: 0; flex: 1 1 400px">19 of 23 seated · 2 rule warnings · 4 still to seat</p>
+      <button class="btn" style="background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #555">Save draft</button>
+      <button class="btn" style="background: #FDB515; color: #111">Publish tables</button>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Night control – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px;border-radius:12px;background:#F5F3EE}
+.st{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:999px}
+.nl{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:10px;text-decoration:none;color:#fff}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
+        <a href="NightControl.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Nights</a>
+        <a href="BuildTables.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Build tables</a>
+        <a href="Members.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Members</a>
+        <a href="ClubDefaults.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Club settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1240px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div>
+        <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Night control</p>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December</span></h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <a href="Series.dc.html" class="btn" style="background: #0B0B0B; color: #fff">Series</a>
+        <a href="OneOffNight.dc.html" class="btn" style="background: #FDB515; color: #111">One-off night</a>
+      </div>
+    </div>
+    <p role="note" style="margin: 0; background: #0B0B0B; color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong style="color: #FDB515">Help:</strong> Each phase closes on its schedule. Close it early, give it more time, or reopen it if someone missed out. Attendees see the change on the club link straight away.</p>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <nav aria-labelledby="upcoming" style="flex: 1 1 240px; background: #0B0B0B; color: #fff; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+        <h2 id="upcoming" style="margin: 0 0 4px; font: 800 20px Outfit, sans-serif">Upcoming nights</h2>
+        <a href="NightControl.dc.html" aria-current="page" class="nl" style="background: #FDB515; color: #111"><strong>Mon 14 Dec</strong><span style="font-size: 13px">Monday meetup · Voting open</span></a>
+        <a href="NightControl.dc.html" class="nl" style="background: #1F1F1F"><strong>Tue 22 Dec</strong><span style="font-size: 13px; color: #BDBDBD">Festive games night · One-off</span></a>
+        <div class="nl" style="background: #1F1F1F; color: #BDBDBD"><strong style="color: #fff; text-decoration: line-through">Mon 21 Dec</strong><span style="font-size: 13px">Skipped</span></div>
+        <a href="NightControl.dc.html" class="nl" style="background: #1F1F1F"><strong>Sat 2 Jan</strong><span style="font-size: 13px; color: #BDBDBD">Big game Saturday</span></a>
+        <a href="NightControl.dc.html" class="nl" style="background: #1F1F1F"><strong>Mon 11 Jan</strong><span style="font-size: 13px; color: #BDBDBD">Monday meetup</span></a>
+      </nav>
+
+      <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <section class="card" aria-labelledby="phases">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline">
+            <h2 id="phases" style="margin: 0; font: 800 24px Outfit, sans-serif">Phases</h2>
+            <span style="font-size: 14px; color: #555">Monday meetup · 19:00–23:00 · [Venue name] · By hand</span>
+          </div>
+
+          <div class="ph">
+            <div style="flex: 1 1 220px"><p style="margin: 0; font: 800 18px Outfit, sans-serif">Host call</p><p class="help">13 hosts offered 34 games</p></div>
+            <span class="st" style="background: #E9E5DA; color: #444">Closed</span>
+            <span style="flex: 1 1 200px; font-size: 14px; color: #444">Closed Tuesday 8 Dec, 23:59 (schedule)</span>
+            <button class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Reopen</button>
+          </div>
+
+          <div class="ph" style="background: #E3F0FB; box-shadow: inset 0 0 0 2px #2B8FE0">
+            <div style="flex: 1 1 220px"><p style="margin: 0; font: 800 18px Outfit, sans-serif">Voting</p><p class="help">30 of 35 have picked</p></div>
+            <span class="st" style="background: #2B8FE0; color: #fff">Open</span>
+            <span style="flex: 1 1 200px; font-size: 14px; color: #444">Closes Wednesday 9 Dec, 23:59</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button class="btn" style="background: #0B0B0B; color: #fff">Close now</button>
+              <button class="btn" style="background: #FDB515; color: #111">Extend</button>
+            </div>
+          </div>
+
+          <div class="ph" style="background: #E3F0FB; box-shadow: inset 0 0 0 2px #2B8FE0">
+            <div style="flex: 1 1 220px"><p style="margin: 0; font: 800 18px Outfit, sans-serif">Registration</p><p class="help">35 signed up, no limit</p></div>
+            <span class="st" style="background: #2B8FE0; color: #fff">Open</span>
+            <span style="flex: 1 1 200px; font-size: 14px; color: #444">Closes Monday 14 Dec, 17:00</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button class="btn" style="background: #0B0B0B; color: #fff">Close now</button>
+              <button class="btn" style="background: #FDB515; color: #111">Extend</button>
+            </div>
+          </div>
+
+          <div class="ph" style="background: #fff; box-shadow: inset 0 0 0 2px #141414">
+            <div style="flex: 1 1 220px"><p style="margin: 0; font: 800 18px Outfit, sans-serif">Table building</p><p class="help">You publish the tables when ready</p></div>
+            <span class="st" style="background: #fff; color: #444; box-shadow: inset 0 0 0 1px #8A8A8A">Not open yet</span>
+            <span style="flex: 1 1 200px; font-size: 14px; color: #444">Opens Thursday 10 Dec, 09:00</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button class="btn" style="background: #0B0B0B; color: #fff">Open now</button>
+              <a href="BuildTables.dc.html" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Build tables</a>
+            </div>
+          </div>
+
+          <div style="background: #FFF4D6; border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+            <p style="margin: 0; flex: 1 1 100%; font-weight: 600">Extend voting</p>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">New close<select style="min-height: 44px; border: 2px solid #D8D3C6; border-radius: 10px; padding: 0 10px; font: 15px Inter, sans-serif; background: #fff"><option>Thursday 10 Dec, 12:00</option><option>Thursday 10 Dec, 23:59</option></select></label>
+            <button class="btn" style="background: #FDB515; color: #111">Save new time</button>
+            <p class="help" style="flex: 1 1 100%">Table building moves to open when voting closes.</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="whole">
+          <h2 id="whole" style="margin: 0; font: 800 24px Outfit, sans-serif">The whole night</h2>
+          <p class="help">Moving keeps everyone's sign-ups and votes. Cancelling tells everyone signed up by email.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <button class="btn" style="background: #0B0B0B; color: #fff">Move to another date</button>
+            <button class="btn" style="background: transparent; color: #A32020; box-shadow: inset 0 0 0 2px #A32020">Cancel this night</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
