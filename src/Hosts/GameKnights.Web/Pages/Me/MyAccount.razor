@@ -8,7 +8,7 @@
 @* Board 22, My account (docs/design-canvas/MeProfile.dc.html, approved 2026-12-10; T237): the member's name,
    their sign-in email and an optional BoardGameGeek username, then links to Notifications and the AI assistant
    page, which is reached only from here (T218). *@
-<div aria-live="polite" class="sr-status">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <div class="me-page">
     <div>
@@ -117,6 +117,17 @@
         else
         {
             Error = r.Message;
+        }
+    }
+
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
         }
     }
 }

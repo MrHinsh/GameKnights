@@ -8,7 +8,7 @@
 
 @* Board 20, Past nights (docs/design-canvas/History.dc.html, approved 2026-12-10; M111, T235): every past night,
    newest first, with its tables as published, searchable by game or person. Members and organisers only. *@
-<div aria-live="polite" class="sr-status">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <div class="me-page wide">
     <div>
@@ -194,4 +194,15 @@
         });
 
     private bool IsMe(string firstName) => MyFirstName is not null && string.Equals(firstName, MyFirstName, StringComparison.OrdinalIgnoreCase);
+
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
 }

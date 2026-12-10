@@ -8,7 +8,7 @@
 @* Board 19, Notifications (docs/design-canvas/Notifications.dc.html, approved 2026-12-10; replaces board 5), inside
    My account. Email per notification is built; browser notifications (the board's banner and Browser column) wait
    for push delivery, which is not built. *@
-<div aria-live="polite" class="sr-status">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <div class="me-page wide">
     <div>
@@ -155,4 +155,15 @@
         "TablesPublished" => "When an organiser publishes",
         _ => "When it happens",
     };
+
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
 }

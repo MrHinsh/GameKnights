@@ -73,6 +73,7 @@ public class MyPagesTests(RunningApp app)
     public async Task A_member_sets_and_clears_their_BGG_username_on_My_account(bool phone)
     {
         var page = await SignInAsync("Dana Player", "/me", phone);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "My account", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".me-value")).ToContainTextAsync("@");
         await Assertions.Expect(page.GetByLabel("Your name")).ToHaveValueAsync("Dana Player");
@@ -90,6 +91,7 @@ public class MyPagesTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("BoardGameGeek username (optional)")).ToHaveValueAsync(phone ? "dana_phone" : "dana_desk");
 
         // Someone else's name is refused, and nothing else changes.
@@ -113,6 +115,7 @@ public class MyPagesTests(RunningApp app)
     {
         var page = await SignInAsync("Dana Player", "/me/channels", phone);
         await page.WaitForURLAsync(app.BaseUrl + "/me/emails");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Notifications", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Email goes to .+@") })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".nt-table tbody th")).ToContainTextAsync(["Nominations open", "Voting open", "Voting closes soon", "Tables published", "Your seat changed"]);
@@ -125,6 +128,7 @@ public class MyPagesTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your notifications are saved.");
         await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Tables published by email")).Not.ToBeCheckedAsync();
 
         await page.GetByLabel("Tables published by email").CheckAsync();
@@ -165,6 +169,7 @@ public class PastNightsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await page.GotoAsync(app.BaseUrl + "/past-nights");
             await page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" }).ClickAsync();
             await page.WaitForURLAsync(app.BaseUrl + "/past-nights");
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Past nights", Exact = true })).ToBeVisibleAsync();
             var night = page.Locator("article.hi-night").First;
             await Assertions.Expect(night).ToContainTextAsync("Closed");
