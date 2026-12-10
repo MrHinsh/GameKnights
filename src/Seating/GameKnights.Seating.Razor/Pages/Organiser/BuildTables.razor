@@ -42,7 +42,7 @@ else
             <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish tables</button>
         </div>
     </div>
-    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like; once you have tables, building again keeps the new draft to compare and your tables change only when you use one. Turn placement rules on or off, or reorder them, for this night only; "Use the club's rules" goes back. Every change is saved as you make it; nothing is shown to attendees until you publish.</p>
+    <p role="note" class="help"><strong>Help:</strong> Tick the games that run, then drag people onto tables, or use "Move to table…" beside each name. Points and voters show under every strategy. To compare strategies, keep a draft from each and use the one you like; once you have tables, building again keeps the new draft to compare and your tables change only when you use one. Turn policies on or off, or reorder them, for this night only; "Use the club's policies" goes back. Every change is saved as you make it; nothing is shown to attendees until you publish.</p>
     @if (build.Strategies.FirstOrDefault(s => s.Name == Strategy) is { } chosen)
     {
         <p class="note">@chosen.DisplayName: @chosen.HowItWorks</p>
@@ -87,9 +87,9 @@ else
     }
 
     <section aria-labelledby="nightrules">
-        <h2 id="nightrules">This night's placement rules</h2>
+        <h2 id="nightrules">This night's policies</h2>
         <p class="note">The club's rules apply unless you change them here, for this night only. Seats show the rules they break or meet.</p>
-        <PlacementRulesPicker NightId="View.GameNightId" Legend="Placement rules for this night" Changed="RulesChanged" />
+        <PlacementRulesPicker NightId="View.GameNightId" Legend="Policies for this night" Changed="RulesChanged" />
     </section>
 
     <section aria-labelledby="pts">

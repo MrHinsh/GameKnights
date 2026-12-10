@@ -54,9 +54,13 @@ public sealed record ProposalTableView(int TableNo, string GameName, string Host
 /// <summary>A placement rule's result on one seat: a hard rule's warning or a soft rule's hint (FR-045).</summary>
 public sealed record SeatRuleView(Guid PersonId, string Rule, bool Warning, string Reason);
 
-/// <summary>One placement rule as the organiser sees it (FR-044): built or not, on or off, its place and settings.</summary>
+/// <summary>
+/// One policy as the organiser sees it (FR-044; "placement rule" until 2026-12-10): built or not, on or
+/// off, its place and settings, and the feature it is grouped under on the Policies page (NM-16).
+/// </summary>
 public sealed record PlacementRuleView(
-    string Name, string DisplayName, string Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings);
+    string Name, string DisplayName, string Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings,
+    string Feature = "");
 
 /// <summary>Two people kept apart (FR-046). Organisers only.</summary>
 public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);

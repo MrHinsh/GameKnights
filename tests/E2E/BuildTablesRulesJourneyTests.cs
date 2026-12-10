@@ -111,8 +111,8 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         await nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") }).UncheckAsync();
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("for this night");
         await Assertions.Expect(nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") })).Not.ToBeCheckedAsync();
-        await nightRules.GetByRole(AriaRole.Button, new() { Name = "Use the club's rules" }).ClickAsync();
-        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("club's placement rules again");
+        await nightRules.GetByRole(AriaRole.Button, new() { Name = "Use the club's policies" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("club's policies again");
         await Assertions.Expect(nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") })).ToBeCheckedAsync();
     }
 

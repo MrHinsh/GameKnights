@@ -41,7 +41,7 @@ public sealed class PlacementRulesScreen(IManagePlacementRules rules, IPeopleQue
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
-            return ApiResult<PlacementRulesView>.Fail("organisers-only", "Sign in as an organiser to change placement rules.");
+            return ApiResult<PlacementRulesView>.Fail("organisers-only", "Sign in as an organiser to change policies.");
         }
 
         var done = await act(me, ct);
@@ -70,10 +70,18 @@ public sealed class PlacementRulesScreen(IManagePlacementRules rules, IPeopleQue
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
 
         return ApiResult<PlacementRulesView>.Success(new PlacementRulesView(
-            list.Value!.Select(r => new PlacementRuleView(r.Name, r.DisplayName, r.Kind.ToString(), r.HowItWorks, r.Help, r.Built, r.On, r.Order, r.Settings)).ToList(),
+            list.Value!.Select(r => new PlacementRuleView(r.Name, r.DisplayName, r.Kind.ToString(), r.HowItWorks, r.Help, r.Built, r.On, r.Order, r.Settings, FeatureName(r.Feature))).ToList(),
             pairs.Value!.Select(p => new KeepApartPairView(p.Id, Person(p.PersonA), Person(p.PersonB))).ToList(),
             newcomers.Select(Person).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList(),
             everyone.Select(OpenLinkScreen.ToView).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList(),
             night));
     }
+
+    /// <summary>The heading each policy is grouped under on the Policies page (NM-16).</summary>
+    public static string FeatureName(PolicyFeature feature) => feature switch
+    {
+        PolicyFeature.Newcomers => "Newcomers",
+        PolicyFeature.Teaching => "Teaching",
+        _ => "Keep-apart pairs",
+    };
 }

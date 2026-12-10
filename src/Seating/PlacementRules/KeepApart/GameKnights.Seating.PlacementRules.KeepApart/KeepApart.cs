@@ -30,6 +30,8 @@ public sealed class KeepApart : IPlacementRule
 
     public Type SettingsType => typeof(KeepApartSettings);
 
+    public PolicyFeature Feature => PolicyFeature.KeepApart;
+
     public PlacementRuleKind Kind => PlacementRuleKind.Hard;
 
     public string Help =>

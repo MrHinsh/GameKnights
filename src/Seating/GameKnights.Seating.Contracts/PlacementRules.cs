@@ -76,6 +76,9 @@ public interface IPlacementRule : IOption
 {
     PlacementRuleKind Kind { get; }
 
+    /// <summary>The feature the policy comes from and belongs to; the Policies page groups by it (NM-16).</summary>
+    PolicyFeature Feature { get; }
+
     /// <summary>Plain-language help for the organiser's admin page.</summary>
     string Help { get; }
 
@@ -112,8 +115,21 @@ public sealed class NoPlacementRules : IPlacementRules
     public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => 0;
 }
 
-/// <summary>A rule as the organiser's admin page lists it.</summary>
-public sealed record PlacementRuleDto(string Name, string DisplayName, PlacementRuleKind Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings);
+/// <summary>
+/// The features policies come from (NM-16): Keep-apart pairs, newcomers (FR-022b) and teaching (the host's
+/// teaching choice and the players' teach answers). A policy is listed only where its feature is set up.
+/// </summary>
+public enum PolicyFeature
+{
+    KeepApart,
+    Newcomers,
+    Teaching,
+}
+
+/// <summary>A policy as the organiser's Policies page lists it, with the feature it is grouped under.</summary>
+public sealed record PlacementRuleDto(
+    string Name, string DisplayName, PlacementRuleKind Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings,
+    PolicyFeature Feature = PolicyFeature.KeepApart);
 
 /// <summary>One entry of the organiser's list: a rule by name and whether it is on, in order.</summary>
 public sealed record PlacementRuleChoice(string Name, bool On);
@@ -154,6 +170,13 @@ public interface IManagePlacementRules
     Task<Result<IReadOnlyList<PlacementRuleDto>>> GetNightAsync(GameNightId night, PersonId organiser, CancellationToken ct);
     /// <summary>Override the list for one night; null returns the night to the club's list.</summary>
     Task<Result<IReadOnlyList<PlacementRuleDto>>> SetNightAsync(GameNightId night, IReadOnlyList<PlacementRuleChoice>? choices, PersonId organiser, CancellationToken ct);
+    /// <summary>
+    /// A series' policies: its own list, else the club's (NM-16). Its API operation and MCP tool are not
+    /// named yet (T222), so no screen calls this until they are.
+    /// </summary>
+    Task<Result<IReadOnlyList<PlacementRuleDto>>> GetSeriesAsync(Guid series, PersonId organiser, CancellationToken ct);
+    /// <summary>Give a series its own list; null returns it to the club's. Nights already open keep theirs.</summary>
+    Task<Result<IReadOnlyList<PlacementRuleDto>>> SetSeriesAsync(Guid series, IReadOnlyList<PlacementRuleChoice>? choices, PersonId organiser, CancellationToken ct);
     Task<Result<IReadOnlyList<KeepApartPairDto>>> GetPairsAsync(PersonId organiser, CancellationToken ct);
     Task<Result<IReadOnlyList<KeepApartPairDto>>> AddPairAsync(PersonId a, PersonId b, PersonId organiser, CancellationToken ct);
     Task<Result<IReadOnlyList<KeepApartPairDto>>> RemovePairAsync(Guid pairId, PersonId organiser, CancellationToken ct);

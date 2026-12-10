@@ -1,4 +1,4 @@
-@* The placement rules to warn about, on or off and in order (FR-043): the club's on Club defaults (board 11),
+@* The policies (placement rules until 2026-12-10) to warn about, on or off and in order (FR-043): the club's on Club defaults (board 11),
    or one night's on Build tables, which can go back to the club's. Each change is saved at once and audited. *@
 @inject IClubApi Api
 
@@ -33,7 +33,7 @@
         @if (NightId is not null)
         {
             <div class="row">
-                <button disabled="@Busy" @onclick="BackToClub">Use the club's rules</button>
+                <button disabled="@Busy" @onclick="BackToClub">Use the club's policies</button>
             </div>
         }
     }
@@ -43,7 +43,7 @@
     /// <summary>A night's own rules; null for the club's.</summary>
     [Parameter] public Guid? NightId { get; set; }
 
-    [Parameter] public string Legend { get; set; } = "Placement rules (warn when a seat breaks one)";
+    [Parameter] public string Legend { get; set; } = "Policies (warn when a seat breaks one)";
 
     /// <summary>Told what changed, for the page's live status.</summary>
     [Parameter] public EventCallback<string> Changed { get; set; }
@@ -69,7 +69,7 @@
         return Run(() => Api.SetPlacementRulesAsync(list, NightId), $"{View!.Rules[index].DisplayName} moved {(by < 0 ? "up" : "down")}{Scope}.");
     }
 
-    private Task BackToClub() => Run(() => Api.ClearNightPlacementRulesAsync(NightId!.Value), "This night uses the club's placement rules again.");
+    private Task BackToClub() => Run(() => Api.ClearNightPlacementRulesAsync(NightId!.Value), "This night uses its series' or the club's policies again.");
 
     private string Scope => NightId is null ? "" : " for this night";
 
