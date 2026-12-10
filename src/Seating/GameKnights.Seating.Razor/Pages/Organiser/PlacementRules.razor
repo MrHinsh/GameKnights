@@ -12,13 +12,11 @@
 
 @if (Scope == "club")
 {
-    <p class="crumb">Organise › Policies</p>
     <h1 class="pol-title">Club policies</h1>
     <p class="help" role="note"><strong>Help:</strong> Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with these; you can change them there.</p>
 }
 else
 {
-    <p class="crumb">Organise › Nights and series › @Name</p>
     <h1 class="pol-title">@Title</h1>
     <p class="note">@(Scope == "series"
         ? "These start as the club's policies. A changed one is marked, and stays changed when the club's default changes."

@@ -1,0 +1,91 @@
+using GameKnights.GameNights.Contracts;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// Policies (board 18, T222) on a desktop and a phone: the club's policies grouped as drawn with one Save and
+/// Cancel and Manage pairs expanding in place; a night's policies changed after it opened apply to it, and a
+/// later club change leaves it as it is. Set ORG_SHOTS to a folder to keep screenshots.
+/// </summary>
+public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task Club_policies_show_as_drawn(int width, int height)
+    {
+        var page = await app.OrganiserAtAsync("/organiser/placement-rules", "/organiser/placement-rules");
+        await page.SetViewportSizeAsync(width, height);
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Club policies");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Keep apart", Level = 2 })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("Fairness")).ToHaveCountAsync(0);
+
+        var manage = page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex(@"^Manage pairs \(\d+\)$") });
+        await manage.ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Keep apart" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Members" }).Last).ToHaveAttributeAsync("href", "/organiser/members");
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save policies" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Cancel" })).ToBeVisibleAsync();
+
+        var wider = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > window.innerWidth + 1");
+        Assert.False(wider, "The page scrolls sideways.");
+        await Shot(page, $"policies-{width}.png");
+    }
+
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task A_nights_own_change_applies_after_it_opens_and_a_later_club_change_leaves_it(int width, int height)
+    {
+        Guid night;
+        using (var scope = app.Services.CreateScope())
+        {
+            night = (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct))[0].Id.Value;
+        }
+
+        // The club has Keep-apart on.
+        var page = await app.OrganiserAtAsync("/organiser/placement-rules", "/organiser/placement-rules");
+        await page.SetViewportSizeAsync(width, height);
+        var club = page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First;
+        await club.SetCheckedAsync(true);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
+
+        // The organiser turns it off for the night: it applies, and is marked changed.
+        await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString());
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync("policies");
+        await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(false);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save night policies" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
+        await page.ReloadAsync();
+        await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
+        await Assertions.Expect(page.Locator(".pol-changed").First).ToBeVisibleAsync();
+        await Shot(page, $"policies-night-{width}.png");
+
+        // A later club change leaves the night as it is.
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/organiser/placement-rules").ToString());
+        await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(false);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
+        await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(true);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
+        await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString());
+        await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
+    }
+
+    private static async Task Shot(IPage page, string name)
+    {
+        if (Environment.GetEnvironmentVariable("ORG_SHOTS") is { Length: > 0 } folder)
+        {
+            Directory.CreateDirectory(folder);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, name), FullPage = true });
+        }
+    }
+}
