@@ -171,12 +171,8 @@ public sealed class OpenLinkScreen(
             return Fail<PersonView>(nightId.Refusal!);
         }
 
+        // Sign-up stays open in the Host call and after Voting closes; a late sign-up has no ballot (FR-001; NM-8).
         var actor = await current.GetPersonIdAsync();
-        if (await SignUpClosedAsync(nightId.Value, actor, ct) is { } closed)
-        {
-            return Fail<PersonView>(closed);
-        }
-
         var added = await addNameOnly.AddAsync(name, actor, Channel.OpenLink, ct);
         if (!added.IsSuccess)
         {
@@ -202,30 +198,9 @@ public sealed class OpenLinkScreen(
             return ApiResult<PersonView>.Fail("person-not-found", "We don't know that name.");
         }
 
-        if (await SignUpClosedAsync(nightId.Value, actor, ct) is { } closed)
-        {
-            return Fail<PersonView>(closed);
-        }
-
+        // Sign-up stays open in the Host call and after Voting closes; a late sign-up has no ballot (FR-001; NM-8).
         var registered = await register.RegisterAsync(nightId.Value, person.Id, actor, channel, ct);
         return registered.IsSuccess ? ApiResult<PersonView>.Success(LinkView(person)) : Fail<PersonView>(registered.Refusal!);
-    }
-
-    /// <summary>
-    /// Voting is how people sign up: adding a name and ranking games, or coming with no picks. So signing
-    /// up through the link closes when voting closes. Organisers can still add anyone, at any time.
-    /// </summary>
-    private async Task<Refusal?> SignUpClosedAsync(GameNightId night, PersonId? actor, CancellationToken ct)
-    {
-        if (actor is { } a && await membership.GetRoleAsync(a, ct) == RoleDto.Organiser)
-        {
-            return null;
-        }
-
-        var voting = (await selection.GetPhasesAsync(night, ct)).FirstOrDefault(p => p.Kind == PhaseKindDto.Voting);
-        return voting?.State == PhaseStateDto.Closed
-            ? Refuse.Conflict("registration-closed", "Voting has closed for this game night, and signing up with it. Ask an organiser to add you.")
-            : null;
     }
 
     public async Task<ApiResult<bool>> WithdrawAsync(string link, Guid night, Guid personId, CancellationToken ct)
