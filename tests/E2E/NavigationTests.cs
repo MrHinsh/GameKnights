@@ -111,11 +111,12 @@ public class NavigationTests(RunningApp app)
 
         // A night they aren't coming to yet: one click, and their row is marked "(you)".
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        var other = await page.Locator("article a[href*='/nights/']").Last.GetAttributeAsync("href");
+        var other = await page.Locator("article").Filter(new() { HasText = "You're not signed up" }).Locator("a[href*='/nights/']").First.GetAttributeAsync("href");
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
         await page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("(you)");
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToHaveCountAsync(0);
