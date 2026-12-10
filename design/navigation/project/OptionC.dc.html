@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option C: member tabs, side menu for organiser and admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,sans-serif}
+a{color:#1d4fae}a:hover{color:#163d87}
+</style>
+</helmet>
+<div style="width:1320px;height:1000px;box-sizing:border-box;padding:40px;background:#f6f6f4;color:#1b1b1f;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:30px">C · Member tabs, with a side menu inside Organise and Admin</h1>
+<p style="margin:0;font-size:15px;color:#5c5c63;max-width:940px">The header stays short for everyone: Tonight, Nights, plus an Organise and an Admin link for people with those roles. Inside Organise or Admin a side menu lists that area's pages. On a phone, members get a bottom tab bar.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Desktop · inside Organise</div>
+<div style="background:#ffffff;border:1px solid #d9d9d4;border-radius:10px;overflow:hidden">
+<div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px">
+<div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
+<div style="display:flex;gap:22px;font-size:15px;align-items:center;flex:1"><span>Tonight</span><span>Nights</span><span style="border-bottom:3px solid #ffffff;padding:20px 0 17px">Organise</span><span>Admin</span></div>
+<span style="font-size:14px">Martin ▾</span>
+</div>
+<div style="display:flex;height:300px">
+<div style="width:220px;border-right:1px solid #d9d9d4;padding:16px 10px;display:flex;flex-direction:column;font-size:15px">
+<span style="padding:10px 12px;background:#eef2fa;border-radius:6px;font-weight:700">Dashboard</span>
+<span style="padding:10px 12px">Nights</span><span style="padding:10px 12px">Build tables</span><span style="padding:10px 12px">Members</span><span style="padding:10px 12px">Policies</span><span style="padding:10px 12px">Club settings</span><span style="padding:10px 12px">Audit trail</span>
+</div>
+<div style="flex:1;padding:24px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:22px;font-weight:700">Dashboard</div>
+<div style="height:16px;width:60%;background:#ecece8;border-radius:4px"></div>
+<div style="height:16px;width:45%;background:#ecece8;border-radius:4px"></div>
+<div style="height:120px;width:100%;background:#f6f6f4;border:1px dashed #d9d9d4;border-radius:8px"></div>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · member</div>
+<div style="width:260px;height:300px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">SSBG · Tonight</div>
+<div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:8px"><div style="height:14px;width:70%;background:#ecece8;border-radius:4px"></div><div style="height:14px;width:50%;background:#ecece8;border-radius:4px"></div></div>
+<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:12px">
+<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700">Tonight</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Nights</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Organise</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Me</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · Organise tab</div>
+<div style="width:260px;height:300px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">Organise</div>
+<div style="flex:1;padding:8px 16px;display:flex;flex-direction:column;font-size:15px">
+<span style="padding:7px 0">Dashboard ›</span><span style="padding:7px 0">Build tables ›</span><span style="padding:7px 0">Members ›</span><span style="padding:7px 0">Policies ›</span><span style="padding:7px 0">More ›</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:15px;max-width:420px;padding-top:28px">
+<div style="font-weight:700">A plain member sees only</div>
+<div style="color:#5c5c63">Tonight · Nights · Me. "Me" holds My account and Use with AI.</div>
+<div style="font-weight:700;padding-top:8px">For</div>
+<div style="color:#5c5c63">Short header; room for all 7 organiser pages; areas feel separate, like the System admin area you asked for.</div>
+<div style="font-weight:700;padding-top:8px">Against</div>
+<div style="color:#5c5c63">Two kinds of menu to build and keep consistent.</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

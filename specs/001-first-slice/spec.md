@@ -22,8 +22,8 @@ the design doc wins and this spec is corrected.
 **Goal**: SSBG runs its whole weekly cycle (nominate, vote, build tables, publish) in the app, beside
 the sheet, so the sheet can later be retired. Every stage and table building choice in docs/design.md
 is a strategy of an extension point, chosen per game night from settings, never a fixed code path.
-This slice builds the seams for every extension point and the strategies Democracy needs (volunteer
-hosts, host picks, ranked choice, table building By hand, with Borda and with STV (STV moved into this slice on
+This slice builds the seams for every extension point and the strategies Democracy needs (Open host
+call, named Volunteer until 2026-12-10, host picks, ranked choice, table building By hand, with Borda and with STV (STV moved into this slice on
 2026-12-09), and the placement rules
 Keep-apart pairs, Newcomers off heavy games and Newcomers at teaching tables);
 the Fairness placement rule,
@@ -616,7 +616,79 @@ words stay as the record of what was asked then.
   configuration outside development. Storage for club images. SQL Server as a second database:
   SQLite is the one database.
 - Still open, listed once in plan.md section 9 (Needs Martin): NM-1 to NM-4, NM-6, NM-8 to NM-14 and
-  NM-16 to NM-23.
+  NM-16 to NM-23. (Answered 2026-12-10: see the next session.)
+
+### Session 2026-12-10 (the Needs Martin answers)
+
+Martin's answers to plan.md section 9 (NM-1 to NM-23) and two questions from the build. Where an
+earlier session or requirement says otherwise, this session wins; the earlier words stay as the
+record of what was asked then.
+
+- Q: Who may use the System admin area (NM-1)? → A: The owner only: whoever ran first run, plus
+  people they name. This is a new role, **system admin**. Organisers who are not system admins
+  cannot open it.
+- Q: Which slice (NM-2)? → A: The area and the moves of Theme and Email setup into it are slice 1.
+  Import, Export and Backup come in a later slice (which one is not decided).
+- Q: Addresses and names (NM-3)? → A: `/admin/theme`, `/admin/email`, `/admin/import`,
+  `/admin/export`, `/admin/backups`. An "Admin" link in the header is seen only by system admins.
+  Tools: `import_club_history`, `export_club_data`, `list_backups`, `take_backup`,
+  `restore_backup`, with API operations named to match.
+- Q: Export's format and a safe restore (NM-4)? → A: Export is one JSON file, the same shape as the
+  club import file (contracts/club-import.md). A restore is confirmed by typing the club's name and
+  takes a backup automatically first. Backups are stored in blob storage. Nothing writes them today
+  (`Storage__BlobEndpoint` and `Database__BackupContainer` are read by nothing): a scheduled worker
+  that takes backups into the blob container is to be built.
+- Q: The contrast check organisers see on the Theme page (NM-6)? → A: Removed. The automated
+  contrast test stays.
+- Q: When can a person add their own name (NM-8)? → A: During the Host call, and late, after Voting
+  closes. Sign-up does not close when voting closes. A late sign-up carries no ballot; table
+  building fits them in.
+- Q: Does nominating a game sign the host up (NM-9)? → A: Yes. "Signed up" means on the night's
+  list: counted and seated by table building, shown on the sign-up list and sent the night's
+  emails. Their nominated game counts as one of their picks.
+- Q: The organiser and member menus (NM-10, NM-11)? → A: Follow the design canvas, and the whole
+  navigation is rebuilt. Correction: it was never decided that "Use with your AI assistant" goes in
+  a member's menu; that claim is withdrawn everywhere. It is shown nowhere except the person's own
+  admin page, which has an MCP page telling them how to use it. Navigation must serve members,
+  organisers and system admins (organisers and system admins may also be members who take part); it
+  may be one menu or several. It is not designed yet: a new design is needed and must be approved
+  by Martin before any of it is built.
+- Q: The name of Democracy's host selection strategy (NM-12)? → A: "Open host call" (it was
+  "Volunteer").
+- Q: "Closes soon" (NM-13)? → A: Up to 3 reminders, each on its own timer before a scheduled close,
+  configurable. Each can go to browser notifications, email, or both. Browser notifications are new
+  and needed by this decision; their design is not decided, and which slice they are built in is
+  open.
+- Q: Players who need a teach at teaching tables, on by default (NM-14)? → A: The club's policies
+  set whether "table teach" is on or off by default; each host can override it for their own table.
+- Q: Placement rules, one page each or one shared page (NM-16)? → A: Placement rules are renamed
+  **Policies**. Strategies stay "strategies"; the earlier ban on the word "policy" no longer applies
+  to them. One shared page, as built, but the policies are grouped by the feature they come from and
+  pertain to, and only policies that apply to things that are configured are shown. There are Club
+  policies, and Night and series policies, which take the club's default but may differ; the
+  inheritance must be well tested. Where this spec says "placement rule" it now means policy.
+- Q: Tool names for five organiser moments (NM-17)? → A: `nominate_for_member` (M21),
+  `sign_up_for_member` (M34), `list_strategies` (M49), `change_night` (M50), `set_table_players`
+  (M101).
+- Q: Are organisers flagged as newcomers (NM-18)? → A: No, as built.
+- Q: Unpublish tables (NM-19)? → A: Later, not slice 1. Organisers can still move seats after
+  publishing.
+- Q: The design canvas (NM-20)? → A: Export it into the repository with each board's approval
+  status, link it from each page in the plan, and keep it up to date for each page.
+- Q: Who owns the Host call phase (NM-21)? → A: Adding your name and clicking "Host games" makes you
+  a host, and then you pick games, so it is still two stages: host selection, then game offering.
+  Which strategy owns the Host call phase in code is still open.
+- Q: Can a nomination's player range or expansions change after voting closes (NM-22)? → A: An
+  organiser can; the host cannot.
+- Q: Is the teach allowance required at first run (NM-23)? → A: No. It may be left empty: no
+  allowance is added.
+- Q: Where does the first organiser land when the club has no name (from the build)? → A: On Club
+  settings, not `/organiser`.
+- Q: A 19:00 start time when none is set (from the build)? → A: No fallback in code; the series
+  start time is asked at first run.
+- Still open: which strategy owns the Host call phase in code (NM-21); the navigation's design
+  (NM-11); the design of browser notifications and their slice (NM-13); the slice of Import, Export
+  and Backup (NM-2).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -1169,7 +1241,8 @@ paper.
   moved from the club's settings to that rule's). Known limitation: a person without an account who
   types their name afresh on a new device gets a new person record and is flagged; the name picker
   MUST offer existing names first, and an organiser can unmark them or merge the duplicate. A
-  signed-in member is always matched to their own person record.
+  signed-in member is always matched to their own person record. Organisers are not flagged as
+  newcomers automatically (decided 2026-12-10, as built); an organiser can still be marked by hand.
 - **FR-023**: The organiser MUST be able to seat participants by drag and drop and by buttons; each
   host MUST be seated at their own game; no table may exceed its maximum.
 - **FR-024**: Tables MUST stay a draft, unseen by members, until the organiser explicitly clicks
@@ -1196,8 +1269,14 @@ paper.
   holds its own copy of one. The organiser MUST choose which rules apply: in the organiser's admin
   section an organiser turns each rule on or off and orders them, and can override that list for a
   night. A rule that is off MUST have no effect and show nothing. Each change MUST be audited.
-- **FR-044**: Each placement rule MUST be a strategy with its own settings, plain-language help
-  (FR-033a) and organiser admin page, and MUST declare its kind, hard (must not be broken) or soft
+- **FR-044**: (Reworded 2026-12-10: placement rules are now called **Policies**.) Each policy MUST
+  be a strategy with its own settings and plain-language help (FR-033a). All policies are set on one
+  shared page, as built, grouped by the feature they come from and pertain to; only policies that
+  apply to things that are configured MUST be shown. There MUST be Club policies, and Night and
+  series policies that take the club's default but may differ for a series or a night; this
+  inheritance MUST be tested. "Table teach" (Players who need a teach at teaching tables, FR-046a)
+  is a Club policy, on or off by default as the club sets it, and each host MAY override it for
+  their own table. Each policy MUST declare its kind, hard (must not be broken) or soft
   (a preference), and one check: would seating this person at this table break or favour the rule?
   The check MUST answer allow, block or prefer, with a plain-language reason, and MUST give the same
   answer for the same seating snapshot. A rule MUST own its own data; data several rules read (who
@@ -1234,7 +1313,7 @@ paper.
 **Reminders and export**
 
 - **FR-028**: Account holders MUST receive email for nominations open, voting open, voting closes
-  soon (only where voting's close is scheduled), tables published and seat changed, each with a
+  soon (only where voting's close is scheduled; up to 3 reminders, by email, browser notification or both: FR-056), tables published and seat changed, each with a
   direct link; members MUST be able to turn message types off.
 - **FR-029**: The organiser screen MUST offer a ready-to-paste WhatsApp reminder that carries the
   club link and the next deadline, where a close is scheduled; otherwise it says what is open now.
@@ -1277,7 +1356,7 @@ paper.
   Build tables screen MUST show the expansions with the game and use the host's player range.
 - **FR-038**: Every page MUST use the shared layout and take its colours, fonts and logo from the club's
   theme (docs/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
-  theme; an organiser MUST be able to choose between them in the app, and a club that hasn't chosen
+  theme; a system admin MUST be able to choose between them in the app (an organiser as first written; decided 2026-12-10), and a club that hasn't chosen
   gets the neutral theme. Both MUST meet FR-033's contrast rules. The SSBG theme is dark, as in the
   design canvas (2026-12-09): a black page, white text, yellow and blue accents and its logo, which
   replaces the club's initials in the header and shows on the home page and the centred pages; the
@@ -1298,18 +1377,24 @@ paper.
   whichever sign-in the deployment is configured with and returns the person to the page they were
   going to, the home page by default. The header and the home page MUST link to it.
 
-**System admin area** (decided 2026-12-09; the area is not built; which slice or release is to confirm)
+**System admin area** (decided 2026-12-09; who, where and which slice decided 2026-12-10; the area is not built)
 
 - **FR-050**: The app MUST have a System admin area, separate from the organiser screens, that
   holds Theme, Email setup, Import, Export and Backup. Every moment in it MUST have its screen, its
   API operation and its MCP tool, unless the journey list exempts that moment with a reason, and
-  the parity test MUST pass. To confirm: who may use the area (the owner only, or organisers too),
-  and whether sign-in setup appears in it (the BGG token does not: it stays in Key Vault).
-- **FR-051**: (Decided 2026-12-09.) The System admin area MUST have a Theme page where the club's
+  the parity test MUST pass. Only a **system admin** MAY use it (decided 2026-12-10): a new role,
+  held by whoever ran first run and by the people a system admin names; organisers who are not
+  system admins cannot open it. Its pages are `/admin/theme`, `/admin/email`, `/admin/import`,
+  `/admin/export` and `/admin/backups`, and an "Admin" link in the header MUST be shown to system
+  admins only. The area, Theme and Email setup are slice 1; Import, Export and Backup are a later
+  slice (which one is not decided). To confirm: whether sign-in setup appears in it (the BGG token
+  does not: it stays in Key Vault).
+- **FR-051**: (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
   theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
   and its MCP tool (`set_club_theme`; `get_club_themes` reads the themes to choose from). The page,
   the operations and the tools are built, with the page in the organiser area as
-  `/organiser/theme`; the page MUST move to the System admin area.
+  `/organiser/theme`; the page MUST move to the System admin area. The contrast check shown on the
+  page MUST be removed (decided 2026-12-10); the automated contrast test stays.
 - **FR-051a**: (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
   club sets its own mail account (SMTP) in the app: the server, port, from address, user name and
   password, and whether email is on. Email MUST be off by default, and nobody gets any email until
@@ -1317,14 +1402,33 @@ paper.
   (`GET` and `PUT /api/club/email`, `POST /api/club/email/test`) and its MCP tool
   (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
   are built, with the page in the organiser area as `/organiser/email`; the page MUST move to the
-  System admin area.
-- **FR-052**: Import MUST load the club's history from the club import file
+  System admin area (`/admin/email`).
+- **FR-052**: (Later slice.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
   (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
   build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import.
-- **FR-053**: Export MUST give the whole club's data. It is separate from the per-night exports of
-  FR-030, which stay. To confirm: its format.
-- **FR-054**: Backup MUST let the person see the backups, take one now and restore one. To
-  confirm: how a restore is made safe.
+- **FR-053**: (Later slice.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
+  club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
+  is separate from the per-night exports of FR-030, which stay.
+- **FR-054**: (Later slice.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
+  `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
+  MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
+  restore MUST be confirmed by typing the club's name and MUST take a backup automatically first
+  (decided 2026-12-10).
+
+**Navigation** (decided 2026-12-10; not designed)
+
+- **FR-055**: Navigation MUST serve members, organisers and system admins; organisers and system
+  admins may also be members who take part. It may be one menu or several. The whole navigation is
+  to be rebuilt, following the design canvas, from a new design that Martin approves before any of
+  it is built. "Use with your AI assistant" MUST NOT be in any menu: it is shown only on the
+  person's own admin page, which MUST have an MCP page telling them how to use it.
+
+**Closes soon reminders** (decided 2026-12-10)
+
+- **FR-056**: Before a scheduled close, up to 3 "closes soon" reminders MUST be sent, each on its
+  own timer, configurable. Each reminder MUST go to browser notifications, email, or both, as set.
+  Browser notifications are new and needed by this decision; their design is not decided, and which
+  slice builds them is open.
 
 **Audit and privacy**
 

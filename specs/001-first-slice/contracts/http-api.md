@@ -300,7 +300,7 @@ applies.
 | Field | Holds | Democracy's value |
 |---|---|---|
 | `preset` | The preset's name, where one was chosen | `Democracy` |
-| `hostSelection` | `{ strategy, settings }` | `Volunteer`; games each host may run: 1 |
+| `hostSelection` | `{ strategy, settings }` | `Volunteer` as built (the strategy is renamed "Open host call", decided 2026-12-10, T219); games each host may run: 1 |
 | `gameOffering` | `{ strategy, settings }` | `HostPicks`; games per host: 3 |
 | `participantChoice` | `{ strategy, settings }` | `RankedChoice`; maximum ranks 3, minimum 1 |
 | `tableBuilding` | `{ offered: [strategy], default }` | offered `ByHand`, `Borda`, `Stv`; default `ByHand` |
@@ -336,7 +336,7 @@ already set is not audited. A member's sign-in and email address are not setting
 changed here.
 
 **The club's email** (the screen is `/organiser/email`, Email in the organiser menu; decided
-2026-12-09: it moves to the System admin area, not built, T192; see System admin area, planned)
+2026-12-09: it moves to the System admin area at `/admin/email`, system admins only (decided 2026-12-10), not built, T192; see System admin area)
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
@@ -353,29 +353,35 @@ set up in the app wins.
 organiser of …" or "You're no longer an organiser of …", unless they turned that email off
 (`RoleChanged` in `GET · PUT /me/channels`). Nobody is emailed about a change they made themselves.
 
-## System admin area, planned (not built)
+## System admin area (planned; decided 2026-12-09 and 2026-12-10)
 
-Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to T196). The
-System admin area is separate from the organiser screens and holds Theme, Email setup, Import,
-Export and Backup. Each moment has its screen, its API operation and its MCP tool
-(contracts/mcp-tools.md), unless the journey list exempts it with a reason. None of the new
-operations below exists; the Theme and Email setup operations are built and decided, with their
-paths as they are. To confirm: who may call them (the owner only, or organisers too), so the Auth
-column is open (the built ones are for organisers today); every path of an operation not built
-is a placeholder name; and which slice or release.
+Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
+T196) and 2026-12-10 (plan.md, NM-1 to NM-4). The System admin area is separate from the organiser
+screens and holds Theme, Email setup, Import, Export and Backup. Each moment has its screen, its API
+operation and its MCP tool (contracts/mcp-tools.md), unless the journey list exempts it with a
+reason. Only a **system admin** may call these operations (a new role: whoever ran first run, plus
+the people a system admin names); as built, the Theme and Email setup operations are for organisers
+and change to system admins (T192, T212). The refusal code for a caller who is not a system admin is
+not named yet. Pages: `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`,
+`/admin/backups`. The area, Theme and Email setup are slice 1; Import, Export and Backup are a later
+slice. The new operations are named to match their tools (`ImportClubHistory`, `ExportClubData`,
+`ListBackups`, `TakeBackup`, `RestoreBackup`); their paths below are as first written and are not
+yet confirmed.
 
-| Method | Path (to confirm) | Auth | Purpose | State |
+| Method | Path | Auth | Purpose | State |
 |---|---|---|---|---|
-| GET | /club/themes | To confirm | Theme (FR-051, decided): the themes to choose from. Its page moves from `/organiser/theme` into the System admin area (T099, T192) | Operation built; the move is not |
-| PUT | /club/theme | To confirm | Theme (FR-051, decided): choose the club's theme (see Organisers) | Operation built; the move is not |
-| GET · PUT | /club/email | To confirm | Email setup (FR-051a, decided): the club's own SMTP account, set in the app by the club; off by default (see Member settings and email setup, as built). Its page moves from `/organiser/email` into the System admin area (T196, T192) | Operations built; the move is not |
-| POST | /club/email/test | To confirm | Email setup (FR-051a, decided): the test send | Operation built; the move is not |
-| POST | /import | To confirm | Import: load the club's history from the club import file (contracts/club-import.md); the same import the build-time import uses (FR-052) | Not built (T193) |
-| GET | /export | To confirm | Export: the whole club's data, not the per-night CSVs of FR-030 (FR-053). Format to confirm | Not built (T194) |
-| GET | /backups | To confirm | Backup: see the backups (FR-054) | Not built (T195) |
-| POST | /backups | To confirm | Backup: take one now (FR-054) | Not built (T195) |
-| POST | /backups/{id}/restore | To confirm | Backup: restore one (FR-054). How a restore is made safe is to confirm | Not built (T195) |
+| GET | /club/themes | system admin | Theme (FR-051): the themes to choose from. Page `/admin/theme` (T192). The contrast check shown on the page is removed (decided 2026-12-10, T214) | Operation built for organisers; the move is not |
+| PUT | /club/theme | system admin | Theme (FR-051): choose the club's theme | Operation built for organisers; the move is not |
+| GET · PUT | /club/email | system admin | Email setup (FR-051a): the club's own SMTP account, set in the app; off by default (see Member settings and email setup, as built). Page `/admin/email` (T196, T192) | Operations built for organisers; the move is not |
+| POST | /club/email/test | system admin | Email setup (FR-051a): the test send | Operation built for organisers; the move is not |
+| POST | /import (path not confirmed) | system admin | `ImportClubHistory`: load the club's history from the club import file (contracts/club-import.md); the same import the build-time import uses (FR-052). Page `/admin/import` | Not built; later slice (T193) |
+| GET | /export (path not confirmed) | system admin | `ExportClubData`: the whole club's data as one JSON file in the shape of the club import file (FR-053); not the per-night CSVs of FR-030. Page `/admin/export` | Not built; later slice (T194) |
+| GET | /backups (path not confirmed) | system admin | `ListBackups`: see the backups in blob storage (FR-054). Page `/admin/backups` | Not built; later slice (T195) |
+| POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; later slice (T195) |
+| POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; later slice (T195) |
 
+Backups are also taken by a scheduled worker into the blob container (T213); it has no operation
+of its own. Naming another system admin is a moment with no operation or tool named yet (NM-24).
 Whether sign-in setup or the BGG token get operations here is not decided; as built, the BGG token
 is in Key Vault.
 

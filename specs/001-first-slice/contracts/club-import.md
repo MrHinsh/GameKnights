@@ -12,11 +12,13 @@ The test scenarios use the same file.
   reader (`src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`, chosen with `SeedClub=Sheet`);
   there is no Import page, no API operation and no MCP tool, and `Build.ps1` runs no import
   (task T193).
-- **Names to confirm.** The operation and the tool were written here as `POST /api/import` and
-  `import_club_data`, and the page as `/organiser/import`. The page is in the System admin area,
-  not the organiser area, so that address no longer holds; the area's addresses are to confirm.
-- **To confirm:** who may import (who may use the System admin area: the owner only, or
-  organisers too).
+- **Names (decided 2026-12-10, NM-3).** The page is `/admin/import`, the tool `import_club_history`
+  and the API operation `ImportClubHistory` (its path, first written as `POST /api/import`, is not
+  confirmed). `import_club_data` and `/organiser/import` no longer hold.
+- **Who and when (decided 2026-12-10, NM-1, NM-2).** Only a system admin may import. Import is a
+  later slice, not slice 1.
+- **Export uses this shape (decided 2026-12-10, NM-4).** Export (`export_club_data`, FR-053) gives
+  the whole club's data as one JSON file in the same shape as this file.
 
 - **Anonymised** (tests, demos): `tests/assets/senario-*.json`. People are `Person NN`, and the club is
   `Test Club` at `Test Venue`.

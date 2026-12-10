@@ -106,41 +106,56 @@ The teaching tools (d964d8d, b3d31be), the Build tables tools for proposals, the
 the night's points and tables (1220743) and the placement rule tools (21c2ecc) were added on
 2026-12-09 and listed here the same day, against `tests/Architecture/ParityTests.cs`.
 
-`plan.md` section 4 names the tool of every journey moment. Four organiser moments have an API
-operation planned or built and no tool named yet (plan.md, Needs Martin NM-17): nominate for a
-member (M21), sign up or vote for a member (M34), list the stage strategies (M49) and change an
-open night (M50). Offer to host, raffle tickets, host pick and claiming seats are Sortition's
-(feature 002) and have no tool here.
+`plan.md` section 4 names the tool of every journey moment. The five organiser moments that had an
+API operation and no tool were named by Martin on 2026-12-10 (plan.md, NM-17); none of the five
+tools is built yet:
+
+| Tool | Module | What it does | API operation | Row · task |
+| --- | --- | --- | --- | --- |
+| `nominate_for_member` | Selection | Organisers: nominate, change or withdraw a nomination for a chosen member (proxy) | `POST`/`PUT`/`DELETE /api/game-nights/{id}/nominations/for/{personId}`, `PUT /api/game-nights/{id}/nominations/{nid}/teaching/for/{personId}` | M21 · T149 |
+| `sign_up_for_member` | GameNights, Selection | Organisers: sign a member up, or set their picks, for them (proxy), at any time | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT /api/game-nights/{id}/ballots/{personId}` | M34 · T201 |
+| `list_strategies` | Selection | Organisers: every stage strategy by name, its settings and whether it is built | `GET /api/selection/strategies` | M49 · T100 |
+| `change_night` | GameNights | Organisers: change an open night's venue, closing time, capacity limit or table limit | `PUT /api/game-nights/{id}/settings` | M50 · T144 |
+| `set_table_players` | Seating | Organisers: change a table's minimum and maximum players | `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}` | M101 · T208 |
+
+Offer to host, raffle tickets, host pick and claiming seats are Sortition's (feature 002) and have
+no tool here.
 
 Decided later on 2026-12-09 (plan.md section 4i): `save_tables_draft` is removed (T204);
 `get_my_nominations` and `get_build_tables` take the night, since there is no "current night"
 (T204); `create_one_off_night` loses `fitPhases` (T204); `get_club_defaults` and `set_club_defaults`
 lose the usual weekday and start time and take an empty table limit (T206, T202); `set_my_picks`
-accepts no ranked game (T205); a tool is to be added for a table's minimum and maximum players
-(T208; its name is NM-17). Signing out has no tool: a tool call carries its own token.
+accepts no ranked game (T205); `set_table_players` is added for a table's minimum and maximum
+players (T208). Signing out has no tool: a tool call carries its own token.
 
-## System admin area, planned (not built)
+Decided 2026-12-10 (plan.md section 9): the placement rule tools keep their names until the rename
+to Policies reaches the code (T222; new tool names are not decided); `nominate_game` signs the host
+up for the night (T216); `register_for_night` works during the Host call and after Voting closes
+(T215); a nomination's player range and expansions can be changed after voting closes by an
+organiser, not the host (`set_nomination_players`, `add_expansion`, `remove_expansion`; T225).
 
-Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to T196): a
-System admin area, separate from the organiser screens, holding Theme, Email setup, Import, Export
-and Backup. Each moment has its screen, its API operation and its tool, unless the journey list
-exempts it with a reason; no exemption is decided. The Theme and Email setup tools are built and
-decided, with their names as they are. None of the other tools below exists, and each of their
-names is a placeholder to confirm. To confirm: who may use them (the owner only, or organisers
-too), and which slice or release.
+## System admin area (planned; decided 2026-12-09 and 2026-12-10)
 
-| Tool (name to confirm) | What it does | API operation (to confirm) | State |
+Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
+T196) and 2026-12-10 (NM-1 to NM-4): a System admin area, separate from the organiser screens,
+holding Theme, Email setup, Import, Export and Backup, for **system admins** only (a new role:
+whoever ran first run, plus the people a system admin names). Each moment has its screen, its API
+operation and its tool, unless the journey list exempts it with a reason; no exemption is decided.
+The area, Theme and Email setup are slice 1; Import, Export and Backup are a later slice. The tool
+names below are decided (2026-12-10); the API operations are named to match.
+
+| Tool | What it does | API operation | State |
 | --- | --- | --- | --- |
-| `set_club_theme` (with `get_club_themes`, which reads the themes) | Theme (FR-051, decided): choose the club's theme. The tools exist; their page moves into the System admin area (T099, T192) | `PUT /api/club/theme`, `GET /api/club/themes` | Tools built; the move is not |
-| `get_email_setup`, `set_email_setup`, `send_test_email` | Email setup (FR-051a, decided): the club's own SMTP account set in the app, off by default, with a test send. The tools exist; their page moves into the System admin area (T196, T192) | `GET`/`PUT /api/club/email`, `POST /api/club/email/test` | Tools built; the move is not |
-| `import_club_data` | Import: load the club's history from the club import file (contracts/club-import.md) | `POST /api/import` | Not built (T193) |
-| `export_club_data` | Export: the whole club's data, not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`). Format to confirm | `GET /api/export` | Not built (T194) |
-| `list_backups` | Backup: see the backups | `GET /api/backups` | Not built (T195) |
-| `take_backup` | Backup: take one now | `POST /api/backups` | Not built (T195) |
-| `restore_backup` | Backup: restore one. How a restore is made safe is to confirm | `POST /api/backups/{id}/restore` | Not built (T195) |
+| `set_club_theme` (with `get_club_themes`, which reads the themes) | Theme (FR-051): choose the club's theme; page `/admin/theme` | `PUT /api/club/theme`, `GET /api/club/themes` | Tools built, for organisers; system admins only and the move are T192 |
+| `get_email_setup`, `set_email_setup`, `send_test_email` | Email setup (FR-051a): the club's own SMTP account set in the app, off by default, with a test send; page `/admin/email` | `GET`/`PUT /api/club/email`, `POST /api/club/email/test` | Tools built, for organisers; system admins only and the move are T192 |
+| `import_club_history` | Import: load the club's history from the club import file (contracts/club-import.md); page `/admin/import` | `ImportClubHistory` (path as first written `POST /api/import`, not confirmed) | Not built; later slice (T193) |
+| `export_club_data` | Export: the whole club's data as one JSON file in the shape of the club import file; not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`); page `/admin/export` | `ExportClubData` (`GET /api/export`, not confirmed) | Not built; later slice (T194) |
+| `list_backups` | Backup: see the backups in blob storage; page `/admin/backups` | `ListBackups` (`GET /api/backups`, not confirmed) | Not built; later slice (T195) |
+| `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/backups`, not confirmed) | Not built; later slice (T195) |
+| `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/backups/{id}/restore`, not confirmed) | Not built; later slice (T195) |
 
-Whether sign-in setup or the BGG token get tools here is not decided.
-
+Naming another system admin has no tool named yet (plan.md, NM-24). Whether sign-in setup or the BGG
+token get tools here is not decided.
 ## Resources
 
 | URI | What it holds |
