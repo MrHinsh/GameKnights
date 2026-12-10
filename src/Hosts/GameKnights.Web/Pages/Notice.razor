@@ -4,7 +4,7 @@
 
 <PageTitle>@Title</PageTitle>
 
-<div class="welcome">
+<div class="welcome" data-refused="@(Code.StartsWith("not-") ? "role" : null)">
     <div class="club-logo" aria-hidden="true"></div>
     <h1>@Title</h1>
     <p class="lead">@Message</p>
@@ -23,6 +23,8 @@
     {
         "invite-invalid" or "link-invalid" => ("Link not valid", "This link isn't valid any more. The organisers may have reset it: ask them for the club's latest link."),
         "already-set-up" => ("This club is already set up", "Ask an organiser for access."),
+        "not-organiser" => ("Not for you", "This page is for the club's organisers only."),
+        "not-system-admin" => ("Not for you", "This page is for the club's system admins only."),
         "sign-in-failed" => ("Sign-in didn't work", "That sign-in method didn't work. Go back to the link you used and try another way, such as an emailed code."),
         _ => ("That didn't work", "Something went wrong with that link. Ask an organiser for the latest one."),
     };

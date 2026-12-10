@@ -97,7 +97,7 @@ public class SchedulingJourneyTests(FreshApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + path);
         await page.GetByRole(AriaRole.Button, new() { Name = "Olive Organiser" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Olive Organiser" })).ToBeVisibleAsync();
         return page;
     }
 

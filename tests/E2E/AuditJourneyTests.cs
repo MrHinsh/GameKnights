@@ -67,6 +67,6 @@ public class AuditJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + "/organiser/audit");
         await page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Only organisers");
+        await Assertions.Expect(page.Locator("[data-refused=role]")).ToContainTextAsync("organisers only");
     }
 }

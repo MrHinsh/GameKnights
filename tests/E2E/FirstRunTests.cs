@@ -111,7 +111,7 @@ public class FirstRunTests(FirstRunApp app)
         await first.WaitForURLAsync(new Regex("/organiser/club$"));
         Assert.Equal(RoleDto.Organiser, await app.RoleAsync(app.First));
         // Whoever runs first run is the club's system admin (FR-050, T212): the header shows Admin.
-        await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = "Admin" })).ToBeVisibleAsync();
+        await Assertions.Expect(first.GetByRole(AriaRole.Navigation, new() { Name = "Main" }).GetByRole(AriaRole.Link, new() { Name = "Admin" })).ToBeVisibleAsync();
         var settings = await app.SettingsAsync();
         Assert.True(settings.SetUpComplete);
         Assert.NotEqual(FirstRunApp.ClubName, settings.Name);

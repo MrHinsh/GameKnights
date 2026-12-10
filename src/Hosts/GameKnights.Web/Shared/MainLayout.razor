@@ -1,55 +1,155 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject IClubApi Api
+@inject IAttendeePassReader Pass
+@inject NavigationManager Nav
 
+@*
+    Navigation layout C (approved 2026-12-10; design/navigation/project/OptionC.dc.html; T217, T218):
+    a short header with Nights, Organise (organisers only), Admin (system admins only) and the person's
+    name as a Me menu. Inside Organise or Admin a side menu lists that area's pages, the current one
+    marked by a bar, bold and a breadcrumb. On a phone, a bottom tab bar of at most three tabs (Nights,
+    Organise, Me); Admin sits under Me. Items are hidden, not disabled, for people without the role.
+*@
 <a class="skip" href="#main">Skip to content</a>
-<header class="topbar">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
-    <AuthorizeView>
-        <Authorized>
-            @if (context.User.IsInRole("Organiser"))
+<AuthorizeView>
+    <Authorized>
+        @{ var organiser = context.User.IsInRole("Organiser"); var admin = context.User.IsInRole("SystemAdmin"); }
+        <header class="topbar">
+            <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
+            <nav class="areas" aria-label="Main">
+                <a href="@NightsHref" class="@(Area == "" ? "active" : null)" aria-current="@(Area == "" ? "page" : null)">Nights</a>
+                @if (organiser)
+                {
+                    <a href="/organiser" class="@(Area == "organise" ? "active" : null)" aria-current="@(Area == "organise" ? "page" : null)">Organise</a>
+                }
+                @if (admin)
+                {
+                    <a href="/admin/theme" class="@(Area == "admin" ? "active" : null)" aria-current="@(Area == "admin" ? "page" : null)">Admin</a>
+                }
+            </nav>
+            <button type="button" class="link me-toggle" popovertarget="me-menu">@context.User.Identity?.Name <span aria-hidden="true">▾</span></button>
+        </header>
+        <nav id="me-menu" class="me-menu" popover aria-label="Me">
+            @if (admin)
             {
-                @* The organiser menu, exactly as the design canvas's Dashboard board: Dashboard, Seating (the
-                   Build tables page), Members, Nominate games. On a phone (board Night control, phone) it folds
-                   behind a 44×44 Menu button, closed until tapped, and opens as a popover. *@
-                <button type="button" class="menu-toggle" popovertarget="org-menu" aria-label="Menu">
-                    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-                </button>
-                <nav id="org-menu" class="org-nav" popover aria-label="Organiser">
-                    <NavLink href="/organiser" Match="NavLinkMatch.All">Dashboard</NavLink>
-                    <NavLink href="/organiser/build-tables">Seating</NavLink>
-                    <NavLink href="/organiser/members">Members</NavLink>
-                    <NavLink href="/host-call">Nominate games</NavLink>
-                </nav>
+                @* On a phone Admin sits under Me (on a wide screen it is in the header as well). *@
+                <a href="/admin/theme" class="me-admin">Admin</a>
             }
-            @if (context.User.IsInRole("SystemAdmin"))
-            {
-                @* The System admin area (FR-050; NM-3): an "Admin" link in the header, for system admins only.
-                   It opens the area's pages the way the organiser menu does. *@
-                <button type="button" class="link admin-toggle" popovertarget="admin-menu">Admin</button>
-                <nav id="admin-menu" class="admin-nav" popover aria-label="System admin">
-                    <NavLink href="/admin/theme">Theme</NavLink>
-                    <NavLink href="/admin/email">Email</NavLink>
-                </nav>
-            }
-            <span class="who">@context.User.Identity?.Name</span>
             <form method="post" action="/auth/sign-out"><button class="link">Sign out</button></form>
-        </Authorized>
-        <NotAuthorized>
+        </nav>
+        <div class="frame @(Area == "" ? "" : "with-side")">
+            @if (organiser)
+            {
+                <nav id="organise-menu" class="side-menu @(Area == "organise" ? "here" : "")" popover aria-label="Organise">
+                    @foreach (var (name, href) in OrganiseItems)
+                    {
+                        <NavLink href="@href" Match="@(href == "/organiser" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@name</NavLink>
+                    }
+                </nav>
+            }
+            @if (admin && Area == "admin")
+            {
+                <nav class="side-menu here admin-side" aria-label="Admin">
+                    @foreach (var (name, href) in AdminItems)
+                    {
+                        <NavLink href="@href">@name</NavLink>
+                    }
+                </nav>
+            }
+            <main id="main" tabindex="-1">
+                @if (Crumb is { } crumb)
+                {
+                    <p class="crumb">@crumb</p>
+                }
+                @Body
+            </main>
+        </div>
+        <nav class="tabbar" aria-label="Tabs">
+            <a href="@NightsHref" class="@(Area == "" ? "active" : null)">Nights</a>
+            @if (organiser)
+            {
+                <button type="button" class="@(Area == "organise" ? "active" : null)" popovertarget="organise-menu">Organise</button>
+            }
+            <button type="button" popovertarget="me-menu">Me</button>
+        </nav>
+    </Authorized>
+    <NotAuthorized>
+        <header class="topbar">
+            <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
             @* Whichever sign-in option is configured, then back home (Api/Auth/SignInEndpoints.cs). *@
             <a href="/sign-in">Sign in</a>
-        </NotAuthorized>
-    </AuthorizeView>
-</header>
-<main id="main" tabindex="-1">
-    @Body
-</main>
+        </header>
+        <main id="main" tabindex="-1">
+            @Body
+        </main>
+    </NotAuthorized>
+</AuthorizeView>
 
 @code {
+    // The Organise side menu (layout C): Policies is the placement rules page (NM-16).
+    private static readonly (string Name, string Href)[] OrganiseItems =
+    [
+        ("Dashboard", "/organiser"),
+        ("Nights and series", "/organiser/nights"),
+        ("Build tables", "/organiser/build-tables"),
+        ("Members", "/organiser/members"),
+        ("Policies", "/organiser/placement-rules"),
+        ("Club settings", "/organiser/club"),
+        ("Audit trail", "/organiser/audit"),
+    ];
+
+    // The Admin side menu lists only the pages that are built; Import, Export, Backups and System admins
+    // join it as each page is built (T193 to T195, T227).
+    private static readonly (string Name, string Href)[] AdminItems =
+    [
+        ("Theme", "/admin/theme"),
+        ("Email", "/admin/email"),
+    ];
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
     private string ClubName = "Game night";
+    private string NightsHref = "/";
 
     /// <summary>Up to two capitals from the club's name, for the mark beside it ("Game night" → "GN").</summary>
     private string Initials => string.Concat(ClubName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Where(w => char.IsLetterOrDigit(w[0])).Take(2).Select(w => char.ToUpperInvariant(w[0])));
 
-    protected override async Task OnInitializedAsync() => ClubName = (await Api.GetClubLookAsync()).ClubName;
+    private string Path => "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/');
+
+    private string Area => Path == "/organiser" || Path.StartsWith("/organiser/", StringComparison.Ordinal) ? "organise"
+        : Path.StartsWith("/admin/", StringComparison.Ordinal) ? "admin" : "";
+
+    /// <summary>"Organise › Members": the area and the side menu item the page is under.</summary>
+    private string? Crumb => Area switch
+    {
+        "organise" => OrganiseItems.Where(i => Under(i.Href)).Select(i => "Organise › " + i.Name).LastOrDefault(),
+        "admin" => AdminItems.Where(i => Under(i.Href)).Select(i => "Admin › " + i.Name).LastOrDefault(),
+        _ => null,
+    };
+
+    private bool Under(string href) => href == "/organiser" ? Path == href : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += Changed;
+        ClubName = (await Api.GetClubLookAsync()).ClubName;
+
+        // Nights opens the club's nights through the club link (/n/{link}): the one this browser came
+        // through, or for an organiser the club's own. Anyone else goes to the start page until the
+        // account remembers its club link (T228).
+        if (Pass.Read() is { } pass)
+        {
+            NightsHref = "/n/" + Uri.EscapeDataString(pass.Link);
+        }
+        else if (Auth is not null && (await Auth).User.IsInRole("Organiser") && await Api.GetClubLinkAsync() is { Ok: true, Value: { } link })
+        {
+            NightsHref = link.Link;
+        }
+    }
+
+    private void Changed(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= Changed;
 }

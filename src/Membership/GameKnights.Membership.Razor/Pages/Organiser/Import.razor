@@ -1,5 +1,5 @@
 @page "/organiser/import"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
 @rendermode InteractiveServer
 @inject IClubApi Api
 

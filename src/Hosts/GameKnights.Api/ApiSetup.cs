@@ -39,6 +39,19 @@ public static class ApiSetup
                 // The role is read from the club on every request, so a person made an organiser or stepped
                 // down (FR-042) gets the new role on their next request; a changed role reissues the cookie.
                 o.Events.OnValidatePrincipal = RoleRefresh.ValidateAsync;
+                // Signed in without the page's role (T229): an organiser or System admin page is refused
+                // with the club's notice, not shown; the API answers 403.
+                o.Events.OnRedirectToAccessDenied = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/api"))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        return Task.CompletedTask;
+                    }
+
+                    context.Response.Redirect(context.Request.Path.StartsWithSegments("/admin") ? "/notice/not-system-admin" : "/notice/not-organiser");
+                    return Task.CompletedTask;
+                };
             });
         // Access tokens for the MCP server (account holders only): Auth0's in Azure, a development token locally.
         if (useDevSignIn)

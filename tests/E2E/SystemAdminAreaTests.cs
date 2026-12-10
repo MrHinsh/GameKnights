@@ -3,9 +3,9 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// T191, T192, T212 (FR-050; NM-1, NM-3): the System admin area. The person who ran first run (Alex) sees
-/// "Admin" in the header and reaches Theme and Email setup at /admin/theme and /admin/email. Another
-/// organiser (Blair) sees no Admin link and is refused there. Email is not in the organiser menu.
+/// T191, T192, T212, T229 (FR-050; NM-1, NM-3): the System admin area. The person who ran first run (Alex)
+/// sees "Admin" in the header and reaches Theme and Email setup at /admin/theme and /admin/email. Another
+/// organiser (Blair) sees no Admin link and is refused there. Email is not in the Organise menu.
 /// </summary>
 [Collection(AppCollection.Name)]
 public class SystemAdminAreaTests(RunningApp app)
@@ -16,19 +16,20 @@ public class SystemAdminAreaTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + "/organiser");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Admin" })).ToBeVisibleAsync();
+        var header = page.GetByRole(AriaRole.Navigation, new() { Name = "Main" });
+        await Assertions.Expect(header.GetByRole(AriaRole.Link, new() { Name = "Admin" })).ToBeVisibleAsync();
 
-        var organiserMenu = page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" });
-        await Assertions.Expect(organiserMenu.GetByRole(AriaRole.Link, new() { Name = "Email" })).ToHaveCountAsync(0);
+        var organise = page.GetByRole(AriaRole.Navigation, new() { Name = "Organise" });
+        await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { Name = "Email" })).ToHaveCountAsync(0);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Admin" }).ClickAsync();
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "System admin" }).GetByRole(AriaRole.Link, new() { Name = "Email" }).ClickAsync();
+        await header.GetByRole(AriaRole.Link, new() { Name = "Admin" }).ClickAsync();
+        var admin = page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" });
+        await admin.GetByRole(AriaRole.Link, new() { Name = "Email" }).ClickAsync();
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/admin/email$"));
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email setup" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Admin" }).ClickAsync();
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "System admin" }).GetByRole(AriaRole.Link, new() { Name = "Theme" }).ClickAsync();
+        await admin.GetByRole(AriaRole.Link, new() { Name = "Theme" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club theme" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Use this theme" })).ToBeVisibleAsync();
     }
@@ -39,10 +40,9 @@ public class SystemAdminAreaTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + "/admin/theme");
         await page.GetByRole(AriaRole.Button, new() { Name = "Blair Organiser" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club theme" })).ToBeVisibleAsync();
-
-        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Only system admins");
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Admin" })).ToHaveCountAsync(0);
-        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" })).ToHaveCountAsync(1);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Not for you" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club theme" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Main" }).GetByRole(AriaRole.Link, new() { Name = "Admin" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Main" }).GetByRole(AriaRole.Link, new() { Name = "Organise" })).ToHaveCountAsync(1);
     }
 }

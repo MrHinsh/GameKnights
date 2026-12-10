@@ -1,5 +1,5 @@
 @page "/organiser/nights/{NightId:guid}/print"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
 @inject IClubApi Api
 
 @* The night on paper (FR-030, US7): the tables and everyone's picks, laid out for printing (app.css, print). *@

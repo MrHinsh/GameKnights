@@ -1,5 +1,5 @@
 @page "/organiser/nights/new"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav

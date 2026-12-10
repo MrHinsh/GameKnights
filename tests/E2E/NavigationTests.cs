@@ -1,0 +1,180 @@
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// T217, T218, T229: navigation layout C (design/navigation/project/OptionC.dc.html). A short header
+/// (Nights, Organise for organisers, Admin for system admins, the person's name as a Me menu), a side
+/// menu inside Organise and Admin, and on a phone at most three bottom tabs with Admin under Me. Items
+/// are hidden, not disabled, without the role, and the organiser and System admin pages refuse anyone
+/// without it even when the address is typed.
+/// </summary>
+[Collection(AppCollection.Name)]
+public class NavigationTests(RunningApp app)
+{
+    private static readonly (string Name, string Path, string Heading)[] OrganiseItems =
+    [
+        ("Dashboard", "/organiser", ""),
+        ("Nights and series", "/organiser/nights", ""),
+        ("Build tables", "/organiser/build-tables", ""),
+        ("Members", "/organiser/members", "Members"),
+        ("Policies", "/organiser/placement-rules", ""),
+        ("Club settings", "/organiser/club", ""),
+        ("Audit trail", "/organiser/audit", ""),
+    ];
+
+    private async Task<IPage> SignInAsync(string who, string path, bool phone = false)
+    {
+        var options = phone
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
+        var page = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + path);
+        await page.GetByRole(AriaRole.Button, new() { Name = who }).ClickAsync();
+        await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
+        return page;
+    }
+
+    private static ILocator Header(IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Main" });
+
+    private static ILocator Organise(IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Organise" });
+
+    private static ILocator Tabs(IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" });
+
+    [Fact]
+    public async Task A_plain_member_sees_Nights_and_Me_only_and_is_refused_on_organiser_and_admin_pages()
+    {
+        var page = await SignInAsync("Dana Player", "/sign-in");
+        await Assertions.Expect(Header(page).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Nights"]);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" })).ToBeVisibleAsync();
+        await Assertions.Expect(Organise(page)).ToHaveCountAsync(0);
+
+        foreach (var path in new[] { "/organiser", "/organiser/members", "/organiser/build-tables", "/organiser/club", "/organiser/audit", "/admin/theme", "/admin/email" })
+        {
+            await page.GotoAsync(app.BaseUrl + path);
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Not for you" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("[data-refused=role]")).ToBeVisibleAsync();
+        }
+
+        // Nothing links the AI assistant page from a menu or a home tile (T218).
+        await page.GotoAsync(app.BaseUrl + "/");
+        await Assertions.Expect(page.Locator("a[href*='ai-assistant']")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task An_organiser_who_is_not_a_system_admin_is_refused_on_admin_pages_and_has_no_Admin_link()
+    {
+        var page = await SignInAsync("Blair Organiser", "/admin/theme");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Not for you" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-refused=role]")).ToContainTextAsync("system admins only");
+        await Assertions.Expect(Header(page).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Nights", "Organise"]);
+    }
+
+    [Fact]
+    public async Task An_organiser_reaches_every_Organise_page_from_the_side_menu_with_the_current_one_marked()
+    {
+        var page = await SignInAsync("Alex Organiser", "/organiser");
+        await Assertions.Expect(Header(page).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Nights", "Organise", "Admin"]);
+        await Assertions.Expect(Organise(page).GetByRole(AriaRole.Link)).ToHaveTextAsync(OrganiseItems.Select(i => i.Name).ToArray());
+        await Assertions.Expect(Tabs(page)).ToBeHiddenAsync();
+
+        foreach (var (name, path, heading) in OrganiseItems)
+        {
+            await Organise(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
+            await page.WaitForURLAsync(app.BaseUrl + path);
+            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › " + name);
+            await Assertions.Expect(Organise(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("active"));
+            if (heading != "")
+            {
+                await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
+            }
+        }
+
+        // Outside Organise the side menu is not shown.
+        await page.GotoAsync(app.BaseUrl + "/me/channels");
+        await Assertions.Expect(Organise(page)).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task The_system_admin_reaches_Theme_and_Email_from_the_Admin_side_menu()
+    {
+        var page = await SignInAsync("Alex Organiser", "/organiser");
+        await Header(page).GetByRole(AriaRole.Link, new() { Name = "Admin" }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/admin/theme");
+        var admin = page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" });
+        await Assertions.Expect(admin.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Theme", "Email"]);
+        await admin.GetByRole(AriaRole.Link, new() { Name = "Email" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email setup" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Email");
+    }
+
+    [Fact]
+    public async Task On_a_phone_a_plain_member_has_two_tabs_and_signs_out_from_Me()
+    {
+        var page = await SignInAsync("Dana Player", "/sign-in", phone: true);
+        var tabs = Tabs(page);
+        await Assertions.Expect(tabs.Locator("a, button")).ToHaveTextAsync(["Nights", "Me"]);
+        await Assertions.Expect(Header(page)).ToBeHiddenAsync();
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+
+        await tabs.GetByRole(AriaRole.Button, new() { Name = "Me" }).TapAsync();
+        var me = page.GetByRole(AriaRole.Navigation, new() { Name = "Me" });
+        await Assertions.Expect(me.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeInViewportAsync();
+        await Assertions.Expect(me.GetByRole(AriaRole.Link, new() { Name = "Admin" })).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task On_a_phone_an_organiser_has_three_tabs_every_Organise_item_can_be_tapped_and_Admin_is_under_Me()
+    {
+        var page = await SignInAsync("Alex Organiser", "/organiser", phone: true);
+        var tabs = Tabs(page);
+        await Assertions.Expect(tabs.Locator("a, button")).ToHaveTextAsync(["Nights", "Organise", "Me"]);
+        await Assertions.Expect(Organise(page)).ToBeHiddenAsync();
+
+        foreach (var (name, path, _) in OrganiseItems)
+        {
+            await tabs.GetByRole(AriaRole.Button, new() { Name = "Organise" }).TapAsync();
+            var link = Organise(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+            await Assertions.Expect(link).ToBeInViewportAsync();
+            var box = await link.BoundingBoxAsync();
+            Assert.True(box is { Height: >= 44 }, $"{name} is {box?.Height}px tall; a tap target needs 44px.");
+            await link.TapAsync();
+            await page.WaitForURLAsync(app.BaseUrl + path);
+            await Assertions.Expect(Organise(page)).ToBeHiddenAsync();
+        }
+
+        await tabs.GetByRole(AriaRole.Button, new() { Name = "Me" }).TapAsync();
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Me" }).GetByRole(AriaRole.Link, new() { Name = "Admin" }).TapAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/admin/theme");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club theme" })).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task After_series_and_then_one_off_night_the_menu_links_and_back_still_work()
+    {
+        var page = await SignInAsync("Alex Organiser", "/organiser/nights", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "Series" }).TapAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "One-off night" }).TapAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        // The form's fields sit under each other at their own height, not 12rem apart.
+        var name = await page.GetByLabel("Name").BoundingBoxAsync();
+        var date = await page.GetByLabel("Date", new() { Exact = true }).BoundingBoxAsync();
+        Assert.True(date!.Y - name!.Y < 120, $"Name and Date are {date.Y - name.Y}px apart.");
+
+        await Tabs(page).GetByRole(AriaRole.Button, new() { Name = "Organise" }).TapAsync();
+        await Organise(page).GetByRole(AriaRole.Link, new() { Name = "Members", Exact = true }).TapAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Members", Exact = true })).ToBeVisibleAsync();
+
+        await page.GoBackAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await page.GoBackAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
+    }
+}

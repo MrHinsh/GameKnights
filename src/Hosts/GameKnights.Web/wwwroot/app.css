@@ -243,19 +243,7 @@ input.num { width: 4.5rem; }
   .who { display: none; }
 }
 
-/* Organiser menu, Night control, series, one-off night and club defaults (design canvas boards 11 to 15). */
-.org-nav { display: flex; flex-wrap: wrap; gap: .1rem; }
-.org-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .7rem; text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; }
-.org-nav a.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-/* On a wide screen the menu sits in the bar; the popover only folds it away on a phone (below). */
-.org-nav[popover] { position: static; inset: auto; margin: 0; padding: 0; border: 0; width: auto; height: auto; overflow: visible; background: none; color: inherit; }
-/* The System admin area's menu (FR-050): the header's Admin link opens it on every screen width. */
-.admin-toggle { min-height: 44px; color: var(--bar-ink); }
-.admin-nav[popover] { position: fixed; inset: 4rem .5rem auto auto; margin: 0; flex-direction: column; padding: .5rem; border: 0; border-radius: 12px; background: var(--bar); color: var(--bar-ink); box-shadow: 0 0 0 1px var(--line); }
-.admin-nav[popover]:popover-open { display: flex; }
-.admin-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 .7rem; text-decoration: none; font-weight: 500; color: inherit; border-left: 3px solid transparent; }
-.admin-nav a.active { border-left-color: var(--accent); font-weight: 600; }
-.menu-toggle { display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--bar-ink); }
+/* Night control, series, one-off night and club defaults (design canvas boards 11 to 15). */
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
 .page-head h1 { margin-bottom: 0; }
 .panel { background: var(--surface); border-radius: 16px; padding: 1.25rem; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: .9rem; }
@@ -295,11 +283,6 @@ input.num { width: 4.5rem; }
 .schedule td .row { flex-wrap: nowrap; }
 @media (max-width: 40rem) {
   .topbar { gap: .5rem; padding: .4rem .8rem; }
-  .menu-toggle { display: inline-grid; }
-  .org-nav[popover]:not(:popover-open) { display: none; }
-  .org-nav[popover]:popover-open { position: fixed; inset: 4rem .5rem auto .5rem; flex-direction: column; flex-wrap: nowrap; padding: .5rem; border-radius: 12px; background: var(--bar); color: var(--bar-ink); box-shadow: 0 0 0 1px var(--line); max-height: calc(100dvh - 5rem); overflow-y: auto; }
-  .org-nav[popover] a { display: flex; border-bottom: 0; border-left: 3px solid transparent; }
-  .org-nav[popover] a.active { border-left-color: var(--accent); }
   .phase-row .row, .phase-row .row button { flex: 1 1 auto; }
   .schedule td .row { flex-wrap: wrap; }
 }
@@ -344,6 +327,49 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .reconnect.components-reconnect-rejected .reconnect-trying, .reconnect.components-reconnect-rejected .reconnect-failed { display: none; }
 .reconnect.components-reconnect-hide { display: none; }
 @keyframes reconnect-wait { from { visibility: hidden; } to { visibility: visible; } }
+
+/* Navigation, layout C (design/navigation/project/OptionC.dc.html): a short header (Nights, Organise,
+   Admin, the Me menu), a side menu inside Organise and Admin, and on a phone a bottom tab bar of at most
+   three tabs with Admin under Me. Theme roles only. */
+.areas { display: flex; gap: 1.4rem; align-items: stretch; align-self: stretch; margin-right: auto; }
+.areas a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; border-bottom: 3px solid transparent; }
+.areas a.active { border-bottom-color: var(--bar-ink); font-weight: 700; }
+.brand { margin-right: 0; }
+.me-toggle { min-height: 44px; color: var(--bar-ink); }
+.me-menu[popover] { position: fixed; inset: 4rem .75rem auto auto; margin: 0; flex-direction: column; min-width: 12rem; padding: .5rem; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.me-menu[popover]:popover-open { display: flex; }
+.me-menu a, .me-menu .link { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 .7rem; text-decoration: none; color: var(--ink); }
+.me-menu form { margin: 0; }
+.me-admin { display: none !important; }
+.frame.with-side { display: flex; align-items: flex-start; max-width: 76rem; margin: 0 auto; }
+.frame.with-side main { flex: 1; min-width: 0; margin: 0; }
+.side-menu { display: flex; flex-direction: column; flex: none; width: 14rem; padding: 1rem .6rem; border-right: 1px solid var(--line); }
+.side-menu a { display: flex; align-items: center; min-height: 44px; padding: 0 .75rem; text-decoration: none; color: var(--ink); border-left: 4px solid transparent; }
+.side-menu a.active { border-left-color: var(--accent); font-weight: 700; }
+/* The Organise menu is one element: a side menu inside Organise on a wide screen, hidden elsewhere,
+   and the Organise tab's popover on a phone. */
+.side-menu[popover] { position: static; inset: auto; margin: 0; height: auto; overflow: visible; border-top: 0; border-bottom: 0; border-left: 0; background: none; color: inherit; }
+.side-menu[popover]:not(.here) { display: none; }
+.crumb { margin: 0 0 .3rem; font-size: .85rem; color: var(--ink-muted); }
+.tabbar { display: none; }
+@media (max-width: 40rem) {
+  .areas, .me-toggle { display: none; }
+  .me-admin { display: flex !important; }
+  .me-menu[popover] { inset: auto .5rem 4.5rem .5rem; }
+  .frame.with-side { display: block; }
+  .side-menu[popover] { display: none; }
+  .side-menu[popover]:popover-open { display: flex; position: fixed; inset: auto .5rem 4.5rem .5rem; width: auto; padding: .5rem; border: 0; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); max-height: calc(100dvh - 6rem); overflow-y: auto; }
+  .admin-side { width: auto; flex-direction: row; flex-wrap: wrap; padding: 0 .8rem; border-right: 0; border-bottom: 1px solid var(--line); }
+  .admin-side a { border-left: 0; border-bottom: 3px solid transparent; }
+  .admin-side a.active { border-bottom-color: var(--accent); }
+  main { padding-bottom: 5.5rem; }
+  /* A wide table scrolls on its own, so the page never widens and the tab bar stays on screen. */
+  main table { display: block; max-width: 100%; overflow-x: auto; }
+  .tabbar { display: flex; position: fixed; inset: auto 0 0 0; z-index: 50; background: var(--surface); border-top: 1px solid var(--line); }
+  .tabbar a, .tabbar button { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0; border: 0; border-top: 3px solid transparent; background: none; color: var(--ink); font: inherit; font-size: .85rem; text-decoration: none; }
+  .tabbar .active { color: var(--accent); border-top-color: var(--accent); font-weight: 700; }
+}
+
 @media print {
   :root, :root[data-theme] {
     color-scheme: light;
@@ -357,7 +383,7 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
     --accent-ink: #ffffff;
     --link: #000000;
   }
-  .skip, .topbar, .no-print, .sr-status, .reconnect { display: none !important; }
+  .skip, .topbar, .tabbar, .side-menu, .crumb, .no-print, .sr-status, .reconnect { display: none !important; }
   main { padding: 0; max-width: none; }
   .print-section { break-inside: auto; }
   .print-section h2 { break-after: avoid; }

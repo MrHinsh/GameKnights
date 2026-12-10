@@ -17,7 +17,7 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         var ellis = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await ellis.GotoAsync(app.BaseUrl + "/organiser");
         await ellis.GetByRole(AriaRole.Button, new() { Name = "Ellis Player" }).ClickAsync();
-        await Assertions.Expect(ellis.GetByRole(AriaRole.Alert)).ToContainTextAsync("Only organisers");
+        await Assertions.Expect(ellis.Locator("[data-refused=role]")).ToContainTextAsync("organisers only");
 
         var organiser = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await organiser.GotoAsync(app.BaseUrl + "/organiser/members");
@@ -37,7 +37,7 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         await Assertions.Expect(Row(accounts, "Alex Organiser").Locator(".badge")).ToHaveTextAsync("New");
 
         // Ellis's next request carries the new role: the dashboard opens, and home shows the organiser pages.
-        await ellis.ReloadAsync();
+        await ellis.GotoAsync(app.BaseUrl + "/organiser");
         await Assertions.Expect(ellis.GetByRole(AriaRole.List, new() { Name = "Where the night stands" })).ToBeVisibleAsync();
         await ellis.GotoAsync(app.BaseUrl + "/");
         await Assertions.Expect(ellis.Locator("a.tile[href='/organiser/members']")).ToBeVisibleAsync();

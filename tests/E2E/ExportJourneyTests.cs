@@ -57,7 +57,7 @@ public class ExportJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + "/organiser/nights/" + app.CurrentNight.Value + "/print");
         await page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Only organisers");
+        await Assertions.Expect(page.Locator("[data-refused=role]")).ToContainTextAsync("organisers only");
 
         var csv = await page.APIRequest.GetAsync(app.BaseUrl + "/api/game-nights/" + app.CurrentNight.Value + "/exports/registrations.csv");
         Assert.Equal(403, csv.Status);

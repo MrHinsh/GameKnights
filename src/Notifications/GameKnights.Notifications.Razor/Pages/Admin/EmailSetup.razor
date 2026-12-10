@@ -1,5 +1,5 @@
 @page "/admin/email"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "SystemAdmin")]
 @rendermode InteractiveServer
 @inject IClubApi Api
 
