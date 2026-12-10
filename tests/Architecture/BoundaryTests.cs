@@ -27,6 +27,7 @@ public class BoundaryTests
         // link (IClubLinks), the one link the club shares (docs/design.md, extension points).
         ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Membership"],
         ["GameKnights.Notifications.Channels.Email"] = ["Notifications"],
+        ["GameKnights.Notifications.Channels.WebPush"] = ["Notifications"],
         // Sign-in options build the club's cookie through People.Contracts' IClubPrincipals, so they need no Membership.
         ["GameKnights.People.SignIn.Auth0"] = ["People"],
         ["GameKnights.People.SignIn.Development"] = ["People"],
