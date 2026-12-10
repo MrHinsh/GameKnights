@@ -10,7 +10,7 @@ namespace GameKnights.Membership.Mcp;
 public sealed class ImportTools
 {
     [McpServerTool(Name = "import_club_data", Destructive = false)]
-    [Description("Organisers: bring a club data file (JSON with club, members, games, history and current, as in contracts/club-import.md) into the club, adding only what is missing. It never changes accounts, roles, the club link or anything already there; importing the same file twice adds nothing. Without confirm it is a dry run: it returns what it would add and skip, kind by kind, with warnings, and changes nothing. Show the person that summary and call again with confirm=true to import. The file's club settings are never applied: the club's settings are changed on Club defaults. Refused for anyone who is not an organiser.")]
+    [Description("System admins: bring a club data file (JSON with club, members, games, history and current, as in contracts/club-import.md) into the club, adding only what is missing. It never changes accounts, roles, the club link or anything already there; importing the same file twice adds nothing. Without confirm it is a dry run: it returns what it would add and skip, kind by kind, with warnings, and changes nothing. Show the person that summary and call again with confirm=true to import. The file's club settings are never applied: the club's settings are changed on Club defaults. Refused for anyone who is not a system admin who organises the club.")]
     public static async Task<ImportSummaryView> ImportClubData(
         IClubApi api,
         [Description("The whole club data file, as JSON text.")] string fileJson,
@@ -19,7 +19,7 @@ public sealed class ImportTools
         Answer.From(await api.ImportClubDataAsync(fileJson, dryRun: !confirm, ct));
 
     [McpServerTool(Name = "get_last_club_import", ReadOnly = true)]
-    [Description("Organisers: the last club import you ran since the site started: running, done with what it added and skipped, or failed with why. Use it when import_club_data was cut off: the import carries on to the end regardless.")]
+    [Description("System admins: the last club import you ran since the site started: running, done with what it added and skipped, or failed with why. Use it when import_club_data was cut off: the import carries on to the end regardless.")]
     public static async Task<ImportRunView> GetLastClubImport(IClubApi api, CancellationToken ct = default) =>
         Answer.From(await api.GetLastImportAsync(ct));
 }

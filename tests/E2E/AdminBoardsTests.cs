@@ -59,8 +59,36 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     }
 
     [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task Import_shows_the_warning_the_file_and_what_will_be_imported(int width, int height)
+    {
+        var page = await AdminAtAsync("/admin/import", width, height);
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Import");
+        await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Real names never go on this site." })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "1. Choose the file" })).ToBeVisibleAsync();
+
+        // A preview changes nothing: the file's nights, its people and the counts, then Import or Cancel.
+        await page.GetByLabel("Club data file").SetInputFilesAsync(ImportApp.FilePath);
+        var check = page.GetByRole(AriaRole.Region, new() { Name = "2. Check what will be imported" });
+        await Assertions.Expect(check.GetByRole(AriaRole.Table, new() { Name = "Nights in the file" })).ToBeVisibleAsync();
+        await Assertions.Expect(check).ToContainTextAsync("People in the file:");
+        await Assertions.Expect(check.GetByRole(AriaRole.Table, new() { Name = "Import preview" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Import", Exact = true })).ToBeEnabledAsync();
+        await Assertions.Expect(page.Locator(".ad-drop")).ToContainTextAsync("import-small.json");
+
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"admin-import-{width}.png");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(check).ToHaveCountAsync(0);
+    }
+
+    [Theory]
     [InlineData("/admin/theme")]
     [InlineData("/admin/email")]
+    [InlineData("/admin/import")]
     public async Task Another_organiser_is_refused(string path)
     {
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();

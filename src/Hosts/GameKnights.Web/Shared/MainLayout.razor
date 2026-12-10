@@ -108,12 +108,13 @@
         ("Audit trail", "/organiser/audit"),
     ];
 
-    // The Admin side menu lists only the pages that are built; Import, Export, Backups and System admins
-    // join it as each page is built (T193 to T195, T227).
+    // The Admin side menu lists only the pages that are built; Export, Backups and System admins
+    // join it as each page is built (T194, T195, T227).
     private static readonly (string Name, string Href)[] AdminItems =
     [
         ("Theme", "/admin/theme"),
         ("Email", "/admin/email"),
+        ("Import", "/admin/import"),
     ];
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }

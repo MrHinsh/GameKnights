@@ -1,0 +1,329 @@
+@page "/admin/import"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "SystemAdmin")]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+@* System admin: the club import (board 27, docs/design-canvas/AdminImport.dc.html; contracts/club-import.md; T193):
+   a club data file in, adding only what is missing; a preview first. *@
+<PageTitle>Import</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="ad-page">
+    <h1>Import</h1>
+
+    <p class="ad-banner" role="note"><strong>Real names never go on this site.</strong> Only the anonymised scenario file can be imported: every person in it has a made-up name. A file with real members' names in it must not be uploaded.</p>
+    <p class="help" role="note"><strong>Help:</strong> Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.</p>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    <section class="panel" aria-labelledby="import-file">
+        <h2 id="import-file">1. Choose the file</h2>
+        <div class="ad-drop">
+            <label for="import-upload" class="sr-only">Club data file</label>
+            <ClubFileBox id="import-upload" accept=".json,application/json" OnChange="Choose" OnReady="MarkLive" disabled="@Busy" />
+            @if (FileName is not null)
+            {
+                <span>@FileName · @Size(FileBytes)</span>
+            }
+        </div>
+        <p class="note">One JSON file, up to 20 MB.</p>
+        @if (Busy)
+        {
+            <p class="note">@Status</p>
+        }
+    </section>
+
+    @if (Summary is { DryRun: true })
+    {
+        <section class="panel" aria-labelledby="import-summary">
+            <h2 id="import-summary">2. Check what will be imported</h2>
+            <div class="facts">
+                @foreach (var c in Summary.Counts)
+                {
+                    <span>@c.Added @c.Kind.ToLowerInvariant()</span>
+                }
+            </div>
+            @if (Nights.Count > 0)
+            {
+                <div class="table-wrap">
+                    <table class="picks" aria-label="Nights in the file">
+                        <thead><tr><th scope="col">Night</th><th scope="col">People</th><th scope="col">Tables</th></tr></thead>
+                        <tbody>
+                            @foreach (var n in Nights.Take(3))
+                            {
+                                <tr><th scope="row">@n.Date.ToString("dddd d MMMM", En)</th><td>@n.People</td><td>@n.Tables</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (People.Count > 0)
+            {
+                <p class="note">People in the file: @string.Join(", ", People.Take(4))@(People.Count > 4 ? $" and {People.Count - 4} more" : "") (all made-up names). No email is sent for an imported night.</p>
+            }
+            <div class="table-wrap">
+                <table class="picks" aria-label="Import preview">
+                    <thead><tr><th scope="col">Kind</th><th scope="col">Would add</th><th scope="col">Already here</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Summary.Counts)
+                        {
+                            <tr><th scope="row">@c.Kind</th><td>@c.Added</td><td>@c.Skipped</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Summary.CurrentNightDate is { } date)
+            {
+                <p class="note">This week's night: @date.ToString("dddd d MMMM yyyy", En)</p>
+            }
+            @Warnings(Summary)
+        </section>
+
+        <div class="ad-actions">
+            <button class="primary" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="Run">Import</button>
+            <button class="me-cancel" disabled="@Busy" @onclick="Clear">Cancel</button>
+        </div>
+    }
+    else if (Summary is not null)
+    {
+        <section class="panel ad-done" aria-labelledby="import-done">
+            <p class="eyebrow">After importing</p>
+            <h2 id="import-done">Imported</h2>
+            <p>@string.Join(", ", Summary.Counts.Where(c => c.Added > 0).Select(c => $"{c.Added} {c.Kind.ToLowerInvariant()}")) @(Summary.Counts.Any(c => c.Added > 0) ? "are now on the site." : "Nothing was missing, so nothing was added.") <a href="/">See the nights</a></p>
+            <div class="table-wrap">
+                <table class="picks" aria-label="Import result">
+                    <thead><tr><th scope="col">Kind</th><th scope="col">Added</th><th scope="col">Already here</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Summary.Counts)
+                        {
+                            <tr><th scope="row">@c.Kind</th><td>@c.Added</td><td>@c.Skipped</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @Warnings(Summary)
+        </section>
+    }
+</div>
+@code {
+    private const long MaxFileBytes = 20 * 1024 * 1024;
+    private string? FileJson;
+    private ImportSummaryView? Summary;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+    private string? FileName;
+    private long FileBytes;
+    private List<(DateOnly Date, int People, int Tables)> Nights = [];
+    private List<string> People = [];
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+    private static string Size(long bytes) => bytes >= 1024 * 1024 ? $"{bytes / (1024d * 1024):0.0} MB" : $"{Math.Max(1, bytes / 1024)} KB";
+
+    private static RenderFragment Warnings(ImportSummaryView s) => __builder =>
+    {
+        if (s.Warnings.Count > 0)
+        {
+            <h3>Warnings</h3>
+            <ul aria-label="Warnings">
+                @foreach (var w in s.Warnings)
+                {
+                    <li>@w</li>
+                }
+            </ul>
+        }
+    };
+
+    private void Clear()
+    {
+        Summary = null;
+        FileJson = null;
+        FileName = null;
+        Nights = [];
+        People = [];
+    }
+
+    /// <summary>The file's nights (newest first) and people, read from the file itself for the preview.</summary>
+    private void ReadFile(string json)
+    {
+        Nights = [];
+        var people = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("members", out var members) && members.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var m in members.EnumerateArray().Where(m => m.ValueKind == System.Text.Json.JsonValueKind.String))
+                {
+                    people.Add(m.GetString()!);
+                }
+            }
+
+            if (root.TryGetProperty("history", out var history) && history.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var n in history.EnumerateArray())
+                {
+                    if (!n.TryGetProperty("date", out var d) || !DateOnly.TryParse(d.GetString(), System.Globalization.CultureInfo.InvariantCulture, out var date))
+                    {
+                        continue;
+                    }
+
+                    var seated = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var tables = 0;
+                    if (n.TryGetProperty("tables", out var ts) && ts.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        foreach (var t in ts.EnumerateArray())
+                        {
+                            tables++;
+                            if (t.TryGetProperty("players", out var ps) && ps.ValueKind == System.Text.Json.JsonValueKind.Array)
+                            {
+                                foreach (var p in ps.EnumerateArray().Where(p => p.ValueKind == System.Text.Json.JsonValueKind.String))
+                                {
+                                    seated.Add(p.GetString()!);
+                                    people.Add(p.GetString()!);
+                                }
+                            }
+                        }
+                    }
+
+                    Nights.Add((date, seated.Count, tables));
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // The import itself says what is wrong with the file.
+        }
+
+        Nights = [.. Nights.OrderByDescending(n => n.Date)];
+        People = [.. people];
+    }
+
+    // The page says it is live only once the file box has set up its listener (ClubFileBox.OnReady), so a
+    // file chosen straight away is never lost.
+    private void MarkLive() => Live = true;
+
+    private async Task Choose(InputFileChangeEventArgs e)
+    {
+        Error = null;
+        Summary = null;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(MaxFileBytes));
+            FileJson = await reader.ReadToEndAsync();
+            FileName = e.File.Name;
+            FileBytes = e.File.Size;
+            ReadFile(FileJson);
+        }
+        catch (IOException)
+        {
+            FileJson = null;
+            Error = "That file could not be read. Choose a club data file under 20 MB.";
+            return;
+        }
+
+        await Preview();
+    }
+
+    // A reload (or a new visit after a dropped connection) shows the last import: its result, why it
+    // failed, or that it is still running, in which case the page waits for it.
+    protected override async Task OnInitializedAsync()
+    {
+        var last = await Api.GetLastImportAsync();
+        if (!last.Ok || last.Value is not { } run || run.DryRun)
+        {
+            return;
+        }
+
+        switch (run.State)
+        {
+            case "done":
+                Summary = run.Summary;
+                break;
+            case "failed":
+                Error = run.Error;
+                break;
+            case "running" when RendererInfo.IsInteractive:
+                _ = WaitForRunningImport();
+                break;
+        }
+    }
+
+    private async Task WaitForRunningImport()
+    {
+        Busy = true;
+        Status = "Importing… this can take a few minutes.";
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(2000);
+                var last = await Api.GetLastImportAsync();
+                if (!last.Ok || last.Value is not { State: not "running" } run)
+                {
+                    continue;
+                }
+
+                Summary = run.Summary;
+                Error = run.Error;
+                Status = run.State == "done" ? "Import finished." : null;
+                return;
+            }
+        }
+        catch (Exception e)
+        {
+            Error = "Could not read the import's progress: " + e.Message + " Reload the page to see its result.";
+        }
+        finally
+        {
+            Busy = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private Task Preview() => Send(dryRun: true);
+
+    private Task Run() => Send(dryRun: false);
+
+    private async Task Send(bool dryRun)
+    {
+        if (FileJson is null)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Status = dryRun ? "Reading the file…" : "Importing… this can take a few minutes.";
+        try
+        {
+            var r = await Api.ImportClubDataAsync(FileJson, dryRun);
+            if (r.Ok)
+            {
+                Summary = r.Value;
+                Status = dryRun ? "Preview ready." : "Import finished.";
+            }
+            else
+            {
+                Error = r.Message;
+                Status = null;
+            }
+        }
+        catch (Exception e)
+        {
+            // Never leave the page stuck: say what went wrong, and that a reload shows the import's result.
+            Error = "The site did not answer: " + e.Message + " Reload the page to see how the import ended.";
+            Status = null;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}
