@@ -27,7 +27,8 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 13 | One-off night (organiser) | OneOffNight.dc.html | One-off night | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
 | 14 | Night control (organiser) | NightControl.dc.html | Night control | Approved 2026-12-10: "5 - approved ..." |
 | 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Approved 2026-12-10: "5 - approved ..." |
-| 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Approved 2026-12-10: "5 - approved - love the "tables" view and it shuld be reused for showing people what they are on" |
+| 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Replaced 2026-12-10 by option B, revised: Martin "approve revised B". Two panes: games ranked by points (tick to run) and tables; unseated tray filtered "Voted for this game" (on by default, can be turned off); "Who wants this (n)" on each table, grouped 1st/2nd/3rd/OK with one-tap Seat and "Seat all 1st choices" up to max; pick chips; full names; panes stack on narrow screens. Earlier approval of the first board 16 is superseded. |
+| 16b | Build tables (phone) | BuildTablesPhone.dc.html | `/organiser/build-tables` | Approved 2026-12-10 with revised B: collapsible games picker, table tabs with ‹ ›, unseated tray as a bottom sheet, 44px targets. |
 | 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 |
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 |
 | 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (route to confirm), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 |

@@ -1,0 +1,9 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "BuildTablesA.dc.html": { "expand": "fill", "h": 1800, "is_interactive": true, "title": "A · Tables first", "w": 1280, "x": 0, "y": 0 },
+    "BuildTablesB.dc.html": { "expand": "fill", "h": 1100, "is_interactive": true, "title": "B · Two-pane board", "w": 1280, "x": 1360, "y": 0 },
+    "BuildTablesC.dc.html": { "expand": "fill", "h": 1600, "is_interactive": true, "title": "C · One game at a time", "w": 1280, "x": 2720, "y": 0 }
+  }
+}

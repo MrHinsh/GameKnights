@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Build tables – South Side Board Games</title>
+<title>Build tables (option B: two-pane board) – South Side Board Games</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -13,137 +13,163 @@
 body{margin:0;background:#F5F3EE}
 a{color:#1767B5}a:hover{color:#0E4B86}
 .btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
-td,th{padding:9px 12px;text-align:left;border-top:1px solid #E7E3D9;font-size:14px;vertical-align:top}
-.seat{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#F5F3EE;font-size:14px;cursor:grab}
-.warn{background:#FFF4D6;box-shadow:inset 0 0 0 2px #C98A00}
-.drag{background:#1F1F1F;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;cursor:grab}
+.sm{font:600 13px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:8px;border:0;cursor:pointer}
+.tick{width:44px;height:44px;flex:none;border-radius:8px;border:2px solid #555;background:#fff;cursor:pointer;font:800 15px Inter,sans-serif;color:#111;padding:0}
+.tick[aria-pressed="true"]{background:#FDB515;border-color:#111}
+.grow{display:flex;align-items:center;gap:10px;padding:5px 12px;border-top:1px solid #E7E3D9;font-size:14px}
+.seat{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 2px 2px 8px;border-radius:8px;background:#F5F3EE;font-size:13px;min-height:44px}
+.x{background:none;border:0;color:#A32020;font:700 17px Inter,sans-serif;cursor:pointer;min-width:44px;min-height:44px}
+.tcard{background:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.pc{background:#1F1F1F;color:#fff;border:0;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;font:inherit;min-width:170px;min-height:44px;flex:none}
+.pc:hover{box-shadow:inset 0 0 0 2px #FDB515}
+.chip{font:600 11px Inter,sans-serif;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.want{background:#F5F3EE;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.wrow{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;background:#fff;border-radius:8px;padding:0 0 0 8px;min-height:44px}
 </style>
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
     <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
-        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
-        <a href="NightControl.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
-        <a href="BuildTables.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Build tables</a>
-        <a href="Members.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Members</a>
-        <a href="ClubDefaults.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Club settings</a>
+      <a href="../../Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="../../NightsList.dc.html" aria-current="page" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Nights</a>
       </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Alex ▾</button>
     </div>
   </header>
-
-  <main style="max-width: 1240px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+  <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 18px">
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
       <div>
         <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Build tables</p>
-        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December</span></h1>
+        <h1 style="margin: 0; font: 900 40px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December</span></h1>
       </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
-        <label style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600">Strategy<select style="min-height: 44px; border: 2px solid #D8D3C6; border-radius: 10px; padding: 0 10px; font: 15px Inter, sans-serif; background: #fff"><option>By hand</option><option>Borda</option></select></label>
-        <button class="btn" style="background: #FDB515; color: #111">Publish tables</button>
-      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><span style="font-size: 14px; color: #444">{{summary}}</span><button class="btn" style="background: #FDB515; color: #111">Publish tables</button></div>
     </div>
-    <p role="note" style="margin: 0; background: #0B0B0B; color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong style="color: #FDB515">Help:</strong> Tick the games that run, then drag people onto tables. Points and voters show under every strategy. A yellow seat breaks a placement rule: you can keep it, but check first. Nothing is shown to attendees until you publish.</p>
-
-    <section aria-labelledby="pts">
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px">
-        <h2 id="pts" style="margin: 0; font: 800 26px Outfit, sans-serif">Points and voters by game <span style="font: 500 15px Inter, sans-serif; color: #555">(3 for a 1st, 2 for a 2nd, 1 for a 3rd, 0.5 for OK)</span></h2>
-        <span style="font-size: 14px; color: #444">5 of 8 tables used</span>
-      </div>
-      <div style="background: #fff; border-radius: 16px; overflow-x: auto; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
-        <table style="width: 100%; border-collapse: collapse">
-          <thead><tr style="font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: .06em"><th scope="col" style="border-top: 0">Runs</th><th scope="col" style="border-top: 0">Game</th><th scope="col" style="border-top: 0">Host</th><th scope="col" style="border-top: 0">Points</th><th scope="col" style="border-top: 0">Voters (1st · 2nd · 3rd · OK)</th></tr></thead>
-          <tbody>
-            <tr><td><input type="checkbox" checked aria-label="Run Ark Nova" style="width: 20px; height: 20px"></td><th scope="row">Ark Nova</th><td>Rachel</td><td style="font: 800 16px Outfit, sans-serif">17.5</td><td>Callum, Priya, Fraser · Iona, Kenji · Mhairi, Tom · Ewan</td></tr>
-            <tr><td><input type="checkbox" checked aria-label="Run Cascadia" style="width: 20px; height: 20px"></td><th scope="row">Cascadia</th><td>Duncan</td><td style="font: 800 16px Outfit, sans-serif">14</td><td>Aisha, Leah · Sam, Morag · Zainab · Ewan, Kenji</td></tr>
-            <tr><td><input type="checkbox" checked aria-label="Run Brass: Birmingham" style="width: 20px; height: 20px"></td><th scope="row">Brass: Birmingham</th><td>Gregor</td><td style="font: 800 16px Outfit, sans-serif">12</td><td>Ross, Tom · Callum, Niamh · Fraser</td></tr>
-            <tr><td><input type="checkbox" checked aria-label="Run Wingspan" style="width: 20px; height: 20px"></td><th scope="row">Wingspan</th><td>Fiona</td><td style="font: 800 16px Outfit, sans-serif">10.5</td><td>Morag · Leah, Aisha · Sam, Jo · Kirsty</td></tr>
-            <tr><td><input type="checkbox" checked aria-label="Run The Crew" style="width: 20px; height: 20px"></td><th scope="row">The Crew</th><td>Hamish</td><td style="font: 800 16px Outfit, sans-serif">8</td><td>Jo, Kirsty · Niamh · Ross</td></tr>
-            <tr style="color: #555"><td><input type="checkbox" aria-label="Run Spirit Island" style="width: 20px; height: 20px"></td><th scope="row">Spirit Island</th><td>Euan</td><td style="font: 800 16px Outfit, sans-serif">5</td><td>Zainab · Mhairi</td></tr>
-            <tr style="color: #555"><td><input type="checkbox" aria-label="Run Azul" style="width: 20px; height: 20px"></td><th scope="row">Azul</th><td>Lorna</td><td style="font: 800 16px Outfit, sans-serif">2.5</td><td>· · Priya · Sam</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
-      <section aria-labelledby="unseated" style="flex: 1 1 260px; background: #0B0B0B; color: #fff; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
-        <h2 id="unseated" style="margin: 0; font: 800 22px Outfit, sans-serif">Not seated yet <span style="color: #FDB515">(4)</span></h2>
-        <p style="margin: 0; font-size: 13px; color: #BDBDBD">Drag a name onto a table. People who didn't vote land here.</p>
-        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
-          <li class="drag" draggable="true"><span style="font-weight: 600">Kenji</span><span style="font-size: 12px; color: #BDBDBD">1st Brass · 2nd Ark Nova</span></li>
-          <li class="drag" draggable="true"><span style="font-weight: 600">Ellie <span style="color: #FDB515; font-size: 12px">New</span></span><span style="font-size: 12px; color: #BDBDBD">Didn't vote</span></li>
-          <li class="drag" draggable="true"><span style="font-weight: 600">Zainab</span><span style="font-size: 12px; color: #BDBDBD">1st Spirit Island (not running)</span></li>
-          <li class="drag" draggable="true"><span style="font-weight: 600">Mhairi</span><span style="font-size: 12px; color: #BDBDBD">1st Spirit Island (not running)</span></li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="tables" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
-        <h2 id="tables" style="margin: 0; font: 800 26px Outfit, sans-serif">Tables</h2>
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px">
-          <section aria-label="Table 1, Ark Nova" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
-            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 1 · 17.5 POINTS</p>
-            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Ark Nova</h3>
-            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #1C6B2E">4 of 4 seats</p>
-            <div class="seat"><span><strong>Rachel</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
-            <div class="seat"><span><strong>Callum</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat"><span><strong>Priya</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat"><span><strong>Fraser</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-          </section>
-          <section aria-label="Table 2, Cascadia" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
-            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 2 · 14 POINTS</p>
-            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Cascadia</h3>
-            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">3 of 4 seats</p>
-            <div class="seat"><span><strong>Duncan</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
-            <div class="seat"><span><strong>Aisha</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat"><span><strong>Leah</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat" style="background: transparent; box-shadow: inset 0 0 0 2px #D8D3C6; color: #555; cursor: default">Drop a name here</div>
-          </section>
-          <section aria-label="Table 3, Brass: Birmingham" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px #C98A00">
-            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 3 · 12 POINTS</p>
-            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Brass: Birmingham <span style="font: 500 12px Inter, sans-serif; color: #555">weight 3.9</span></h3>
-            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">4 of 4 seats</p>
-            <div class="seat"><span><strong>Gregor</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
-            <div class="seat"><span><strong>Ross</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat"><span><strong>Tom</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat warn"><span><strong>Niamh</strong> <span style="font-size: 12px; color: #555">2nd · New</span></span></div>
-            <p role="alert" style="margin: 0; font-size: 13px; color: #6B4A00"><strong>Breaks a rule:</strong> Newcomers off heavy games. Niamh is new and didn't rank this first.</p>
-          </section>
-          <section aria-label="Table 4, Wingspan" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px #C98A00">
-            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 4 · 10.5 POINTS</p>
-            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">Wingspan</h3>
-            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">4 of 5 seats</p>
-            <div class="seat"><span><strong>Fiona</strong> <span style="font-size: 12px; color: #555">Host · teaches</span></span></div>
-            <div class="seat"><span><strong>Morag</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat warn"><span><strong>Sam</strong> <span style="font-size: 12px; color: #555">3rd</span></span></div>
-            <div class="seat warn"><span><strong>Jo</strong> <span style="font-size: 12px; color: #555">3rd</span></span></div>
-            <p role="alert" style="margin: 0; font-size: 13px; color: #6B4A00"><strong>Breaks a rule:</strong> Keep-apart pair. Sam and Jo asked not to share a table.</p>
-          </section>
-          <section aria-label="Table 5, The Crew" style="background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
-            <p style="margin: 0; font: 800 13px Outfit, sans-serif; color: #1767B5">TABLE 5 · 8 POINTS</p>
-            <h3 style="margin: 0; font: 800 18px Outfit, sans-serif">The Crew</h3>
-            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #555">4 of 5 seats</p>
-            <div class="seat"><span><strong>Hamish</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
-            <div class="seat"><span><strong>Kirsty</strong> <span style="font-size: 12px; color: #555">1st</span></span></div>
-            <div class="seat"><span><strong>Iona</strong> <span style="font-size: 12px; color: #555">2nd</span></span></div>
-            <div class="seat"><span><strong>Ewan</strong> <span style="font-size: 12px; color: #555">OK</span></span></div>
-          </section>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-labelledby="games" style="flex: 1 1 280px; max-width: 100%; background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); overflow: hidden">
+        <h2 id="games" style="margin: 0; padding: 14px 12px 10px; font: 800 20px Outfit, sans-serif">Games by points <span style="font: 500 13px Inter, sans-serif; color: #555">tick to run</span></h2>
+        <div style="max-height: 640px; overflow-y: auto">
+          <sc-for list="{{games}}" as="g" hint-placeholder-count="10">
+            <div class="grow" style="background: {{g.bg}}">
+              <button class="tick" aria-pressed="{{g.on}}" aria-label="Run {{g.name}}" onClick="{{g.toggle}}">{{g.mark}}</button>
+              <span style="flex: 1 1 auto; min-width: 0"><strong>{{g.name}}</strong><br><span style="font-size: 12px; color: #555">{{g.host}} · {{g.firsts}}</span></span>
+              <span style="font: 800 16px Outfit, sans-serif">{{g.pts}}</span>
+            </div>
+          </sc-for>
         </div>
       </section>
-    </div>
-
-    <div style="background: #0B0B0B; color: #fff; border-radius: 16px; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
-      <p style="margin: 0; flex: 1 1 400px">19 of 23 seated · 2 rule warnings · 4 still to seat</p>
-      <button class="btn" style="background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #555">Save draft</button>
-      <button class="btn" style="background: #FDB515; color: #111">Publish tables</button>
+      <section aria-labelledby="tables" style="flex: 999 1 440px; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="tables" style="margin: 0; font: 800 24px Outfit, sans-serif">Tables <span style="font: 500 14px Inter, sans-serif; color: #555">Focus a table, then seat people from the tray below</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px">
+          <sc-for list="{{tables}}" as="t" hint-placeholder-count="4">
+            <div class="tcard" style="box-shadow: {{t.ring}}">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px">
+                <span style="font: 800 17px Outfit, sans-serif">{{t.name}}</span>
+                <button class="sm" aria-pressed="{{t.sel}}" onClick="{{t.focus}}" style="background: {{t.fBg}}; color: {{t.fFg}}">{{t.fLabel}}</button>
+              </div>
+              <span style="font-size: 13px; font-weight: 600; color: {{t.cColor}}">{{t.count}}</span>
+              <button class="sm" aria-expanded="{{t.wOpen}}" onClick="{{t.togWant}}" style="background: {{t.wBg}}; color: {{t.wFg}}; text-align: left">{{t.wLabel}}</button>
+              <sc-if value="{{t.wOpen}}" hint-placeholder-val="{{ false }}">
+                <div class="want">
+                  <button class="sm" onClick="{{t.seatFirsts}}" style="background: #1767B5; color: #fff">{{t.firstsLabel}}</button>
+                  <sc-for list="{{t.groups}}" as="w" hint-placeholder-count="4">
+                    <div style="display: flex; flex-direction: column; gap: 4px">
+                      <span style="font: 700 12px Inter, sans-serif; color: #555; text-transform: uppercase; letter-spacing: .06em">{{w.label}} ({{w.n}})</span>
+                      <sc-for list="{{w.people}}" as="q" hint-placeholder-count="2">
+                        <div class="wrow"><strong>{{q.name}}</strong><button class="sm" onClick="{{q.seat}}" aria-label="Seat {{q.name}} at {{t.name}}" style="background: {{q.bg}}; color: #111">{{q.label}}</button></div>
+                      </sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div class="seat"><span><strong>{{t.host}}</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
+              <sc-for list="{{t.seats}}" as="s" hint-placeholder-count="2">
+                <div class="seat"><span><strong>{{s.name}}</strong> <span style="font-size: 12px; color: #555">{{s.rank}}</span></span><button class="x" aria-label="Unseat {{s.name}}" onClick="{{s.unseat}}">×</button></div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{noTables}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 18px; background: #fff; border-radius: 12px; color: #555">Tick games on the left to make tables.</p></sc-if>
+      </section>
     </div>
   </main>
+  <section aria-labelledby="tray" style="position: sticky; bottom: 0; background: #0B0B0B; color: #fff; padding: 14px 24px 18px; box-shadow: 0 -6px 18px rgba(0,0,0,.18)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: center">
+        <h2 id="tray" style="margin: 0; font: 800 20px Outfit, sans-serif">Not seated yet <span style="color: #FDB515">({{unCount}})</span></h2>
+        <span style="display: flex; gap: 10px; align-items: center; font-size: 14px"><button class="tick" aria-pressed="{{only}}" onClick="{{togOnly}}" aria-label="Voted for the focused game">{{onlyMark}}</button>Voted for {{focusName}}</span>
+        <span style="font-size: 13px; color: #BDBDBD">{{shownText}}</span>
+      </div>
+      <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px">
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="6">
+          <button class="pc" onClick="{{p.seat}}" aria-label="Seat {{p.name}} at {{focusName}}"><span style="font-weight: 600">{{p.name}} <span style="color: #FDB515; font-size: 12px">{{p.rank}}</span></span><span style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{p.chips}}" as="c" hint-placeholder-count="4"><span class="chip" style="background: {{c.bg}}; color: {{c.fg}}">{{c.label}}</span></sc-for></span></button>
+        </sc-for>
+        <sc-if value="{{noPeople}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; color: #BDBDBD">{{emptyText}}</p></sc-if>
+      </div>
+    </div>
+  </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
 class Component extends DCLogic {
-renderVals() { return {}; }
+  constructor(props) {
+    super(props);
+    const N = [['Galactic Cruise',22.5],["Santa's Workshop",22],['Smartphone Inc.',21.5],['Molly House',16],['Luthier',13.5],['Amun-Re',13.5],['Greenwood',13],['Planet Unknown',12],['Lords of Waterdeep',11.5],['Terraforming Mars',11],['Cascadia',10.5],['Rebirth',9],['Fromage',8],['Wingspan',7.5],['Ark Nova',7],['Brass: Birmingham',6.5],['Azul',6],['Spirit Island',5.5],['Everdell',5],['Root',4.5],['Dune: Imperium',4],['Heat',4],['The Crew',3.5],['Splendor',3],['Codenames',3],['Sankoré',2.5],['Salamandra',2.5],['Takenoko',2],['Camel Up',2],['Hamlet',1.5],['Looot',1.5],['Glass Road',1],['Autobahn',0.5]];
+    this.G = N.map((g, i) => ({ i, name: g[0], pts: g[1], host: 'Person ' + (43 + i), min: i % 3 ? 3 : 2, max: i % 2 ? 4 : 5 }));
+    let s = 11; const r = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    this.P = [];
+    for (let i = 1; i <= 42; i++) { const p = []; while (p.length < 4) { const k = Math.floor(r() * r() * 33); if (!p.includes(k)) p.push(k); } this.P.push({ i: i - 1, name: 'Person ' + String(i).padStart(2, '0'), picks: p }); }
+    this.state = { run: [0, 1, 2], seats: { 0: [], 1: [], 2: [] }, focus: 0, only: true, want: null };
+  }
+  rank(p, g) { return p.picks.indexOf(g); }
+  seated() { const a = []; Object.values(this.state.seats).forEach((l) => a.push(...l)); return a; }
+  setRun(g, on) {
+    const run = this.state.run.filter((x) => x !== g), seats = Object.assign({}, this.state.seats);
+    if (on) { run.push(g); seats[g] = []; } else delete seats[g];
+    run.sort((a, b) => a - b);
+    this.setState({ run, seats, want: this.state.want === g ? null : this.state.want, focus: on ? g : (this.state.focus === g ? (run.length ? run[0] : null) : this.state.focus) });
+  }
+  seat(g, pid) { if (this.count(g).full || this.seated().includes(pid)) return; const seats = Object.assign({}, this.state.seats); seats[g] = seats[g].concat(pid); this.setState({ seats }); }
+  unseat(g, pid) { const seats = Object.assign({}, this.state.seats); seats[g] = seats[g].filter((x) => x !== pid); this.setState({ seats }); }
+  seatFirsts(g) {
+    const taken = this.seated(), l = this.state.seats[g].slice(), max = this.G[g].max, seats = Object.assign({}, this.state.seats);
+    this.P.forEach((p) => { if (!taken.includes(p.i) && p.picks[0] === g && l.length + 1 < max) l.push(p.i); });
+    seats[g] = l; this.setState({ seats });
+  }
+  count(g) {
+    const G = this.G[g], n = this.state.seats[g].length + 1;
+    return { text: n + ' seated · min ' + G.min + ' · max ' + G.max, color: n > G.max ? '#A32020' : n < G.min ? '#6B4A00' : '#1C6B2E', full: n >= G.max };
+  }
+  renderVals() {
+    const st = this.state, RL = ['1st', '2nd', '3rd', 'OK'], taken = this.seated();
+    const un = this.P.filter((p) => !taken.includes(p.i));
+    const games = this.G.map((g) => { const on = st.run.includes(g.i); return { name: g.name, host: g.host, pts: g.pts, on, mark: on ? '✓' : '', bg: on ? '#FFF8E6' : '#fff',
+      firsts: un.filter((p) => p.picks[0] === g.i).length + ' unseated 1st picks', toggle: () => this.setRun(g.i, !on) }; });
+    const tables = st.run.map((g) => { const c = this.count(g), f = st.focus === g, wOpen = st.want === g, wants = un.filter((p) => this.rank(p, g) >= 0);
+      const firstN = wants.filter((p) => p.picks[0] === g).length;
+      return { name: this.G[g].name, host: this.G[g].host, count: c.text, cColor: c.color, sel: f,
+      ring: f ? '0 0 0 3px #1767B5' : '0 0 0 1px rgba(0,0,0,.06)', fLabel: f ? 'Focused' : 'Focus', fBg: f ? '#1767B5' : '#F0EDE5', fFg: f ? '#fff' : '#141414',
+      focus: () => this.setState({ focus: g }),
+      wOpen, wLabel: (wOpen ? '▾ ' : '▸ ') + 'Who wants this (' + wants.length + ')', wBg: wOpen ? '#FFF8E6' : '#F0EDE5', wFg: '#141414',
+      togWant: () => this.setState({ want: wOpen ? null : g, focus: g }),
+      firstsLabel: c.full ? 'Table is full' : 'Seat all 1st choices (' + firstN + ')', seatFirsts: () => this.seatFirsts(g),
+      groups: RL.map((l, j) => { const ps = wants.filter((p) => this.rank(p, g) === j); return { label: l, n: ps.length,
+        people: ps.map((p) => ({ name: p.name, label: c.full ? 'Full' : 'Seat', bg: c.full ? '#E7E3D9' : '#FDB515', seat: () => this.seat(g, p.i) })) }; }),
+      seats: st.seats[g].map((x) => ({ name: this.P[x].name, rank: this.rank(this.P[x], g) >= 0 ? RL[this.rank(this.P[x], g)] : 'No vote', unseat: () => this.unseat(g, x) })) }; });
+    const g = st.focus, has = g !== null && st.run.includes(g);
+    let list = un, full = true;
+    if (has) { full = this.count(g).full; if (st.only) list = un.filter((p) => this.rank(p, g) >= 0).sort((a, b) => this.rank(a, g) - this.rank(b, g)); }
+    const people = list.map((p) => ({ name: p.name, rank: has && this.rank(p, g) >= 0 ? RL[this.rank(p, g)] : '',
+      chips: p.picks.map((k, j) => ({ label: RL[j] + ' ' + this.G[k].name, bg: has && k === g ? '#FDB515' : '#333', fg: has && k === g ? '#111' : '#DADADA' })),
+      seat: () => { if (has) this.seat(g, p.i); } }));
+    return {
+      summary: taken.length + ' of 42 seated · ' + st.run.length + ' tables',
+      games, tables, noTables: tables.length === 0, unCount: un.length, people, noPeople: people.length === 0,
+      focusName: has ? this.G[g].name : 'the focused table', only: st.only, onlyMark: st.only ? '✓' : '', togOnly: () => this.setState({ only: !st.only }),
+      shownText: has ? (full ? 'Table is full · ' : 'Click a name to seat them · ') + people.length + ' shown' : 'Focus a table to seat people',
+      emptyText: has ? 'Nobody unseated voted for this game. Switch the filter off to see everyone.' : 'No table focused.'
+    };
+  }
 }
 </script>
 </body>

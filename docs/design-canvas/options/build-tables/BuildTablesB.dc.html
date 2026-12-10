@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build tables (option B: two-pane board) – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.sm{font:600 13px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:8px;border:0;cursor:pointer}
+.tick{width:44px;height:44px;flex:none;border-radius:8px;border:2px solid #555;background:#fff;cursor:pointer;font:800 15px Inter,sans-serif;color:#111;padding:0}
+.tick[aria-pressed="true"]{background:#FDB515;border-color:#111}
+.grow{display:flex;align-items:center;gap:10px;padding:5px 12px;border-top:1px solid #E7E3D9;font-size:14px}
+.seat{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 2px 2px 8px;border-radius:8px;background:#F5F3EE;font-size:13px;min-height:44px}
+.x{background:none;border:0;color:#A32020;font:700 17px Inter,sans-serif;cursor:pointer;min-width:44px;min-height:44px}
+.tcard{background:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.pc{background:#1F1F1F;color:#fff;border:0;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;font:inherit;min-width:170px;min-height:44px;flex:none}
+.pc:hover{box-shadow:inset 0 0 0 2px #FDB515}
+.chip{font:600 11px Inter,sans-serif;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.want{background:#F5F3EE;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.wrow{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;background:#fff;border-radius:8px;padding:0 0 0 8px;min-height:44px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="../../Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="../../NightsList.dc.html" aria-current="page" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Nights</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Alex ▾</button>
+    </div>
+  </header>
+  <main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div>
+        <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Build tables</p>
+        <h1 style="margin: 0; font: 900 40px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December</span></h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><span style="font-size: 14px; color: #444">{{summary}}</span><button class="btn" style="background: #FDB515; color: #111">Publish tables</button></div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-labelledby="games" style="flex: 1 1 280px; max-width: 100%; background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); overflow: hidden">
+        <h2 id="games" style="margin: 0; padding: 14px 12px 10px; font: 800 20px Outfit, sans-serif">Games by points <span style="font: 500 13px Inter, sans-serif; color: #555">tick to run</span></h2>
+        <div style="max-height: 640px; overflow-y: auto">
+          <sc-for list="{{games}}" as="g" hint-placeholder-count="10">
+            <div class="grow" style="background: {{g.bg}}">
+              <button class="tick" aria-pressed="{{g.on}}" aria-label="Run {{g.name}}" onClick="{{g.toggle}}">{{g.mark}}</button>
+              <span style="flex: 1 1 auto; min-width: 0"><strong>{{g.name}}</strong><br><span style="font-size: 12px; color: #555">{{g.host}} · {{g.firsts}}</span></span>
+              <span style="font: 800 16px Outfit, sans-serif">{{g.pts}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section aria-labelledby="tables" style="flex: 999 1 440px; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <h2 id="tables" style="margin: 0; font: 800 24px Outfit, sans-serif">Tables <span style="font: 500 14px Inter, sans-serif; color: #555">Focus a table, then seat people from the tray below</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px">
+          <sc-for list="{{tables}}" as="t" hint-placeholder-count="4">
+            <div class="tcard" style="box-shadow: {{t.ring}}">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px">
+                <span style="font: 800 17px Outfit, sans-serif">{{t.name}}</span>
+                <button class="sm" aria-pressed="{{t.sel}}" onClick="{{t.focus}}" style="background: {{t.fBg}}; color: {{t.fFg}}">{{t.fLabel}}</button>
+              </div>
+              <span style="font-size: 13px; font-weight: 600; color: {{t.cColor}}">{{t.count}}</span>
+              <button class="sm" aria-expanded="{{t.wOpen}}" onClick="{{t.togWant}}" style="background: {{t.wBg}}; color: {{t.wFg}}; text-align: left">{{t.wLabel}}</button>
+              <sc-if value="{{t.wOpen}}" hint-placeholder-val="{{ false }}">
+                <div class="want">
+                  <button class="sm" onClick="{{t.seatFirsts}}" style="background: #1767B5; color: #fff">{{t.firstsLabel}}</button>
+                  <sc-for list="{{t.groups}}" as="w" hint-placeholder-count="4">
+                    <div style="display: flex; flex-direction: column; gap: 4px">
+                      <span style="font: 700 12px Inter, sans-serif; color: #555; text-transform: uppercase; letter-spacing: .06em">{{w.label}} ({{w.n}})</span>
+                      <sc-for list="{{w.people}}" as="q" hint-placeholder-count="2">
+                        <div class="wrow"><strong>{{q.name}}</strong><button class="sm" onClick="{{q.seat}}" aria-label="Seat {{q.name}} at {{t.name}}" style="background: {{q.bg}}; color: #111">{{q.label}}</button></div>
+                      </sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div class="seat"><span><strong>{{t.host}}</strong> <span style="font-size: 12px; color: #555">Host</span></span></div>
+              <sc-for list="{{t.seats}}" as="s" hint-placeholder-count="2">
+                <div class="seat"><span><strong>{{s.name}}</strong> <span style="font-size: 12px; color: #555">{{s.rank}}</span></span><button class="x" aria-label="Unseat {{s.name}}" onClick="{{s.unseat}}">×</button></div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{noTables}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 18px; background: #fff; border-radius: 12px; color: #555">Tick games on the left to make tables.</p></sc-if>
+      </section>
+    </div>
+  </main>
+  <section aria-labelledby="tray" style="position: sticky; bottom: 0; background: #0B0B0B; color: #fff; padding: 14px 24px 18px; box-shadow: 0 -6px 18px rgba(0,0,0,.18)">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: center">
+        <h2 id="tray" style="margin: 0; font: 800 20px Outfit, sans-serif">Not seated yet <span style="color: #FDB515">({{unCount}})</span></h2>
+        <span style="display: flex; gap: 10px; align-items: center; font-size: 14px"><button class="tick" aria-pressed="{{only}}" onClick="{{togOnly}}" aria-label="Voted for the focused game">{{onlyMark}}</button>Voted for {{focusName}}</span>
+        <span style="font-size: 13px; color: #BDBDBD">{{shownText}}</span>
+      </div>
+      <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px">
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="6">
+          <button class="pc" onClick="{{p.seat}}" aria-label="Seat {{p.name}} at {{focusName}}"><span style="font-weight: 600">{{p.name}} <span style="color: #FDB515; font-size: 12px">{{p.rank}}</span></span><span style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{p.chips}}" as="c" hint-placeholder-count="4"><span class="chip" style="background: {{c.bg}}; color: {{c.fg}}">{{c.label}}</span></sc-for></span></button>
+        </sc-for>
+        <sc-if value="{{noPeople}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; color: #BDBDBD">{{emptyText}}</p></sc-if>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const N = [['Galactic Cruise',22.5],["Santa's Workshop",22],['Smartphone Inc.',21.5],['Molly House',16],['Luthier',13.5],['Amun-Re',13.5],['Greenwood',13],['Planet Unknown',12],['Lords of Waterdeep',11.5],['Terraforming Mars',11],['Cascadia',10.5],['Rebirth',9],['Fromage',8],['Wingspan',7.5],['Ark Nova',7],['Brass: Birmingham',6.5],['Azul',6],['Spirit Island',5.5],['Everdell',5],['Root',4.5],['Dune: Imperium',4],['Heat',4],['The Crew',3.5],['Splendor',3],['Codenames',3],['Sankoré',2.5],['Salamandra',2.5],['Takenoko',2],['Camel Up',2],['Hamlet',1.5],['Looot',1.5],['Glass Road',1],['Autobahn',0.5]];
+    this.G = N.map((g, i) => ({ i, name: g[0], pts: g[1], host: 'Person ' + (43 + i), min: i % 3 ? 3 : 2, max: i % 2 ? 4 : 5 }));
+    let s = 11; const r = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    this.P = [];
+    for (let i = 1; i <= 42; i++) { const p = []; while (p.length < 4) { const k = Math.floor(r() * r() * 33); if (!p.includes(k)) p.push(k); } this.P.push({ i: i - 1, name: 'Person ' + String(i).padStart(2, '0'), picks: p }); }
+    this.state = { run: [0, 1, 2], seats: { 0: [], 1: [], 2: [] }, focus: 0, only: true, want: null };
+  }
+  rank(p, g) { return p.picks.indexOf(g); }
+  seated() { const a = []; Object.values(this.state.seats).forEach((l) => a.push(...l)); return a; }
+  setRun(g, on) {
+    const run = this.state.run.filter((x) => x !== g), seats = Object.assign({}, this.state.seats);
+    if (on) { run.push(g); seats[g] = []; } else delete seats[g];
+    run.sort((a, b) => a - b);
+    this.setState({ run, seats, want: this.state.want === g ? null : this.state.want, focus: on ? g : (this.state.focus === g ? (run.length ? run[0] : null) : this.state.focus) });
+  }
+  seat(g, pid) { if (this.count(g).full || this.seated().includes(pid)) return; const seats = Object.assign({}, this.state.seats); seats[g] = seats[g].concat(pid); this.setState({ seats }); }
+  unseat(g, pid) { const seats = Object.assign({}, this.state.seats); seats[g] = seats[g].filter((x) => x !== pid); this.setState({ seats }); }
+  seatFirsts(g) {
+    const taken = this.seated(), l = this.state.seats[g].slice(), max = this.G[g].max, seats = Object.assign({}, this.state.seats);
+    this.P.forEach((p) => { if (!taken.includes(p.i) && p.picks[0] === g && l.length + 1 < max) l.push(p.i); });
+    seats[g] = l; this.setState({ seats });
+  }
+  count(g) {
+    const G = this.G[g], n = this.state.seats[g].length + 1;
+    return { text: n + ' seated · min ' + G.min + ' · max ' + G.max, color: n > G.max ? '#A32020' : n < G.min ? '#6B4A00' : '#1C6B2E', full: n >= G.max };
+  }
+  renderVals() {
+    const st = this.state, RL = ['1st', '2nd', '3rd', 'OK'], taken = this.seated();
+    const un = this.P.filter((p) => !taken.includes(p.i));
+    const games = this.G.map((g) => { const on = st.run.includes(g.i); return { name: g.name, host: g.host, pts: g.pts, on, mark: on ? '✓' : '', bg: on ? '#FFF8E6' : '#fff',
+      firsts: un.filter((p) => p.picks[0] === g.i).length + ' unseated 1st picks', toggle: () => this.setRun(g.i, !on) }; });
+    const tables = st.run.map((g) => { const c = this.count(g), f = st.focus === g, wOpen = st.want === g, wants = un.filter((p) => this.rank(p, g) >= 0);
+      const firstN = wants.filter((p) => p.picks[0] === g).length;
+      return { name: this.G[g].name, host: this.G[g].host, count: c.text, cColor: c.color, sel: f,
+      ring: f ? '0 0 0 3px #1767B5' : '0 0 0 1px rgba(0,0,0,.06)', fLabel: f ? 'Focused' : 'Focus', fBg: f ? '#1767B5' : '#F0EDE5', fFg: f ? '#fff' : '#141414',
+      focus: () => this.setState({ focus: g }),
+      wOpen, wLabel: (wOpen ? '▾ ' : '▸ ') + 'Who wants this (' + wants.length + ')', wBg: wOpen ? '#FFF8E6' : '#F0EDE5', wFg: '#141414',
+      togWant: () => this.setState({ want: wOpen ? null : g, focus: g }),
+      firstsLabel: c.full ? 'Table is full' : 'Seat all 1st choices (' + firstN + ')', seatFirsts: () => this.seatFirsts(g),
+      groups: RL.map((l, j) => { const ps = wants.filter((p) => this.rank(p, g) === j); return { label: l, n: ps.length,
+        people: ps.map((p) => ({ name: p.name, label: c.full ? 'Full' : 'Seat', bg: c.full ? '#E7E3D9' : '#FDB515', seat: () => this.seat(g, p.i) })) }; }),
+      seats: st.seats[g].map((x) => ({ name: this.P[x].name, rank: this.rank(this.P[x], g) >= 0 ? RL[this.rank(this.P[x], g)] : 'No vote', unseat: () => this.unseat(g, x) })) }; });
+    const g = st.focus, has = g !== null && st.run.includes(g);
+    let list = un, full = true;
+    if (has) { full = this.count(g).full; if (st.only) list = un.filter((p) => this.rank(p, g) >= 0).sort((a, b) => this.rank(a, g) - this.rank(b, g)); }
+    const people = list.map((p) => ({ name: p.name, rank: has && this.rank(p, g) >= 0 ? RL[this.rank(p, g)] : '',
+      chips: p.picks.map((k, j) => ({ label: RL[j] + ' ' + this.G[k].name, bg: has && k === g ? '#FDB515' : '#333', fg: has && k === g ? '#111' : '#DADADA' })),
+      seat: () => { if (has) this.seat(g, p.i); } }));
+    return {
+      summary: taken.length + ' of 42 seated · ' + st.run.length + ' tables',
+      games, tables, noTables: tables.length === 0, unCount: un.length, people, noPeople: people.length === 0,
+      focusName: has ? this.G[g].name : 'the focused table', only: st.only, onlyMark: st.only ? '✓' : '', togOnly: () => this.setState({ only: !st.only }),
+      shownText: has ? (full ? 'Table is full · ' : 'Click a name to seat them · ') + people.length + ' shown' : 'Focus a table to seat people',
+      emptyText: has ? 'Nobody unseated voted for this game. Switch the filter off to see everyone.' : 'No table focused.'
+    };
+  }
+}
+</script>
+</body>
+</html>
