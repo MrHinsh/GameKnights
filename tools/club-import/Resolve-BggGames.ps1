@@ -36,15 +36,16 @@ function Get-SearchName([string]$Name) {
     ($n -replace '\(.*?\)', '' -replace '[^\p{L}\p{N}:''&\- ]', ' ' -replace '\s+', ' ').Trim()
 }
 
-foreach ($name in $Names | Where-Object { $_ -and -not $store.ids.ContainsKey($_) } | Sort-Object -Unique) {
+# A cached 0 is a search that failed: try it again.
+foreach ($name in $Names | Where-Object { $_ -and -not $store.ids[$_] } | Sort-Object -Unique) {
     $q = Get-SearchName $name
     $x = Get-Xml ('https://boardgamegeek.com/xmlapi2/search?type=boardgame&exact=1&query=' + [uri]::EscapeDataString($q))
     Start-Sleep -Milliseconds 1500
-    $item = @($x.items.item) | Select-Object -First 1
+    $item = @($x.items.item) | Where-Object { $_.id } | Select-Object -First 1
     if (-not $item) {
         $x = Get-Xml ('https://boardgamegeek.com/xmlapi2/search?type=boardgame&query=' + [uri]::EscapeDataString($q))
         Start-Sleep -Milliseconds 1500
-        $hits = @($x.items.item)
+        $hits = @($x.items.item | Where-Object { $_.id })
         $item = $hits | Where-Object { $_.name.value -like "$q*" } | Sort-Object { [int]$_.id } | Select-Object -First 1
         if (-not $item) { $item = $hits | Select-Object -First 1 }
     }
