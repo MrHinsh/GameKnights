@@ -55,8 +55,7 @@ the organiser's choice, which outranks the automatic flag).
   or merge the duplicate. An Account person is always matched to their own record.
 - Keep-apart pairs are not Membership data (decided 2026-12-09): they are the Keep-apart pairs
   rule's, in Seating.
-- An organiser can change any member's settings for them, signed-in members included; each change is
-  an AuditEntry with the organiser as actor (FR-027a).
+- An organiser cannot change another member's settings (FR-027a, reversed 2026-12-10, NM-35).
 - At least two active organisers once a second exists; the last two cannot be demoted.
 **AuditEntry**: Id, At, ActorPersonId (nullable for the club link), Channel (SignedIn | OpenLink |
 Proxy | System), Action, Subject, Before, After.
@@ -316,8 +315,8 @@ shared screen), BuiltAt.
 
 ## Notifications
 
-**ChannelPreference**: PersonId, Email on/off per message kind. Set by the member, or by an organiser
-for them (audited; FR-027a).
+**ChannelPreference**: PersonId, Email on/off per message kind. Set by the member only (audited;
+FR-027a, reversed 2026-12-10, NM-35).
 **Message**: Id, PersonId, Kind, Link, SentAt, Status.
 
 ## Relationships

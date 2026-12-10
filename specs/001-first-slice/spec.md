@@ -226,7 +226,8 @@ defaults; the earlier entries stay above as history.
 - Q: How much help does the app give? → A: Help is provided throughout. Assume participants have no
   technical skills: every screen has plain-language help in the app.
 - Q: Can an organiser change a member's settings? → A: Yes, any member's, signed-in members
-  included, to help them. Each change is audited (principle III).
+  included, to help them. Each change is audited (principle III). Withdrawn by Martin's verdict 2026-12-10 (NM-35, T243): organisers can't open a member's settings
+  (FR-027a).
 - Q: When do nominations, voting and registration close? → A: When the organiser decides, or on an
   automatic schedule; each series and night chooses. SSBG's organiser decides: manual close is the
   default, and a scheduled close is a setting. No close time is hard-coded.
@@ -496,9 +497,9 @@ no longer hold, and `tasks.md` has the detail:
   filtered by night, person, kind and dates. Still missing: a test that club link votes, proxy
   changes and seat overrides each reach the trail (SC-006). That test exists since fd7000f
   (`tests/E2E/AuditTrailCoverageTests.cs`).
-- **Organisers change a member's settings for them** (770e82f; FR-027a): the display name and,
-  for account holders, which emails they get, on a settings screen reached from Members, in the
-  API and as MCP tools; each change is audited with the organiser as actor.
+- **Organisers change a member's settings for them** (770e82f; FR-027a): built, then removed by
+  Martin's verdict 2026-12-10 (NM-35, T243): organisers can't open a member's settings. The screen, its Settings link on Members, its three API operations
+  and MCP tools are gone; a member changes their own name and emails on My account.
 - **Email is set up in the app** (6880742): organisers enter the club's own mail account on Email
   setup, switch email on and send themselves a test. The password is stored encrypted and never
   shown. The code no longer contradicts the design here: email was read only from the
@@ -1475,10 +1476,10 @@ paper.
   wider screens.
 - **FR-027** (design: [board 14](../../docs/design-canvas/NightControl.dc.html), [board 16](../../docs/design-canvas/BuildTables.dc.html)): Organisers MUST be able to change any registration, vote result, host or seat at any
   time, including after deadlines and publishing.
-- **FR-027a** (design: [board 10](../../docs/design-canvas/Members.dc.html)): Organisers MUST be able to change any member's settings for them, signed-in members
-  included (in this slice: display name and which messages they get), to help them. Each change
-  MUST be audited with the organiser as actor. A member's sign-in and email are not settings and
-  stay theirs.
+- **FR-027a** (reversed by Martin's verdict 2026-12-10 (NM-35, T243): organisers can't open a member's settings): Organisers MUST NOT open or change
+  another member's settings. Members has no Settings link, there is no member settings page, and
+  no API operation or MCP tool changes another member's display name or emails. A member changes
+  their own settings (My account, notifications), audited with the member as actor.
 
 **Placement rules** (decided 2026-12-09)
 

@@ -18,7 +18,7 @@ trail.
 | PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at, actor (the organiser for a manual close, the default; System for a scheduled one). PhaseClosingSoon and PhaseExtended only for a scheduled close | Notifications |
 | GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any, and its teaching choice), actor, channel (a name-only host nominates through the club link, channel OpenLink; an organiser by proxy) | Seating, Notifications, audit |
 | RegistrationClosed, RegistrationReopened | GameNights | **To remove (T197)**: there is no registration phase (decided 2026-12-09); signing up is open while Voting is. As built: gameNightId, actor (the organiser, or System for a scheduled close) | Notifications, audit |
-| MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (an organiser acting for the member), channel Proxy | audit |
+| MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (the member; organisers no longer change it for them, NM-35) | audit |
 | VotesChanged | Selection | gameNightId, personId, channel | audit, live counts |
 | TablesBuilt | Seating | gameNightId, strategy, the placement rules applied (names, in order), seed of any draw, actor | audit |
 | TablesPublished | Seating | gameNightId, changed personIds | GameNights, Selection (lock phases), Notifications |

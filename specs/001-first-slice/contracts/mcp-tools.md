@@ -90,9 +90,6 @@ and are designed around journeys rather than one per API operation.
 | `claim_name` (name not confirmed, plan NM-29) | People | Members: the one-time "Are you one of these people?" step; claim your own name-only record, or say none (FR-006a, T234) | `POST /api/me/claim-name` (name not confirmed) |
 | (not named, plan NM-29) | People | Organisers: undo a member's self-merge (FR-006a, T234) | not named |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
-| `get_member_settings` | Membership | Organisers: a member's display name and, for account holders, which emails they get (FR-027a) | `GET /api/members/{id}/settings` |
-| `rename_member` (confirm) | Membership | Organisers: change a member's display name for them; audited with the organiser as actor | `PUT /api/members/{id}/name` |
-| `set_member_email` (confirm) | Membership | Organisers: turn one kind of email on or off for a member with an account; audited with the organiser as actor | `PUT /api/members/{id}/emails` |
 | `get_club_themes`, `set_club_theme` | Membership | Organisers: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
 | `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday, times, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
 | `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/emails` (was `/api/me/channels`, T218) |
@@ -105,7 +102,8 @@ The scheduling tools (`SchedulingTools` in `GameKnights.GameNights.Mcp`) and the
 `HostCall` or `Voting` (as built also `Registration`, to remove: T197; there is no registration phase, decided 2026-12-09); dates are `yyyy-MM-dd` and a closing time carries its UTC
 offset. The bodies and refusals are in contracts/http-api.md, Scheduling, as built.
 
-The member settings tools (`MemberSettingsTools` in `GameKnights.Membership.Mcp`, 770e82f) and the
+The member settings tools (`get_member_settings`, `rename_member`, `set_member_email`; 770e82f) were
+removed on 2026-12-10 (NM-35, T243): organisers can't open a member's settings. The
 email setup tools (`EmailSetupTools` in `GameKnights.Notifications.Mcp`, 6880742) were added on
 2026-12-09. Their bodies and refusals are in contracts/http-api.md, Member settings and email setup,
 as built. The role-change email (fc006b7) has no tool of its own: it follows `make_organiser` and
