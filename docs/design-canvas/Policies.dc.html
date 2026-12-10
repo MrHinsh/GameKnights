@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Policies – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.sm{min-height:36px;padding:0 12px;font-size:14px}
+.ghost{background:transparent;color:#141414;box-shadow:inset 0 0 0 2px #141414}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:0 1 200px}
+.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.hard{background:#141414;color:#fff}.soft{background:#DCEBFA;color:#0E4B86}
+.pol{border-top:1px solid #E7E3D9;padding-top:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.tog{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.tog input{width:22px;height:22px}
+.side a{display:block;padding:10px 12px;color:#141414;text-decoration:none;font-size:15px}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1767B5}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
+        <a href="Dashboard.dc.html" aria-current="true" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Organise</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Martin ▾</button>
+    </div>
+  </header>
+
+  <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start">
+    <nav aria-label="Organise" class="side" style="flex: 0 0 210px; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+      <a href="Dashboard.dc.html">Dashboard</a>
+      <a href="Series.dc.html">Nights and series</a>
+      <a href="BuildTables.dc.html">Build tables</a>
+      <a href="Members.dc.html">Members</a>
+      <a href="Policies.dc.html" aria-current="page" style="font-weight: 700; border-left: 4px solid #FDB515">Policies</a>
+      <a href="ClubDefaults.dc.html">Club settings</a>
+      <a href="#">Audit trail</a>
+    </nav>
+
+    <main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+      <p class="lbl">Desktop · organiser · club policies</p>
+      <div>
+        <p style="margin: 0 0 6px; font-size: 13px; color: #555">Organise › Policies</p>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Club policies</h1>
+      </div>
+      <p role="note" style="margin: 0; background: #0B0B0B; color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong style="color: #FDB515">Help:</strong> Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with these; you can change them there.</p>
+
+      <section class="card" aria-labelledby="g-apart">
+        <h2 id="g-apart" style="margin: 0; font: 800 24px Outfit, sans-serif">Keep apart</h2>
+        <div class="pol">
+          <label class="tog" style="flex: 1 1 320px"><input type="checkbox" checked> Keep-apart pairs <span class="pill hard">Hard</span></label>
+          <a href="Members.dc.html" class="btn sm ghost">Manage pairs (3)</a>
+          <p class="help" style="flex-basis: 100%">Two people you've listed as a pair are never seated at the same table. Only organisers see the pairs; a reason shown to anyone else never names them.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="g-new">
+        <h2 id="g-new" style="margin: 0; font: 800 24px Outfit, sans-serif">Newcomers</h2>
+        <div class="pol">
+          <label class="tog" style="flex: 1 1 320px"><input type="checkbox" checked> Newcomers off heavy games <span class="pill hard">Hard</span></label>
+          <label class="fld">Weight limit (BGG)<input class="in" value="3.0" inputmode="decimal"></label>
+          <p class="help" style="flex-basis: 100%">A newcomer isn't seated at a game of this weight or more, unless they ranked it.</p>
+        </div>
+        <div class="pol">
+          <label class="tog" style="flex: 1 1 320px"><input type="checkbox" checked> Newcomers at teaching tables <span class="pill soft">Soft · 1st</span></label>
+          <div style="display: flex; gap: 8px"><button class="btn sm ghost" disabled aria-label="Move Newcomers at teaching tables up">Move up</button><button class="btn sm ghost" aria-label="Move Newcomers at teaching tables down">Move down</button></div>
+          <p class="help" style="flex-basis: 100%">Prefers seating a newcomer at a table whose host chose "Willing to teach". Not for a newcomer who said "Knows the game".</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="g-teach">
+        <h2 id="g-teach" style="margin: 0; font: 800 24px Outfit, sans-serif">Teaching</h2>
+        <div class="pol">
+          <label class="tog" style="flex: 1 1 320px"><input type="checkbox" checked> Players who need a teach at teaching tables ("table teach") <span class="pill soft">Soft · 2nd</span></label>
+          <div style="display: flex; gap: 8px"><button class="btn sm ghost" aria-label="Move table teach up">Move up</button><button class="btn sm ghost" disabled aria-label="Move table teach down">Move down</button></div>
+          <p class="help" style="flex-basis: 100%">Prefers seating someone who said "Needs a teach" at a table of that game whose host chose "Willing to teach". Where this and Newcomers at teaching tables prefer the same seat, it counts once.</p>
+          <p role="note" style="flex-basis: 100%; margin: 0; background: #F0EDE5; border-radius: 10px; padding: 10px 14px; font-size: 14px"><strong>Hosts:</strong> this is the club's default. Each host can turn table teach on or off for their own table when they offer a game, on the night's page; that changes only their table.</p>
+        </div>
+      </section>
+
+      <p class="help">Only policies for things this club has set up are shown. [to decide] what counts as "set up" for each group (for example, Keep apart with no pairs listed).</p>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button class="btn" style="background: #FDB515; color: #111">Save policies</button>
+        <button class="btn ghost">Cancel</button>
+      </div>
+
+      <section aria-labelledby="series" style="display: flex; flex-direction: column; gap: 12px; padding-top: 24px">
+        <p class="lbl">Series or night · differs from the club</p>
+        <div class="card" style="box-shadow: 0 0 0 2px #2B8FE0">
+          <div>
+            <p style="margin: 0 0 6px; font-size: 13px; color: #555">Organise › Nights and series › Tuesday nights</p>
+            <h2 id="series" style="margin: 0; font: 800 28px Outfit, sans-serif">Series: Tuesday nights — policies</h2>
+          </div>
+          <p class="help">These start as the club's policies. A changed one is marked, and stays changed when the club's default changes. A single night works the same way, starting from its series.</p>
+          <div class="pol">
+            <label class="tog" style="flex: 1 1 320px"><input type="checkbox"> Players who need a teach at teaching tables ("table teach") <span class="pill soft">Soft</span></label>
+            <span class="pill" style="background: #FDB515; color: #111">Changed · Club default: on</span>
+            <button class="btn sm ghost">Reset to club default</button>
+          </div>
+          <div class="pol">
+            <label class="tog" style="flex: 1 1 320px"><input type="checkbox" checked> Newcomers off heavy games <span class="pill hard">Hard</span></label>
+            <label class="fld">Weight limit (BGG)<input class="in" value="3.0"></label>
+            <span class="help" style="align-self: center">Same as club</span>
+          </div>
+          <p class="help">[to decide] whether a series or night can change the order of soft policies, or only on/off and settings.</p>
+          <div style="display: flex; gap: 10px"><button class="btn" style="background: #FDB515; color: #111">Save series policies</button></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="phone" style="display: flex; flex-direction: column; gap: 12px; padding-top: 24px">
+        <p id="phone" class="lbl">Phone · Organise tab · Policies</p>
+        <div style="width: 390px; height: 844px; border-radius: 28px; background: #F5F3EE; box-shadow: 0 0 0 1px rgba(0,0,0,.12); overflow: hidden; display: flex; flex-direction: column">
+          <div style="background: #0B0B0B; color: #fff; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 16px">
+            <a href="Dashboard.dc.html" aria-label="Back to Organise" style="color: #fff; text-decoration: none; font-size: 22px">‹</a>
+            <span style="font: 800 20px Outfit, sans-serif">Policies</span>
+          </div>
+          <div style="flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <div class="card" style="padding: 16px; gap: 10px">
+              <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Keep apart</h2>
+              <label class="tog"><input type="checkbox" checked> Keep-apart pairs <span class="pill hard">Hard</span></label>
+              <a href="Members.dc.html" class="btn sm ghost" style="justify-content: center">Manage pairs (3)</a>
+            </div>
+            <div class="card" style="padding: 16px; gap: 10px">
+              <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Newcomers</h2>
+              <label class="tog"><input type="checkbox" checked> Off heavy games <span class="pill hard">Hard</span></label>
+              <label class="fld" style="flex: none">Weight limit (BGG)<input class="in" value="3.0"></label>
+              <label class="tog"><input type="checkbox" checked> At teaching tables <span class="pill soft">Soft · 1st</span></label>
+              <div style="display: flex; gap: 8px"><button class="btn sm ghost" disabled>Move up</button><button class="btn sm ghost">Move down</button></div>
+            </div>
+            <div class="card" style="padding: 16px; gap: 10px">
+              <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Teaching</h2>
+              <label class="tog"><input type="checkbox" checked> Table teach <span class="pill soft">Soft · 2nd</span></label>
+              <div style="display: flex; gap: 8px"><button class="btn sm ghost">Move up</button><button class="btn sm ghost" disabled>Move down</button></div>
+              <p class="help">Hosts can override this for their own table.</p>
+            </div>
+            <button class="btn" style="background: #FDB515; color: #111; justify-content: center">Save policies</button>
+          </div>
+          <nav aria-label="Tabs" style="background: #fff; border-top: 1px solid #E7E3D9; height: 64px; display: flex; font-size: 13px">
+            <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #555; text-decoration: none">Nights</a>
+            <a href="Dashboard.dc.html" aria-current="true" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; font-weight: 700; text-decoration: none; border-top: 3px solid #FDB515">Organise</a>
+            <a href="#" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #555; text-decoration: none">Me</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
