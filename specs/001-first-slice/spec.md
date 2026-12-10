@@ -1740,6 +1740,10 @@ paper.
 - **SC-006**: 100% of club link changes, proxy actions and organiser overrides appear in the audit
   trail.
 - **SC-007**: Members rate the app at least as easy as the sheet in the monthly three-question poll.
+- **SC-008**: Slice 1 is done only when every journey in tasks.md, "Slice 1 done: end-to-end
+  journeys", works on the deployed site, has been used by hand there on a phone and a desktop, and
+  its E2E test passes (AGENTS.md: no feature goes to Martin until its automated tests pass and it has
+  been used by hand on the deployed site with real data, on a phone as well as a desktop).
 
 ## Assumptions
 
