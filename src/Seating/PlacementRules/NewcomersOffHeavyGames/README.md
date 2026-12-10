@@ -12,7 +12,7 @@ A first night at the club at a heavy game nobody warned you about is a poor welc
 ## How it works
 
 1. A person is new when an organiser has marked them new on the Members screen.
-2. The rule blocks a newcomer from a game whose BoardGameGeek weight is at the limit or above, unless they ranked that game themselves.
+2. The rule blocks a newcomer from a game whose BoardGameGeek weight is at the limit or above, unless they ranked that game themselves. A game not on BGG given no weight is not blocked, and Build tables hints that it has no weight (FR-012d, T232; decided 2026-12-10, not built).
 3. A host is never moved from their own game.
 
 ---

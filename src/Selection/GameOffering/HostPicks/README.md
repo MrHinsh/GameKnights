@@ -1,5 +1,7 @@
 # HostPicks (Selection › GameOffering)
 
+Design: "Host games" is [board 7](../../../../docs/design-canvas/Nominate.dc.html), shown in place on the night's page [board 1](../../../../docs/design-canvas/Main.dc.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+
 ## Why it exists
 
 Hosts know which of their games they can bring and run. Players learn a game from a video unless its host offers to teach it. In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.
@@ -13,8 +15,8 @@ Hosts know which of their games they can bring and run. Players learn a game fro
 
 ## How it works
 
-1. A host opens Nominate games while the host call is open.
-2. They search for a game by name or paste a BGG link, and nominate it. Nominating signs them up for the night, and the game counts as one of their picks (decided 2026-12-10; `SignUpNominatingHost` handles GamesOffered and signs up through GameNights' own use case).
+1. A host presses "Host games" on the night's page while the host call is open; the other hosts' games and who picked them stay in view (FR-012c).
+2. They search for a game by name or paste a BGG link, and nominate it.
 3. No game is preferred until they mark one; withdrawing it leaves none preferred.
 4. They set the player range, which starts at BGG's range (or an expansion's maximum) but is not limited by it, and add any expansions.
 5. When voting opens, attendees see the nominated games.
@@ -40,7 +42,7 @@ From `HostPicksSettings`:
 
 ### Host
 
-- Nominate a game, by name or BGG link → "Offer games" area of Nominate games (`/host-call`), or with no account from the club's link (`/n/{link}/nights/{nightId}/host`).
+- Nominate a game, by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link. A game not on BGG can be nominated too (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10; not built).
 - Set players, add or remove expansions, mark a preferred game, withdraw a game → the same area.
 
 ### Attendee

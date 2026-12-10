@@ -6,7 +6,7 @@ Hosts and players need a game's name, picture, player count and expansions witho
 
 ## What it allows
 
-- Hosts find a game by name or BGG link when they nominate it.
+- Hosts find a game by name or BGG link when they nominate it. A game that isn't on BGG can be nominated too (FR-012d, T232): the host enters a name, players and playing time, with weight, link and picture optional; it has no BGG id, so the BGG refresh skips it (NM-28, decided 2026-12-10; not built).
 - Hosts see a game's expansions and BGG's player range.
 - Attendees see game details on the game night page.
 
@@ -40,12 +40,12 @@ From configuration (the `Bgg` section):
 
 ### Host
 
-- Find a game by name or BGG link → Nominate games (`/host-call`).
+- Find a game by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231).
 
 ### Attendee
 
 - See game details → the game night page (`/n/{link}`). Works without an account.
-- Find a game to nominate by name or BGG link → Nominate games from the club's link (`/n/{link}/nights/{nightId}/host`). Works without an account.
+- Find a game to nominate by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the club's link. Works without an account.
 
 ## Technical
 

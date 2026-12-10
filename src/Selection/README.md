@@ -20,6 +20,8 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 
 ## Shared screens
 
+Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): the vote screen [board 2](../../docs/design-canvas/EditPicks.dc.html) and [board 3](../../docs/design-canvas/Phone.dc.html) (phone); nominating [board 7](../../docs/design-canvas/Nominate.dc.html), in place on the night's page [board 1](../../docs/design-canvas/Main.dc.html).
+
 - The phase banner (`GameKnights.Selection.Razor`), shown on the night's pages.
 
 ## AI assistant tools (MCP)

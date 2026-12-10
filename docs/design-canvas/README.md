@@ -8,7 +8,7 @@ here for task T224. Open `canvas.json` for the layout; each board is one `*.dc.h
 When the canvas changes, copy its `project/` files here again and update the version above and the
 table below in the same commit.
 
-The navigation layouts are a separate canvas, in [design/navigation](../../design/navigation/project/).
+The navigation layouts are a separate canvas, in [navigation/project](navigation/project/). Layout C ([OptionC.dc.html](navigation/project/OptionC.dc.html)) was approved by Martin on 2026-12-10; layouts A (`Main.dc.html`) and B (`OptionB.dc.html`) there are history only.
 
 | # | Board | File | Built as | Approved by Martin |
 |---|-------|------|----------|--------------------|
@@ -28,6 +28,27 @@ The navigation layouts are a separate canvas, in [design/navigation](../../desig
 | 14 | Night control (organiser) | NightControl.dc.html | Night control | Not recorded |
 | 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Not recorded |
 | 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Not recorded |
+| C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled
 in as he confirms each one. Whether each built page matches its board is checked separately.
+
+## Later decisions that override the boards
+
+These were decided after the boards were drawn. Where a board disagrees, the decision wins; build
+the rest of the board as drawn.
+
+- Navigation is layout C, not the menus drawn on the page boards
+  ([FR-055](../../specs/001-first-slice/spec.md), [T217](../../specs/001-first-slice/tasks.md)).
+- The current night first: the club link, Home for a known club and Nights open the one active
+  night's page directly ([FR-055b](../../specs/001-first-slice/spec.md), [T230](../../specs/001-first-slice/tasks.md)).
+- Hosting happens on the night's page with the other hosts' games in view; there is no separate
+  hosting page. Board 7 (Nominate games) becomes part of board 1's night page
+  ([FR-012c](../../specs/001-first-slice/spec.md), [T231](../../specs/001-first-slice/tasks.md)).
+- A host can offer a game that is not on BGG ([FR-012d](../../specs/001-first-slice/spec.md), [T232](../../specs/001-first-slice/tasks.md)).
+- Theme and Email are under `/admin`, for system admins, not in the organiser's pages
+  ([FR-055](../../specs/001-first-slice/spec.md), plan P20 and P21).
+- "Placement rules" is named Policies; "Volunteer" is named Open host call
+  ([FR-055](../../specs/001-first-slice/spec.md)).
+- "Use with your AI assistant" is in no menu and on no tile; it is the MCP page of the person's own
+  account page ([T218](../../specs/001-first-slice/tasks.md), plan P30).

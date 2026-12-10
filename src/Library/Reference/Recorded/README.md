@@ -33,7 +33,7 @@ From configuration:
 
 ### Host
 
-- Find a recorded game → Nominate games (`/host-call`).
+- Find a recorded game → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231).
 
 ### Attendee
 

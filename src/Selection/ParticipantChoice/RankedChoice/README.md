@@ -1,5 +1,7 @@
 # RankedChoice (Selection › ParticipantChoice)
 
+Design: the vote screen is [board 2](../../../../docs/design-canvas/EditPicks.dc.html) and, on a phone, [board 3](../../../../docs/design-canvas/Phone.dc.html), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+
 ## Why it exists
 
 People want a seat at a game they chose. In the sheet, members ranked their top three and commented with other games they would play. RankedChoice keeps both: an ordered list of picks, and a tick for games they would also be happy to play.

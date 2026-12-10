@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// T217, T218, T229: navigation layout C (design/navigation/project/OptionC.dc.html). A short header
+/// T217, T218, T229: navigation layout C (docs/design-canvas/navigation/project/OptionC.dc.html). A short header
 /// (Nights, Organise for organisers, Admin for system admins, the person's name as a Me menu), a side
 /// menu inside Organise and Admin, and on a phone at most three bottom tabs with Admin under Me. Items
 /// are hidden, not disabled, without the role, and the organiser and System admin pages refuse anyone

@@ -328,7 +328,7 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .reconnect.components-reconnect-hide { display: none; }
 @keyframes reconnect-wait { from { visibility: hidden; } to { visibility: visible; } }
 
-/* Navigation, layout C (design/navigation/project/OptionC.dc.html): a short header (Nights, Organise,
+/* Navigation, layout C (docs/design-canvas/navigation/project/OptionC.dc.html): a short header (Nights, Organise,
    Admin, the Me menu), a side menu inside Organise and Admin, and on a phone a bottom tab bar of at most
    three tabs with Admin under Me. Theme roles only. */
 .areas { display: flex; gap: 1.4rem; align-items: stretch; align-self: stretch; margin-right: auto; }

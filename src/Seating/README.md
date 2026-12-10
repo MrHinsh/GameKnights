@@ -19,6 +19,8 @@ Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKn
 
 ## Shared screens
 
+Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): Build tables [board 16](../../docs/design-canvas/BuildTables.dc.html) (board 9, [Seating.dc.html](../../docs/design-canvas/Seating.dc.html), is the page it replaced); published tables [board 4](../../docs/design-canvas/Tables.dc.html). Policies (the placement rules page) has no board yet.
+
 - Build tables (`/organiser/build-tables`; the old `/organiser/seating` redirects here): the strategy, each game's points and voters with the Runs tickbox, the Not seated yet list, the tables (every change is saved to the draft as it is made) and Publish, and On paper: Print the night, Registrations CSV and Tables CSV (FR-030).
 - Print the night (`/organiser/nights/{nightId}/print`, organisers only): the published tables and everyone registered with their picks (not when or how each signed up: the Registrations CSV keeps that), with a print stylesheet that leaves out the top bar and buttons, so the night can run on paper if the app fails. Also linked from Night control.
 - Tables: the published tables, on the club link's night page (`/n/{link}/nights/{nightId}`), first names only, no account needed.
