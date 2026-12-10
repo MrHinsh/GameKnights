@@ -845,8 +845,20 @@ Martin answered the questions the session above raised, and closed NM-21.
 - Q: The five draft boards (19 Notifications, 20 Past nights, 21 Collection, 22 My account, 6b
   Home's fuller "Your pages")? → A (Martin, 2026-12-10): "All approved". Board 19 replaces board 5;
   board 6b's "Your pages" replaces board 6's (NM-30 answered). Past nights stays release 1, after
-  this slice, and Collection release 2, as above; the BGG username's slice and use are open (plan
+  this slice, and Collection release 2, as above; the BGG username's slice is open (plan
   NM-31). Every [TBD] left on the boards is open (plan NM-32).
+- Q: What is a member's BGG username for? → A (Martin, 2026-12-10): "1) populating the group
+  collection page 2) listing 'want to play' for each user and sums for hosts to help them select 3)
+  etc". The Collection shows the club's games with members' BGG-owned games and each game's owners;
+  each member sees their own BGG want-to-play list; a host, when hosting (board 7), sees per game how
+  many members want to play it and which. The list of uses is open. The username stays optional; a
+  member without one is not counted. BGG is read under the existing sync and cache rules. Boards 7
+  and 21 need updates before building; the slice of the host sums is open (plan NM-34).
+- Q: Member settings (J17, P17)? → A (Martin, 2026-12-10): folded into `/me` (board 22), no
+  separate page (open parts: plan NM-35).
+- Q: Online play? → A (Martin, 2026-12-10): "members can also add their BGA username, for planning
+  online games". Optional, on `/me`; board 22 needs an update; what planning online games covers and
+  its slice are open (plan NM-36).
 
 ### Session 2026-12-10 (linking testers to scenario people, test data only)
 

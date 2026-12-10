@@ -24,10 +24,19 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 - **The club link for Nights** (decided 2026-12-10, FR-055a, T228): nothing is stored on the
   account. A deployment has one club, so for a signed-in member the app resolves the club's current
   link itself (after a reset, the new one, ClubLinkVersion), and the header's Nights opens `/n/{link}`.
-- **BggUsername** (optional member field; added 2026-12-10 with board 22, My account, approved; not
-  confirmed: its use is open): a member sets or clears it on `/me` (M110, T237). Board 22 says it
-  links the member's BGG collection to the club's Collection and later shows their GeekMarket
-  listings, both later releases; its slice is open (NM-31).
+- **BggUsername** (optional member field; added 2026-12-10 with board 22, My account, approved;
+  confirmed 2026-12-10 with its purpose): a member sets or clears it on `/me` (M110, T237). It is
+  used (decided by Martin 2026-12-10) to: (1) fill the Collection page (board 21) with the games
+  members own on BGG, read from each member's BGG collection, each game showing who owns it (M112,
+  T236); (2) read each member's BGG "want to play" list: a member sees their own (M114, T240), and a
+  host, when hosting (board 7), sees for each game how many members want to play it and which (M115,
+  T241). The list of uses is open: more may follow. A member with no username is not counted.
+  Reading BGG follows the existing refresh and cache rules (docs/design.md, Sync and BGG's rate
+  limits: the nightly staggered sync, details stale after 7 days). Board 22 also mentions
+  GeekMarket listings, a later release. The slice of the want-to-play sums is open (NM-34).
+- **BgaUsername** (optional member field; decided 2026-12-10): a member's Board Game Arena
+  username, set or cleared on `/me` (M116, T242), for planning online games. What that covers and
+  its slice are open (NM-36); board 22 needs an update to show it.
 
 ## Membership
 

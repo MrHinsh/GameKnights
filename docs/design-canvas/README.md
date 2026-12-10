@@ -107,6 +107,10 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   email and/or push per notification (FR-055); nothing on it is built until then. Board 6: why
   "Your pages" is so sparse is open (plan NM-30). Missing boards he noticed: a history page, a
   Collection page, and where a person sets their BGG name (plan NM-31).
+- **Board updates needed (decided 2026-12-10; not yet drawn)**: board 7 to show, per game, how many
+  members want to play it on BGG and which (T241); board 21 to show each game's owners (T236); board
+  22 to add an optional BGA username (T242). Nothing on them goes to the builder until Martin
+  approves the updated boards. Member settings (P17) are folded into board 22, no separate page.
 - **Boards 19 to 22 and 6b** (approved by Martin 2026-12-10: "All approved"): board 19,
   Notifications, replaces board 5; board 6b's fuller "Your pages" replaces board 6's version of that
   section, answering NM-30; boards 20 (Past nights), 21 (Collection) and 22 (My account, `/me`) are
