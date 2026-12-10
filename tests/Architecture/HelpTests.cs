@@ -13,6 +13,7 @@ public partial class HelpTests
     private static readonly Dictionary<string, string> PagesWithoutHelp = new()
     {
         ["Seating.razor"] = "The old seating address: it only redirects to Build tables, which has help.",
+        ["OldChannels.razor"] = "The old Notifications address (/me/channels): it only redirects to /me/emails, which has help.",
     };
 
     public static TheoryData<string> Pages()

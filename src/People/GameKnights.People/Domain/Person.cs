@@ -122,6 +122,29 @@ public sealed class Person
         DisplayName = DisplayNames.Clean(name);
         NormalizedName = DisplayNames.Normalize(DisplayName);
     }
+
+    public const int MaxBggUsernameLength = 50;
+
+    /// <summary>The member's optional BoardGameGeek username (board 22, T237); null when not set.</summary>
+    public string? BggUsername { get; private set; }
+
+    /// <summary>Set or clear (empty) the BoardGameGeek username.</summary>
+    public Refusal? SetBggUsername(string? username)
+    {
+        var clean = string.IsNullOrWhiteSpace(username) ? null : username.Trim();
+        if (clean is { Length: > MaxBggUsernameLength })
+        {
+            return Refuse.Invalid("bgg-username-too-long", $"A BoardGameGeek username can be at most {MaxBggUsernameLength} characters.");
+        }
+
+        if (clean is not null && clean.Any(c => !(char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or ' ')))
+        {
+            return Refuse.Invalid("bgg-username-invalid", "A BoardGameGeek username has only letters, digits, spaces, dots, dashes and underscores.");
+        }
+
+        BggUsername = clean;
+        return null;
+    }
 }
 
 /// <summary>The display-name rules: 1–40 characters after trimming, unique ignoring case.</summary>

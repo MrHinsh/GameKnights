@@ -1,3 +1,4 @@
+using GameKnights.Api.Client.Screens;
 using GameKnights.Api.Screens;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
@@ -12,6 +13,8 @@ public static class MeEndpoints
         var api = app.MapGroup("/api/me").WithTags("Members").DisableAntiforgery();
 
         api.MapGet("/", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAsync(ct)));
+        api.MapGet("/account", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAccountAsync(ct)));
+        api.MapPut("/account", async (MyAccountChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SaveAccountAsync(body, ct)));
         api.MapGet("/nights", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetNightsAsync(ct)));
         api.MapGet("/nights/{id:guid}", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.GetNightAsync(id, ct)));
         api.MapPut("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.RegisterAsync(id, ct)));

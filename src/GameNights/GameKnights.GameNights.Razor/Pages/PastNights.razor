@@ -1,0 +1,197 @@
+@page "/past-nights"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject NavigationManager Nav
+
+<PageTitle>Past nights</PageTitle>
+
+@* Board 20, Past nights (docs/design-canvas/History.dc.html, approved 2026-12-10; M111, T235): every past night,
+   newest first, with its tables as published, searchable by game or person. Members and organisers only. *@
+<div aria-live="polite" class="sr-status">@Status</div>
+
+<div class="me-page wide">
+    <div>
+        <p class="hi-club">@ClubName</p>
+        <h1>Past nights</h1>
+        <p class="lead">Every past game night, newest first, with its tables as they were published: the game, its host and who was seated.</p>
+    </div>
+
+    <form role="search" aria-label="Filter past nights" class="panel hi-filter" @onsubmit="Show" @onsubmit:preventDefault @onreset="Clear" @onreset:preventDefault>
+        <label class="me-field hi-grow" for="hi-game">Game
+            <input id="hi-game" type="search" placeholder="e.g. Cascadia" @bind="Game" />
+        </label>
+        <label class="me-field hi-grow" for="hi-person">Person
+            <input id="hi-person" type="search" placeholder="A first name" @bind="Person" />
+        </label>
+        <button type="submit" class="primary">Show nights</button>
+        <button type="reset" class="me-cancel">Clear</button>
+        @if (View is not null)
+        {
+            <p class="me-hint hi-full">@Summary</p>
+        }
+    </form>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (View is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        @if (View.Nights.Count == 0)
+        {
+            <p class="note">@(Filtered ? "No past nights match." : "No past nights yet. Each game night shows here once its day has gone.")</p>
+        }
+
+        @foreach (var n in View.Nights)
+        {
+            <article class="panel hi-night" aria-labelledby="@($"n-{n.GameNightId}")">
+                <div class="hi-head">
+                    <h2 id="@($"n-{n.GameNightId}")">@n.Date.ToString("dddd d MMMM", En)</h2>
+                    <span class="hi-when">@(n.Status == "Cancelled" ? n.Venue : $"{n.StartTime:HH\\:mm}–{n.ClosingTime:HH\\:mm} · {n.Venue}")</span>
+                    @if (n.Status == "Cancelled")
+                    {
+                        <span class="hi-pill hi-cancelled">Cancelled</span>
+                    }
+                    else
+                    {
+                        <span class="hi-pill">Closed</span>
+                        @if (n.Tables.Count > 0)
+                        {
+                            <span class="hi-fact">@n.Tables.Count @(n.Tables.Count == 1 ? "table" : "tables") · @n.Seated seated</span>
+                        }
+                    }
+                </div>
+                @if (n.Status == "Cancelled")
+                {
+                    <p class="me-hint">No tables: the night was cancelled.</p>
+                }
+                else if (n.Tables.Count == 0)
+                {
+                    <p class="me-hint">No tables were published for this night.</p>
+                }
+                else
+                {
+                    <div class="hi-tables">
+                        @foreach (var t in n.Tables)
+                        {
+                            var mine = IsMe(t.HostFirstName) || t.FirstNames.Any(IsMe);
+                            <section class="hi-table @(mine ? "mine" : null)" aria-label="@t.GameName">
+                                <h3>@t.GameName</h3>
+                                <p class="me-hint">Host @if (IsMe(t.HostFirstName))
+                                    {
+                                        <strong>@t.HostFirstName</strong>
+                                    }
+                                    else
+                                    {
+                                        @t.HostFirstName
+                                    } · @t.FirstNames.Count @(t.FirstNames.Count == 1 ? "seat" : "seats")</p>
+                                <ul>
+                                    @foreach (var p in t.FirstNames)
+                                    {
+                                        <li>@if (IsMe(p))
+                                            {
+                                                <strong>@p</strong>
+                                            }
+                                            else
+                                            {
+                                                @p
+                                            }</li>
+                                    }
+                                </ul>
+                            </section>
+                        }
+                    </div>
+                }
+            </article>
+        }
+
+        <nav aria-label="Pages of past nights" class="row">
+            @if (View.Page > 1)
+            {
+                <a class="button me-cancel" href="@PageHref(View.Page - 1)">Newer nights</a>
+            }
+            @if (View.Older)
+            {
+                <a class="button me-cancel" href="@PageHref(View.Page + 1)">Older nights</a>
+            }
+            <span class="me-hint">Nights before the app show only what the sheet import brought in.</span>
+        </nav>
+    }
+</div>
+
+<p class="help" role="note"><strong>Help:</strong> Members and organisers see this page; visitors do not. People show by first name as on the published tables. Tables are as published (who was seated), not who played. Search by a game or a first name, or both.</p>
+
+@code {
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+    [SupplyParameterFromQuery(Name = "game")] private string? GameQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "person")] private string? PersonQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
+
+    private PastNightsView? View;
+    private string? Game;
+    private string? Person;
+    private string ClubName = "";
+    private string? MyFirstName;
+    private string? Error;
+    private string? Status;
+
+    private bool Filtered => !string.IsNullOrWhiteSpace(Game) || !string.IsNullOrWhiteSpace(Person);
+
+    private string Summary =>
+        $"Showing {View!.Matching} {(View.Matching == 1 ? "night" : "nights")}"
+        + (string.IsNullOrWhiteSpace(Game) ? "" : $" with {Game.Trim()}")
+        + (string.IsNullOrWhiteSpace(Person) ? "" : $" with {Person.Trim()}") + ".";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClubName = (await Api.GetClubLookAsync()).ClubName;
+        if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
+        {
+            MyFirstName = me.Name.Split(' ', 2)[0];
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Game = GameQuery;
+        Person = PersonQuery;
+        await Load(PageQuery ?? 1);
+    }
+
+    private async Task Load(int page)
+    {
+        var r = await Api.GetPastNightsAsync(Game, Person, page);
+        Error = r.Ok ? null : r.Message;
+        View = r.Ok ? r.Value : View;
+        Status = r.Ok ? Summary : null;
+    }
+
+    private Task Show() => Load(1);
+
+    private Task Clear()
+    {
+        Game = null;
+        Person = null;
+        return Load(1);
+    }
+
+    private string PageHref(int page) =>
+        Nav.GetUriWithQueryParameters("/past-nights", new Dictionary<string, object?>
+        {
+            ["game"] = string.IsNullOrWhiteSpace(Game) ? null : Game.Trim(),
+            ["person"] = string.IsNullOrWhiteSpace(Person) ? null : Person.Trim(),
+            ["page"] = page > 1 ? page : null,
+        });
+
+    private bool IsMe(string firstName) => MyFirstName is not null && string.Equals(firstName, MyFirstName, StringComparison.OrdinalIgnoreCase);
+}

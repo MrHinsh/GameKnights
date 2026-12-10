@@ -123,6 +123,8 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | PUT / DELETE | `/api/me/nights/{id}/registration` | Register / withdraw yourself |
 | GET / PUT | `/api/me/nights/{id}/ballot` | `BallotView`; PUT takes `BallotInput` |
 | GET | `/api/me/nights/{id}/table` | `MyTableView`: your published table, or `TablesPublished: false` |
+| GET · PUT | `/api/me/account` | `MyAccountView` (id, name, email, bggUsername): My account (board 22, T237). PUT takes `{ name, bggUsername }`: the display name (1 to 40 characters, 409 `name-taken`) and an optional BoardGameGeek username (at most 50 letters, digits, spaces, dots, dashes and underscores; empty clears it; 400 `bgg-username-too-long`, `bgg-username-invalid`). The email is the sign-in and is not changed here. Each change is audited with the member as actor (MemberSettingsChanged) |
+| GET | `/api/past-nights?game=&person=&page=` | `PastNightsView`: Past nights (board 20, M111, T235), for members and organisers (403 `members-only` otherwise): nights before today, newest first, ten a page, each with its published tables (game, host, seated first names); `game` and `person` narrow by part of a game name or first name; `older` says a further page exists |
 
 ## Organisers
 
@@ -205,8 +207,7 @@ and BGG plays. "Volunteer as Table Host" is the Raffle host selection strategy's
 own profile, for a name-only member through the club link, and for an organiser acting for either;
 none exists in this slice.
 
-Later features (decided 2026-12-09) add no operation in this slice: club night history (past
-nights with their tables, each table's game, host and players), the club library (paged, with
+Later features (decided 2026-12-09) add no operation in this slice: the club library (paged, with
 search, filters and each game's owners; every list operation takes a page and returns the total)
 and the yearly summary for the club and for each member.
 

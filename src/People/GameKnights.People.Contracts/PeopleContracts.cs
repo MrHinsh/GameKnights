@@ -71,6 +71,30 @@ public interface IRenameMember
     Task<Result<PersonSummary>> RenameAsync(PersonId person, string name, PersonId organiser, CancellationToken ct);
 }
 
+/// <summary>A signed-in member's own account (board 22, My account): name, sign-in email and optional BGG username.</summary>
+public sealed record MyAccountDto(PersonId Id, string DisplayName, string? Email, string? BggUsername);
+
+/// <summary>
+/// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their
+/// display name (the same rules as everywhere) and an optional BoardGameGeek username. The email is not theirs
+/// to change here; it is their sign-in. Each change is audited with the member as actor.
+/// </summary>
+public interface IMyAccount
+{
+    Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct);
+    Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct);
+}
+
+/// <summary>A member set, changed or cleared their BoardGameGeek username (T237); audited.</summary>
+public sealed record BggUsernameChanged(PersonId PersonId, string? From, string? To, PersonId? Actor, Channel Channel)
+    : DomainEvent, IAuditableEvent
+{
+    public string Action => "MemberSettingsChanged";
+    public string Subject => PersonId.ToString();
+    public string? Before => $"BGG username: {From ?? "not set"}";
+    public string? After => $"BGG username: {To ?? "not set"}";
+}
+
 /// <summary>A member's display name changed for them by an organiser (FR-027a); audited with the organiser as actor.</summary>
 public sealed record MemberRenamed(PersonId PersonId, string From, string To, PersonId? Actor, Channel Channel)
     : DomainEvent, IAuditableEvent

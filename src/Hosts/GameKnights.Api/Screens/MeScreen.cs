@@ -23,7 +23,8 @@ public sealed class MeScreen(
     IGameNightQueries nights,
     ISeatingQueries seating,
     SeatingScreen seatingScreen,
-    OpenLinkScreen openLink)
+    OpenLinkScreen openLink,
+    IMyAccount account)
 {
     public async Task<ApiResult<MeView>> GetAsync(CancellationToken ct)
     {
@@ -77,6 +78,26 @@ public sealed class MeScreen(
         var shown = mine is null ? null : (await seatingScreen.PublishedTablesAsync(nightId, ct))?.FirstOrDefault(t => t.TableNo == mine.TableNo);
         return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, true, shown, mine?.Host == me.Id));
     }
+
+    /// <summary>My account (board 22): name, sign-in email and optional BoardGameGeek username.</summary>
+    public async Task<ApiResult<MyAccountView>> GetAccountAsync(CancellationToken ct) =>
+        await AccountAsync(ct) is { } me && await account.GetAsync(me.Id, ct) is { } mine
+            ? ApiResult<MyAccountView>.Success(ToView(mine))
+            : MembersOnly<MyAccountView>();
+
+    /// <summary>Change my name and BoardGameGeek username (empty clears it); audited as me.</summary>
+    public async Task<ApiResult<MyAccountView>> SaveAccountAsync(MyAccountChange change, CancellationToken ct)
+    {
+        if (await AccountAsync(ct) is not { } me)
+        {
+            return MembersOnly<MyAccountView>();
+        }
+
+        var saved = await account.SaveAsync(me.Id, change.Name ?? "", change.BggUsername, ct);
+        return saved.IsSuccess ? ApiResult<MyAccountView>.Success(ToView(saved.Value!)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
+    }
+
+    private static MyAccountView ToView(MyAccountDto a) => new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername);
 
     private async Task<ApiResult<T>> AsMeAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
         await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();

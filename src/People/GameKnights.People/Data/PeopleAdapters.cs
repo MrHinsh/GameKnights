@@ -32,6 +32,7 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
             e.Property(p => p.Email).HasMaxLength(320);
             e.HasIndex(p => p.Email);
             e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(p => p.BggUsername).HasMaxLength(Person.MaxBggUsernameLength);
             e.OwnsMany(p => p.Identities, i =>
             {
                 i.ToTable(TableName("SignInIdentity"));
@@ -111,6 +112,7 @@ public static class PeopleModule
         services.AddScoped<ITestAccountLinks, TestAccountLinks>();
         services.AddScoped<IMergePeople, MergePeople>();
         services.AddScoped<IRenameMember, RenameMember>();
+        services.AddScoped<IMyAccount, MyAccount>();
         return services;
     }
 }

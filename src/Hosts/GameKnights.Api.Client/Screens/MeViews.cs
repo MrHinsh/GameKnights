@@ -13,3 +13,9 @@ public sealed record MeView(Guid Id, string Name, string? Role, bool SystemAdmin
 /// (game, host, first names), or null when they were not seated.
 /// </summary>
 public sealed record MyTableView(Guid GameNightId, DateOnly Date, bool TablesPublished, PublicTableView? Table, bool Hosting);
+
+/// <summary>My account (board 22): the signed-in member's name, sign-in email (theirs, not changed here) and optional BoardGameGeek username.</summary>
+public sealed record MyAccountView(Guid Id, string Name, string? Email, string? BggUsername);
+
+/// <summary>A change to My account: the display name, and the BoardGameGeek username (empty or null clears it).</summary>
+public sealed record MyAccountChange(string Name, string? BggUsername);

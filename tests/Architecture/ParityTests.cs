@@ -44,9 +44,11 @@ public class ParityTests
         // People
         new("People", "See who I am signed in as", ["GetMeAsync"], null, ["who_am_i"],
             NoScreenBecause: "Every page shows the signed-in name in the shared layout's top bar."),
+        new("People", "See and change my account: my name and my BGG username", ["GetMyAccountAsync", "SaveMyAccountAsync"], "/me", ["get_my_account", "set_my_account"]),
 
         // GameNights
         new("GameNights", "See the upcoming nights", ["GetAttendeeNightsAsync", "GetMyNightsAsync"], LinkPage, ["list_upcoming_nights"]),
+        new("GameNights", "See past nights with their published tables, searched by game or person", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
         new("GameNights", "Open one night", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("GameNights", "Register for a night", ["RegisterExistingAsync", "RegisterMeAsync"], NightPage, ["register_for_night"]),
         new("GameNights", "Withdraw from a night", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
@@ -145,7 +147,7 @@ public class ParityTests
         new("Notifications", "System admin: see the club's email setup", ["GetEmailSetupAsync"], "/admin/email", ["get_email_setup"]),
         new("Notifications", "System admin: set up the club's mail account and switch email on or off", ["SaveEmailSetupAsync"], "/admin/email", ["set_email_setup"]),
         new("Notifications", "System admin: send a test email", ["SendTestEmailAsync"], "/admin/email", ["send_test_email"]),
-        new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/channels", ["get_my_emails", "set_my_email"]),
+        new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/emails", ["get_my_emails", "set_my_email"]),
 
         // The AI front end's own setup (T155)
         new("People", "Set up an AI assistant", [], "/me/ai-assistant", [],
@@ -161,6 +163,7 @@ public class ParityTests
         ["/{*path:nonfile}"] = "The not-found page for any unknown path.",
         ["/notice/{Code}"] = "Plain notices (link reset, sign-in failed) that end a journey.",
         ["/organiser/seating"] = "The old seating address: redirects to Build tables.",
+        ["/me/channels"] = "The old Notifications address: redirects to /me/emails.",
     };
 
     private static IEnumerable<Assembly> ScreenAssemblies() => GameKnights.Web.ScreenAssemblies.All.Append(typeof(GameKnights.Web.ScreenAssemblies).Assembly);

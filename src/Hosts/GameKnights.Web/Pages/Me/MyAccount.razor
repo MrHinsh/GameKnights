@@ -1,0 +1,122 @@
+@page "/me"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>My account</PageTitle>
+
+@* Board 22, My account (docs/design-canvas/MeProfile.dc.html, approved 2026-12-10; T237): the member's name,
+   their sign-in email and an optional BoardGameGeek username, then links to Notifications and the AI assistant
+   page, which is reached only from here (T218). *@
+<div aria-live="polite" class="sr-status">@Status</div>
+
+<div class="me-page">
+    <div>
+        <h1>My account</h1>
+        <p class="lead">Your name, your email and your BoardGameGeek username.</p>
+    </div>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (View is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        <form class="panel" aria-labelledby="you" @onsubmit="Save" @onsubmit:preventDefault @onreset="Reset" @onreset:preventDefault>
+            <h2 id="you">You</h2>
+            <label class="me-field" for="myname">Your name
+                <input id="myname" @bind="Name" @bind:event="oninput" maxlength="40" autocomplete="nickname" />
+                <span class="me-hint">How you show on nights and tables. 1 to 40 characters, and no one else in the club may have it.</span>
+            </label>
+            <div class="me-field">Email
+                <p class="me-value">@View.Email</p>
+                <span class="me-hint">You sign in with this. It is yours: organisers cannot change it.</span>
+            </div>
+            <label class="me-field" for="bgg">BoardGameGeek username (optional)
+                <input id="bgg" @bind="Bgg" @bind:event="oninput" maxlength="50" placeholder="Your BGG username" autocomplete="off" />
+                <span class="me-hint">Links your BGG collection so your games join the club's Collection, and later shows your GeekMarket listings in For sale. Both come in later releases.</span>
+            </label>
+            <div class="row">
+                <button type="submit" class="primary" disabled="@(Busy || !Changed)">Save</button>
+                <button type="reset" class="me-cancel" disabled="@(Busy || !Changed)">Cancel</button>
+            </div>
+        </form>
+
+        <nav class="panel me-rows" aria-label="Your settings">
+            <a href="/me/emails">
+                <span><strong>Notifications</strong><span class="me-hint">@NotificationsHint</span></span>
+                <span aria-hidden="true">›</span>
+            </a>
+            <a href="/me/ai-assistant">
+                <span><strong>Use with your AI assistant</strong><span class="me-hint">How to connect an AI assistant to the club through MCP</span></span>
+                <span aria-hidden="true">›</span>
+            </a>
+        </nav>
+    }
+</div>
+
+<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek username. Your email is your sign-in and stays as it is. Sign out is in the Me menu.</p>
+
+@code {
+    private MyAccountView? View;
+    private string Name = "";
+    private string Bgg = "";
+    private string NotificationsHint = "Email notifications for each step of a night";
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+
+    private bool Changed => View is not null && (Name.Trim() != View.Name || Bgg.Trim() != (View.BggUsername ?? ""));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Show(await Api.GetMyAccountAsync(), null);
+        if (await Api.GetMyChannelsAsync() is { Ok: true, Value: { } emails })
+        {
+            NotificationsHint = $"Email notifications for each step of a night · {emails.Count(e => e.On)} of {emails.Count} on";
+        }
+    }
+
+    private async Task Save()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            Show(await Api.SaveMyAccountAsync(new MyAccountChange(Name, Bgg)), "Your account is saved.");
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private void Reset()
+    {
+        Name = View?.Name ?? "";
+        Bgg = View?.BggUsername ?? "";
+        Error = null;
+    }
+
+    private void Show(ApiResult<MyAccountView> r, string? done)
+    {
+        if (r.Ok)
+        {
+            View = r.Value;
+            Reset();
+            Status = done;
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+}

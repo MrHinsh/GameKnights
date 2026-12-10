@@ -16,11 +16,15 @@ public static class NotificationsApi
     {
         var api = app.MapGroup("/api").DisableAntiforgery();
 
-        api.MapGet("/me/channels", async (IChannelPreferences preferences, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await GetAsync(preferences, current, ct)));
+        // /me/emails since 2026-12-10 (T218); /me/channels stays for clients built before.
+        foreach (var path in new[] { "/me/emails", "/me/channels" })
+        {
+            api.MapGet(path, async (IChannelPreferences preferences, ICurrentMember current, CancellationToken ct) =>
+                Http.From(await GetAsync(preferences, current, ct)));
 
-        api.MapPut("/me/channels", async (ChannelBody body, IChannelPreferences preferences, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await SetAsync(preferences, current, body.Kind, body.On, ct)));
+            api.MapPut(path, async (ChannelBody body, IChannelPreferences preferences, ICurrentMember current, CancellationToken ct) =>
+                Http.From(await SetAsync(preferences, current, body.Kind, body.On, ct)));
+        }
 
         return app;
     }

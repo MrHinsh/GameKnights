@@ -203,6 +203,57 @@ public sealed class RenameMember(IPeopleRepository people, TimeProvider clock) :
     }
 }
 
+/// <summary>A signed-in member's own account (board 22): their name and optional BGG username, audited as themselves.</summary>
+public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IMyAccount
+{
+    public async Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) =>
+        await people.GetAsync(person, ct) is { MergedInto: null, Kind: PersonKind.Account } p ? View(p) : null;
+
+    public async Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct)
+    {
+        var invalid = DisplayNames.Validate(name);
+        if (invalid is not null)
+        {
+            return invalid;
+        }
+
+        var me = await people.GetAsync(person, ct);
+        if (me is null || me.MergedInto is not null || me.Kind != PersonKind.Account)
+        {
+            return Refuse.NotFound("person-not-found", "Sign in with your account first.");
+        }
+
+        var from = me.DisplayName;
+        if (DisplayNames.Clean(name) != from)
+        {
+            if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is { } other && other.Id != me.Id)
+            {
+                return Refuse.Conflict("name-taken",
+                    "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
+            }
+
+            me.Rename(name);
+            people.Outbox.Add(new MemberRenamed(me.Id, from, me.DisplayName, me.Id, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        var bggFrom = me.BggUsername;
+        if (me.SetBggUsername(bggUsername) is { } refused)
+        {
+            return refused;
+        }
+
+        if (me.BggUsername != bggFrom)
+        {
+            people.Outbox.Add(new BggUsernameChanged(me.Id, bggFrom, me.BggUsername, me.Id, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        await people.SaveAsync(ct);
+        return Result<MyAccountDto>.Ok(View(me));
+    }
+
+    private static MyAccountDto View(Person p) => new(p.Id, p.DisplayName, p.Email, p.BggUsername);
+}
+
 public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
 {
     /// <summary>The person; a merged name-only member resolves to the account they were merged into.</summary>

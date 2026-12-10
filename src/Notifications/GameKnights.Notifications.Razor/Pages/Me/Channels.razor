@@ -1,55 +1,124 @@
-@page "/me/channels"
+@page "/me/emails"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @rendermode InteractiveServer
 @inject IClubApi Api
 
-<PageTitle>Your emails</PageTitle>
+<PageTitle>Notifications</PageTitle>
 
+@* Board 19, Notifications (docs/design-canvas/Notifications.dc.html, approved 2026-12-10; replaces board 5), inside
+   My account. Email per notification is built; browser notifications (the board's banner and Browser column) wait
+   for push delivery, which is not built. *@
 <div aria-live="polite" class="sr-status">@Status</div>
 
-<h1>Your emails</h1>
-@if (Error is not null)
-{
-    <p class="problem" role="alert">@Error</p>
-}
+<div class="me-page wide">
+    <div>
+        <p class="me-crumb"><a href="/me">My account</a> › Notifications</p>
+        <h1>Notifications</h1>
+        <p class="lead">Choose which steps of a game night we tell you about by email.</p>
+    </div>
 
-@if (Settings is null)
-{
-    @if (Error is null)
+    @if (Error is not null)
     {
-        <p class="skeleton" role="status">Loading…</p>
+        <p class="problem" role="alert">@Error</p>
     }
-}
-else
-{
-    <p class="note">Choose which club emails you get. Changes save as you make them.</p>
-    <ul class="people" aria-label="Club emails">
-        @foreach (var s in Settings)
-        {
-            <li class="row spread">
-                <label for="@s.Kind">@s.Label</label>
-                <input id="@s.Kind" type="checkbox" checked="@s.On" disabled="@Busy" @onchange="e => Set(s, (bool)e.Value!)" />
-            </li>
-        }
-    </ul>
-}
 
-<p class="help" role="note"><strong>Help:</strong> Choose which emails the club sends you. Each switch is one kind of message; turn off any you don't want. You can change this at any time, and an organiser can change it for you if you ask.</p>
+    @if (Rows is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        @if (Email is not null)
+        {
+            <section class="panel nt-email" aria-labelledby="email">
+                <h2 id="email">Email goes to @Email</h2>
+                <a href="/me">Change it in My account</a>
+            </section>
+        }
+
+        <section class="panel" aria-labelledby="list">
+            <h2 id="list">What we send</h2>
+            <table class="nt-table">
+                <thead><tr><th scope="col">Notification</th><th scope="col">When</th><th scope="col">Email</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Rows)
+                    {
+                        <tr>
+                            <th scope="row">@r.Label
+                                @if (Describe(r.Kind) is { } d)
+                                {
+                                    <span class="me-hint">@d</span>
+                                }</th>
+                            <td class="nt-when">@When(r.Kind)</td>
+                            <td><label class="nt-chk"><input type="checkbox" checked="@r.On" disabled="@Busy" aria-label="@($"{r.Label} by email")"
+                                       @onchange="e => r.On = e.Value is true" /> Email</label></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="row">
+                <button class="primary" disabled="@(Busy || !Changed)" @onclick="Save">Save</button>
+                <a href="/me" class="button me-cancel">Cancel</a>
+            </div>
+            <p class="me-hint">Every email has a link back here to turn it off. An organiser can change these for you, and that is recorded.</p>
+        </section>
+    }
+</div>
+
+<p class="help" role="note"><strong>Help:</strong> Tick the notifications you want by email and press Save. Untick any you don't want. You can change this at any time, and an organiser can change it for you if you ask.</p>
 
 @code {
-    private IReadOnlyList<ChannelSettingView>? Settings;
+    private sealed class Row(ChannelSettingView s)
+    {
+        public string Kind { get; } = s.Kind;
+        public string Label { get; } = s.Label;
+        public bool Was { get; set; } = s.On;
+        public bool On { get; set; } = s.On;
+    }
+
+    // The board's order first; the night cancelled, moved and role messages follow.
+    private static readonly string[] Order = ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged"];
+
+    private List<Row>? Rows;
+    private string? Email;
     private string? Error;
     private string? Status;
     private bool Busy;
 
-    protected override async Task OnInitializedAsync() => Show(await Api.GetMyChannelsAsync(), null);
+    private bool Changed => Rows?.Any(r => r.On != r.Was) == true;
 
-    private async Task Set(ChannelSettingView s, bool on)
+    protected override async Task OnInitializedAsync()
+    {
+        Show(await Api.GetMyChannelsAsync());
+        if (await Api.GetMyAccountAsync() is { Ok: true, Value: { } me })
+        {
+            Email = me.Email;
+        }
+    }
+
+    private async Task Save()
     {
         Busy = true;
+        Error = null;
         try
         {
-            Show(await Api.SetMyChannelAsync(s.Kind, on), $"{s.Label} emails {(on ? "on" : "off")}.");
+            ApiResult<IReadOnlyList<ChannelSettingView>>? last = null;
+            foreach (var r in Rows!.Where(r => r.On != r.Was).ToList())
+            {
+                last = await Api.SetMyChannelAsync(r.Kind, r.On);
+                if (!last.Ok)
+                {
+                    Error = last.Message;
+                    return;
+                }
+
+                r.Was = r.On;
+            }
+
+            Status = "Your notifications are saved.";
         }
         finally
         {
@@ -57,13 +126,33 @@ else
         }
     }
 
-    private void Show(ApiResult<IReadOnlyList<ChannelSettingView>> r, string? done)
+    private void Show(ApiResult<IReadOnlyList<ChannelSettingView>> r)
     {
         Error = r.Ok ? null : r.Message;
         if (r.Ok)
         {
-            Settings = r.Value;
-            Status = done;
+            Rows = r.Value!.OrderBy(s => Array.IndexOf(Order, s.Kind) is var i and >= 0 ? i : Order.Length).Select(s => new Row(s)).ToList();
         }
     }
+
+    private static string? Describe(string kind) => kind switch
+    {
+        "NominationsOpen" => "When the Host call opens and hosts can put games forward",
+        "VotingOpen" => "When sign-up and picks open",
+        "VotingClosesSoon" => "Only where voting's close is scheduled",
+        "TablesPublished" => "Which table you're at, with a link to the tables",
+        "SeatChanged" => "If an organiser moves you after the tables are out",
+        "NightCancelled" => "If a night you're coming to is cancelled",
+        "NightMoved" => "If a night you're coming to moves to another date",
+        "RoleChanged" => "If you become an organiser or step down",
+        _ => null,
+    };
+
+    private static string When(string kind) => kind switch
+    {
+        "NominationsOpen" or "VotingOpen" => "When it opens",
+        "VotingClosesSoon" => "At the club's reminder times before the close",
+        "TablesPublished" => "When an organiser publishes",
+        _ => "When it happens",
+    };
 }

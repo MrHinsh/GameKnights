@@ -13,6 +13,8 @@ public interface IGameNightRepository
     Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct);
     Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct);
     Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct);
+    /// <summary>Every night dated before the day, of any status.</summary>
+    Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct);
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     void Add(GameNight night);
@@ -170,6 +172,12 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
     {
         var today = await TodayAsync(ct);
         return (await nights.GetOpenAsync(ct)).Where(n => n.Date >= today).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
+    }
+
+public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct)
+    {
+        var today = await TodayAsync(ct);
+        return (await nights.GetBeforeAsync(today, ct)).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
     }
 
     private async Task<DateOnly> TodayAsync(CancellationToken ct)
