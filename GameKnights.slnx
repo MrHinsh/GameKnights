@@ -31,6 +31,7 @@
     <Project Path="src/Library/GameKnights.Library.Razor/GameKnights.Library.Razor.csproj" />
     <Project Path="src/Library/GameKnights.Library.Contracts/GameKnights.Library.Contracts.csproj" />
     <Project Path="src/Library/GameKnights.Library/GameKnights.Library.csproj" />
+    <Project Path="src/Library/GameKnights.Library.Mcp/GameKnights.Library.Mcp.csproj" />
     <Project Path="src/Library/Reference/Bgg/GameKnights.Games.Reference.Bgg/GameKnights.Games.Reference.Bgg.csproj" />
     <Project Path="src/Library/Reference/Recorded/GameKnights.Games.Reference.Recorded/GameKnights.Games.Reference.Recorded.csproj" />
   </Folder>

@@ -54,6 +54,9 @@
             </div>
         </form>
 
+        @* Board 22 v2: the member's own BGG want-to-play list (T240). *@
+        <GameKnights.Library.Razor.MyWantToPlay BggUsername="@View.BggUsername" />
+
         <nav class="panel me-rows" aria-label="Your settings">
             <a href="/me/notifications">
                 <span><strong>Notifications</strong><span class="me-hint">@NotificationsHint</span></span>

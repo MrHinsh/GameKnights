@@ -17,5 +17,6 @@ public static class McpAssemblies
         typeof(GameKnights.Seating.Mcp.TableTools).Assembly,
         typeof(GameKnights.Membership.Mcp.OrganiserTools).Assembly,
         typeof(GameKnights.Notifications.Mcp.EmailTools).Assembly,
+        typeof(GameKnights.Library.Mcp.CollectionTools).Assembly,
     ];
 }

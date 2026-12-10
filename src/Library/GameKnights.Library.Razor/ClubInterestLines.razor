@@ -1,0 +1,53 @@
+@* A game's interest in the club, from members' BGG collections: "Want to play: n", opened to list the members
+   (hover, focus or tap), and who owns it: a count on board 7 v2 ("Owned by: n members"), names on board 21 v2
+   ("Owned by Person 04, Person 18", "you" for the signed-in member). Members with no BGG username are not counted. *@
+<details class="wtp">
+    <summary>Want to play: @Interest.WantToPlay.Count</summary>
+    @if (Interest.WantToPlay.Count == 0)
+    {
+        <p class="me-hint">No one has it on their BGG want-to-play list.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var name in Interest.WantToPlay)
+            {
+                <li>@name</li>
+            }
+        </ul>
+        @if (!OwnersByName)
+        {
+            <p class="me-hint">From their BGG want-to-play lists.</p>
+        }
+    }
+</details>
+@if (OwnersByName)
+{
+    <p class="owned">Owned by @for (var i = 0; i < Interest.Owners.Count; i++)
+        {
+            var name = Interest.Owners[i];
+            @(i > 0 ? ", " : "")
+            @if (name == Me)
+            {
+                <strong>you</strong>
+            }
+            else
+            {
+                @name
+            }
+        }</p>
+}
+else
+{
+    <p class="owned">Owned by: @Interest.OwnedBy @(Interest.OwnedBy == 1 ? "member" : "members")</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public ClubInterestView Interest { get; set; } = ClubInterestView.None;
+
+    /// <summary>Board 21 names the owners; board 7 counts them.</summary>
+    [Parameter] public bool OwnersByName { get; set; }
+
+    /// <summary>The signed-in member's display name, shown as "you" among the owners.</summary>
+    [Parameter] public string? Me { get; set; }
+}

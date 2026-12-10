@@ -1,0 +1,263 @@
+@page "/collection"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject NavigationManager Nav
+
+<PageTitle>Collection</PageTitle>
+
+@* Board 21 v2, Collection (docs/design-canvas/Collection.dc.html, approved 2026-12-10; M112, T236): every game in
+   members' BGG collections, read by each member's BGG username, and hosts' games not on BGG, each with who owns it
+   and who wants to play it. Expansions are not listed (FR-012c). Its [TBD]s are not built: the card's actions, and
+   where Collection sits in the navigation (NM-31), so no menu links here yet. *@
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="me-page wide">
+    <div>
+        <p class="hi-club">@ClubName</p>
+        <h1>Collection</h1>
+        <p class="lead">Every game in members' collections, and who owns it.@if (View is not null) {<text> @View.Total @(View.Total == 1 ? "game" : "games").</text>}</p>
+    </div>
+
+    <form role="search" aria-label="Filter the collection" class="panel hi-filter" @onsubmit="Show" @onsubmit:preventDefault @onreset="Clear" @onreset:preventDefault>
+        <label class="me-field hi-grow" for="co-name">Name
+            <input id="co-name" type="search" placeholder="Search by name" @bind="Name" @bind:event="oninput" />
+        </label>
+        <label class="me-field co-choice" for="co-complexity">Complexity
+            <select id="co-complexity" @bind="Complexity">
+                <option value="">Any</option>
+                @foreach (var c in View?.Complexities ?? [])
+                {
+                    <option value="@c">@c</option>
+                }
+            </select>
+        </label>
+        <label class="me-field co-choice" for="co-owner">Host (owner)
+            <select id="co-owner" @bind="Owner">
+                <option value="">Anyone</option>
+                @foreach (var o in View?.Owners ?? [])
+                {
+                    <option value="@o.Id">@o.Name</option>
+                }
+            </select>
+        </label>
+        <label class="me-field co-choice" for="co-mechanism">Mechanism
+            <select id="co-mechanism" @bind="Mechanism">
+                <option value="">Any</option>
+                @foreach (var m in View?.Mechanisms ?? [])
+                {
+                    <option value="@m">@m</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="primary">Show games</button>
+        <button type="reset" class="me-cancel">Clear</button>
+        @if (View is not null)
+        {
+            <p class="me-hint hi-full">@Summary Mechanisms are BGG's. Read a page at a time.</p>
+        }
+    </form>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (View is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        @if (View.Games.Count == 0)
+        {
+            <p class="note">@(Filtered ? "No games match." : "No games yet. Members' games show here once they set their BGG username on My account.")</p>
+        }
+        else
+        {
+            <ul class="co-games" aria-label="Games">
+                @foreach (var g in View.Games)
+                {
+                    <li>
+                        <article class="co-game" aria-labelledby="@IdOf(g)">
+                            @if (g.Game?.ImageUrl is { Length: > 0 } image)
+                            {
+                                <img src="@image" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="co-img" aria-hidden="true">@(g.Name.Length > 0 ? g.Name[..1].ToUpperInvariant() : "?")</span>
+                            }
+                            <div class="co-body">
+                                <h3 id="@IdOf(g)">@g.Name</h3>
+                                <div class="pills">
+                                    @if (g.BggId is null)
+                                    {
+                                        <span class="pill dark">Not on BGG</span>
+                                    }
+                                    @if (g.Game is { } d)
+                                    {
+                                        <span class="hi-fact">@(d.MinPlayers == d.MaxPlayers ? $"{d.MinPlayers}" : $"{d.MinPlayers}–{d.MaxPlayers}") players</span>
+                                        <span class="hi-fact">@d.PlayingTimeMinutes min</span>
+                                        <span class="hi-fact co-weight">@(d.Weight > 0 ? $"{g.Complexity} {d.Weight:0.00}" : g.Complexity)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="hi-fact">Details on the way</span>
+                                    }
+                                </div>
+                                @if (g.BggId is null)
+                                {
+                                    <p class="me-hint">No mechanisms: not on BGG</p>
+                                    @if (g.AddedBy is { } host)
+                                    {
+                                        <p class="owned">Added by host @host</p>
+                                    }
+                                    <p class="me-hint">Want to play: not on BGG, so no lists</p>
+                                    @if (g.Game?.Link is { } rules)
+                                    {
+                                        <a href="@rules" target="_blank" rel="noopener nofollow">Rules link</a>
+                                    }
+                                }
+                                else
+                                {
+                                    @if (g.Game?.Mechanisms is { Count: > 0 } mechanisms)
+                                    {
+                                        <p class="me-hint">@string.Join(" · ", mechanisms)</p>
+                                    }
+                                    <ClubInterestLines Interest="@g.Interest" OwnersByName="true" Me="@MyName" />
+                                    <a href="@g.BggUrl" target="_blank" rel="noopener">@g.Name on BGG</a>
+                                }
+                            </div>
+                        </article>
+                    </li>
+                }
+            </ul>
+        }
+
+        <nav aria-label="Pages of games" class="row">
+            @if (View.Matching > 0)
+            {
+                <span class="me-hint">@First–@Last of @View.Matching</span>
+            }
+            @if (View.Page > 1)
+            {
+                <a class="button me-cancel" href="@PageHref(View.Page - 1)">Previous page</a>
+            }
+            @if (View.HasNext)
+            {
+                <a class="button me-cancel" href="@PageHref(View.Page + 1)">Next page</a>
+            }
+        </nav>
+    }
+</div>
+
+<p class="help" role="note"><strong>Help:</strong> Built by syncing members' BGG collections, read by the BGG username each member sets on My account; a member with none adds no games. Games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. Want to play comes from members' BGG want-to-play lists.</p>
+
+@code {
+    [SupplyParameterFromQuery(Name = "name")] private string? NameQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "complexity")] private string? ComplexityQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "owner")] private Guid? OwnerQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "mechanism")] private string? MechanismQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
+
+    private CollectionPageView? View;
+    private string? Name;
+    private string? Complexity;
+    private string? Owner;
+    private string? Mechanism;
+    private string ClubName = "";
+    private string? MyName;
+    private string? Error;
+    private string? Status;
+
+    private bool Filtered => !string.IsNullOrWhiteSpace(Name) || !string.IsNullOrEmpty(Complexity) || !string.IsNullOrEmpty(Owner) || !string.IsNullOrEmpty(Mechanism);
+
+    private int First => (View!.Page - 1) * View.PageSize + 1;
+
+    private int Last => First + View!.Games.Count - 1;
+
+    // What the shown games were found with: the hint describes the result, not what is being typed.
+    private string? ShownFilters;
+
+    private string Summary =>
+        $"{View!.Matching} {(View.Matching == 1 ? "game matches" : "games match")}{(ShownFilters is { Length: > 0 } f ? $": {f}" : "")}.";
+
+    private static string IdOf(CollectionGameView g) => g.BggId is { } id ? $"co-{id}" : $"co-{g.Game?.Id:N}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClubName = (await Api.GetClubLookAsync()).ClubName;
+        if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
+        {
+            MyName = me.Name;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Name = NameQuery;
+        Complexity = ComplexityQuery;
+        Owner = OwnerQuery?.ToString();
+        Mechanism = MechanismQuery;
+        await Load(PageQuery ?? 1);
+    }
+
+    private async Task Load(int page)
+    {
+        var name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
+        var owner = Guid.TryParse(Owner, out var o) ? o : (Guid?)null;
+        var r = await Api.GetCollectionAsync(name, NullIfEmpty(Complexity), owner, NullIfEmpty(Mechanism), page);
+        Error = r.Ok ? null : r.Message;
+        View = r.Ok ? r.Value : View;
+        if (r.Ok)
+        {
+            ShownFilters = string.Join(" · ", new[]
+            {
+                name is null ? null : $"\"{name}\"",
+                NullIfEmpty(Complexity),
+                owner is { } who ? View!.Owners.FirstOrDefault(x => x.Id == who)?.Name : null,
+                NullIfEmpty(Mechanism),
+            }.Where(s => s is not null));
+        }
+
+        Status = r.Ok ? Summary : null;
+    }
+
+    private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    private Task Show() => Load(1);
+
+    private Task Clear()
+    {
+        Name = null;
+        Complexity = null;
+        Owner = null;
+        Mechanism = null;
+        return Load(1);
+    }
+
+    private string PageHref(int page) =>
+        Nav.GetUriWithQueryParameters("/collection", new Dictionary<string, object?>
+        {
+            ["name"] = NullIfEmpty(Name)?.Trim(),
+            ["complexity"] = NullIfEmpty(Complexity),
+            ["owner"] = NullIfEmpty(Owner),
+            ["mechanism"] = NullIfEmpty(Mechanism),
+            ["page"] = page > 1 ? page : null,
+        });
+
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+}

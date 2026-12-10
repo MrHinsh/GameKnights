@@ -26,7 +26,7 @@ public sealed record GameView(
 }
 
 /// <summary>A search hit; Game is its card details (image, players, time, weight, rating), null when BGG gave none.</summary>
-public sealed record GameSearchHitView(int? BggId, string Name, int? Year, GameView? Game = null)
+public sealed record GameSearchHitView(int? BggId, string Name, int? Year, GameView? Game = null, ClubInterestView? Interest = null)
 {
     /// <summary>At most this many hits come back; type more of the name to narrow it.</summary>
     public const int MaxHits = 10;
