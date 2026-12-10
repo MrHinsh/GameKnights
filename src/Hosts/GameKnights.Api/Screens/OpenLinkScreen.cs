@@ -29,6 +29,7 @@ public sealed class OpenLinkScreen(
     IClubLink clubLink,
     SeatingScreen seatingScreen,
     IFindAGame find,
+    IClubCollection collection,
     HostCallScreen hostCall,
     CurrentMember current)
 {
@@ -278,7 +279,7 @@ public sealed class OpenLinkScreen(
 
         var hits = await find.SearchAsync(query, ct);
         return hits.IsSuccess
-            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(hits.Value!.Select(GameSearchHitView.From).ToList())
+            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(await ClubInterestView.AddToAsync(collection, hits.Value!.Select(GameSearchHitView.From).ToList(), ct))
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!.Code, hits.Refusal.Message);
     }
 

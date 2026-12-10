@@ -139,6 +139,11 @@
                     {
                         <li>
                             <GameCard Offered="@(new OfferedGameView(game, [], 0, true, []))" ShowVotes="false">
+                                @if (h.BggId is not null)
+                                {
+                                    @* Board 7 v2: who wants to play it and how many own it, from members' BGG collections (T241). *@
+                                    <ClubInterestLines Interest="@(h.Interest ?? ClubInterestView.None)" />
+                                }
                                 <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
                             </GameCard>
                         </li>

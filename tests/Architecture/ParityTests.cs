@@ -83,6 +83,7 @@ public class ParityTests
         new("Selection", "Search, filter and sort the games while picking", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
         new("GameNights", "Find a person or game in who's coming, me first and hosts marked", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
+        new("Selection", "When hosting, see for each game found how many members want to play it, which, and how many own it (board 7 v2)", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "See my nominations", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Nominate a game to host", ["NominateAsync"], HostCall, ["nominate_game"]),
         new("Selection", "Nominate a game that is not on BGG, or a club game added before", ["NominateAsync"], HostCall, ["nominate_game"]),
