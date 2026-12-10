@@ -240,3 +240,70 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
         && (f.Owner is not { } owner || g.Interest.Owners.Any(o => o.Id == owner) || g.AddedBy?.Id == owner)
         && (string.IsNullOrWhiteSpace(f.Mechanism) || (g.Game?.Mechanisms ?? []).Contains(f.Mechanism, StringComparer.OrdinalIgnoreCase));
 }
+
+/// <summary>
+/// People merged a name-only member into an account (FR-006a): the name-only person's BGG collection and want-to-play
+/// move to the account. Where the account already has its own, the account's is kept and the other is not deleted
+/// but kept in the merge record. The record keeps both as they stood, so <see cref="UndoMergedCollections"/> puts them back.
+/// </summary>
+public sealed class MoveMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, TimeProvider clock)
+    : IDomainEventHandler<PeopleMerged>
+{
+    public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
+    {
+        var from = await collections.GetAsync(domainEvent.From, cancellationToken);
+        var to = await collections.GetAsync(domainEvent.To, cancellationToken);
+        var kept = new MergedCollections(from?.ToSnapshot(), to?.ToSnapshot());
+        records.Add(domainEvent.From, domainEvent.To, System.Text.Json.JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
+        if (from is not null)
+        {
+            collections.Remove(from);
+        }
+
+        await collections.SaveAsync(cancellationToken);
+        if (from is not null && to is null)
+        {
+            collections.Add(MemberCollection.FromSnapshot(kept.From!, domainEvent.To));
+            await collections.SaveAsync(cancellationToken);
+        }
+    }
+}
+
+/// <summary>An organiser undid a claim: both people's collections go back exactly as the merge record kept them.</summary>
+public sealed class UndoMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, TimeProvider clock)
+    : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        var kept = System.Text.Json.JsonSerializer.Deserialize<MergedCollections>(record.Payload, MergeJson.Options) ?? new MergedCollections(null, null);
+        foreach (var person in new[] { domainEvent.NameOnly, domainEvent.Account })
+        {
+            if (await collections.GetAsync(person, cancellationToken) is { } now)
+            {
+                collections.Remove(now);
+            }
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await collections.SaveAsync(cancellationToken);
+        if (kept.From is { } f)
+        {
+            collections.Add(MemberCollection.FromSnapshot(f, domainEvent.NameOnly));
+        }
+
+        if (kept.To is { } t)
+        {
+            collections.Add(MemberCollection.FromSnapshot(t, domainEvent.Account));
+        }
+
+        await collections.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>The two people's collections before a merge (null where one had none).</summary>
+public sealed record MergedCollections(CollectionSnapshot? From, CollectionSnapshot? To);

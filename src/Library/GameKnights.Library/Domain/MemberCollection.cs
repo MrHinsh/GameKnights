@@ -162,6 +162,35 @@ public sealed class MemberCollection
         DueAt = now + SyncEvery;
     }
 
+    /// <summary>The collection as it stands, for a merge record (FR-006a): enough to put it back exactly.</summary>
+    public CollectionSnapshot ToSnapshot() =>
+        new(PersonId.Value, BggUsername, State.ToString(), DueAt, Attempts, LastSyncedAt, Problem,
+            _entries.Select(e => new CollectionEntrySnapshot(e.BggId, e.Name, e.Owned, e.WantToPlay)).ToList());
+
+    /// <summary>A collection as a snapshot kept it, for the given person (the account on a merge, or the original on an undo).</summary>
+    public static MemberCollection FromSnapshot(CollectionSnapshot s, PersonId person)
+    {
+        var c = new MemberCollection
+        {
+            PersonId = person,
+            BggUsername = s.BggUsername,
+            State = Enum.TryParse<CollectionSyncState>(s.State, out var state) ? state : CollectionSyncState.Queued,
+            DueAt = s.DueAt,
+            Attempts = s.Attempts,
+            LastSyncedAt = s.LastSyncedAt,
+            Problem = s.Problem,
+        };
+        c._entries.AddRange(s.Entries.Select(e => new CollectionEntry(person, e.BggId, e.Name, e.Owned, e.WantToPlay)));
+        return c;
+    }
+
     public CollectionSyncDto ToDto() =>
         new(BggUsername, State.ToString(), LastSyncedAt, Problem, _entries.Count(e => e.Owned), _entries.Count(e => e.WantToPlay));
 }
+
+/// <summary>A member's collection as a merge record keeps it.</summary>
+public sealed record CollectionSnapshot(
+    Guid Person, string BggUsername, string State, DateTimeOffset DueAt, int Attempts, DateTimeOffset? LastSyncedAt, string? Problem,
+    IReadOnlyList<CollectionEntrySnapshot> Entries);
+
+public sealed record CollectionEntrySnapshot(int BggId, string Name, bool Owned, bool WantToPlay);

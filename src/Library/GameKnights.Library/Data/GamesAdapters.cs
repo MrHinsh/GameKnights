@@ -81,6 +81,7 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
             e.ToTable(TableName("Lease"));
             e.HasKey(l => l.Name);
         });
+        MapMergeRecords(modelBuilder);
     }
 }
 
@@ -197,6 +198,9 @@ public static class GamesModule
         services.AddScoped<ISyncMemberCollections, SyncMemberCollections>();
         services.AddScoped<IClubCollection, ClubCollection>();
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.BggUsernameChanged>, SyncOnBggUsernameChanged>();
+        services.AddScoped<IMergeRecords<MemberCollection>>(sp => new MergeRecords<MemberCollection>(sp.GetRequiredService<GamesDbContext>()));
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, MoveMergedCollections>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>, UndoMergedCollections>();
         return services;
     }
 }

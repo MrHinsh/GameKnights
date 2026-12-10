@@ -222,4 +222,45 @@ public class MemberCollectionSyncTests
         Assert.Equal(1, (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn"), Ct)).Matching);
         Assert.Equal(ClubCollection.NotRated, ClubCollection.Band(0m));
     }
+
+    private sealed class Records : IMergeRecords<MemberCollection>
+    {
+        public List<MergeRecord> All { get; } = [];
+        public void Add(PersonId from, PersonId to, string payload, DateTimeOffset at) =>
+            All.Add(new MergeRecord { Id = Guid.NewGuid(), Kind = nameof(MemberCollection), From = from.Value, To = to.Value, Payload = payload, At = at });
+        public Task<MergeRecord?> FindAsync(PersonId from, PersonId to, CancellationToken ct) =>
+            Task.FromResult(All.Where(r => r.From == from.Value && r.To == to.Value && r.UndoneAt == null).OrderByDescending(r => r.At).FirstOrDefault());
+    }
+
+    [Fact]
+    public async Task A_merge_moves_the_name_only_persons_collection_to_the_account_and_an_undo_puts_both_back()
+    {
+        var w = new World();
+        var records = new Records();
+        w.Bgg.Users["bella"] = [Own(Acquire), Want(Catan)];
+        w.Bgg.Users["callum"] = [Own(Bohnanza)];
+        await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+        await w.Sync.UsernameChangedAsync(Callum, "callum", Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+        var move = new MoveMergedCollections(w.Collections, records, w.Clock);
+        var undo = new UndoMergedCollections(w.Collections, records, w.Clock);
+
+        // Bella (name-only) into Daisy (no collection): moved.
+        await move.HandleAsync(new PeopleMerged(Bella, Daisy, Daisy, GameKnights.SharedKernel.Events.Channel.SignedIn), Ct);
+        Assert.Null(await w.Sync.GetStatusAsync(Bella, Ct));
+        Assert.Equal(["Catan"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+
+        await undo.HandleAsync(new NameClaimUndone(Daisy, Bella, Callum), Ct);
+        Assert.Null(await w.Sync.GetStatusAsync(Daisy, Ct));
+        Assert.Equal(["Catan"], await w.Club.WantToPlayOfAsync(Bella, Ct));
+        Assert.NotNull(records.All.Single().UndoneAt);
+
+        // A clash: the account keeps its own; the other is kept in the record, and the undo brings it back.
+        await move.HandleAsync(new PeopleMerged(Bella, Callum, Callum, GameKnights.SharedKernel.Events.Channel.SignedIn), Ct);
+        Assert.Equal(("callum", 1), ((await w.Sync.GetStatusAsync(Callum, Ct))!.BggUsername, (await w.Sync.GetStatusAsync(Callum, Ct))!.Owned));
+        Assert.Contains("Acquire", records.All.Last().Payload, StringComparison.Ordinal);
+        await undo.HandleAsync(new NameClaimUndone(Callum, Bella, Daisy), Ct);
+        Assert.Equal("bella", (await w.Sync.GetStatusAsync(Bella, Ct))!.BggUsername);
+        Assert.Equal("callum", (await w.Sync.GetStatusAsync(Callum, Ct))!.BggUsername);
+    }
 }
