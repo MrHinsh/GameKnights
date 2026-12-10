@@ -528,7 +528,7 @@ The Theme page and Email setup are built, in the organiser area; only their move
   Export and Backup.
 - Q: What happens to the Theme and Email setup pages already built? → A: They move there from the
   organiser area. Today they are separate pages, `/organiser/theme` and `/organiser/email`; the code
-  must move them (T192). T099 said "a settings screen"; it now says the Theme page of the System
+  must move them (T192; done 2026-12-10: `/admin/theme` and `/admin/email`). T099 said "a settings screen"; it now says the Theme page of the System
   admin area.
 - Q: What must the Theme page and Email setup have? → A: Both are explicit requirements of the
   System admin area, each with its API operations and its MCP tools: the Theme page with
