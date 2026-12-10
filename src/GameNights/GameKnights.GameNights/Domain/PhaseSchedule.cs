@@ -32,7 +32,7 @@ public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
             }
         }
 
-        return null;
+        return PhaseRules.ReminderProblem(rules);
     }
 
     public static PhaseSchedule From(IReadOnlyList<PhaseRuleDto>? rules) =>
@@ -45,7 +45,8 @@ public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
     /// the club's time zone.
     /// </summary>
     public IReadOnlyList<PhaseTimesDto> For(DateOnly date, TimeOnly start, TimeZoneInfo zone) =>
-        Rules.Select(r => new PhaseTimesDto(r.Phase, At(r.Opens, date, start, zone), At(r.Closes, date, start, zone))).ToList();
+        Rules.Select(r => new PhaseTimesDto(r.Phase, At(r.Opens, date, start, zone), At(r.Closes, date, start, zone),
+            r.Closes is null ? null : r.RemindMinutesBefore)).ToList();
 
     private static DateTimeOffset? At(WeekTimeDto? t, DateOnly date, TimeOnly start, TimeZoneInfo zone)
     {

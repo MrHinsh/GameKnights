@@ -93,7 +93,81 @@ public class PhaseTests
         // Voting followed the scheduled close, and has no close of its own.
         Assert.Equal(hostCloses, Voting.OpensAt);
         Assert.Equal(PhaseState.Open, Voting.StateAt(Now));
+        // No reminders were set, so none is sent: nothing is timed in code (FR-056, NM-25).
+        Assert.Empty(_repo.Events.Events.OfType<PhaseClosingSoon>());
+    }
+
+    [Fact]
+    public async Task Three_reminders_each_go_once_on_their_own_timer()
+    {
+        var closes = Now.AddHours(30);
+        await Open(new PhaseTimesDto("HostCall", null, closes, [24 * 60, 180, 30]));
+
+        foreach (var (at, expected) in new[] { (Now.AddHours(1), 0), (closes.AddHours(-24), 1), (closes.AddHours(-23), 1),
+                     (closes.AddHours(-3), 2), (closes.AddMinutes(-31), 2), (closes.AddMinutes(-30), 3), (closes.AddMinutes(-1), 3) })
+        {
+            _clock.SetUtcNow(at);
+            await _advance.AdvanceAsync(Ct);
+            await _advance.AdvanceAsync(Ct);
+            Assert.Equal(expected, _repo.Events.Events.OfType<PhaseClosingSoon>().Count());
+        }
+
+        Assert.All(_repo.Events.Events.OfType<PhaseClosingSoon>(), e => Assert.Equal(closes, e.ClosesAt));
+    }
+
+    [Fact]
+    public async Task Reminders_that_fall_due_together_go_as_one()
+    {
+        var closes = Now.AddHours(10);
+        await Open(new PhaseTimesDto("HostCall", null, closes, [180, 60]));
+
+        _clock.SetUtcNow(closes.AddMinutes(-30));
+        await _advance.AdvanceAsync(Ct);
+
         Assert.Single(_repo.Events.Events.OfType<PhaseClosingSoon>());
+    }
+
+    [Fact]
+    public async Task No_reminder_for_a_phase_closed_by_hand()
+    {
+        await Open(new PhaseTimesDto("Voting", null, null, [180]));
+        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+
+        _clock.Advance(TimeSpan.FromDays(10));
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Empty(_repo.Events.Events.OfType<PhaseClosingSoon>());
+    }
+
+    [Fact]
+    public async Task Closing_early_by_hand_cancels_the_reminders_still_to_come()
+    {
+        var closes = Now.AddHours(10);
+        await Open(new PhaseTimesDto("HostCall", null, closes, [180]));
+
+        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        _clock.SetUtcNow(closes.AddMinutes(-60));
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Empty(_repo.Events.Events.OfType<PhaseClosingSoon>());
+    }
+
+    [Fact]
+    public async Task Extending_a_close_sends_its_reminders_again_for_the_new_time()
+    {
+        var closes = Now.AddHours(2);
+        await Open(new PhaseTimesDto("HostCall", null, closes, [180]));
+        await _advance.AdvanceAsync(Ct);
+        Assert.Single(_repo.Events.Events.OfType<PhaseClosingSoon>());
+
+        var later = Now.AddDays(1);
+        await _control.ExtendAsync(_night, PhaseKindDto.HostCall, later, _organiser, Ct);
+        await _advance.AdvanceAsync(Ct);
+        Assert.Single(_repo.Events.Events.OfType<PhaseClosingSoon>());
+
+        _clock.SetUtcNow(later.AddHours(-2));
+        await _advance.AdvanceAsync(Ct);
+        Assert.Equal(2, _repo.Events.Events.OfType<PhaseClosingSoon>().Count());
     }
 
     [Fact]

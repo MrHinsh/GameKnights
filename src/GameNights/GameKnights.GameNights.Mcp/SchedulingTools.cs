@@ -20,7 +20,7 @@ public sealed class SchedulingTools
     public static async Task<IReadOnlyList<GameNightSeriesDto>> ListSeries(IClubApi api, CancellationToken ct) => Answer.From(await api.GetSeriesAsync(ct));
 
     [McpServerTool(Name = "create_series")]
-    [Description("Organisers: set up nights that repeat every N weeks on a weekday. Its next night opens at once. Empty venue, attendee limit or phase schedule use the club's defaults; a phase with no close time closes when the organiser closes it.")]
+    [Description("Organisers: set up nights that repeat every N weeks on a weekday. Its next night opens at once. Empty venue, attendee limit or phase schedule use the club's defaults; a phase with no close time closes when the organiser closes it. A phase with a close time may have up to 3 \"closes soon\" reminders (remindMinutesBefore, minutes before the close, sent by email); none unless set.")]
     public static async Task<GameNightSeriesDto> CreateSeries(IClubApi api, [Description("The series: name, weekday, every how many weeks (1 to 8), start and end time, venue, attendee limit, first night (on that weekday), last night, phase schedule.")] SeriesRequest series, CancellationToken ct) =>
         Answer.From(await api.CreateSeriesAsync(series, ct));
 

@@ -63,6 +63,8 @@
         public TimeOnly OpensTime { get; set; } = new(9, 0);
         public DayOfWeek? ClosesDay { get; set; }
         public TimeOnly ClosesTime { get; set; } = new(23, 59);
+        /// <summary>Kept as loaded: reminders are set through the API and MCP until their screen is designed (FR-056).</summary>
+        public IReadOnlyList<int>? Reminders { get; set; }
     }
 
     private List<Row> Rows = [];
@@ -86,6 +88,7 @@
                 row.OpensTime = rule.Opens?.Time ?? row.OpensTime;
                 row.ClosesDay = rule.Closes?.Day;
                 row.ClosesTime = rule.Closes?.Time ?? row.ClosesTime;
+                row.Reminders = rule.RemindMinutesBefore;
             }
         }
     }
@@ -107,7 +110,8 @@
 
         _loaded = PhaseRules.Format(Rows.Select(r => new PhaseRuleDto(r.Phase,
             r.OpensDay is { } o ? new WeekTimeDto(o, r.OpensTime) : null,
-            r.ClosesDay is { } c ? new WeekTimeDto(c, r.ClosesTime) : null)));
+            r.ClosesDay is { } c ? new WeekTimeDto(c, r.ClosesTime) : null,
+            r.ClosesDay is null ? null : r.Reminders)));
         Value = _loaded;
         await ValueChanged.InvokeAsync(_loaded);
     }

@@ -34,19 +34,25 @@ public sealed class Phase
     public DateTimeOffset? ClosesAt { get; private set; }
     /// <summary>The last state announced with PhaseOpened or PhaseClosed.</summary>
     public PhaseState Announced { get; private set; } = PhaseState.Pending;
-    /// <summary>True once "closes soon" has been announced.</summary>
-    public bool ClosingSoonAnnounced { get; private set; }
+    /// <summary>The "closes soon" reminders, minutes before a scheduled close, as "180,60" (FR-056); empty for none.</summary>
+    public string Reminders { get; private set; } = "";
+    /// <summary>The reminders already sent for the current close, as "180"; cleared when the close moves.</summary>
+    public string RemindersSent { get; private set; } = "";
     /// <summary>Phase changes are locked once tables are published.</summary>
     public bool Locked { get; private set; }
 
     public bool IsScheduled => ClosesAt is not null;
 
-    public static Phase Create(GameNightId night, PhaseKind kind, DateTimeOffset? opens, DateTimeOffset? closes) =>
+    public static Phase Create(GameNightId night, PhaseKind kind, DateTimeOffset? opens, DateTimeOffset? closes, IReadOnlyList<int>? remindMinutesBefore = null) =>
         new()
         {
             Id = Guid.NewGuid(), GameNightId = night, Kind = kind, OpensAt = opens,
             ClosesAt = closes is { } c && opens is { } o && c < o ? o : closes,
+            Reminders = Join(remindMinutesBefore ?? []),
         };
+
+    /// <summary>The reminders' lead times in minutes, longest first.</summary>
+    public IReadOnlyList<int> ReminderMinutes => Split(Reminders);
 
     public PhaseState StateAt(DateTimeOffset now) =>
         OpensAt is not { } opens || now < opens ? PhaseState.Pending
@@ -125,7 +131,7 @@ public sealed class Phase
         }
 
         ClosesAt = newClose;
-        ClosingSoonAnnounced = false;
+        RemindersSent = "";
         return null;
     }
 
@@ -148,11 +154,11 @@ public sealed class Phase
         }
 
         ClosesAt = until;
-        ClosingSoonAnnounced = false;
+        RemindersSent = "";
         return null;
     }
     /// <summary>Which announcements are due now; marks them announced.</summary>
-    public IReadOnlyList<PhaseAnnouncement> TakeDueAnnouncements(DateTimeOffset now, TimeSpan closingSoonWindow)
+    public IReadOnlyList<PhaseAnnouncement> TakeDueAnnouncements(DateTimeOffset now)
     {
         var due = new List<PhaseAnnouncement>();
         var state = StateAt(now);
@@ -161,10 +167,17 @@ public sealed class Phase
             due.Add(PhaseAnnouncement.Opened);
         }
 
-        if (state == PhaseState.Open && !ClosingSoonAnnounced && ClosesAt is { } closes && closes - now <= closingSoonWindow)
+        // Each reminder once, on its own timer. Reminders that fall due together (the worker was down, or the
+        // close was moved nearer) go as one, so nobody gets two at once.
+        if (state == PhaseState.Open && ClosesAt is { } closes)
         {
-            ClosingSoonAnnounced = true;
-            due.Add(PhaseAnnouncement.ClosingSoon);
+            var sent = Split(RemindersSent);
+            var dueNow = ReminderMinutes.Where(m => !sent.Contains(m) && closes - now <= TimeSpan.FromMinutes(m)).ToList();
+            if (dueNow.Count > 0)
+            {
+                RemindersSent = Join(sent.Concat(dueNow));
+                due.Add(PhaseAnnouncement.ClosingSoon);
+            }
         }
 
         if (state == PhaseState.Closed && Announced < PhaseState.Closed)
@@ -182,6 +195,12 @@ public sealed class Phase
     }
 
     public void Lock() => Locked = true;
+
+    private static string Join(IEnumerable<int> minutes) =>
+        string.Join(',', minutes.Where(m => m > 0).Distinct().OrderDescending().Select(m => m.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+    private static List<int> Split(string text) =>
+        text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => int.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToList();
 
     public void Unlock() => Locked = false;
 

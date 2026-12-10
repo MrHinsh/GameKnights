@@ -6,11 +6,14 @@ namespace GameKnights.GameNights.Contracts;
 /// <summary>A weekday and time, counted back from the night (the last one at or before it starts).</summary>
 public sealed record WeekTimeDto(DayOfWeek Day, TimeOnly Time);
 
-/// <summary>When one phase opens and closes on a schedule; a null close means the organiser closes it.</summary>
-public sealed record PhaseRuleDto(string Phase, WeekTimeDto? Opens, WeekTimeDto? Closes);
+/// <summary>
+/// When one phase opens and closes on a schedule; a null close means the organiser closes it. Up to 3
+/// "closes soon" reminders, each so many minutes before a scheduled close (FR-056); none unless set.
+/// </summary>
+public sealed record PhaseRuleDto(string Phase, WeekTimeDto? Opens, WeekTimeDto? Closes, IReadOnlyList<int>? RemindMinutesBefore = null);
 
 /// <summary>One phase's times for one night; null means "when the organiser decides".</summary>
-public sealed record PhaseTimesDto(string Phase, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt);
+public sealed record PhaseTimesDto(string Phase, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, IReadOnlyList<int>? RemindMinutesBefore = null);
 
 /// <summary>How a series repeats: every N weeks on a weekday (iCalendar FREQ=WEEKLY;INTERVAL=N;BYDAY=..).</summary>
 public sealed record GameNightSeriesDto(
@@ -92,7 +95,10 @@ public sealed record RegistrationWindowChanged(GameNightId GameNightId, string C
     public string? After => ClosesAt?.ToString("O");
 }
 
-/// <summary>A phase schedule as text, as the club's settings store it: "HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00".</summary>
+/// <summary>
+/// A phase schedule as text, as the club's settings store it: "HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00/180,60",
+/// the optional third side being the "closes soon" reminders in minutes before the close.
+/// </summary>
 public static class PhaseRules
 {
     public static IReadOnlyList<PhaseRuleDto> Parse(string? text)
@@ -108,14 +114,58 @@ public static class PhaseRules
             }
 
             var sides = (bits.Length > 1 ? bits[1] : "").Split('/');
-            rules.Add(new PhaseRuleDto(bits[0], ParseTime(sides[0]), sides.Length > 1 ? ParseTime(sides[1]) : null));
+            rules.Add(new PhaseRuleDto(bits[0], ParseTime(sides[0]), sides.Length > 1 ? ParseTime(sides[1]) : null,
+                sides.Length > 2 ? ParseMinutes(sides[2]) : null));
         }
 
         return rules;
     }
 
     public static string Format(IEnumerable<PhaseRuleDto> rules) =>
-        string.Join(';', rules.Where(r => r.Opens is not null || r.Closes is not null).Select(r => $"{r.Phase}={Format(r.Opens)}/{Format(r.Closes)}"));
+        string.Join(';', rules.Where(r => r.Opens is not null || r.Closes is not null).Select(r =>
+            $"{r.Phase}={Format(r.Opens)}/{Format(r.Closes)}" + (r.RemindMinutesBefore is { Count: > 0 } m ? "/" + string.Join(',', m) : "")));
+
+    /// <summary>Up to 3 "closes soon" reminders per phase (FR-056, decided 2026-12-10).</summary>
+    public const int MaxReminders = 3;
+
+    /// <summary>The longest lead time: a week before the close.</summary>
+    public const int MaxReminderMinutes = 7 * 24 * 60;
+
+    /// <summary>What is wrong with a schedule's reminders; null when they are fine.</summary>
+    public static string? ReminderProblem(IEnumerable<PhaseRuleDto>? rules)
+    {
+        foreach (var r in rules ?? [])
+        {
+            if (r.RemindMinutesBefore is not { Count: > 0 } reminders)
+            {
+                continue;
+            }
+
+            if (r.Closes is null)
+            {
+                return $"Reminders need a scheduled close, and {r.Phase} closes by hand.";
+            }
+
+            if (reminders.Count > MaxReminders)
+            {
+                return $"A phase can have up to {MaxReminders} \"closes soon\" reminders.";
+            }
+
+            if (reminders.Any(m => m <= 0 || m > MaxReminderMinutes) || reminders.Distinct().Count() != reminders.Count)
+            {
+                return $"Each reminder is a different number of minutes before the close, from 1 to {MaxReminderMinutes} (a week).";
+            }
+        }
+
+        return null;
+    }
+
+    private static List<int>? ParseMinutes(string text)
+    {
+        var minutes = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => int.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : 0).Where(m => m > 0).ToList();
+        return minutes.Count > 0 ? minutes : null;
+    }
 
     private static WeekTimeDto? ParseTime(string text)
     {
