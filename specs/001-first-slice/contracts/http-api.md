@@ -433,6 +433,6 @@ Built 2026-12-09. These are addresses a browser opens, not API operations.
 A page that needs an account, opened by someone not signed in, shows "Sign in first" with a link to
 `/sign-in`.
 
-## Live updates
+## Library: Collection and want to play (as built 2026-12-10)
 
 SignalR hub `/hubs/votes`: `RankedCounts(gameNightId, [{ gameId, count }])`, a change signal: pages then reload everyone's picks (FR-018).

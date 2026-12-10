@@ -171,7 +171,7 @@ to match.
 Browser notifications (slice 1, NM-25) have no tool named yet: the "turn on notifications" control
 waits on its design (T226). Whether sign-in setup or the BGG
 token get tools here is not decided.
-## Resources
+## Library (as built 2026-12-10)
 
 | URI | What it holds |
 | --- | --- |
