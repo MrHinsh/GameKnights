@@ -1,6 +1,6 @@
 # Volunteer (Selection › HostSelection)
 
-Decided 2026-12-10: this strategy is renamed **Open host call** (task T219). Whether the folder and project names change too is not decided (plan.md, NM-27). Also decided 2026-12-10: adding your name and clicking "Host games" makes you a host, and then you pick games, so host selection and game offering stay two stages; which strategy owns the Host call phase in code is still open (NM-21). Nominating a game signs the host up for the night (task T216).
+Decided 2026-12-10: this strategy is renamed **Open host call** at every layer (task T219; plan.md, NM-27): this folder moves to `src/Selection/HostSelection/OpenHostCall/`, its projects to `GameKnights.Selection.HostSelection.OpenHostCall` and `.Razor`, its classes follow, the strategy id is `open-host-call` in the API and MCP, and a data migration renames stored nights holding `Volunteer`. Also decided 2026-12-10: adding your name and clicking "Host games" makes you a host, and then you pick games, so host selection and game offering stay two stages; the phases (Host call, then Voting) are declared by the selection mode, not by this strategy (NM-21, task T102). Nominating a game signs the host up for the night (task T216).
 
 ## Why it exists
 

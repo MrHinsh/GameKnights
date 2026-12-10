@@ -15,8 +15,8 @@ The test scenarios use the same file.
 - **Names (decided 2026-12-10, NM-3).** The page is `/admin/import`, the tool `import_club_history`
   and the API operation `ImportClubHistory` (its path, first written as `POST /api/import`, is not
   confirmed). `import_club_data` and `/organiser/import` no longer hold.
-- **Who and when (decided 2026-12-10, NM-1, NM-2).** Only a system admin may import. Import is a
-  later slice, not slice 1.
+- **Who and when (decided 2026-12-10, NM-1, NM-2, NM-26).** Only a system admin may import. Import
+  is slice 1 (first put in a later slice; moved by NM-26 so end-to-end test scenarios can be run).
 - **Export uses this shape (decided 2026-12-10, NM-4).** Export (`export_club_data`, FR-053) gives
   the whole club's data as one JSON file in the same shape as this file.
 

@@ -8,6 +8,10 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 (NameOnly | Account), Email (Account only, verified), Identities (provider + subject), CreatedAt.
 - A NameOnly person has only DisplayName. Merge (organiser): NameOnly → Account keeps the Account's
   PersonId and publishes PeopleMerged so every module repoints its rows.
+- **Remembered club link** (decided 2026-12-10, FR-055a): an Account person remembers the club link
+  the first time they use it, so the header's Nights opens `/n/{link}`. It is set once, on first
+  use while signed in. Which module stores it, the field's name, and what happens to it when an
+  organiser resets the club link (ClubLinkVersion) are not decided (T228).
 
 ## Membership
 
@@ -89,6 +93,18 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt.
 > named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213). The host
 > selection strategy Volunteer is renamed "Open host call" (NM-12, T219).
 
+> **Decided 2026-12-10 (plan.md section 9, NM-21, NM-24 to NM-27).** The system admin role lives in
+> Membership; there is always at least one system admin, and every change to the role is audited
+> (NM-24; how it is stored beside Role is still T212's). Browser notifications are slice 1 (NM-25):
+> the 3 "closes soon" reminders default to lead times of 12 hours, 5 hours and 1 hour; their default
+> channels are not decided; where a person's browser notification subscription is kept is not
+> decided (it waits on the design). Backups are slice 1 (NM-26): how often they run and how long they
+> are kept is a club setting the system admin chooses (plan.md S60); SSBG's values are weekly on
+> Tuesday, kept 30 days; whether that is the product default is not decided. The strategy id of Open
+> host call is `open-host-call` at every layer (NM-27): a data migration rewrites stored
+> SelectionMode snapshots and nights holding `Volunteer`. A night's Phases come from its selection
+> mode, never from its strategies (NM-21).
+
 **GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00), Venue (optional;
 the club's DefaultVenue when empty), ClosingTime, Tables (optional table limit; empty means no limit, the default), Capacity (optional; empty means no limit, the default), RegistrationCloses (Manual, default | Scheduled at a weekday and time), NextOpens (OnPreviousClose, default | DaysBefore n), SelectionMode (optional;
 the club's default when empty).
@@ -122,17 +138,17 @@ night opens).
 ## Selection
 
 **SelectionMode**: PresetName (optional), and for each stage the strategy name and its typed settings:
-HostSelection (Volunteer, renamed "Open host call" on 2026-12-10 | Raffle), GameOffering (HostPicks | Curated), ParticipantChoice
+HostSelection (OpenHostCall, id `open-host-call`, stored as `Volunteer` until T219's migration | Raffle), GameOffering (HostPicks | Curated), ParticipantChoice
 (RankedChoice | None), TableBuilding (the strategies offered, from ByHand | Borda | Stv |
 PlayersClaimSeats, and which is the default). Strategies are resolved by name from each module's
-registry; an unbuilt strategy is listed as unavailable. This slice builds Volunteer, HostPicks,
+registry; an unbuilt strategy is listed as unavailable. This slice builds OpenHostCall, HostPicks,
 RankedChoice, ByHand, Borda and Stv (Stv moved into this slice on 2026-12-09): Raffle, PlayersClaimSeats (Sortition's strategies) and Curated
 are feature 002, named here so the seams fit them. Checked for compatibility when saved: a
 ballot type rules out only the table building strategies that need a different ballot (Borda and Stv
 need RankedChoice; ByHand takes any ballot or none; PlayersClaimSeats needs none). Stv is not ruled
 out by MaxRanks; with MaxRanks of 3 or fewer it carries a warning.
-**Phase**: GameNightId, Kind (a phase name contributed by a stage strategy, e.g. HostCall, Voting, Raffle,
-HostPick, Claiming), OpensAt, Closes (Manual, default | Scheduled), ClosesAt (empty when Closes is
+**Phase**: GameNightId, Kind (a phase name declared by the night's selection mode, never by a strategy
+(NM-21): Democracy declares HostCall then Voting; later modes may declare Raffle, HostPick, Claiming), OpensAt, Closes (Manual, default | Scheduled), ClosesAt (empty when Closes is
 Manual), State (Pending | Open | Closed).
 - Pending → Open → Closed; organiser may close early, extend, or reopen until TablesPublished.
 - Decided 2026-12-09: each series and night chooses, per phase, Manual (the organiser closes it; the

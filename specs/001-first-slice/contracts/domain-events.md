@@ -9,7 +9,7 @@ trail.
 | NameOnlyMemberAdded | People | personId, displayName | Membership |
 | PeopleMerged | People | fromPersonId, toPersonId | all modules holding person ids |
 | RoleChanged, ClubSettingsChanged | Membership | changed values | Notifications (audit only) |
-| GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables (the table limit; empty when the night has none, the default), capacity (empty when the night has no limit, the default), selection mode (how each of its phases closes is part of the mode since 2026-12-09; as built the event carries the phase schedule itself) | Selection (settings snapshot, phases from its stage strategies), Seating (settings snapshot: the table building strategies offered and their default), Notifications |
+| GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables (the table limit; empty when the night has none, the default), capacity (empty when the night has no limit, the default), selection mode (how each of its phases closes is part of the mode since 2026-12-09; as built the event carries the phase schedule itself) | Selection (settings snapshot, phases from its selection mode, NM-21), Seating (settings snapshot: the table building strategies offered and their default), Notifications |
 | RegistrationChanged | GameNights | gameNightId, personId, registered/withdrawn | Selection, Seating |
 | GameNightCancelled, GameNightMoved | GameNights | gameNightId, new date | Selection, Seating, Notifications |
 | ClubLinkReset | Membership | the link's new version, actor (an organiser) | audit |
@@ -70,7 +70,9 @@ seat: those are Sortition's (feature 002). Unpublishing tables has no event: it 
   their design is not decided.
 - A nomination signs the host up for the night, so it leads to a RegistrationChanged; which event
   carries it between Selection and GameNights is for T216 to settle (NM-9).
-- Giving or taking the system admin role is audited; whether RoleChanged carries it is for T212 to
-  settle (NM-1).
+- Giving or taking the system admin role is audited (decided 2026-12-10, NM-24); whether
+  RoleChanged carries it is for T212 to settle.
+- Stored selection modes and nights holding the host selection strategy `Volunteer` are rewritten
+  to `open-host-call` by a data migration (NM-27, T219).
 - PlacementRulesChanged keeps its built name until the rename to Policies reaches the code (NM-16,
   T222). Which event records a host's override of "table teach" is for T221 to settle (NM-14).

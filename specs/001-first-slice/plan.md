@@ -115,8 +115,10 @@ No violations, so Complexity Tracking is empty.
   feature 002 and have no row.
 - **Stage**: the stage and strategy the moment belongs to, and the phase it needs open.
 - **Page**: route · Razor component · project. Projects: **GN** =
-  `src/GameNights/GameKnights.GameNights.Razor`; **VOL** =
-  `src/Selection/HostSelection/Volunteer/GameKnights.Selection.HostSelection.Volunteer.Razor`;
+  `src/GameNights/GameKnights.GameNights.Razor`; **OHC** =
+  `src/Selection/HostSelection/OpenHostCall/GameKnights.Selection.HostSelection.OpenHostCall.Razor`
+  (as built `src/Selection/HostSelection/Volunteer/GameKnights.Selection.HostSelection.Volunteer.Razor`;
+  renamed by T219, NM-27);
   **HP** = `src/Selection/GameOffering/HostPicks/GameKnights.Selection.GameOffering.HostPicks.Razor`;
   **RC** = `src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor`;
   **SEAT** = `src/Seating/GameKnights.Seating.Razor`; **MEM** =
@@ -153,14 +155,15 @@ No violations, so Complexity Tracking is empty.
 
 Nominating a game is what makes a person a host. There is no "offer to host" step in Democracy.
 Decided 2026-12-10 (NM-21): adding your name and clicking "Host games" makes you a host, and then you
-pick games, so it is still two stages: host selection (Open host call, named Volunteer as built and
-in the **VOL** project), then game offering (Host picks). Which strategy owns the Host call phase in
-code is still open (NM-21). Nominating a game signs the host up for the night, and the nominated
+pick games, so it is still two stages: host selection (Open host call, named Volunteer as built until T219 renames it, and
+in the **OHC** project), then game offering (Host picks). Phases belong to the selection mode, not
+to strategies (decided 2026-12-10, NM-21, as decided 2026-12-09): Democracy declares its phases,
+Host call then Voting, and its strategies run inside them; one engine for all nights (T102). Nominating a game signs the host up for the night, and the nominated
 game counts as one of their picks (NM-9, T216).
 
 | # | Moment | Mode | Stage | Who | Page | API | Tool | Module · use case | Settings read (level) | Events | Data | Tests | FR | State |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| M12 | Find a game on BoardGameGeek | Democracy | 2 Game offering: Host picks · Host call open | L, M | `/host-call` · `Pages/HostCall.razor` · VOL; `/n/{Link}/nights/{NightId:guid}/host` · `Pages/LinkHostCall.razor` · VOL (area `NominateGames.razor` · HP) | GET `/games/search?q=`; GET `/n/{link}/games/search?q=` · link | `search_games` | Library · `IFindAGame` (cache, then BGG through `IGameReference`) | BGG token (deployment, Key Vault) | GameUpdated | Game | `tests/Integration/BggAdapterTests.cs`, `tests/E2E/HostCallJourneyTests.cs` | FR-012, FR-013 | Built |
+| M12 | Find a game on BoardGameGeek | Democracy | 2 Game offering: Host picks · Host call open | L, M | `/host-call` · `Pages/HostCall.razor` · OHC; `/n/{Link}/nights/{NightId:guid}/host` · `Pages/LinkHostCall.razor` · OHC (area `NominateGames.razor` · HP) | GET `/games/search?q=`; GET `/n/{link}/games/search?q=` · link | `search_games` | Library · `IFindAGame` (cache, then BGG through `IGameReference`) | BGG token (deployment, Key Vault) | GameUpdated | Game | `tests/Integration/BggAdapterTests.cs`, `tests/E2E/HostCallJourneyTests.cs` | FR-012, FR-013 | Built |
 | M13 | See the host call and my nominations, each with its points and how many likely players need a teach | Democracy | 2 Host picks | H (L, M) | as M12 | GET `/game-nights/{id}/host-call`; GET `/n/{link}/nights/{nightId}/host-call/{personId}` · link (`GET /host-call`, "the current night", is removed: 4i) | `get_my_nominations` (takes the night) | GameKnights.Api · `Screens/HostCallScreen.cs` (Selection `ISelectionQueries`; Seating points for own games) | Games per host (strategy); points per rank (night) | none | Nomination, Ballot | `tests/E2E/HostCallJourneyTests.cs`; to write: a host sees points for their own games only (T146) | FR-016c, FR-016d | Part |
 | M14 | Nominate a game, which makes me a host | Democracy | 1 Host selection: Open host call; 2 Host picks · Host call open | L, M | as M12 | POST `/game-nights/{id}/nominations` `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink?, teaching? }`; POST `/n/{link}/nights/{nightId}/host-call/{personId}/nominations` `{ bggId, preferred, minPlayers?, maxPlayers? }` · refusals: link, acct, closed, 409 over the limit | `nominate_game` | Selection · `INominate` | Games per host, default 3 (strategy) | GamesOffered (actor, channel); the host is signed up (NM-9) | Nomination, Registration | `tests/Unit/Selection/NominationTests.cs`, `tests/E2E/HostCallJourneyTests.cs`, `tests/E2E/AttendeeWithoutAccountJourneyTests.cs` | FR-001, FR-012 | Built; wording to fix (T199); signing the host up is T216 |
 | M15 | Withdraw a nomination | Democracy | 2 Host picks · until Voting closes | H | as M12 | DELETE `/game-nights/{id}/nominations/{nid}`; DELETE `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}` · link, acct, closed | `withdraw_nomination` | Selection · `INominate` | none | NominationWithdrawn | Nomination; votes on it move up | `tests/Unit/Selection/NominationTests.cs` | FR-015 | Built |
@@ -169,7 +172,7 @@ game counts as one of their picks (NM-9, T216).
 | M18 | Add or remove an expansion | Democracy | 2 Host picks | H | as M12 | POST · DELETE `…/nominations/{nid}/expansions` `{ bggId?, name }`, `?name=` (member and club link forms) | `add_expansion`, `remove_expansion` | Selection · `INominate` | none | GamesOffered | Nomination.Expansions | `tests/Unit/Selection/NominationExpansionTests.cs` | FR-037 | Built; after Voting closes an organiser may change them, the host may not (NM-22, T225) |
 | M19 | Say how players learn the game (the teaching choice) | Democracy | 2 Host picks | H | as M12 | PUT `/game-nights/{id}/nominations/{nid}/teaching` `{ teaching }`; PUT `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/teaching` | `set_nomination_teaching` | Selection · `INominate` | Teaching choice of a new nomination: "Watch a video" (strategy) | GamesOffered | Nomination.Teaching | `tests/Unit/Selection/NominationTeachingTests.cs` | FR-012b | Built |
 | M20 | Give the game a tutorial link | Democracy | 2 Host picks | H | as M12 | PUT `/game-nights/{id}/nominations/{nid}/tutorial` `{ tutorialLink }`; the club link form under `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/tutorial` | `set_tutorial_link` | Selection · `INominate` | none | GamesOffered | Nomination.TutorialLink | `tests/Unit/Selection/NominationTeachingTests.cs` | FR-012a | Built |
-| M21 | Organiser nominates, changes or withdraws for any member (proxy) | Democracy | 2 Host picks · any time | O | `/host-call` · `HostCall.razor` · VOL, acting for a chosen member | POST · PUT · DELETE `/game-nights/{id}/nominations/for/{personId}`; PUT `/game-nights/{id}/nominations/{nid}/teaching/for/{personId}` · org | `nominate_for_member` (named 2026-12-10, NM-17; not built) | Selection · `INominate` (proxy) | none | GamesOffered, NominationWithdrawn (channel Proxy) | Nomination.IsProxy | to write: `tests/Unit/Selection/NominationTests.cs` proxy cases; `tests/E2E/HostCallJourneyTests.cs` (T149) | FR-006, FR-012 | Not built |
+| M21 | Organiser nominates, changes or withdraws for any member (proxy) | Democracy | 2 Host picks · any time | O | `/host-call` · `HostCall.razor` · OHC, acting for a chosen member | POST · PUT · DELETE `/game-nights/{id}/nominations/for/{personId}`; PUT `/game-nights/{id}/nominations/{nid}/teaching/for/{personId}` · org | `nominate_for_member` (named 2026-12-10, NM-17; not built) | Selection · `INominate` (proxy) | none | GamesOffered, NominationWithdrawn (channel Proxy) | Nomination.IsProxy | to write: `tests/Unit/Selection/NominationTests.cs` proxy cases; `tests/E2E/HostCallJourneyTests.cs` (T149) | FR-006, FR-012 | Not built |
 | M22 | See a gentle hint when a game may not finish before closing | Democracy | 2 Host picks | H | on the game card: `GameCard.razor` · `src/Library/GameKnights.Library.Razor` | carried in M13 | carried in `get_my_nominations` | Library · playing-time fit (pure rule) | Closing time (night); teach allowance (club) | none | Game, Nomination.Teaching | `tests/Unit/Games/PlayingTimeFitTests.cs` | FR-014 | Part (T167) |
 
 ### 4c. Voting phase (Democracy: Ranked choice). Signing up is voting
@@ -214,7 +217,7 @@ built and are removed (T197): there is no registration phase.
 | M49 | Choose the selection mode and its settings: the club's default, a series', a night's (until it opens) | All | Selection.Modes | O | sections of `/organiser/club` · `ClubSettings.razor` · WEB, `/organiser/series` · `Series.razor` · GN and `/organiser/nights/new` · `OneOffNight.razor` · GN; the Democracy section holds its phases, games per host, maximum ranks and the table building strategies offered with their default | GET `/selection/strategies` (every stage strategy by name, its settings and whether it is built); the mode travels in the club defaults, series and night bodies (fields in `contracts/http-api.md`, Selection mode) · org, 409 when the combination is not compatible | carried by `set_club_defaults`, `create_series`, `edit_series`, `create_one_off_night`; reading the strategies: `list_strategies` (named 2026-12-10, NM-17; not built) | Selection · Choose a selection mode (`ISelectionMode` registry; compatibility check) | Default selection mode (club → series → night) | SelectionModeChanged | SelectionMode | to write: `tests/Unit/Selection/SelectionModeTests.cs` (T100) | FR-039, FR-040 | Not built (T100) |
 | M50 | Change an open night's venue, closing time, capacity limit or table limit | All | none | O | `/organiser/nights` · `Nights.razor` · GN | PUT `/game-nights/{id}/settings` · org | `change_night` (named 2026-12-10, NM-17; not built) | GameNights · Edit a game night | none | GameNightEdited | GameNight | to write: `tests/Unit/GameNights/WeeklyCycleTests.cs` (T144) | FR-008, FR-011 | Not built (T144) |
 | M51 | Each series' next night opens by itself when it has no open night | All | none | App (minute worker) | none | none | none | GameNights · `IOpenNextNights`; `src/Hosts/GameKnights.Workers/MinuteWorker.cs` | Series recurrence, skipped dates (series) | GameNightOpened | GameNight | `tests/Unit/GameNights/WeeklyCycleTests.cs`, `tests/E2E/WorkersOnSqliteTests.cs` | FR-009 | Built |
-| M52 | Each module snapshots the night's mode and settings when the night opens | All | all | App (handlers of GameNightOpened) | none | none | none | Selection (mode, stage settings, phases from its strategies); Seating (strategies offered, default, points, placement rule list) | every mode, strategy and night row of section 6 | handles GameNightOpened | settings snapshots | to write: `tests/Unit/GameNights/WeeklyCycleTests.cs` snapshot case (T069, T101) | FR-039, FR-040 | Not built (T101, T102) |
+| M52 | Each module snapshots the night's mode and settings when the night opens | All | all | App (handlers of GameNightOpened) | none | none | none | Selection (mode, stage settings, phases from its selection mode, NM-21); Seating (strategies offered, default, points, placement rule list) | every mode, strategy and night row of section 6 | handles GameNightOpened | settings snapshots | to write: `tests/Unit/GameNights/WeeklyCycleTests.cs` snapshot case (T069, T101) | FR-039, FR-040 | Not built (T101, T102) |
 | M53 | A phase with a scheduled close closes within a minute; a phase closed by hand never closes by itself | Democracy | Phases | App (minute worker) | none | none | none | Selection · `IAdvanceDuePhases` | How each phase closes; up to 3 "closes soon" reminders, each with its own lead time and channels (mode; decided 2026-12-10, NM-13) | PhaseOpened, PhaseClosed, PhaseClosingSoon | Phase | `tests/Unit/Selection/PhaseTests.cs` | FR-009 | Built; one reminder fixed at 3 hours in code (T148, T220) |
 
 ### 4e. Table building and publishing (stage 4; not a phase)
@@ -264,14 +267,21 @@ built and are removed (T197): there is no registration phase.
 
 Decided: the area is separate from the organiser screens and holds Theme, Email setup, Import,
 Export and Backup; Theme and Email setup move into it. Decided 2026-12-10: only system admins use
-it (NM-1); the area and the moves of Theme and Email setup are slice 1, and Import, Export and
-Backup a later slice, not yet named (NM-2); its pages are `/admin/theme`, `/admin/email`,
-`/admin/import`, `/admin/export` and `/admin/backups`, with an "Admin" link in the header seen only
+it (NM-1); the area and the moves of Theme and Email setup are slice 1 (NM-2), and so are Import,
+Export and Backup, with restore and the scheduled backup worker, so end-to-end test scenarios can be
+run (decided 2026-12-10, NM-26; how often backups run and how long they are kept is a setting the
+system admin chooses on the Backups page, S60; SSBG's values are weekly on Tuesday, kept 30 days;
+whether those are also the product default is open); its
+pages are `/admin/theme`, `/admin/email`, `/admin/people`, `/admin/import`, `/admin/export` and
+`/admin/backups`, with an "Admin" link in the header seen only
 by system admins; the new tools are `import_club_history`, `export_club_data`, `list_backups`,
 `take_backup` and `restore_backup`, with API operations named to match (NM-3); Export is one JSON
 file in the shape of the club import file, a restore is confirmed by typing the club's name and
 takes a backup first, and backups are kept in blob storage, taken by a scheduled worker (NM-4).
-The page and its operations' paths for naming another system admin are not named (NM-24).
+Decided 2026-12-10 (NM-24): a "System admins" page at `/admin/people` names or removes system
+admins, picked from the club's members who have an account; a caller who is not a system admin is
+refused 403 `not-system-admin`; there is always at least one system admin. The new pages (System
+admins, Import, Export, Backups) are built only once Martin has approved their designs.
 Decided 2026-12-09 for Import: it shows a preview first and takes a file of up to
 20 MB; it never changes club settings; imported people are name-only members, never accounts. The built operations and tools keep their paths and names.
 
@@ -281,9 +291,10 @@ Decided 2026-12-09 for Import: it shows a preview first and takes a file of up t
 | M88 | See the club's email setup | All | none | S | `/admin/email` (decided 2026-12-10; as built `/organiser/email`) · `Pages/Organiser/EmailSetup.razor` · NOT | GET `/club/email` · org as built; system admins only (T192) | `get_email_setup` | Notifications · `IEmailSetup` | Email setup (club) | none | EmailSetup | `tests/Unit/Notifications/EmailSetupTests.cs` | FR-051a | Built; the move is T192 |
 | M89 | Set the club's mail account and switch email on or off | All | none | S | as M88 | PUT `/club/email` `{ on, host, port, from, userName?, password?, useSsl }` · 400 `email-port`, `email-from`, `email-incomplete`, `email-host` | `set_email_setup` (confirm; never takes the password) | Notifications · `IEmailSetup` | none | EmailSetupChanged (never with the password) | EmailSetup (password encrypted) | `tests/Unit/Notifications/EmailSetupTests.cs` | FR-051a | Built |
 | M90 | Send a test email to myself | All | none | S | as M88 | POST `/club/email/test` · 400 `email-off`, `no-email` | `send_test_email` | Notifications · `IEmailSetup` | none | none | none | `tests/Unit/Notifications/EmailSetupTests.cs` | FR-051a | Built |
-| M91 | Import the club's history from the club import file | All | none | S | `/admin/import` (not built) | `ImportClubHistory` (path not confirmed) | `import_club_history` | one "Import club history" use case, the same one `Build.ps1` and the seed use; composed over People, GameNights and Seating | none | the events of the use cases it calls; no email is sent for an imported night | Person, GameNight, SeatingPlan.Published | to write with T193 | FR-052 | Not built; a later slice (NM-2) |
-| M92 | Export the whole club's data | All | none | S | `/admin/export` (not built) | `ExportClubData` (path not confirmed) | `export_club_data` | one JSON file in the shape of the club import file (NM-4); composed over every module | none | audited | every module's data | to write with T194 | FR-053 | Not built; a later slice (NM-2) |
-| M93 | See the backups, take one now, restore one | All | none | S | `/admin/backups` (not built) | `ListBackups`, `TakeBackup`, `RestoreBackup` (paths not confirmed) | `list_backups`, `take_backup`, `restore_backup` | a restore is confirmed by typing the club's name and takes a backup first; a scheduled worker takes backups (NM-4; T213) | none | audited | blobs in the `backups` container | to write with T195, T213 | FR-054 | Not built; a later slice (NM-2) |
+| M91 | Import the club's history from the club import file | All | none | S | `/admin/import` (not built) | `ImportClubHistory` (path not confirmed) | `import_club_history` | one "Import club history" use case, the same one `Build.ps1` and the seed use; composed over People, GameNights and Seating | none | the events of the use cases it calls; no email is sent for an imported night | Person, GameNight, SeatingPlan.Published | to write with T193 | FR-052 | Not built; slice 1 (NM-26); waits on the page's design |
+| M92 | Export the whole club's data | All | none | S | `/admin/export` (not built) | `ExportClubData` (path not confirmed) | `export_club_data` | one JSON file in the shape of the club import file (NM-4); composed over every module | none | audited | every module's data | to write with T194 | FR-053 | Not built; slice 1 (NM-26); waits on the page's design |
+| M93 | See the backups, take one now, restore one; choose how often backups run and how long they are kept (S60) | All | none | S | `/admin/backups` (not built) | `ListBackups`, `TakeBackup`, `RestoreBackup`, `GetBackupSchedule`, `SetBackupSchedule` (paths not confirmed) | `list_backups`, `take_backup`, `restore_backup`, `get_backup_schedule`, `set_backup_schedule` | a restore is confirmed by typing the club's name and takes a backup first; a scheduled worker takes backups (NM-4; T213) | none | audited | blobs in the `backups` container | to write with T195, T213 | FR-054 | Not built; slice 1 (NM-26); waits on the page's design; schedule and retention are S60 |
+| M105 | Name or remove a system admin, picked from the club's members who have an account; at least one always remains | All | none | S | `/admin/people` "System admins" (not built; waits on its design) | PUT `/api/admin/system-admins/{personId}`, DELETE `/api/admin/system-admins/{personId}` · 403 `not-system-admin` | `add_system_admin`, `remove_system_admin` (confirm) | Membership · system admin role | none | audited | Membership.Role | to write with T227 | FR-054a | Not built (NM-24; T212, T227) |
 | M94 | **Not a moment** (decided 2026-12-09): the BGG token is asked for at deploy and kept in Key Vault (`Bgg--Token`); nobody enters it in the app | All | none | the person who deploys | none | none | none | Library · `src/Library/Reference/Bgg/` reads it from configuration | BGG token (deployment) | none | Key Vault | `tests/Integration/BggAdapterTests.cs` | FR-036 (corrected) | Built; T087 is void |
 
 ### 4h. Messages (the app; account holders only)
@@ -377,7 +388,25 @@ an "Admin" link in the header, seen only by system admins, leads to the System a
 2026-12-10, NM-3). **The navigation is rebuilt** (decided 2026-12-10, NM-10, NM-11): it follows the
 design canvas and serves members, organisers and system admins (organisers and system admins may
 also be members who take part), as one menu or several. It is not designed yet; a new design must
-be approved by Martin before any of it is built (T217). Correction (2026-12-10): it was never
+be approved by Martin before any of it is built (T217). **Approved later on 2026-12-10: layout C**
+(`design/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture), the menu
+to build:
+
+- Header: the club's name and mark (to `/`); **Nights** (to `/n/{link}`, from the club link the
+  account remembers, FR-055a, T228); **Organise** (organisers only, to `/organiser`); **Admin**
+  (system admins only); the person's name as a **Me** menu: My account, Sign out. Not signed in:
+  Sign in.
+- Organise side menu (in `/organiser/*`): Dashboard, Nights and series, Build tables, Members,
+  Policies, Club settings, Audit trail.
+- Admin side menu (in `/admin/*`): Theme, Email, Import, Export, Backups, System admins.
+- Phone: bottom tabs Nights, Organise (organisers only), Me; Admin is a row under Me for system
+  admins.
+- The current night first (FR-055b): the club link, Home for a person whose club link is known, and
+  Nights show the one active night's page directly, or the nights list when two or more are active.
+  Active: from the Host call opening until the night has happened; with none active, the nights
+  list with the next scheduled night at the top and a line saying when it opens.
+- Organise and Admin items are hidden, not disabled, for people without the role. The Admin
+  header link's target page (an `/admin` landing, or the first side-menu page) is open. Correction (2026-12-10): it was never
 decided that "Use with your AI assistant" goes in a member's menu. It is in no menu: it is shown
 only on the person's own admin page, which has an MCP page telling them how to use it (P30, T218).
 As built it is a tile on the home page.
@@ -395,36 +424,37 @@ out the top bar and buttons.
 
 | # | Route | Component · project | Who may open it | In the menu | Not in the menu: reached from | On a phone | Moments |
 |---|---|---|---|---|---|---|---|
-| P01 | `/` | `Pages/Home.razor` · WEB | anyone; shows the public welcome, or "Your pages" tiles when signed in or remembered | the club's name in the top bar | | one column of tiles | M01, M03, M09 |
-| P02 | `/n/{Link}` | `Pages/OpenLink/GameNightPage.razor` · GN | anyone with the club link | no | the link shared in WhatsApp; the cookie from `/` | phone-first; nights as a list | M02, M03, M06 |
-| P03 | `/n/{Link}/nights/{NightId:guid}` (also `/n/{Link}?night=`) | `GameNightPage.razor` · GN | anyone with the club link | no | P02; links in emails and the WhatsApp reminder | phone-first; games as cards, people table stacks; details from a tap | M07, M24, M27, M28, M30, M65 |
+| P01 | `/` | `Pages/Home.razor` · WEB | anyone; shows the public welcome, or "Your pages" tiles when signed in or remembered; for a person whose club link is known, goes to the current night (FR-055b, T230) | the club's name in the top bar | | one column of tiles | M01, M03, M09 |
+| P02 | `/n/{Link}` | `Pages/OpenLink/GameNightPage.razor` · GN | anyone with the club link | header "Nights" (layout C; phone: Nights tab), from the club link the account remembers (T228); shown when two or more nights are active, or none (then the next scheduled night at the top with when it opens), else the one active night (FR-055b, T230) | the link shared in WhatsApp; the cookie from `/` | phone-first; nights as a list | M02, M03, M06 |
+| P03 | `/n/{Link}/nights/{NightId:guid}` (also `/n/{Link}?night=`) | `GameNightPage.razor` · GN | anyone with the club link | no; header "Nights" opens it directly when it is the one active night (FR-055b) | P02; the club link, Home with a known club link, and Nights when it is the one active night (T230); links in emails and the WhatsApp reminder | phone-first; games as cards, people table stacks; details from a tap | M07, M24, M27, M28, M30, M65 |
 | P04 | `/n/{Link}/nights/{NightId:guid}/picks/{PersonId:guid}` | `Pages/OpenLink/PicksPage.razor` · GN, with `EditPicks.razor` and `TeachAnswers.razor` · RC | anyone with the club link, for a name-only person; the member themself when signed in | no | P03 "Pick your games" | phone-first; 1st, 2nd, 3rd, OK and Not for me are buttons; reorder by buttons | M23, M25, M26, M29 |
-| P05 | `/n/{Link}/nights/{NightId:guid}/host` | `Pages/LinkHostCall.razor` · VOL, with `NominateGames.razor` · HP | anyone with the club link, for a name-only person | no | P02 and P03 "Nominate games" | phone-first | M12 to M20 |
-| P06 | `/host-call` | `Pages/HostCall.razor` · VOL, with `NominateGames.razor` · HP | member | no | home tile "Nominate games" | phone-first | M12 to M21 |
-| P07 | `/me/channels` | `Pages/Me/Channels.razor` · NOT | member | no | home tile "Your emails" | one column of switches | M11 |
-| P08 | `/me/ai-assistant` | `Pages/Me/AiAssistant.razor` · WEB | member; shown locked with "Login required" to others | no (corrected 2026-12-10: in no menu; it becomes the MCP page of the person's own admin page, P30, T218) | home tile "Use with your AI assistant", as built | one column | M10 |
-| P09 | `/organiser` | `Pages/Organiser/Dashboard.razor` · WEB | organiser | Dashboard | | one column; the reminder has a Copy button. No "Club look" section (decided 2026-12-09) | M35 |
-| P10 | `/organiser/nights` | `Pages/Organiser/Nights.razor` · GN | organiser | Nights | | phase rows stack; every action is a button | M41 to M47, M50, M72 |
+| P05 | `/n/{Link}/nights/{NightId:guid}/host` | `Pages/LinkHostCall.razor` · OHC, with `NominateGames.razor` · HP | anyone with the club link, for a name-only person | no | P02 and P03 "Nominate games" | phone-first | M12 to M20 |
+| P06 | `/host-call` | `Pages/HostCall.razor` · OHC, with `NominateGames.razor` · HP | member | no | home tile "Nominate games", as built; its future (redirect to P05) is open | phone-first | M12 to M21 |
+| P07 | `/me/channels` | `Pages/Me/Channels.razor` · NOT | member | no | home tile "Your emails", as built; under the account page is open | one column of switches | M11 |
+| P08 | `/me/ai-assistant` | `Pages/Me/AiAssistant.razor` · WEB | member; shown locked with "Login required" to others | no (decided 2026-12-10: in no menu and on no tile; it becomes the MCP page of the person's own account page, P30, T218) | as built a home tile, which goes; then only from the person's own account page | one column | M10 |
+| P09 | `/organiser` | `Pages/Organiser/Dashboard.razor` · WEB | organiser | Organise side menu: Dashboard (header "Organise" opens it) | | one column; the reminder has a Copy button. No "Club look" section (decided 2026-12-09) | M35 |
+| P10 | `/organiser/nights` | `Pages/Organiser/Nights.razor` · GN | organiser | Organise side menu: Nights and series | | phase rows stack; every action is a button | M41 to M47, M50, M72 |
 | P11 | `/organiser/nights/new` | `Pages/Organiser/OneOffNight.razor` · GN | organiser | no | P10 "Add a one-off night" | form in one column | M40, M49 |
 | P12 | `/organiser/series` | `Pages/Organiser/Series.razor` · GN, with `PhaseScheduleEditor.razor` | organiser | no | P10 and P15 | form in one column | M36 to M39, M49 |
-| P13 | `/organiser/build-tables` | `Pages/Organiser/BuildTables.razor` · SEAT, with `MoveTo.razor` | organiser | Build tables | | built for a laptop; usable by buttons | M34, M54 to M64, M73 |
-| P14 | `/organiser/placement-rules` | `Pages/Organiser/PlacementRules.razor` · SEAT | organiser | no | P13 and P15 | list; reorder by buttons | M66 to M70 |
-| P15 | `/organiser/club` | `Pages/Organiser/ClubSettings.razor` · WEB | organiser | Club settings | | form in one column | M48, M49 |
-| P16 | `/organiser/members` | `Pages/Organiser/Members.razor` · MEM | organiser | Members | | list stacks | M75 to M81 |
+| P13 | `/organiser/build-tables` | `Pages/Organiser/BuildTables.razor` · SEAT, with `MoveTo.razor` | organiser | Organise side menu: Build tables | | built for a laptop; usable by buttons | M34, M54 to M64, M73 |
+| P14 | `/organiser/placement-rules` | `Pages/Organiser/PlacementRules.razor` · SEAT | organiser | Organise side menu: Policies (decided 2026-12-10) | P13 and P15 (proposed by the IA review: Build tables and Series; open) | list; reorder by buttons | M66 to M70 |
+| P15 | `/organiser/club` | `Pages/Organiser/ClubSettings.razor` · WEB | organiser | Organise side menu: Club settings | | form in one column | M48, M49 |
+| P16 | `/organiser/members` | `Pages/Organiser/Members.razor` · MEM | organiser | Organise side menu: Members | | list stacks | M75 to M81 |
 | P17 | `/organiser/members/{PersonId:guid}/settings` | `Pages/Organiser/MemberSettings.razor` · MEM | organiser | no | P16, beside a member | form in one column | M82 to M84 |
-| P18 | `/organiser/audit` | `Pages/Organiser/Audit.razor` · MEM | organiser | Audit trail | | entries stack | M85 |
+| P18 | `/organiser/audit` | `Pages/Organiser/Audit.razor` · MEM | organiser | Organise side menu: Audit trail | | entries stack | M85 |
 | P19 | `/organiser/nights/{NightId:guid}/print` | `Pages/Organiser/PrintNight.razor` · SEAT | organiser | no | P10 and P13 "On paper" | prints | M74 |
-| P20 | `/admin/theme` (decided 2026-12-10; as built `/organiser/theme`) | `Pages/Organiser/Theme.razor` · WEB | as built organiser; system admin only (decided 2026-12-10, NM-1) | no | the "Admin" link in the header (system admins only); as built P09 "Club look", which is removed (4i) | one column | M87 |
-| P21 | `/admin/email` (decided 2026-12-10; as built `/organiser/email`) | `Pages/Organiser/EmailSetup.razor` · NOT | as built organiser; system admin only (decided 2026-12-10, NM-1) | Email, as built; leaves the organiser menu (T192) | the "Admin" link in the header (system admins only) | form in one column | M88 to M90 |
+| P20 | `/admin/theme` (decided 2026-12-10; as built `/organiser/theme`) | `Pages/Organiser/Theme.razor` · WEB | as built organiser; system admin only (decided 2026-12-10, NM-1) | Admin side menu: Theme (layout C) | the "Admin" link in the header (system admins only); as built P09 "Club look", which is removed (4i) | one column | M87 |
+| P21 | `/admin/email` (decided 2026-12-10; as built `/organiser/email`) | `Pages/Organiser/EmailSetup.razor` · NOT | as built organiser; system admin only (decided 2026-12-10, NM-1) | Email in the organiser menu, as built; Admin side menu: Email (layout C) | the "Admin" link in the header (system admins only) | form in one column | M88 to M90 |
 | P22 | `/notice/{Code}` | `Pages/Notice.razor` · WEB | anyone | no | redirects from `/join/{link}`, `/setup/{token}` and sign-in | centred page | M08 |
 | P23 | `/not-found`, `/{*path:nonfile}` | `Pages/NotFound.razor` · WEB | anyone | no | any address with nothing there (404) | centred page | M08 |
 | P24 | `/error` | `Pages/Error.razor` · WEB | anyone | no | a failure on the server | centred page | M08 |
 | P25 | `/organiser/seating` | `Pages/Organiser/Seating.razor` · SEAT | organiser | no | old links only: it redirects to P13 | redirects | none |
 | P26 | "Sign in first" (no route of its own) | `Routes.razor` · WEB | anyone not signed in who opens a page that needs an account | no | any member or organiser page | centred page with a Sign in button | M08 |
-| P27 | `/admin/import` (decided 2026-12-10; not built; later slice) | not named | system admin | no | the System admin area | not designed | M91 |
-| P28 | `/admin/export` (decided 2026-12-10; not built; later slice) | not named | system admin | no | the System admin area | not designed | M92 |
-| P29 | `/admin/backups` (decided 2026-12-10; not built; later slice) | not named | system admin | no | the System admin area | not designed | M93 |
-| P30 | The MCP page of the person's own admin page (decided 2026-12-10; route not named; not built) | not named | member | not decided: the navigation is not designed (T217) | the person's own admin page | not designed | M10 |
+| P27 | `/admin/import` (decided 2026-12-10; not built; slice 1, NM-26; waits on its design) | not named | system admin | Admin side menu: Import | the System admin area | not designed | M91 |
+| P28 | `/admin/export` (decided 2026-12-10; not built; slice 1, NM-26; waits on its design) | not named | system admin | Admin side menu: Export | the System admin area | not designed | M92 |
+| P29 | `/admin/backups` (decided 2026-12-10; not built; slice 1, NM-26; waits on its design) | not named | system admin | Admin side menu: Backups | the System admin area | not designed | M93 |
+| P31 | `/admin/people` "System admins" (decided 2026-12-10, NM-24; not built) | not named | system admin | Admin side menu: System admins | the System admin area | not designed; waits on Martin's approval | M105 |
+| P30 | The MCP page of the person's own admin page (decided 2026-12-10; route not named; not built) | not named | member | no (layout C: in no menu, on no tile) | a link inside the person's own account page (Me menu: My account); the account page's route is open | not designed | M10 |
 
 Page addresses with no component: `/sign-in`, `/join/{link}`, `/setup/{token}`, `/attend/remember`,
 `/attend/forget`, `/auth/sign-out`, `/mcp` (see `contracts/http-api.md`).
@@ -474,8 +504,8 @@ level above and can override it. Owner = the module that stores it.
 |---|---|---|---|---|---|
 | S15 | How Host call closes | mode → series → night | by hand; or scheduled (a weekday and time on a series, a date and time on a one-off night) | Selection | club and series `phaseSchedule` in Membership and GameNights (T102) |
 | S16 | How Voting closes | mode → series → night | by hand; or scheduled | Selection | as S15 |
-| S17 | "Closes soon" reminders (scheduled closes only): up to 3, each with its own lead time and its channels, browser notification, email or both (decided 2026-12-10, NM-13) | mode | settings, never fixed in code (decided 2026-12-09); their default lead times and channels are not decided (NM-25) | Selection | one reminder, 3 hours fixed in `SelectionApplication.cs` (T148, T220) |
-| S18 | Host selection: Open host call (as built Volunteer; renamed 2026-12-10, T219) · games each host may run | strategy | 1; the preferred game wins a tie between a host's own nominations | Selection | built as a rule |
+| S17 | "Closes soon" reminders (scheduled closes only): up to 3, each with its own lead time and its channels, browser notification, email or both (decided 2026-12-10, NM-13) | mode | settings, never fixed in code (decided 2026-12-09); default lead times 12 hours, 5 hours and 1 hour before the close (decided 2026-12-10, NM-25); their default channels are not decided (NM-25, still open); browser notifications are slice 1 | Selection | one reminder, 3 hours fixed in `SelectionApplication.cs` (T148, T220) |
+| S18 | Host selection: Open host call, strategy id `open-host-call` (as built Volunteer; renamed at every layer 2026-12-10, NM-27, T219) · games each host may run | strategy | 1; the preferred game wins a tie between a host's own nominations | Selection | built as a rule |
 | S19 | Game offering: Host picks · games per host | strategy | 3 | Selection | Membership `ClubSettings` (T136) |
 | S20 | Host picks · time limit to pick | strategy | none in Democracy | Selection | not applicable until Sortition |
 | S21 | Host picks · duplicate nominations allowed | strategy | yes | Selection | built as a rule |
@@ -525,13 +555,14 @@ level above and can override it. Owner = the module that stores it.
 | S50 | Display name (unique in the club; 1 to 40 characters) | member | as typed or from sign-in | People | the member; an organiser for them (M83) |
 | S51 | Email "nominations open" | member | on | Notifications | the member (M11); an organiser for them (M84) |
 | S52 | Email "voting open" | member | on | Notifications | as S51 |
-| S53 | "Voting closes soon" (email; browser notifications too once built, NM-13, NM-25) | member | on | Notifications | as S51 |
+| S53 | "Voting closes soon" (email and browser notifications, both slice 1, NM-13, NM-25) | member | on | Notifications | as S51 |
 | S54 | Email "tables published" | member | on | Notifications | as S51 |
 | S55 | Email "your seat changed" | member | on | Notifications | as S51 |
 | S56 | Email "night cancelled", "night moved" | member | on | Notifications | as S51 |
 | S57 | Email "role changed" | member | on | Notifications | as S51 |
 | S58 | Newcomer mark | member | automatic (S09) | Membership | an organiser marks or unmarks (M69) |
 | S59 | Remembered name on this device | device | none | the `club_link` cookie | the person (M03) |
+| S60 | How often backups run and how long they are kept (decided 2026-12-10, NM-26) | club | not decided (NM-26); SSBG's values, weekly on Tuesday and kept 30 days, are not product defaults unless Martin says so | not named | a system admin on the Backups page (M93) |
 
 Not settings in slice 1: "Volunteer as Table Host" (Sortition's Raffle, feature 002); the Maybe
 answer (after slice 1); the standing open table (feature 002); a member's sign-in and email
@@ -601,7 +632,7 @@ src/
   GameNights/                       GameKnights.GameNights, .Contracts, .Razor, .Mcp; Links/DataProtection
   Selection/                        GameKnights.Selection, .Contracts, .Razor, .Mcp
     Modes/Democracy/
-    HostSelection/Volunteer/        + .Razor (HostCall, LinkHostCall)
+    HostSelection/OpenHostCall/     + .Razor (HostCall, LinkHostCall); as built Volunteer/ (T219)
     GameOffering/HostPicks/         + .Razor (NominateGames)
     ParticipantChoice/RankedChoice/ + .Razor (EditPicks, TeachAnswers)
   Seating/                          GameKnights.Seating, .Contracts, .Razor, .Mcp
@@ -624,13 +655,14 @@ doc's layout, limited to the seven modules this slice needs.
 ## 9. Needs Martin
 
 One line each. Until answered, the cells that name them stay as they are and their tasks are
-blocked. NM-1 to NM-23 were answered by Martin on 2026-12-10 (NM-21 in part); the new open questions
-those answers raise are NM-24 to NM-27.
+blocked. NM-1 to NM-27 were answered by Martin on 2026-12-10 (NM-25 and NM-26 in part: the
+default channels of the reminders, and whether SSBG's backup schedule is also the product default,
+are still open).
 
 | # | Question | Answer | Blocks |
 |---|---|---|---|
 | NM-1 | System admin area: who may use it, the owner only or every organiser? | Answered 2026-12-10: the owner only (whoever ran first run, plus people they name); a new system admin role (T212). | — |
-| NM-2 | System admin area: are the area, Import, Export and Backup slice 1, or later? | Answered 2026-12-10: the area and the moves of Theme and Email setup are slice 1; Import, Export and Backup are a later slice (which one: NM-26). | — |
+| NM-2 | System admin area: are the area, Import, Export and Backup slice 1, or later? | Answered 2026-12-10: the area and the moves of Theme and Email setup are slice 1; Import, Export and Backup were first put in a later slice, then moved into slice 1 (NM-26). | — |
 | NM-3 | System admin area: addresses, where it is linked from, names of operations and tools. | Answered 2026-12-10: `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`, `/admin/backups`; an "Admin" link in the header for system admins only; tools `import_club_history`, `export_club_data`, `list_backups`, `take_backup`, `restore_backup`, API operations named to match. | — |
 | NM-4 | Export's format; a safe restore; are backups really taken? | Answered 2026-12-10: one JSON file in the club import file's shape; a restore is confirmed by typing the club's name and takes a backup first; backups in blob storage, taken by a scheduled worker to be built (T213). | — |
 | NM-5 | Answered 2026-12-09: the BGG token stays in Key Vault. | — | — |
@@ -638,10 +670,10 @@ those answers raise are NM-24 to NM-27.
 | NM-7 | Answered 2026-12-09: a sign-up with no picks is allowed. | — | — |
 | NM-8 | Can a person add their own name during Host call, and after Voting closes? | Answered 2026-12-10: yes, both; a late sign-up carries no ballot and table building fits them in; sign-up does not close when Voting closes (T215). | — |
 | NM-9 | Does nominating a game sign the host up? | Answered 2026-12-10: yes; signed up means on the night's list (counted and seated by table building, on the sign-up list, sent the night's emails); the nominated game counts as one of their picks (T216). | — |
-| NM-10 | Organiser menu: which entries, in what order? | Answered 2026-12-10: follow the design canvas; the whole navigation is rebuilt (NM-11; T217). | — |
-| NM-11 | Members' menu and "Use with your AI assistant". | Answered 2026-12-10: correction, it was never decided to be in a member's menu; it is only on the person's own admin page, as its MCP page (T218). Navigation serves members, organisers and system admins, one menu or several; a new design is needed and approved before any build (T217). | T217, T218 wait on the design's approval |
+| NM-10 | Organiser menu: which entries, in what order? | Answered in full 2026-12-10: layout C; the Organise side menu is Dashboard, Nights and series, Build tables, Members, Policies, Club settings, Audit trail; the Admin side menu is Theme, Email, Import, Export, Backups, System admins (section 5; T217). | — |
+| NM-11 | Members' menu and "Use with your AI assistant". | Answered in full 2026-12-10: layout C approved (`design/navigation/project/OptionC.dc.html`): header Nights, Organise, Admin, Me; phone tabs Nights, Organise, Me, with Admin under Me; items hidden, not disabled, without the role; Nights opens `/n/{link}` from the club link the account remembers (T228). "Use with your AI assistant" is in no menu and on no tile, only a page reached from the person's own account page (T218). | T217 and T218 are no longer blocked on the navigation's design; the account page's route is open |
 | NM-12 | Democracy's host selection strategy: keep "Volunteer" or rename? | Answered 2026-12-10: renamed "Open host call" (T219). | — |
-| NM-13 | "Voting closes soon": how long before a scheduled close? | Answered 2026-12-10: up to 3 reminders, each on its own timer, configurable; each by browser notification, email or both (T220). Browser notifications: NM-25. | — |
+| NM-13 | "Voting closes soon": how long before a scheduled close? | Answered 2026-12-10: up to 3 reminders, each on its own timer, configurable; each by browser notification, email or both (T220). Browser notifications: slice 1 (NM-25). | — |
 | NM-14 | Is "Players who need a teach at teaching tables" on by default? | Answered 2026-12-10: the club's policies set "table teach" on or off by default; each host can override it for their table (T221). | — |
 | NM-15 | Answered 2026-12-09: SSBG's day, times and teach allowance are not product defaults. | — | — |
 | NM-16 | Placement rules: one page per rule or the shared page? | Answered 2026-12-10: renamed Policies; one shared page grouped by feature, only policies for configured things shown; Club policies and Night and series policies that take the club's default; inheritance well tested; FR-044 reworded (T222). | — |
@@ -649,13 +681,13 @@ those answers raise are NM-24 to NM-27.
 | NM-18 | Are organisers flagged as newcomers? | Answered 2026-12-10: no, as built; FR-022b reworded. | — |
 | NM-19 | Is "Unpublish tables" in slice 1? | Answered 2026-12-10: later; organisers can still move seats after publishing. | — |
 | NM-20 | Where does a builder read the design canvas? | Answered 2026-12-10: export it into the repository with each board's approval status, linked from each page here, kept up to date per page (T224). | T073, T112 wait on the export and approval |
-| NM-21 | Which strategy contributes the Host call phase? | Answered in part 2026-12-10: adding your name and clicking "Host games" makes you a host, then you pick games, so it is still two stages (host selection, then game offering). Still open: which strategy owns the Host call phase in code. | T102 |
+| NM-21 | Which strategy contributes the Host call phase? | Answered 2026-12-10: none. Phases belong to the selection mode (as decided 2026-12-09): Democracy declares its phases, Host call then Voting; strategies do not own or contribute phases, they run inside the mode's phases. The flow is unchanged (open the app, click "Host games", then pick games), one engine for all nights. T102 builds the night's phase list from its selection mode. | — |
 | NM-22 | May a host change a nomination's player range or expansions after voting closes? | Answered 2026-12-10: an organiser can; the host cannot (T225). | — |
 | NM-23 | Is the teach allowance required at first run? | Answered 2026-12-10: it may be left empty (no allowance added) (T086, T206). | — |
-| NM-24 | Naming another system admin (NM-1): its page, API operation, MCP tool, and the refusal code for a caller who is not a system admin. | Open | T212 in part |
-| NM-25 | Browser notifications (NM-13): their design, and which slice builds them; and the default lead times and channels of the 3 reminders. | Open | T220 in part, T226 |
-| NM-26 | Import, Export and Backup (NM-2): which later slice? | Open | T193 to T195, T213 |
-| NM-27 | "Open host call" (NM-12): are the code names renamed too (the `src/Selection/HostSelection/Volunteer/` folder, its projects, and the `Volunteer` strategy name in the API), or only what people see? | Open | T219 in part |
+| NM-24 | Naming another system admin (NM-1): its page, API operation, MCP tool, and the refusal code for a caller who is not a system admin. | Answered 2026-12-10: a "System admins" page at `/admin/people` (pick from the club's members who have an account, add or remove); PUT and DELETE `/api/admin/system-admins/{personId}`; tools `add_system_admin`, `remove_system_admin`; a caller who is not a system admin is refused 403 `not-system-admin`; there is always at least one system admin; the role lives in Membership and every change is audited (M105, T212, T227). A new page: built only once Martin has approved its design. | T227 waits on the page's design |
+| NM-25 | Browser notifications (NM-13): their design, and which slice builds them; and the default lead times and channels of the 3 reminders. | Answered in part 2026-12-10: slice 1, alongside email (email is unlikely to be available at launch, and email cannot reach people who do not sign in); each of the 3 reminders can go by email, browser notification or both; their default lead times are 12 hours, 5 hours and 1 hour before a scheduled close; the "turn on notifications" control and where it lives need a design Martin approves (T226). Still open: the default channels of the 3 reminders. | T226 waits on the design; T220's default channels |
+| NM-26 | Import, Export and Backup (NM-2): which later slice? | Answered in part 2026-12-10: slice 1, all of it (the pages, restore, and the scheduled backup worker writing to blob storage), so end-to-end test scenarios can be run; their pages need designs Martin approves. How often backups run and how long they are kept is a setting the system admin chooses on the Backups page (S60), with its own API operation and MCP tool; SSBG's values are weekly on Tuesday, kept 30 days. Still open: whether those are also the product default. | T193 to T195 wait on the pages' designs; S60's product default |
+| NM-27 | "Open host call" (NM-12): are the code names renamed too (the `src/Selection/HostSelection/Volunteer/` folder, its projects, and the `Volunteer` strategy name in the API), or only what people see? | Answered 2026-12-10: everything; once a name is agreed it is used at every layer (screaming architecture: names say the domain purpose in the users' language). The folder becomes `src/Selection/HostSelection/OpenHostCall/`, with its projects and classes; the strategy id is `open-host-call` in the API and MCP; a data migration renames stored nights holding the old name; contracts and READMEs follow (T219). | — |
 
 Answered from the build on 2026-12-10: when the club has no name, the first organiser lands on Club
 settings, not `/organiser` (T086); there is no 19:00 start-time fallback in code, and the series
