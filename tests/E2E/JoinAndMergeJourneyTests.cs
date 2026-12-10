@@ -27,7 +27,7 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         await robin.GetByLabel("Name").FillAsync("Robin Rookie");
         await robin.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
         await Assertions.Expect(robin.GetByText("Welcome, you've joined the club.")).ToBeVisibleAsync();
-        await Assertions.Expect(robin.GetByRole(AriaRole.Link, new() { Name = "Nominate games" })).ToBeVisibleAsync();
+        await Assertions.Expect(robin.GetByRole(AriaRole.Link, new() { Name = "Host games" })).ToBeVisibleAsync();
 
         // The organiser adds a name-only member, then merges them into Robin's account.
         await organiser.ReloadAsync();

@@ -54,7 +54,7 @@ public class SignedInStateTests(RunningApp app)
 
         await page.GotoAsync(app.BaseUrl + "/");
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Organiser" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Organise", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText("not a club member yet")).Not.ToBeVisibleAsync();
         // The cookie was reissued for Alex: the organiser pages open.
         await page.GotoAsync(app.BaseUrl + "/organiser/members");
