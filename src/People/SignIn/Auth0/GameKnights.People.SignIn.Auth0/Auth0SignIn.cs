@@ -48,6 +48,9 @@ public static class Auth0SignIn
             o.Events = new OpenIdConnectEvents
             {
                 OnTokenValidated = SignInMemberAsync,
+                // Auth0 returns to the callback without the sign-out's state, so the handler would end on
+                // an empty page: the person lands on Home, signed out (the cookie was cleared before leaving).
+                OnSignedOutCallbackRedirect = SignedOutToHome,
                 // A sign-in method that fails at Auth0 shows a page, not a server error.
                 OnRemoteFailure = context =>
                 {
@@ -92,7 +95,16 @@ public static class Auth0SignIn
             return;
         }
 
-        context.Principal = await services.GetRequiredService<IClubPrincipals>().ForAsync(signedIn.Value!, ct);
+        context.Principal = SignInIdentityClaims.Add(
+            await services.GetRequiredService<IClubPrincipals>().ForAsync(signedIn.Value!, ct), Provider, subject);
+    }
+
+    /// <summary>After Auth0's logout: Home, signed out.</summary>
+    public static Task SignedOutToHome(RemoteSignOutContext context)
+    {
+        context.Response.Redirect("/");
+        context.HandleResponse();
+        return Task.CompletedTask;
     }
 
     public static IEndpointRouteBuilder MapAuth0Endpoints(this IEndpointRouteBuilder app)

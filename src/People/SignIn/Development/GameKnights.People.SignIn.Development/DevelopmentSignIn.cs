@@ -63,7 +63,8 @@ public static class DevelopmentSignIn
                 return Results.BadRequest(signedIn.Refusal!.Message);
             }
 
-            await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, await principals.ForAsync(signedIn.Value!, ct));
+            await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+                SignInIdentityClaims.Add(await principals.ForAsync(signedIn.Value!, ct), Provider, email.ToLowerInvariant()));
             return Results.Redirect(ReturnUrls.LocalOrHome(returnUrl));
         }).DisableAntiforgery();
 

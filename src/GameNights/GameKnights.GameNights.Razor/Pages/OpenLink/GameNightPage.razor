@@ -251,7 +251,22 @@ else
     </section>
 }
 
-@if (Nights is { SignedInAs: null })
+@if (Nights is not null && SignedIn is not null)
+{
+    @* Signed in: the account's own pages; Organiser tools only for organisers. *@
+    <section aria-labelledby="account">
+        <h2 id="account">With an account</h2>
+        <ul class="tiles" aria-labelledby="account">
+            <li><a class="tile" href="/me/channels"><strong>Your emails</strong><span>Choose what we send you</span></a></li>
+            <li><a class="tile" href="/" aria-label="Your profile"><strong>Your profile</strong><span>Your pages</span></a></li>
+            @if (Organiser)
+            {
+                <li><a class="tile accent" href="/organiser"><strong>Organiser tools</strong><span>The night at a glance</span></a></li>
+            }
+        </ul>
+    </section>
+}
+else if (Nights is { SignedInAs: null })
 {
     @* Features that need an account are shown, locked (docs/design.md, Login required); the weekly cycle never is. *@
     <section aria-labelledby="account">
@@ -283,6 +298,7 @@ else
     /// <summary>The signed-in account: already a member with a name, so it never sees the Join step (17.2, FR-055a).</summary>
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
     private Guid? SignedIn;
+    private bool Organiser;
     private bool _arrived;
 
     /// <summary>Sign in, then come back to this page.</summary>
@@ -351,6 +367,7 @@ else
         if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
         {
             SignedIn = account;
+            Organiser = (await Auth).User.IsInRole("Organiser");
         }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
             && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
@@ -387,11 +404,8 @@ else
 
         var r = await Api.GetNightAsync(Link, night);
         View = r.Value;
-        Error = r.Ok ? null : r.Message;
-        if (Nights is not null && r.Code == "night-not-found")
-        {
-            Error = null;
-        }
+        // Never left on the loading skeleton: a night that can't be shown (gone, past, or any refusal) says so.
+        Error = r.Ok && View is not null ? null : r.Message ?? "This game night can't be shown. Choose a night from the list.";
         if (View is not null && _watchedNight != View.GameNightId)
         {
             _watch?.Dispose();

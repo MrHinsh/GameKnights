@@ -22,6 +22,8 @@ public interface IPeopleQueries
     Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct);
     /// <summary>A member's email, for Notifications only.</summary>
     Task<string?> GetEmailAsync(PersonId id, CancellationToken ct);
+    /// <summary>The person a sign-in identity (provider and subject) belongs to, if any.</summary>
+    Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct);
 }
 
 /// <summary>Driving port: add a name-only member (open link, or an organiser).</summary>

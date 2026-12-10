@@ -55,6 +55,9 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
         Task.FromResult<IReadOnlyList<PersonSummary>>(All.Where(p => p.Kind == PersonKind.NameOnly).Select(Summary).ToList());
     public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Id == id)?.Email);
 
+    public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
+        await FindByIdentityAsync(provider, subject, ct) is { } p ? Summary(p) : null;
+
     private static PersonSummary Summary(Person p) =>
         new(p.Id, p.DisplayName, p.Kind == PersonKind.Account ? PersonKindDto.Account : PersonKindDto.NameOnly);
 }
