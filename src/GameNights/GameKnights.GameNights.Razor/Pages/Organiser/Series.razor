@@ -152,7 +152,8 @@
         public string? Venue { get; set; }
         public int EveryWeeks { get; set; } = 1;
         public DayOfWeek Weekday { get; set; } = DayOfWeek.Monday;
-        public TimeOnly StartTime { get; set; } = new(19, 0);
+        /// <summary>No built-in start time: the organiser sets it (Q4, 2026-12-10).</summary>
+        public TimeOnly? StartTime { get; set; }
         public TimeOnly ClosingTime { get; set; } = new(23, 0);
         public DateOnly FirstNight { get; set; }
         public DateOnly? LastNight { get; set; }
@@ -206,7 +207,7 @@
         Form = new SeriesForm
         {
             Weekday = day, FirstNight = first,
-            StartTime = new(19, 0), ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
+            StartTime = null, ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
         };
     }
 
@@ -230,14 +231,20 @@
 
     private string Plain() =>
         $"{Repeats(Form!.EveryWeeks, Form.Weekday).ToLowerInvariant().Replace(Form.Weekday.ToString().ToLowerInvariant(), Form.Weekday.ToString())} from {Form.FirstNight:d MMMM}, "
-        + $"{Form.StartTime:HH:mm} to {Form.ClosingTime:HH:mm}, " + (Form.LastNight is { } last ? $"until {last:d MMMM yyyy}" : "with no end date");
+        + $"{(Form.StartTime is { } s ? s.ToString("HH:mm") : "(start time not set)")} to {Form.ClosingTime:HH:mm}, " + (Form.LastNight is { } last ? $"until {last:d MMMM yyyy}" : "with no end date");
 
     private SeriesRequest Request() => new(
-        Form!.Name, Form.Weekday, Form.EveryWeeks, Form.StartTime, Form.ClosingTime, Form.Venue, Form.Capacity, Form.FirstNight, Form.LastNight,
+        Form!.Name, Form.Weekday, Form.EveryWeeks, Form.StartTime!.Value, Form.ClosingTime, Form.Venue, Form.Capacity, Form.FirstNight, Form.LastNight,
         Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule));
 
     private async Task Save()
     {
+        if (Form!.StartTime is null)
+        {
+            Error = "Set the time the nights start.";
+            return;
+        }
+
         var r = EditingId is { } id ? await Api.EditSeriesAsync(id, Request()) : await Api.CreateSeriesAsync(Request());
         if (r.Ok)
         {

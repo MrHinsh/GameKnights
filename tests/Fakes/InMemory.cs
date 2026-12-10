@@ -91,6 +91,8 @@ public sealed class FakeMembership : IMembershipQueries
         Task.FromResult<RoleDto?>(Roles.TryGetValue(person, out var r) ? r : null);
     public Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<PersonId>>(Roles.Where(r => r.Value == RoleDto.Organiser).Select(r => r.Key).ToList());
+    public HashSet<PersonId> SystemAdmins { get; } = [];
+    public Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) => Task.FromResult(SystemAdmins.Contains(person));
     public Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<AuditEntryDto>>([]);
     public Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct) =>

@@ -66,6 +66,9 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<Guid>("PersonId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsSystemAdmin")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("TEXT");
 
@@ -152,7 +155,7 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<int?>("Tables")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("TeachAllowanceMinutes")
+                    b.Property<int?>("TeachAllowanceMinutes")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Theme")

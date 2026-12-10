@@ -123,7 +123,7 @@ public class ParityTests
         new("Membership", "Organiser: merge a name-only member into an account", ["MergeAsync"], Members, ["merge_name_only_member"]),
         new("Membership", "Organiser: make someone an organiser", ["MakeOrganiserAsync"], Members, ["make_organiser"]),
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
-        new("Membership", "Organiser: choose the club's theme", ["GetThemeSettingsAsync", "SetThemeAsync"], "/organiser/theme", ["get_club_themes", "set_club_theme"]),
+        new("Membership", "System admin: choose the club's theme", ["GetThemeSettingsAsync", "SetThemeAsync"], "/admin/theme", ["get_club_themes", "set_club_theme"]),
         new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
         new("Membership", "Organiser: see a member's settings", ["GetMemberSettingsAsync"], MemberSettings, ["get_member_settings"]),
         new("Membership", "Organiser: change a member's display name for them", ["RenameMemberAsync"], MemberSettings, ["rename_member"]),
@@ -134,9 +134,9 @@ public class ParityTests
         new("Seating", "Organiser: turn the club's placement rules on or off and order them on its defaults", ["GetPlacementRulesAsync", "SetPlacementRulesAsync"], "/organiser/club", ["get_placement_rules", "set_placement_rules"]),
 
         // Notifications
-        new("Notifications", "Organiser: see the club's email setup", ["GetEmailSetupAsync"], "/organiser/email", ["get_email_setup"]),
-        new("Notifications", "Organiser: set up the club's mail account and switch email on or off", ["SaveEmailSetupAsync"], "/organiser/email", ["set_email_setup"]),
-        new("Notifications", "Organiser: send a test email", ["SendTestEmailAsync"], "/organiser/email", ["send_test_email"]),
+        new("Notifications", "System admin: see the club's email setup", ["GetEmailSetupAsync"], "/admin/email", ["get_email_setup"]),
+        new("Notifications", "System admin: set up the club's mail account and switch email on or off", ["SaveEmailSetupAsync"], "/admin/email", ["set_email_setup"]),
+        new("Notifications", "System admin: send a test email", ["SendTestEmailAsync"], "/admin/email", ["send_test_email"]),
         new("Notifications", "Choose which emails I get", ["GetMyChannelsAsync", "SetMyChannelAsync"], "/me/channels", ["get_my_emails", "set_my_email"]),
 
         // The AI front end's own setup (T155)

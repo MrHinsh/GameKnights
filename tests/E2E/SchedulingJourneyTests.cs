@@ -201,6 +201,8 @@ public class SeriesJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
         await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Wednesday games");
         await page.GetByLabel("On").SelectOptionAsync("Wednesday");
+        // No built-in start time (Q4, 2026-12-10): the organiser sets it.
+        await page.GetByLabel("Starts").FillAsync("19:00");
         await page.GetByLabel("First night").FillAsync(first.ToString("yyyy-MM-dd"));
         await Assertions.Expect(page.GetByText("every Wednesday from")).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save series" }).ClickAsync();

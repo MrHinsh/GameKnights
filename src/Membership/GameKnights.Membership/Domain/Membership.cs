@@ -24,11 +24,15 @@ public sealed class ClubMembership
     public PersonId PersonId { get; private set; }
     public Role Role { get; private set; }
     public DateTimeOffset JoinedAt { get; private set; }
+    /// <summary>A system admin runs the System admin area (FR-050): whoever ran first run. A system admin may also be an organiser and a member who takes part.</summary>
+    public bool IsSystemAdmin { get; private set; }
 
     public static ClubMembership Join(PersonId person, Role role, DateTimeOffset now) =>
         new() { PersonId = person, Role = role, JoinedAt = now };
 
     public void ChangeRole(Role role) => Role = role;
+
+    public void MakeSystemAdmin() => IsSystemAdmin = true;
 
 }
 
@@ -70,7 +74,8 @@ public sealed class ClubSettings
     public int? Capacity { get; set; }
     /// <summary>When phases open and close, counted from each night; empty means the organiser closes each (FR-009).</summary>
     public string PhaseSchedule { get; set; } = "";
-    public int TeachAllowanceMinutes { get; set; } = 15;
+    /// <summary>Minutes added to a game's length when it needs a teach; empty until the organiser sets it (NM-23).</summary>
+    public int? TeachAllowanceMinutes { get; set; }
     public decimal BordaFirst { get; set; } = 3;
     public decimal BordaSecond { get; set; } = 2;
     public decimal BordaThird { get; set; } = 1;

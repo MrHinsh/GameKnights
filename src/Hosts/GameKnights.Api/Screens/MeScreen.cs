@@ -33,7 +33,7 @@ public sealed class MeScreen(
         }
 
         var role = await membership.GetRoleAsync(me.Id, ct);
-        return ApiResult<MeView>.Success(new MeView(me.Id.Value, me.DisplayName, role?.ToString()));
+        return ApiResult<MeView>.Success(new MeView(me.Id.Value, me.DisplayName, role?.ToString(), role is not null && await membership.IsSystemAdminAsync(me.Id, ct)));
     }
 
     public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(CancellationToken ct) =>

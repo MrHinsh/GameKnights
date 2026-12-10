@@ -249,6 +249,12 @@ input.num { width: 4.5rem; }
 .org-nav a.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 /* On a wide screen the menu sits in the bar; the popover only folds it away on a phone (below). */
 .org-nav[popover] { position: static; inset: auto; margin: 0; padding: 0; border: 0; width: auto; height: auto; overflow: visible; background: none; color: inherit; }
+/* The System admin area's menu (FR-050): the header's Admin link opens it on every screen width. */
+.admin-toggle { min-height: 44px; color: var(--bar-ink); }
+.admin-nav[popover] { position: fixed; inset: 4rem .5rem auto auto; margin: 0; flex-direction: column; padding: .5rem; border: 0; border-radius: 12px; background: var(--bar); color: var(--bar-ink); box-shadow: 0 0 0 1px var(--line); }
+.admin-nav[popover]:popover-open { display: flex; }
+.admin-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 .7rem; text-decoration: none; font-weight: 500; color: inherit; border-left: 3px solid transparent; }
+.admin-nav a.active { border-left-color: var(--accent); font-weight: 600; }
 .menu-toggle { display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--bar-ink); }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
 .page-head h1 { margin-bottom: 0; }

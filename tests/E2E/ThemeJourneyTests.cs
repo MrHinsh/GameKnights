@@ -10,7 +10,7 @@ public class ThemeJourneyTests(RunningApp app)
     public async Task An_organiser_chooses_the_theme_on_its_own_screen()
     {
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + "/organiser/theme");
+        await page.GotoAsync(app.BaseUrl + "/admin/theme");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club theme" })).ToBeVisibleAsync();
         await WaitUntilLive(page);

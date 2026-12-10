@@ -104,12 +104,14 @@ public class FirstRunTests(FirstRunApp app)
         var missing = await wrong.GotoAsync(app.BaseUrl + "/setup/not-the-token");
         Assert.Equal(404, missing!.Status);
 
-        // The first person opens the link, signs in, and lands on the organiser's dashboard.
+        // The first person opens the link, signs in, and, with no club name yet, lands on Club settings (Q3, 2026-12-10).
         var first = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await first.GotoAsync(app.BaseUrl + "/setup/" + FirstRunApp.Token);
         await first.GetByRole(AriaRole.Button, new() { Name = "Fiona First" }).ClickAsync();
-        await first.WaitForURLAsync(new Regex("/organiser$"));
+        await first.WaitForURLAsync(new Regex("/organiser/club$"));
         Assert.Equal(RoleDto.Organiser, await app.RoleAsync(app.First));
+        // Whoever runs first run is the club's system admin (FR-050, T212): the header shows Admin.
+        await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = "Admin" })).ToBeVisibleAsync();
         var settings = await app.SettingsAsync();
         Assert.True(settings.SetUpComplete);
         Assert.NotEqual(FirstRunApp.ClubName, settings.Name);
