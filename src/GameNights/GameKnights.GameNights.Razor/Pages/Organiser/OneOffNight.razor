@@ -28,11 +28,10 @@
             <div class="field"><label for="oend">Ends</label><input id="oend" type="time" @bind="End" /></div>
         </div>
         <div class="field"><label for="ovenue">Venue</label><input id="ovenue" @bind="Venue" placeholder="The club's venue" /></div>
-        <div class="field"><label for="olimit">Attendee limit</label><input id="olimit" type="number" min="0" @bind="Capacity" /><span class="note">Empty means the club's (no limit by default).</span></div>
         <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
         <div class="row">
             <button class="primary" disabled="@(Date is null || Start is null)" @onclick="Create">Create night</button>
-            <a class="button" href="/organiser/nights">Cancel</a>
+            <a class="button" href="/organiser/series">Cancel</a>
         </div>
     </section>
 </div>
@@ -43,7 +42,6 @@
     private TimeOnly? Start;
     private TimeOnly? End;
     private string? Venue;
-    private int? Capacity;
     private string? Error;
     private bool Live;
 
@@ -67,7 +65,7 @@
 
     private async Task Create()
     {
-        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, Capacity));
+        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, null));
         if (r.Ok)
         {
             Nav.NavigateTo($"/organiser/nights?night={r.Value!.Id.Value}");
