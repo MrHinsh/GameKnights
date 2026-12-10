@@ -33,10 +33,12 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   T241). The list of uses is open: more may follow. A member with no username is not counted.
   Reading BGG follows the existing refresh and cache rules (docs/design.md, Sync and BGG's rate
   limits: the nightly staggered sync, details stale after 7 days). Board 22 also mentions
-  GeekMarket listings, a later release. The slice of the want-to-play sums is open (NM-34).
+  GeekMarket listings, a later release. The want-to-play sums for hosts are slice 1, read-only from
+  BGG (NM-34); the slice of a member's own list is not decided.
 - **BgaUsername** (optional member field; decided 2026-12-10): a member's Board Game Arena
-  username, set or cleared on `/me` (M116, T242), for planning online games. What that covers and
-  its slice are open (NM-36); board 22 needs an update to show it.
+  username, set or cleared on `/me` (M116, T242), for planning online games. Planning happens outside
+  the app: the field is stored and nothing else is built for online games now (NM-36); board 22
+  needs an update to show it.
 
 ## Membership
 
@@ -65,8 +67,9 @@ the organiser's choice, which outranks the automatic flag).
   or merge the duplicate. An Account person is always matched to their own record.
 - Keep-apart pairs are not Membership data (decided 2026-12-09): they are the Keep-apart pairs
   rule's, in Seating.
-- An organiser can change any member's settings for them, signed-in members included; each change is
-  an AuditEntry with the organiser as actor (FR-027a).
+- An organiser cannot open or change another member's settings (FR-027a, withdrawn 2026-12-10,
+  NM-35); settings are the member's own. Organisers acting for name-only members (proxy sign-up,
+  merge) are unchanged.
 - At least two active organisers once a second exists; the last two cannot be demoted.
 **AuditEntry**: Id, At, ActorPersonId (nullable for the club link), Channel (SignedIn | OpenLink |
 Proxy | System), Action, Subject, Before, After.

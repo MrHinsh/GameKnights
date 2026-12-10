@@ -226,7 +226,8 @@ defaults; the earlier entries stay above as history.
 - Q: How much help does the app give? → A: Help is provided throughout. Assume participants have no
   technical skills: every screen has plain-language help in the app.
 - Q: Can an organiser change a member's settings? → A: Yes, any member's, signed-in members
-  included, to help them. Each change is audited (principle III).
+  included, to help them. Each change is audited (principle III). (Reversed 2026-12-10, plan NM-35:
+  an organiser cannot open or change another member's settings.)
 - Q: When do nominations, voting and registration close? → A: When the organiser decides, or on an
   automatic schedule; each series and night chooses. SSBG's organiser decides: manual close is the
   default, and a scheduled close is a setting. No close time is hard-coded.
@@ -465,7 +466,7 @@ built. In short, at the end of 2026-12-09:
 - **Not built:** series and creating a night in the app, phase controls on a screen, the Build
   tables screen as specified (By hand, Voters by game, the number of games, drafts to compare),
   placement rules, the teaching choice, teach answers, tutorial links, the newcomer flag, help on
-  every screen, organisers changing a member's settings, "no" marks and host default picks,
+  every screen, "no" marks and host default picks,
   search and filters, exports, the audit trail viewer and the first-run club details.
 
 The three lists above describe the code at 9e42d87. Later the same day (at 94597c4) these lines
@@ -496,7 +497,8 @@ no longer hold, and `tasks.md` has the detail:
   filtered by night, person, kind and dates. Still missing: a test that club link votes, proxy
   changes and seat overrides each reach the trail (SC-006). That test exists since fd7000f
   (`tests/E2E/AuditTrailCoverageTests.cs`).
-- **Organisers change a member's settings for them** (770e82f; FR-027a): the display name and,
+- **Organisers change a member's settings for them** (770e82f; FR-027a; withdrawn 2026-12-10,
+  plan NM-35, to remove in T243): the display name and,
   for account holders, which emails they get, on a settings screen reached from Members, in the
   API and as MCP tools; each change is audited with the organiser as actor.
 - **Email is set up in the app** (6880742): organisers enter the club's own mail account on Email
@@ -853,12 +855,17 @@ Martin answered the questions the session above raised, and closed NM-21.
   each member sees their own BGG want-to-play list; a host, when hosting (board 7), sees per game how
   many members want to play it and which. The list of uses is open. The username stays optional; a
   member without one is not counted. BGG is read under the existing sync and cache rules. Boards 7
-  and 21 need updates before building; the slice of the host sums is open (plan NM-34).
+  and 21 need updates before building. The host sums are slice 1, read-only from BGG (Martin,
+  2026-12-10: "yes", plan NM-34); the slice of a member's own list is not decided.
 - Q: Member settings (J17, P17)? → A (Martin, 2026-12-10): folded into `/me` (board 22), no
-  separate page (open parts: plan NM-35).
+  separate page. An organiser cannot open or change another member's settings (Martin, 2026-12-10:
+  "they cant...", plan NM-35): settings are the member's own, on `/me`; which emails a member gets
+  is set on the Notifications page (board 19), linked from `/me`. Organisers acting for name-only
+  members (proxy sign-up, merge) stay as they are.
 - Q: Online play? → A (Martin, 2026-12-10): "members can also add their BGA username, for planning
-  online games". Optional, on `/me`; board 22 needs an update; what planning online games covers and
-  its slice are open (plan NM-36).
+  online games". Optional, on `/me`; board 22 needs an update; planning online games happens outside the
+  app, which stores only the optional BGA username and builds nothing else for online games now
+  (Martin, 2026-12-10: "offline no need to build anything for now", plan NM-36).
 
 ### Session 2026-12-10 (linking testers to scenario people, test data only)
 
@@ -1489,10 +1496,11 @@ paper.
   wider screens.
 - **FR-027** (design: [board 14](../../docs/design-canvas/NightControl.dc.html), [board 16](../../docs/design-canvas/BuildTables.dc.html)): Organisers MUST be able to change any registration, vote result, host or seat at any
   time, including after deadlines and publishing.
-- **FR-027a** (design: [board 10](../../docs/design-canvas/Members.dc.html)): Organisers MUST be able to change any member's settings for them, signed-in members
-  included (in this slice: display name and which messages they get), to help them. Each change
-  MUST be audited with the organiser as actor. A member's sign-in and email are not settings and
-  stay theirs.
+- **FR-027a** (withdrawn 2026-12-10, plan NM-35; it read: organisers change any member's settings
+  for them, signed-in members included, audited): An organiser MUST NOT be able to open or change
+  another member's settings. Settings are the member's own, on `/me`; which emails a member gets is
+  set on the Notifications page (board 19), linked from `/me`. Organisers acting for name-only
+  members (proxy sign-up, merge) are unchanged.
 
 **Placement rules** (decided 2026-12-09)
 

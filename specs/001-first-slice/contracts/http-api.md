@@ -150,7 +150,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | POST | /seating/placement-rules/KeepApart/pairs | `{ personA, personB }`: add a pair; 409 when it exists or names one person twice; audited |
 | DELETE | /seating/placement-rules/KeepApart/pairs/{pairId} | Remove a pair; audited |
 | PUT | /game-nights/{id}/nominations/{nid}/teaching/for/{personId} | `{ teaching }`: set a nomination's teaching choice for its host, proxy, marked and audited (FR-012b) |
-| GET · PUT | /members/{personId}/settings | Read and change any member's settings for them, signed-in members included: display name and message choices; audited (FR-027a). Built as a `GET` here with `PUT /members/{personId}/name` and `PUT /members/{personId}/emails` (see Member settings and email setup, as built) |
+| GET · PUT | /members/{personId}/settings | Withdrawn 2026-12-10 (plan NM-35; to remove in T243): an organiser cannot open or change another member's settings. It read: read and change any member's settings for them, signed-in members included: display name and message choices; audited (FR-027a). Built as a `GET` here with `PUT /members/{personId}/name` and `PUT /members/{personId}/emails` (see Member settings and email setup, as built) |
 | GET | /selection/strategies | Every stage strategy by name, with its settings and whether it is built |
 | POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, their number as set by the organiser or else proposed by the strategy, seats, unseated, and the strategy's own view); the night's placement rules are applied on top of the strategy, and the proposal returns each seat's rule results and the list of what the strategy could not satisfy, each with the rule and its reason (FR-045); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer |
 | GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts. Not built (T109) |
@@ -328,7 +328,8 @@ without sign-in it is refused with 400 `sign-in-required`, and for anyone else w
 `EmailSetupEndpoints.cs` (GameKnights.Api).
 
 **A member's settings, changed for them** (FR-027a; the screen is `/organiser/members/{id}/settings`,
-reached from Members)
+reached from Members). Withdrawn 2026-12-10 (plan NM-35): an organiser cannot open or change
+another member's settings; these operations are removed by T243.
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
