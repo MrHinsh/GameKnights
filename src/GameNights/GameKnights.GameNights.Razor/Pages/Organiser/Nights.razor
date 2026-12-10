@@ -40,7 +40,7 @@
 {
     @if (Error is null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
 }
 else if (View.Night is null)
@@ -94,16 +94,16 @@ else
                             }
                             else if (p.State == "Open")
                             {
-                                <button class="primary" aria-label="@($"Close {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Close)">Close now</button>
-                                <button aria-label="@($"Extend {p.Name.ToLowerInvariant()}")" @onclick="() => StartExtend(p)">Extend</button>
+                                <button class="primary" disabled="@Busy" aria-label="@($"Close {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Close)">Close now</button>
+                                <button disabled="@Busy" aria-label="@($"Extend {p.Name.ToLowerInvariant()}")" @onclick="() => StartExtend(p)">Extend</button>
                             }
                             else if (p.State == "Closed")
                             {
-                                <button aria-label="@($"Reopen {p.Name.ToLowerInvariant()}")" @onclick="() => Change(p.Kind, Act.Reopen)">Reopen</button>
+                                <button disabled="@Busy" aria-label="@($"Reopen {p.Name.ToLowerInvariant()}")" @onclick="() => Change(p.Kind, Act.Reopen)">Reopen</button>
                             }
                             else
                             {
-                                <button class="primary" aria-label="@($"Open {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Open)">Open now</button>
+                                <button class="primary" disabled="@Busy" aria-label="@($"Open {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Open)">Open now</button>
                             }
                         </div>
                     </div>
@@ -115,8 +115,8 @@ else
                         <div class="row">
                             <label for="newclose">New close</label>
                             <input id="newclose" type="datetime-local" @bind="NewClose" />
-                            <button class="primary" disabled="@(NewClose is null)" @onclick="SaveExtend">Save new time</button>
-                            <button @onclick="KeepOpen">Keep open until I close it</button>
+                            <button class="primary" disabled="@(Busy || NewClose is null)" @onclick="SaveExtend">Save new time</button>
+                            <button disabled="@Busy" @onclick="KeepOpen">Keep open until I close it</button>
                             <button class="link" @onclick="() => Extending = null">Cancel</button>
                         </div>
                         <p class="note">Times are the club's local time. The next phase opens when this one closes.</p>
@@ -130,10 +130,10 @@ else
                 <div class="row">
                     <label for="moveto">Move to</label>
                     <input id="moveto" type="date" @bind="MoveTo" />
-                    <button disabled="@(MoveTo is null)" @onclick="Move">Move to another date</button>
+                    <button disabled="@(Busy || MoveTo is null)" @onclick="Move">Move to another date</button>
                     @if (ConfirmCancel)
                     {
-                        <button class="danger" @onclick="Cancel">Yes, cancel this night</button>
+                        <button class="danger" disabled="@Busy" @onclick="Cancel">Yes, cancel this night</button>
                         <button class="link" @onclick="() => ConfirmCancel = false">Keep it</button>
                     }
                     else
@@ -170,6 +170,26 @@ else
     private DateOnly? MoveTo;
     private bool ConfirmCancel;
     private string? Notice;
+    private bool Busy;
+
+    /// <summary>Disables the buttons while a change is with the server, so it is not sent twice.</summary>
+    private async Task Run(Func<Task> work)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync() => await Load(NightId);
 
@@ -211,7 +231,9 @@ else
 
     private static string StateName(string state) => state switch { "Open" => "Open", "Closed" => "Closed", _ => "Not open yet" };
 
-    private async Task Change(string kind, Act act)
+    private Task Change(string kind, Act act) => Run(() => ChangeNow(kind, act));
+
+    private async Task ChangeNow(string kind, Act act)
     {
         var id = View!.Night!.Id;
         var r = act switch
@@ -234,7 +256,9 @@ else
 
     private async Task KeepOpen() => await Extend(null);
 
-    private async Task Extend(DateTime? local)
+    private Task Extend(DateTime? local) => Run(() => ExtendNow(local));
+
+    private async Task ExtendNow(DateTime? local)
     {
         DateTimeOffset? until = null;
         if (local is { } l)
@@ -252,7 +276,9 @@ else
         }
     }
 
-    private async Task Move()
+    private Task Move() => Run(MoveNow);
+
+    private async Task MoveNow()
     {
         var id = View!.Night!.Id;
         var r = await Api.MoveNightAsync(id, MoveTo!.Value);
@@ -269,7 +295,9 @@ else
         }
     }
 
-    private async Task Cancel()
+    private Task Cancel() => Run(CancelNow);
+
+    private async Task CancelNow()
     {
         var r = await Api.CancelNightAsync(View!.Night!.Id);
         ConfirmCancel = false;

@@ -23,7 +23,7 @@
 {
     @if (Error is null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
 }
 else
@@ -93,7 +93,7 @@ else
     </section>
 
     <div class="row">
-        <button class="primary" @onclick="Save">Save defaults</button>
+        <button class="primary" disabled="@Busy" @onclick="() => Run(Save)">Save defaults</button>
         <a class="button" href="/organiser">Cancel</a>
     </div>
 
@@ -126,6 +126,26 @@ else
     private string? Error;
     private string? Status;
     private bool Live;
+    private bool Busy;
+
+    /// <summary>Disables the buttons while a change is with the server, so it is not sent twice.</summary>
+    private async Task Run(Func<Task> work)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

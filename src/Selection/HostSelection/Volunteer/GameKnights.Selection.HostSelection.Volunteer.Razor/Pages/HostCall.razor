@@ -11,7 +11,7 @@
 @if (View is null)
 {
     <h1>Nominate games</h1>
-    <p class="@(Error is null ? "" : "problem")" role="@(Error is null ? null : "alert")">@(Error ?? "Loading…")</p>
+    <p class="@(Error is null ? "skeleton" : "problem")" role="@(Error is null ? "status" : "alert")">@(Error ?? "Loading…")</p>
 }
 else
 {

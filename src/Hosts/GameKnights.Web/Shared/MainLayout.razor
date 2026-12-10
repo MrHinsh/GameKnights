@@ -30,6 +30,7 @@
             </nav>
             <button type="button" class="link me-toggle" popovertarget="me-menu">@context.User.Identity?.Name <span aria-hidden="true">▾</span></button>
         </header>
+        <div class="nav-progress" aria-hidden="true"></div>
         <nav id="me-menu" class="me-menu" popover aria-label="Me">
             @if (admin)
             {
@@ -80,6 +81,7 @@
             @* Whichever sign-in option is configured, then back home (Api/Auth/SignInEndpoints.cs). *@
             <a href="/sign-in">Sign in</a>
         </header>
+        <div class="nav-progress" aria-hidden="true"></div>
         <main id="main" tabindex="-1">
             @Body
         </main>

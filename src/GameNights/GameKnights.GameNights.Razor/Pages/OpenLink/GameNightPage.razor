@@ -114,7 +114,7 @@ else if (View is null)
     @* The club link with no night chosen is just the list: nothing more is loading. *@
     @if (Nights is null || Chosen is not null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
 }
 else

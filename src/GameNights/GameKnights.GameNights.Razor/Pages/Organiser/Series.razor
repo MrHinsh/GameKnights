@@ -14,7 +14,7 @@
         <h1>Game night series</h1>
     </div>
     <div class="row">
-        <button class="primary" @onclick="New">New series</button>
+        <button class="primary" disabled="@Busy" @onclick="() => Run(New)">New series</button>
         <a class="button" href="/organiser/nights/new">One-off night</a>
     </div>
 </div>
@@ -29,7 +29,7 @@
     <h2 id="list">Your series</h2>
     @if (List is null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
     else if (List.Count == 0)
     {
@@ -124,22 +124,22 @@
             <div class="pills">
                 @foreach (var d in Form.Skipped)
                 {
-                    <span class="chip">@d.ToString("dddd d MMMM")<button class="link" aria-label="@($"Remove {d:d MMMM}")" @onclick="() => Unskip(seriesId, d)">Remove</button></span>
+                    <span class="chip">@d.ToString("dddd d MMMM")<button class="link" disabled="@Busy" aria-label="@($"Remove {d:d MMMM}")" @onclick="() => Run(() => Unskip(seriesId, d))">Remove</button></span>
                 }
             </div>
             <div class="row">
                 <label for="skipdate">Skip a date</label>
                 <input id="skipdate" type="date" @bind="SkipDate" />
-                <button disabled="@(SkipDate is null)" @onclick="() => Skip(seriesId)">Add</button>
+                <button disabled="@(Busy || SkipDate is null)" @onclick="() => Run(() => Skip(seriesId))">Add</button>
             </div>
         }
 
         <div class="row">
-            <button class="primary" @onclick="Save">Save series</button>
+            <button class="primary" disabled="@Busy" @onclick="() => Run(Save)">Save series</button>
             <button @onclick="() => { Form = null; EditingId = null; }">Cancel</button>
             @if (EditingId is { } endId && !Form.Ended)
             {
-                <button class="danger" @onclick="() => End(endId)">End this series</button>
+                <button class="danger" disabled="@Busy" @onclick="() => Run(() => End(endId))">End this series</button>
             }
         </div>
     </section>
@@ -171,6 +171,26 @@
     private string? Error;
     private string? Status;
     private bool Live;
+    private bool Busy;
+
+    /// <summary>Disables the buttons while a change is with the server, so it is not sent twice.</summary>
+    private async Task Run(Func<Task> work)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync() => await Load();
 

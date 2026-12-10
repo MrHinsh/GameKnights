@@ -122,6 +122,29 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 button.link { border: none; background: none; color: var(--link); text-decoration: underline; padding: 0 .4rem; }
 button.danger { color: var(--no); }
 button:disabled { opacity: .5; cursor: default; }
+
+/* Loading (wwwroot/loading.js). The clicked button, disabled while the server works, carries a small
+   spinner in its own ink; the thin bar under the header shows while a page loads; a skeleton stands in
+   for a section until its data is in, its "Loading…" text kept for screen readers. */
+button[aria-busy="true"] { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; cursor: progress; opacity: .7; }
+button[aria-busy="true"]::after { content: ""; flex: none; width: .9em; height: .9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: busy-spin .7s linear infinite; }
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+.nav-progress { position: relative; z-index: 50; height: 3px; margin-bottom: -3px; overflow: hidden; visibility: hidden; pointer-events: none; }
+.nav-progress.on { visibility: visible; }
+.nav-progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 35%; background: var(--accent); }
+.nav-progress.on::before { animation: nav-progress 1.1s ease-in-out infinite; }
+@keyframes nav-progress { from { left: -35%; } to { left: 100%; } }
+.skeleton { position: relative; min-height: 4.5rem; margin: 0; color: transparent; user-select: none;
+  background: linear-gradient(var(--line), var(--line)) 0 .2rem / 60% .9rem no-repeat,
+              linear-gradient(var(--line), var(--line)) 0 1.8rem / 90% .9rem no-repeat,
+              linear-gradient(var(--line), var(--line)) 0 3.4rem / 75% .9rem no-repeat;
+  border-radius: var(--radius); animation: skeleton-pulse 1.4s ease-in-out infinite; }
+@keyframes skeleton-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy="true"]::after { animation: none; border-right-color: currentColor; border-style: dotted; }
+  .nav-progress.on::before { animation: none; left: 0; width: 100%; }
+  .skeleton { animation: none; }
+}
 input, select, textarea { min-height: 44px; font: inherit; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
 textarea { padding: .5rem .6rem; }
 input[type="checkbox"] { min-height: auto; width: 1.3rem; height: 1.3rem; accent-color: var(--accent-2); }
