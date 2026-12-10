@@ -391,6 +391,7 @@ confirmed, except the System admins ones, which are decided.
 | POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; slice 1, NM-26 (T195) |
 | POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; slice 1, NM-26 (T195) |
 | GET · PUT | /backups/schedule (path not confirmed) | system admin | `GetBackupSchedule`, `SetBackupSchedule` (decided 2026-12-10, NM-26): how often backups run and how long they are kept, chosen by the system admin on `/admin/backups`. SSBG's values: weekly on Tuesday, kept 30 days; the product default is not decided | Not built (T213) |
+| GET · PUT | /admin/welcome (name not confirmed) | system admin | `SetWelcomeContent` (name not confirmed; decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). Where the editor lives is open (plan NM-37) | Not built (T244) |
 
 Backups are also taken by a scheduled worker into the blob container (T213); it has no operation
 of its own; it follows the backup schedule above.

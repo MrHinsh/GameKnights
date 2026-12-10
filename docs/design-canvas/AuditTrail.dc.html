@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audit trail – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.pri{background:#FDB515;color:#111}
+.sm{min-height:36px;padding:0 12px;font-size:14px}
+.ghost{background:transparent;color:#141414;box-shadow:inset 0 0 0 2px #141414}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:0 1 260px}
+.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.tog{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.tog input{width:22px;height:22px}
+.side a{display:block;padding:10px 12px;color:#141414;text-decoration:none;font-size:15px}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1767B5}
+.tbd{background:#FFF4D6;border-radius:6px;padding:2px 6px;font-size:13px;color:#6B4E00}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:#555;padding:10px 12px;border-bottom:2px solid #E7E3D9}
+td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
+.note{margin:0;background:#0B0B0B;color:#fff;border-radius:12px;padding:14px 18px;font-size:15px}
+.note strong{color:#FDB515}
+</style></helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
+        <a href="Dashboard.dc.html" aria-current="true" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Organise</a>
+        <a href="AdminTheme.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Admin</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Martin ▾</button>
+    </div>
+  </header>
+  <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start">
+    <nav aria-label="Organise" class="side" style="flex: 0 0 210px; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+      <a href="Dashboard.dc.html">Dashboard</a>
+      <a href="Series.dc.html">Nights and series</a>
+      <a href="BuildTables.dc.html">Build tables</a>
+      <a href="Members.dc.html">Members</a>
+      <a href="Policies.dc.html">Policies</a>
+      <a href="ClubDefaults.dc.html">Club settings</a>
+      <a href="AuditTrail.dc.html" aria-current="page" style="font-weight: 700; border-left: 4px solid #FDB515">Audit trail</a>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+      <p class="lbl">Desktop · organiser · audit trail</p>
+      <div>
+        <p style="margin: 0 0 6px; font-size: 13px; color: #555">Organise › Audit trail</p>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Audit trail</h1>
+      </div>
+      <p class="note"><strong>Help:</strong> Every change through the club link, every change made for someone else and every organiser override, phase change and settings change is kept here, with who did it, how and when.</p>
+      <section class="card" aria-label="Filters">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+          <label class="fld" style="flex-basis: 220px">Night<select class="in"><option>All nights</option><option selected>Monday 14 December</option><option>Monday 7 December</option></select></label>
+          <label class="fld" style="flex-basis: 200px">Person<input class="in" placeholder="Any person" value=""></label>
+          <label class="fld" style="flex-basis: 200px">Kind<select class="in"><option>All kinds</option><option>Club link change</option><option>Done for someone else</option><option>Organiser override</option><option>Phase change</option><option>Settings change</option></select></label>
+          <label class="fld" style="flex-basis: 150px">From<input class="in" value="07/12/2026"></label>
+          <label class="fld" style="flex-basis: 150px">To<input class="in" value="14/12/2026"></label>
+          <button class="btn pri">Show</button>
+        </div>
+        <p class="help">The kind names are drafts <span class="tbd">[TBD] the kinds shown in the filter and their wording</span></p>
+      </section>
+      <section class="card" aria-labelledby="entries">
+        <h2 id="entries" style="margin: 0; font: 800 24px Outfit, sans-serif">Monday 14 December · 6 entries</h2>
+        <table>
+          <thead><tr><th>When</th><th>Who</th><th>How</th><th>What</th></tr></thead>
+          <tbody>
+            <tr><td>Wed 9 Dec, 21:14</td><td>Someone on the club link</td><td><span class="fact">Club link</span></td><td>Changed Jamie Reid's picks: 1st Cascadia, 2nd Azul, 3rd Root</td></tr>
+            <tr><td>Wed 9 Dec, 20:02</td><td>Priya Shah</td><td><span class="fact">Club link</span></td><td>Signed up Tom Baird (name only)</td></tr>
+            <tr><td>Thu 10 Dec, 00:00</td><td>The app</td><td><span class="fact">Schedule</span></td><td>Voting closed</td></tr>
+            <tr><td>Thu 10 Dec, 09:40</td><td>Martin</td><td><span class="fact">Website</span></td><td>For Sam Doyle: moved from reserve to coming</td></tr>
+            <tr><td>Thu 10 Dec, 10:05</td><td>Martin</td><td><span class="fact">AI assistant</span></td><td>Override: seated Ellie Fraser at Brass: Birmingham (Table 2)</td></tr>
+            <tr><td>Thu 10 Dec, 10:12</td><td>Martin</td><td><span class="fact">Website</span></td><td>Changed the club link</td></tr>
+          </tbody>
+        </table>
+        <div style="display: flex; gap: 10px; align-items: center"><button class="btn sm ghost" disabled>Previous</button><span class="help">Page 1 of 1</span><button class="btn sm ghost" disabled>Next</button></div>
+        <p class="help"><span class="tbd">[TBD] how much detail an entry shows (before and after values?)</span> <span class="tbd">[TBD] the names for each channel ("How")</span> <span class="tbd">[TBD] whether keep-apart pair entries are shown here, given only organisers see pairs</span></p>
+      </section>
+      <section aria-labelledby="phone" style="display: flex; flex-direction: column; gap: 12px; padding-top: 24px">
+        <p id="phone" class="lbl">Phone · entries stack</p>
+        <div style="width: 390px; border-radius: 28px; background: #F5F3EE; box-shadow: 0 0 0 1px rgba(0,0,0,.12); overflow: hidden; display: flex; flex-direction: column">
+          <div style="background: #0B0B0B; color: #fff; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 16px"><a href="Dashboard.dc.html" aria-label="Back to Organise" style="color: #fff; text-decoration: none; font-size: 22px">‹</a><span style="font: 800 20px Outfit, sans-serif">Audit trail</span></div>
+          <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+            <button class="btn ghost" style="justify-content: center">Filters · Monday 14 December</button>
+            <div class="card" style="padding: 14px; gap: 6px"><span class="help">Thu 10 Dec, 10:05 · AI assistant</span><strong>Martin</strong><span>Override: seated Ellie Fraser at Brass: Birmingham (Table 2)</span></div>
+            <div class="card" style="padding: 14px; gap: 6px"><span class="help">Thu 10 Dec, 09:40 · Website</span><strong>Martin</strong><span>For Sam Doyle: moved from reserve to coming</span></div>
+          </div>
+          <nav aria-label="Tabs" style="background: #fff; border-top: 1px solid #E7E3D9; height: 64px; display: flex; font-size: 13px">
+            <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #555; text-decoration: none">Nights</a>
+            <a href="Dashboard.dc.html" aria-current="true" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; font-weight: 700; text-decoration: none; border-top: 3px solid #FDB515">Organise</a>
+            <a href="MeProfile.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #555; text-decoration: none">Me</a>
+          </nav>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

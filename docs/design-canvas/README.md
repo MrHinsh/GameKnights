@@ -18,7 +18,7 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 4 | Published tables (phone) | Tables.dc.html | The night's published tables | Approved 2026-12-10: "3 approved - as log as we have a multi column view!"; reuses the board 16 tables view ("5 - approved - love the "tables" view and it shuld be reused for showing people what they are on (so for 3/4 published tables)") |
 | 5 | Your emails (phone) | Emails.dc.html | `/me/emails` (was `/me/channels`) | Not approved 2026-12-10: "emails? Why is this not "notifications" with "email" and/or "push""; replaced by board 19 (approved 2026-12-10) |
 | 6 | Home (signed in) | Home.dc.html | `/` | Approved 2026-12-10: "Home - this is aproved (why is "your pages" so parse?)"; its "Your pages" section is replaced by board 6b's (NM-30, answered) |
-| 7 | Nominate games (host) | Nominate.dc.html | The host's nomination screen | Approved 2026-12-10: "2 Host games - aproved with the games listed as cards with more info... (also no expansions hsould be listed)" |
+| 7 | Nominate games (host) | Nominate.dc.html (v2 copied over it; Nominate.v2.dc.html kept) | The host's nomination screen | Approved 2026-12-10: "2 Host games - aproved with the games listed as cards with more info... (also no expansions hsould be listed)"; v2, with "Want to play: n" per game (T241), approved 2026-12-10: "all approved" |
 | 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Approved 2026-12-10: "5 - approved - love the "tables" view ..." |
 | 9 | Seating (organiser) | Seating.dc.html | `/organiser/seating` | Approved 2026-12-10: "5 - approved ..." |
 | 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
@@ -33,9 +33,19 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 |
 | 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (route to confirm), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 |
 | 20 | Past nights (club night history) | History.dc.html | Not routed yet (NM-31) | Approved 2026-12-10: "All approved" |
-| 21 | Collection (the club library) | Collection.dc.html | Not routed yet (NM-31; library is release 2) | Approved 2026-12-10: "All approved" |
-| 22 | My account | MeProfile.dc.html | `/me` | Approved 2026-12-10: "All approved" |
+| 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | Not routed yet (NM-31; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved" |
+| 22 | My account | MeProfile.dc.html (v2 copied over it; MeProfile.v2.dc.html kept) | `/me` | Approved 2026-12-10: "All approved"; v2, with the BGA username and "My want to play" (T242, T240), approved 2026-12-10: "all approved" |
 | 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's |
+| 23 | Public welcome (J01) | Welcome.dc.html | `/` for a visitor (P01) | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; its links stand in for the configured welcome content (FR-001e, plan NM-37); [TBD]s open (plan NM-38) |
+| 23b | Public welcome (phone, J01) | WelcomePhone.dc.html | `/` for a visitor on a phone | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; [TBD]s open (plan NM-38) |
+| 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 25 | Admin: Theme (J19) | AdminTheme.dc.html | `/admin/theme` (P20) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 26 | Admin: Email (J20) | AdminEmail.dc.html | `/admin/email` (P21) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 27 | Admin: Import (J21) | AdminImport.dc.html | `/admin/import` (P27); the anonymised scenario only | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 28 | Admin: Export (J22) | AdminExport.dc.html | `/admin/export` (P28) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 29 | Admin: Backups (J23) | AdminBackups.dc.html | `/admin/backups` (P29) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 30 | Admin: System admins (J24) | AdminSystemAdmins.dc.html | `/admin/people` (P31) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 31 | Use with your AI assistant (J26) | McpPage.dc.html | `/me/ai-assistant` (P30) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled
@@ -115,5 +125,5 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   Notifications, replaces board 5; board 6b's fuller "Your pages" replaces board 6's version of that
   section, answering NM-30; boards 20 (Past nights), 21 (Collection) and 22 (My account, `/me`) are
   designed. Every [TBD] left on these boards stays an open question (plan NM-32).
-- **Theme and Email** (no board): moved to `/admin` as they are; any visual change needs an
-  approved board.
+- **Theme and Email**: moved to `/admin` as they are; boards 25 and 26 now show them (approved 2026-12-10).
+- **Boards 23 to 31 and the updated boards 7, 21 and 22** (approved by Martin 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and then "all approved"): each v2 board was copied over its original, and the v2 file kept. Board 7 now shows want-to-play counts (T241); board 21 each game's owners (T236); board 22 the BGA username and the member's own want-to-play list (T242, T240). Board 23's links are configured, not fixed: a system admin edits the welcome page's text (markdown) and its links (FR-001e); the links drawn stand in for the configured ones. Where that editor lives, and whether it needs a board, is open (plan NM-37). Every [TBD] left on these boards is an open question (plan NM-38) and does not block building the rest.

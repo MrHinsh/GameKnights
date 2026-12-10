@@ -53,10 +53,18 @@
     "Nominate.dc.html": {
       "expand": "fill",
       "h": 1500,
-      "title": "7 · Nominate games (host)",
+      "title": "7 · Nominate games (host; v2, approved 2026-12-10)",
       "w": 1280,
       "x": 1360,
       "y": 6720
+    },
+    "Nominate.v2.dc.html": {
+      "expand": "fill",
+      "h": 2100,
+      "title": "7 · Nominate v2 (approved 2026-12-10; now board 7)",
+      "w": 1280,
+      "x": 6800,
+      "y": 13400
     },
     "Dashboard.dc.html": {
       "expand": "fill",
@@ -164,18 +172,34 @@
     "Collection.dc.html": {
       "expand": "fill",
       "h": 1500,
-      "title": "21 · Collection (draft)",
+      "title": "21 · Collection (v2, approved 2026-12-10)",
       "w": 1280,
       "x": 2720,
       "y": 13400
     },
+    "Collection.v2.dc.html": {
+      "expand": "fill",
+      "h": 1800,
+      "title": "21 · Collection v2 (approved 2026-12-10; now board 21)",
+      "w": 1280,
+      "x": 2720,
+      "y": 15700
+    },
     "MeProfile.dc.html": {
       "expand": "fill",
       "h": 1100,
-      "title": "22 · My account (draft)",
+      "title": "22 · My account (v2, approved 2026-12-10)",
       "w": 1280,
       "x": 4080,
       "y": 13400
+    },
+    "MeProfile.v2.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "title": "22 · My account v2 (approved 2026-12-10; now board 22)",
+      "w": 1280,
+      "x": 4080,
+      "y": 15700
     },
     "HomeFuller.dc.html": {
       "expand": "fill",
@@ -192,6 +216,85 @@
       "h": 844,
       "title": "16b · Build tables (phone)",
       "is_interactive": true
+    },
+    "Welcome.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "title": "23 · Public welcome (J01)",
+      "w": 1280,
+      "x": 0,
+      "y": 18200
+    },
+    "WelcomePhone.dc.html": {
+      "h": 1100,
+      "title": "23b · Public welcome (phone)",
+      "w": 390,
+      "x": 1360,
+      "y": 18200
+    },
+    "AuditTrail.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "title": "24 · Audit trail (J18)",
+      "w": 1280,
+      "x": 1830,
+      "y": 18200
+    },
+    "AdminTheme.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "title": "25 · Admin: Theme (J19)",
+      "w": 1280,
+      "x": 3190,
+      "y": 18200
+    },
+    "AdminEmail.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "title": "26 · Admin: Email (J20)",
+      "w": 1280,
+      "x": 4550,
+      "y": 18200
+    },
+    "AdminImport.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "title": "27 · Admin: Import (J21)",
+      "w": 1280,
+      "x": 5910,
+      "y": 18200
+    },
+    "AdminExport.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "title": "28 · Admin: Export (J22)",
+      "w": 1280,
+      "x": 7270,
+      "y": 18200
+    },
+    "AdminBackups.dc.html": {
+      "expand": "fill",
+      "h": 2100,
+      "title": "29 · Admin: Backups (J23)",
+      "w": 1280,
+      "x": 8630,
+      "y": 18200
+    },
+    "AdminSystemAdmins.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "title": "30 · Admin: System admins (J24)",
+      "w": 1280,
+      "x": 9990,
+      "y": 18200
+    },
+    "McpPage.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "title": "31 · Use with your AI assistant (J26)",
+      "w": 1280,
+      "x": 11350,
+      "y": 18200
     }
   },
   "createdOnFiles": {
@@ -228,9 +331,16 @@
     "drafts20261210": {
       "kind": "title1",
       "maxW": 6720,
-      "text": "Drafts 2026-12-10, to approve",
+      "text": "Boards approved 2026-12-10",
       "x": 0,
       "y": 13100
+    },
+    "slice1boards": {
+      "kind": "title1",
+      "maxW": 12630,
+      "text": "Slice 1 boards, approved 2026-12-10",
+      "x": 0,
+      "y": 17900
     }
   },
   "order": [
@@ -241,6 +351,7 @@
     "Emails.dc.html",
     "Home.dc.html",
     "Nominate.dc.html",
+    "Nominate.v2.dc.html",
     "Dashboard.dc.html",
     "Seating.dc.html",
     "Members.dc.html",
@@ -255,9 +366,21 @@
     "Notifications.dc.html",
     "History.dc.html",
     "Collection.dc.html",
+    "Collection.v2.dc.html",
     "MeProfile.dc.html",
+    "MeProfile.v2.dc.html",
     "HomeFuller.dc.html",
-    "BuildTablesPhone.dc.html"
+    "BuildTablesPhone.dc.html",
+    "Welcome.dc.html",
+    "WelcomePhone.dc.html",
+    "AuditTrail.dc.html",
+    "AdminTheme.dc.html",
+    "AdminEmail.dc.html",
+    "AdminImport.dc.html",
+    "AdminExport.dc.html",
+    "AdminBackups.dc.html",
+    "AdminSystemAdmins.dc.html",
+    "McpPage.dc.html"
   ],
   "pages": [],
   "title": "South Side Board Games – site design"

@@ -38,7 +38,7 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 - **BgaUsername** (optional member field; decided 2026-12-10): a member's Board Game Arena
   username, set or cleared on `/me` (M116, T242), for planning online games. Planning happens outside
   the app: the field is stored and nothing else is built for online games now (NM-36); board 22
-  needs an update to show it.
+  v2 shows it (approved 2026-12-10).
 
 ## Membership
 
@@ -50,6 +50,11 @@ its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelect
   signed token naming this version. Resetting the link bumps it, so the old link and every attendee
   cookie bound to it stop working; it publishes ClubLinkReset. Version 1's token is the invite token
   already shared, so the migration that added it left a working link at once. There is no closing it.
+**WelcomeContent** (decided 2026-12-10, FR-001e, M117, T244): the public welcome page's (board 23)
+text and links, edited by a system admin. Markdown (the page's text, as markdown) and
+Links (an ordered list, each a Label and an Address). The links drawn on board 23 stand in for the
+configured ones. Which module owns it, where it is edited (NM-37), and whether a change is audited
+are not decided.
 **Membership**: PersonId, Role (Member | Organiser), Status (Active | Suspended), JoinedAt, IsNew
 (the newcomer mark: automatic for the first N game nights of the member's person record, and an
 organiser can mark or unmark anyone; FR-022b), NewcomerOverride (None | MarkedNew | MarkedNotNew,

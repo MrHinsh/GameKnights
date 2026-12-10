@@ -866,6 +866,13 @@ Martin answered the questions the session above raised, and closed NM-21.
   online games". Optional, on `/me`; board 22 needs an update; planning online games happens outside the
   app, which stores only the optional BGA username and builds nothing else for online games now
   (Martin, 2026-12-10: "offline no need to build anything for now", plan NM-36).
+- Q: Boards 23 to 31 (Welcome and its phone view, Audit trail, Admin Theme, Email, Import, Export,
+  Backups and System admins, and Use with your AI assistant) and the updated boards 7, 21 and 22? →
+  A (Martin, 2026-12-10): "23 - approved (each of the links needs configured. maybe we can save
+  markdown and links?" and then "all approved". Each updated board replaces its original. The
+  welcome page's text and links are configured by a system admin, saved as markdown plus a list of
+  links (FR-001e); where the editor lives is open (plan NM-37). Every [TBD] left on these boards is
+  open (plan NM-38) and does not block building the rest.
 
 ### Session 2026-12-10 (linking testers to scenario people, test data only)
 
@@ -1246,7 +1253,7 @@ paper.
   later visits; resetting the link MUST end that. The bare site address, opened with
   neither the cookie nor a link by someone not signed in, MUST show the club and a message to get
   the link from an organiser, plus "Sign in", and no game nights or actions.
-- **FR-001d** (design: no board yet; not built until Martin approves one): (Built 2026-12-09.) That public home page MUST be a centred page in the shared
+- **FR-001d** (design: [board 23](../../docs/design-canvas/Welcome.dc.html), phone [board 23b](../../docs/design-canvas/WelcomePhone.dc.html), approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?"; its [TBD]s are open, plan NM-38): (Built 2026-12-09.) That public home page MUST be a centred page in the shared
   layout and the club's theme: the club's logo where its theme has one, the club's name, the line
   "Sign up for game night and pick the games you'd like to play. No account needed.", and three
   steps. **Find the link**: the organisers share the club's link in the WhatsApp group, and it
@@ -1254,6 +1261,13 @@ paper.
   you'd like to play. **Find your table**: when the tables are ready, open the same link to see
   where you're sitting. It MUST offer "Sign in" for people who host or organise with an account.
   A signed-in person sees their own pages there instead.
+- **FR-001e** (decided 2026-12-10, from Martin's words on board 23: "each of the links needs
+  configured. maybe we can save markdown and links?"): The public welcome page's text and its links
+  MUST be configurable. A system admin MUST be able to edit the welcome page's text, saved as
+  markdown, and its list of links (each a label and an address); the page shows what was saved. The
+  links drawn on board 23 stand in for the configured ones. Where the editor lives, and whether it
+  needs a board, is open (plan NM-37). The operation and tool that set it are not confirmed
+  (contracts). Parity applies (M117).
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.
@@ -1644,7 +1658,7 @@ paper.
 
 **System admin area** (decided 2026-12-09; who, where, which slice and naming system admins decided 2026-12-10; the area is not built)
 
-- **FR-050** (design: no board yet; not built until Martin approves one): The app MUST have a System admin area, separate from the organiser screens, that
+- **FR-050** (design: boards 25 to 30, the Admin pages, approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): The app MUST have a System admin area, separate from the organiser screens, that
   holds Theme, Email setup, Import, Export and Backup. Every moment in it MUST have its screen, its
   API operation and its MCP tool, unless the journey list exempts that moment with a reason, and
   the parity test MUST pass. Only a **system admin** MAY use it (decided 2026-12-10): a new role,
@@ -1655,13 +1669,13 @@ paper.
   (decided 2026-12-10, NM-26). Its new pages (System admins, Import, Export, Backups) MUST NOT be
   built until Martin has approved their designs. To confirm: whether sign-in setup appears in it (the BGG token
   does not: it stays in Key Vault).
-- **FR-051** (design: no board yet; not built until Martin approves one): (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
+- **FR-051** (design: [board 25](../../docs/design-canvas/AdminTheme.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
   theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
   and its MCP tool (`set_club_theme`; `get_club_themes` reads the themes to choose from). The page,
   the operations and the tools are built, with the page in the organiser area as
   `/organiser/theme`; the page MUST move to the System admin area. The contrast check shown on the
   page MUST be removed (decided 2026-12-10); the automated contrast test stays.
-- **FR-051a** (design: no board yet; not built until Martin approves one): (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
+- **FR-051a** (design: [board 26](../../docs/design-canvas/AdminEmail.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
   club sets its own mail account (SMTP) in the app: the server, port, from address, user name and
   password, and whether email is on. Email MUST be off by default, and nobody gets any email until
   it is set up and switched on. The page MUST offer a test send. Each MUST have its API operation
@@ -1669,13 +1683,13 @@ paper.
   (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
   are built, with the page in the organiser area as `/organiser/email`; the page MUST move to the
   System admin area (`/admin/email`).
-- **FR-052** (design: no board yet; not built until Martin approves one): (Slice 1; decided 2026-12-10, NM-26.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
+- **FR-052** (design: [board 27](../../docs/design-canvas/AdminImport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
   (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
   build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import.
-- **FR-053** (design: no board yet; not built until Martin approves one): (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
+- **FR-053** (design: [board 28](../../docs/design-canvas/AdminExport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
   club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
   is separate from the per-night exports of FR-030, which stay.
-- **FR-054** (design: no board yet; not built until Martin approves one): (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
+- **FR-054** (design: [board 29](../../docs/design-canvas/AdminBackups.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
   `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
   MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
   restore MUST be confirmed by typing the club's name and MUST take a backup automatically first
@@ -1683,7 +1697,7 @@ paper.
   the system admin chooses on the Backups page, with its API operation and MCP tool (decided
   2026-12-10, NM-26). SSBG's values are weekly on Tuesday, kept for 30 days; whether they are also
   the product default is not decided.
-- **FR-054a** (design: no board yet; not built until Martin approves one): (Decided 2026-12-10, NM-24.) The System admin area MUST have a "System admins" page
+- **FR-054a** (design: [board 30](../../docs/design-canvas/AdminSystemAdmins.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-10, NM-24.) The System admin area MUST have a "System admins" page
   (`/admin/people`) where a system admin picks from the club's members who have an account and adds
   or removes a system admin, with its API operations (`PUT` and `DELETE
   /api/admin/system-admins/{personId}`) and its MCP tools (`add_system_admin`,

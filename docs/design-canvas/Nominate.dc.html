@@ -16,6 +16,14 @@ a{color:#1767B5}a:hover{color:#0E4B86}
 .btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;background:#F0EDE5;color:#111}
 .num{width:64px;min-height:44px;border:2px solid #111;border-radius:10px;padding:0 8px;font:15px Inter,sans-serif;box-sizing:border-box}
 .sel{min-height:44px;border:2px solid #111;border-radius:10px;padding:0 10px;font:15px Inter,sans-serif;background:#fff}
+.new{outline:2px dashed #FDB515;outline-offset:4px;border-radius:10px}
+.newpill{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-right:6px;vertical-align:middle}
+.gc{background:#fff;color:#141414;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.gc .img{height:130px;background:#2A2A2A;color:#BDBDBD;display:flex;align-items:center;justify-content:center;font-size:13px}
+.gc .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.gc h3{margin:0;font:800 20px/1.15 Outfit,sans-serif}
+.who summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.who ul{margin:4px 0 0;padding-left:18px;font-size:14px}
 </style>
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
@@ -32,6 +40,16 @@ a{color:#1767B5}a:hover{color:#0E4B86}
   </header>
 
   <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 32px">
+    <aside aria-labelledby="whatsnew" style="background: #fff; border-radius: 16px; padding: 18px 22px; border: 2px dashed #FDB515">
+      <h2 id="whatsnew" style="margin: 0 0 8px; font: 800 20px Outfit, sans-serif">What's new on this board <span style="font: 500 13px Inter, sans-serif; color: #555">(update to approve · decided 2026-12-10)</span></h2>
+      <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6">
+        <li>Each search result shows "Want to play: n"; hover or tap lists the members (from their BGG want-to-play lists).</li>
+        <li>Each search result shows "Owned by: n members", from members' BGG collections.</li>
+        <li>Tutorial video link on each nominated game, prefilled "from last time" when the game already has one, and editable.</li>
+        <li>Search results use the full shared GameCard.</li>
+        <li>Expansions are no longer listed as games to host.</li>
+      </ul>
+    </aside>
     <div>
       <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Hosting</p>
       <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Nominate games for Monday <span style="color: #2B8FE0">14 December</span></h1>
@@ -57,6 +75,7 @@ a{color:#1767B5}a:hover{color:#0E4B86}
           </div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px"><span style="font-weight: 600">Expansions:</span><span style="color: #555">none</span></div>
           <div style="display: flex; gap: 8px"><label for="gc-x" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Add an expansion to Galactic Cruise</label><select id="gc-x" class="sel" style="flex: 1"><option>Add an expansion…</option><option>Another (type its name)</option></select><button class="btn">Add</button></div>
+          <div class="new" style="display: flex; flex-direction: column; gap: 6px; font-size: 14px"><label for="gc-vid" style="font-weight: 600"><span class="newpill">NEW</span>Tutorial video</label><div style="display: flex; gap: 8px"><input id="gc-vid" value="https://youtube.com/watch?v=example-gc" style="flex: 1; min-height: 44px; border: 2px solid #111; border-radius: 10px; padding: 0 10px; font: 15px Inter, sans-serif; box-sizing: border-box"><button class="btn">Save</button></div><span style="color: #555; font-size: 13px">From last time. Change it if there's a better one.</span></div>
           <p style="margin: 0; font-size: 13px; color: #555">Shows on the night's page as "Galactic Cruise · 3–4 players".</p>
           <div style="display: flex; gap: 8px; margin-top: auto"><button class="btn" aria-label="Withdraw Galactic Cruise" style="color: #A32020">Withdraw</button></div>
         </li>
@@ -75,6 +94,7 @@ a{color:#1767B5}a:hover{color:#0E4B86}
           </div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px"><span style="font-weight: 600">Expansions:</span><span style="color: #555">none</span></div>
           <div style="display: flex; gap: 8px"><label for="sk-x" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Add an expansion to Sankoré</label><select id="sk-x" class="sel" style="flex: 1"><option>Add an expansion…</option><option>Another (type its name)</option></select><button class="btn">Add</button></div>
+          <div class="new" style="display: flex; flex-direction: column; gap: 6px; font-size: 14px"><label for="sk-vid" style="font-weight: 600"><span class="newpill">NEW</span>Tutorial video</label><div style="display: flex; gap: 8px"><input id="sk-vid" value="" placeholder="Paste a link to a how-to-play video" style="flex: 1; min-height: 44px; border: 2px solid #111; border-radius: 10px; padding: 0 10px; font: 15px Inter, sans-serif; box-sizing: border-box"><button class="btn">Save</button></div><span style="color: #555; font-size: 13px">No video yet for this game.</span></div>
           <p style="margin: 0; font-size: 13px; color: #555">Shows on the night's page as "Sankoré · 2–4 players".</p>
           <div style="display: flex; gap: 8px; margin-top: auto"><button class="btn" aria-label="Make Sankoré your preferred game">Make preferred</button><button class="btn" aria-label="Withdraw Sankoré" style="color: #A32020">Withdraw</button></div>
         </li>
@@ -93,6 +113,7 @@ a{color:#1767B5}a:hover{color:#0E4B86}
           </div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px"><span style="font-weight: 600">Expansions:</span><span style="color: #555">none</span></div>
           <div style="display: flex; gap: 8px"><label for="sc-x" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Add an expansion to Space Cadets</label><select id="sc-x" class="sel" style="flex: 1"><option>Add an expansion…</option><option>Another (type its name)</option></select><button class="btn">Add</button></div>
+          <div class="new" style="display: flex; flex-direction: column; gap: 6px; font-size: 14px"><label for="sc-vid" style="font-weight: 600"><span class="newpill">NEW</span>Tutorial video</label><div style="display: flex; gap: 8px"><input id="sc-vid" value="https://youtube.com/watch?v=example-sc" style="flex: 1; min-height: 44px; border: 2px solid #111; border-radius: 10px; padding: 0 10px; font: 15px Inter, sans-serif; box-sizing: border-box"><button class="btn">Save</button></div><span style="color: #555; font-size: 13px">From last time. Change it if there's a better one.</span></div>
           <p style="margin: 0; font-size: 13px; color: #555">Shows on the night's page as "Space Cadets · 4–6 players".</p>
           <div style="display: flex; gap: 8px; margin-top: auto"><button class="btn" aria-label="Make Space Cadets your preferred game">Make preferred</button><button class="btn" aria-label="Withdraw Space Cadets" style="color: #A32020">Withdraw</button></div>
         </li>
@@ -108,16 +129,24 @@ a{color:#1767B5}a:hover{color:#0E4B86}
       </div>
       <label style="display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px"><input type="checkbox" style="width: 20px; height: 20px"> Make the next game my preferred one</label>
       <p style="margin: 0; font-size: 14px; color: #FDB515; font-weight: 600">You have 3 of 3 games. Withdraw one to nominate another.</p>
-      <ul aria-label="Search results" style="list-style: none; margin: 0; padding: 0; background: #1A1A1A; border-radius: 12px">
-        <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px"><span>Cascadia (2021)</span><button disabled aria-label="Nominate Cascadia" style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #333; color: #8C8C8C; font: 600 14px Inter, sans-serif">Nominate</button></li>
-        <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #2A2A2A"><span>Cascadia: Landmarks (2023)</span><button disabled aria-label="Nominate Cascadia: Landmarks" style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #333; color: #8C8C8C; font: 600 14px Inter, sans-serif">Nominate</button></li>
-        <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #2A2A2A"><span>Cascadia: Rolling Hills (2023)</span><button disabled aria-label="Nominate Cascadia: Rolling Hills" style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #333; color: #8C8C8C; font: 600 14px Inter, sans-serif">Nominate</button></li>
+      <ul aria-label="Search results" class="new" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px">
+        <li><article class="gc"><div class="img">[box art]</div><div class="body"><span><span class="newpill">NEW</span><span style="font-size: 12px; color: #555">Shared GameCard</span></span><h3>Cascadia (2021)</h3><div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="fact">1–4 players</span><span class="fact">30–45 min</span><span class="fact">Complexity 1.9 / 5</span><span class="fact">BGG 7.9</span></div>
+          <details class="who new" style="font-size: 14px"><summary><span class="newpill">NEW</span>Want to play: 3</summary><ul><li>Person 05</li><li>Person 11</li><li>Person 23</li></ul><span style="font-size: 12px; color: #555">From their BGG want-to-play lists. Hover or tap to see.</span></details>
+          <p class="new" style="margin: 0; font-size: 14px"><span class="newpill">NEW</span>Owned by: 2 members</p>
+          <a href="https://boardgamegeek.com/boardgame/295947" style="font-size: 14px; font-weight: 600">Cascadia on BGG</a>
+          <button disabled aria-label="Nominate Cascadia" style="margin-top: auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #E7E3D9; color: #8C8C8C; font: 600 14px Inter, sans-serif">Nominate</button></div></article></li>
+        <li><article class="gc"><div class="img">[box art]</div><div class="body"><span><span class="newpill">NEW</span><span style="font-size: 12px; color: #555">Shared GameCard</span></span><h3>Cascadia Junior (2024)</h3><div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="fact">2–4 players</span><span class="fact">20 min</span><span class="fact">Complexity 1.2 / 5</span><span class="fact">BGG 7.0</span></div>
+          <details class="who new" style="font-size: 14px"><summary><span class="newpill">NEW</span>Want to play: 0</summary><p style="margin: 4px 0 0; font-size: 13px; color: #555">No one has it on their BGG want-to-play list.</p></details>
+          <p class="new" style="margin: 0; font-size: 14px"><span class="newpill">NEW</span>Owned by: 0 members</p>
+          <a href="#" style="font-size: 14px; font-weight: 600">Cascadia Junior on BGG</a>
+          <button disabled aria-label="Nominate Cascadia Junior" style="margin-top: auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #E7E3D9; color: #8C8C8C; font: 600 14px Inter, sans-serif">Nominate</button></div></article></li>
       </ul>
+      <p class="new" style="margin: 0; font-size: 13px; color: #D9D9D9"><span class="newpill">NEW</span>Expansions (Cascadia: Landmarks, Cascadia: Rolling Hills) are not listed as games to host. Add them to a nominated game with "Add an expansion".</p>
     </section>
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2100}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body>
