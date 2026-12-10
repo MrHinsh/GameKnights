@@ -180,7 +180,6 @@ public static class MembershipModule
         services.AddScoped<ISetUpTheClub, SetUpTheClub>();
         services.AddScoped<IJoinTheClub, JoinTheClub>();
         services.AddScoped<IChangeRole, ChangeRole>();
-        services.AddSystemAdmins();
         services.AddScoped<IClubLink, Membership.Application.Joining.ClubLink>();
         services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();
         services.AddScoped<IDomainEventHandler<NameOnlyMemberAdded>, RecordNameOnlyMember>();
