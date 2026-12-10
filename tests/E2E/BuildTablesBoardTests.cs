@@ -99,6 +99,14 @@ public class BuildTablesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(phone.GetByRole(AriaRole.Button, new() { Name = "Run CATAN", Exact = true })).ToBeVisibleAsync();
         await Shot(phone, "phone-375-games-open.png");
 
+        // The whole chip is one control: tapping its name ticks the game and adds its table.
+        var splendor = phone.GetByRole(AriaRole.Button, new() { Name = "Run Azul", Exact = true });
+        await Assertions.Expect(splendor).ToHaveAttributeAsync("aria-pressed", "false");
+        Assert.True((await splendor.BoundingBoxAsync())!.Height >= 44, "The game chip is under 44px tall.");
+        await splendor.GetByText("Azul", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(splendor).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(phone.GetByRole(AriaRole.Tab, new() { Name = "Azul" })).ToBeVisibleAsync();
+
         var sheet = phone.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Not seated yet") });
         await Assertions.Expect(sheet).ToHaveAttributeAsync("aria-expanded", "true");
         var phoneTray = phone.GetByRole(AriaRole.List, new() { Name = "Not seated yet" });

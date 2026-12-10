@@ -346,13 +346,15 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .bt-games h2 { padding: .9rem .75rem .6rem; font-size: 1.25rem; }
 .bt-pad { padding: 0 .75rem; }
 .bt-game-list { max-height: 40rem; overflow-y: auto; }
+button.bt-game { width: 100%; min-height: 44px; margin: 0; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+button.bt-game[aria-pressed="true"] { color: var(--ink); }
 .bt-game { display: flex; align-items: center; gap: .6rem; padding: .3rem .75rem; border-top: 1px solid var(--line); font-size: .9rem; }
 .bt-game.runs { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .bt-game-name { flex: 1 1 auto; min-width: 0; }
 .bt-game-name .bt-sub { font-size: .75rem; }
 .bt-pts { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1rem; }
-button.bt-tick { width: 44px; height: 44px; min-width: 44px; flex: none; padding: 0; border: 2px solid var(--ink-muted); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 800; }
-button.bt-tick[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--ink); }
+.bt-tick, button.bt-tick { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; min-width: 44px; flex: none; padding: 0; border: 2px solid var(--ink-muted); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 800; }
+button.bt-tick[aria-pressed="true"], .bt-game[aria-pressed="true"] .bt-tick { background: var(--accent); color: var(--accent-ink); border-color: var(--ink); }
 .bt-tables { flex: 999 1 27.5rem; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: .75rem; }
 .bt-tables > h2 { font-size: 1.5rem; }
 .bt-tables > h2 .bt-sub { font-size: .88rem; }
@@ -423,8 +425,9 @@ button.bt-pc:disabled { opacity: 1; }
   .bt-games-title { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.15rem; }
   .bt-game-list { display: none; max-height: none; }
   .bt-games.open .bt-game-list { display: flex; gap: .5rem; overflow-x: auto; padding: 4px 0 6px; }
+  button.bt-game { width: auto; border: 1px solid var(--line); border-radius: 22px; }
   .bt-game { flex: none; border: 1px solid var(--line); border-radius: 22px; padding: 0 .75rem 0 4px; min-height: 44px; font-size: .82rem; }
-  .bt-game button.bt-tick { width: 36px; height: 36px; min-width: 36px; min-height: 36px; border-radius: 18px; }
+  .bt-game .bt-tick { width: 36px; height: 36px; min-width: 36px; min-height: 36px; border-radius: 18px; }
   .bt-game-name strong { font-weight: 600; }
   .bt-tables > h2 { font-size: 1.4rem; }
   .bt .bt-tabs { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: 2px; }

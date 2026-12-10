@@ -61,11 +61,11 @@ else
                     @foreach (var g in build.Games)
                     {
                         var firsts = build.Unseated.Count(u => (u.Ranked ?? []).Any(p => p.OfferId == g.OfferId && p.Place == 0));
-                        <div class="bt-game @(g.Runs ? "runs" : "")" @key="g.OfferId">
-                            <button class="bt-tick" aria-pressed="@(g.Runs ? "true" : "false")" aria-label="@($"Run {g.GameName}")" disabled="@Busy" @onclick="() => ToggleRuns(g, !g.Runs)">@(g.Runs ? "✓" : "")</button>
+                        <button class="bt-game @(g.Runs ? "runs" : "")" @key="g.OfferId" aria-pressed="@(g.Runs ? "true" : "false")" aria-label="@($"Run {g.GameName}")" disabled="@Busy" @onclick="() => ToggleRuns(g, !g.Runs)">
+                            <span class="bt-tick" aria-hidden="true">@(g.Runs ? "✓" : "")</span>
                             <span class="bt-game-name"><strong>@g.GameName</strong><br /><span class="bt-sub"><span class="bt-wide">@g.Host.Name · @firsts unseated 1st picks</span><span class="bt-narrow">@Pts(g.Points) pts · @firsts 1st</span></span></span>
                             <span class="bt-pts bt-wide">@Pts(g.Points)</span>
-                        </div>
+                        </button>
                     }
                 </div>
             </section>
