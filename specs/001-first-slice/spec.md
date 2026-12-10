@@ -1266,8 +1266,10 @@ paper.
   configured. maybe we can save markdown and links?"): The public welcome page's text and its links
   MUST be configurable. An organiser MUST be able to edit, in Club settings, the welcome page's text, saved as
   markdown, and its list of links (each a label and an address); the page shows what was saved. The
-  links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). The operation and tool that set it are not confirmed
-  (contracts). Parity applies (M117).
+  links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). It is read and saved
+  through `GET · PUT /api/club/welcome` and the tools `get_welcome_content` and `set_welcome_content`
+  (built, T246). The markdown is shown safely: everything typed is encoded, so no HTML gets through, and a
+  link is made only to an `https:`, `http:` or `mailto:` address. Parity applies (M117).
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.

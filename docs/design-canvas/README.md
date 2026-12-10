@@ -148,4 +148,4 @@ Decided by Martin 2026-12-10 ("accept recommendations"):
 - **Board 19, Notifications** is at `/me/notifications`; `/me/emails` redirects there.
 - **Board 20, Past nights** sits under Nights in the menu (closes NM-31's navigation part for Past nights).
 - **Home** shows an Admin section to system admins, and no Notifications tile.
-- **Board 23, the welcome page**: its text and links are edited by organisers in Club settings (closes NM-37; FR-001e).
+- **Board 23, the welcome page**: its text and links are edited by organisers in Club settings (closes NM-37; FR-001e). As built (T246): the drawn text is the club's markdown (the opening line, then a card per "## " heading, the first being How to join, whose button is the first link); the facts are the usual night, times and venue from Club defaults; Find us lists the links. Coming up is not shown (FR-001c: a visitor sees no game nights), nor are "Free" and Map, which no setting holds.

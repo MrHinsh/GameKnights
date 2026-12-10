@@ -150,7 +150,7 @@ whoever ran first run, plus the people a system admin names). Each moment has it
 operation and its tool, unless the journey list exempts it with a reason; no exemption is decided.
 The whole area is slice 1, Import, Export and Backup included (NM-26). A caller who is not a system
 admin is refused with `not-system-admin` (NM-24). The tool names below are decided (2026-12-10),
-except `set_welcome_content` and `get_welcome_content` (not confirmed) and the backup schedule ones, which follow the other backup names; the API operations are named
+and so are `set_welcome_content` and `get_welcome_content` (built, T246), except the backup schedule ones, which follow the other backup names; the API operations are named
 to match.
 
 | Tool | What it does | API operation | State |
@@ -164,7 +164,7 @@ to match.
 | `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
 | `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/backups/{id}/restore`, not confirmed) | Not built; slice 1, NM-26 (T195) |
 | `get_backup_schedule`, `set_backup_schedule` | Backup: how often backups run and how long they are kept (NM-26); SSBG's values weekly on Tuesday, kept 30 days; the product default is not decided | `GetBackupSchedule`, `SetBackupSchedule` (paths not confirmed) | Not built (T213) |
-| `set_welcome_content` (name not confirmed; with `get_welcome_content`, name not confirmed) | Welcome content (FR-001e, decided 2026-12-10): set the public welcome page's text, as markdown, and its list of links (label and address); edited by organisers in Club settings (decided 2026-12-10; NM-37 closed) | `SetWelcomeContent` (route not confirmed) | Not built (T246) |
+| `set_welcome_content` (with `get_welcome_content`, which anyone may call) | Welcome content (FR-001e, decided 2026-12-10): set the public welcome page's text, as markdown, and its list of links (label and address); edited by organisers in Club settings (decided 2026-12-10; NM-37 closed) | `GET`/`PUT /api/club/welcome` | Built (T246) (`WelcomeTools`) |
 
 Browser notifications (slice 1, NM-25) have no tool named yet: the "turn on notifications" control
 waits on its design (T226). Whether sign-in setup or the BGG
