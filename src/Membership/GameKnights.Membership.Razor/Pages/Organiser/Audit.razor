@@ -3,18 +3,13 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 
-@* The audit trail (FR-031): every change through the club link, every proxy action and every organiser change, with who, how and when. *@
+@* The audit trail (FR-031), board 24: every change through the club link, every change made for someone else and every organiser change, with who, how and when. *@
 <PageTitle>Audit trail</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<div class="page-head">
-    <div>
-        <p class="eyebrow">Audit trail</p>
-        <h1>Who did what</h1>
-    </div>
-</div>
-<p class="help" role="note"><strong>Help:</strong> Every change is recorded here: sign-ups and picks through the club link, what organisers did for someone, and changes to phases, tables, roles and settings. Choose a night, a person, a kind of change or dates to narrow the list. Newest first.</p>
+<h1>Audit trail</h1>
+<p class="help" role="note"><strong>Help:</strong> Every change through the club link, every change made for someone else and every organiser override, phase change and settings change is kept here, with who did it, how and when.</p>
 
 @if (Error is not null)
 {
@@ -30,75 +25,87 @@
 }
 else
 {
-    <section class="panel" aria-labelledby="filters">
-        <h2 id="filters" class="sr-only">Filters</h2>
-        <div class="row audit-filters">
-            <label for="f-night">Night</label>
-            <select id="f-night" @bind="NightId">
-                <option value="">Any night</option>
-                @foreach (var n in View.Nights)
-                {
-                    <option value="@n.Id">@n.Name</option>
-                }
-            </select>
-            <label for="f-person">Person</label>
-            <select id="f-person" @bind="PersonId">
-                <option value="">Anyone</option>
-                @foreach (var p in View.People)
-                {
-                    <option value="@p.Id">@p.Name</option>
-                }
-            </select>
-            <label for="f-kind">Kind</label>
-            <select id="f-kind" @bind="Kind">
-                <option value="">Any kind</option>
-                @foreach (var k in View.Kinds)
-                {
-                    <option value="@k">@k</option>
-                }
-            </select>
-            <label for="f-from">From</label>
-            <input id="f-from" type="date" @bind="From" />
-            <label for="f-to">To</label>
-            <input id="f-to" type="date" @bind="To" />
-            <button class="primary" disabled="@Busy" @onclick="() => Load(1)">Show</button>
-            <button class="link" disabled="@Busy" @onclick="Clear">Clear filters</button>
-        </div>
-    </section>
+    <div class="au-page">
+        <button class="au-toggle" aria-expanded="@(FiltersOpen ? "true" : "false")" aria-controls="au-filters" @onclick="() => FiltersOpen = !FiltersOpen">Filters · @Heading</button>
+        <section id="au-filters" class="au-card au-filters@(FiltersOpen ? " open" : "")" aria-label="Filters">
+            <div class="au-fields">
+                <label class="au-fld au-night">Night
+                    <select @bind="NightId">
+                        <option value="">All nights</option>
+                        @foreach (var n in View.Nights)
+                        {
+                            <option value="@n.Id">@n.Name</option>
+                        }
+                    </select>
+                </label>
+                <label class="au-fld">Person
+                    <input list="au-people" placeholder="Any person" @bind="PersonName" />
+                </label>
+                <datalist id="au-people">
+                    @foreach (var p in View.People)
+                    {
+                        <option value="@p.Name"></option>
+                    }
+                </datalist>
+                <label class="au-fld">Kind
+                    <select @bind="Kind">
+                        <option value="">All kinds</option>
+                        @foreach (var k in View.Kinds)
+                        {
+                            <option value="@k">@k</option>
+                        }
+                    </select>
+                </label>
+                <label class="au-fld au-date">From
+                    <input type="date" @bind="From" />
+                </label>
+                <label class="au-fld au-date">To
+                    <input type="date" @bind="To" />
+                </label>
+                <button class="primary" disabled="@Busy" @onclick="() => Load(1)">Show</button>
+            </div>
+        </section>
 
-    <p class="meta">@View.Total @(View.Total == 1 ? "entry" : "entries")@(Pages > 1 ? $" · page {View.Page} of {Pages}" : "")</p>
-    @if (View.Entries.Count == 0)
-    {
-        <p class="empty">Nothing recorded that matches.</p>
-    }
-    else
-    {
-        <div class="table-wrap">
-            <table class="picks audit" aria-label="Audit trail">
-                <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">How</th><th scope="col">What</th><th scope="col">About</th><th scope="col">Change</th></tr></thead>
-                <tbody>
+        <section class="au-card" aria-labelledby="entries">
+            <h2 id="entries">@Heading · @View.Total @(View.Total == 1 ? "entry" : "entries")</h2>
+            @if (View.Entries.Count == 0)
+            {
+                <p class="empty">Nothing recorded that matches.</p>
+            }
+            else
+            {
+                <table class="audit" aria-label="Audit trail">
+                    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">How</th><th scope="col">What</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in View.Entries)
+                        {
+                            <tr>
+                                <td>@e.When</td>
+                                <td>@e.Actor</td>
+                                <td><span class="fact">@ChannelName(e.Channel)</span></td>
+                                <td>@What(e)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <ul class="au-stack" aria-label="Audit entries">
                     @foreach (var e in View.Entries)
                     {
-                        <tr>
-                            <td>@e.When</td>
-                            <th scope="row">@e.Actor</th>
-                            <td>@ChannelName(e.Channel)</td>
-                            <td>@e.Kind</td>
-                            <td>@e.Subject</td>
-                            <td>@Change(e)</td>
-                        </tr>
+                        <li class="au-entry">
+                            <span class="au-small">@e.When · @ChannelName(e.Channel)</span>
+                            <strong>@e.Actor</strong>
+                            <span>@What(e)</span>
+                        </li>
                     }
-                </tbody>
-            </table>
-        </div>
-    }
-    @if (Pages > 1)
-    {
-        <nav class="row" aria-label="Pages">
-            <button disabled="@(Busy || View.Page <= 1)" @onclick="() => Load(View.Page - 1)">Newer</button>
-            <button disabled="@(Busy || View.Page >= Pages)" @onclick="() => Load(View.Page + 1)">Older</button>
-        </nav>
-    }
+                </ul>
+            }
+            <nav class="au-pager" aria-label="Pages">
+                <button class="ghost" disabled="@(Busy || View.Page <= 1)" @onclick="() => Load(View.Page - 1)">Previous</button>
+                <span class="au-small">Page @View.Page of @Math.Max(1, Pages)</span>
+                <button class="ghost" disabled="@(Busy || View.Page >= Pages)" @onclick="() => Load(View.Page + 1)">Next</button>
+            </nav>
+        </section>
+    </div>
 }
 
 @code {
@@ -107,13 +114,17 @@ else
     private string? Status;
     private bool Busy;
     private bool Live;
+    private bool FiltersOpen;
     private Guid? NightId;
-    private Guid? PersonId;
+    private Guid? ShownNightId;
+    private string? PersonName;
     private string? Kind;
     private DateOnly? From;
     private DateOnly? To;
 
     private int Pages => View is null ? 0 : (View.Total + View.PageSize - 1) / View.PageSize;
+
+    private string Heading => ShownNightId is { } id && View?.Nights.FirstOrDefault(n => n.Id == id) is { } n ? n.Name : "All nights";
 
     protected override Task OnInitializedAsync() => Load(1);
 
@@ -135,23 +146,7 @@ else
         _ => "The app",
     };
 
-    private static string Change(AuditRowView e) => (e.Before, e.After) switch
-    {
-        (null, null) => "",
-        (null, { } after) => after,
-        ({ } before, null) => $"was {before}",
-        ({ } before, { } after) => $"{before} → {after}",
-    };
-
-    private Task Clear()
-    {
-        NightId = null;
-        PersonId = null;
-        Kind = null;
-        From = null;
-        To = null;
-        return Load(1);
-    }
+    private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? e.Kind : $"{e.Kind}: {e.Subject}";
 
     private async Task Load(int page)
     {
@@ -159,10 +154,24 @@ else
         Error = null;
         try
         {
-            var r = await Api.GetAuditLogAsync(new AuditQuery(NightId, PersonId, string.IsNullOrEmpty(Kind) ? null : Kind, From, To, page));
+            Guid? personId = null;
+            if (!string.IsNullOrWhiteSpace(PersonName))
+            {
+                var match = View?.People.FirstOrDefault(p => string.Equals(p.Name, PersonName.Trim(), StringComparison.CurrentCultureIgnoreCase));
+                if (match is null)
+                {
+                    Error = $"No one called {PersonName.Trim()} is in the club.";
+                    return;
+                }
+
+                personId = match.Id;
+            }
+
+            var r = await Api.GetAuditLogAsync(new AuditQuery(NightId, personId, string.IsNullOrEmpty(Kind) ? null : Kind, From, To, page));
             if (r.Ok)
             {
                 View = r.Value;
+                ShownNightId = NightId;
                 Status = $"{View!.Total} {(View.Total == 1 ? "entry" : "entries")} shown.";
             }
             else

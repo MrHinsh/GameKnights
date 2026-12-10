@@ -25,14 +25,14 @@ public class AuditJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + "/organiser/audit");
         await page.WaitForURLAsync(new Regex("/organiser/audit$"));
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("Every change is recorded here");
+        await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("Every change through the club link");
 
         // The audit trail is written as the change's event is delivered, so look again until it is there.
         var trail = page.GetByRole(AriaRole.Table, new() { Name = "Audit trail" });
         var row = trail.GetByRole(AriaRole.Row).Filter(new() { HasText = "NameOnlyMemberAdded" });
         for (var i = 0; i < 20; i++)
         {
-            await page.GetByLabel("Person").SelectOptionAsync(new SelectOptionValue { Label = "Quinn Audit" });
+            await page.GetByLabel("Person").FillAsync("Quinn Audit");
             if (await page.GetByLabel("Kind").Locator("option", new() { HasText = "NameOnlyMemberAdded" }).CountAsync() > 0)
             {
                 await page.GetByLabel("Kind").SelectOptionAsync("NameOnlyMemberAdded");
@@ -57,8 +57,45 @@ public class AuditJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Show" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Nothing recorded that matches.")).ToBeVisibleAsync();
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Clear filters" }).ClickAsync();
+        await page.GetByLabel("From").FillAsync("");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Show" }).ClickAsync();
         await Assertions.Expect(trail).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Pages" })).ToContainTextAsync("Page 1 of");
+    }
+
+    /// <summary>Board 24 on desktop and phone: filters card and entries table; on a phone the filters fold behind a button and entries stack. Set ORG_SHOTS to keep screenshots.</summary>
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task The_audit_trail_matches_board_24(int width, int height)
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.SetViewportSizeAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + "/organiser/audit");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Audit trail", Level = 1 })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#entries")).ToContainTextAsync("All nights ·");
+        var toggle = page.GetByRole(AriaRole.Button, new() { Name = "Filters · All nights" });
+        var show = page.GetByRole(AriaRole.Button, new() { Name = "Show" });
+        if (width < 640)
+        {
+            await Assertions.Expect(show).ToBeHiddenAsync();
+            await toggle.ClickAsync();
+            await Assertions.Expect(show).ToBeVisibleAsync();
+            await toggle.ClickAsync();
+        }
+        else
+        {
+            await Assertions.Expect(toggle).ToBeHiddenAsync();
+            await Assertions.Expect(show).ToBeVisibleAsync();
+        }
+
+        if (Environment.GetEnvironmentVariable("ORG_SHOTS") is { Length: > 0 } folder)
+        {
+            Directory.CreateDirectory(folder);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"audit-{width}.png"), FullPage = true });
+        }
     }
 
     [Fact]
