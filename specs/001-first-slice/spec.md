@@ -580,7 +580,7 @@ words stay as the record of what was asked then.
 - Q: Are SSBG's Monday, 19:00 to 23:00, Europe/London and 15-minute teach allowance product
   defaults? → A: No. Other clubs host their own copy. The club's name, time zone, venue and teach
   allowance are asked for at first run, and each series has its own day and times; the club
-  defaults hold no "usual night" or start time. The club's name is never set at deploy.
+  defaults hold no "usual night" or start time. The club's name is never set at deploy. Overridden in part (Martin, 2026-12-10, overriding T206, board 11): the club defaults have "Usual night" and "Starts" again, empty until the organiser sets them, as the starting day and time for a new series or one-off night; each series and night still keeps its own.
 - Q: Newcomers off heavy games: at the limit, or above it? → A: At the limit and above: "no 3.0+".
 - Q: What else is decided to exist? → A: The site can be installed on a phone as an app. The top
   bar shows the person's name and Sign out. "Welcome, you've joined the club." after joining. A

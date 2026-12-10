@@ -84,7 +84,7 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Lin
 >
 > **Decided later on 2026-12-09 (plan.md section 4i).** ClubSettings holds no usual weekday or start
 > time and no built-in time zone, times or teach allowance (asked at first run; T206); a series and
-> a one-off night carry their own day and times. ClubSettings.ScoringMethod, SeatingApproach and
+> a one-off night carry their own day and times. Overridden in part (Martin, 2026-12-10, overriding T206): ClubSettings has an optional MeetingDay and StartTime again (none by default; migration ClubUsualNightAndStartTime), the starting day and time for a new series or one-off night. ClubSettings.ScoringMethod, SeatingApproach and
 > Allocator, and the Suspended membership state, are removed (T207). The BGG token is not data: it
 > is in Key Vault. Ballot: a ballot may hold no ranked game (minimum ranks no longer refuses a
 > sign-up; T205). Nomination.Preferred is set only by the host. NewcomersOffHeavyGamesSettings.

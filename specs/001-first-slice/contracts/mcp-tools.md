@@ -91,7 +91,7 @@ and are designed around journeys rather than one per API operation.
 | (not named, plan NM-29) | People | Organisers: undo a member's self-merge (FR-006a, T234) | not named |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
 | `get_club_themes`, `set_club_theme` | Membership | Organisers: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
-| `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday, times, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
+| `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday and start time (each optional), end time, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
 | `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/emails` (was `/api/me/channels`, T218) |
 | `get_email_setup` | Notifications | Organisers: the club's mail account (server, port, from address, user name, whether a password is stored) and whether email is on; the password is never shown | `GET /api/club/email` |
 | `set_email_setup` (confirm) | Notifications | Organisers: change the club's mail account or switch email on or off. It keeps the stored password: a password is never sent through an assistant, and the organiser types it on the Email setup screen | `PUT /api/club/email` |
@@ -131,7 +131,7 @@ no tool here.
 Decided later on 2026-12-09 (plan.md section 4i): `save_tables_draft` is removed (T204);
 `get_my_nominations` and `get_build_tables` take the night, since there is no "current night"
 (T204); `create_one_off_night` loses `fitPhases` (T204); `get_club_defaults` and `set_club_defaults`
-lose the usual weekday and start time and take an empty table limit (T206, T202); `set_my_picks`
+keep the usual weekday and start time, optional and saved as given (Martin, 2026-12-10, overriding T206), and take an empty table limit (T202); `set_my_picks`
 accepts no ranked game (T205); `set_table_players` is added for a table's minimum and maximum
 players (T208). Signing out has no tool: a tool call carries its own token.
 

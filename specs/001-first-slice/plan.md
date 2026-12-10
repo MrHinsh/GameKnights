@@ -373,7 +373,7 @@ what existing rows gain or lose.
 | M35 | The "Club look" section on the dashboard: Theme is in the System admin area | T204 (the link), T192 |
 | M40 | The one-off night switch "Fit the phases around this date" (`fitPhases`): a night follows its mode's schedule like any other | T204 |
 | M44 | Reopening a phase no longer sends the "open" email again | T209 |
-| M48 | "Usual night" and "Starts" on the club defaults (S04), the built-in Monday, 19:00, 23:00, Europe/London and 15 minutes, and the copy of the club link with its Copy button (the link's one home is Members, M75) | T206 |
+| M48 | "Usual night" and "Starts" on the club defaults (S04; restored without built-in values, Martin, 2026-12-10, overriding T206), the built-in Monday, 19:00, 23:00, Europe/London and 15 minutes, and the copy of the club link with its Copy button (the link's one home is Members, M75) | T206 |
 | M48, M52 | `ScoringMethod`, "Seating approach" (`AllocatorWithReview`) and "Allocator" (`Manual`) as club settings and extension points: By hand is the table building strategy | T207 |
 | M63 | The row itself: Save draft and `save_tables_draft` | T204 |
 | M74 | When and how each person signed up, on the print page: paper is for running the night; the audit trail has it | T204 |
@@ -503,7 +503,7 @@ level above and can override it. Owner = the module that stores it.
 | S01 | Club name | club | none: entered at first run (decided 2026-12-09: never set at deploy) | Membership | from configuration `Club:Name` and `Club__Name` in `infra/` (T086) |
 | S02 | Default venue | club → series → night | none | Membership; GameNights for a series and night | built |
 | S03 | Time zone | club | none: asked at first run | Membership | Europe/London built in (T206) |
-| S04 | Day, start time, closing time | series; night | none: entered for each series and each one-off night. Not a club setting (decided 2026-12-09: a club can have a Monday night and a Thursday night) | GameNights | club defaults hold "Usual night", "Starts" and a closing time, with Monday, 19:00 and 23:00 built in (T206) |
+| S04 | Day, start time, closing time | series; night | none: entered for each series and each one-off night. Not a club setting (decided 2026-12-09: a club can have a Monday night and a Thursday night). The club defaults again hold an optional "Usual night" and "Starts", the starting values for a new series or one-off night (Martin, 2026-12-10, overriding T206) | GameNights | club defaults hold "Usual night", "Starts" and a closing time, with Monday, 19:00 and 23:00 built in (T206) |
 | S05 | Capacity limit (people) | club → series → night | none: nobody is refused | Membership; GameNights | built ("attendee limit" on the screens) |
 | S06 | Table limit (caps the games that run, never the players at a table) | club → series → night | none | Membership; GameNights | default 12 as built; not on a series or night (T202, T145) |
 | S07 | Average table size | club | 4 | Membership | built |

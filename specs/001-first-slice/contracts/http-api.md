@@ -31,8 +31,8 @@ To remove (T204): the club link operations with no night in the address (`GET /n
 /n/{link}/registrations`, `DELETE /n/{link}/registrations/{personId}`, `GET · PUT
 /n/{link}/ballots/{personId}`); the "current night" addresses `GET /host-call` and `GET
 /seating/current` (use `GET /game-nights/{id}/host-call` and `GET /game-nights/{id}/seating/draft`);
-`fitPhases` on `POST /game-nights`. To remove (T206): `meetingDay` and `startTime` from `GET · PUT
-/club/defaults`; a series and a one-off night must be given their own times. To change (T205): a
+`fitPhases` on `POST /game-nights`. T206 removed `meetingDay` and `startTime` from `GET · PUT
+/club/defaults`; they are back, optional (Martin, 2026-12-10, overriding T206): saved as given, empty means none; a series and a one-off night still keep their own times. To change (T205): a
 ballot `PUT` with no ranked game is saved; `PUT …/players` is not refused for a range outside
 BGG's; `PUT …/tutorial` and `…/teaching` work after voting closes; a first nomination is not marked
 preferred by itself. To change (T208): `POST …/seating/build` adopts its draft only when none is
@@ -284,7 +284,7 @@ Each returns the night control view for that night, as `GET /night-control` does
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | /club/defaults | — | `{ clubName, venue, meetingDay, startTime, closingTime, tables, capacity?, phaseSchedule }`: the club's name, venue, usual weekday, times, table limit, attendee limit (empty means none) and phase schedule |
+| GET | /club/defaults | — | `{ clubName, venue, meetingDay?, startTime?, closingTime, tables, capacity?, phaseSchedule }`: the club's name, venue, usual weekday and start time (each empty when none), end time, table limit, attendee limit (empty means none) and phase schedule |
 | PUT | /club/defaults | The same | Save them; returns them as saved. Nights already open keep theirs; a series with no venue, attendee limit or phase schedule of its own takes the club's for its next night. `capacity` empty or 0 means no attendee limit |
 
 Here `phaseSchedule` is text, one part per phase separated by `;`, each `Phase=opens/closes` with a
