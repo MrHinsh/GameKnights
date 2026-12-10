@@ -4,9 +4,10 @@ namespace GameKnights.Seating.Domain;
 
 /// <summary>
 /// Which list of policies applies where (FR-043, NM-16, T222): the club's standing list; a series' own
-/// list, or the club's when it has none; and and a night's own list, or else its series' (or the club's) as it
-/// is now. A change to the club reaches every series and night still following it, open or not; a night
-/// that differs keeps its own list. (A night does not freeze its list when it opens: that is undecided.) Stored as text under these keys.
+/// list, or the club's when it has none; and a night's own list, or else its series' (or the club's) until it
+/// opens. A night freezes its list, with each policy's settings, when it opens (decided 2026-12-10), so a later
+/// club or series change reaches only nights not yet open; an organiser can still change an open night's own
+/// list. Stored as text under these keys.
 /// </summary>
 public static class PolicyLevels
 {
@@ -47,6 +48,9 @@ public static class PolicyLevels
     /// <summary>A night goes back to its series' or the club's list as it is now: its own list goes.</summary>
     public static IReadOnlyList<(string Key, string? Value)> NightBackToParent(IReadOnlyDictionary<string, string> stored, GameNightId night) =>
         [(NightKey(night), null)];
+
+    /// <summary>The series a night opened in, if any.</summary>
+    public static Guid? SeriesOfNight(IReadOnlyDictionary<string, string> stored, GameNightId night) => SeriesOf(stored, night);
 
     private static Guid? SeriesOf(IReadOnlyDictionary<string, string> stored, GameNightId night) =>
         Guid.TryParse(Get(stored, NightSeriesKey(night)), out var s) ? s : null;

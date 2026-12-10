@@ -129,10 +129,13 @@ public enum PolicyFeature
 /// <summary>A policy as the organiser's Policies page lists it, with the feature it is grouped under.</summary>
 public sealed record PlacementRuleDto(
     string Name, string DisplayName, PlacementRuleKind Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings,
-    PolicyFeature Feature = PolicyFeature.KeepApart);
+    PolicyFeature Feature = PolicyFeature.KeepApart, bool? ParentOn = null, string? ParentSettings = null);
 
-/// <summary>One entry of the organiser's list: a rule by name and whether it is on, in order.</summary>
-public sealed record PlacementRuleChoice(string Name, bool On);
+/// <summary>
+/// One entry of a list: a rule by name, whether it is on, in order, and (for a series or night) its own
+/// settings as JSON, or null to take the club's.
+/// </summary>
+public sealed record PlacementRuleChoice(string Name, bool On, string? Settings = null);
 
 /// <summary>A Keep-apart pair (organisers only).</summary>
 public sealed record KeepApartPairDto(Guid Id, PersonId PersonA, PersonId PersonB);

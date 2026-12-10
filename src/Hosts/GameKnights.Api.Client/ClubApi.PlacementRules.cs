@@ -17,6 +17,10 @@ public partial interface IClubApi
     Task<ApiResult<PlacementRulesView>> ClearNightPlacementRulesAsync(Guid gameNightId, CancellationToken ct = default);
     /// <summary>A rule's settings as JSON, for example {"weightLimit":3.5}.</summary>
     Task<ApiResult<PlacementRulesView>> SetPlacementRuleSettingsAsync(string rule, string settingsJson, CancellationToken ct = default);
+    /// <summary>The policies at a scope: "club", "series" (id is the series) or "night" (id is the game night).</summary>
+    Task<ApiResult<PlacementRulesView>> GetPoliciesAsync(string scope, Guid? id = null, CancellationToken ct = default);
+    /// <summary>Turn policies on or off and change their settings at a scope; a series or night keeps the club's order.</summary>
+    Task<ApiResult<PlacementRulesView>> SetPoliciesAsync(string scope, Guid? id, IReadOnlyList<PlacementRuleChoice> rules, CancellationToken ct = default);
     Task<ApiResult<PlacementRulesView>> AddKeepApartPairAsync(Guid personA, Guid personB, CancellationToken ct = default);
     Task<ApiResult<PlacementRulesView>> RemoveKeepApartPairAsync(Guid pairId, CancellationToken ct = default);
     /// <summary>Mark or unmark someone as new to the club (FR-022b).</summary>
@@ -39,6 +43,19 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<PlacementRulesView>> SetPlacementRuleSettingsAsync(string rule, string settingsJson, CancellationToken ct = default) =>
         SendAsync<PlacementRulesView>(HttpMethod.Put, $"api/seating/placement-rules/{Uri.EscapeDataString(rule)}/settings",
             System.Text.Json.JsonDocument.Parse(string.IsNullOrWhiteSpace(settingsJson) ? "{}" : settingsJson).RootElement, ct);
+
+    private static string PoliciesPath(string scope, Guid? id) => (scope, id) switch
+    {
+        ("series", { } s) => $"api/series/{s}/policies",
+        ("night", { } n) => $"api/game-nights/{n}/policies",
+        _ => "api/seating/placement-rules",
+    };
+
+    public Task<ApiResult<PlacementRulesView>> GetPoliciesAsync(string scope, Guid? id = null, CancellationToken ct = default) =>
+        SendAsync<PlacementRulesView>(HttpMethod.Get, PoliciesPath(scope, id), null, ct);
+
+    public Task<ApiResult<PlacementRulesView>> SetPoliciesAsync(string scope, Guid? id, IReadOnlyList<PlacementRuleChoice> rules, CancellationToken ct = default) =>
+        SendAsync<PlacementRulesView>(HttpMethod.Put, PoliciesPath(scope, id), new PlacementRulesInput(rules), ct);
 
     public Task<ApiResult<PlacementRulesView>> AddKeepApartPairAsync(Guid personA, Guid personB, CancellationToken ct = default) =>
         SendAsync<PlacementRulesView>(HttpMethod.Post, "api/seating/placement-rules/KeepApart/pairs", new KeepApartPairInput(personA, personB), ct);

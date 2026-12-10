@@ -166,21 +166,41 @@ public class PlacementOverrideTests
     }
 
     [Fact]
-    public async Task An_open_night_follows_a_later_change_to_its_series_unless_it_differs()
+    public async Task A_club_or_series_change_after_a_night_opens_leaves_that_night_unchanged()
     {
         var series = Guid.NewGuid();
-        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
-        GameNightId following = GameNightId.New(), differing = GameNightId.New();
-        await OpenNight(following, series);
-        await OpenNight(differing, series);
-        await _settings.SetAsync(PolicyLevels.NightKey(differing), "[{\"name\":\"KeepApart\",\"on\":true}]", Ct);
+        await _rules.ChooseAsync([new("KeepApart", true), new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await _rules.SetSettingsAsync("NewcomersOffHeavyGames", "{\"weightLimit\":3.0}", _organiser, Ct);
+        await OpenNight(_night, series);
 
+        await _rules.ChooseAsync([new("KeepApart", false), new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await _rules.SetSettingsAsync("NewcomersOffHeavyGames", "{\"weightLimit\":2.0}", _organiser, Ct);
         await _rules.SetSeriesAsync(series, [new("KeepApart", false)], _organiser, Ct);
-        await OpenNight(following, Guid.NewGuid()); // announced again: it stays in its first series
+        await OpenNight(_night, Guid.NewGuid()); // announced again: it keeps what it froze
 
-        var stored = await _settings.GetAllAsync(Ct);
-        Assert.Contains("\"name\":\"KeepApart\",\"on\":false", PolicyLevels.Night(stored, following), StringComparison.Ordinal);
-        Assert.Contains("\"name\":\"KeepApart\",\"on\":true", PolicyLevels.Night(stored, differing), StringComparison.Ordinal);
+        var night = (await _rules.GetNightAsync(_night, _organiser, Ct)).Value!;
+        Assert.True(night.Single(r => r.Name == "KeepApart").On);
+        Assert.Contains("3", night.Single(r => r.Name == "NewcomersOffHeavyGames").Settings, StringComparison.Ordinal);
+        // A night not yet open still follows the club.
+        Assert.Contains("\"name\":\"KeepApart\",\"on\":false", PolicyLevels.Night(await _settings.GetAllAsync(Ct), GameNightId.New()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_organisers_change_to_an_open_night_applies_with_the_clubs_order_and_its_own_settings()
+    {
+        await _rules.ChooseAsync([new("KeepApart", true), new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await OpenNight(_night, null);
+
+        var changed = (await _rules.SetNightAsync(_night,
+            [new("NewcomersOffHeavyGames", true, "{\"weightLimit\":2.5}"), new("KeepApart", false)], _organiser, Ct)).Value!;
+
+        Assert.False(changed.Single(r => r.Name == "KeepApart").On);
+        Assert.Equal(["KeepApart", "NewcomersOffHeavyGames"], changed.Take(2).Select(r => r.Name));
+        var heavy = changed.Single(r => r.Name == "NewcomersOffHeavyGames");
+        Assert.Contains("2.5", heavy.Settings, StringComparison.Ordinal);
+        Assert.True(heavy.ParentOn);
+        Assert.True(changed.Single(r => r.Name == "KeepApart").ParentOn);
+        Assert.Contains(_settings.Events.Events.OfType<PlacementRulesChanged>(), e => e.Subject == _night.ToString());
     }
 
     [Fact]
@@ -224,9 +244,11 @@ public class PlacementOverrideTests
         list = (await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true)], _organiser, Ct)).Value!;
         Assert.Contains(list, r => r.Name == "NewcomersOffHeavyGames");
 
-        // Marking someone new sets up the newcomers feature.
+        // The newcomers group shows when the club counts newcomer nights (FR-044a), not because someone is marked new.
         await _rules.ChooseAsync([new("NewcomersOffHeavyGames", false)], _organiser, Ct);
         await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        Assert.DoesNotContain((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
+        _membership.Settings = _membership.Settings! with { NewcomerNights = 1 };
         Assert.Contains((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
     }
 

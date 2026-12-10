@@ -63,7 +63,7 @@ public sealed record SeatRuleView(Guid PersonId, string Rule, bool Warning, stri
 /// </summary>
 public sealed record PlacementRuleView(
     string Name, string DisplayName, string Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings,
-    string Feature = "");
+    string Feature = "", bool? ParentOn = null, string? ParentSettings = null);
 
 /// <summary>Two people kept apart (FR-046). Organisers only.</summary>
 public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);
@@ -78,7 +78,9 @@ public sealed record PlacementRulesView(
     IReadOnlyList<KeepApartPairView> Pairs,
     IReadOnlyList<PersonView> Newcomers,
     IReadOnlyList<PersonView> People,
-    Guid? GameNightId = null);
+    Guid? GameNightId = null,
+    string Scope = "club",
+    Guid? ScopeId = null);
 
 /// <summary>Body of PUT placement-rules: the rules in order, each on or off.</summary>
 public sealed record PlacementRulesInput(IReadOnlyList<PlacementRuleChoice> Rules);
