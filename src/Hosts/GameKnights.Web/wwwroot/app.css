@@ -288,12 +288,6 @@ input.num { width: 4.5rem; }
   .phase-row .row, .phase-row .row button { flex: 1 1 auto; }
   .schedule td .row { flex-wrap: wrap; }
 }
-
-/* "Use with your AI assistant" (T155): a link styled as the primary button, and a locked tile for people without an account. */
-a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 8px; text-decoration: none; }
-a.button.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.tile.locked { opacity: .8; box-shadow: inset 0 0 0 2px var(--line); }
-.badge { display: inline-block; align-self: flex-start; padding: .15rem .6rem; border-radius: 999px; background: var(--bar); color: var(--bar-ink); font-size: .85rem; font-weight: 600; }
 /* Build tables (design canvas board 16) */
 .help { background: var(--bar); color: var(--bar-ink); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 1rem; }
 .help strong { color: var(--accent); }
@@ -306,6 +300,12 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .scores td.points { font-family: var(--font-head); font-weight: var(--head-weight); }
 .table li.seat { background: var(--surface-2); border-radius: 8px; padding: .3rem .6rem; margin-bottom: .3rem; }
 .table li.drop { box-shadow: inset 0 0 0 2px var(--line); border-radius: 8px; padding: .4rem .6rem; }
+
+/* "Use with your AI assistant" (T155): a link styled as the primary button, and a locked tile for people without an account. */
+a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 8px; text-decoration: none; }
+a.button.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.tile.locked { opacity: .8; box-shadow: inset 0 0 0 2px var(--line); }
+.badge { display: inline-block; align-self: flex-start; padding: .15rem .6rem; border-radius: 999px; background: var(--bar); color: var(--bar-ink); font-size: .85rem; font-weight: 600; }
 
 /* The night on paper (FR-030): the print view, and every page printed. Printing uses the neutral
    theme's roles whatever the club's theme, so dark themes print dark ink on white paper. */

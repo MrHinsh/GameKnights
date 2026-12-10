@@ -50,6 +50,15 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt.
 
 ## GameNights
 
+> **Decided 2026-12-09 (no registration phase; phases belong to the mode).** Signing up and voting
+> are one act, so a series and a night have no registration window: `RegistrationCloses` and
+> `RegistrationClosedAt` below are as built and are to be removed (T197). A person can add their
+> name while the mode lets them (in Democracy, while Voting is open; the edges are open, plan.md
+> NM-8); organisers can add anyone at any time. How each phase closes is part of the night's
+> SelectionMode (Selection), not a field of the series or night. The club's default selection mode
+> is Selection's to store (as built it is on Membership's ClubSettings; T100). Tables, the table
+> limit, is none by default (as built the club default is 12; T202).
+
 **GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00), Venue (optional;
 the club's DefaultVenue when empty), ClosingTime, Tables (optional table limit; empty means no limit, the default), Capacity (optional; empty means no limit, the default), RegistrationCloses (Manual, default | Scheduled at a weekday and time), NextOpens (OnPreviousClose, default | DaysBefore n), SelectionMode (optional;
 the club's default when empty).

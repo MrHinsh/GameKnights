@@ -28,7 +28,7 @@ and are designed around journeys rather than one per API operation.
 | `who_am_i` | People | Your person id, name and role | `GET /api/me` |
 | `list_upcoming_nights` | GameNights | Upcoming nights, whether you're coming, which stage is open | `GET /api/me/nights` |
 | `get_night` | GameNights | One night in full: games offered, who's coming and their picks, tables | `GET /api/me/nights/{id}` |
-| `register_for_night` | GameNights | Register yourself for a night | `PUT /api/me/nights/{id}/registration` |
+| `register_for_night` | GameNights | Sign yourself up for a night (in Democracy, signing up goes with your picks: follow it with `set_my_picks`; M23) | `PUT /api/me/nights/{id}/registration` |
 | `withdraw_from_night` | GameNights | Withdraw yourself from a night | `DELETE /api/me/nights/{id}/registration` |
 | `get_organiser_dashboard` | GameNights | Organisers: the current night at a glance and the WhatsApp reminder | `GET /api/dashboard` |
 | `list_series` | GameNights | Organisers: the club's series (nights that repeat): how each repeats, its skipped dates, phase schedule and next night | `GET /api/series` |
@@ -39,7 +39,7 @@ and are designed around journeys rather than one per API operation.
 | `move_night` | GameNights | Organisers: move a night to another date; sign-ups and votes stay | `POST /api/game-nights/{id}/move` |
 | `cancel_night` (confirm) | GameNights | Organisers: cancel a night; it leaves the club link | `POST /api/game-nights/{id}/cancel` |
 | `get_night_control` | GameNights | Organisers: the upcoming nights (skipped dates too) and, for one night (default: the next), each phase: open, closed or not open yet, when, and its counts | `GET /api/night-control` |
-| `close_phase` | GameNights | Organisers: close the host call, voting or registration of a night now; closing the host call opens voting | `POST /api/game-nights/{id}/phases/{kind}/close` |
+| `close_phase` | GameNights | Organisers: close the host call or voting of a night now; closing the host call opens voting (as built it also takes `Registration`, to remove: T197) | `POST /api/game-nights/{id}/phases/{kind}/close` |
 | `open_phase` | GameNights | Organisers: open a phase that has not opened yet, now | `POST …/phases/{kind}/open` |
 | `reopen_phase` | GameNights | Organisers: reopen a closed phase until a time, or until closed by hand; not after tables are published | `POST …/phases/{kind}/reopen` |
 | `extend_phase` | GameNights | Organisers: give an open phase a new closing time, or keep it open until closed by hand | `POST …/phases/{kind}/extend` |
@@ -48,15 +48,28 @@ and are designed around journeys rather than one per API operation.
 | `set_my_picks` | Selection | Replace your picks while voting is open | `PUT /api/me/nights/{id}/ballot` |
 | `search_games` | Selection | Find a game by name or BGG link (cache, then BGG) | `GET /api/games/search` |
 | `get_my_nominations` | Selection | The current night's host call and your nominations | `GET /api/host-call` |
-| `nominate_game` | Selection | Offer to host a game (host call open, within the limit) | `POST /api/game-nights/{id}/nominations` |
+| `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199 | `POST /api/game-nights/{id}/nominations` |
 | `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
 | `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
 | `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |
 | `add_expansion`, `remove_expansion` | Selection | Expansions you'll bring | `POST`/`DELETE …/nominations/{nid}/expansions` |
+| `set_nomination_teaching` | Selection | How players learn your game: Watch a video (the default), Willing to teach or Must watch a video (FR-012b) | `PUT …/nominations/{nid}/teaching` |
+| `set_tutorial_link` | Selection | The tutorial link for your game (FR-012a) | `PUT …/nominations/{nid}/tutorial` |
+| `set_teach_answers` | Selection | Say "Needs a teach" or "Knows the game" for games on your picks (FR-016d) | `PUT /api/me/nights/{id}/ballot` |
 | `where_am_i_sitting` | Seating | Your table once published (default: your next night) | `GET /api/me/nights/{id}/table` |
 | `get_build_tables` | Seating | Organisers: the current night's Build tables: points and voters by game, strategies, draft tables, not seated yet | `GET /api/seating/current` |
 | `choose_table_building_strategy` | Seating | Organisers: run By hand, Borda or STV, optionally with the number of games | `POST /api/game-nights/{id}/seating/build` |
 | `set_games_that_run` | Seating | Organisers: the offers that run, one table each | `PUT /api/game-nights/{id}/seating/games-that-run` |
+| `propose_tables` | Seating | Organisers: run a strategy and keep its draft as a proposal, to compare | `POST /api/game-nights/{id}/seating/proposals` |
+| `adopt_tables_proposal` | Seating | Organisers: make a kept proposal the draft | `POST …/seating/proposals/{pid}/adopt` |
+| `set_games_to_run` | Seating | Organisers: set or clear how many games run | `PUT …/seating/games-to-run` |
+| `set_night_points` | Seating | Organisers: the points per rank and for OK, for this night (FR-021a) | `PUT …/seating/points` |
+| `add_table`, `remove_table`, `swap_table_game` | Seating | Organisers: add a table for an offered game, drop a table, change a table's game | `POST …/seating/tables`, `DELETE …/seating/tables/{tableNo}`, `PUT …/seating/tables/{tableNo}/game` |
+| `get_placement_rules`, `set_placement_rules` | Seating | Organisers: the placement rules, which are on and their order, for the standing list or one night (FR-043) | `GET`/`PUT /api/seating/placement-rules`, `GET`/`PUT /api/game-nights/{id}/seating/placement-rules` |
+| `clear_night_placement_rules` | Seating | Organisers: return one night to the standing list | `DELETE /api/game-nights/{id}/seating/placement-rules` |
+| `set_placement_rule_settings` | Seating | Organisers: a rule's own settings (Newcomers off heavy games: the weight limit) | `PUT /api/seating/placement-rules/{name}/settings` |
+| `add_keep_apart_pair`, `remove_keep_apart_pair` | Seating | Organisers: the Keep-apart pairs; only organisers ever see them (FR-046) | `POST`/`DELETE /api/seating/placement-rules/KeepApart/pairs` |
+| `mark_newcomer` | Seating (the mark is Membership's: T152) | Organisers: mark or unmark a member as new, or return them to the automatic flag (FR-022b) | `PUT /api/members/{personId}/new` |
 | `seat_person` | Seating | Organisers: seat, move or unseat a person in the draft | `PUT /api/game-nights/{id}/seating/draft` |
 | `save_tables_draft` | Seating | Organisers: confirm the saved draft (every change is saved as made) | `GET /api/seating/current` |
 | `publish_tables` | Seating | Organisers: publish the draft; later publishes tell only people whose seat changed | `POST /api/game-nights/{id}/seating/publish` |
@@ -71,7 +84,7 @@ and are designed around journeys rather than one per API operation.
 | `get_member_settings` | Membership | Organisers: a member's display name and, for account holders, which emails they get (FR-027a) | `GET /api/members/{id}/settings` |
 | `rename_member` (confirm) | Membership | Organisers: change a member's display name for them; audited with the organiser as actor | `PUT /api/members/{id}/name` |
 | `set_member_email` (confirm) | Membership | Organisers: turn one kind of email on or off for a member with an account; audited with the organiser as actor | `PUT /api/members/{id}/emails` |
-| `set_club_theme` | Membership | Organisers: the club's theme | `PUT /api/club/theme` |
+| `get_club_themes`, `set_club_theme` | Membership | Organisers: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
 | `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday, times, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
 | `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/channels` |
 | `get_email_setup` | Notifications | Organisers: the club's mail account (server, port, from address, user name, whether a password is stored) and whether email is on; the password is never shown | `GET /api/club/email` |
@@ -80,7 +93,7 @@ and are designed around journeys rather than one per API operation.
 
 The scheduling tools (`SchedulingTools` in `GameKnights.GameNights.Mcp`) and the club defaults tools
 (`ClubDefaultsTools` in `GameKnights.Membership.Mcp`) were added on 2026-12-09 (94597c4). A phase is
-`HostCall`, `Voting` or `Registration`; dates are `yyyy-MM-dd` and a closing time carries its UTC
+`HostCall` or `Voting` (as built also `Registration`, to remove: T197; there is no registration phase, decided 2026-12-09); dates are `yyyy-MM-dd` and a closing time carries its UTC
 offset. The bodies and refusals are in contracts/http-api.md, Scheduling, as built.
 
 The member settings tools (`MemberSettingsTools` in `GameKnights.Membership.Mcp`, 770e82f) and the
@@ -88,6 +101,16 @@ email setup tools (`EmailSetupTools` in `GameKnights.Notifications.Mcp`, 6880742
 2026-12-09. Their bodies and refusals are in contracts/http-api.md, Member settings and email setup,
 as built. The role-change email (fc006b7) has no tool of its own: it follows `make_organiser` and
 `step_down_organiser`, and a member turns it off with `set_my_email`.
+
+The teaching tools (d964d8d, b3d31be), the Build tables tools for proposals, the number of games,
+the night's points and tables (1220743) and the placement rule tools (21c2ecc) were added on
+2026-12-09 and listed here the same day, against `tests/Architecture/ParityTests.cs`.
+
+`plan.md` section 4 names the tool of every journey moment. Four organiser moments have an API
+operation planned or built and no tool named yet (plan.md, Needs Martin NM-17): nominate for a
+member (M21), sign up or vote for a member (M34), list the stage strategies (M49) and change an
+open night (M50). Offer to host, raffle tickets, host pick and claiming seats are Sortition's
+(feature 002) and have no tool here.
 
 ## System admin area, planned (not built)
 

@@ -40,7 +40,7 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 - Choose the mode for the club → club settings (`SelectionMode`); no screen yet.
 - Watch nominations and votes → Dashboard (`/organiser`).
-- Build and publish tables → Seating (`/organiser/seating`).
+- Build and publish tables → Build tables (`/organiser/build-tables`).
 - Set up a night by assistant → MCP (not built).
 
 ### Host

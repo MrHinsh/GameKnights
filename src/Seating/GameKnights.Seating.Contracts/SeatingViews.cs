@@ -49,6 +49,9 @@ public sealed record ProposalView(
     IReadOnlyList<string> Unseated, IReadOnlyList<string> Warnings, int FirstChoices);
 
 /// <summary>One table of a kept draft: its game, host and first names.</summary>
+<<<<<<< src/Seating/GameKnights.Seating.Contracts/SeatingViews.cs
+public sealed record ProposalTableView(int TableNo, string GameName, string Host, IReadOnlyList<string> Players);
+=======
 public sealed record ProposalTableView(int TableNo, string GameName, string Host, IReadOnlyList<string> Players);
 
 /// <summary>A placement rule's result on one seat: a hard rule's warning or a soft rule's hint (FR-045).</summary>
@@ -79,3 +82,4 @@ public sealed record PlacementRulesInput(IReadOnlyList<PlacementRuleChoice> Rule
 public sealed record KeepApartPairInput(Guid PersonA, Guid PersonB);
 
 public sealed record NewcomerInput(bool IsNew);
+>>>>>>> C:\Users\MartinHinshelwoodNKD\AppData\Local\Temp\claude\s\305006302744\scratchpad\sync\theirs
