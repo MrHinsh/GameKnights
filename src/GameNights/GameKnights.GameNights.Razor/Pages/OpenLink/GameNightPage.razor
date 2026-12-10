@@ -15,12 +15,12 @@
 @if (Nights is not null)
 {
     <h1>@Nights.ClubName</h1>
-    @if (MyName is { } name)
+    @if (SignedIn is null && MyName is { } name)
     {
         <p class="note">You're @name on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
     }
 
-    @if (Me is null && Chosen is null)
+    @if (Me is null && SignedIn is null && Chosen is null)
     {
         <section aria-labelledby="join">
             <h2 id="join">Join the club</h2>
@@ -58,12 +58,12 @@
             @foreach (var n in Nights.Nights)
             {
                 var when = n.Date.ToString("dddd d MMMM");
-                var coming = Me is { } me && n.RegisteredIds.Contains(me);
+                var coming = Who is { } me && n.RegisteredIds.Contains(me);
                 <li>
                     <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-current="@(View?.GameNightId == n.GameNightId ? "page" : null)"><strong>@when</strong></a>
                     <span class="meta">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm"), @n.Venue · @Places(n.Registered, n.Capacity)</span>
                     <div class="row wrap">
-                        @if (Me is not null)
+                        @if (Who is not null)
                         {
                             @if (coming)
                             {
@@ -79,7 +79,7 @@
                         {
                             <a href="@($"/n/{Link}/nights/{n.GameNightId}")" aria-label="@($"Vote for {when}")">Vote</a>
                         }
-                        @if (n.HostCallOpen && Me is not null)
+                        @if (n.HostCallOpen && Who is not null)
                         {
                             <a href="@($"/n/{Link}/nights/{n.GameNightId}/host")" aria-label="@($"Nominate games for {when}")">Nominate games</a>
                         }
@@ -104,7 +104,7 @@
 }
 else if (View is null)
 {
-    @if (Nights is null || Me is not null || Chosen is not null)
+    @if (Nights is null || Who is not null || Chosen is not null)
     {
         <p>Loading…</p>
     }
@@ -258,6 +258,13 @@ else
     /// <summary>The name-only member this browser remembers for this link (the attendee cookie), read while prerendering.</summary>
     [PersistentState] public Guid? Me { get; set; }
 
+    /// <summary>The signed-in account: already a member with a name, so it never sees the Join step (17.2, FR-055a).</summary>
+    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
+    private Guid? SignedIn;
+
+    /// <summary>Who the viewer is: their account when signed in, else the name this device remembers.</summary>
+    private Guid? Who => SignedIn ?? Me;
+
     private AttendeeNightsView? Nights;
     private string JoinName = "";
     private Guid? JoinKnownId;
@@ -315,6 +322,10 @@ else
 
     private async Task Reload()
     {
+        if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
+        {
+            SignedIn = account;
+        }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
             && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
         {
@@ -323,7 +334,7 @@ else
         }
         var nights = await Api.GetAttendeeNightsAsync(Link);
         Nights = nights.Value;
-        if (Nights is not null && Chosen is null && Me is null)
+        if (Nights is not null && Chosen is null && Me is null && SignedIn is null)
         {
             // The club link: join by name first, then the nights.
             View = null;
@@ -445,7 +456,7 @@ else
 
     private async Task RegisterFor(AttendeeNightView n) => await Run(async () =>
     {
-        var r = await Api.RegisterExistingAsync(Link, n.GameNightId, Me!.Value);
+        var r = await Api.RegisterExistingAsync(Link, n.GameNightId, Who!.Value);
         if (r.Ok)
         {
             await Reload();
@@ -457,7 +468,7 @@ else
 
     private async Task WithdrawFrom(AttendeeNightView n) => await Run(async () =>
     {
-        var r = await Api.WithdrawAsync(Link, n.GameNightId, Me!.Value);
+        var r = await Api.WithdrawAsync(Link, n.GameNightId, Who!.Value);
         if (r.Ok)
         {
             await Reload();

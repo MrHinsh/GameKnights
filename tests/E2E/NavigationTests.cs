@@ -41,6 +41,27 @@ public class NavigationTests(RunningApp app)
 
     private static ILocator Tabs(IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_signed_in_member_opens_Nights_and_is_never_asked_to_join_the_club(bool phone)
+    {
+        // Martin, 2026-12-10: Nights went to the night page and asked a signed-in person to "Join the club".
+        // A signed-in account is already a member with a name (17.2, FR-055a).
+        var page = await SignInAsync("Alex Organiser", "/organiser", phone);
+        var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
+        await nights.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/"));
+        await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+
+        var first = page.Locator("a[href*='/nights/']").First;
+        await first.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByText("on this device")).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task A_plain_member_sees_Nights_and_Me_only_and_is_refused_on_organiser_and_admin_pages()
     {
