@@ -762,7 +762,7 @@ adds or changes a screen or moment adds its API operation and MCP tool, and the 
   - **Build**: a Tastes query of want-to-play counts and members per game, shown on the host's game cards (files not named).
   - **Parity**: an API operation and an MCP tool for the per-game want-to-play counts and members (names not confirmed), in the same commit with the moment in `tests/Architecture/ParityTests.cs`.
   - **Tests**: a game two members want to play shows 2 and both names; a member with no BGG username is not counted; the counts follow the latest import (files not named).
-- [ ] T242 BGA username on My account (`/me`; decided 2026-12-10: "members can also add their BGA username, for planning online games"). A member sets or clears an optional Board Game Arena username (Person.BgaUsername, data-model.md). The field alone: planning online games happens outside the app, and nothing else is built for online games now (Martin 2026-12-10, "offline no need to build anything for now", plan NM-36). Row M116; page P32.
+- [x] T242 BGA username on My account (`/me`; decided 2026-12-10: "members can also add their BGA username, for planning online games"). A member sets or clears an optional Board Game Arena username (Person.BgaUsername, data-model.md). The field alone: planning online games happens outside the app, and nothing else is built for online games now (Martin 2026-12-10, "offline no need to build anything for now", plan NM-36). Row M116; page P32.
   - **Design (2026-12-10)**: [board 22](../../docs/design-canvas/MeProfile.dc.html) v2 shows the BGA field, approved 2026-12-10 ("all approved"); no longer design-blocked.
   - **Parity**: an API operation and an MCP tool to read and set it (names not confirmed), in the same commit with the moment in `tests/Architecture/ParityTests.cs`.
   - **Tests**: a signed-in member sets their BGA username on `/me`, sees it after a reload, and clears it (file not named).
@@ -944,4 +944,4 @@ Proposed, not decided by Martin: Phase 20 fits into the order like this.
   (NM-27) goes with T219 in slice 4; T102 (NM-21) goes with slice 3 as before. Where these sit in
   the order is proposed by nobody yet.
 
-- [ ] T244 Notifications route move and Home Admin section (decided 2026-12-10, Martin "accept recommendations"): /me/notifications serves Notifications (board 19) and /me/emails redirects to it; Home (board 6b) shows an Admin section to system admins only, with no Notifications tile. Tests: /me/emails redirects; a system admin sees the Admin section; a member does not.
+- [x] T244 Notifications route move and Home Admin section (decided 2026-12-10, Martin "accept recommendations"): /me/notifications serves Notifications (board 19) and /me/emails redirects to it; Home (board 6b) shows an Admin section to system admins only, with no Notifications tile. Tests: /me/emails redirects; a system admin sees the Admin section; a member does not.

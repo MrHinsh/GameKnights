@@ -101,13 +101,13 @@ public class MyPagesTests(RunningApp app)
         await NoSideScrollAsync(page);
         await Shot(page, phone ? "me-phone-375.png" : "me-desktop-1280.png");
 
-        var bgg = page.GetByLabel("BoardGameGeek username (optional)");
+        var bgg = page.GetByLabel("BGG username");
         await bgg.FillAsync(phone ? "dana_phone" : "dana_desk");
         await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByLabel("BoardGameGeek username (optional)")).ToHaveValueAsync(phone ? "dana_phone" : "dana_desk");
+        await Assertions.Expect(page.GetByLabel("BGG username")).ToHaveValueAsync(phone ? "dana_phone" : "dana_desk");
 
         // Someone else's name is refused, and nothing else changes.
         await page.GetByLabel("Your name").FillAsync("Alex Organiser");
@@ -116,11 +116,61 @@ public class MyPagesTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(page.GetByLabel("Your name")).ToHaveValueAsync("Dana Player");
 
-        await page.GetByLabel("BoardGameGeek username (optional)").FillAsync("");
+        // Board Game Arena (T242): set, kept after a reload, cleared.
+        var bga = page.GetByLabel("Board Game Arena username (optional)");
+        await bga.FillAsync(phone ? "dana_bga_p" : "dana_bga_d");
         await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByLabel("Board Game Arena username (optional)")).ToHaveValueAsync(phone ? "dana_bga_p" : "dana_bga_d");
+        await page.GetByLabel("Board Game Arena username (optional)").FillAsync("");
+
+        await page.GetByLabel("BGG username").FillAsync("");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByLabel("Board Game Arena username (optional)")).ToHaveValueAsync("");
         await page.GotoAsync(app.BaseUrl + "/");
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^My account") })).ToContainTextAsync("BGG username not set");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_member_reads_how_to_connect_an_AI_assistant_from_My_account(bool phone)
+    {
+        var page = await SignInAsync("Dana Player", "/me", phone);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Use with your AI assistant") }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/me/ai-assistant");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Use with your AI assistant", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#mcp-address")).ToHaveTextAsync(app.BaseUrl.TrimEnd('/') + "/mcp");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^[123]\\. ") })).ToHaveTextAsync(
+            ["1. Copy the server address", "2. Add it to your assistant", "3. What you can ask it"]);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("Organisers can also run the night through it.")).ToHaveCountAsync(0);
+        await NoSideScrollAsync(page);
+        await Shot(page, phone ? "ai-assistant-phone-375.png" : "ai-assistant-desktop-1280.png");
+
+        // Signed out, it shows locked.
+        var visitor = await (await app.Browser.NewContextAsync(Size(phone))).NewPageAsync();
+        await visitor.GotoAsync(app.BaseUrl + "/me/ai-assistant");
+        await Assertions.Expect(visitor.GetByText("Login required")).ToBeVisibleAsync();
+        await Assertions.Expect(visitor.GetByRole(AriaRole.Link, new() { Name = "Create an account" })).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_member_who_is_not_a_system_admin_sees_no_Admin_or_Organise_section_on_Home(bool phone)
+    {
+        var page = await SignInAsync("Dana Player", "/me", phone);
+        await page.GotoAsync(app.BaseUrl + "/");
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Your pages" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Admin", Exact = true })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Organise", Exact = true })).ToHaveCountAsync(0);
     }
 
     // A browser push service is not reachable from the test browser: the page's own flow runs, with the browser's

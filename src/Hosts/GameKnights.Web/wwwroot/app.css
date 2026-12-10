@@ -694,6 +694,13 @@ button.me-cancel, a.button.me-cancel { background: transparent; color: var(--ink
 .topbar a.areas-sub { display: inline-flex; align-items: center; min-height: 44px; margin-right: 1rem; color: var(--bar-ink); text-decoration: none; font-size: .9em; opacity: .85; border-bottom: 3px solid transparent; }
 .topbar a.areas-sub.active { opacity: 1; font-weight: 700; border-bottom-color: var(--bar-ink); }
 @media (max-width: 40rem) { .topbar a.areas-sub { display: none; } }
+/* Use with your AI assistant (board 31). */
+.me-page .ai-step h2 { font-size: 1.125rem; margin: 0 0 .5rem; }
+.ai-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.ai-copy code { flex: 1 1 16rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); overflow-wrap: anywhere; }
+.ai-copy button { min-height: 44px; }
+.ai-asks { margin: 0; padding-left: 1.2rem; }
+.ai-asks li { margin: .35rem 0; }
 .me-menu a.me-past { display: none; }
 @media (max-width: 40rem) { .me-menu a.me-past { display: flex; } }
 .me-page .nt-email h2 { flex: 1 1 18rem; font-size: 1.125rem; overflow-wrap: anywhere; }
