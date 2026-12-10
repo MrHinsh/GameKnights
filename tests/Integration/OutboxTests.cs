@@ -41,7 +41,12 @@ public sealed class SqlServerApp : IAsyncLifetime
         _aspire = await builder.BuildAsync(ct);
         await _aspire.StartAsync(ct);
         await _aspire.ResourceNotifications.WaitForResourceHealthyAsync("club", ct);
-        var connection = await _aspire.GetConnectionStringAsync("club", ct);
+        // The SQL container is persistent and shared with local runs, so an earlier schema may still be
+        // there: each run gets its own new database, which the app creates from the current model.
+        var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(await _aspire.GetConnectionStringAsync("club", ct))
+        {
+            InitialCatalog = $"club_test_{Guid.NewGuid():N}",
+        }.ConnectionString;
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseEnvironment("Testing")
             .UseSetting("ConnectionStrings:club", connection)
