@@ -25,7 +25,7 @@ and are designed around journeys rather than one per API operation.
 
 | Tool | Capability | What it does | API operation |
 | --- | --- | --- | --- |
-| `who_am_i` | People | Your person id, name and role | `GET /api/me` |
+| `who_am_i` | People | Your person id, name and role (decided 2026-12-10, T228: whether it also returns the remembered club link is not confirmed) | `GET /api/me` |
 | `list_upcoming_nights` | GameNights | Upcoming nights, whether you're coming, which stage is open | `GET /api/me/nights` |
 | `get_night` | GameNights | One night in full: games offered, who's coming and their picks, tables | `GET /api/me/nights/{id}` |
 | `register_for_night` | GameNights | Sign yourself up for a night (in Democracy, signing up goes with your picks: follow it with `set_my_picks`; M23) | `PUT /api/me/nights/{id}/registration` |
@@ -114,7 +114,7 @@ tools is built yet:
 | --- | --- | --- | --- | --- |
 | `nominate_for_member` | Selection | Organisers: nominate, change or withdraw a nomination for a chosen member (proxy) | `POST`/`PUT`/`DELETE /api/game-nights/{id}/nominations/for/{personId}`, `PUT /api/game-nights/{id}/nominations/{nid}/teaching/for/{personId}` | M21 · T149 |
 | `sign_up_for_member` | GameNights, Selection | Organisers: sign a member up, or set their picks, for them (proxy), at any time | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT /api/game-nights/{id}/ballots/{personId}` | M34 · T201 |
-| `list_strategies` | Selection | Organisers: every stage strategy by name, its settings and whether it is built | `GET /api/selection/strategies` | M49 · T100 (built 2026-12-10, p20-C) |
+| `list_strategies` | Selection | Organisers: every stage strategy by name (Open host call is `open-host-call`, NM-27), its settings and whether it is built | `GET /api/selection/strategies` | M49 · T100 (built 2026-12-10, p20-C) |
 | `change_night` | GameNights | Organisers: change an open night's venue, closing time, capacity limit or table limit | `PUT /api/game-nights/{id}/settings` | M50 · T144 |
 | `set_table_players` | Seating | Organisers: change a table's minimum and maximum players | `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}` | M101 · T208 (built 2026-12-10, p20-C) |
 
@@ -137,24 +137,29 @@ organiser, not the host (`set_nomination_players`, `add_expansion`, `remove_expa
 ## System admin area (planned; decided 2026-12-09 and 2026-12-10)
 
 Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
-T196) and 2026-12-10 (NM-1 to NM-4): a System admin area, separate from the organiser screens,
-holding Theme, Email setup, Import, Export and Backup, for **system admins** only (a new role:
+T196) and 2026-12-10 (NM-1 to NM-4, NM-24, NM-26): a System admin area, separate from the organiser
+screens, holding Theme, Email setup, System admins, Import, Export and Backup, for **system admins** only (a new role:
 whoever ran first run, plus the people a system admin names). Each moment has its screen, its API
 operation and its tool, unless the journey list exempts it with a reason; no exemption is decided.
-The area, Theme and Email setup are slice 1; Import, Export and Backup are a later slice. The tool
-names below are decided (2026-12-10); the API operations are named to match.
+The whole area is slice 1, Import, Export and Backup included (NM-26). A caller who is not a system
+admin is refused with `not-system-admin` (NM-24). The tool names below are decided (2026-12-10),
+except the backup schedule ones, which follow the other backup names; the API operations are named
+to match.
 
 | Tool | What it does | API operation | State |
 | --- | --- | --- | --- |
 | `set_club_theme` (with `get_club_themes`, which reads the themes) | Theme (FR-051): choose the club's theme; page `/admin/theme` | `PUT /api/club/theme`, `GET /api/club/themes` | Tools built, for organisers; system admins only and the move are T192 |
 | `get_email_setup`, `set_email_setup`, `send_test_email` | Email setup (FR-051a): the club's own SMTP account set in the app, off by default, with a test send; page `/admin/email` | `GET`/`PUT /api/club/email`, `POST /api/club/email/test` | Tools built, for organisers; system admins only and the move are T192 |
-| `import_club_history` | Import: load the club's history from the club import file (contracts/club-import.md); page `/admin/import` | `ImportClubHistory` (path as first written `POST /api/import`, not confirmed) | Not built; later slice (T193) |
-| `export_club_data` | Export: the whole club's data as one JSON file in the shape of the club import file; not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`); page `/admin/export` | `ExportClubData` (`GET /api/export`, not confirmed) | Not built; later slice (T194) |
-| `list_backups` | Backup: see the backups in blob storage; page `/admin/backups` | `ListBackups` (`GET /api/backups`, not confirmed) | Not built; later slice (T195) |
-| `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/backups`, not confirmed) | Not built; later slice (T195) |
-| `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/backups/{id}/restore`, not confirmed) | Not built; later slice (T195) |
+| `add_system_admin`, `remove_system_admin` (confirm) | System admins (NM-24): name or remove a system admin, picked from the club's members who have an account; at least one always remains; audited; page `/admin/people` | `PUT`, `DELETE /api/admin/system-admins/{personId}` | Not built (T227) |
+| `import_club_history` | Import: load the club's history from the club import file (contracts/club-import.md); page `/admin/import` | `ImportClubHistory` (path as first written `POST /api/import`, not confirmed) | Not built; slice 1, NM-26 (T193) |
+| `export_club_data` | Export: the whole club's data as one JSON file in the shape of the club import file; not the per-night CSVs (`export_registrations_csv`, `export_tables_csv`); page `/admin/export` | `ExportClubData` (`GET /api/export`, not confirmed) | Not built; slice 1, NM-26 (T194) |
+| `list_backups` | Backup: see the backups in blob storage; page `/admin/backups` | `ListBackups` (`GET /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
+| `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/backups`, not confirmed) | Not built; slice 1, NM-26 (T195) |
+| `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/backups/{id}/restore`, not confirmed) | Not built; slice 1, NM-26 (T195) |
+| `get_backup_schedule`, `set_backup_schedule` | Backup: how often backups run and how long they are kept (NM-26); SSBG's values weekly on Tuesday, kept 30 days; the product default is not decided | `GetBackupSchedule`, `SetBackupSchedule` (paths not confirmed) | Not built (T213) |
 
-Naming another system admin has no tool named yet (plan.md, NM-24). Whether sign-in setup or the BGG
+Browser notifications (slice 1, NM-25) have no tool named yet: the "turn on notifications" control
+waits on its design (T226). Whether sign-in setup or the BGG
 token get tools here is not decided.
 ## Resources
 

@@ -46,7 +46,7 @@ public static class MembershipApi
     /// <summary>The System admin area's check (FR-050): signed in, and a system admin.</summary>
     private static async Task<Refusal?> IsSystemAdminAsync(IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
         await current.GetPersonIdAsync() is not { } me ? Refuse.Forbidden("sign-in-required", "Sign in as a system admin first.")
-        : !await membership.IsSystemAdminAsync(me, ct) ? Refuse.Forbidden("system-admins-only", "Only system admins can change the club's theme.")
+        : !await membership.IsSystemAdminAsync(me, ct) ? Refuse.Forbidden("not-system-admin", "Only system admins can change the club's theme.")
         : null;
 
     private static async Task<ApiResult<ClubLookView>> SetThemeAsync(IChangeClubSettings change, ICurrentMember current, string theme, CancellationToken ct)

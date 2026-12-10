@@ -81,6 +81,6 @@ public sealed class EmailSetupScreen(
         // Email setup is in the System admin area (FR-050, FR-051a; T192).
         return await membership.IsSystemAdminAsync(me, ct)
             ? ApiResult<PersonId>.Success(me)
-            : ApiResult<PersonId>.Fail("system-admins-only", "Only system admins can set up the club's email.");
+            : ApiResult<PersonId>.Fail("not-system-admin", "Only system admins can set up the club's email.");
     }
 }

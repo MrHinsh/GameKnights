@@ -628,7 +628,8 @@ record of what was asked then.
   people they name. This is a new role, **system admin**. Organisers who are not system admins
   cannot open it.
 - Q: Which slice (NM-2)? → A: The area and the moves of Theme and Email setup into it are slice 1.
-  Import, Export and Backup come in a later slice (which one is not decided).
+  Import, Export and Backup come in a later slice (which one is not decided). (Moved into slice 1
+  the same day: NM-26, below.)
 - Q: Addresses and names (NM-3)? → A: `/admin/theme`, `/admin/email`, `/admin/import`,
   `/admin/export`, `/admin/backups`. An "Admin" link in the header is seen only by system admins.
   Tools: `import_club_history`, `export_club_data`, `list_backups`, `take_backup`,
@@ -654,7 +655,7 @@ record of what was asked then.
   may be one menu or several. It is not designed yet: a new design is needed and must be approved
   by Martin before any of it is built.
 - Q: The name of Democracy's host selection strategy (NM-12)? → A: "Open host call" (it was
-  "Volunteer").
+  "Volunteer"); the code is renamed too, strategy id `open-host-call` (NM-27, next session).
 - Q: "Closes soon" (NM-13)? → A: Up to 3 reminders, each on its own timer before a scheduled close,
   configurable. Each can go to browser notifications, email, or both. Browser notifications are new
   and needed by this decision; their design is not decided, and which slice they are built in is
@@ -687,8 +688,74 @@ record of what was asked then.
 - Q: A 19:00 start time when none is set (from the build)? → A: No fallback in code; the series
   start time is asked at first run.
 - Still open: which strategy owns the Host call phase in code (NM-21); the navigation's design
-  (NM-11); the design of browser notifications and their slice (NM-13); the slice of Import, Export
-  and Backup (NM-2).
+  (NM-11; approved later the same day, layout C); the design of browser notifications and their slice (NM-13); the slice of Import, Export
+  and Backup (NM-2). (The slices, NM-24 and NM-27 were answered later the same day: see the next
+  session.)
+
+### Session 2026-12-10 (NM-24 to NM-27)
+
+Martin answered the questions the session above raised, and closed NM-21.
+
+- Q: Which strategy owns the Host call phase (NM-21)? → A: None. Phases belong to the selection
+  mode, as decided 2026-12-09. Democracy declares its phases: Host call, then Voting. Strategies do
+  not own or contribute phases; they run inside the mode's phases. The flow is unchanged: open the
+  app, click "Host games", then pick games; one engine for all nights.
+
+- Q: Naming another system admin (NM-24)? → A: A "System admins" page at `/admin/people`: pick from
+  the club's members who have an account, add or remove. API: `PUT /api/admin/system-admins/{personId}`
+  and `DELETE` on the same address. MCP tools: `add_system_admin`, `remove_system_admin`. A caller who
+  is not a system admin is refused with 403 `not-system-admin`. There is always at least one system
+  admin. The role lives in Membership, and every change is audited. It is a new page, so it is built
+  only once Martin has approved its design.
+- Q: Browser notifications: which slice (NM-25)? → A: Slice 1, alongside email. Email is unlikely to
+  be available at launch, and email cannot reach people who do not sign in. Each of the 3 "closes
+  soon" reminders can go by email, browser notification or both. Browser notifications need a
+  design Martin approves: the "turn on notifications" control and where it lives. The 3 reminders
+  default to 12 hours, 5 hours and 1 hour before a scheduled close. Still open: their default
+  channels.
+- Q: Import, Export and Backup: which slice (NM-26)? → A: Slice 1, all of them: the pages, restore,
+  and the scheduled backup worker writing to blob storage, so that end-to-end test scenarios can be
+  run. Their pages need designs Martin approves. How often backups run and how long they are kept
+  is a setting the system admin chooses on the Backups page, with its own API operation and MCP
+  tool. SSBG's values: weekly on Tuesday, kept for 30 days. SSBG's values are not product defaults
+  (NM-15); whether these are also the product default is open.
+- Q: "Open host call": only what people see, or the code too (NM-27)? → A: Once a name is agreed it
+  is used consistently at every layer (screaming architecture: names say the domain purpose in the
+  users' language). The folder `src/Selection/HostSelection/Volunteer/` becomes
+  `src/Selection/HostSelection/OpenHostCall/`, with its projects and classes; the strategy id is
+  `open-host-call` in the API and MCP; a data migration renames stored nights holding the old name;
+  the contracts and READMEs follow.
+- Still open: the navigation's design (NM-11); the default channels of the 3 reminders (NM-25);
+  whether SSBG's backup schedule (weekly on Tuesday, kept 30 days) is also the product default
+  (NM-26); the designs of the System admins, Import, Export and Backups pages
+  and of browser notifications. (The navigation's design was approved later the same day: see the
+  next session.)
+
+### Session 2026-12-10 (navigation, layout C)
+
+- Q: Which navigation layout (NM-10, NM-11)? → A: Layout C, approved for build
+  (`design/navigation/project/OptionC.dc.html`; A and B are history only): a short header (Nights;
+  Organise for organisers; Admin for system admins; the person's name as a Me menu); a side menu
+  inside Organise and inside Admin; on a phone up to three bottom tabs (Nights, Organise, Me), with
+  Admin under Me. Organise and Admin items are hidden, not disabled, for people without the role
+  (FR-055).
+- Q: What does Nights open for a signed-in member? → A: The club's nights list (`/n/{link}`): a
+  signed-in account remembers the club link the first time the person uses it (FR-055a).
+- Q: What does a person see first? → A: The current night, like the sheet: with exactly one active
+  night its page is shown directly (club link, Home with a known club link, Nights); with two or
+  more, the nights list (FR-055b). Active: from the Host call opening until the night has happened; with none
+  active, the nights list with the next night at the top and when it opens.
+- Q: The organiser menu? → A: Dashboard, Nights and series, Build tables, Members, Policies, Club
+  settings, Audit trail. The Admin menu: Theme, Email, Import, Export, Backups, System admins.
+- Q: "Use with your AI assistant"? → A: In no menu and on no tile; only a page reached from inside
+  the person's own account page.
+- Found by the information architecture review (a defect, not a decision): organiser pages are
+  gated by `[Authorize]` alone, not by the organiser role (T229).
+- Still open (proposed by the review, not decided): the account page's route (`/me`) and
+  `/me/channels` becoming `/me/emails`; `/host-call` redirecting to the night's host page; an
+  `/admin` landing page; a role check on each organiser page; Series under Nights
+  (`/organiser/nights/series`); Policies linked from Build tables and Series; what Nights shows to a
+  signed-in person who has not used the club link.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -1377,17 +1444,18 @@ paper.
   whichever sign-in the deployment is configured with and returns the person to the page they were
   going to, the home page by default. The header and the home page MUST link to it.
 
-**System admin area** (decided 2026-12-09; who, where and which slice decided 2026-12-10; the area is not built)
+**System admin area** (decided 2026-12-09; who, where, which slice and naming system admins decided 2026-12-10; the area is not built)
 
 - **FR-050**: The app MUST have a System admin area, separate from the organiser screens, that
   holds Theme, Email setup, Import, Export and Backup. Every moment in it MUST have its screen, its
   API operation and its MCP tool, unless the journey list exempts that moment with a reason, and
   the parity test MUST pass. Only a **system admin** MAY use it (decided 2026-12-10): a new role,
   held by whoever ran first run and by the people a system admin names; organisers who are not
-  system admins cannot open it. Its pages are `/admin/theme`, `/admin/email`, `/admin/import`,
-  `/admin/export` and `/admin/backups`, and an "Admin" link in the header MUST be shown to system
-  admins only. The area, Theme and Email setup are slice 1; Import, Export and Backup are a later
-  slice (which one is not decided). To confirm: whether sign-in setup appears in it (the BGG token
+  system admins cannot open it. Its pages are `/admin/theme`, `/admin/email`, `/admin/people`,
+  `/admin/import`, `/admin/export` and `/admin/backups`, and an "Admin" link in the header MUST be
+  shown to system admins only. The whole area is slice 1, Import, Export and Backup included
+  (decided 2026-12-10, NM-26). Its new pages (System admins, Import, Export, Backups) MUST NOT be
+  built until Martin has approved their designs. To confirm: whether sign-in setup appears in it (the BGG token
   does not: it stays in Key Vault).
 - **FR-051**: (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
   theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
@@ -1403,32 +1471,62 @@ paper.
   (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
   are built, with the page in the organiser area as `/organiser/email`; the page MUST move to the
   System admin area (`/admin/email`).
-- **FR-052**: (Later slice.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
+- **FR-052**: (Slice 1; decided 2026-12-10, NM-26.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
   (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
   build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import.
-- **FR-053**: (Later slice.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
+- **FR-053**: (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
   club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
   is separate from the per-night exports of FR-030, which stay.
-- **FR-054**: (Later slice.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
+- **FR-054**: (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
   `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
   MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
   restore MUST be confirmed by typing the club's name and MUST take a backup automatically first
-  (decided 2026-12-10).
+  (decided 2026-12-10). How often backups are taken and how long they are kept MUST be a setting
+  the system admin chooses on the Backups page, with its API operation and MCP tool (decided
+  2026-12-10, NM-26). SSBG's values are weekly on Tuesday, kept for 30 days; whether they are also
+  the product default is not decided.
+- **FR-054a**: (Decided 2026-12-10, NM-24.) The System admin area MUST have a "System admins" page
+  (`/admin/people`) where a system admin picks from the club's members who have an account and adds
+  or removes a system admin, with its API operations (`PUT` and `DELETE
+  /api/admin/system-admins/{personId}`) and its MCP tools (`add_system_admin`,
+  `remove_system_admin`). A caller who is not a system admin MUST be refused with 403
+  `not-system-admin`. There MUST always be at least one system admin. The role lives in Membership,
+  and every change MUST be audited.
 
-**Navigation** (decided 2026-12-10; not designed)
+**Navigation** (decided 2026-12-10; layout C approved the same day)
 
 - **FR-055**: Navigation MUST serve members, organisers and system admins; organisers and system
-  admins may also be members who take part. It may be one menu or several. The whole navigation is
-  to be rebuilt, following the design canvas, from a new design that Martin approves before any of
-  it is built. "Use with your AI assistant" MUST NOT be in any menu: it is shown only on the
-  person's own admin page, which MUST have an MCP page telling them how to use it.
+  admins may also be members who take part. The whole navigation is to be rebuilt, following the
+  design canvas. "Use with your AI assistant" MUST NOT be in any menu or on any tile: it is shown
+  only on the person's own account page, which MUST have an MCP page telling them how to use it.
+  **Layout C is approved for build** (decided 2026-12-10;
+  `design/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
+  - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the
+    person's name as a Me menu (My account, Sign out);
+  - a side menu inside Organise: Dashboard, Nights and series, Build tables, Members, Policies, Club
+    settings, Audit trail; and inside Admin: Theme, Email, Import, Export, Backups, System admins;
+  - on a phone, at most three bottom tabs (Nights, Organise, Me), with Admin under Me for system
+    admins;
+  - Organise and Admin items MUST be hidden, not disabled, for people without the role.
+- **FR-055a**: (Decided 2026-12-10.) A signed-in account MUST remember the club link the first time
+  the person uses it, so that Nights opens the club's nights list (`/n/{link}`). Still open: what
+  Nights shows to a signed-in person who has never used the link.
+- **FR-055b**: (Decided 2026-12-10, like the sheet.) The default view MUST be the current night:
+  arriving by the club link, at Home for a person whose club link is known, or through Nights, when
+  exactly one night is active that night's page MUST be shown directly; when two or more are
+  active, the nights list MUST be shown. Decided 2026-12-10: a night is active from when its Host call opens until the
+  night has happened (its date and time have passed); with no active night, the nights list MUST
+  show the next scheduled night at the top with a line saying when it opens.
 
 **Closes soon reminders** (decided 2026-12-10)
 
 - **FR-056**: Before a scheduled close, up to 3 "closes soon" reminders MUST be sent, each on its
   own timer, configurable. Each reminder MUST go to browser notifications, email, or both, as set.
-  Browser notifications are new and needed by this decision; their design is not decided, and which
-  slice builds them is open.
+  Browser notifications are new and are built in slice 1, alongside email (decided 2026-12-10,
+  NM-25): email is unlikely to be available at launch, and it cannot reach people who do not sign
+  in. The "turn on notifications" control, and where it lives, MUST NOT be built until Martin has
+  approved its design. The reminders default to 12 hours, 5 hours and 1 hour before the close
+  (decided 2026-12-10, NM-25); their default channels are not decided.
 
 **Audit and privacy**
 
@@ -1458,7 +1556,7 @@ paper.
 - **Game night**: one dated occurrence, from a series or one-off, with its venue, closing time,
   optional capacity limit (none by default), optional table limit (none by default), phases and settings snapshot
   (selection mode and stage settings).
-- **Phase**: a timed part of selection contributed by the night's stage strategies (for Democracy: host
+- **Phase**: a timed part of selection declared by the night's selection mode, never by a strategy (decided 2026-12-10, NM-21; for Democracy: host
   call and voting), which closes when the organiser decides (the default) or at a scheduled time.
 - **Registration**: a member's place on a game night.
 - **Game**: a BGG game with cached details, its mechanisms and description included.

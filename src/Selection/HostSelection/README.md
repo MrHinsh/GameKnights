@@ -6,7 +6,7 @@ Every night needs hosts to bring and run games. Clubs differ in how they find th
 
 ## What choosing it decides
 
-Who hosts on a game night. The night's selection mode chooses (Democracy names Volunteer, renamed "Open host call" on 2026-12-10, task T219).
+Who hosts on a game night. The night's selection mode chooses (Democracy names Volunteer, renamed "Open host call", id `open-host-call`, at every layer on 2026-12-10, task T219; its folder becomes `OpenHostCall/`).
 
 ## How the choices differ
 
