@@ -103,7 +103,7 @@
                 }
                 @if (context.User.IsInRole("SystemAdmin"))
                 {
-                    @* Board 6b's Admin section: the Admin pages that are built (Backups and System admins join as they are). *@
+                    @* Board 6b's Admin section: the Admin pages that are built (Backups joins when it is). *@
                     <section aria-labelledby="adm">
                         <h2 id="adm">Admin</h2>
                         <p class="hm-sub">For system admins only.</p>
@@ -114,6 +114,10 @@
                                     <span class="hm-status">@EmailStatus</span>
                                 }</a></li>
                             <li><a class="tile" href="/admin/import"><strong>Import and export</strong><span>Load the club's sheet history; export the club's data.</span></a></li>
+                            <li><a class="tile" href="/admin/people"><strong>System admins</strong><span>Who can run the site.</span>@if (AdminsStatus is not null)
+                                {
+                                    <span class="hm-status">@AdminsStatus</span>
+                                }</a></li>
                         </ul>
                     </section>
                 }
@@ -231,6 +235,7 @@
     private string? BuildStatus;
     private string? MembersStatus;
     private string? EmailStatus;
+    private string? AdminsStatus;
 
     protected override async Task OnInitializedAsync()
     {
@@ -289,6 +294,11 @@
         if (user.IsInRole("SystemAdmin") && await Api.GetEmailSetupAsync() is { Ok: true, Value: { } email })
         {
             EmailStatus = email.On ? "Email is on" : "Email is off";
+        }
+
+        if (user.IsInRole("SystemAdmin") && await Api.GetSystemAdminsAsync() is { Ok: true, Value: { } admins })
+        {
+            AdminsStatus = admins.Admins.Count == 1 ? "1 system admin" : $"{admins.Admins.Count} system admins";
         }
 
         Loaded = true;

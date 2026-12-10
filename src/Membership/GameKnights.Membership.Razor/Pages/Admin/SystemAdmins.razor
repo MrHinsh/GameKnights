@@ -1,0 +1,132 @@
+@page "/admin/people"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "SystemAdmin")]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+@* System admin: who the system admins are, add one, remove one (board 30, docs/design-canvas/AdminSystemAdmins.dc.html; FR-054a, T227). *@
+<PageTitle>System admins</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="ad-page">
+    <h1>System admins</h1>
+
+    <p class="help" role="note"><strong>Help:</strong> System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.</p>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (View is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        <section class="panel" aria-labelledby="now">
+            <h2 id="now">System admins (@View.Admins.Count)</h2>
+            <div class="table-wrap">
+                <table class="picks" aria-labelledby="now">
+                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var a in View.Admins)
+                        {
+                            <tr>
+                                <th scope="row">@a.Name@if (a.You)
+                                    {
+                                        <span class="chip ad-you">You</span>
+                                    }</th>
+                                <td>@a.Email</td>
+                                <td><button class="pol-ghost" disabled="@(Busy || View.Admins.Count <= 1)" aria-label="@($"Remove {a.Name}")" @onclick="() => Remove(a)">Remove</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">When only one is left, Remove is turned off: "There must always be one system admin."</p>
+        </section>
+
+        <section class="panel" aria-labelledby="add">
+            <h2 id="add">Add a system admin</h2>
+            <div class="fields ad-actions end">
+                <div class="field wide">
+                    <label for="add-who">Member with an account</label>
+                    <select id="add-who" @bind="Chosen" disabled="@Busy">
+                        <option value="">Choose a member</option>
+                        @foreach (var c in View.Candidates)
+                        {
+                            <option value="@c.PersonId">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <button class="primary" disabled="@(Busy || string.IsNullOrEmpty(Chosen))" aria-busy="@(Busy ? "true" : null)" @onclick="Add">Add</button>
+            </div>
+            <p class="note">Name-only members can't be picked. Each change is recorded in the audit trail.</p>
+        </section>
+    }
+</div>
+
+@code {
+    private SystemAdminsView? View;
+    private string Chosen = "";
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnInitializedAsync() => Show(await Api.GetSystemAdminsAsync(), null);
+
+    private async Task Add()
+    {
+        if (!Guid.TryParse(Chosen, out var id))
+        {
+            return;
+        }
+
+        var name = View?.Candidates.FirstOrDefault(c => c.PersonId == id)?.Name;
+        await Run(() => Api.AddSystemAdminAsync(id), $"{name} is now a system admin.");
+        Chosen = "";
+    }
+
+    private Task Remove(SystemAdminView a) => Run(() => Api.RemoveSystemAdminAsync(a.PersonId), $"{a.Name} is no longer a system admin.");
+
+    private async Task Run(Func<Task<ApiResult<SystemAdminsView>>> act, string done)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            Show(await act(), done);
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private void Show(ApiResult<SystemAdminsView> r, string? done)
+    {
+        if (!r.Ok)
+        {
+            Error = r.Message;
+            Status = r.Message;
+            return;
+        }
+
+        View = r.Value;
+        Status = done;
+    }
+}

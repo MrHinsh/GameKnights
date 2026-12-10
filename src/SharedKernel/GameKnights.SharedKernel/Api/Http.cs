@@ -13,7 +13,7 @@ public static class Http
     public static int StatusFor(string code) => code switch
     {
         "night-full" or "name-taken" or "already-registered" or "voting-closed" or "voting-not-open" or "host-call-closed"
-            or "nomination-limit" or "already-nominated" or "organisers-last" or "organisers-minimum" or "not-registered" or "tables-published" or "bgg-unavailable"
+            or "nomination-limit" or "already-nominated" or "organisers-last" or "organisers-minimum" or "system-admins-last" or "not-registered" or "tables-published" or "bgg-unavailable"
             or "registration-closed" or "phase-closed" or "phase-not-pending" or "night-not-open" => StatusCodes.Status409Conflict,
         "account-holder" or "not-yours" or "organisers-only" or "not-system-admin" or "members-only" or "open-link-closed" => StatusCodes.Status403Forbidden,
         "link-replaced" or "already-set-up" => StatusCodes.Status410Gone,
