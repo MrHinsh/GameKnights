@@ -11,7 +11,7 @@
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <p class="eyebrow">Club settings</p>
-<h1>Club defaults</h1>
+<h1 class="cd-title">Club defaults</h1>
 <p class="help" role="note"><strong>Help:</strong> These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.</p>
 
 @if (Error is not null)
@@ -41,17 +41,8 @@ else
 
     <section class="panel" aria-labelledby="sched">
         <h2 id="sched">Phase schedule</h2>
-        <p class="note">When each phase opens and closes, counted from the night itself. By hand is the default; you can still close, extend or reopen any phase on Night control.</p>
+        <p class="note">When each phase opens and closes, counted from the night itself. You can still close, extend or reopen any phase by hand on the night.</p>
         <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" />
-    </section>
-
-    <section class="panel" aria-labelledby="limits">
-        <h2 id="limits">Limits</h2>
-        <div class="fields">
-            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night; empty means no limit. It never limits players at a table.</span></div>
-            <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
-            <div class="field"><label for="cnew">Newcomer nights</label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
-        </div>
     </section>
 
     <section class="panel" aria-labelledby="mode">
@@ -78,15 +69,21 @@ else
                 <span class="note">Build tables opens with this; you can choose another on the night. @Strategies.FirstOrDefault(s => s.Name == Form.TableBuilding)?.HowItWorks</span>
             </div>
         </div>
-        <fieldset>
+        <div class="fields">
+            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night. Leave empty for no limit.</span></div>
+            <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
+            <div class="field"><label for="cnew">Newcomer nights</label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
+        </div>
+        <fieldset class="cd-points">
             <legend>Points per rank</legend>
             <div class="fields">
                 <div class="field"><label for="pfirst">1st</label><input id="pfirst" type="number" min="0" step="0.5" @bind="Form.First" /></div>
                 <div class="field"><label for="psecond">2nd</label><input id="psecond" type="number" min="0" step="0.5" @bind="Form.Second" /></div>
                 <div class="field"><label for="pthird">3rd</label><input id="pthird" type="number" min="0" step="0.5" @bind="Form.Third" /></div>
                 <div class="field"><label for="pok">Ticked OK</label><input id="pok" type="number" min="0" step="0.5" @bind="Form.Ok" /></div>
+                <div class="field"><label for="plower">4th and lower</label><input id="plower" type="number" value="0" readonly aria-describedby="plowernote" /></div>
             </div>
-            <span class="note">4th and lower score nothing. A night can change its points on Build tables.</span>
+            <span class="note" id="plowernote">4th and lower always score nothing. A night can change its points on Build tables.</span>
         </fieldset>
         <PlacementRulesPicker Changed="RulesChanged" />
         <p class="note">Each policy is saved as you change it. <a href="/organiser/placement-rules">Policies</a> has each policy's settings, Keep-apart pairs and newcomers.</p>
@@ -94,7 +91,7 @@ else
 
     <div class="row">
         <button class="primary" disabled="@Busy" @onclick="() => Run(Save)">Save defaults</button>
-        <a class="button" href="/organiser">Cancel</a>
+        <a class="button cd-cancel" href="/organiser">Cancel</a>
     </div>
 
     @* The club import is reached from here, not the top menu (Martin, 2026-12-09). *@
