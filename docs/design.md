@@ -401,6 +401,8 @@ Each deployment serves one club. Another club deploys its own copy from the open
 
 ### System admin area
 
+The System admin pages have no design board yet; none is built until Martin approves its design. The Admin menu is in [navigation layout C](design-canvas/navigation/project/OptionC.dc.html).
+
 Decided by Martin on 2026-12-09. The app has a System admin area, separate from the organiser screens. It holds five things:
 
 | In the area | What it is for |
@@ -675,6 +677,12 @@ The taste model can reuse the prediction model in this repository (`systems/pred
 
 ## Table building
 
+The Build tables screen: 
+[board 16](design-canvas/BuildTables.dc.html)
+; board 9 (
+[Seating.dc.html](design-canvas/Seating.dc.html)
+) is the earlier Seating page it replaced.
+
 Table building is stage 4 of every selection mode, and Seating owns it. It decides the games that run and seats everyone in one pass, so each player ends up at a table their own votes earned. Voting only collects ballots; no game is chosen before table building. Each way of building tables is a strategy of `TableBuildingStrategy`: it works only on a `SeatingSnapshot` and produces a draft. Organisers always have the final say: they adjust any draft and publish it.
 
 | Strategy | Ballots it needs | How it builds tables | When |
@@ -806,11 +814,11 @@ navigation. Taken from the information architecture review of 2026-12-10 and Mar
 the same day (see the entries dated 2026-12-10 at the end of this document). Where the review only
 proposed something, it is marked **open** here and listed as a `[ ]` entry below; nothing open is
 built until Martin answers it. The page numbers (P01 to P31) are those of
-specs/001-first-slice/plan.md section 5.
+specs/001-first-slice/plan.md section 5. Each page's visual design is its board in [design-canvas](design-canvas/README.md) (listed in the Site map below and in plan.md section 5), with the menus of [navigation layout C](design-canvas/navigation/project/OptionC.dc.html); the "Later decisions that override the boards" in that README win where a board disagrees. A page with no board is not built until Martin approves one.
 
 ### Navigation: layout C (approved 2026-12-10)
 
-Design board: [docs/design-canvas/navigation/project/OptionC.dc.html](../docs/design-canvas/navigation/project/OptionC.dc.html).
+Design board: [design-canvas/navigation/project/OptionC.dc.html](design-canvas/navigation/project/OptionC.dc.html).
 Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
 
 - **Header** (short, for everyone): the club's name and mark (to `/`); **Nights**; **Organise**,
@@ -835,26 +843,26 @@ Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
 
 ### Site map
 
-| Area | Page | Route | Who can reach it | Reached from |
-|---|---|---|---|---|
-| Public | Home (P01) | `/` | anyone | the club's name in the header |
-| Club (the club link is the key) | Nights list (P02) | `/n/{link}` | anyone with the club link | the link in WhatsApp; `/join/{link}`; header **Nights** for a signed-in account that has used the link |
-| | One night: sign up and vote, tables (P03) | `/n/{link}/nights/{id}` | anyone with the club link | P02; links in emails |
-| | Picks (P04) | `…/nights/{id}/picks/{person}` | anyone with the club link, for a name-only person; the member themself | P03 |
-| | Host games (P05; decided 2026-12-10 to be done on the night's page, T231) | `…/nights/{id}/host` as built; goes to the night's page (P03) by T231 | anyone with the club link, for a name-only person | P03 "Host games", which opens the game search and the host's own nominations in place, with the other hosts' games and who picked them in view |
-| Me (account) | My account (P30's parent) | route **open** | a person with an account | **Me** menu: My account |
-| | Use with your AI assistant (P08, to become P30) | `/me/ai-assistant` as built | a person with an account | My account only |
-| | Your emails (P07) | `/me/channels` as built | a person with an account | as built a home tile; under My account is **open** |
-| | Host call (account) (P06) | `/host-call` as built; goes to the current night's page (P03) by T231 (current night first, T230) | a person with an account | as built a home tile; hosting is "Host games" on the night's page (decided 2026-12-10); the separate page is removed by T231 |
-| Organise (organisers) | Dashboard (P09) | `/organiser` | organisers | side menu |
-| | Nights and series: night control (P10), one-off night (P11), series (P12), print (P19) | `/organiser/nights`, `/organiser/nights/new`, `/organiser/series`, `/organiser/nights/{id}/print` | organisers | side menu "Nights and series"; P11, P12 and P19 from P10 |
-| | Build tables (P13) | `/organiser/build-tables` | organisers | side menu |
-| | Members (P16), member settings (P17) | `/organiser/members`, `…/{id}/settings` | organisers | side menu; P17 from P16 |
-| | Policies (P14) | `/organiser/placement-rules` as built (renamed Policies, T222) | organisers | side menu |
-| | Club settings (P15) | `/organiser/club` | organisers | side menu; first run when the club has no name |
-| | Audit trail (P18) | `/organiser/audit` | organisers | side menu |
-| Admin (system admins) | Theme (P20), Email (P21), Import (P27), Export (P28), Backups (P29), System admins (P31) | `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`, `/admin/backups`, `/admin/people` | system admins | side menu |
-| System | Notice, Not found, Error, Sign in first (P22 to P24, P26) | `/notice/{code}`, `/not-found`, `/error` | anyone | redirects and failures |
+| Area | Page | Route | Who can reach it | Reached from | Design board |
+|---|---|---|---|---|---|
+| Public | Home (P01) | `/` | anyone | the club's name in the header | [board 6](design-canvas/Home.dc.html) (signed in); the public welcome: no board; needs Martin's approval before building |
+| Club (the club link is the key) | Nights list (P02) | `/n/{link}` | anyone with the club link | the link in WhatsApp; `/join/{link}`; header **Nights** for a signed-in account that has used the link | no board; needs Martin's approval before building |
+| | One night: sign up and vote, tables (P03) | `/n/{link}/nights/{id}` | anyone with the club link | P02; links in emails | [board 1](design-canvas/Main.dc.html), [board 4](design-canvas/Tables.dc.html) (published tables) |
+| | Picks (P04) | `…/nights/{id}/picks/{person}` | anyone with the club link, for a name-only person; the member themself | P03 | [board 2](design-canvas/EditPicks.dc.html), [board 3](design-canvas/Phone.dc.html) (phone) |
+| | Host games (P05; decided 2026-12-10 to be done on the night's page, T231) | `…/nights/{id}/host` as built; goes to the night's page (P03) by T231 | anyone with the club link, for a name-only person | P03 "Host games", which opens the game search and the host's own nominations in place, with the other hosts' games and who picked them in view | [board 1](design-canvas/Main.dc.html) with [board 7](design-canvas/Nominate.dc.html) in place (FR-012c) |
+| Me (account) | My account (P30's parent) | route **open** | a person with an account | **Me** menu: My account | no board; needs Martin's approval before building |
+| | Use with your AI assistant (P08, to become P30) | `/me/ai-assistant` as built | a person with an account | My account only | no board; needs Martin's approval before building |
+| | Your emails (P07) | `/me/channels` as built | a person with an account | as built a home tile; under My account is **open** | [board 5](design-canvas/Emails.dc.html) |
+| | Host call (account) (P06) | `/host-call` as built; goes to the current night's page (P03) by T231 (current night first, T230) | a person with an account | as built a home tile; hosting is "Host games" on the night's page (decided 2026-12-10); the separate page is removed by T231 | [board 1](design-canvas/Main.dc.html) with [board 7](design-canvas/Nominate.dc.html) in place |
+| Organise (organisers) | Dashboard (P09) | `/organiser` | organisers | side menu | [board 8](design-canvas/Dashboard.dc.html) |
+| | Nights and series: night control (P10), one-off night (P11), series (P12), print (P19) | `/organiser/nights`, `/organiser/nights/new`, `/organiser/series`, `/organiser/nights/{id}/print` | organisers | side menu "Nights and series"; P11, P12 and P19 from P10 | [board 14](design-canvas/NightControl.dc.html), [board 15](design-canvas/NightControlPhone.dc.html) (P10); [board 13](design-canvas/OneOffNight.dc.html) (P11); [board 12](design-canvas/Series.dc.html) (P12); P19: no board; needs Martin's approval before building |
+| | Build tables (P13) | `/organiser/build-tables` | organisers | side menu | [board 16](design-canvas/BuildTables.dc.html) |
+| | Members (P16), member settings (P17) | `/organiser/members`, `…/{id}/settings` | organisers | side menu; P17 from P16 | [board 10](design-canvas/Members.dc.html) (P16); P17: no board; needs Martin's approval before building |
+| | Policies (P14) | `/organiser/placement-rules` as built (renamed Policies, T222) | organisers | side menu | no board; needs Martin's approval before building |
+| | Club settings (P15) | `/organiser/club` | organisers | side menu; first run when the club has no name | [board 11](design-canvas/ClubDefaults.dc.html) |
+| | Audit trail (P18) | `/organiser/audit` | organisers | side menu | no board; needs Martin's approval before building |
+| Admin (system admins) | Theme (P20), Email (P21), Import (P27), Export (P28), Backups (P29), System admins (P31) | `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`, `/admin/backups`, `/admin/people` | system admins | side menu | no board; needs Martin's approval before building |
+| System | Notice, Not found, Error, Sign in first (P22 to P24, P26) | `/notice/{code}`, `/not-found`, `/error` | anyone | redirects and failures | no board; needs Martin's approval before building |
 
 Addresses with no page: `/sign-in`, `/join/{link}`, `/setup/{token}`, `/auth/sign-out`, and the
 legacy redirect `/organiser/seating` (to P13).
@@ -890,7 +898,7 @@ Desktop and phone paths are the same pages; on a phone the header becomes the bo
 
 ## Club page
 
-The club has a public-facing home page that organisers customise, replacing the sheet's Welcome tab; it is the link shared in WhatsApp, Facebook and the BGG guild.
+The club has a public-facing home page that organisers customise, replacing the sheet's Welcome tab; it is the link shared in WhatsApp, Facebook and the BGG guild. Design: [board 6](design-canvas/Home.dc.html) for the signed-in home; the public welcome has no board yet and is not built further until Martin approves one.
 
 - **Look:** a banner image and the club theme (logo, colours and fonts; see Layout and club theme), uploaded and set by organisers.
 - **About:** a short description, what kinds of games are played, the venue with address and map link, meeting day and times, and cost (for SSBG: free).

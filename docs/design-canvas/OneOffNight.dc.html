@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One-off night – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:1 1 200px}
+.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
+        <a href="Series.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Nights</a>
+        <a href="BuildTables.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Build tables</a>
+        <a href="Members.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Members</a>
+        <a href="ClubDefaults.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Club settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 840px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <div>
+      <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Nights</p>
+      <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">One-off night</h1>
+    </div>
+    <p role="note" style="margin: 0; background: #0B0B0B; color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong style="color: #FDB515">Help:</strong> A single night that isn't part of a series, such as a festive special. It shows up on the club link like any other night.</p>
+
+    <section class="card" aria-labelledby="night">
+      <h2 id="night" style="margin: 0; font: 800 24px Outfit, sans-serif">The night</h2>
+      <label class="fld">Name<input class="in" value="Festive games night"></label>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Date<input class="in" value="Tuesday 22 December 2026"></label>
+        <label class="fld">Starts<input class="in" value="18:00"></label>
+        <label class="fld">Ends<input class="in" value="23:00"></label>
+      </div>
+      <label class="fld">Venue<input class="in" value="[Venue name], [Street], Glasgow"></label>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Selection mode<select class="in"><option>Democracy: everyone ranks their top 3</option></select></label>
+        <label class="fld">Table building<select class="in"><option>By hand (default)</option><option>Borda</option></select></label>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label style="display: flex; gap: 10px; align-items: center; min-height: 32px; font-weight: 600"><input type="checkbox" checked style="width: 20px; height: 20px"> Fit the phases around this date</label>
+        <p class="help">Host call opens Tuesday 15 December, voting Wednesday 16, table building Thursday 17. Change them later in Night control.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button class="btn" style="background: #FDB515; color: #111">Create night</button>
+        <a href="Series.dc.html" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

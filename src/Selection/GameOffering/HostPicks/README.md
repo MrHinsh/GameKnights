@@ -1,5 +1,7 @@
 # HostPicks (Selection › GameOffering)
 
+Design: "Host games" is [board 7](../../../../docs/design-canvas/Nominate.dc.html), shown in place on the night's page [board 1](../../../../docs/design-canvas/Main.dc.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+
 ## Why it exists
 
 Hosts know which of their games they can bring and run. Players learn a game from a video unless its host offers to teach it. In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.

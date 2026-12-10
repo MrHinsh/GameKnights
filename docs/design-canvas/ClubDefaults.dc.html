@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Club defaults – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:1 1 220px}
+.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+td,th{padding:10px 12px;text-align:left;border-top:1px solid #E7E3D9;font-size:14px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
+        <a href="NightControl.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
+        <a href="BuildTables.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Build tables</a>
+        <a href="Members.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Members</a>
+        <a href="ClubDefaults.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Club settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <div>
+      <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Club settings</p>
+      <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Club defaults</h1>
+    </div>
+    <p role="note" style="margin: 0; background: #0B0B0B; color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong style="color: #FDB515">Help:</strong> These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.</p>
+
+    <section class="card" aria-labelledby="club">
+      <h2 id="club" style="margin: 0; font: 800 24px Outfit, sans-serif">The club</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Club name<input class="in" value="South Side Board Games"></label>
+        <label class="fld">Venue<input class="in" value="[Venue name], [Street], Glasgow"></label>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Usual night<select class="in"><option>Monday</option></select></label>
+        <label class="fld">Starts<input class="in" value="19:00"></label>
+        <label class="fld">Ends<input class="in" value="23:00"></label>
+      </div>
+      <div style="background: #F5F3EE; border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+        <div style="flex: 1 1 360px"><p style="margin: 0; font-weight: 600">Club link</p><p class="help">One link gives attendees everything for every night, no account needed. It stays the same until you reset it.</p></div>
+        <code style="font: 600 15px Inter, sans-serif; background: #fff; padding: 10px 14px; border-radius: 8px">ssbg.club/j/7Kq2mR</code>
+        <button class="btn" style="background: #FDB515; color: #111">Copy link</button>
+        <button class="btn" style="background: transparent; color: #A32020; box-shadow: inset 0 0 0 2px #A32020">Reset link</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="sched">
+      <h2 id="sched" style="margin: 0; font: 800 24px Outfit, sans-serif">Phase schedule</h2>
+      <p class="help">When each phase opens and closes, counted from the night itself. You can still close, extend or reopen any phase by hand on the night.</p>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr style="font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: .06em"><th scope="col" style="border-top: 0">Phase</th><th scope="col" style="border-top: 0">Opens</th><th scope="col" style="border-top: 0">Closes</th><th scope="col" style="border-top: 0">Closes by</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Host call</th><td>Tuesday 09:00</td><td>Tuesday 23:59</td><td>Schedule</td></tr>
+            <tr><th scope="row">Voting</th><td>Wednesday 09:00</td><td>Wednesday 23:59</td><td>Schedule</td></tr>
+            <tr><th scope="row">Registration</th><td>Wednesday 09:00</td><td>Monday 17:00</td><td>Schedule</td></tr>
+            <tr><th scope="row">Table building</th><td>Thursday 09:00</td><td>When you publish</td><td>By hand</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="mode">
+      <h2 id="mode" style="margin: 0; font: 800 24px Outfit, sans-serif">How games are chosen</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Selection mode<select class="in"><option>Democracy: everyone ranks their top 3</option></select><span class="help">Hosts offer games, attendees vote, you build the tables.</span></label>
+        <label class="fld">Table building<select class="in"><option>By hand (default)</option><option>Borda</option></select><span class="help">By hand: you pick the games and seat everyone. Borda: seats people in rounds by points, then you adjust.</span></label>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Table limit<input class="in" value="8"><span class="help">Most games that can run on one night. Leave empty for no limit.</span></label>
+        <label class="fld">Attendee limit<input class="in" value=""><span class="help">Empty means no limit.</span></label>
+      </div>
+      <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <legend style="font-size: 14px; font-weight: 600; padding: 0 0 8px">Points per rank</legend>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <label class="fld" style="flex: 1 1 120px">1st<input class="in" value="3"></label>
+          <label class="fld" style="flex: 1 1 120px">2nd<input class="in" value="2"></label>
+          <label class="fld" style="flex: 1 1 120px">3rd<input class="in" value="1"></label>
+          <label class="fld" style="flex: 1 1 120px">Ticked OK<input class="in" value="0.5"></label>
+          <label class="fld" style="flex: 1 1 120px">4th and lower<input class="in" value="0"></label>
+        </div>
+      </fieldset>
+      <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <legend style="font-size: 14px; font-weight: 600; padding: 0 0 8px">Placement rules (warn when a seat breaks one)</legend>
+        <label style="display: flex; gap: 10px; align-items: center; min-height: 32px"><input type="checkbox" checked style="width: 20px; height: 20px"> Keep-apart pairs</label>
+        <label style="display: flex; gap: 10px; align-items: center; min-height: 32px"><input type="checkbox" checked style="width: 20px; height: 20px"> Newcomers off heavy games (weight over 3.0, unless they ranked it)</label>
+        <label style="display: flex; gap: 10px; align-items: center; min-height: 32px"><input type="checkbox" checked style="width: 20px; height: 20px"> Newcomers at teaching tables</label>
+        <label style="display: flex; gap: 10px; align-items: center; min-height: 32px"><input type="checkbox" style="width: 20px; height: 20px"> Fairness: people who missed their top choices recently go first</label>
+      </fieldset>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px">
+      <button class="btn" style="background: #FDB515; color: #111">Save defaults</button>
+      <button class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</button>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

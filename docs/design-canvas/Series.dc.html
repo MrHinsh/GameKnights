@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game night series – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:1 1 200px}
+.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.chip{display:inline-flex;align-items:center;gap:8px;background:#F5F3EE;border-radius:999px;padding:6px 6px 6px 14px;font-size:14px}
+td,th{padding:10px 12px;text-align:left;border-top:1px solid #E7E3D9;font-size:14px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
+        <a href="Series.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Nights</a>
+        <a href="BuildTables.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Build tables</a>
+        <a href="Members.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Members</a>
+        <a href="ClubDefaults.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Club settings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div>
+        <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Nights</p>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Game night series</h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button class="btn" style="background: #FDB515; color: #111">New series</button>
+        <a href="OneOffNight.dc.html" class="btn" style="background: #0B0B0B; color: #fff">One-off night</a>
+      </div>
+    </div>
+    <p role="note" style="margin: 0; background: #0B0B0B; color: #fff; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong style="color: #FDB515">Help:</strong> A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created.</p>
+
+    <section class="card" aria-labelledby="list" style="padding: 8px 0 0">
+      <h2 id="list" style="margin: 0; padding: 12px 24px 4px; font: 800 24px Outfit, sans-serif">Your series</h2>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr style="font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: .06em"><th scope="col" style="padding-left: 24px">Series</th><th scope="col">Repeats</th><th scope="col">Venue</th><th scope="col">Next night</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Actions</span></th></tr></thead>
+          <tbody>
+            <tr style="background: #FFF4D6"><th scope="row" style="padding-left: 24px">Monday meetup</th><td>Every Monday, 19:00–23:00</td><td>[Venue name]</td><td>Monday 14 December</td><td><span style="font-weight: 600; color: #4A3A00">Editing</span></td></tr>
+            <tr><th scope="row" style="padding-left: 24px">Big game Saturday</th><td>First Saturday of each month, 12:00–18:00</td><td>[Venue name]</td><td>Saturday 2 January</td><td><button class="btn" style="background: transparent; color: #1767B5; padding: 0 8px">Edit</button></td></tr>
+            <tr><th scope="row" style="padding-left: 24px">Summer garden games</th><td>Every other Sunday, 14:00–18:00 (ended)</td><td>Queen's Park</td><td style="color: #555">None</td><td><button class="btn" style="background: transparent; color: #1767B5; padding: 0 8px">Edit</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="edit" style="box-shadow: inset 0 0 0 2px #FDB515">
+      <h2 id="edit" style="margin: 0; font: 800 26px Outfit, sans-serif">Edit: Monday meetup</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Name<input class="in" value="Monday meetup"></label>
+        <label class="fld">Venue<input class="in" value="[Venue name], [Street], Glasgow"></label>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">Repeats<select class="in"><option>Every week</option><option>Every other week</option><option>Monthly, on a weekday</option></select></label>
+        <label class="fld">On<select class="in"><option>Monday</option></select></label>
+        <label class="fld">Starts<input class="in" value="19:00"></label>
+        <label class="fld">Ends<input class="in" value="23:00"></label>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <label class="fld">First night<input class="in" value="Monday 7 December 2026"></label>
+        <label class="fld">Last night<input class="in" value="" placeholder="No end date"></label>
+      </div>
+      <p style="margin: 0; background: #F5F3EE; border-radius: 10px; padding: 12px 16px; font-size: 15px">In plain words: <strong>every Monday from 7 December, 19:00 to 23:00, with no end date</strong>, except the dates skipped below.</p>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h3 style="margin: 0; font: 800 19px Outfit, sans-serif">Phase schedule</h3>
+        <label style="display: flex; gap: 10px; align-items: center; min-height: 32px"><input type="checkbox" checked style="width: 20px; height: 20px"> Use the club defaults (Tuesday nominate, Wednesday vote, Thursday build tables)</label>
+        <p class="help">Untick to set different open and close times for this series only.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h3 style="margin: 0; font: 800 19px Outfit, sans-serif">Skipped dates</h3>
+        <p class="help">No night on these dates. Attendees see "No game night this week".</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span class="chip">Monday 21 December (Christmas week)<button aria-label="Remove 21 December" class="btn" style="min-height: 32px; padding: 0 10px; background: #fff; color: #A32020">Remove</button></span>
+          <span class="chip">Monday 28 December<button aria-label="Remove 28 December" class="btn" style="min-height: 32px; padding: 0 10px; background: #fff; color: #A32020">Remove</button></span>
+          <span class="chip">Monday 4 January (bank holiday)<button aria-label="Remove 4 January" class="btn" style="min-height: 32px; padding: 0 10px; background: #fff; color: #A32020">Remove</button></span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+          <label class="fld" style="flex: 0 1 280px">Skip a date<input class="in" placeholder="Choose a Monday"></label>
+          <button class="btn" style="background: #0B0B0B; color: #fff">Add</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button class="btn" style="background: #FDB515; color: #111">Save series</button>
+        <button class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</button>
+        <button class="btn" style="background: transparent; color: #A32020; margin-left: auto">End this series</button>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

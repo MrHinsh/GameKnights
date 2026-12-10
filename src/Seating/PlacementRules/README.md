@@ -1,5 +1,7 @@
 # PlacementRules
 
+Design: the Policies page has no board in [the design canvas](../../../docs/design-canvas/README.md) yet; it is not built or changed until Martin approves one.
+
 ## Why it exists
 
 Some seats should not happen, or are better than others, whatever strategy builds the tables: two people who should not share a table, a newcomer at a heavy game they did not choose, or someone who needs a teach at a table whose host will not teach. Placement rules hold these once, on top of every table building strategy, so no strategy has its own copy (FR-043 to FR-046a).

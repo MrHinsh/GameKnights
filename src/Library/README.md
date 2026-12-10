@@ -20,4 +20,6 @@ Projects: `GameKnights.Library` (Domain/, Application/, Data/ and Api/), `GameKn
 
 ## Shared screens
 
+Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): the game card on the night's page [board 1](../../docs/design-canvas/Main.dc.html) and the "Host games" search [board 7](../../docs/design-canvas/Nominate.dc.html), in place on board 1.
+
 - The game card, used by the game night page, including its "Host games" search (`GameKnights.Library.Razor`). A host can nominate a game that isn't on BGG (FR-012d, T232); the host enters a name, players and playing time (weight, link and picture optional), the card shows it with a "Not on BGG" label in place of the BGG link and rating and a plain placeholder without a picture, and it is kept in the club's games for anyone to nominate again, editable by its host and skipped by the BGG refresh (NM-28, decided 2026-12-10; not built).

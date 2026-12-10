@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your emails – phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.sw{appearance:none;width:52px;height:30px;border-radius:999px;background:#D8D3C6;position:relative;cursor:pointer;flex:none;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked{background:#2B8FE0}.sw:checked::after{left:25px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #141414">
+  <header style="background: #0B0B0B; color: #fff; padding: 14px 16px 22px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a href="Home.dc.html" aria-label="Home"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 52px; height: 52px; display: block"></a>
+      <span style="width: 36px; height: 36px; border-radius: 50%; background: #2B8FE0; display: flex; align-items: center; justify-content: center; font: 800 15px Outfit, sans-serif">R</span>
+    </div>
+    <h1 style="margin: 16px 0 4px; font: 900 32px Outfit, sans-serif">Your emails</h1>
+    <p style="margin: 0; font-size: 14px; color: #D9D9D9">Choose which club emails you get. Changes save as you make them.</p>
+  </header>
+  <ul aria-label="Club emails" style="list-style: none; margin: 16px; padding: 0; background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+    <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px"><label for="e1"><strong style="display: block">Nominations open</strong><span style="font-size: 13px; color: #555">Tuesday, when hosts can put games forward</span></label><input id="e1" class="sw" type="checkbox" checked></li>
+    <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-top: 1px solid #E7E3D9"><label for="e2"><strong style="display: block">Voting open</strong><span style="font-size: 13px; color: #555">When sign-up and picks open</span></label><input id="e2" class="sw" type="checkbox" checked></li>
+    <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-top: 1px solid #E7E3D9"><label for="e3"><strong style="display: block">Voting closes soon</strong><span style="font-size: 13px; color: #555">A nudge if you haven't picked</span></label><input id="e3" class="sw" type="checkbox"></li>
+    <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-top: 1px solid #E7E3D9"><label for="e4"><strong style="display: block">Tables published</strong><span style="font-size: 13px; color: #555">Which table you're at</span></label><input id="e4" class="sw" type="checkbox" checked></li>
+    <li style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-top: 1px solid #E7E3D9"><label for="e5"><strong style="display: block">Your seat changed</strong><span style="font-size: 13px; color: #555">If an organiser moves you</span></label><input id="e5" class="sw" type="checkbox" checked></li>
+  </ul>
+  <p style="margin: 0 16px; font-size: 13px; color: #555">Every email has a link back here to turn it off.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
