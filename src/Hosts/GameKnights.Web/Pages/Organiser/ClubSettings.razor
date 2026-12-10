@@ -126,6 +126,42 @@ else
         <a class="button cd-cancel" href="/organiser">Cancel</a>
     </div>
 
+    @if (Welcome is not null)
+    {
+        @* The public welcome page's text and links (FR-001e, T246): what a visitor sees on / (boards 23 and 23b). *@
+        <section class="panel" aria-labelledby="welcome">
+            <h2 id="welcome">Welcome page</h2>
+            <p class="note">What someone who isn't signed in sees on the home page. The text before the first "## " heading is the opening line; each "## " heading starts a card, the first being How to join; a card headed "## About" also shows the usual night, times and venue. You can use lists, **bold**, *italic* and [links](https://…); HTML is shown as typed.</p>
+            <div class="field">
+                <label for="wtext">Welcome text (markdown)</label>
+                <textarea id="wtext" rows="14" @bind="Welcome.Markdown"></textarea>
+            </div>
+            <fieldset class="wl-edit">
+                <legend>Links</legend>
+                <span class="note">The first link is the How to join button; Find us lists them all. Use a web address (https://…) or an email address (mailto:…).</span>
+                @for (var i = 0; i < Welcome.Links.Count; i++)
+                {
+                    var n = i;
+                    var link = Welcome.Links[n];
+                    <div class="fields" role="group" aria-label="Link @(n + 1)">
+                        <div class="field"><label for="wlabel@(n)">Label</label><input id="wlabel@(n)" @bind="link.Label" /></div>
+                        <div class="field"><label for="waddr@(n)">Address</label><input id="waddr@(n)" type="url" @bind="link.Address" /></div>
+                        <div class="row">
+                            <button disabled="@(n == 0)" aria-label="Move link @(n + 1) up" @onclick="() => MoveLink(n, -1)">Up</button>
+                            <button disabled="@(n == Welcome.Links.Count - 1)" aria-label="Move link @(n + 1) down" @onclick="() => MoveLink(n, 1)">Down</button>
+                            <button aria-label="Remove link @(n + 1)" @onclick="() => Welcome.Links.RemoveAt(n)">Remove</button>
+                        </div>
+                    </div>
+                }
+                <div class="row"><button @onclick="() => Welcome.Links.Add(new LinkForm())">Add a link</button></div>
+            </fieldset>
+            <div class="row">
+                <button class="primary" disabled="@Busy" @onclick="() => Run(SaveWelcome)">Save welcome page</button>
+                <a href="/" target="_blank">See the welcome page</a>
+            </div>
+        </section>
+    }
+
     @* The club import is reached from here, not the top menu (Martin, 2026-12-09). *@
     <p><a href="/organiser/import">Import club data</a></p>
 }
@@ -193,6 +229,11 @@ else
         }
 
         Fill(r.Value!);
+        if (await Api.GetWelcomeAsync() is { Ok: true, Value: { } welcome })
+        {
+            FillWelcome(welcome);
+        }
+
         var link = await Api.GetClubLinkAsync();
         Link = link.Ok ? Absolute(link.Value!.Link) : null;
     }
@@ -253,6 +294,49 @@ else
     }
 
     private void RulesChanged(string done) => Status = done;
+
+    private sealed class LinkForm
+    {
+        public string Label { get; set; } = "";
+        public string Address { get; set; } = "";
+    }
+
+    private sealed class WelcomeForm
+    {
+        public string Markdown { get; set; } = "";
+        public List<LinkForm> Links { get; set; } = [];
+    }
+
+    private WelcomeForm? Welcome;
+
+    private void FillWelcome(WelcomeView w) => Welcome = new WelcomeForm
+    {
+        Markdown = w.Markdown,
+        Links = w.Links.Select(l => new LinkForm { Label = l.Label, Address = l.Address }).ToList(),
+    };
+
+    private void MoveLink(int index, int by)
+    {
+        var links = Welcome!.Links;
+        (links[index], links[index + by]) = (links[index + by], links[index]);
+    }
+
+    private async Task SaveWelcome()
+    {
+        var r = await Api.SaveWelcomeAsync(new WelcomeContentInput(Welcome!.Markdown,
+            Welcome.Links.Where(l => !string.IsNullOrWhiteSpace(l.Label) || !string.IsNullOrWhiteSpace(l.Address))
+                .Select(l => new WelcomeLink(l.Label, l.Address)).ToList()));
+        if (r.Ok)
+        {
+            FillWelcome(r.Value!);
+            Error = null;
+            Status = "Welcome page saved.";
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
 
     private async Task Save()
     {

@@ -39,6 +39,13 @@ public static class MembershipApi
                 ? Http.From(ApiResult<ClubLookView>.Fail(refused))
                 : Http.From(await SetThemeAsync(change, current, body.Theme, ct)));
 
+        // The public welcome (FR-001e, boards 23 and 23b): anyone may read it; organisers edit it in Club settings.
+        api.MapGet("/club/welcome", async (IMembershipQueries membership, CancellationToken ct) =>
+            Results.Ok(Welcome(await membership.GetClubSettingsAsync(ct))));
+
+        api.MapPut("/club/welcome", async (WelcomeContentInput body, IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
+            Http.From(await SetWelcomeAsync(change, membership, current, body, ct)));
+
         // The club defaults (/club/defaults) are a screen in GameKnights.Api: they offer Selection's and Seating's options.
         return app;
     }
@@ -73,6 +80,29 @@ public static class MembershipApi
             ? ApiResult<ClubLookView>.Success(View(done.Value!))
             : ApiResult<ClubLookView>.Fail(done.Refusal!);
     }
+
+    private static async Task<ApiResult<WelcomeView>> SetWelcomeAsync(
+        IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, WelcomeContentInput body, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } me)
+        {
+            return ApiResult<WelcomeView>.Fail(Refuse.Forbidden("sign-in-required", "Sign in as an organiser first."));
+        }
+
+        if (await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
+        {
+            return ApiResult<WelcomeView>.Fail(Refuse.Forbidden("organisers-only", "Only organisers can change the welcome page."));
+        }
+
+        var links = body.Links ?? [];
+        var done = await change.ChangeAsync(new ClubSettingsChange(WelcomeMarkdown: body.Markdown ?? "", WelcomeLinks: links), me, ct);
+        return done.IsSuccess ? ApiResult<WelcomeView>.Success(Welcome(done.Value!)) : ApiResult<WelcomeView>.Fail(done.Refusal!);
+    }
+
+    private static WelcomeView Welcome(ClubSettingsDto s) => new(
+        string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime,
+        string.IsNullOrWhiteSpace(s.WelcomeMarkdown) ? WelcomeContent.DefaultMarkdown : s.WelcomeMarkdown,
+        s.WelcomeLinks ?? [], IsDefault: string.IsNullOrWhiteSpace(s.WelcomeMarkdown));
 
     private static ClubLookView View(ClubSettingsDto s) => new(
         string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name,

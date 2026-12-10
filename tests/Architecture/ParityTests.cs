@@ -148,6 +148,8 @@ public class ParityTests
         new("Membership", "Organiser: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync", "GetLastImportAsync"], "/organiser/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Membership", "Organiser: set the club's usual night and start time, the starting day and time for a new series or one-off night", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
+        new("Membership", "Organiser: edit the public welcome page's text (markdown) and its links in Club settings", ["GetWelcomeAsync", "SaveWelcomeAsync"], "/organiser/club", ["get_welcome_content", "set_welcome_content"]),
+        new("Membership", "Visitor: read the public welcome page, the club's welcome text and links", ["GetWelcomeAsync"], "/", ["get_welcome_content"]),
         new("Membership", "Organiser: see, copy and reset the club link on Club defaults", ["GetClubLinkAsync", "ResetClubLinkAsync"], "/organiser/club", ["get_club_link", "reset_club_link"]),
         new("Membership", "Organiser: choose the club's selection mode, table building strategy and points per rank", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Selection", "Organiser: see every selection strategy by stage, its settings and whether it is built", ["ListStrategiesAsync"], null, ["list_strategies"],

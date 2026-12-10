@@ -37,7 +37,9 @@ public sealed record ClubSettingsDto(
     string TableBuilding = "ByHand",
     int NewcomerNights = 3,
     DayOfWeek? MeetingDay = null,
-    TimeOnly? StartTime = null);
+    TimeOnly? StartTime = null,
+    string WelcomeMarkdown = "",
+    IReadOnlyList<WelcomeLink>? WelcomeLinks = null);
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
@@ -85,7 +87,9 @@ public sealed record ClubSettingsChange(
     DayOfWeek? MeetingDay = null,
     TimeOnly? StartTime = null,
     bool ClearMeetingDay = false,
-    bool ClearStartTime = false);
+    bool ClearStartTime = false,
+    string? WelcomeMarkdown = null,
+    IReadOnlyList<WelcomeLink>? WelcomeLinks = null);
 
 public interface IChangeClubSettings
 {

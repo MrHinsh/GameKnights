@@ -131,19 +131,75 @@
         }
     </Authorized>
     <NotAuthorized>
-        @* The public welcome: the club's logo in the middle, then what to do (design canvas, Home). *@
-        <div class="welcome">
-            <div class="club-logo big" aria-hidden="true"></div>
-            <h1>@ClubName</h1>
-            @* Back through the club's link if this browser came through it; otherwise "get the link from an organiser". *@
-            <AttendeeReturn />
-            <p class="lead">Sign up for game night and pick the games you'd like to play. No account needed.</p>
-            <ol class="steps">
-                <li><strong>Find the link</strong><span>The organisers share the club's link in the WhatsApp group. It stays the same unless they reset it.</span></li>
-                <li><strong>Add your name</strong><span>Open it, add your name and pick the games you'd like to play.</span></li>
-                <li><strong>Find your table</strong><span>When the tables are ready, open the same link to see where you're sitting.</span></li>
-            </ol>
-            <p class="note">Hosting or organising? <a href="/sign-in">Sign in</a></p>
+        @* The public welcome (boards 23 and 23b, FR-001e): the club's own text and links from Club settings.
+           Its markdown is encoded before it is shown (WelcomeMarkdown), so no HTML a person typed gets through. *@
+        <div class="wl-page">
+            <div class="wl-hero">
+                <h1 class="display">@ClubName</h1>
+                @if (Welcome is not null)
+                {
+                    <div class="wl-lead">@((MarkupString)Intro)</div>
+                }
+                @* Back through the club's link if this browser came through it; otherwise "get the link from an organiser". *@
+                <AttendeeReturn />
+            </div>
+            @if (Welcome is { } w)
+            {
+                @if (Sections.Count > 0)
+                {
+                    <section class="panel wl-join" aria-labelledby="wl-join">
+                        <h2 id="wl-join">@Sections[0].Heading</h2>
+                        <div class="wl-text">@((MarkupString)Sections[0].Html)</div>
+                        <div class="wl-actions">
+                            @if (w.Links.Count > 0)
+                            {
+                                <a class="button primary" href="@w.Links[0].Address">@w.Links[0].Label</a>
+                            }
+                            <a class="button wl-ghost" href="/sign-in">Sign in</a>
+                        </div>
+                    </section>
+                }
+                <div class="wl-pair">
+                    @if (Facts.Count > 0 || About is not null)
+                    {
+                        <section class="panel" aria-labelledby="wl-about">
+                            <h2 id="wl-about">About</h2>
+                            @if (About is not null)
+                            {
+                                <div class="wl-text">@((MarkupString)About.Html)</div>
+                            }
+                            @if (Facts.Count > 0)
+                            {
+                                <div class="wl-facts">
+                                    @foreach (var fact in Facts)
+                                    {
+                                        <span class="fact">@fact</span>
+                                    }
+                                </div>
+                            }
+                        </section>
+                    }
+                    @foreach (var (s, i) in Sections.Skip(1).Where(s => s != About).Select((s, i) => (s, i)))
+                    {
+                        <section class="panel" aria-labelledby="wl-s@(i)">
+                            <h2 id="wl-s@(i)">@s.Heading</h2>
+                            <div class="wl-text">@((MarkupString)s.Html)</div>
+                        </section>
+                    }
+                </div>
+                @if (w.Links.Count > 0)
+                {
+                    <section class="panel" aria-labelledby="wl-links">
+                        <h2 id="wl-links">Find us</h2>
+                        <ul class="wl-links">
+                            @for (var i = 0; i < w.Links.Count; i++)
+                            {
+                                <li class="@(i == 0 ? "wl-first" : null)"><a href="@w.Links[i].Address">@w.Links[i].Label</a></li>
+                            }
+                        </ul>
+                    </section>
+                }
+            }
         </div>
     </NotAuthorized>
 </AuthorizeView>
@@ -180,6 +236,11 @@
     {
         ClubName = (await Api.GetClubLookAsync()).ClubName;
         var user = Auth is null ? null : (await Auth).User;
+        if (user?.Identity?.IsAuthenticated != true && await Api.GetWelcomeAsync() is { Ok: true, Value: { } welcome })
+        {
+            ShowWelcome(welcome);
+        }
+
         if (user?.IsInRole("Member") != true)
         {
             return;
@@ -231,6 +292,34 @@
         }
 
         Loaded = true;
+    }
+
+    // The public welcome (boards 23 and 23b): the opening text, the sections (the first is How to join; one
+    // headed "About" carries the club's facts) and the facts from Club defaults.
+    private WelcomeView? Welcome;
+    private string Intro = "";
+    private IReadOnlyList<WelcomeMarkdown.Section> Sections = [];
+    private WelcomeMarkdown.Section? About;
+    private List<string> Facts = [];
+
+    private void ShowWelcome(WelcomeView w)
+    {
+        Welcome = w;
+        ClubName = w.ClubName;
+        (Intro, Sections) = WelcomeMarkdown.Split(w.Markdown);
+        About = Sections.Skip(1).FirstOrDefault(s => string.Equals(s.Heading, "About", StringComparison.OrdinalIgnoreCase));
+        Facts = [];
+        var day = w.MeetingDay is { } d ? En.DateTimeFormat.GetDayName(d) + "s" : null;
+        var times = w.StartTime is { } st ? $"{st.ToString("HH:mm", En)}–{w.ClosingTime.ToString("HH:mm", En)}" : null;
+        if (day is not null || times is not null)
+        {
+            Facts.Add(string.Join(" ", new[] { day, times }.OfType<string>()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(w.Venue))
+        {
+            Facts.Add(w.Venue);
+        }
     }
 
     private async Task NightStatusAsync(AttendeeNightView night)

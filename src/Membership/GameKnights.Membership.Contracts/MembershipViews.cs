@@ -10,6 +10,18 @@ public sealed record MemberView(Guid Id, string Name, bool HasAccount, string? R
 public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<string> Themes);
 
 /// <summary>
+/// The public welcome page (FR-001e, boards 23 and 23b): the club's name, its usual night and times and
+/// venue (from Club defaults), and the welcome text (markdown) and links organisers edit in Club settings.
+/// Markdown is the club's own text, or the starting text when none is saved (IsDefault).
+/// </summary>
+public sealed record WelcomeView(
+    string ClubName, string Venue, DayOfWeek? MeetingDay, TimeOnly? StartTime, TimeOnly ClosingTime,
+    string Markdown, IReadOnlyList<WelcomeLink> Links, bool IsDefault = false);
+
+/// <summary>What an organiser saves for the welcome page: its text, as markdown, and its links in order.</summary>
+public sealed record WelcomeContentInput(string Markdown, IReadOnlyList<WelcomeLink> Links);
+
+/// <summary>
 /// The club's defaults for new nights (design board 11). Capacity and Tables empty mean no limit;
 /// PhaseSchedule is the schedule as text (see GameNights' PhaseRules), empty meaning every phase closes
 /// by hand. SelectionMode and TableBuilding name the options a new night starts with; Points are the

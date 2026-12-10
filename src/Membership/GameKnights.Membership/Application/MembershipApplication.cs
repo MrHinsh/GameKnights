@@ -30,7 +30,8 @@ internal static class MembershipMap
         s.TeachAllowanceMinutes,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
-        s.SelectionMode, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights, s.MeetingDay, s.StartTime);
+        s.SelectionMode, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights, s.MeetingDay, s.StartTime,
+        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks));
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
@@ -56,6 +57,13 @@ internal static class MembershipMap
             return Refuse.Invalid("time-zone", $"Unknown time zone \"{c.TimeZone}\".");
         }
 
+        if (WelcomeContent.Problem(c.WelcomeMarkdown, c.WelcomeLinks) is { } welcome)
+        {
+            return Refuse.Invalid("welcome-invalid", welcome);
+        }
+
+        s.WelcomeMarkdown = c.WelcomeMarkdown?.Trim() ?? s.WelcomeMarkdown;
+        s.WelcomeLinks = c.WelcomeLinks is { } links ? WelcomeContent.Store(links) : s.WelcomeLinks;
         s.Name = c.Name?.Trim() ?? s.Name;
         s.Venue = c.Venue?.Trim() ?? s.Venue;
         s.MeetingDay = c.ClearMeetingDay ? null : c.MeetingDay ?? s.MeetingDay;

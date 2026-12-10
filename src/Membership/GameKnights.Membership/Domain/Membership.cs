@@ -93,6 +93,10 @@ public sealed class ClubSettings
     /// <summary>A person is new to the club for their first this many game nights (FR-022b).</summary>
     public int NewcomerNights { get; set; } = 3;
     public ClubTheme Theme { get; set; } = ClubTheme.Neutral;
+    /// <summary>The public welcome page's text, as markdown (FR-001e); empty shows the starting text.</summary>
+    public string WelcomeMarkdown { get; set; } = "";
+    /// <summary>The public welcome page's links, in order: one per line, the label, a tab, then the address (FR-001e).</summary>
+    public string WelcomeLinks { get; set; } = "";
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
 
