@@ -8,10 +8,9 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 (NameOnly | Account), Email (Account only, verified), Identities (provider + subject), CreatedAt.
 - A NameOnly person has only DisplayName. Merge (organiser): NameOnly → Account keeps the Account's
   PersonId and publishes PeopleMerged so every module repoints its rows.
-- **Remembered club link** (decided 2026-12-10, FR-055a): an Account person remembers the club link
-  the first time they use it, so the header's Nights opens `/n/{link}`. It is set once, on first
-  use while signed in. Which module stores it, the field's name, and what happens to it when an
-  organiser resets the club link (ClubLinkVersion) are not decided (T228).
+- **The club link for Nights** (decided 2026-12-10, FR-055a, T228): nothing is stored on the
+  account. A deployment has one club, so for a signed-in member the app resolves the club's current
+  link itself (after a reset, the new one, ClubLinkVersion), and the header's Nights opens `/n/{link}`.
 
 ## Membership
 
@@ -89,9 +88,12 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Lin
 > organiser, not the host, may change Nomination.MinPlayers, MaxPlayers and Expansions (NM-22).
 > Placement rules are renamed **Policies** (NM-16): PlacementRuleList and NightPlacementRules below
 > keep their built names until T222 renames them; there are Club policies and Night and series
-> policies, which take the club's default and may differ. "Table teach" (Players who need a teach
+> policies, which take the club's default and may differ. Decided 2026-12-10 (board 18, FR-044a):
+> a series and a night each have their own policy list, which inherits its parent's until changed
+> and does not freeze when a night opens; it holds which policies are on and their settings, while
+> the order is always the club's (fields not named; T222). "Table teach" (Players who need a teach
 > at teaching tables) is on or off by default as the club's policy sets it, and a host may override
-> it for their own table (NM-14; where the host's choice is stored is not decided). The "closes
+> it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; where the host's choice is stored is not decided). The "closes
 > soon" lead time becomes up to 3 reminders, each with its own lead time and its channels (browser
 > notification, email or both) (NM-13); browser notifications have no data model yet. Organisers
 > are not flagged as newcomers automatically (NM-18). Backups are blobs in the blob container

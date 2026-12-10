@@ -16,7 +16,7 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 2 | Edit picks (desktop) | EditPicks.dc.html | The vote screen | Not recorded |
 | 3 | Edit picks (phone) | Phone.dc.html | The vote screen on a phone | Not recorded |
 | 4 | Published tables (phone) | Tables.dc.html | The night's published tables | Not recorded |
-| 5 | Your emails (phone) | Emails.dc.html | `/me/channels` | Not recorded |
+| 5 | Your emails (phone) | Emails.dc.html | `/me/emails` (was `/me/channels`) | Not recorded |
 | 6 | Home (signed in) | Home.dc.html | `/` | Not recorded |
 | 7 | Nominate games (host) | Nominate.dc.html | The host's nomination screen | Not recorded |
 | 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Not recorded |
@@ -54,3 +54,39 @@ the rest of the board as drawn.
   ([FR-055](../../specs/001-first-slice/spec.md)).
 - "Use with your AI assistant" is in no menu and on no tile; it is the MCP page of the person's own
   account page ([T218](../../specs/001-first-slice/tasks.md), plan P30).
+
+Decided by Martin on 2026-12-10 (he accepted every recommendation):
+
+- **Board 1, the night's page** ([FR-055c](../../specs/001-first-slice/spec.md), [T233](../../specs/001-first-slice/tasks.md)):
+  layout C's header with the board's body as drawn. A "Host games" button in the "Coming along?"
+  card opens the BGG search and the host's nominations in place, above "Games offered", with the
+  other hosts' games and who picked them in view (T231); the search has a "Not on BGG? Add it
+  yourself" link opening the NM-28 form (T232). One phase pill per phase from the night's timeline,
+  with its close date and time, or "until an organiser closes it". With no capacity set: "{n}
+  coming" and no bar. The footer's fixed bit.ly link becomes the club link with a Copy button. The
+  games search (complexity band, host, BGG mechanism) stays beside the board's people search.
+  Published tables move to the board 4 page, linked from the night once published; "Join the club"
+  and sign-in go to layout C's header and Me menu. The "Game nights" list above the night is
+  dropped. The help note stays, at the end. One hero line for each state: voting closed (late
+  sign-up, no ballot), tables published, cancelled or moved. Phone: the sections stacked in the
+  board's order above the bottom tabs, accepted for now.
+- **Board 5, Your emails**: at `/me/emails` (was `/me/channels`), inside the account page `/me`;
+  the MCP page is `/me/ai-assistant`, reached only from inside `/me` (T218).
+- **Board 17, the nights list** ([FR-055d](../../specs/001-first-slice/spec.md), [T230](../../specs/001-first-slice/tasks.md)):
+  every scheduled night is listed; an unopened night opens board 1 with "Not open yet — opens
+  {when}" and no actions. "Join the club" (the name step) shows first, in its current look, only to
+  a browser with no name. Each night shows its phase, close time and "you're hosting", and the
+  nights view's MCP tool returns the same fields. Tags: "Open now" and "Next night". Phone tabs as
+  drawn.
+- **Board 18, Policies** ([FR-044a](../../specs/001-first-slice/spec.md), [T222](../../specs/001-first-slice/tasks.md)):
+  club, series and night policies screens are all built now (`GET · PUT /api/series/{id}/policies`,
+  `GET · PUT /api/game-nights/{id}/policies`; tools `get_policies` and `set_policies` with a scope of
+  club, series or night). A series or night inherits until changed and does not freeze when a night
+  opens; it turns policies on or off and changes their settings, in the club's order. Groups shown:
+  Keep apart always; Newcomers when NewcomerNights is 1 or more; Teaching when any series uses a
+  teaching choice; any policy that is on. "Manage pairs (n)" expands in place; "Mark new" leaves the
+  page and stays on Members (board 10). One "Save policies" and "Cancel"; pairs save at once. The
+  host's table-teach switch is `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, tool
+  `set_table_teach` (T221). Item 18.8: fairness stays hidden, since it is feature 002's and not built.
+- **Theme and Email** (no board): moved to `/admin` as they are; any visual change needs an
+  approved board.

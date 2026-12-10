@@ -55,7 +55,7 @@ is also the invite link and opens the full attendee system (decided 2026-12-09).
 | POST | /n/{link}/registrations | Open | Register `{ name }` or `{ personId }` (name-only only) |
 | DELETE | /n/{link}/registrations/{personId} | Open | Withdraw a name-only member |
 | GET · PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId], teach?: { gameId: "NeedsTeach" \| "KnowsGame" } }`; `teach` is optional, holds only games in `ranks` or `ok`, and a game left out is unanswered (FR-016d) |
-| GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs), the names to pick from, and whether each night's tables are published |
+| GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs), the names to pick from, and whether each night's tables are published. Decided 2026-12-10 (board 17, FR-055d, T230): every scheduled night, each with its phase, its close time and whether you're hosting; `GET /me/nights` gains the same fields |
 | POST | /n/{link}/people | Open | Join as a name-only member `{ name }` (the club link needs no sign-in) |
 | GET | /n/{link}/games/search?q= | Open | Search cached games, then BGG, to nominate without an account |
 | GET | /n/{link}/nights/{nightId} | Open | One upcoming night's page, as `GET /n/{link}` |
@@ -104,9 +104,10 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | DELETE | /game-nights/{id}/nominations/{nid} | Member | Withdraw own nomination |
 | POST | /game-nights/{id}/nominations/{nid}/preferred | Member | Mark a nomination preferred |
 | PUT | /game-nights/{id}/nominations/{nid}/players | Member | `{ minPlayers, maxPlayers }` (FR-037) |
+| PUT | /game-nights/{id}/nominations/{nid}/table-teach | Member (the host) | The host turns table teach on or off for their own table (FR-046a, decided 2026-12-10, T221); body not named |
 | POST · DELETE | /game-nights/{id}/nominations/{nid}/expansions | Member | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
 | PUT | /game-nights/{id}/ballots/me | Member | Own ballot, with the same optional `teach` as the club link ballot: "Needs a teach" (`NeedsTeach`) or "Knows the game" (`KnowsGame`) per listed game (FR-016d). The server never fills it in |
-| GET · PUT | /me/channels | Member | Email on/off per message kind |
+| GET · PUT | /me/emails | Member | Email on/off per message kind. Was `/me/channels`; renamed 2026-12-10 with the page (T218) |
 | GET | /club/look | — | Club name and theme, for every page's layout |
 
 ## Me (account holders, no club link)
@@ -115,7 +116,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/me` | `MeView` (id, name, role). Decided 2026-12-10 (FR-055a, T228): the navigation needs the club link the account remembers; whether it travels in `MeView` or a new operation is not confirmed, and no new operation is named |
+| GET | `/api/me` | `MeView` (id, name, role). Decided 2026-12-10 (FR-055a, T228): nothing about the club link is stored on the account; the app resolves the one club's current link itself |
 | GET | `/api/me/nights` | `AttendeeNightsView`: every upcoming night; `SignedInAs` is in a night's `RegisteredIds` when you're coming |
 | GET | `/api/me/nights/{id}` | `OpenLinkView` for that night |
 | PUT / DELETE | `/api/me/nights/{id}/registration` | Register / withdraw yourself |
@@ -142,6 +143,8 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | PUT | /seating/placement-rules | `{ rules: [{ name, on }] }`, in order: turn rules on or off and order them; audited PlacementRulesChanged (FR-043) |
 | PUT | /seating/placement-rules/{name}/settings | A rule's own settings, for example `{ weightLimit: 3.0 }` for `NewcomersOffHeavyGames`; audited |
 | GET · PUT · DELETE | /game-nights/{id}/seating/placement-rules | Read and override the list for one night: which rules are on and their order; `DELETE` returns the night to the standing list (as built, 21c2ecc); audited (FR-043) |
+| GET · PUT | /series/{id}/policies | A series' policies (decided 2026-12-10, board 18, FR-044a, T222): inherits the club's until changed; which are on and their settings, in the club's order; audited |
+| GET · PUT | /game-nights/{id}/policies | A night's policies (decided 2026-12-10, FR-044a, T222): inherits its series' or the club's until changed, and does not freeze when the night opens; which are on and their settings, in the club's order; audited. How it relates to `/game-nights/{id}/seating/placement-rules` is settled in T222 |
 | GET | /seating/placement-rules/KeepApart/pairs | The Keep-apart pairs rule's admin list; organisers only (FR-046) |
 | POST | /seating/placement-rules/KeepApart/pairs | `{ personA, personB }`: add a pair; 409 when it exists or names one person twice; audited |
 | DELETE | /seating/placement-rules/KeepApart/pairs/{pairId} | Remove a pair; audited |
@@ -352,7 +355,7 @@ set up in the app wins.
 **A role change is emailed** (FR-042; no operation of its own). After `POST
 /members/{id}/make-organiser` or `/step-down` by another organiser, the person gets "You're now an
 organiser of …" or "You're no longer an organiser of …", unless they turned that email off
-(`RoleChanged` in `GET · PUT /me/channels`). Nobody is emailed about a change they made themselves.
+(`RoleChanged` in `GET · PUT /me/emails`). Nobody is emailed about a change they made themselves.
 
 ## System admin area (planned; decided 2026-12-09 and 2026-12-10)
 

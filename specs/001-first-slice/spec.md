@@ -740,7 +740,8 @@ Martin answered the questions the session above raised, and closed NM-21.
   Admin under Me. Organise and Admin items are hidden, not disabled, for people without the role
   (FR-055).
 - Q: What does Nights open for a signed-in member? → A: The club's nights list (`/n/{link}`): a
-  signed-in account remembers the club link the first time the person uses it (FR-055a).
+  signed-in account remembers the club link the first time the person uses it (FR-055a; replaced
+  later on 2026-12-10, below: nothing is stored, the app resolves the one club's link).
 - Q: What does a person see first? → A: The current night, like the sheet: with exactly one active
   night its page is shown directly (club link, Home with a known club link, Nights); with two or
   more, the nights list (FR-055b). Active: from the Host call opening until the night has happened; with none
@@ -752,7 +753,7 @@ Martin answered the questions the session above raised, and closed NM-21.
 - Found by the information architecture review (a defect, not a decision): organiser pages are
   gated by `[Authorize]` alone, not by the organiser role (T229).
 - Still open (proposed by the review, not decided): the account page's route (`/me`) and
-  `/me/channels` becoming `/me/emails`; an
+  `/me/channels` becoming `/me/emails` (both decided later on 2026-12-10, below); an
   `/admin` landing page; a role check on each organiser page; Series under Nights
   (`/organiser/nights/series`); Policies linked from Build tables and Series; what Nights shows to a
   signed-in person who has not used the club link.
@@ -766,6 +767,48 @@ Martin answered the questions the session above raised, and closed NM-21.
   (a Game with no BGG id) for anyone to nominate again, editable by its host, skipped by the BGG
   refresh; a rule that uses weight does not apply without a weight, and Build tables shows the
   organiser a "no weight" hint (FR-012d, T232).
+
+### Session 2026-12-10 (boards 1, 17 and 18; Martin accepted every recommendation)
+
+- Q: The night's page (board 1)? → A: Layout C's header with the board's body as drawn. A "Host
+  games" button in the "Coming along?" card opens the BGG search and the host's nominations in
+  place, above "Games offered", with the other hosts' games and who picked them in view; that search
+  has a "Not on BGG? Add it yourself" link opening the NM-28 form. One phase pill per phase from the
+  night's timeline, with its close date and time, or "until an organiser closes it". With no
+  capacity set: "{n} coming" and no bar. The footer's fixed bit.ly link becomes the club link with a
+  Copy button. The games search (complexity band, host, BGG mechanism) stays beside the board's
+  people search. Published tables move to the board 4 page, linked from the night once published;
+  "Join the club" and sign-in go to layout C's header and Me menu. The "Game nights" list above the
+  night is dropped. The help note stays, at the end. One line in the hero for each state: voting
+  closed (late sign-up, no ballot), tables published, cancelled or moved. Phone: the sections
+  stacked in the board's order above the bottom tabs, accepted for now (FR-012c, FR-012d, FR-055c;
+  T231, T232, T233).
+- Q: The account page's route? → A: `/me`. Emails move to `/me/emails` (was `/me/channels`). The
+  MCP page is `/me/ai-assistant`, reached only from inside `/me` (FR-055, T218).
+- Q: How does Nights know the club for a signed-in member (T228)? → A: Nothing is stored on the
+  account. A deployment has one club, so for a signed-in member the app resolves the club's current
+  link itself (FR-055a). This replaces the "remembered link" answer above.
+- Q: Theme and Email under `/admin`? → A: Moved as they are; any visual change needs an approved
+  board (FR-055).
+- Q: The nights list (board 17)? → A: Every scheduled night is listed; an unopened night opens
+  board 1 with "Not open yet — opens {when}" and no actions. "Join the club" (the name step) shows
+  first, in its current look, only to a browser with no name. The existing nights view gains each
+  night's phase, close time and "you're hosting", and its MCP tool returns the same fields. Tags:
+  "Open now" and "Next night". Phone tabs as drawn (FR-055d, T230).
+- Q: Policies (board 18)? → A: Club, series and night policies screens are all built now.
+  Operations `GET · PUT /api/series/{id}/policies` and `GET · PUT /api/game-nights/{id}/policies`;
+  tools `get_policies` and `set_policies`, taking a scope of club, series or night. A series or night
+  inherits until changed, and does not freeze when a night opens. A series or night turns policies on
+  or off and changes their settings; the order is the club's. Groups shown: Keep apart always;
+  Newcomers when NewcomerNights is 1 or more; Teaching when any series uses a teaching choice; any
+  policy that is on. "Manage pairs (n)" expands in place; "Mark new" leaves the page and stays on
+  Members (board 10). One "Save policies" and "Cancel"; pairs save at once. The host's table-teach
+  switch: `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, tool `set_table_teach`
+  (FR-044, FR-044a, FR-046a; T221, T222).
+- Q: Board 18's item 18.8, "fairness" stays hidden? → A: Settled by the spec as it stands:
+  fairness is a placement policy for feature 002 (FairnessSettings, "Second slice"); it is not built
+  here, so it does not show on the Policies page until feature 002 builds it, by the rule that only
+  policies for configured, built features are shown.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -1199,7 +1242,7 @@ paper.
   other hosts are offering for that night: each game already nominated and who is hosting it.
   Hosting happens on the night's page: "Host games" there adds the host's games beside everything
   else on the night (other hosts' games and who picked them). There is no separate hosting page;
-  `/host-call` goes to the current night's page (task T231).
+  `/host-call` goes to the current night's page (task T231). Decided 2026-12-10: the "Host games" button is in the "Coming along?" card and opens the BGG search and the host's nominations in place, above "Games offered".
 - **FR-012d** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place) (decided by Martin 2026-12-10: "I should be able to add games that I cant find on
   BGG"): A host MUST be able to nominate a game that isn't on BoardGameGeek (task T232). Decided
   2026-12-10 (NM-28): the host MUST enter a name, minimum and maximum players, and playing time, and
@@ -1208,7 +1251,7 @@ paper.
   MUST be saved in the club's games (Library: a Game with no BGG id), so anyone can nominate it
   again; its host MUST be able to edit it; the BGG refresh MUST skip it. A placement rule that uses
   weight MUST NOT apply to it when no weight is given, and Build tables MUST show the organiser a
-  hint that the game has no weight.
+  hint that the game has no weight. Decided 2026-12-10: the host reaches this form from a "Not on BGG? Add it yourself" link in the game search.
 - **FR-012a** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): A host, or an organiser for them, MUST be able to add a tutorial link to a game they
   offer. It MUST show with the game on the game night page and, once tables are published, on its
   table, the tables on the club link included.
@@ -1360,7 +1403,7 @@ paper.
   holds its own copy of one. The organiser MUST choose which rules apply: in the organiser's admin
   section an organiser turns each rule on or off and orders them, and can override that list for a
   night. A rule that is off MUST have no effect and show nothing. Each change MUST be audited.
-- **FR-044** (design: no board yet; not built until Martin approves one): (Reworded 2026-12-10: placement rules are now called **Policies**.) Each policy MUST
+- **FR-044** (design: [board 18](../../docs/design-canvas/Policies.dc.html), approved 2026-12-10): (Reworded 2026-12-10: placement rules are now called **Policies**.) Each policy MUST
   be a strategy with its own settings and plain-language help (FR-033a). All policies are set on one
   shared page, as built, grouped by the feature they come from and pertain to; only policies that
   apply to things that are configured MUST be shown. There MUST be Club policies, and Night and
@@ -1372,6 +1415,16 @@ paper.
   The check MUST answer allow, block or prefer, with a plain-language reason, and MUST give the same
   answer for the same seating snapshot. A rule MUST own its own data; data several rules read (who
   is a newcomer) is not a rule's.
+- **FR-044a** (design: [board 18](../../docs/design-canvas/Policies.dc.html), approved 2026-12-10): (Decided 2026-12-10.) The club, series and night
+  policies screens MUST all be built in this slice, through `GET · PUT /api/series/{id}/policies`,
+  `GET · PUT /api/game-nights/{id}/policies` and the tools `get_policies` and `set_policies`, which
+  take a scope of club, series or night. A series or night MUST inherit its parent's policies until
+  changed, and MUST NOT freeze when a night opens. A series or night MAY turn policies on or off and
+  change their settings; the order is always the club's. Groups shown: Keep apart always; Newcomers
+  when NewcomerNights is 1 or more; Teaching when any series uses a teaching choice; and any policy
+  that is on. "Manage pairs (n)" MUST expand in place; "Mark new" leaves the page for Members (board
+  10). One "Save policies" and "Cancel" save or discard the page; pairs save at once. Fairness
+  (feature 002) is not built here, so it MUST NOT show until feature 002 builds it.
 - **FR-045**: Every table building strategy MUST use the rules that are on. By hand: a hard rule
   MUST show as a warning on the seat and a soft rule as a hint. Borda: a seat a hard rule blocks
   MUST be skipped, the person trying their next choice, and soft rules MUST order who gets a
@@ -1387,7 +1440,7 @@ paper.
 - **FR-046a**: (Decided 2026-12-09; in this slice.) A fourth placement rule,
   **Players who need a teach at teaching tables** (soft), MUST prefer seating a person who said
   "Needs a teach" for a game at a table of that game whose host chose "Willing to teach". It keeps
-  no data of its own. A person's own answer outranks the newcomer guess: Newcomers at teaching
+  no data of its own. Decided 2026-12-10: the host sets their table's override with `PUT /api/game-nights/{id}/nominations/{nid}/table-teach` and the `set_table_teach` tool. A person's own answer outranks the newcomer guess: Newcomers at teaching
   tables MUST NOT prefer a table for a newcomer who said "Knows the game" for its game, and where
   both rules prefer the same seat it counts once.
 - **FR-046**: This slice MUST build three placement rules. **Keep-apart pairs** (hard): two people
@@ -1528,6 +1581,9 @@ paper.
   admins may also be members who take part. The whole navigation is to be rebuilt, following the
   design canvas. "Use with your AI assistant" MUST NOT be in any menu or on any tile: it is shown
   only on the person's own account page, which MUST have an MCP page telling them how to use it.
+  Decided 2026-12-10: the account page is `/me`; Your emails is `/me/emails` (was `/me/channels`);
+  the MCP page is `/me/ai-assistant`, reached only from inside `/me`. Theme and Email move to
+  `/admin` as they are; any visual change to them needs an approved board.
   **Layout C is approved for build** (decided 2026-12-10;
   `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
   - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the
@@ -1537,9 +1593,25 @@ paper.
   - on a phone, at most three bottom tabs (Nights, Organise, Me), with Admin under Me for system
     admins;
   - Organise and Admin items MUST be hidden, not disabled, for people without the role.
-- **FR-055a** (design: [navigation layout C](../../docs/design-canvas/navigation/project/OptionC.dc.html)): (Decided 2026-12-10.) A signed-in account MUST remember the club link the first time
-  the person uses it, so that Nights opens the club's nights list (`/n/{link}`). Still open: what
-  Nights shows to a signed-in person who has never used the link.
+- **FR-055a** (design: [navigation layout C](../../docs/design-canvas/navigation/project/OptionC.dc.html)): (Decided 2026-12-10.) Nothing about the club link MUST be stored on the
+  account. A deployment has one club, so for a signed-in member the app MUST resolve the club's
+  current link itself, and Nights opens the club's nights (`/n/{link}`, with the current night first,
+  FR-055b), whether or not the person has used the link before.
+- **FR-055c** (design: [board 1](../../docs/design-canvas/Main.dc.html) with layout C's header): (Decided 2026-12-10.) The night's page MUST
+  have layout C's header and the board's body as drawn, with: one phase pill per phase from the
+  night's timeline, showing its close date and time or "until an organiser closes it"; with no
+  capacity set, "{n} coming" and no bar; the club link with a Copy button in the footer in place of a
+  fixed bit.ly link; the games search (complexity band, host, BGG mechanism) beside the people
+  search; published tables on the board 4 page, linked from the night once published; "Join the
+  club" and sign-in only in layout C's header and Me menu; no "Game nights" list above the night;
+  the help note at the end; one line in the hero for each state (voting closed, with late sign-up
+  and no ballot; tables published; cancelled or moved). On a phone the sections stack in the board's
+  order above the bottom tabs (accepted for now).
+- **FR-055d** (design: [board 17](../../docs/design-canvas/NightsList.dc.html)): (Decided 2026-12-10.) The nights list MUST list every scheduled
+  night, tagged "Open now" or "Next night"; an unopened night opens the night's page with "Not open
+  yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current
+  look, only to a browser with no name. Each night MUST show its phase, its close time and "you're
+  hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn.
 - **FR-055b** (design: [navigation layout C](../../docs/design-canvas/navigation/project/OptionC.dc.html), [board 1](../../docs/design-canvas/Main.dc.html)): (Decided 2026-12-10, like the sheet.) The default view MUST be the current night:
   arriving by the club link, at Home for a person whose club link is known, or through Nights, when
   exactly one night is active that night's page MUST be shown directly; when two or more are

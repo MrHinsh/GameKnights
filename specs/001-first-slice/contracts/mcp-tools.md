@@ -25,8 +25,8 @@ and are designed around journeys rather than one per API operation.
 
 | Tool | Capability | What it does | API operation |
 | --- | --- | --- | --- |
-| `who_am_i` | People | Your person id, name and role (decided 2026-12-10, T228: whether it also returns the remembered club link is not confirmed) | `GET /api/me` |
-| `list_upcoming_nights` | GameNights | Upcoming nights, whether you're coming, which stage is open | `GET /api/me/nights` |
+| `who_am_i` | People | Your person id, name and role (decided 2026-12-10, T228: no club link; the app resolves the one club's link) | `GET /api/me` |
+| `list_upcoming_nights` | GameNights | Upcoming nights, whether you're coming, which stage is open; decided 2026-12-10 (board 17, T230): every scheduled night with its phase, close time and whether you're hosting | `GET /api/me/nights` |
 | `get_night` | GameNights | One night in full: games offered, who's coming and their picks, tables | `GET /api/me/nights/{id}` |
 | `register_for_night` | GameNights | Sign yourself up for a night (in Democracy, signing up goes with your picks: follow it with `set_my_picks`; M23) | `PUT /api/me/nights/{id}/registration` |
 | `withdraw_from_night` | GameNights | Withdraw yourself from a night | `DELETE /api/me/nights/{id}/registration` |
@@ -53,6 +53,7 @@ and are designed around journeys rather than one per API operation.
 | `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
 | `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
 | `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |
+| `set_table_teach` | Selection | The host turns table teach on or off for their own table (decided 2026-12-10, FR-046a, T221) | `PUT /api/game-nights/{id}/nominations/{nid}/table-teach` |
 | `add_expansion`, `remove_expansion` | Selection | Expansions you'll bring | `POST`/`DELETE …/nominations/{nid}/expansions` |
 | `set_nomination_teaching` | Selection | How players learn your game: Watch a video (the default), Willing to teach or Must watch a video (FR-012b) | `PUT …/nominations/{nid}/teaching` |
 | `set_tutorial_link` | Selection | The tutorial link for your game (FR-012a) | `PUT …/nominations/{nid}/tutorial` |
@@ -68,6 +69,7 @@ and are designed around journeys rather than one per API operation.
 | `add_table`, `remove_table`, `swap_table_game` | Seating | Organisers: add a table for an offered game, drop a table, change a table's game | `POST …/seating/tables`, `DELETE …/seating/tables/{tableNo}`, `PUT …/seating/tables/{tableNo}/game` |
 | `get_placement_rules`, `set_placement_rules` | Seating | Organisers: the placement rules, which are on and their order, for the standing list or one night (FR-043) | `GET`/`PUT /api/seating/placement-rules`, `GET`/`PUT /api/game-nights/{id}/seating/placement-rules` |
 | `clear_night_placement_rules` | Seating | Organisers: return one night to the standing list | `DELETE /api/game-nights/{id}/seating/placement-rules` |
+| `get_policies`, `set_policies` | Seating | Organisers: the policies for a scope of club, series or night; a series or night inherits until changed and does not freeze when a night opens; on or off and settings, in the club's order (decided 2026-12-10, board 18, FR-044a, T222) | `GET`/`PUT /api/seating/placement-rules`, `GET`/`PUT /api/series/{id}/policies`, `GET`/`PUT /api/game-nights/{id}/policies` |
 | `set_placement_rule_settings` | Seating | Organisers: a rule's own settings (Newcomers off heavy games: the weight limit) | `PUT /api/seating/placement-rules/{name}/settings` |
 | `add_keep_apart_pair`, `remove_keep_apart_pair` | Seating | Organisers: the Keep-apart pairs; only organisers ever see them (FR-046) | `POST`/`DELETE /api/seating/placement-rules/KeepApart/pairs` |
 | `mark_newcomer` | Seating (the mark is Membership's: T152) | Organisers: mark or unmark a member as new, or return them to the automatic flag (FR-022b) | `PUT /api/members/{personId}/new` |
@@ -87,7 +89,7 @@ and are designed around journeys rather than one per API operation.
 | `set_member_email` (confirm) | Membership | Organisers: turn one kind of email on or off for a member with an account; audited with the organiser as actor | `PUT /api/members/{id}/emails` |
 | `get_club_themes`, `set_club_theme` | Membership | Organisers: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
 | `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday, times, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |
-| `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/channels` |
+| `get_my_emails`, `set_my_email` | Notifications | Which club emails you get | `GET`/`PUT /api/me/emails` (was `/api/me/channels`, T218) |
 | `get_email_setup` | Notifications | Organisers: the club's mail account (server, port, from address, user name, whether a password is stored) and whether email is on; the password is never shown | `GET /api/club/email` |
 | `set_email_setup` (confirm) | Notifications | Organisers: change the club's mail account or switch email on or off. It keeps the stored password: a password is never sent through an assistant, and the organiser types it on the Email setup screen | `PUT /api/club/email` |
 | `send_test_email` | Notifications | Organisers: send a test email to your own address through the club's mail account | `POST /api/club/email/test` |
@@ -130,7 +132,7 @@ accepts no ranked game (T205); `set_table_players` is added for a table's minimu
 players (T208). Signing out has no tool: a tool call carries its own token.
 
 Decided 2026-12-10 (plan.md section 9): the placement rule tools keep their names until the rename
-to Policies reaches the code (T222; new tool names are not decided); `nominate_game` signs the host
+to Policies reaches the code (T222; `get_policies`, `set_policies` and `set_table_teach` named 2026-12-10; whether the older placement-rule tools are renamed is not decided); `nominate_game` signs the host
 up for the night (T216); `register_for_night` works during the Host call and after Voting closes
 (T215); a nomination's player range and expansions can be changed after voting closes by an
 organiser, not the host (`set_nomination_players`, `add_expansion`, `remove_expansion`; T225).

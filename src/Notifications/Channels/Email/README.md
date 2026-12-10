@@ -46,7 +46,7 @@ For development only, from configuration (the `Email` section), which Aspire swi
 
 ### Attendee
 
-- Choose which emails to get → Your emails (`/me/channels`). Needs an account; the club link sends no email.
+- Choose which emails to get → Your emails (`/me/channels` as built; `/me/emails` decided 2026-12-10, T218). Needs an account; the club link sends no email.
 
 ## Technical
 
