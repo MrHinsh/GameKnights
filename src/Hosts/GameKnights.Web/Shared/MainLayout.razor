@@ -137,13 +137,12 @@
         ClubName = (await Api.GetClubLookAsync()).ClubName;
 
         // Nights opens the club's nights through the club link (/n/{link}): the one this browser came
-        // through, or for an organiser the club's own. Anyone else goes to the start page until the
-        // account remembers its club link (T228).
+        // through, or for any signed-in member the club's current one, resolved by the app (T228).
         if (Pass.Read() is { } pass)
         {
             NightsHref = "/n/" + Uri.EscapeDataString(pass.Link);
         }
-        else if (Auth is not null && (await Auth).User.IsInRole("Organiser") && await Api.GetClubLinkAsync() is { Ok: true, Value: { } link })
+        else if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await Api.GetMyClubLinkAsync() is { Ok: true, Value: { } link })
         {
             NightsHref = link.Link;
         }

@@ -117,6 +117,30 @@ public class NavigationTests(RunningApp app)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task With_two_active_nights_the_club_link_Home_and_Nights_show_the_list(bool phone)
+    {
+        // T230: the sample club has two active nights (voting on one, the Host call on the next), so every way in
+        // shows the nights list rather than one night. One and none are covered in CurrentNightTests.
+        var page = await SignInAsync("Dana Player", "/sign-in", phone);
+        var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
+        await nights.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Game nights" }).GetByRole(AriaRole.Listitem)).ToHaveCountAsync(2);
+        await Assertions.Expect(page.Locator("[data-next-opens]")).ToHaveCountAsync(0);
+
+        var options = phone
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
+        var visitor = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
+        await visitor.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(visitor).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
+        await visitor.GotoAsync(app.BaseUrl + "/");
+        await visitor.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task Once_a_name_is_picked_the_club_link_shows_the_nights_with_nothing_left_loading(bool phone)
     {
         var options = phone

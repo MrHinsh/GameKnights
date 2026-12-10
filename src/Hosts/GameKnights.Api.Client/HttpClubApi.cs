@@ -138,6 +138,9 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<ClubLinkView>> GetClubLinkAsync(CancellationToken ct = default) =>
         SendAsync<ClubLinkView>(HttpMethod.Get, "api/club-link", null, ct);
 
+    public Task<ApiResult<ClubLinkView>> GetMyClubLinkAsync(CancellationToken ct = default) =>
+        SendAsync<ClubLinkView>(HttpMethod.Get, "api/me/club-link", null, ct);
+
     public Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct = default) =>
         SendAsync<MembersView>(HttpMethod.Post, "api/club-link/reset", null, ct);
 

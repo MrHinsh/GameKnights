@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 @inject IAttendeePassReader Pass
 @inject IJSRuntime JS
+@inject TimeProvider Clock
 @implements IDisposable
 @* The club link as the full attendee system (docs/design.md, Club link): every upcoming night, and the chosen one. *@
 
@@ -53,6 +54,12 @@
         @if (Nights.Nights.Count == 0)
         {
             <p class="empty">No game nights coming up yet.</p>
+        }
+        else if (!Nights.Nights.Any(n => n.IsActive(Clock.GetLocalNow().DateTime)))
+        {
+            @* No active night: the next one is on top, with when it opens (T230). *@
+            var next = Nights.Nights[0];
+            <p class="note" data-next-opens>Nothing is open yet. @next.Date.ToString("dddd d MMMM") opens @(next.OpensAt is { } opens ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm") : "soon").</p>
         }
         <ul aria-label="Game nights">
             @foreach (var n in Nights.Nights)
@@ -276,6 +283,7 @@ else
     /// <summary>The signed-in account: already a member with a name, so it never sees the Join step (17.2, FR-055a).</summary>
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
     private Guid? SignedIn;
+    private bool _arrived;
 
     /// <summary>Sign in, then come back to this page.</summary>
     private string SignInHref => "/sign-in?returnUrl=" + Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri));
@@ -352,6 +360,15 @@ else
         }
         var nights = await Api.GetAttendeeNightsAsync(Link);
         Nights = nights.Value;
+        if (Nights is not null && Chosen is null && !_arrived
+            && CurrentNight.OnlyActive(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
+        {
+            // Current night first (T230): exactly one active night opens directly; two or more, or none, show the list.
+            _arrived = true;
+            Nav.NavigateTo($"/n/{Link}/nights/{only.GameNightId}", replace: true);
+            return;
+        }
+        _arrived = true;
         if (Nights is not null && Chosen is null && Me is null && SignedIn is null)
         {
             // The club link: join by name first, then the nights.

@@ -83,6 +83,8 @@ public partial interface IClubApi
     Task<ApiResult<MembersView>> StepDownAsync(Guid personId, CancellationToken ct = default);
     /// <summary>The club's one link, as a path (/n/{link}).</summary>
     Task<ApiResult<ClubLinkView>> GetClubLinkAsync(CancellationToken ct = default);
+    /// <summary>Any signed-in member: the club's current link (a path, /n/{link}); a deployment has one club.</summary>
+    Task<ApiResult<ClubLinkView>> GetMyClubLinkAsync(CancellationToken ct = default);
     /// <summary>Reset the club link: the old link, and every browser it remembered, stop working at once.</summary>
     Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct = default);
 

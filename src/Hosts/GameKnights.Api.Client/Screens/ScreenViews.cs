@@ -116,4 +116,24 @@ public sealed record AttendeeNightView(
 {
     public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
     public bool HostCallOpen => Phases.Any(p => p.Kind == "HostCall" && p.State == "Open");
+
+    /// <summary>When the Host call opens, while it has not yet.</summary>
+    public DateTimeOffset? OpensAt => Phases.FirstOrDefault(p => p.Kind == "HostCall" && p.State == "Pending")?.OpensAt;
+
+    /// <summary>
+    /// Active (T230, decided 2026-12-10): from when the night's Host call opens until the night has happened
+    /// (its date and closing time, in the club's local time, have passed).
+    /// </summary>
+    public bool IsActive(DateTime localNow) =>
+        Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending") && Date.ToDateTime(ClosingTime) > localNow;
+}
+
+/// <summary>Current night first (T230): the one active night to open directly, or none (show the list).</summary>
+public static class CurrentNight
+{
+    public static AttendeeNightView? OnlyActive(IEnumerable<AttendeeNightView> nights, DateTime localNow)
+    {
+        var active = nights.Where(n => n.IsActive(localNow)).Take(2).ToList();
+        return active.Count == 1 ? active[0] : null;
+    }
 }

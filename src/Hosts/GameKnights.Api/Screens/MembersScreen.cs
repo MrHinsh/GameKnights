@@ -86,6 +86,20 @@ public sealed class MembersScreen(
         return link.IsSuccess ? ApiResult<ClubLinkView>.Success(new ClubLinkView(Path(link.Value!))) : OpenLinkScreen.Fail<ClubLinkView>(link.Refusal!);
     }
 
+    /// <summary>
+    /// A signed-in member's way to the club's nights (T228): a deployment has one club, so the app resolves its
+    /// current link itself. Nothing is stored on the account; after a reset this is the new link.
+    /// </summary>
+    public async Task<ApiResult<ClubLinkView>> GetMyClubLinkAsync(CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } me || await membership.GetRoleAsync(me, ct) is null)
+        {
+            return ApiResult<ClubLinkView>.Fail("sign-in-required", "Sign in first.");
+        }
+
+        return ApiResult<ClubLinkView>.Success(new ClubLinkView(Path(await clubLink.GetTokenAsync(ct))));
+    }
+
     /// <summary>Reset the club link: a new link; the old one and every browser it remembered stop working.</summary>
     public async Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct)
     {

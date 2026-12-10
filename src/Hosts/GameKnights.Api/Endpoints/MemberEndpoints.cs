@@ -26,6 +26,9 @@ public static class MemberEndpoints
         // The club's one link: organisers see it, and reset it if it leaks (the old link and its cookies stop working).
         api.MapGet("/club-link", async (MembersScreen s, CancellationToken ct) => Http.From(await s.GetClubLinkAsync(ct)));
 
+        // Any signed-in member: the club's current link, so Nights opens it (T228).
+        api.MapGet("/me/club-link", async (MembersScreen s, CancellationToken ct) => Http.From(await s.GetMyClubLinkAsync(ct)));
+
         api.MapPost("/club-link/reset", async (MembersScreen s, CancellationToken ct) => Http.From(await s.ResetClubLinkAsync(ct)));
 
         api.MapPost("/people/name-only", async (NameBody body, MembersScreen s, CancellationToken ct) =>

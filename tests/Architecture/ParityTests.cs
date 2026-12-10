@@ -119,6 +119,7 @@ public class ParityTests
 
         // Membership
         new("Membership", "Organiser: see and copy the club link", ["GetClubLinkAsync"], Members, ["get_club_link"]),
+        new("Membership", "Open Nights: the club's current link, current night first", ["GetMyClubLinkAsync", "GetAttendeeNightsAsync"], LinkPage, ["get_my_club_link", "list_upcoming_nights"]),
         new("Membership", "Organiser: reset the club link", ["ResetClubLinkAsync"], Members, ["reset_club_link"]),
         new("Membership", "Organiser: see the members", ["GetMembersAsync"], Members, ["list_members"]),
         new("Membership", "Organiser: see who is new to the club and mark or unmark them", ["GetMembersAsync", "SetNewcomerAsync"], Members, ["list_members", "mark_newcomer"]),
