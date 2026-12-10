@@ -8,6 +8,12 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 (NameOnly | Account), Email (Account only, verified), Identities (provider + subject), CreatedAt.
 - A NameOnly person has only DisplayName. Merge (organiser): NameOnly → Account keeps the Account's
   PersonId and publishes PeopleMerged so every module repoints its rows.
+- **Self-merge** (decided 2026-12-10, FR-006a, T234): a signed-in member may merge one NameOnly
+  person into their own Account, once, by the same rules (the account's entries win; audited, the
+  member as actor); only a NameOnly person can be claimed. Whether the account has had the step
+  ("linked", or "None of these, I'm new") is kept so the step never shows again; where and in what
+  field is not decided. An organiser can undo a self-merge; what is kept to make that possible is
+  not decided (NM-29).
 - **The club link for Nights** (decided 2026-12-10, FR-055a, T228): nothing is stored on the
   account. A deployment has one club, so for a signed-in member the app resolves the club's current
   link itself (after a reset, the new one, ClubLinkVersion), and the header's Nights opens `/n/{link}`.

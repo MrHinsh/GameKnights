@@ -88,5 +88,10 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   page and stays on Members (board 10). One "Save policies" and "Cancel"; pairs save at once. The
   host's table-teach switch is `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, tool
   `set_table_teach` (T221). Item 18.8: fairness stays hidden, since it is feature 002's and not built.
+- **"Are you one of these people?"** (no board; decided by Martin 2026-12-10,
+  [FR-006a](../../specs/001-first-slice/spec.md), [T234](../../specs/001-first-slice/tasks.md)):
+  the one-time step on board 1 for a signed-in member not yet linked to a name-only member is a
+  simple list of the club's name-only members and "None of these, I'm new", in the night page's
+  existing style. No new board for now. A signed-in member never sees "Join the club".
 - **Theme and Email** (no board): moved to `/admin` as they are; any visual change needs an
   approved board.

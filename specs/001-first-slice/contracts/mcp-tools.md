@@ -83,6 +83,8 @@ and are designed around journeys rather than one per API operation.
 | `get_audit_log` | Membership | Organisers: the audit trail, newest first, filtered by night, person, kind and dates, a page at a time (FR-031) | `GET /api/audit` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
+| `claim_name` (name not confirmed, plan NM-29) | People | Members: the one-time "Are you one of these people?" step; claim your own name-only record, or say none (FR-006a, T234) | `POST /api/me/claim-name` (name not confirmed) |
+| (not named, plan NM-29) | People | Organisers: undo a member's self-merge (FR-006a, T234) | not named |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
 | `get_member_settings` | Membership | Organisers: a member's display name and, for account holders, which emails they get (FR-027a) | `GET /api/members/{id}/settings` |
 | `rename_member` (confirm) | Membership | Organisers: change a member's display name for them; audited with the organiser as actor | `PUT /api/members/{id}/name` |

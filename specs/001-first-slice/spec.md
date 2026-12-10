@@ -592,7 +592,8 @@ words stay as the record of what was asked then.
   player range, which defaults to BGG's and is not held inside it, and can raise the maximum when
   expansions allow more; after voting closes the host can still change the tutorial link and the
   teaching choice. The published tables name each table's host. On a merge the account's own
-  entries win and what was dropped is recorded in the audit trail. An organiser can change a
+  entries win and what was dropped is recorded in the audit trail (the same for a member's own
+  self-merge, FR-006a, decided 2026-12-10). An organiser can change a
   table's minimum and maximum players. The last 6 drafts are kept. When a draft is already adopted,
   running a strategy again keeps the new run as a proposal. After publishing, the organiser sees by
   name everyone who was told. After moving or cancelling a night the organiser gets a text to paste
@@ -810,6 +811,23 @@ Martin answered the questions the session above raised, and closed NM-21.
   here, so it does not show on the Policies page until feature 002 builds it, by the rule that only
   policies for configured, built features are shown.
 
+### Session 2026-12-10 (a member merges their own name-only record)
+
+- Q: May a signed-in member merge a name-only member into their own account, or only an
+  organiser? → A: The member may, once (FR-006a, T234). A signed-in member whose account is not yet
+  linked to a name-only member gets a one-time step the first time they open a night: "Are you one
+  of these people?", listing the club's name-only members, plus "None of these, I'm new", which
+  also ends the step for good. Picking a name merges that name-only member into the account by the
+  same rules as the organiser merge: past sign-ups, votes and nominations become the account's;
+  where both have an entry the account's wins; recorded in the audit trail. Only name-only members
+  can be claimed, never an account; organisers get a notice of each self-merge; an organiser can
+  undo a self-merge. Afterwards the step never shows again and the person lands on the night as
+  themselves ("You"). A signed-in member is never shown the "Join the club" name step, which is
+  only for a browser with no name and no account. API operation `POST /api/me/claim-name`
+  `{ personId | none }` and MCP tool `claim_name`, and the organiser undo's operation and tool: all
+  names not confirmed (plan NM-29). Visual: a simple list in the existing night-page style; no new
+  board yet.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign up by picking games from one link, no account (Priority: P1)
@@ -966,7 +984,8 @@ A new member opens the club link, sees the club, types their name (or picks it f
 name-only members) and joins as a name-only member, landing on the list of game nights; no sign-in is
 asked for. "Sign in instead" is offered: signing in with a one-time code sent to their email (or
 Google or Microsoft) joins them with an account, which only protects their own entries. An organiser
-can merge a name-only member into an account.
+can merge a name-only member into an account, and a signed-in member can claim their own name-only
+record once, the first time they open a night (FR-006a).
 
 **Why this priority**: Organisers need accounts, but members, hosts included, can take part without
 one, so this follows the club link stories.
@@ -982,7 +1001,8 @@ joins; no password is ever asked for.
 2. **Given** the club link, **When** a person chooses "Sign in instead" and signs in with an
    emailed one-time code, **Then** they become a member without creating a password.
 3. **Given** a name-only member who later makes an account, **When** an organiser merges the two,
-   **Then** past registrations and votes belong to the account.
+   **Then** past registrations and votes belong to the account. (The member can also do this
+   themself once, scenario 10.)
 4. **Given** an organiser on the Members screen, **When** they reset the club link (after confirming),
    **Then** the old link, and every browser it remembered, stop working at once, and the new link works.
 5. **Given** an organiser on the Members screen, **When** they choose "Make organiser" for a member
@@ -1004,6 +1024,15 @@ joins; no password is ever asked for.
    found" in the club's layout, answered as not found (404); **Given** a page that needs an
    account, **When** a person who is not signed in opens it, **Then** they see "Sign in first" with
    a Sign in button (FR-038a).
+10. **Given** a signed-in member whose account is not linked to a name-only member, **When** they
+   open a night for the first time, **Then** they are asked "Are you one of these people?" with the
+   club's name-only members and "None of these, I'm new"; picking a name merges that name-only
+   member into their account (sign-ups, votes and nominations; the account's entry wins where both
+   have one; audited; organisers get a notice), and they land on the night as "You"; choosing
+   "None of these, I'm new" ends the step; either way the step never shows again. Accounts are
+   never listed or claimable, and an organiser can undo a self-merge (FR-006a).
+11. **Given** a signed-in member, **When** they open the club link or a night, **Then** they never
+   see the "Join the club" name step (FR-006a).
 
 ---
 
@@ -1180,6 +1209,19 @@ paper.
   joins as a name-only member, with "Sign in instead" offered. Organisers MUST be able to share the club link, add a name-only member, register,
   nominate and vote for them by proxy (marked and logged), and merge a name-only member into an
   account.
+- **FR-006a** (decided 2026-12-10; no board yet, a simple list in the night page's style): A
+  signed-in member whose account is not linked to a name-only member MUST get a one-time step the
+  first time they open a night: "Are you one of these people?", listing the club's name-only
+  members, and "None of these, I'm new". Picking a name MUST merge that name-only member into the
+  account by the organiser merge's rules (past sign-ups, votes and nominations become the
+  account's; where both have an entry the account's wins; recorded in the audit trail). Choosing
+  "None of these, I'm new" MUST end the step for good; after either choice the step MUST NOT show
+  again, and the person lands on the night as themselves ("You"). Only name-only members MAY be
+  claimed, never an account. Organisers MUST get a notice of each self-merge, and an organiser MUST
+  be able to undo one. A signed-in member MUST NOT be shown the "Join the club" name step, which is
+  only for a browser with no name and no account. Operation `POST /api/me/claim-name`
+  `{ personId | none }`, tool `claim_name`, and the undo's operation and tool: names not confirmed
+  (plan NM-29).
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
   holder only name and email.
 

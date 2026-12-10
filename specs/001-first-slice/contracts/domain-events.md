@@ -8,6 +8,7 @@ trail.
 |---|---|---|---|
 | NameOnlyMemberAdded | People | personId, displayName | Membership |
 | PeopleMerged | People | fromPersonId, toPersonId | all modules holding person ids |
+| (self-merge; decided 2026-12-10, FR-006a, T234) | People | a member's own self-merge is a merge with the member as actor; whether it is PeopleMerged or its own event, and the event for an organiser's undo, are not named (plan NM-29) | all modules holding person ids; audit; organisers' notice |
 | RoleChanged, ClubSettingsChanged | Membership | changed values | Notifications (audit only) |
 | GameNightOpened | GameNights | gameNightId, seriesId (empty if one-off), date, closing time, venue, tables (the table limit; empty when the night has none, the default), capacity (empty when the night has no limit, the default), selection mode (how each of its phases closes is part of the mode since 2026-12-09; as built the event carries the phase schedule itself) | Selection (settings snapshot, phases from its selection mode, NM-21), Seating (settings snapshot: the table building strategies offered and their default), Notifications |
 | RegistrationChanged | GameNights | gameNightId, personId, registered/withdrawn | Selection, Seating |

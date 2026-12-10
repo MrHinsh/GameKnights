@@ -8,6 +8,8 @@ Everyone who takes part is a person to the app, with or without an account. Peop
 
 Person, profile (BGG and BGA usernames) and sign-in identities, merged by verified email. Name-only members, who take part through the club link.
 
+A name-only member is merged into an account by an organiser, or, decided 2026-12-10 and not built (FR-006a, T234), once by the member: the first time a signed-in member not yet linked to a name-only member opens a night they are asked "Are you one of these people?" (name-only members only, never an account) or "None of these, I'm new". A pick merges by the organiser merge's rules (the account's entries win; audited); organisers get a notice and can undo it. Operation `POST /api/me/claim-name` and tool `claim_name`, names not confirmed; the undo's are not named.
+
 Projects: `GameKnights.People` (Domain/, Application/, Data/ and Api/), `GameKnights.People.Contracts` (requests, responses, events, queries and extension point interfaces).
 
 ## Extension points
