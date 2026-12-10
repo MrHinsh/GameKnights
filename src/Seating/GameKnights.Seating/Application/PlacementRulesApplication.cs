@@ -507,22 +507,46 @@ public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDoma
 }
 
 /// <summary>When people are merged or deleted, their Keep-apart pairs and newcomer mark follow or go.</summary>
-public sealed class RepointPlacementData(IPlacementSettingsRepository repo) : IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>
+/// <remarks>The merge record keeps each changed value as it was, so <see cref="UndoMergedPlacementData"/> puts it back (FR-006a).</remarks>
+public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
+    : IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task HandleAsync(GameKnights.People.Contracts.PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
         var all = await repo.GetAllAsync(cancellationToken);
         var (from, to) = (domainEvent.From.Value.ToString(), domainEvent.To.Value.ToString());
+        var kept = new Dictionary<string, string>();
         foreach (var key in new[] { "rule:KeepApart:data", "newcomers", "not-newcomers" })
         {
             if (all.TryGetValue(key, out var text) && text.Contains(from, StringComparison.OrdinalIgnoreCase))
             {
+                kept[key] = text;
                 await repo.SetAsync(key, text.Replace(from, to, StringComparison.OrdinalIgnoreCase), cancellationToken);
             }
         }
 
+        records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>An organiser undid a claim: Keep-apart pairs and newcomer marks go back as the merge record kept them.</summary>
+public sealed class UndoMergedPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
+    : IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>
+{
+    public async Task HandleAsync(GameKnights.People.Contracts.NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        foreach (var (key, text) in JsonSerializer.Deserialize<Dictionary<string, string>>(record.Payload, MergeJson.Options) ?? [])
+        {
+            await repo.SetAsync(key, text, cancellationToken);
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
         await repo.SaveAsync(cancellationToken);
     }
 }

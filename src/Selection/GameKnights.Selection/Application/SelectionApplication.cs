@@ -479,23 +479,81 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
 }
 
 /// <summary>Repoint a merged member's ballots and nominations, on every game night, to their account.</summary>
-public sealed class RepointMergedSelection(ISelectionRepository repo) : IDomainEventHandler<PeopleMerged>
+/// <remarks>
+/// The account's own ballot wins a clash; the merge record keeps the losing ballot whole, and which ballots and
+/// nominations moved, so <see cref="UndoMergedSelection"/> puts everything back (FR-006a).
+/// </remarks>
+public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged e, CancellationToken cancellationToken)
     {
+        var moved = new List<Guid>();
+        var lost = new List<BallotSnapshot>();
         foreach (var b in await repo.GetBallotsOfAsync(e.From, cancellationToken))
         {
+            var snapshot = b.Snapshot();
             if (b.MergeInto(e.To, await repo.GetBallotAsync(b.GameNightId, e.To, cancellationToken)))
             {
+                lost.Add(snapshot);
                 repo.RemoveBallot(b);
+            }
+            else
+            {
+                moved.Add(b.Id);
             }
         }
 
+        var nominations = new List<NominationPeople>();
         foreach (var n in await repo.GetNominationsOfAsync(e.From, cancellationToken))
         {
+            nominations.Add(new NominationPeople(n.Id, n.HostPersonId.Value, n.CopyOwnerPersonId.Value));
             HostCall.Repoint(n, e.From, e.To);
         }
 
+        records.Add(e.From, e.To, JsonSerializer.Serialize(new MergedSelection(moved, lost, nominations), MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: ballots and nominations go back to the name-only member, clashing ballots included.</summary>
+public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone e, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(e.NameOnly, e.Account, cancellationToken) is not { } record
+            || JsonSerializer.Deserialize<MergedSelection>(record.Payload, MergeJson.Options) is not { } kept)
+        {
+            return;
+        }
+
+        foreach (var b in await repo.GetBallotsOfAsync(e.Account, cancellationToken))
+        {
+            if (kept.MovedBallots.Contains(b.Id))
+            {
+                b.GiveBack(e.NameOnly);
+            }
+        }
+
+        foreach (var lost in kept.LostBallots)
+        {
+            repo.AddBallot(Ballot.Restore(lost));
+        }
+
+        var nominations = (await repo.GetNominationsOfAsync(e.Account, cancellationToken)).ToDictionary(n => n.Id);
+        foreach (var n in kept.Nominations)
+        {
+            if (nominations.TryGetValue(n.Id, out var nomination))
+            {
+                nomination.GiveBack(new PersonId(n.Host), new PersonId(n.CopyOwner));
+            }
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+public sealed record NominationPeople(Guid Id, Guid Host, Guid CopyOwner);
+
+/// <summary>What a merge did in Selection: ballots moved, ballots that lost a clash (kept whole) and nominations repointed.</summary>
+public sealed record MergedSelection(IReadOnlyList<Guid> MovedBallots, IReadOnlyList<BallotSnapshot> LostBallots, IReadOnlyList<NominationPeople> Nominations);

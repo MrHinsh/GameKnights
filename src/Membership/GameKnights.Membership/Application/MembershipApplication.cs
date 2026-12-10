@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameKnights.Membership.Contracts;
 using GameKnights.Membership.Domain;
 using GameKnights.People.Contracts;
@@ -258,23 +259,60 @@ public sealed class WriteAuditTrail(IMembershipRepository repo) : IDomainEventHa
 }
 
 /// <summary>A merged name-only member no longer exists: their membership ends and the account stays a member.</summary>
-public sealed class EndMergedMembership(IMembershipRepository repo, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
+/// <remarks>The merge record keeps the ended membership, role and joining date included, for an undo (FR-006a).</remarks>
+public sealed class EndMergedMembership(IMembershipRepository repo, IMergeRecords<ClubMembership> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
+        MembershipSnapshot? ended = null;
         if (await repo.GetMembershipAsync(domainEvent.From, cancellationToken) is { } old)
         {
+            ended = new MembershipSnapshot(old.Role, old.JoinedAt, old.IsSystemAdmin);
             repo.Remove(old);
         }
 
+        var joined = false;
         if (await repo.GetMembershipAsync(domainEvent.To, cancellationToken) is null)
         {
             repo.Add(ClubMembership.Join(domainEvent.To, Role.Member, clock.GetUtcNow()));
+            joined = true;
         }
 
+        records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(new MergedMembership(ended, joined), MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: the name-only member's membership comes back as it was.</summary>
+public sealed class UndoMergedMembership(IMembershipRepository repo, IMergeRecords<ClubMembership> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record
+            || JsonSerializer.Deserialize<MergedMembership>(record.Payload, MergeJson.Options) is not { } kept)
+        {
+            return;
+        }
+
+        if (kept.Ended is { } m && await repo.GetMembershipAsync(domainEvent.NameOnly, cancellationToken) is null)
+        {
+            repo.Add(ClubMembership.Restore(domainEvent.NameOnly, m.Role, m.JoinedAt, m.IsSystemAdmin));
+        }
+
+        if (kept.AccountJoined && await repo.GetMembershipAsync(domainEvent.Account, cancellationToken) is { } joined)
+        {
+            repo.Remove(joined);
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+public sealed record MembershipSnapshot(Role Role, DateTimeOffset JoinedAt, bool IsSystemAdmin);
+
+/// <summary>What a merge did to memberships: the one it ended, and whether the account joined by it.</summary>
+public sealed record MergedMembership(MembershipSnapshot? Ended, bool AccountJoined);
 
 /// <summary>A name-only member added through the open link becomes a club member.</summary>
 public sealed class RecordNameOnlyMember(IMembershipRepository repo, TimeProvider clock) : IDomainEventHandler<NameOnlyMemberAdded>

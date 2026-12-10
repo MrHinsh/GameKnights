@@ -4,7 +4,8 @@ namespace GameKnights.Membership.Contracts;
 /// A club member; Role is null for an account holder who hasn't joined. IsNew: new to the club for the
 /// current night, automatically for their first nights or as an organiser marked them (FR-022b).
 /// </summary>
-public sealed record MemberView(Guid Id, string Name, bool HasAccount, string? Role, bool IsNew = false);
+/// <param name="ClaimedName">The name-only member this account claimed as itself (FR-006a, T234), until an organiser undoes it.</param>
+public sealed record MemberView(Guid Id, string Name, bool HasAccount, string? Role, bool IsNew = false, string? ClaimedName = null);
 
 /// <summary>The club's name and theme; Themes lists the ones an organiser can choose.</summary>
 public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<string> Themes);

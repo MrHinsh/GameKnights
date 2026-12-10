@@ -121,6 +121,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/api/me` | `MeView` (id, name, role). Decided 2026-12-10 (FR-055a, T228): nothing about the club link is stored on the account; the app resolves the one club's current link itself |
+| GET | `/api/me/claim-name` | Whether the signed-in member still has the "Are you one of these people?" step, and the club's name-only members to pick from (never accounts) (FR-006a, T234) |
 | POST | `/api/me/claim-name` | `{ personId \| none }`: the one-time "Are you one of these people?" step; a name-only member's id merges it into your account (the merge's rules; audited; organisers get a notice), `none` ends the step; an account is refused. Decided 2026-12-10 (FR-006a, NM-29, T234) |
 | GET | `/api/me/nights` | `AttendeeNightsView`: every upcoming night; `SignedInAs` is in a night's `RegisteredIds` when you're coming |
 | GET | `/api/me/nights/{id}` | `OpenLinkView` for that night |
@@ -166,7 +167,9 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | POST | /club-link/reset | Reset the club link: a new link; the old link and every cookie bound to it stop working; audited ClubLinkReset. Returns the members view |
 | POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close. Built, with `/open`; `{kind}` is `HostCall` or `Voting` on a Democracy night. `Registration` as a kind is as built and to remove (T197; see Scheduling, as built) |
 | POST | /people/name-only · /people/{id}/merge | Add and merge name-only members |
-| POST | `/api/members/{id}/undo-merge` | Organiser: undo a member's self-merge, the "Undo merge" button on the person's row in Members (board 10); records NameClaimUndone (FR-006a, NM-29, T234) |
+| POST | `/api/members/{id}/undo-merge` | Organiser: undo a member's self-merge, the "Undo merge" button on the person's row in Members (board 10); records NameClaimUndone, and every module puts back what the merge changed from its merge record, entries that lost a clash included (FR-006a, NM-29, T234) |
+| GET | `/api/members/claims` | Organiser: the members' claims not yet dismissed, the dashboard's "Names claimed" lines (FR-006a, T234) |
+| DELETE | `/api/members/{id}/claim-notice` | Organiser: dismiss a claim's dashboard line; the claim stays (FR-006a, T234) |
 | POST | /members/{personId}/make-organiser | Make a member with an account an organiser; a name-only member is refused (`organiser-needs-account`); audited RoleChanged (FR-042). Returns the members view |
 | POST | /members/{personId}/step-down | Step an organiser down to member, the caller included; refused when it would leave no organiser (`organisers-last`) or, with two or more, fewer than two (`organisers-minimum`, 409); audited RoleChanged (FR-042). Returns the members view |
 | PUT | /game-nights/{id}/registrations/{personId} · /ballots/{personId} | Proxy / override |

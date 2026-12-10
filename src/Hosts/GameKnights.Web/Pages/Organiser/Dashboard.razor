@@ -9,6 +9,24 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
+@if (Claims is { Count: > 0 })
+{
+    @* Each member's claim of a name (FR-006a, T234) stays here until an organiser dismisses or undoes it. *@
+    <section class="panel" aria-labelledby="claims">
+        <h2 id="claims">Names claimed</h2>
+        @foreach (var c in Claims)
+        {
+            <div class="row spread" role="group" aria-label="@($"{c.AccountName} says they're {c.Name}")">
+                <p><strong>@c.AccountName</strong> says they're <strong>@c.Name</strong> on the members list (@c.At.ToLocalTime().ToString("ddd d MMM")).</p>
+                <div class="row">
+                    <a href="/organiser/members">Undo in Members</a>
+                    <button class="link" disabled="@Busy" @onclick="() => Dismiss(c)">Dismiss</button>
+                </div>
+            </div>
+        }
+    </section>
+}
+
 @if (Error is not null)
 {
     <h1>Dashboard</h1>
@@ -110,8 +128,24 @@ else
         }
     }
 
+    private IReadOnlyList<ClaimNoticeView>? Claims;
+    private bool Busy;
+
+    private async Task Dismiss(ClaimNoticeView c)
+    {
+        Busy = true;
+        var r = await Api.DismissClaimNoticeAsync(c.AccountId);
+        Busy = false;
+        Status = r.Ok ? "Dismissed." : r.Message;
+        if (r.Ok)
+        {
+            Claims = r.Value;
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        Claims = (await Api.GetClaimNoticesAsync()).Value;
         var r = await Api.GetDashboardAsync();
         if (r.Ok)
         {

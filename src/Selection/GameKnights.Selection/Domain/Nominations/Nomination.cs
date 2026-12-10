@@ -71,6 +71,13 @@ public sealed class Nomination
             CopyOwnerPersonId = to;
         }
     }
+
+    /// <summary>Undo a merge (FR-006a): host and copy owner go back to who they were.</summary>
+    public void GiveBack(PersonId host, PersonId copyOwner)
+    {
+        HostPersonId = host;
+        CopyOwnerPersonId = copyOwner;
+    }
 }
 
 /// <summary>An expansion on a nomination: from BGG (with its id and player maximum, when BGG gives one) or free text.</summary>

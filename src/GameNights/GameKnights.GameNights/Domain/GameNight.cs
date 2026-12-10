@@ -155,7 +155,23 @@ public sealed class GameNight
             r.Repoint(to);
         }
     }
+
+    /// <summary>The registrations of these people as they stand, kept by a merge record (FR-006a).</summary>
+    public IReadOnlyList<RegistrationSnapshot> SnapshotOf(PersonId a, PersonId b) =>
+        _registrations.Where(r => r.PersonId == a || r.PersonId == b)
+            .Select(r => new RegistrationSnapshot(r.PersonId.Value, r.RegisteredAt, r.Channel, r.Withdrawn, r.WithdrawnAt))
+            .ToList();
+
+    /// <summary>Undo a merge: these people's registrations go back exactly as the snapshot holds them.</summary>
+    public void Restore(PersonId a, PersonId b, IEnumerable<RegistrationSnapshot> snapshot)
+    {
+        _registrations.RemoveAll(r => r.PersonId == a || r.PersonId == b);
+        _registrations.AddRange(snapshot.Select(Registration.From));
+    }
 }
+
+/// <summary>One registration as it stood before a merge.</summary>
+public sealed record RegistrationSnapshot(Guid Person, DateTimeOffset RegisteredAt, Channel Channel, bool Withdrawn, DateTimeOffset? WithdrawnAt);
 
 /// <summary>A member's place on a game night's list. Registration, not voting, holds a place.</summary>
 public sealed class Registration
@@ -190,4 +206,7 @@ public sealed class Registration
     }
 
     internal void Repoint(PersonId to) => PersonId = to;
+
+    internal static Registration From(RegistrationSnapshot s) =>
+        new(new PersonId(s.Person), s.RegisteredAt, s.Channel) { Withdrawn = s.Withdrawn, WithdrawnAt = s.WithdrawnAt };
 }

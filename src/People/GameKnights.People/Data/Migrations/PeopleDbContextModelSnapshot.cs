@@ -30,6 +30,15 @@ namespace GameKnights.People.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ClaimNoticeDismissed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ClaimStepDoneAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ClaimedPersonId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 

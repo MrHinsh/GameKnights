@@ -34,6 +34,12 @@ public sealed class ClubMembership
 
     public void MakeSystemAdmin() => IsSystemAdmin = true;
 
+    public void StopBeingSystemAdmin() => IsSystemAdmin = false;
+
+    /// <summary>A membership as a merge record kept it (FR-006a), put back when the merge is undone.</summary>
+    public static ClubMembership Restore(PersonId person, Role role, DateTimeOffset joinedAt, bool isSystemAdmin) =>
+        new() { PersonId = person, Role = role, JoinedAt = joinedAt, IsSystemAdmin = isSystemAdmin };
+
 }
 
 /// <summary>

@@ -58,6 +58,7 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             e.Ignore(s => s.SkipReasonsByDate);
             e.Ignore(s => s.RRule);
         });
+        MapMergeRecords(modelBuilder);
     }
 }
 
@@ -107,7 +108,9 @@ public static class GameNightsModule
         services.AddScoped<IOpenNextNights, OpenNextNights>();
         services.AddScoped<IRegister, RegisterUseCase>();
         services.AddScoped<IRecordPastNights, RecordPastNights>();
+        services.AddScoped<IMergeRecords<GameNight>>(sp => new MergeRecords<GameNight>(sp.GetRequiredService<GameNightsDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedRegistrations>();
+        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedRegistrations>();
         return services;
     }
 }

@@ -62,6 +62,7 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(a => a.Action).HasMaxLength(64);
             e.Property(a => a.Subject).HasMaxLength(128);
         });
+        MapMergeRecords(modelBuilder);
     }
 }
 
@@ -179,10 +180,13 @@ public static class MembershipModule
         services.AddScoped<ISetUpTheClub, SetUpTheClub>();
         services.AddScoped<IJoinTheClub, JoinTheClub>();
         services.AddScoped<IChangeRole, ChangeRole>();
+        services.AddSystemAdmins();
         services.AddScoped<IClubLink, Membership.Application.Joining.ClubLink>();
         services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();
         services.AddScoped<IDomainEventHandler<NameOnlyMemberAdded>, RecordNameOnlyMember>();
+        services.AddScoped<IMergeRecords<ClubMembership>>(sp => new MergeRecords<ClubMembership>(sp.GetRequiredService<MembershipDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, EndMergedMembership>();
+        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedMembership>();
         services.AddScoped<IDomainEventHandler<TestAccountLinked>, ApplyTestAccountRoles>();
         return services;
     }

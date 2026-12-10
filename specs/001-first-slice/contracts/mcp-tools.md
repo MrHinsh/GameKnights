@@ -87,8 +87,10 @@ and are designed around journeys rather than one per API operation.
 | `get_audit_log` | Membership | Organisers: the audit trail, newest first, filtered by night, person, kind and dates, a page at a time (FR-031) | `GET /api/audit` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
-| `claim_name` | People | Members: the one-time "Are you one of these people?" step; claim your own name-only record, or say none (FR-006a, T234) | `POST /api/me/claim-name` |
+| `claim_name` | People | Members: the one-time "Are you one of these people?" step; with no arguments it lists the names, then claim your own name-only record, or say none (FR-006a, T234) | `GET`, `POST /api/me/claim-name` |
 | `undo_member_merge` | People | Organisers: undo a member's self-merge (FR-006a, NM-29, T234) | `POST /api/members/{id}/undo-merge` |
+| `list_name_claims` | People | Organisers: the members' claims not yet dismissed (FR-006a, T234) | `GET /api/members/claims` |
+| `dismiss_name_claim` | People | Organisers: take a claim off the dashboard (FR-006a, T234) | `DELETE /api/members/{id}/claim-notice` |
 | `make_organiser`, `step_down_organiser` (confirm) | Membership | Organisers: who organises (FR-042) | `POST /api/members/{id}/make-organiser`, `/step-down` |
 | `get_club_themes`, `set_club_theme` | Membership | Organisers: the themes to choose from, and choosing the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` |
 | `get_club_defaults`, `set_club_defaults` | Membership | Organisers: the club's defaults for new nights: name, venue, usual weekday and start time (each optional), end time, table limit, attendee limit (empty is none) and phase schedule (empty means every phase closes by hand); read them first and change only what was asked | `GET`/`PUT /api/club/defaults` |

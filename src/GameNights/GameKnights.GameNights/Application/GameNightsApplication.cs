@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameKnights.GameNights.Contracts;
 using GameKnights.GameNights.Domain;
 using GameKnights.Membership.Contracts;
@@ -201,18 +202,51 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
 }
 
 /// <summary>When an organiser merges a name-only member, repoint their registrations, past ones included.</summary>
-public sealed class RepointMergedRegistrations(IGameNightRepository nights) : IDomainEventHandler<PeopleMerged>
+/// <remarks>
+/// A merge record keeps both people's registrations as they stood, the one that loses a clash included, so
+/// nothing is lost and <see cref="UndoMergedRegistrations"/> can put them back (FR-006a).
+/// </remarks>
+public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
+        var kept = new List<NightRegistrations>();
         foreach (var night in await nights.GetWithPersonAsync(domainEvent.From, cancellationToken))
         {
+            kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To)));
             night.Repoint(domainEvent.From, domainEvent.To);
         }
 
+        records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
         await nights.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: each night's registrations go back exactly as the merge record kept them.</summary>
+public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        foreach (var kept in JsonSerializer.Deserialize<List<NightRegistrations>>(record.Payload, MergeJson.Options) ?? [])
+        {
+            if (await nights.GetAsync(new GameNightId(kept.Night), cancellationToken) is { } night)
+            {
+                night.Restore(domainEvent.NameOnly, domainEvent.Account, kept.Registrations);
+            }
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await nights.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>A night's registrations of the two merged people, as a merge record keeps them.</summary>
+public sealed record NightRegistrations(Guid Night, IReadOnlyList<RegistrationSnapshot> Registrations);
 
 /// <summary>A club's past nights, written straight as closed nights with who came (the club import).</summary>
 public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IRecordPastNights

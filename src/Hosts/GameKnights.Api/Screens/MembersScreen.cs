@@ -21,7 +21,8 @@ public sealed class MembersScreen(
     IChangeRole changeRole,
     GameKnights.Seating.Contracts.IManagePlacementRules placement,
     GameKnights.GameNights.Contracts.IGameNightQueries nights,
-    CurrentMember current)
+    CurrentMember current,
+    IClaimNotices claims)
 {
     public async Task<ApiResult<MembersView>> GetAsync(CancellationToken ct)
     {
@@ -35,11 +36,12 @@ public sealed class MembersScreen(
         // New to the club, judged for the coming night: their first nights, or as an organiser marked them.
         var current = await nights.GetCurrentAsync(ct);
         var isNew = (await placement.GetNewcomersAsync(current?.Id, ct)).ToHashSet();
+        var claimed = (await claims.ListAsync(ct, includeDismissed: true)).ToDictionary(c => c.Account, c => c.Name);
         var roles = new List<MemberView>();
         foreach (var a in await people.GetAccountsAsync(ct))
         {
             var role = await membership.GetRoleAsync(a.Id, ct);
-            roles.Add(new MemberView(a.Id.Value, a.DisplayName, true, role?.ToString(), isNew.Contains(a.Id)));
+            roles.Add(new MemberView(a.Id.Value, a.DisplayName, true, role?.ToString(), isNew.Contains(a.Id), claimed.GetValueOrDefault(a.Id)));
         }
 
         var nameOnly = (await people.GetNameOnlyMembersAsync(ct)).Select(p => new MemberView(p.Id.Value, p.DisplayName, false, "Member", isNew.Contains(p.Id))).ToList();

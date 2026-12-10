@@ -17,6 +17,8 @@ public enum MessageKind
     VotingClosesSoon2,
     /// <summary>The third "closes soon" reminder.</summary>
     VotingClosesSoon3,
+    /// <summary>Organisers: a member said which name on the list is theirs (FR-006a, T234).</summary>
+    NameClaimed,
 }
 
 /// <summary>How a message reaches the person: email, or a browser notification (Web Push, board 19).</summary>

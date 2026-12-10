@@ -69,6 +69,7 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
                 .HasConversion(v => ProposalsToJson(v), v => ProposalsFromJson(v), ProposalsComparer).IsRequired();
             e.Property(p => p.Points).HasConversion(v => PointsToText(v), v => PointsFromText(v));
         });
+        MapMergeRecords(modelBuilder);
     }
 
     private sealed record ProposalRow(Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, List<TableRow> Tables, List<string> Warnings);
@@ -171,7 +172,11 @@ public static class SeatingModule
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointPlacementData>();
         services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, RecordNightSeries>();
         services.AddScoped<IRecordPastTables, RecordPastTables>();
+        services.AddScoped<IMergeRecords<SeatingPlan>>(sp => new MergeRecords<SeatingPlan>(sp.GetRequiredService<SeatingDbContext>()));
+        services.AddScoped<IMergeRecords<RepointPlacementData>>(sp => new MergeRecords<RepointPlacementData>(sp.GetRequiredService<SeatingDbContext>()));
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointMergedSeats>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>, UndoMergedSeats>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>, UndoMergedPlacementData>();
         return services;
     }
 }

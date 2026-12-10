@@ -523,18 +523,52 @@ public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
 }
 
 /// <summary>A merged name-only member's seats and hosting move to their account, on every game night.</summary>
-public sealed class RepointMergedSeats(ISeatingRepository repo) : IDomainEventHandler<People.Contracts.PeopleMerged>
+/// <remarks>
+/// When the account already has a seat, the name-only member's seat is freed; the merge record keeps every
+/// touched table's host and seats as they were, so <see cref="UndoMergedSeats"/> puts them back (FR-006a).
+/// </remarks>
+public sealed class RepointMergedSeats(ISeatingRepository repo, IMergeRecords<SeatingPlan> records, TimeProvider clock) : IDomainEventHandler<People.Contracts.PeopleMerged>
 {
     public async Task HandleAsync(People.Contracts.PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
+        var kept = new List<PlanTables>();
         foreach (var plan in await repo.GetAllAsync(cancellationToken))
         {
+            if (plan.SnapshotOf(domainEvent.From, domainEvent.To) is { Count: > 0 } tables)
+            {
+                kept.Add(new PlanTables(plan.GameNightId.Value, tables));
+            }
+
             plan.Repoint(domainEvent.From, domainEvent.To);
         }
 
+        records.Add(domainEvent.From, domainEvent.To, System.Text.Json.JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: the touched tables' hosts and seats go back as the merge record kept them.</summary>
+public sealed class UndoMergedSeats(ISeatingRepository repo, IMergeRecords<SeatingPlan> records, TimeProvider clock) : IDomainEventHandler<People.Contracts.NameClaimUndone>
+{
+    public async Task HandleAsync(People.Contracts.NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        foreach (var kept in System.Text.Json.JsonSerializer.Deserialize<List<PlanTables>>(record.Payload, MergeJson.Options) ?? [])
+        {
+            (await repo.GetAsync(new GameNightId(kept.Night), cancellationToken))?.Restore(kept.Tables);
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>A night's tables touched by a merge, as they stood before it.</summary>
+public sealed record PlanTables(Guid Night, IReadOnlyList<TableSnapshot> Tables);
 
 /// <summary>A past night's tables, written straight as published (the club import); nobody is told.</summary>
 public sealed class RecordPastTables(ISeatingRepository repo, IMembershipQueries membership, TimeProvider clock) : IRecordPastTables

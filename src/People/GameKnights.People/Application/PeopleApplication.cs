@@ -292,3 +292,86 @@ public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
     public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
         (await people.FindByIdentityAsync(provider, subject, ct))?.ToSummary();
 }
+
+/// <summary>
+/// The claim step (FR-006a, T234): a signed-in member says which name-only member they are, or that they are
+/// new. The merge raises <see cref="PeopleMerged"/> with the member as actor, so every module moves (and
+/// records) their data, and <see cref="NameClaimed"/> for the audit and the organisers.
+/// </summary>
+public sealed class ClaimName(IPeopleRepository people, TimeProvider clock) : IClaimName, IUndoMerge, IClaimNotices
+{
+    public async Task<bool> NeedsStepAsync(PersonId account, CancellationToken ct) =>
+        await people.GetAsync(account, ct) is { Kind: PersonKind.Account, MergedInto: null, ClaimStepDoneAt: null };
+
+    public async Task<Result<PersonSummary>> ClaimAsync(PersonId account, PersonId? nameOnly, CancellationToken ct)
+    {
+        if (await people.GetAsync(account, ct) is not { } me)
+        {
+            return Refuse.NotFound("person-not-found", "Sign in again; your account wasn't found.");
+        }
+
+        Person? claimed = null;
+        if (nameOnly is { } id && (claimed = await people.GetAsync(id, ct)) is null)
+        {
+            return Refuse.NotFound("person-not-found", "That name is no longer on the list.");
+        }
+
+        var now = clock.GetUtcNow();
+        var refused = me.AnswerClaimStep(claimed, now);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        if (claimed is not null)
+        {
+            people.Outbox.Add(new PeopleMerged(claimed.Id, me.Id, me.Id, Channel.SignedIn) { OccurredAt = now });
+            people.Outbox.Add(new NameClaimed(me.Id, claimed.Id, claimed.DisplayName) { OccurredAt = now });
+        }
+
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(me.ToSummary());
+    }
+
+    public async Task<Result<PersonSummary>> UndoAsync(PersonId account, PersonId organiser, CancellationToken ct)
+    {
+        if (await people.GetAsync(account, ct) is not { ClaimedPersonId: { } claimedId } me
+            || await people.GetAsync(claimedId, ct) is not { } claimed)
+        {
+            return Refuse.NotFound("no-claim", "That member hasn't claimed a name, or the claim was already undone.");
+        }
+
+        var refused = me.UndoClaim(claimed);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        people.Outbox.Add(new NameClaimUndone(me.Id, claimed.Id, organiser) { OccurredAt = clock.GetUtcNow() });
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(claimed.ToSummary());
+    }
+
+    public async Task<IReadOnlyList<ClaimNoticeDto>> ListAsync(CancellationToken ct, bool includeDismissed = false)
+    {
+        var accounts = (await people.GetAccountsAsync(ct)).Where(a => a.ClaimedPersonId is not null && (includeDismissed || !a.ClaimNoticeDismissed)).ToList();
+        var names = (await people.GetManyAsync(accounts.Select(a => a.ClaimedPersonId!.Value).ToList(), ct)).ToDictionary(p => p.Id);
+        return accounts
+            .Where(a => names.ContainsKey(a.ClaimedPersonId!.Value))
+            .Select(a => new ClaimNoticeDto(a.Id, a.DisplayName, a.ClaimedPersonId!.Value, names[a.ClaimedPersonId!.Value].DisplayName, a.ClaimStepDoneAt ?? a.CreatedAt))
+            .OrderBy(n => n.At)
+            .ToList();
+    }
+
+    public async Task<Result<bool>> DismissAsync(PersonId account, CancellationToken ct)
+    {
+        if (await people.GetAsync(account, ct) is not { ClaimedPersonId: not null } me)
+        {
+            return Refuse.NotFound("no-claim", "There's no claim by that member to dismiss.");
+        }
+
+        me.DismissClaimNotice();
+        await people.SaveAsync(ct);
+        return Result<bool>.Ok(true);
+    }
+}

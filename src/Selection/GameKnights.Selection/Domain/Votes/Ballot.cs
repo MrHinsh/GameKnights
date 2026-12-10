@@ -113,4 +113,31 @@ public sealed class Ballot
         PersonId = account;
         return false;
     }
+
+    /// <summary>The ballot as a merge record keeps it (FR-006a).</summary>
+    public BallotSnapshot Snapshot() => new(Id, GameNightId.Value, PersonId.Value, [.. _ranks.Select(g => g.Value)], [.. _ok.Select(g => g.Value)],
+        [.. _no.Select(g => g.Value)], _teach.ToDictionary(kv => kv.Key.Value, kv => kv.Value), Channel, IsProxy, UpdatedAt);
+
+    /// <summary>A ballot that lost a merge clash, put back when the merge is undone.</summary>
+    public static Ballot Restore(BallotSnapshot s) => new()
+    {
+        Id = s.Id,
+        GameNightId = new GameNightId(s.Night),
+        PersonId = new PersonId(s.Person),
+        _ranks = [.. s.Ranks.Select(g => new GameId(g))],
+        _ok = [.. s.Ok.Select(g => new GameId(g))],
+        _no = [.. s.No.Select(g => new GameId(g))],
+        _teach = s.Teach.ToDictionary(kv => new GameId(kv.Key), kv => kv.Value),
+        Channel = s.Channel,
+        IsProxy = s.IsProxy,
+        UpdatedAt = s.UpdatedAt,
+    };
+
+    /// <summary>Undo a merge: the moved ballot is the name-only member's again.</summary>
+    public void GiveBack(PersonId person) => PersonId = person;
 }
+
+/// <summary>A ballot as it stood before a merge.</summary>
+public sealed record BallotSnapshot(
+    Guid Id, Guid Night, Guid Person, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No,
+    IReadOnlyDictionary<Guid, TeachAnswer> Teach, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt);

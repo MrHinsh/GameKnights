@@ -103,6 +103,7 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
                     .HasMaxLength(4000);
             }
         });
+        MapMergeRecords(modelBuilder);
     }
 }
 
@@ -157,7 +158,9 @@ public static class SelectionModule
         services.AddScoped<IControlPhases, ControlPhases>();
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
+        services.AddScoped<IMergeRecords<Ballot>>(sp => new MergeRecords<Ballot>(sp.GetRequiredService<SelectionDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedSelection>();
+        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedSelection>();
         services.AddScoped<IDomainEventHandler<GamesOffered>, SignUpNominatingHost>();
         return services;
     }

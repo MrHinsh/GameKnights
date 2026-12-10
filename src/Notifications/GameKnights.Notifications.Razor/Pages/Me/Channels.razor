@@ -116,7 +116,7 @@
 
     // The board's order first; the night cancelled, moved and role messages follow.
     private static readonly string[] Order =
-        ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged"];
+        ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"];
 
     private List<Row>? Rows;
     private string? Email;
@@ -256,6 +256,7 @@
         "NightCancelled" => "If a night you're coming to is cancelled",
         "NightMoved" => "If a night you're coming to moves to another date",
         "RoleChanged" => "If you become an organiser or step down",
+        "NameClaimed" => "Organisers: when a member says which name on the list is theirs",
         _ => null,
     };
 

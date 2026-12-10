@@ -161,6 +161,7 @@ public static class NotificationsModule
         services.AddScoped<IBrowserPush, BrowserPush>();
         services.AddScoped<ISetMemberEmails, SetMemberEmails>();
         services.AddScoped<IDomainEventHandler<GameKnights.Membership.Contracts.RoleChanged>, TellPersonRoleChanged>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.NameClaimed>, TellOrganisersNameClaimed>();
         services.AddScoped<IEmailSetupStore, EmailSetupStore>();
         services.AddSingleton<ISecretProtector, DataProtectionSecrets>();
         services.AddScoped<EmailSetupUseCases>();

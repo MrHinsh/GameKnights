@@ -11,10 +11,17 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 - **Self-merge** (decided 2026-12-10, FR-006a, T234): a signed-in member may merge one NameOnly
   person into their own Account, once, by the same rules (the account's entries win; audited, the
   member as actor); only a NameOnly person can be claimed. Whether the account has had the step
-  ("linked", or "None of these, I'm new") is kept so the step never shows again; where and in what
-  field is not decided. A self-merge records `NameClaimed`; an organiser's undo records `NameClaimUndone`,
-  both in the audit trail like the organiser merge (NM-29). What is kept to make the undo possible is
-  not decided. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
+  ("linked", or "None of these, I'm new") is kept on the Account: `ClaimStepDoneAt` (when it answered),
+  `ClaimedPersonId` (the NameOnly person it claimed, cleared by an undo) and `ClaimNoticeDismissed` (an
+  organiser took the dashboard line away). A self-merge records `NameClaimed`; an organiser's undo records `NameClaimUndone`,
+  both in the audit trail like the organiser merge (NM-29). Undo is full (option A, decided 2026-12-10, "At
+  no time lose anything"): every module that changes data on `PeopleMerged` keeps a **MergeRecord** in its
+  own schema (`Id`, `Kind` (which handler), `From`, `To`, `Payload` (JSON), `At`, `UndoneAt`): a snapshot
+  of every entry it moved and of every entry that lost a clash to the account's own, so `NameClaimUndone`
+  puts everything back exactly as it was. GameNights keeps both people's registrations per night;
+  Membership the ended membership and whether the account joined by the merge; Selection the moved
+  ballots, the losing ballots whole and the repointed nominations; Seating each touched table's host and
+  seats, and the Keep-apart and newcomer values as they were. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
 - **Test link to a scenario person** (test data only; decided 2026-12-10, FR-038d, T239): seeding a
   test site pre-links a listed scenario person to a tester's email, or to an Auth0 user id given in
   the private test accounts file. The link stores the Auth0 subject (sub) in the person's Identities

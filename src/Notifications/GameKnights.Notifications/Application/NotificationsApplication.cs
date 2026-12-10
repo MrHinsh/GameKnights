@@ -207,6 +207,7 @@ public static class MessageText
         MessageKind.NightCancelled => "Game night cancelled",
         MessageKind.NightMoved => "Game night moved",
         MessageKind.RoleChanged => "Your role in the club",
+        MessageKind.NameClaimed => "A member claimed a name",
         _ => "Your seat changed",
     };
 }

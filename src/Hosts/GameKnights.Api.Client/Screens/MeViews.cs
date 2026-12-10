@@ -19,3 +19,17 @@ public sealed record MyAccountView(Guid Id, string Name, string? Email, string? 
 
 /// <summary>A change to My account: the display name, the BoardGameGeek username (empty or null clears it) and the Board Game Arena username (null keeps it, empty clears it).</summary>
 public sealed record MyAccountChange(string Name, string? BggUsername, string? BgaUsername = null);
+
+/// <summary>
+/// The one-time claim step (FR-006a, T234): whether the signed-in member still has it, and the club's
+/// name-only members to pick from (never accounts).
+/// </summary>
+public sealed record ClaimStepView(bool Show, IReadOnlyList<ClaimNameOption> Names);
+
+public sealed record ClaimNameOption(Guid Id, string Name);
+
+/// <summary>Which name is mine, or <see cref="None"/>: "None of these, I'm new".</summary>
+public sealed record ClaimNameInput(Guid? PersonId, bool None = false);
+
+/// <summary>A member's claim, on the organiser dashboard until dismissed or undone.</summary>
+public sealed record ClaimNoticeView(Guid AccountId, string AccountName, Guid NameOnlyId, string Name, DateTimeOffset At);

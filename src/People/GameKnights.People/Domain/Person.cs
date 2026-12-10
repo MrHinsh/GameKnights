@@ -97,6 +97,68 @@ public sealed class Person
         return null;
     }
 
+    /// <summary>When an account answered "Are you one of these people?" (FR-006a, T234); the step never shows again.</summary>
+    public DateTimeOffset? ClaimStepDoneAt { get; private set; }
+
+    /// <summary>The name-only member this account claimed as itself, until an organiser undoes the claim.</summary>
+    public PersonId? ClaimedPersonId { get; private set; }
+
+    /// <summary>True once an organiser dismissed the dashboard line about this account's claim.</summary>
+    public bool ClaimNoticeDismissed { get; private set; }
+
+    /// <summary>
+    /// The account's one answer to the claim step: <paramref name="nameOnly"/> merges into it, or null for
+    /// "None of these, I'm new". A second answer is refused.
+    /// </summary>
+    public Refusal? AnswerClaimStep(Person? nameOnly, DateTimeOffset now)
+    {
+        if (Kind != PersonKind.Account || MergedInto is not null)
+        {
+            return Refuse.Invalid("claim-account-only", "Only a signed-in member can say which name is theirs.");
+        }
+
+        if (ClaimStepDoneAt is not null)
+        {
+            return Refuse.Conflict("already-claimed", "You've already answered. Ask an organiser if the wrong name was picked.");
+        }
+
+        if (nameOnly is not null)
+        {
+            if (nameOnly.Kind != PersonKind.NameOnly)
+            {
+                return Refuse.Invalid("claim-name-only", "Pick a name from the list; accounts aren't on it.");
+            }
+
+            var refused = Merge(nameOnly, this);
+            if (refused is not null)
+            {
+                return refused;
+            }
+
+            ClaimedPersonId = nameOnly.Id;
+        }
+
+        ClaimStepDoneAt = now;
+        return null;
+    }
+
+    /// <summary>An organiser undoes this account's claim (FR-006a): the name-only member exists again.</summary>
+    public Refusal? UndoClaim(Person nameOnly)
+    {
+        if (ClaimedPersonId != nameOnly.Id || nameOnly.MergedInto != Id)
+        {
+            return Refuse.Conflict("no-claim", "That member hasn't claimed a name, or the claim was already undone.");
+        }
+
+        nameOnly.MergedInto = null;
+        ClaimedPersonId = null;
+        ClaimNoticeDismissed = true;
+        return null;
+    }
+
+    /// <summary>An organiser has seen the dashboard line about this claim.</summary>
+    public void DismissClaimNotice() => ClaimNoticeDismissed = true;
+
     public void AddIdentity(SignInIdentity identity)
     {
         if (!_identities.Contains(identity))

@@ -98,8 +98,13 @@ else
                 {
                     <li>
                         <span class="mb-name">@a.Name@if (a.IsNew) {<text> </text><span class="badge">New</span>}</span>
-                        <span class="meta mb-role">@(a.Role ?? "Not joined")</span>
+                        <span class="meta mb-role">@(a.Role ?? "Not joined")@if (a.ClaimedName is { } claimed) {<text> · said they're @claimed</text>}</span>
                         <span class="mb-acts mb-more">
+                            @if (a.ClaimedName is not null)
+                            {
+                                @* FR-006a, T234 (M109): the member's own merge can be undone; everything goes back as it was. *@
+                                <button disabled="@Busy" aria-label="@($"Undo merge of {a.ClaimedName} into {a.Name}")" @onclick="() => UndoingClaim = a">Undo merge</button>
+                            }
                             <button disabled="@Busy" aria-label="@NewLabel(a)" @onclick="() => ToggleNew(a)">@(a.IsNew ? "Not new" : "Mark new")</button>
                             @if (a.Role == "Organiser")
                             {
@@ -113,6 +118,16 @@ else
                     </li>
                 }
             </ul>
+            @if (UndoingClaim is { } u)
+            {
+                <div class="mb-confirm" role="group" aria-label="Confirm undo merge">
+                    <p>Undo <strong>@u.Name</strong>'s claim to be <strong>@u.ClaimedName</strong>? @u.ClaimedName comes back, with their registrations, votes, nominations and seats exactly as they were.</p>
+                    <div class="row">
+                        <button class="primary" disabled="@Busy" @onclick="() => UndoClaim(u)">Yes, undo merge</button>
+                        <button class="mb-ghost" disabled="@Busy" @onclick="() => UndoingClaim = null">Cancel</button>
+                    </div>
+                </div>
+            }
             @if (Confirming is { } p2 && View.Accounts.FirstOrDefault(a => a.Id == Target(p2.Id)) is { } into)
             {
                 <div class="mb-confirm" role="group" aria-label="Confirm merge">
@@ -175,6 +190,24 @@ else
     }
 
     private MemberView? Confirming;
+    private MemberView? UndoingClaim;
+
+    private async Task UndoClaim(MemberView a)
+    {
+        Busy = true;
+        Error = null;
+        var r = await Api.UndoMemberMergeAsync(a.Id);
+        Busy = false;
+        UndoingClaim = null;
+        if (!r.Ok)
+        {
+            Error = r.Message;
+            return;
+        }
+
+        // Each module puts its part back as it handles the undo; the list shows the name again once People has.
+        Show(await Api.GetMembersAsync(), $"{a.ClaimedName} is back as they were.");
+    }
 
     private async Task Merge(MemberView p, MemberView into)
     {
