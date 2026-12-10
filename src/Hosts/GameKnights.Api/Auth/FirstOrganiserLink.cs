@@ -53,8 +53,9 @@ public static class FirstOrganiserLink
             }
 
             // New cookie, so the organiser role applies straight away.
-            await SignInEndpoints.SignInPersonAsync(http, person, await membership.GetRoleAsync(person.Id, ct));
-            return Results.Redirect("/organiser");
+            await SignInEndpoints.SignInPersonAsync(http, person, await membership.GetRoleAsync(person.Id, ct), await membership.IsSystemAdminAsync(person.Id, ct));
+            // With no club name yet the first organiser lands on Club settings to enter it (Q3, 2026-12-10).
+            return Results.Redirect(string.IsNullOrWhiteSpace(done.Value!.Name) ? "/organiser/club" : "/organiser");
         });
         return app;
     }
