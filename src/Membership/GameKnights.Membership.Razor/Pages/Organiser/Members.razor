@@ -24,102 +24,110 @@
 }
 else
 {
-    <section aria-labelledby="clublink">
-        <h2 id="clublink">Club link</h2>
-        <p class="note">The club's one link, for the WhatsApp group. Anyone with it can see every game night, register, vote, host and nominate, and see the tables, without an account. It stays the same unless you reset it.</p>
-        <label for="clublinkvalue">Club link</label>
-        <div class="row">
-            <input id="clublinkvalue" readonly value="@Absolute(View.ClubLink)" />
-            <button disabled="@Busy" @onclick="Copy">Copy</button>
-            <button disabled="@Busy" @onclick="() => ConfirmingReset = true">Reset link</button>
-        </div>
-        @if (ConfirmingReset)
-        {
-            <div class="confirm" role="group" aria-label="Confirm reset">
-                <p>Reset the club link? The old link stops working at once, and so does every device it remembered. Share the new link in the WhatsApp group.</p>
-                <div class="row">
-                    <button class="primary" disabled="@Busy" @onclick="Reset">Yes, reset</button>
-                    <button disabled="@Busy" @onclick="() => ConfirmingReset = false">Cancel</button>
-                </div>
+    <div class="mb-row">
+        <section aria-labelledby="clublink" class="mb-card mb-link">
+            <h2 id="clublink">Club link</h2>
+            <p>The club's one link, for the WhatsApp group. Share it with people who should join: anyone with it can register, vote, host and nominate without an account.</p>
+            <label for="clublinkvalue">Club link</label>
+            <input id="clublinkvalue" class="mb-linkbox" readonly value="@Absolute(View.ClubLink)" />
+            <div class="row">
+                <button disabled="@Busy" @onclick="Copy">Copy</button>
+                <button class="mb-dark" disabled="@Busy" @onclick="() => ConfirmingReset = true">Reset link</button>
             </div>
-        }
-    </section>
-
-    <section aria-labelledby="nameonly">
-        <h2 id="nameonly">Name-only members (@View.NameOnly.Count)</h2>
-        <p class="note">People who registered through the club link without an account. When one makes an account, merge them so their registrations and votes move to it.</p>
-        <ul class="people" aria-label="Name-only members">
-            @foreach (var p in View.NameOnly)
+            <p class="mb-small">Resetting stops the old link working at once, and every device it remembered. Share the new one.</p>
+            @if (ConfirmingReset)
             {
-                <li class="row spread">
-                    <span>@p.Name@if (p.IsNew) {<text> </text><span class="badge">New</span>}</span>
-                    <span class="row">
-                        <button disabled="@Busy" aria-label="@NewLabel(p)" @onclick="() => ToggleNew(p)">@(p.IsNew ? "Not new" : "Mark new")</button>
-                        <a href="@($"/organiser/members/{p.Id}/settings")" aria-label="@($"Settings for {p.Name}")">Settings</a>
-                        <button disabled aria-label="@($"Make {p.Name} organiser")" aria-describedby="needs-account">Make organiser</button>
-                        <select aria-label="@($"Account to merge {p.Name} into")" @bind="MergeTarget[p.Id]">
-                            <option value="@Guid.Empty">Merge into…</option>
-                            @foreach (var a in View.Accounts)
-                            {
-                                <option value="@a.Id">@a.Name</option>
-                            }
-                        </select>
-                        <button disabled="@(Busy || Target(p.Id) == Guid.Empty)" aria-label="@($"Merge {p.Name}")" @onclick="() => Confirming = p">Merge</button>
-                    </span>
-                </li>
-                @if (Confirming?.Id == p.Id && View.Accounts.FirstOrDefault(a => a.Id == Target(p.Id)) is { } into)
+                <div class="confirm" role="group" aria-label="Confirm reset">
+                    <p>Reset the club link? The old link stops working at once, and so does every device it remembered. Share the new link in the WhatsApp group.</p>
+                    <div class="row">
+                        <button class="primary" disabled="@Busy" @onclick="Reset">Yes, reset</button>
+                        <button disabled="@Busy" @onclick="() => ConfirmingReset = false">Cancel</button>
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="mb-row mb-top">
+        <section aria-labelledby="nameonly" class="mb-nameonly">
+            <h2 id="nameonly">Name-only members <span class="mb-count">(@View.NameOnly.Count)</span></h2>
+            <p class="note">People who registered through the club link without an account. When one makes an account, merge them so their registrations and votes move to it.</p>
+            <ul class="mb-names" aria-label="Name-only members">
+                @foreach (var p in View.NameOnly)
                 {
-                    <li class="confirm" role="group" aria-label="Confirm merge">
-                        <p>Merge <strong>@p.Name</strong> into <strong>@into.Name</strong>? Their registrations, votes and seats move to @into.Name. This can't be undone.</p>
-                        <div class="row">
-                            <button class="primary" disabled="@Busy" @onclick="() => Merge(p, into)">Yes, merge</button>
-                            <button disabled="@Busy" @onclick="() => Confirming = null">Cancel</button>
-                        </div>
+                    <li>
+                        <span class="mb-name">@p.Name@if (p.IsNew) {<text> </text><span class="badge">New</span>}</span>
+                        <span class="mb-acts">
+                            <select aria-label="@($"Account to merge {p.Name} into")" @bind="MergeTarget[p.Id]">
+                                <option value="@Guid.Empty">Merge into…</option>
+                                @foreach (var a in View.Accounts)
+                                {
+                                    <option value="@a.Id">@a.Name</option>
+                                }
+                            </select>
+                            <button disabled="@(Busy || Target(p.Id) == Guid.Empty)" aria-label="@($"Merge {p.Name}")" @onclick="() => Confirming = p">Merge</button>
+                        </span>
+                        <span class="mb-acts mb-more">
+                            <button disabled="@Busy" aria-label="@NewLabel(p)" @onclick="() => ToggleNew(p)">@(p.IsNew ? "Not new" : "Mark new")</button>
+                            <a href="@($"/organiser/members/{p.Id}/settings")" aria-label="@($"Settings for {p.Name}")">Settings</a>
+                            <button disabled aria-label="@($"Make {p.Name} organiser")" aria-describedby="needs-account">Make organiser</button>
+                        </span>
                     </li>
                 }
-            }
-            @if (View.NameOnly.Count == 0)
+                @if (View.NameOnly.Count == 0)
+                {
+                    <li class="empty">None.</li>
+                }
+            </ul>
+            @if (View.NameOnly.Count > 0)
             {
-                <li class="empty">None.</li>
+                <p class="note" id="needs-account">Name-only members can't be organisers: an organiser signs in, so they need an account first. Merge them into their account, then make the account an organiser.</p>
             }
-        </ul>
-        @if (View.NameOnly.Count > 0)
-        {
-            <p class="note" id="needs-account">Name-only members can't be organisers: an organiser signs in, so they need an account first. Merge them into their account, then make the account an organiser.</p>
-        }
 
-        <label for="newname">Add a name-only member</label>
-        <div class="row">
-            <input id="newname" @bind="NewName" @bind:event="oninput" maxlength="40" />
-            <button disabled="@(Busy || string.IsNullOrWhiteSpace(NewName))" @onclick="Add">Add</button>
-        </div>
-    </section>
+            <label for="newname">Add a name-only member</label>
+            <div class="row">
+                <input id="newname" class="mb-newname" @bind="NewName" @bind:event="oninput" maxlength="40" />
+                <button class="mb-dark" disabled="@(Busy || string.IsNullOrWhiteSpace(NewName))" @onclick="Add">Add</button>
+            </div>
+        </section>
 
-    <section aria-labelledby="accounts">
-        <h2 id="accounts">Account holders (@View.Accounts.Count)</h2>
-        <p class="note">Organisers run the club. The club always keeps an organiser, and once it has two it keeps at least two, so make someone else an organiser before stepping one down.</p>
-        <ul class="people" aria-label="Account holders">
-            @foreach (var a in View.Accounts)
+        <section aria-labelledby="accounts" class="mb-card mb-accounts">
+            <h2 id="accounts">Account holders <span class="mb-count">(@View.Accounts.Count)</span></h2>
+            <p class="mb-small">Organisers run the club. The club always keeps an organiser, and once it has two it keeps at least two, so make someone else an organiser before stepping one down.</p>
+            <ul aria-label="Account holders">
+                @foreach (var a in View.Accounts)
+                {
+                    <li>
+                        <span class="mb-name">@a.Name@if (a.IsNew) {<text> </text><span class="badge">New</span>}</span>
+                        <span class="meta mb-role">@(a.Role ?? "Not joined")</span>
+                        <span class="mb-acts mb-more">
+                            <button disabled="@Busy" aria-label="@NewLabel(a)" @onclick="() => ToggleNew(a)">@(a.IsNew ? "Not new" : "Mark new")</button>
+                            <a href="@($"/organiser/members/{a.Id}/settings")" aria-label="@($"Settings for {a.Name}")">Settings</a>
+                            @if (a.Role == "Organiser")
+                            {
+                                <button disabled="@Busy" aria-label="@($"Step {a.Name} down to member")" @onclick="() => StepDown(a)">Step down to member</button>
+                            }
+                            else if (a.Role == "Member")
+                            {
+                                <button disabled="@Busy" aria-label="@($"Make {a.Name} organiser")" @onclick="() => MakeOrganiser(a)">Make organiser</button>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (Confirming is { } p2 && View.Accounts.FirstOrDefault(a => a.Id == Target(p2.Id)) is { } into)
             {
-                <li class="row spread">
-                    <span>@a.Name@if (a.IsNew) {<text> </text><span class="badge">New</span>}</span><span class="row"><span class="meta">@(a.Role ?? "Not joined")</span>
-                        <button disabled="@Busy" aria-label="@NewLabel(a)" @onclick="() => ToggleNew(a)">@(a.IsNew ? "Not new" : "Mark new")</button>
-                        <a href="@($"/organiser/members/{a.Id}/settings")" aria-label="@($"Settings for {a.Name}")">Settings</a>
-                        @if (a.Role == "Organiser")
-                        {
-                            <button disabled="@Busy" aria-label="@($"Step {a.Name} down to member")" @onclick="() => StepDown(a)">Step down to member</button>
-                        }
-                        else if (a.Role == "Member")
-                        {
-                            <button disabled="@Busy" aria-label="@($"Make {a.Name} organiser")" @onclick="() => MakeOrganiser(a)">Make organiser</button>
-                        }
-                    </span>
-                </li>
+                <div class="mb-confirm" role="group" aria-label="Confirm merge">
+                    <p>Merge <strong>@p2.Name</strong> into <strong>@into.Name</strong>? Their registrations, votes and seats move across. This can't be undone.</p>
+                    <div class="row">
+                        <button class="primary" disabled="@Busy" @onclick="() => Merge(p2, into)">Yes, merge</button>
+                        <button class="mb-ghost" disabled="@Busy" @onclick="() => Confirming = null">Cancel</button>
+                    </div>
+                </div>
             }
-        </ul>
-    </section>
+        </section>
+    </div>
 }
-
 <p class="help" role="note"><strong>Help:</strong> Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. Use "Settings" to change a member's name or emails for them; the change is recorded in the audit trail. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club defaults), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it.</p>
 
 @code {

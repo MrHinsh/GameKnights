@@ -43,6 +43,6 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Yes, merge" }).ClickAsync();
 
         await Assertions.Expect(nameOnly).Not.ToContainTextAsync("Mo Merge");
-        await Assertions.Expect(organiser.GetByRole(AriaRole.List, new() { Name = "Account holders" })).ToContainTextAsync("Robin RookieMember");
+        await Assertions.Expect(organiser.GetByRole(AriaRole.List, new() { Name = "Account holders" })).ToContainTextAsync(new System.Text.RegularExpressions.Regex("Robin Rookie\\s*(New)?\\s*Member"));
     }
 }

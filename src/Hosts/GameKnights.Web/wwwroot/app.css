@@ -673,3 +673,39 @@ button.me-cancel, a.button.me-cancel { background: transparent; color: var(--ink
 .hi-table.mine { box-shadow: inset 0 0 0 3px var(--accent); }
 .hi-table h3 { margin: 0; font-size: 1.125rem; }
 .hi-table ul { margin: 0; padding-left: 1.1rem; font-size: .875rem; color: var(--ink-muted); }
+
+/* Members (organiser), board 10 */
+.mb-row { display: flex; flex-wrap: wrap; gap: 20px; margin: 0 0 1.75rem; }
+.mb-top { align-items: flex-start; }
+.mb-card { flex: 1 1 360px; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.mb-card h2, .mb-nameonly h2 { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); }
+.mb-card p { margin: 0; }
+.mb-card label { font-weight: 600; font-size: .9rem; }
+.mb-link { background: var(--accent); color: var(--accent-ink); }
+.mb-link input.mb-linkbox { width: 100%; border: 2px solid var(--accent-ink); background: var(--surface); color: var(--ink); font-family: ui-monospace, monospace; }
+.mb-small { font-size: .85rem; }
+.mb-card button { border: 0; font-weight: 600; }
+button.mb-dark { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); font-weight: 600; }
+.mb-count { color: var(--accent); }
+.mb-link .mb-count, .mb-nameonly .mb-count { color: var(--link); }
+.mb-nameonly { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.mb-nameonly p, .mb-nameonly label { margin: 0; }
+.mb-nameonly label { font-weight: 600; }
+input.mb-newname { flex: 0 1 320px; min-width: 0; }
+.mb-names { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--line); display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.mb-names > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.mb-name { font-weight: 600; }
+.mb-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mb-acts select, .mb-acts button { min-height: 40px; font-size: .85rem; }
+.mb-more { flex-basis: 100%; font-size: .85rem; }
+.mb-accounts { flex: 1 1 280px; background: var(--bar); color: var(--bar-ink); }
+.mb-accounts .mb-count { color: var(--accent); }
+.mb-accounts ul { list-style: none; margin: 0; padding: 0; }
+.mb-accounts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--bar-ink) 15%, var(--bar)); }
+.mb-accounts .mb-role, .mb-accounts .mb-small { color: color-mix(in srgb, var(--bar-ink) 75%, var(--bar)); }
+.mb-accounts a { color: var(--bar-ink); }
+.mb-accounts .mb-more button { background: color-mix(in srgb, var(--bar-ink) 10%, var(--bar)); color: var(--bar-ink); }
+.mb-confirm { background: color-mix(in srgb, var(--bar-ink) 8%, var(--bar)); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
+.mb-confirm p { margin: 0; }
+.mb-card button.mb-ghost { background: transparent; color: var(--bar-ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bar-ink) 35%, var(--bar)); }
+.mb-name .badge { margin-left: .35rem; }
