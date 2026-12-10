@@ -83,6 +83,10 @@ public class ParityTests
         new("Selection", "Say how players learn a nominated game", ["SetTeachingAsync"], HostCall, ["set_nomination_teaching"]),
         new("Selection", "Give a nominated game a tutorial link", ["SetTutorialLinkAsync"], HostCall, ["set_tutorial_link"]),
         new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
+        new("Selection", "Organiser: nominate or withdraw a game for a chosen member, at any time", ["NominateForMemberAsync", "WithdrawNominationForMemberAsync"], null, ["nominate_for_member"],
+            NoScreenBecause: "Acting for a chosen member on /host-call (T149) needs a design board Martin has approved; the operations and tool come first (NM-17)."),
+        new("GameNights", "Organiser: sign a member up, or set their picks, for them, at any time", ["SetRegistrationForMemberAsync", "SetBallotForMemberAsync"], null, ["sign_up_for_member"],
+            NoScreenBecause: "Build tables' Not seated yet list is where it goes (T201), once Martin has approved its design; the operations and tool come first (NM-17)."),
         new("Selection", "Nominate as a name-only member through the club link", ["GetHostCallAsync", "NominateAsync"],
             "/n/{Link}/nights/{NightId:guid}/host", [], NoToolBecause: NameOnly),
 

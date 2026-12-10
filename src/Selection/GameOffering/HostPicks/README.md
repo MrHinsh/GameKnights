@@ -14,7 +14,7 @@ Hosts know which of their games they can bring and run. Players learn a game fro
 ## How it works
 
 1. A host opens Nominate games while the host call is open.
-2. They search for a game by name or paste a BGG link, and nominate it.
+2. They search for a game by name or paste a BGG link, and nominate it. Nominating signs them up for the night, and the game counts as one of their picks (decided 2026-12-10; `SignUpNominatingHost` handles GamesOffered and signs up through GameNights' own use case).
 3. No game is preferred until they mark one; withdrawing it leaves none preferred.
 4. They set the player range, which starts at BGG's range (or an expansion's maximum) but is not limited by it, and add any expansions.
 5. When voting opens, attendees see the nominated games.

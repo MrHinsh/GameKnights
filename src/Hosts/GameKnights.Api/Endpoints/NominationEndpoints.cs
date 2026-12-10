@@ -31,6 +31,13 @@ public static class NominationEndpoints
         api.MapPost("/game-nights/{id:guid}/nominations", async (Guid id, NominateBody body, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.NominateAsync(new GameNightId(id), body.BggId, body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
 
+        // An organiser acting for a chosen member (proxy, audited), at any time (M21; NM-17).
+        api.MapPost("/game-nights/{id:guid}/nominations/for/{personId:guid}", async (Guid id, Guid personId, NominateBody body, HostCallScreen s, CancellationToken ct) =>
+            Http.From(await s.NominateForMemberAsync(new GameNightId(id), new PersonId(personId), body.BggId, body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
+
+        api.MapDelete("/game-nights/{id:guid}/nominations/for/{personId:guid}/{nid:guid}", async (Guid id, Guid personId, Guid nid, HostCallScreen s, CancellationToken ct) =>
+            Http.From(await s.WithdrawForMemberAsync(new GameNightId(id), new PersonId(personId), nid, ct)));
+
         api.MapDelete("/game-nights/{id:guid}/nominations/{nid:guid}", async (Guid id, Guid nid, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.WithdrawAsync(new GameNightId(id), nid, ct)));
 

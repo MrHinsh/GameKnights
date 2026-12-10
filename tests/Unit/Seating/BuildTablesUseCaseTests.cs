@@ -66,6 +66,20 @@ public class BuildTablesUseCaseTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task A_late_sign_up_with_no_ballot_is_on_the_not_seated_yet_list()
+    {
+        // Sign-up stays open after Voting closes; the late person has no ballot (FR-001; NM-8).
+        var late = PersonId.New();
+        (await _nights.GetAsync(_night, Ct))!.Register(late, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false);
+
+        await _seating.SetGamesThatRunAsync(_night, [_azulOffer], _organiser, Ct);
+        var draft = (await _seating.GetDraftAsync(_night, _organiser, Ct)).Value!;
+
+        Assert.Contains(late, draft.Unseated);
+        Assert.DoesNotContain(draft.Draft, t => t.Seats.Contains(late));
+    }
+
+    [Fact]
     public async Task A_reload_keeps_hand_picked_tables()
     {
         await _seating.SetGamesThatRunAsync(_night, [_azulOffer], _organiser, Ct);

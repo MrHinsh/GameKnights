@@ -199,7 +199,16 @@ public sealed class Nominate(
     ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options)
     : INominate
 {
-    public async Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct)
+    public Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct) =>
+        NominateCoreAsync(request, host, organiser: null, ct);
+
+    public async Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, CancellationToken ct) =>
+        await context.IsOrganiserAsync(organiser, ct)
+            ? await NominateCoreAsync(request, host, organiser, ct)
+            : Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
+
+    // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
+    private async Task<Result<OfferedHostDto>> NominateCoreAsync(NominateRequest request, PersonId host, PersonId? organiser, CancellationToken ct)
     {
         var chosen = await options.ChosenAsync(ct);
         var role = await membership.GetRoleAsync(host, ct);
@@ -207,7 +216,7 @@ public sealed class Nominate(
         var isMember = role is not null || await people.GetAsync(host, ct) is { Kind: PersonKindDto.NameOnly };
         var hostCall = await context.PhaseAsync(request.NightId, PhaseKind.HostCall, ct);
         var mayHost = chosen.HostSelection.MayHost(
-            new HostCandidate(isMember, role == RoleDto.Organiser, hostCall is not null && hostCall.IsOpen(context.Now)), chosen.Club);
+            new HostCandidate(isMember, role == RoleDto.Organiser, organiser is not null || (hostCall is not null && hostCall.IsOpen(context.Now))), chosen.Club);
         if (mayHost is not null)
         {
             return mayHost;
@@ -232,6 +241,11 @@ public sealed class Nominate(
 
         repo.AddNomination(nomination.Value!);
         repo.Outbox.Add(new GamesOffered(request.NightId, game.Value.Id, host) { OccurredAt = context.Now });
+        if (organiser is { } by && by != host)
+        {
+            repo.Outbox.Add(new NominatedForMember(request.NightId, game.Value.Id, host, by) { OccurredAt = context.Now });
+        }
+
         await repo.SaveAsync(ct);
         return Result<OfferedHostDto>.Ok(nomination.Value!.ToHostDto());
     }

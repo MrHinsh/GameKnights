@@ -1,5 +1,6 @@
 using GameKnights.Membership.Contracts;
 using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel.Events;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.E2E;
@@ -35,5 +36,34 @@ public class HostAfterVotingTests(RunningApp app) : IClassFixture<RunningApp>
         var linked = await nominate.SetTutorialLinkAsync(app.CurrentNight, nomination.NominationId, "https://example.test/how-to-play", nomination.Host, ct);
         Assert.True(linked.IsSuccess, linked.Refusal?.Message);
         Assert.Equal("https://example.test/how-to-play", linked.Value!.TutorialLink);
+    }
+
+    [Fact]
+    public async Task After_voting_closes_an_organiser_changes_players_and_expansions_and_the_host_cannot()
+    {
+        // NM-22: the host is refused (409); an organiser may, as a proxy change in the audit trail.
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var organisers = await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct);
+        var phases = sp.GetRequiredService<IControlPhases>();
+        await phases.CloseAsync(app.CurrentNight, PhaseKindDto.HostCall, organisers[0], ct);
+        await phases.CloseAsync(app.CurrentNight, PhaseKindDto.Voting, organisers[0], ct);
+
+        var offered = await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, ct);
+        var nomination = offered.SelectMany(g => g.Hosts).First(h => !organisers.Contains(h.Host));
+        var nominate = sp.GetRequiredService<INominate>();
+
+        Assert.Equal("voting-closed", (await nominate.SetPlayersAsync(app.CurrentNight, nomination.NominationId, 2, 3, nomination.Host, ct)).Refusal?.Code);
+        Assert.Equal("voting-closed", (await nominate.AddExpansionAsync(app.CurrentNight, nomination.NominationId, new ExpansionDto(null, "House rules", null), nomination.Host, ct)).Refusal?.Code);
+
+        var players = await nominate.SetPlayersAsync(app.CurrentNight, nomination.NominationId, 2, 3, organisers[0], ct);
+        Assert.True(players.IsSuccess, players.Refusal?.Message);
+        Assert.Equal((2, 3), (players.Value!.MinPlayers, players.Value.MaxPlayers));
+        var added = await nominate.AddExpansionAsync(app.CurrentNight, nomination.NominationId, new ExpansionDto(null, "House rules", null), organisers[0], ct);
+        Assert.True(added.IsSuccess, added.Refusal?.Message);
+        var removed = await nominate.RemoveExpansionAsync(app.CurrentNight, nomination.NominationId, "House rules", organisers[0], ct);
+        Assert.True(removed.IsSuccess, removed.Refusal?.Message);
+        Assert.Equal(Channel.Proxy, new NominationChanged(app.CurrentNight, offered[0].GameId, nomination.Host, organisers[0], "x").Channel);
     }
 }

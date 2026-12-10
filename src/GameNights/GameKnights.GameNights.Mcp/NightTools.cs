@@ -49,7 +49,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "register_for_night", Idempotent = true)]
-    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Refused when the night is full or registration has closed.")]
+    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused when the night is full.")]
     public static async Task<string> RegisterForNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,

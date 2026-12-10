@@ -155,6 +155,7 @@ public static class SelectionModule
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedSelection>();
+        services.AddScoped<IDomainEventHandler<GamesOffered>, SignUpNominatingHost>();
         return services;
     }
 }
