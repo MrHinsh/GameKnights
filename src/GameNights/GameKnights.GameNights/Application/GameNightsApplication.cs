@@ -34,7 +34,7 @@ internal static class GameNightMap
     public static GameNightDto ToDto(this GameNight n, DateTimeOffset now) => new(
         n.Id, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Tables, n.Capacity,
         n.Status switch { GameNightStatus.Cancelled => GameNightStatusDto.Cancelled, GameNightStatus.Closed => GameNightStatusDto.Closed, _ => GameNightStatusDto.Open },
-        n.Active.Count(), n.Name, n.SeriesId);
+        n.Active.Count(), n.Name, n.SeriesId, SelectionMode: n.SelectionMode, TableBuilding: n.TableBuilding);
 
     public static RegistrationDto ToDto(this Registration r) => new(r.PersonId, r.RegisteredAt, r.Channel);
 }
@@ -91,11 +91,13 @@ internal static class NightOpener
 {
     public static GameNight Open(
         IGameNightRepository nights, ClubSettingsDto settings, PhaseSchedule schedule, DateOnly date, TimeOnly start, TimeOnly closing,
-        string venue, int? tables, int? capacity, Guid? seriesId, string? name, DateTimeOffset now)
+        string venue, int? tables, int? capacity, Guid? seriesId, string? name, DateTimeOffset now,
+        string? selectionMode = null, string? tableBuilding = null)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var phases = schedule.For(date, start, zone);
-        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name);
+        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name,
+            selectionMode ?? settings.SelectionMode, tableBuilding ?? settings.TableBuilding);
         nights.Add(night);
         nights.Outbox.Add(new GameNightOpened(night.Id, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Tables, night.Capacity,
             phases.ToList(), seriesId) { OccurredAt = now });

@@ -40,6 +40,8 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             });
             e.Navigation(n => n.Registrations).HasField("_registrations");
             e.Property(n => n.Name).HasMaxLength(200);
+            e.Property(n => n.SelectionMode).HasMaxLength(64);
+            e.Property(n => n.TableBuilding).HasMaxLength(64);
             e.HasIndex(n => n.SeriesId);
         });
         modelBuilder.Entity<GameNightSeries>(e =>
@@ -49,9 +51,11 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             e.Property(s => s.Name).HasMaxLength(200);
             e.Property(s => s.Venue).HasMaxLength(400);
             e.Property(s => s.Skipped).HasMaxLength(4000);
+            e.Property(s => s.SkipReasons).HasMaxLength(8000);
             e.Property(s => s.PhaseSchedule).HasMaxLength(400);
             e.Property(s => s.Weekday).HasConversion<string>().HasMaxLength(16);
             e.Ignore(s => s.SkippedDates);
+            e.Ignore(s => s.SkipReasonsByDate);
             e.Ignore(s => s.RRule);
         });
     }

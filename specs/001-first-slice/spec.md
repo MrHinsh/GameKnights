@@ -473,7 +473,7 @@ The three lists above describe the code at 9e42d87. Later the same day (at 94597
 no longer hold, and `tasks.md` has the detail:
 
 - **FR-008 to FR-011 no longer contradict the code** (a408d79, 94597c4). Organisers set up the
-  club's defaults, any number of weekly series (every 1 to 8 weeks, with skipped dates) and one-off
+  club's defaults, any number of series (every 1 to 8 weeks, or monthly on a weekday such as the 2nd Monday, with skipped dates, each with an optional reason) and one-off
   nights in the app; each series' next night opens by itself; no close time is fixed in code: a
   phase or registration closes when the organiser closes it unless the club or the series has a
   phase schedule; phases are closed, opened, extended and reopened, and nights moved or cancelled,

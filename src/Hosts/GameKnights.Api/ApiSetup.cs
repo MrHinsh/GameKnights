@@ -98,6 +98,7 @@ public static class ApiSetup
         services.AddScoped<AuditScreen>();
         services.AddScoped<PlacementRulesScreen>();
         services.AddScoped<ClubDefaultsScreen>();
+        services.AddScoped<GameKnights.GameNights.Contracts.IOfferedNightStrategies, OfferedNightStrategies>();
         services.AddScoped<StrategiesScreen>();
         services.AddScoped<ClubImport>();
         services.AddSingleton<ImportRuns>();

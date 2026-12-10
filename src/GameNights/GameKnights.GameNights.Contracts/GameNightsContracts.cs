@@ -22,7 +22,9 @@ public sealed record GameNightDto(
     int Registered,
     string? Name = null,
     Guid? SeriesId = null,
-    string? WhatsAppNotice = null);
+    string? WhatsAppNotice = null,
+    string? SelectionMode = null,
+    string? TableBuilding = null);
 
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);
 

@@ -15,6 +15,9 @@ public static class GameNightsApi
 {
     public sealed record DateBody(DateOnly Date);
 
+    /// <summary>A date to skip and, optionally, why ("Christmas week").</summary>
+    public sealed record SkipBody(DateOnly Date, string? Reason = null);
+
     public static IEndpointRouteBuilder MapGameNightsApi(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").WithTags("Scheduling").DisableAntiforgery();
@@ -31,8 +34,8 @@ public static class GameNightsApi
         api.MapPost("/series/{id:guid}/end", (Guid id, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
             As(me, o => s.EndSeriesAsync(id, o, ct)));
 
-        api.MapPost("/series/{id:guid}/skipped", (Guid id, DateBody body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.SkipAsync(id, body.Date, o, ct)));
+        api.MapPost("/series/{id:guid}/skipped", (Guid id, SkipBody body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
+            As(me, o => s.SkipAsync(id, body.Date, body.Reason, o, ct)));
 
         api.MapDelete("/series/{id:guid}/skipped/{date}", (Guid id, DateOnly date, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
             As(me, o => s.UnskipAsync(id, date, o, ct)));

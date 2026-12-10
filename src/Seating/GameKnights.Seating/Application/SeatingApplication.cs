@@ -139,7 +139,7 @@ public sealed class ArrangeSeating(
             input.Points,
             input.TableLimit,
             chosen.Strategies.Select(s => new StrategyDto(s.Name, s.Description.Name, s.Description.HowItWorks)).ToList(),
-            await ClubStrategyAsync(chosen.Strategies, ct),
+            await NightStrategyAsync(night, chosen.Strategies, ct),
             input.Offers
                 .Select(o => new OfferPointsDto(
                     o.OfferId, o.GameId, o.Host, o.MinPlayers, o.MaxPlayers, o.Preferred,
@@ -156,11 +156,17 @@ public sealed class ArrangeSeating(
     /// <summary>The default strategy for slice 1 (FR-019): By hand; Borda is offered.</summary>
     public const string DefaultStrategy = "ByHand";
 
-    /// <summary>The strategy Build tables opens with: the club's default (board 11) when offered, else By hand.</summary>
-    private async Task<string> ClubStrategyAsync(IEnumerable<ITableBuildingStrategy> offered, CancellationToken ct)
+    /// <summary>
+    /// The strategy Build tables opens with: the night's own (chosen when it was set up, T070, T100), else the
+    /// club's default (board 11), whichever is offered; else By hand.
+    /// </summary>
+    private async Task<string> NightStrategyAsync(GameNightId night, IEnumerable<ITableBuildingStrategy> offered, CancellationToken ct)
     {
-        var club = (await membership.GetClubSettingsAsync(ct)).TableBuilding;
-        return offered.FirstOrDefault(s => string.Equals(s.Name, club, StringComparison.OrdinalIgnoreCase))?.Name ?? DefaultStrategy;
+        var list = offered.ToList();
+        string? Offered(string? name) => list.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
+        return Offered((await nights.GetAsync(night, ct))?.TableBuilding)
+            ?? Offered((await membership.GetClubSettingsAsync(ct)).TableBuilding)
+            ?? DefaultStrategy;
     }
 
     public Task<Result<SeatingDto>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, PersonId organiser, CancellationToken ct) =>

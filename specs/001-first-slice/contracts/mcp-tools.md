@@ -34,9 +34,9 @@ and are designed around journeys rather than one per API operation.
 | `withdraw_from_night` | GameNights | Withdraw yourself from a night | `DELETE /api/me/nights/{id}/registration` |
 | `get_organiser_dashboard` | GameNights | Organisers: the current night at a glance and the WhatsApp reminder | `GET /api/dashboard` |
 | `list_series` | GameNights | Organisers: the club's series (nights that repeat): how each repeats, its skipped dates, phase schedule and next night | `GET /api/series` |
-| `create_series`, `edit_series` | GameNights | Organisers: set up or change nights that repeat every 1 to 8 weeks on a weekday; empty venue, attendee limit or phase schedule use the club's; a new series' next night opens at once, and nights already open keep their settings | `POST /api/series`, `PUT /api/series/{id}` |
+| `create_series`, `edit_series` | GameNights | Organisers: set up or change nights that repeat every 1 to 8 weeks on a weekday, or monthly on a weekday (`weekOfMonth` 1 to 4, or -1 for the last); empty venue, attendee limit or phase schedule use the club's; a new series' next night opens at once, and nights already open keep their settings | `POST /api/series`, `PUT /api/series/{id}` |
 | `end_series` (confirm) | GameNights | Organisers: end a series, so no more of its nights open | `POST /api/series/{id}/end` |
-| `skip_date`, `unskip_date` | GameNights | Organisers: no night on a date of a series (a night already open then is cancelled and the next date opens), or put the date back | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` |
+| `skip_date`, `unskip_date` | GameNights | Organisers: no night on a date of a series, with an optional reason ("Christmas week") kept with it (a night already open then is cancelled and the next date opens), or put the date back | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` |
 | `create_one_off_night` | GameNights | Organisers: a single night outside any series; empty times, venue and attendee limit use the club's | `POST /api/game-nights` |
 | `move_night` | GameNights | Organisers: move a night to another date; sign-ups and votes stay | `POST /api/game-nights/{id}/move` |
 | `cancel_night` (confirm) | GameNights | Organisers: cancel a night; it leaves the club link | `POST /api/game-nights/{id}/cancel` |

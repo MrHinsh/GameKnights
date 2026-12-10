@@ -32,13 +32,18 @@ public sealed class GameNight
     public int? Capacity { get; private set; }
     /// <summary>A one-off night's name, or the series' name.</summary>
     public string? Name { get; private set; }
+    /// <summary>The night's selection mode (T070, T100), its option name such as "Democracy"; null means the club's.</summary>
+    public string? SelectionMode { get; private set; }
+    /// <summary>The table building strategy Build tables opens with for this night, such as "ByHand"; null means the club's.</summary>
+    public string? TableBuilding { get; private set; }
     public GameNightStatus Status { get; private set; }
     public IReadOnlyList<Registration> Registrations => _registrations;
 
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
 
     public static GameNight Schedule(
-        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int? tables, int? capacity, Guid? seriesId = null, string? name = null) =>
+        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int? tables, int? capacity, Guid? seriesId = null, string? name = null,
+        string? selectionMode = null, string? tableBuilding = null) =>
         new()
         {
             Id = GameNightId.New(),
@@ -50,6 +55,8 @@ public sealed class GameNight
             Tables = tables is > 0 ? tables : null,
             Capacity = capacity is { } c ? Math.Max(1, c) : null,
             Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
+            SelectionMode = string.IsNullOrWhiteSpace(selectionMode) ? null : selectionMode.Trim(),
+            TableBuilding = string.IsNullOrWhiteSpace(tableBuilding) ? null : tableBuilding.Trim(),
             Status = GameNightStatus.Open,
         };
 

@@ -127,7 +127,7 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Lin
 > SelectionMode snapshots and nights holding `Volunteer`. A night's Phases come from its selection
 > mode, never from its strategies (NM-21).
 
-**GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00), Venue (optional;
+**GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00; as built every 1 to 8 weeks on a weekday, or monthly on a weekday: WeekOfMonth 1 to 4, or -1 for the last), SkippedDates (each with an optional Reason, e.g. "Christmas week"; as built `Skipped` and `SkipReasons`), Venue (optional;
 the club's DefaultVenue when empty), ClosingTime, Tables (optional table limit; empty means no limit, the default), Capacity (optional; empty means no limit, the default), RegistrationCloses (Manual, default | Scheduled at a weekday and time), NextOpens (OnPreviousClose, default | DaysBefore n), SelectionMode (optional;
 the club's default when empty).
 - A club can have several series.

@@ -562,6 +562,41 @@ table.audit td, table.audit th { vertical-align: top; }
 tr.me th, tr.me td { background: var(--surface-2); }
 .default-picks { font-style: italic; }
 
+/* Members (organiser), board 10 */
+.mb-row { display: flex; flex-wrap: wrap; gap: 20px; margin: 0 0 1.75rem; }
+.mb-top { align-items: flex-start; }
+.mb-card { flex: 1 1 360px; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.mb-card h2, .mb-nameonly h2 { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); }
+.mb-card p { margin: 0; }
+.mb-card label { font-weight: 600; font-size: .9rem; }
+.mb-link { background: var(--accent); color: var(--accent-ink); }
+.mb-link input.mb-linkbox { width: 100%; border: 2px solid var(--accent-ink); background: var(--surface); color: var(--ink); font-family: ui-monospace, monospace; }
+.mb-small { font-size: .85rem; }
+.mb-card button { border: 0; font-weight: 600; }
+button.mb-dark { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); font-weight: 600; }
+.mb-count { color: var(--accent); }
+.mb-link .mb-count, .mb-nameonly .mb-count { color: var(--link); }
+.mb-nameonly { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.mb-nameonly p, .mb-nameonly label { margin: 0; }
+.mb-nameonly label { font-weight: 600; }
+input.mb-newname { flex: 0 1 320px; min-width: 0; }
+.mb-names { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--line); display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.mb-names > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.mb-name { font-weight: 600; }
+.mb-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mb-acts select, .mb-acts button { min-height: 40px; font-size: .85rem; }
+.mb-more { flex-basis: 100%; font-size: .85rem; }
+.mb-accounts { flex: 1 1 280px; background: var(--bar); color: var(--bar-ink); }
+.mb-accounts .mb-count { color: var(--accent); }
+.mb-accounts ul { list-style: none; margin: 0; padding: 0; }
+.mb-accounts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--bar-ink) 15%, var(--bar)); }
+.mb-accounts .mb-role, .mb-accounts .mb-small { color: color-mix(in srgb, var(--bar-ink) 75%, var(--bar)); }
+.mb-accounts a { color: var(--bar-ink); }
+.mb-accounts .mb-more button { background: color-mix(in srgb, var(--bar-ink) 10%, var(--bar)); color: var(--bar-ink); }
+.mb-confirm { background: color-mix(in srgb, var(--bar-ink) 8%, var(--bar)); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
+.mb-confirm p { margin: 0; }
+.mb-card button.mb-ghost { background: transparent; color: var(--bar-ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bar-ink) 35%, var(--bar)); }
+
 /* Organiser dashboard (design board 8): stage cards, stat tiles, the dark reminder panel. */
 .dash { display: flex; flex-direction: column; gap: 2.25rem; }
 .dash-title { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.05; font-weight: 900; }
@@ -592,6 +627,14 @@ tr.me th, tr.me td { background: var(--surface-2); }
 .dash-reminder .row { gap: .6rem; }
 a.button.dash-ghost { background: transparent; color: var(--bar-ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bar-ink) 35%, var(--bar)); font-weight: 600; }
 
+/* Night control (boards 14 and 15): the phone board's night picker and short words in place of the side list. */
+@media (min-width: 40.01rem) { .nc-phone { display: none; } }
+@media (max-width: 40rem) {
+  .nc-wide, .night-grid > .night-list { display: none; }
+  .night-main > .field.nc-phone { flex: none; }
+}
+
+
 /* Club defaults (design board 11): the large title, the points row and the outlined Cancel. */
 .cd-title { margin: 0 0 1.5rem; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; font-weight: 900; }
 .panel fieldset.cd-points { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
@@ -605,12 +648,6 @@ a.button.cd-cancel { background: transparent; color: var(--ink); box-shadow: ins
 .cd-linkname { font-weight: 600; }
 .cd-linkcode { font-weight: 600; background: var(--surface); color: var(--ink); padding: .625rem .875rem; border-radius: 8px; overflow-wrap: anywhere; max-width: 100%; }
 .cd-link button.cd-reset { background: transparent; color: var(--no); border-color: var(--no); box-shadow: inset 0 0 0 2px var(--no); font-weight: 600; }
-/* Night control (boards 14 and 15): the phone board's night picker and short words in place of the side list. */
-@media (min-width: 40.01rem) { .nc-phone { display: none; } }
-@media (max-width: 40rem) {
-  .nc-wide, .night-grid > .night-list { display: none; }
-  .night-main > .field.nc-phone { flex: none; }
-}
 /* Home (boards 6 and 6b), My account (board 22), Notifications (board 19) and Past nights (board 20). */
 .hm-page { display: flex; flex-direction: column; gap: 2.5rem; }
 .hm-page h2 { margin: 0 0 .35rem; font-size: 1.5rem; }
@@ -693,42 +730,6 @@ button.me-cancel, a.button.me-cancel { background: transparent; color: var(--ink
 .hi-table h3 { margin: 0; font-size: 1.125rem; }
 .hi-table ul { margin: 0; padding-left: 1.1rem; font-size: .875rem; color: var(--ink-muted); }
 
-/* Members (organiser), board 10 */
-.mb-row { display: flex; flex-wrap: wrap; gap: 20px; margin: 0 0 1.75rem; }
-.mb-top { align-items: flex-start; }
-.mb-card { flex: 1 1 360px; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
-.mb-card h2, .mb-nameonly h2 { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); }
-.mb-card p { margin: 0; }
-.mb-card label { font-weight: 600; font-size: .9rem; }
-.mb-link { background: var(--accent); color: var(--accent-ink); }
-.mb-link input.mb-linkbox { width: 100%; border: 2px solid var(--accent-ink); background: var(--surface); color: var(--ink); font-family: ui-monospace, monospace; }
-.mb-small { font-size: .85rem; }
-.mb-card button { border: 0; font-weight: 600; }
-button.mb-dark { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); font-weight: 600; }
-.mb-count { color: var(--accent); }
-.mb-link .mb-count, .mb-nameonly .mb-count { color: var(--link); }
-.mb-nameonly { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.mb-nameonly p, .mb-nameonly label { margin: 0; }
-.mb-nameonly label { font-weight: 600; }
-input.mb-newname { flex: 0 1 320px; min-width: 0; }
-.mb-names { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--line); display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.mb-names > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-.mb-name { font-weight: 600; }
-.mb-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.mb-acts select, .mb-acts button { min-height: 40px; font-size: .85rem; }
-.mb-more { flex-basis: 100%; font-size: .85rem; }
-.mb-accounts { flex: 1 1 280px; background: var(--bar); color: var(--bar-ink); }
-.mb-accounts .mb-count { color: var(--accent); }
-.mb-accounts ul { list-style: none; margin: 0; padding: 0; }
-.mb-accounts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--bar-ink) 15%, var(--bar)); }
-.mb-accounts .mb-role, .mb-accounts .mb-small { color: color-mix(in srgb, var(--bar-ink) 75%, var(--bar)); }
-.mb-accounts a { color: var(--bar-ink); }
-.mb-accounts .mb-more button { background: color-mix(in srgb, var(--bar-ink) 10%, var(--bar)); color: var(--bar-ink); }
-.mb-confirm { background: color-mix(in srgb, var(--bar-ink) 8%, var(--bar)); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
-.mb-confirm p { margin: 0; }
-.mb-card button.mb-ghost { background: transparent; color: var(--bar-ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bar-ink) 35%, var(--bar)); }
-.mb-name .badge { margin-left: .35rem; }
-
 /* The night's page (board 1, FR-055c): hero with the phase pills and the places, who's coming beside "Coming along?",
    hosting in place (board 7, T231), the games offered and the club link to share. */
 h1.display { margin: 0; font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 900; line-height: 1.05; }
@@ -808,6 +809,7 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
   .nl-card { padding: 1.1rem; }
   .nl-card a.button { width: 100%; justify-content: center; }
 }
+.mb-name .badge { margin-left: .35rem; }
 
 /* Policies (board 18, T222) */
 .pol-title { margin: 0 0 1rem; font-size: clamp(2rem, 6vw, 3rem); font-weight: 900; line-height: 1.05; }

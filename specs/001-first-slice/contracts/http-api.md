@@ -138,7 +138,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | PUT | /club/theme | { theme }: neutral or ssbg (FR-038) |
 | GET · POST | /series | List series; create one (recurrence, venue, times, table limit, selection mode with how each of its phases closes). Built without the table limit and the selection mode (see Scheduling, as built) |
 | PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night). Built as `PUT /series/{id}` to change and `POST /series/{id}/end` to end; there is no `DELETE` (see Scheduling, as built) |
-| POST | /game-nights | Create a one-off game night (date, venue, selection mode). Built without the selection mode (see Scheduling, as built) |
+| POST | /game-nights | Create a one-off game night (date, venue, selection mode and table building strategy; see Scheduling, as built) |
 | PUT | /game-nights/{id}/settings | Change a night's venue, closing time, table limit or capacity limit, and its selection mode before it opens (M50). Not built: an open night's phases are changed through Night control |
 | PUT | /game-nights/{id}/seating/games-to-run | `{ count }`: the organiser sets or changes how many games run, up to the night's table limit where one is set; cleared, the strategy proposes the number |
 | PUT | /game-nights/{id}/seating/points | `{ perRank: [3, 2, 1], ok: 0.5 }`: customise the points for this night; the club's values are the defaults (FR-021a) |
@@ -240,11 +240,11 @@ host call, at once). An empty schedule means every phase closes by hand, which i
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | /series | — | Every series, active ones first: how it repeats (also as an iCalendar weekly `RRULE`), its skipped dates, its phase schedule, its next night and whether it has ended |
-| POST | /series | `{ name, weekday, everyWeeks, startTime, closingTime, venue?, capacity?, firstNight, lastNight?, phaseSchedule? }` | Create a series that meets every `everyWeeks` weeks (1 to 8) on `weekday`; `firstNight` must fall on that weekday. An empty `venue`, `capacity` (the attendee limit) or `phaseSchedule` uses the club's. Its next night opens at once. Refused with `series-invalid` and the reason |
+| GET | /series | — | Every series, active ones first: how it repeats (also as an iCalendar weekly or monthly `RRULE`; `weekOfMonth` when monthly), its skipped dates (`skips`: each date with its reason, if any), its phase schedule, its next night and whether it has ended |
+| POST | /series | `{ name, weekday, everyWeeks, startTime, closingTime, venue?, capacity?, firstNight, lastNight?, phaseSchedule?, weekOfMonth? }` | Create a series that meets every `everyWeeks` weeks (1 to 8) on `weekday`, or, with `weekOfMonth` (1 to 4, or -1 for the last), monthly on that weekday (the 2nd Monday of each month; `RRULE` FREQ=MONTHLY;BYDAY=2MO); `firstNight` must fall on that weekday (and that week of its month). An empty `venue`, `capacity` (the attendee limit) or `phaseSchedule` uses the club's. Its next night opens at once. Refused with `series-invalid` and the reason |
 | PUT | /series/{id} | As `POST /series` | Change a series. Nights already open keep what they opened with. `series-not-found`, `series-invalid` |
 | POST | /series/{id}/end | — | End a series: no more of its nights open; nights already open stay |
-| POST | /series/{id}/skipped | `{ date }` | No night on that date. A night already open on it is cancelled and the series' next date opens. `not-a-series-date` when the series doesn't meet then |
+| POST | /series/{id}/skipped | `{ date, reason? }` | No night on that date; the optional `reason` ("Christmas week") is kept with the date and listed in `skips`. A night already open on it is cancelled and the series' next date opens. `not-a-series-date` when the series doesn't meet then |
 | DELETE | /series/{id}/skipped/{date} | — | Put a skipped date back |
 
 Each returns the series (the list, for `GET`).
@@ -253,7 +253,7 @@ Each returns the series (the list, for `GET`).
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| POST | /game-nights | `{ date, startTime?, closingTime?, name?, venue?, capacity?, fitPhases? }` | Create a one-off night, outside any series. Empty times, venue and attendee limit use the club's (`capacity: 0` means no limit for this night); `fitPhases` (true when left out) uses the club's phase schedule, false leaves every phase to be closed by hand. `date-in-past` for a date before today |
+| POST | /game-nights | `{ date, startTime?, closingTime?, name?, venue?, capacity?, selectionMode?, tableBuilding?, fitPhases? }` | Create a one-off night, outside any series. Empty times, venue and attendee limit use the club's (`capacity: 0` means no limit for this night); `selectionMode` and `tableBuilding` name the night's mode and the strategy Build tables opens with, from the lists `GET /club/defaults` gives (empty uses the club's; `mode-unavailable`, `strategy-unavailable` otherwise), and the night returns them; `fitPhases` (true when left out) uses the club's phase schedule, false leaves every phase to be closed by hand. `date-in-past` for a date before today |
 | POST | /game-nights/{id}/cancel | — | Cancel an open night; it leaves the club link. `night-not-open` when it is already closed or cancelled |
 | POST | /game-nights/{id}/move | `{ date }` | Move an open night to another date; registrations and votes stay. `date-in-past`, `night-not-open` |
 | POST | /game-nights/{id}/registration/close | — | To remove (T197). Close registration now. Organisers can still add people |

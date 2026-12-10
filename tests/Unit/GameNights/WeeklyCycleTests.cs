@@ -100,7 +100,7 @@ public class WeeklyCycleTests
     {
         var series = (await _schedule.CreateSeriesAsync(Mondays(), _organiser, Ct)).Value!;
 
-        var skipped = (await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), _organiser, Ct)).Value!;
+        var skipped = (await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), null, _organiser, Ct)).Value!;
 
         Assert.Equal([new DateOnly(2026, 12, 7)], skipped.SkippedDates);
         Assert.Equal(GameNightStatus.Cancelled, _nights.All.Single(n => n.Date == new DateOnly(2026, 12, 7)).Status);
@@ -118,7 +118,7 @@ public class WeeklyCycleTests
     {
         var series = (await _schedule.CreateSeriesAsync(Mondays(), _organiser, Ct)).Value!;
 
-        var r = await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 8), _organiser, Ct);
+        var r = await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 8), null, _organiser, Ct);
 
         Assert.Equal("not-a-series-date", r.Refusal!.Code);
     }

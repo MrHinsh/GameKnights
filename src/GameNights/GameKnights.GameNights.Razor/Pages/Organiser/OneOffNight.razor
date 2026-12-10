@@ -28,6 +28,26 @@
             <div class="field"><label for="oend">Ends</label><input id="oend" type="time" @bind="End" /></div>
         </div>
         <div class="field"><label for="ovenue">Venue</label><input id="ovenue" @bind="Venue" placeholder="The club's venue" /></div>
+        <div class="fields">
+            <div class="field">
+                <label for="omode">Selection mode</label>
+                <select id="omode" @bind="Mode">
+                    @foreach (var m in Modes)
+                    {
+                        <option value="@m.Name">@m.DisplayName@(MaxRanks is { } ranks ? $": everyone ranks their top {ranks}" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="otables">Table building</label>
+                <select id="otables" @bind="TableBuilding">
+                    @foreach (var s in Strategies)
+                    {
+                        <option value="@s.Name">@s.DisplayName@(string.Equals(s.Name, ClubTableBuilding, StringComparison.OrdinalIgnoreCase) ? " (default)" : "")</option>
+                    }
+                </select>
+            </div>
+        </div>
         <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
         <div class="row">
             <button class="primary" disabled="@(Date is null || Start is null)" @onclick="Create">Create night</button>
@@ -42,6 +62,14 @@
     private TimeOnly? Start;
     private TimeOnly? End;
     private string? Venue;
+    // The night's selection mode and the table building strategy Build tables opens with (T070, T100),
+    // from those the club offers; each starts at the club's default.
+    private string? Mode;
+    private string? TableBuilding;
+    private string? ClubTableBuilding;
+    private int? MaxRanks;
+    private IReadOnlyList<OptionChoiceView> Modes = [];
+    private IReadOnlyList<OptionChoiceView> Strategies = [];
     private string? Error;
     private bool Live;
 
@@ -51,6 +79,14 @@
         if (defaults.Ok)
         {
             End = defaults.Value!.ClosingTime;
+            Modes = defaults.Value.SelectionModes ?? [];
+            Strategies = defaults.Value.TableBuildingStrategies ?? [];
+            MaxRanks = defaults.Value.MaxRanks;
+            Mode = Modes.FirstOrDefault(m => string.Equals(m.Name, defaults.Value.SelectionMode, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? Modes.FirstOrDefault()?.Name;
+            ClubTableBuilding = Strategies.FirstOrDefault(s => string.Equals(s.Name, defaults.Value.TableBuilding, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? Strategies.FirstOrDefault()?.Name;
+            TableBuilding = ClubTableBuilding;
             Start ??= defaults.Value.StartTime;
         }
     }
@@ -66,7 +102,7 @@
 
     private async Task Create()
     {
-        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, null));
+        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, null, Mode, TableBuilding));
         if (r.Ok)
         {
             Nav.NavigateTo($"/organiser/nights?night={r.Value!.Id.Value}");
