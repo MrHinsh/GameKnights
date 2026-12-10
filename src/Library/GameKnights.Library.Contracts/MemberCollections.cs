@@ -1,0 +1,69 @@
+using GameKnights.SharedKernel;
+
+namespace GameKnights.Library.Contracts;
+
+/// <summary>One game in a member's BGG collection, as BGG returns it: owned, on the want-to-play list, or both.</summary>
+public sealed record CollectionItem(int BggId, string Name, bool Owned, bool WantToPlay);
+
+/// <summary>
+/// Driven port (docs/design.md, Integrations: Collection import): a member's BGG collection by their BGG
+/// username. Expansions are left out (FR-012c). Null when BGG knows no such user. Network failures, and a
+/// request BGG keeps queued (HTTP 202), surface as <see cref="HttpRequestException"/>.
+/// </summary>
+public interface IMemberCollectionImport
+{
+    Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct);
+}
+
+/// <summary>Where a member's collection sync stands.</summary>
+public sealed record CollectionSyncDto(
+    string? BggUsername, string State, DateTimeOffset? LastSyncedAt, string? Problem, int Owned, int WantToPlay);
+
+/// <summary>
+/// Driving port: keep members' BGG collections (owned and want to play) in the library. A sync is a queued
+/// job run by the minute worker under the BGG lease, never while a member waits (docs/design.md, Sync and
+/// BGG's rate limits).
+/// </summary>
+public interface ISyncMemberCollections
+{
+    /// <summary>A member's BGG username changed: queue a sync for the new one, or drop their games when cleared.</summary>
+    Task UsernameChangedAsync(PersonId person, string? bggUsername, CancellationToken ct);
+
+    /// <summary>A member asks for their collection to be read again now (queued, not run while they wait).</summary>
+    Task<Result<CollectionSyncDto>> RequestAsync(PersonId person, CancellationToken ct);
+
+    /// <summary>Run the syncs that are due: queued, retrying, or a day old (the nightly sync). Returns how many ran.</summary>
+    Task<int> RunDueAsync(int batch, CancellationToken ct);
+
+    Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct);
+}
+
+/// <summary>A game's interest in the club: who owns it and who wants to play it, from members' BGG collections.</summary>
+public sealed record ClubInterestDto(IReadOnlyList<PersonSummaryName> Owners, IReadOnlyList<PersonSummaryName> WantToPlay);
+
+/// <summary>A member by id and display name.</summary>
+public sealed record PersonSummaryName(PersonId Id, string Name);
+
+/// <summary>The Collection page's filters (board 21). Page counts from 1.</summary>
+public sealed record CollectionFilter(string? Name = null, string? Complexity = null, PersonId? Owner = null, string? Mechanism = null, int Page = 1)
+{
+    public const int PageSize = 24;
+}
+
+/// <summary>One game in the club's collection: its details (null while BGG's are on the way), its owners and want-to-play.</summary>
+public sealed record CollectionGameDto(int? BggId, string Name, GameDto? Game, ClubInterestDto Interest, PersonSummaryName? AddedBy);
+
+public sealed record CollectionPageDto(
+    IReadOnlyList<CollectionGameDto> Games, int Total, int Matching, int Page, IReadOnlyList<PersonSummaryName> Owners, IReadOnlyList<string> Mechanisms);
+
+/// <summary>Driving port: the club's collection, built from members' BGG collections and hosts' games not on BGG.</summary>
+public interface IClubCollection
+{
+    Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, CancellationToken ct);
+
+    /// <summary>Owners and want-to-play for each BGG id asked for (board 7's counts); ids nobody has are left out.</summary>
+    Task<IReadOnlyDictionary<int, ClubInterestDto>> InterestAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+
+    /// <summary>A member's own want-to-play list from BGG, by name (board 22).</summary>
+    Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct);
+}

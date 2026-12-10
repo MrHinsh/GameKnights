@@ -23,6 +23,8 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
 
     public DbSet<Game> Games => Set<Game>();
     public DbSet<LeaseRow> Leases => Set<LeaseRow>();
+    public DbSet<MemberCollection> MemberCollections => Set<MemberCollection>();
+    public DbSet<CollectionEntry> CollectionEntries => Set<CollectionEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -56,6 +58,24 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
             e.Property(g => g.Weight).HasPrecision(4, 2);
             e.Property(g => g.BggRating).HasPrecision(4, 2);
         });
+        modelBuilder.Entity<MemberCollection>(e =>
+        {
+            e.ToTable(TableName("MemberCollection"));
+            e.HasKey(c => c.PersonId);
+            e.Property(c => c.BggUsername).HasMaxLength(50);
+            e.Property(c => c.State).HasConversion<string>().HasMaxLength(20);
+            e.Property(c => c.Problem).HasMaxLength(500);
+            e.HasIndex(c => c.DueAt);
+            e.HasMany(c => c.Entries).WithOne().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(c => c.Entries).HasField("_entries").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        modelBuilder.Entity<CollectionEntry>(e =>
+        {
+            e.ToTable(TableName("CollectionEntry"));
+            e.HasKey(x => new { x.PersonId, x.BggId });
+            e.HasIndex(x => x.BggId);
+            e.Property(x => x.Name).HasMaxLength(300);
+        });
         modelBuilder.Entity<LeaseRow>(e =>
         {
             e.ToTable(TableName("Lease"));
@@ -85,7 +105,45 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
         return all.Where(g => g.BggId != null && g.FetchedAt < cutoff).OrderBy(g => g.FetchedAt).Take(take).ToList();
     }
 
+    public async Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId != null && bggIds.Contains(g.BggId.Value)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId == null).ToListAsync(ct);
+
     public void Add(Game game) => db.Games.Add(game);
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
+/// <summary>Members' BGG collections: one row per member with a BGG username, one entry per game owned or wanted.</summary>
+public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberCollectionRepository
+{
+    public Task<MemberCollection?> GetAsync(PersonId person, CancellationToken ct) =>
+        db.MemberCollections.Include(c => c.Entries).FirstOrDefaultAsync(c => c.PersonId == person, ct);
+
+    public async Task<IReadOnlyList<MemberCollection>> GetDueAsync(DateTimeOffset now, int take, CancellationToken ct)
+    {
+        // SQLite cannot order or compare DateTimeOffset in SQL; the table holds one row per linked member.
+        var all = await db.MemberCollections.Include(c => c.Entries).ToListAsync(ct);
+        return all.Where(c => c.IsDue(now)).OrderBy(c => c.DueAt).Take(take).ToList();
+    }
+
+    public async Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct) =>
+        await db.CollectionEntries.AsNoTracking().ToListAsync(ct);
+
+    public async Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
+        await db.CollectionEntries.AsNoTracking().Where(e => bggIds.Contains(e.BggId)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct) =>
+        await db.CollectionEntries
+            .Select(e => e.BggId).Distinct()
+            .Where(id => !db.Games.Any(g => g.BggId == id))
+            .OrderBy(id => id).Take(take).ToListAsync(ct);
+
+    public void Add(MemberCollection collection) => db.MemberCollections.Add(collection);
+
+    public void Remove(MemberCollection collection) => db.MemberCollections.Remove(collection);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
@@ -135,6 +193,10 @@ public static class GamesModule
         services.AddScoped<IRecordGames, RecordGames>();
         services.AddScoped<ILease, SqlLease>();
         services.AddScoped<RefreshGames>();
+        services.AddScoped<IMemberCollectionRepository, MemberCollectionRepository>();
+        services.AddScoped<ISyncMemberCollections, SyncMemberCollections>();
+        services.AddScoped<IClubCollection, ClubCollection>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.BggUsernameChanged>, SyncOnBggUsernameChanged>();
         return services;
     }
 }

@@ -26,7 +26,7 @@ public sealed class BggOptions
 /// surface as <see cref="HttpRequestException"/>, which "Find a game" turns into "try again".
 /// </summary>
 public sealed partial class BggGameReference(HttpClient http, IOptions<BggOptions> options, TimeProvider clock, ILogger<BggGameReference> log)
-    : IGameReference
+    : IGameReference, IMemberCollectionImport
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static DateTimeOffset _lastCall = DateTimeOffset.MinValue;
@@ -59,6 +59,39 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// A member's collection (T236, T240): games owned or on the want-to-play list, expansions left out
+    /// (FR-012c). Through the same gate, throttle and 202 retry as every other BGG call.
+    /// </summary>
+    public async Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct)
+    {
+        var xml = await GetXmlAsync($"collection?username={Uri.EscapeDataString(bggUsername.Trim())}&subtype=boardgame&excludesubtype=boardgameexpansion", ct);
+        return ParseCollection(xml);
+    }
+
+    /// <summary>The games in a collection response; null when BGG says the username is not known.</summary>
+    public static IReadOnlyList<CollectionItem>? ParseCollection(XDocument xml)
+    {
+        if (xml.Root?.Name.LocalName == "errors")
+        {
+            return null;
+        }
+
+        return xml.Root?.Elements("item")
+            .Where(i => (string?)i.Attribute("subtype") != "boardgameexpansion")
+            .Select(i =>
+            {
+                var status = i.Element("status");
+                return new CollectionItem(
+                    Int(i.Attribute("objectid")?.Value) ?? 0,
+                    WebUtility.HtmlDecode(i.Element("name")?.Value.Trim() ?? ""),
+                    (string?)status?.Attribute("own") == "1",
+                    (string?)status?.Attribute("wanttoplay") == "1");
+            })
+            .Where(i => i.BggId > 0 && i.Name.Length > 0)
+            .ToList() ?? [];
     }
 
     /// <summary>Every game in a thing response (one per id asked for).</summary>

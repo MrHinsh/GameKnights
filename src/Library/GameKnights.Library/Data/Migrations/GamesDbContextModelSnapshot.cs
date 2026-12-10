@@ -34,6 +34,32 @@ namespace GameKnights.Library.Data.Migrations
                     b.ToTable("games_Lease", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.Library.Domain.CollectionEntry", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BggId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Owned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("WantToPlay")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PersonId", "BggId");
+
+                    b.HasIndex("BggId");
+
+                    b.ToTable("games_CollectionEntry", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.Library.Domain.Game", b =>
                 {
                     b.Property<Guid>("Id")
@@ -107,6 +133,41 @@ namespace GameKnights.Library.Data.Migrations
                     b.ToTable("games_Game", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.Library.Domain.MemberCollection", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BggUsername")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("LastSyncedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Problem")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PersonId");
+
+                    b.HasIndex("DueAt");
+
+                    b.ToTable("games_MemberCollection", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.SharedKernel.Data.InboxRecord", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -151,6 +212,20 @@ namespace GameKnights.Library.Data.Migrations
                     b.HasIndex("DispatchedAt");
 
                     b.ToTable("games_Outbox", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.Library.Domain.CollectionEntry", b =>
+                {
+                    b.HasOne("GameKnights.Library.Domain.MemberCollection", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GameKnights.Library.Domain.MemberCollection", b =>
+                {
+                    b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618
         }

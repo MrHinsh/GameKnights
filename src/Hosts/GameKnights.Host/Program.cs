@@ -119,11 +119,15 @@ if (config.GetValue("Bgg:UseRecordedStub", true))
     // The sheet seed file carries the games its history played, so the stub can serve them offline.
     var sheetGames = config.GetValue<string>("Seed:Club") == "Sheet" ? SheetClub.RecordedGames(sheetFile) : [];
     services.AddSingleton<IGameReference>(new RecordedBggStub(sheetGames));
+    services.AddSingleton<RecordedCollections>();
+    services.AddSingleton<IMemberCollectionImport>(sp => sp.GetRequiredService<RecordedCollections>());
 }
 else
 {
     services.Configure<BggOptions>(config.GetSection("Bgg"));
     services.AddHttpClient<IGameReference, BggGameReference>(c => c.Timeout = TimeSpan.FromSeconds(30));
+    // Members' collections go through the same client, gate and throttle as every BGG call.
+    services.AddTransient<IMemberCollectionImport>(sp => (BggGameReference)sp.GetRequiredService<IGameReference>());
 }
 
 // Workers: delivery and timers.

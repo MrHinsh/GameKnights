@@ -1,0 +1,225 @@
+using GameKnights.Library.Application;
+using GameKnights.Library.Contracts;
+using GameKnights.Library.Domain;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.Tests.Fakes;
+
+namespace GameKnights.Tests.Unit.Games;
+
+/// <summary>
+/// Members' BGG collections (T236, T240, T241): the sync maps BGG's collection to owned and want-to-play games, merges
+/// each read, retries what BGG keeps queued, and feeds the Collection and the hosts' counts. A fake BGG, never the
+/// live one. People and games are from tests/assets/senario-democracy-01.json.
+/// </summary>
+public class MemberCollectionSyncTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // From senario-democracy-01.json: members and games (bggId, name).
+    private static readonly PersonId Bella = PersonId.New();
+    private static readonly PersonId Callum = PersonId.New();
+    private static readonly PersonId Daisy = PersonId.New();
+    private static readonly (int Id, string Name) Acquire = (5, "Acquire"), Bohnanza = (11, "Bohnanza"), Catan = (13, "Catan");
+
+    private static CollectionItem Own((int Id, string Name) g, bool want = false) => new(g.Id, g.Name, true, want);
+    private static CollectionItem Want((int Id, string Name) g) => new(g.Id, g.Name, false, true);
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 10, 20, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class Collections : IMemberCollectionRepository
+    {
+        public List<MemberCollection> All { get; } = [];
+        public FindAGameTests.Games? Games { get; set; }
+        public Task<MemberCollection?> GetAsync(PersonId person, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(c => c.PersonId == person));
+        public Task<IReadOnlyList<MemberCollection>> GetDueAsync(DateTimeOffset now, int take, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<MemberCollection>>(All.Where(c => c.IsDue(now)).OrderBy(c => c.DueAt).Take(take).ToList());
+        public Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<CollectionEntry>>(All.SelectMany(c => c.Entries).ToList());
+        public Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<CollectionEntry>>(All.SelectMany(c => c.Entries).Where(e => bggIds.Contains(e.BggId)).ToList());
+        public Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<int>>(All.SelectMany(c => c.Entries).Select(e => e.BggId).Distinct()
+                .Where(id => Games is null || Games.All.All(g => g.BggId != id)).Take(take).ToList());
+        public void Add(MemberCollection collection) => All.Add(collection);
+        public void Remove(MemberCollection collection) => All.Remove(collection);
+        public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class FakeBggCollections : IMemberCollectionImport
+    {
+        public Dictionary<string, IReadOnlyList<CollectionItem>> Users { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public bool Queued { get; set; }
+        public Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct) =>
+            Queued ? throw new HttpRequestException("BGG kept the request queued.")
+                : Task.FromResult(Users.TryGetValue(bggUsername, out var items) ? items : null);
+    }
+
+    private sealed class AlwaysLease : ILease
+    {
+        public Task<bool> TryAcquireAsync(string name, TimeSpan duration, CancellationToken ct) => Task.FromResult(true);
+    }
+
+    private sealed class Names : IPeopleQueries
+    {
+        private readonly Dictionary<PersonId, string> _names = new() { [Bella] = "Bella Baker", [Callum] = "Callum Carter", [Daisy] = "Daisy Dawson" };
+        public Task<PersonSummary?> GetAsync(PersonId id, CancellationToken ct) => Task.FromResult<PersonSummary?>(null);
+        public Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<PersonId, PersonSummary>>(ids.Where(_names.ContainsKey).ToDictionary(i => i, i => new PersonSummary(i, _names[i], PersonKindDto.Account)));
+        public Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<PersonSummary>>([]);
+        public Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<PersonSummary>>([]);
+        public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
+        public Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) => Task.FromResult<PersonSummary?>(null);
+    }
+
+    private sealed class World
+    {
+        public Clock Clock { get; } = new();
+        public Collections Collections { get; } = new();
+        public FindAGameTests.Games Games { get; } = new();
+        public FakeBggCollections Bgg { get; } = new();
+        public FakeGameReference Reference { get; } = new();
+        public SyncMemberCollections Sync { get; }
+        public ClubCollection Club { get; }
+
+        public World()
+        {
+            Collections.Games = Games;
+            foreach (var (id, name) in new[] { Acquire, Bohnanza, Catan })
+            {
+                Reference.Games[id] = new GameReferenceData(id, name, null, 2, 5, 4, 60, 2.3m, 7.2m);
+            }
+
+            Sync = new SyncMemberCollections(Collections, Games, Bgg, Reference, new AlwaysLease(), Clock);
+            Club = new ClubCollection(Collections, Games, new Names());
+        }
+    }
+
+    [Fact]
+    public void A_merge_keeps_owned_and_wanted_games_joins_copies_and_drops_what_BGG_no_longer_lists()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var mine = MemberCollection.Start(Bella, "bella", now);
+        mine.Merge([Own(Acquire), Own(Acquire), Want(Bohnanza), new CollectionItem(Catan.Id, Catan.Name, false, false)], now);
+
+        Assert.Equal([Acquire.Id, Bohnanza.Id], mine.Entries.Select(e => e.BggId).Order());
+        Assert.Equal(CollectionSyncState.Synced, mine.State);
+        Assert.Equal(now + MemberCollection.SyncEvery, mine.DueAt);
+
+        var merge = mine.Merge([Own(Acquire, want: true)], now.AddDays(1));
+        Assert.Equal(new CollectionMerge(0, 1, 1), merge);
+        var only = Assert.Single(mine.Entries);
+        Assert.True(only.Owned && only.WantToPlay);
+    }
+
+    [Fact]
+    public async Task Saving_a_username_queues_a_sync_that_reads_BGG_and_fetches_missing_details()
+    {
+        var w = new World();
+        w.Bgg.Users["bella"] = [Own(Acquire), Want(Catan)];
+
+        await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+        Assert.Equal("Queued", (await w.Sync.GetStatusAsync(Bella, Ct))!.State);
+
+        Assert.Equal(1, await w.Sync.RunDueAsync(5, Ct));
+        var status = (await w.Sync.GetStatusAsync(Bella, Ct))!;
+        Assert.Equal(("Synced", 1, 1), (status.State, status.Owned, status.WantToPlay));
+        Assert.Equal([Acquire.Id, Catan.Id], w.Games.All.Select(g => g.BggId!.Value).Order());
+
+        // Not due again until the nightly re-read.
+        Assert.Equal(0, await w.Sync.RunDueAsync(5, Ct));
+        w.Clock.Now += MemberCollection.SyncEvery;
+        Assert.Equal(1, await w.Sync.RunDueAsync(5, Ct));
+    }
+
+    [Fact]
+    public async Task A_queued_answer_from_BGG_is_retried_with_a_growing_wait_and_then_parked_keeping_the_last_good_read()
+    {
+        var w = new World();
+        w.Bgg.Users["callum"] = [Own(Bohnanza)];
+        await w.Sync.UsernameChangedAsync(Callum, "callum", Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+        await w.Sync.RequestAsync(Callum, Ct);
+
+        w.Bgg.Queued = true;
+        var waits = new List<TimeSpan>();
+        for (var i = 0; i < MemberCollection.MaxAttempts; i++)
+        {
+            Assert.Equal(1, await w.Sync.RunDueAsync(5, Ct));
+            var mine = w.Collections.All.Single();
+            waits.Add(mine.DueAt - w.Clock.Now);
+            w.Clock.Now = mine.DueAt;
+        }
+
+        Assert.True(waits.Take(MemberCollection.MaxAttempts - 1).Zip(waits.Skip(1).Take(MemberCollection.MaxAttempts - 2)).All(p => p.Second > p.First));
+        var status = (await w.Sync.GetStatusAsync(Callum, Ct))!;
+        Assert.Equal("Failed", status.State);
+        Assert.NotNull(status.Problem);
+        Assert.Equal(1, status.Owned);
+    }
+
+    [Fact]
+    public async Task An_unknown_username_is_parked_with_a_message_and_a_cleared_username_drops_the_members_games()
+    {
+        var w = new World();
+        await w.Sync.UsernameChangedAsync(Daisy, "nobody-here", Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+        Assert.Contains("no user called", (await w.Sync.GetStatusAsync(Daisy, Ct))!.Problem);
+
+        await w.Sync.UsernameChangedAsync(Daisy, null, Ct);
+        Assert.Null(await w.Sync.GetStatusAsync(Daisy, Ct));
+        Assert.False((await w.Sync.RequestAsync(Daisy, Ct)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Counts_name_who_wants_and_who_owns_each_game_and_follow_the_latest_read()
+    {
+        var w = new World();
+        w.Bgg.Users["bella"] = [Own(Acquire), Want(Catan)];
+        w.Bgg.Users["callum"] = [Want(Catan), Own(Bohnanza)];
+        await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+        await w.Sync.UsernameChangedAsync(Callum, "callum", Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+
+        var interest = await w.Club.InterestAsync([Catan.Id, Acquire.Id], Ct);
+        Assert.Equal(["Bella Baker", "Callum Carter"], interest[Catan.Id].WantToPlay.Select(p => p.Name));
+        Assert.Empty(interest[Catan.Id].Owners);
+        Assert.Equal(["Bella Baker"], interest[Acquire.Id].Owners.Select(p => p.Name));
+
+        // Removed on BGG: gone after the next read.
+        w.Bgg.Users["callum"] = [Own(Bohnanza)];
+        await w.Sync.RequestAsync(Callum, Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+        Assert.Equal(["Bella Baker"], (await w.Club.InterestAsync([Catan.Id], Ct))[Catan.Id].WantToPlay.Select(p => p.Name));
+        Assert.Equal(["Catan"], await w.Club.WantToPlayOfAsync(Bella, Ct));
+        Assert.Empty(await w.Club.WantToPlayOfAsync(Callum, Ct));
+    }
+
+    [Fact]
+    public async Task The_collection_lists_owned_games_and_games_not_on_BGG_filtered_by_owner_and_name()
+    {
+        var w = new World();
+        w.Bgg.Users["bella"] = [Own(Acquire), Want(Catan)];
+        w.Bgg.Users["callum"] = [Own(Acquire), Own(Bohnanza)];
+        await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+        await w.Sync.UsernameChangedAsync(Callum, "callum", Ct);
+        await w.Sync.UsernameChangedAsync(Daisy, null, Ct); // no username: adds nothing
+        await w.Sync.RunDueAsync(5, Ct);
+        w.Games.Add(Game.NotOnBgg(new OwnGameInput("Club-made game", 3, 6, 40), Daisy, w.Clock.Now));
+
+        var all = await w.Club.GetPageAsync(new CollectionFilter(), Ct);
+        Assert.Equal(["Acquire", "Bohnanza", "Club-made game"], all.Games.Select(g => g.Name));
+        Assert.Equal(["Bella Baker", "Callum Carter"], all.Games[0].Interest.Owners.Select(o => o.Name));
+        Assert.Equal("Daisy Dawson", all.Games[2].AddedBy!.Name);
+        Assert.Null(all.Games[2].BggId);
+
+        var bellas = await w.Club.GetPageAsync(new CollectionFilter(Owner: Bella), Ct);
+        Assert.Equal(["Acquire"], bellas.Games.Select(g => g.Name));
+        Assert.Equal(3, bellas.Total);
+        Assert.Equal(1, (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn"), Ct)).Matching);
+        Assert.Equal(ClubCollection.NotRated, ClubCollection.Band(0m));
+    }
+}

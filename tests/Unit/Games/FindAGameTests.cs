@@ -12,7 +12,7 @@ public class FindAGameTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private sealed class Games : IGameRepository
+    internal sealed class Games : IGameRepository
     {
         public List<Game> All { get; } = [];
         public ListOutbox Events { get; } = new();
@@ -26,6 +26,9 @@ public class FindAGameTests
         public Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(take).ToList());
         public Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>([]);
+        public Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is { } id && bggIds.Contains(id)).ToList());
+        public Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is null).ToList());
         public void Add(Game game) => All.Add(game);
         public Task SaveAsync(CancellationToken ct)
         {

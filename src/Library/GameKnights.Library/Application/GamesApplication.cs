@@ -20,6 +20,9 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
     Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct);
+    Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+    /// <summary>Hosts' games not on BGG (FR-012d), for the Collection.</summary>
+    Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct);
     void Add(Game game);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
