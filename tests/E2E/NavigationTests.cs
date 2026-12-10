@@ -62,6 +62,84 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.GetByText("on this device")).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_person_who_picked_their_name_opens_a_night_as_you_and_is_never_asked_again(bool phone)
+    {
+        // Martin, 2026-12-10: "even after selecting 'this is me' to enter, it asked who I am again on the night page".
+        var options = phone
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
+        var page = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var known = page.Locator("#joinknown");
+        var value = await known.Locator("option:not([value=''])").Nth(phone ? 3 : 4).GetAttributeAsync("value");
+        await known.SelectOptionAsync(value!);
+        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+
+        foreach (var reload in new[] { false, true })
+        {
+            var night = page.Locator("a[href*='/nights/']").First;
+            var href = await night.GetAttributeAsync("href");
+            if (reload)
+            {
+                await page.GotoAsync(app.BaseUrl + href);
+            }
+            else
+            {
+                await night.ClickAsync();
+                await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/"));
+            }
+
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#known")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "That's me" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();
+        }
+
+        // A night they aren't coming to yet: one click, and their row is marked "(you)".
+        var other = await page.Locator("ul[aria-label='Game nights'] > li > a[href*='/nights/']").Last.GetAttributeAsync("href");
+        await page.GotoAsync(app.BaseUrl + other);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
+        await page.GotoAsync(app.BaseUrl + other);
+        await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("(you)");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Once_a_name_is_picked_the_club_link_shows_the_nights_with_nothing_left_loading(bool phone)
+    {
+        var options = phone
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
+        var page = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        // A visitor's account tiles lead somewhere: Sign in, back to this page.
+        var signIn = page.GetByRole(AriaRole.Link, new() { Name = "Sign in for Your emails" });
+        Assert.Contains("returnUrl=%2Fn%2F", await signIn.GetAttributeAsync("href"));
+
+        var known = page.Locator("#joinknown");
+        await known.SelectOptionAsync((await known.Locator("option:not([value=''])").First.GetAttributeAsync("value"))!);
+        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("Loading…")).ToHaveCountAsync(0);
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByText("Loading…")).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task A_plain_member_sees_Nights_and_Me_only_and_is_refused_on_organiser_and_admin_pages()
     {

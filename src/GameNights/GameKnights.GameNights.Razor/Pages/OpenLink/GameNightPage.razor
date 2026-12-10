@@ -104,7 +104,8 @@
 }
 else if (View is null)
 {
-    @if (Nights is null || Who is not null || Chosen is not null)
+    @* The club link with no night chosen is just the list: nothing more is loading. *@
+    @if (Nights is null || Chosen is not null)
     {
         <p>Loading…</p>
     }
@@ -196,12 +197,25 @@ else
             </tbody>
         </table>
 
+        @if (Who is { } known)
+        {
+            @* A known viewer (account, or the name this browser remembers) is never asked who they are again. *@
+            @if (View.Participants.All(p => p.Id != known))
+            {
+                <div class="row">
+                    <button class="primary" disabled="@Busy" @onclick="RegisterThisNight">I'm coming</button>
+                </div>
+            }
+        }
+        else
+        {
         <label for="newname">Not on the list? Type your name</label>
         <div class="row">
             <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
             <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
         </div>
-        @if (View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
+        }
+        @if (Who is null && View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
         {
             <label for="known">Been before? Pick your name</label>
             <div class="row">
@@ -236,9 +250,10 @@ else
     <section aria-labelledby="account">
         <h2 id="account">With an account</h2>
         <ul class="tiles" aria-labelledby="account">
-            <li><span class="tile" aria-disabled="true"><strong>Your emails</strong><span>Login required</span></span></li>
-            <li><span class="tile" aria-disabled="true"><strong>Your profile</strong><span>Login required</span></span></li>
-            <li><span class="tile" aria-disabled="true"><strong>Organiser tools</strong><span>Login required</span></span></li>
+            @foreach (var feature in new[] { "Your emails", "Your profile", "Organiser tools" })
+            {
+                <li><span class="tile" aria-disabled="true"><strong>@feature</strong><span>Login required</span><a href="@SignInHref" data-enhance-nav="false" aria-label="@($"Sign in for {feature}")">Sign in</a></span></li>
+            }
         </ul>
         <p class="note">Registering, hosting, nominating and voting never need an account.</p>
     </section>
@@ -256,11 +271,14 @@ else
     private Guid? Chosen => NightId ?? NightQuery;
 
     /// <summary>The name-only member this browser remembers for this link (the attendee cookie), read while prerendering.</summary>
-    [PersistentState] public Guid? Me { get; set; }
+    [PersistentState(AllowUpdates = true)] public Guid? Me { get; set; } // AllowUpdates: enhanced navigation (Nights, a night) brings the cookie's person from the server render; the circuit cannot read the cookie itself
 
     /// <summary>The signed-in account: already a member with a name, so it never sees the Join step (17.2, FR-055a).</summary>
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
     private Guid? SignedIn;
+
+    /// <summary>Sign in, then come back to this page.</summary>
+    private string SignInHref => "/sign-in?returnUrl=" + Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri));
 
     /// <summary>Who the viewer is: their account when signed in, else the name this device remembers.</summary>
     private Guid? Who => SignedIn ?? Me;
@@ -398,6 +416,17 @@ else
         if (r.Ok)
         {
             KnownId = null;
+            await Added(r.Value!);
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    private async Task RegisterThisNight() => await Run(async () =>
+    {
+        var r = await Api.RegisterExistingAsync(Link, View!.GameNightId, Who!.Value);
+        if (r.Ok)
+        {
             await Added(r.Value!);
         }
 
