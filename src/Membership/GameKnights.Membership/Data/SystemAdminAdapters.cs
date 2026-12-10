@@ -23,11 +23,12 @@ public sealed class SystemAdminStore(MembershipDbContext db) : ISystemAdminStore
 
 public static class SystemAdminsModule
 {
-    /// <summary>The System admins page (T227).</summary>
+    /// <summary>The System admins page and the export's audit entry (T227, T194).</summary>
     public static IServiceCollection AddSystemAdmins(this IServiceCollection services)
     {
         services.AddScoped<ISystemAdminStore, SystemAdminStore>();
         services.AddScoped<IManageSystemAdmins, ManageSystemAdmins>();
+        services.AddScoped<IRecordClubExport, RecordClubExport>();
         return services;
     }
 }

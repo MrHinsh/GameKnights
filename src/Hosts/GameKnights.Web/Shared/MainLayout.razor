@@ -108,13 +108,14 @@
         ("Audit trail", "/organiser/audit"),
     ];
 
-    // The Admin side menu lists only the pages that are built; Export and Backups
-    // join it as each page is built (T194, T195).
+    // The Admin side menu lists only the pages that are built; Backups
+    // joins it when it is built (T195).
     private static readonly (string Name, string Href)[] AdminItems =
     [
         ("Theme", "/admin/theme"),
         ("Email", "/admin/email"),
         ("Import", "/admin/import"),
+        ("Export", "/admin/export"),
         ("System admins", "/admin/people"),
     ];
 

@@ -89,6 +89,30 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]
+    public async Task Export_shows_what_the_file_holds_and_downloads_it(int width, int height)
+    {
+        var page = await AdminAtAsync("/admin/export", width, height);
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Export");
+        var ex = page.GetByRole(AriaRole.Region, new() { Name = "Export the club's data" });
+        await Assertions.Expect(ex.Locator(".facts span")).ToHaveCountAsync(4);
+        await Assertions.Expect(ex.Locator(".facts span").First).ToHaveTextAsync(new Regex(@"^\d+ (person|people)$"));
+        await Assertions.Expect(ex).ToContainTextAsync(new Regex(@"Saved as [a-z0-9-]+-\d{4}-\d{2}-\d{2}\.json"));
+
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"admin-export-{width}.png");
+
+        // The file is in the club import's shape, so the import can read it.
+        var download = await page.RunAndWaitForDownloadAsync(() => ex.GetByRole(AriaRole.Link, new() { Name = "Download export" }).ClickAsync());
+        Assert.EndsWith(".json", download.SuggestedFilename);
+        using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync((await download.PathAsync())!, TestContext.Current.CancellationToken));
+        Assert.False(string.IsNullOrEmpty(json.RootElement.GetProperty("club").GetProperty("name").GetString()));
+        Assert.Contains("Alex Organiser", json.RootElement.GetProperty("members").EnumerateArray().Select(m => m.GetString()));
+    }
+
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
     public async Task System_admins_lists_them_adds_one_and_removes_one(int width, int height)
     {
         var page = await AdminAtAsync("/admin/people", width, height);
@@ -146,6 +170,7 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     [InlineData("/admin/theme")]
     [InlineData("/admin/email")]
     [InlineData("/admin/import")]
+    [InlineData("/admin/export")]
     [InlineData("/admin/people")]
     public async Task Another_organiser_is_refused(string path)
     {
