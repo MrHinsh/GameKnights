@@ -19,7 +19,8 @@
         <a class="button primary" href="/organiser/nights/new">One-off night</a>
     </div>
 </div>
-<p class="help" role="note"><strong>Help:</strong> Each phase stays open until you close it, unless it has a schedule. Close it early, give it more time, or reopen it if someone missed out. Attendees see the change on the club link straight away.</p>
+<p class="help nc-phone">Help: close, extend or reopen a phase. Attendees see it straight away.</p>
+<p class="help nc-wide" role="note"><strong>Help:</strong> Each phase stays open until you close it, unless it has a schedule. Close it early, give it more time, or reopen it if someone missed out. Attendees see the change on the club link straight away.</p>
 
 @if (Error is not null)
 {
@@ -76,6 +77,15 @@ else
         </nav>
 
         <div class="night-main">
+            <div class="field nc-phone">
+                <label for="nightpick">Night</label>
+                <select id="nightpick" value="@night.Id" @onchange="e => Choose(Guid.Parse((string)e.Value!))">
+                    @foreach (var item in View.Nights.Where(i => i.Id is not null))
+                    {
+                        <option value="@item.Id">@item.Date.ToString("dddd d MMMM") · @item.Label.Split(" · ")[0]</option>
+                    }
+                </select>
+            </div>
             <section class="panel" aria-labelledby="phases">
                 <div class="row spread">
                     <h2 id="phases">Phases</h2>
@@ -126,11 +136,19 @@ else
 
             <section class="panel" aria-labelledby="whole">
                 <h2 id="whole">The whole night</h2>
-                <p class="note">Moving keeps everyone's sign-ups and votes. Cancelling takes the night off the club link.</p>
+                <p class="note nc-wide">Moving keeps everyone's sign-ups and votes. Cancelling tells everyone signed up by email.</p>
                 <div class="row">
-                    <label for="moveto">Move to</label>
-                    <input id="moveto" type="date" @bind="MoveTo" />
-                    <button disabled="@(Busy || MoveTo is null)" @onclick="Move">Move to another date</button>
+                    @if (Moving)
+                    {
+                        <label for="moveto">Move to</label>
+                        <input id="moveto" type="date" @bind="MoveTo" />
+                        <button class="primary" disabled="@(Busy || MoveTo is null)" @onclick="Move">Move</button>
+                        <button class="link" @onclick="() => { Moving = false; MoveTo = null; }">Keep the date</button>
+                    }
+                    else
+                    {
+                        <button class="primary" @onclick="() => Moving = true"><span class="nc-wide">Move to another date</span><span class="nc-phone">Move night</span></button>
+                    }
                     @if (ConfirmCancel)
                     {
                         <button class="danger" disabled="@Busy" @onclick="Cancel">Yes, cancel this night</button>
@@ -138,7 +156,7 @@ else
                     }
                     else
                     {
-                        <button class="danger" @onclick="() => ConfirmCancel = true">Cancel this night</button>
+                        <button class="danger" @onclick="() => ConfirmCancel = true"><span class="nc-wide">Cancel this night</span><span class="nc-phone">Cancel night</span></button>
                     }
                 </div>
             </section>
@@ -169,6 +187,7 @@ else
     private DateTime? NewClose;
     private DateOnly? MoveTo;
     private bool ConfirmCancel;
+    private bool Moving;
     private string? Notice;
     private bool Busy;
 
@@ -225,6 +244,7 @@ else
     {
         Extending = null;
         ConfirmCancel = false;
+        Moving = false;
         Nav.NavigateTo($"/organiser/nights?night={id}", replace: true);
         await Load(id);
     }
@@ -287,6 +307,7 @@ else
             Status = $"Moved to {MoveTo:dddd d MMMM}.";
             Notice = r.Value!.WhatsAppNotice;
             MoveTo = null;
+            Moving = false;
             await Load(id);
         }
         else

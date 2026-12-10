@@ -598,3 +598,11 @@ a.button.dash-ghost { background: transparent; color: var(--bar-ink); box-shadow
 .cd-points legend { font-weight: 600; padding: 0 0 .5rem; }
 .cd-points .field { flex: 1 1 7.5rem; }
 a.button.cd-cancel { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
+/* Night control (boards 14 and 15): the phone board's night picker and short words in place of the side list. */
+@media (min-width: 40.01rem) { .nc-phone { display: none; } }
+@media (max-width: 40rem) {
+  .nc-wide, .night-grid > .night-list { display: none; }
+  .night-main > .field.nc-phone { flex: none; }
+}
+
+
