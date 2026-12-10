@@ -10,60 +10,85 @@
 <helmet>
 <style>
 body{margin:0;font-family:system-ui,sans-serif}
-a{color:#1d4fae}a:hover{color:#163d87}
+a{color:#1d4fae}a:hover{color:#1d4fae}
 </style>
 </helmet>
-<div style="width:1320px;height:900px;box-sizing:border-box;padding:40px;background:#f6f6f4;color:#1b1b1f;display:flex;flex-direction:column;gap:24px">
+<div style="width:1320px;height:1180px;box-sizing:border-box;padding:40px;background:#f6f6f4;color:#1b1b1f;display:flex;flex-direction:column;gap:24px">
 <div style="display:flex;flex-direction:column;gap:6px">
 <h1 style="margin:0;font-size:30px">B · Switch between Playing, Organising and Admin</h1>
-<p style="margin:0;font-size:15px;color:#5c5c63;max-width:900px">A switch in the header changes the whole menu. Members never see it. Organisers and admins flip to the hat they are wearing; the menu then shows only that hat's pages.</p>
+<p style="margin:0;font-size:15px;color:#5c5c63;max-width:940px">A switch in the header changes the whole menu. Members never see it; a person sees only the hats they hold. Each hat shows at most five items, the rest under More. The hat you are wearing is named in the header so you cannot lose track of it.</p>
 </div>
 <div style="display:flex;flex-direction:column;gap:10px">
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Desktop · Playing</div>
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Desktop · Playing · on Nights</div>
 <div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px;border-radius:10px">
 <div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
-<div style="display:flex;gap:22px;font-size:15px;flex:1"><span style="font-weight:700">Tonight</span><span>Nights</span></div>
-<div style="display:flex;border:1px solid #5c5f66;border-radius:8px;overflow:hidden;font-size:14px"><span style="background:#2e5aac;padding:8px 14px">Playing</span><span style="padding:8px 14px">Organising</span><span style="padding:8px 14px">Admin</span></div>
+<div style="display:flex;gap:22px;font-size:15px;flex:1;align-items:center"><span style="border-bottom:3px solid #ffffff;padding:20px 0 17px;font-weight:700">Nights</span></div>
+<div style="display:flex;border:1px solid #5c5c63;border-radius:8px;overflow:hidden;font-size:14px"><span style="background:#2e5aac;padding:8px 14px;font-weight:700">Playing</span><span style="padding:8px 14px">Organising</span><span style="padding:8px 14px">Admin</span></div>
 <span style="font-size:14px">Martin ▾</span>
 </div>
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em;padding-top:10px">Desktop · Organising</div>
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em;padding-top:10px">Desktop · Organising · on Dashboard</div>
 <div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px;border-radius:10px">
 <div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
-<div style="display:flex;gap:20px;font-size:15px;flex:1"><span style="font-weight:700">Dashboard</span><span>Nights</span><span>Build tables</span><span>Members</span><span>Policies</span><span>Club settings</span><span>Audit</span></div>
-<div style="display:flex;border:1px solid #5c5f66;border-radius:8px;overflow:hidden;font-size:14px"><span style="padding:8px 14px">Playing</span><span style="background:#2e5aac;padding:8px 14px">Organising</span><span style="padding:8px 14px">Admin</span></div>
+<div style="display:flex;gap:22px;font-size:15px;flex:1;align-items:center"><span style="border-bottom:3px solid #ffffff;padding:20px 0 17px;font-weight:700">Dashboard</span><span>Nights and series</span><span>Build tables</span><span>Members</span><span>More ▾</span></div>
+<div style="display:flex;border:1px solid #5c5c63;border-radius:8px;overflow:hidden;font-size:14px"><span style="padding:8px 14px">Playing</span><span style="background:#2e5aac;padding:8px 14px;font-weight:700">Organising</span><span style="padding:8px 14px">Admin</span></div>
 <span style="font-size:14px">Martin ▾</span>
 </div>
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em;padding-top:10px">Desktop · Admin</div>
+<div style="font-size:13px;color:#5c5c63">More ▾ holds Policies, Club settings, Audit trail.</div>
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em;padding-top:10px">Desktop · Admin (system admins only) · on Theme</div>
 <div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px;border-radius:10px">
 <div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
-<div style="display:flex;gap:22px;font-size:15px;flex:1"><span style="font-weight:700">Theme</span><span>Email</span><span>Import</span><span>Export</span><span>Backups</span></div>
-<div style="display:flex;border:1px solid #5c5f66;border-radius:8px;overflow:hidden;font-size:14px"><span style="padding:8px 14px">Playing</span><span style="padding:8px 14px">Organising</span><span style="background:#2e5aac;padding:8px 14px">Admin</span></div>
+<div style="display:flex;gap:22px;font-size:15px;flex:1;align-items:center"><span style="border-bottom:3px solid #ffffff;padding:20px 0 17px;font-weight:700">Theme</span><span>Email</span><span>System admins</span><span>More ▾</span></div>
+<div style="display:flex;border:1px solid #5c5c63;border-radius:8px;overflow:hidden;font-size:14px"><span style="padding:8px 14px">Playing</span><span style="padding:8px 14px">Organising</span><span style="background:#2e5aac;padding:8px 14px;font-weight:700">Admin</span></div>
 <span style="font-size:14px">Martin ▾</span>
 </div>
+<div style="font-size:13px;color:#5c5c63">More ▾ holds Import, Export, Backups. Martin ▾ holds My account and Sign out in every hat. Playing › Nights opens /n/{Link}; [to decide] how the account knows its club link.</div>
 </div>
 <div style="display:flex;gap:40px;align-items:flex-start">
 <div style="display:flex;flex-direction:column;gap:10px">
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · drawer open, Organising</div>
-<div style="width:300px;height:330px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
-<div style="background:#23262d;color:#ffffff;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:15px"><span>SSBG</span><span>✕</span></div>
-<div style="padding:12px 16px;display:flex;flex-direction:column;gap:2px;font-size:15px">
-<div style="display:flex;border:1px solid #d9d9d4;border-radius:8px;overflow:hidden;font-size:13px;margin-bottom:8px"><span style="flex:1;text-align:center;padding:8px 0">Playing</span><span style="flex:1;text-align:center;padding:8px 0;background:#2e5aac;color:#ffffff">Organising</span><span style="flex:1;text-align:center;padding:8px 0">Admin</span></div>
-<span style="padding:6px 0;font-weight:700">Dashboard</span><span style="padding:6px 0">Nights</span><span style="padding:6px 0">Build tables</span><span style="padding:6px 0">Members · Policies</span><span style="padding:6px 0">Club settings · Audit</span>
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · Organising</div>
+<div style="width:260px;height:420px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:15px"><span>Dashboard</span><span style="font-size:12px;border:1px solid #ffffff;border-radius:6px;padding:3px 8px">Organising</span></div>
+<div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#5c5c63"><span>Dashboard content</span></div>
+<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:12px">
+<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700;border-top:3px solid #2e5aac">Dashboard</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Nights</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Tables</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Members</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">More</span>
 </div>
 </div>
 </div>
-<div style="display:flex;flex-direction:column;gap:12px;font-size:15px;max-width:600px;padding-top:28px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · More sheet open</div>
+<div style="width:260px;height:420px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">More</div>
+<div style="flex:1;padding:10px 16px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-size:15px">
+<span style="padding:7px 0">Policies</span><span style="padding:7px 0">Club settings</span><span style="padding:7px 0">Audit trail</span><span style="padding:7px 0">My account</span><span style="padding:7px 0">Sign out</span>
+<div style="display:flex;border:1px solid #d9d9d4;border-radius:8px;overflow:hidden;font-size:13px;margin-top:8px"><span style="flex:1;text-align:center;padding:10px 0">Playing</span><span style="flex:1;text-align:center;padding:10px 0;background:#2e5aac;color:#ffffff;font-weight:700">Organising</span><span style="flex:1;text-align:center;padding:10px 0">Admin</span></div>
+</div>
+<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:12px">
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Dashboard</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Nights</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Tables</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Members</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700;border-top:3px solid #2e5aac">More</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:15px;max-width:520px;padding-top:28px">
 <div style="font-weight:700">A plain member sees only</div>
-<div style="color:#5c5c63">Tonight · Nights · their name menu (My account, Use with AI, Sign out). No switch.</div>
+<div style="color:#5c5c63">Nights · their name menu (My account, Sign out). No switch. On a phone: Nights and Me at the bottom. "Use with your AI assistant" is a link inside My account only.</div>
 <div style="font-weight:700;padding-top:8px">For</div>
-<div style="color:#5c5c63">Each menu stays short; organisers can play without admin clutter; works well on a phone.</div>
+<div style="color:#5c5c63">Each menu stays short (five or fewer); a hat's pages fit a phone tab bar; organisers can play without admin clutter.</div>
 <div style="font-weight:700;padding-top:8px">Against</div>
-<div style="color:#5c5c63">One extra step to change hats; a person may forget which hat they are wearing.</div>
+<div style="color:#5c5c63">Changing hats is an extra step, often mid-night when an organiser also plays; deep links (emails) must switch hat for you; three menus to keep consistent.</div>
+<div style="font-weight:700;padding-top:8px">UX notes</div>
+<div style="color:#5c5c63">Dropped "Tonight" (no page) for Nights at /n/{Link}; capped each hat at five with More; added System admins, removed "Use with AI" from menus; hat named in the phone header and the switch moved into the bottom More sheet for thumb reach.</div>
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1180}}'>
 class Component extends DCLogic {
 renderVals() { return {}; }
 }

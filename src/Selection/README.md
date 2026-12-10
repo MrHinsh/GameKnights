@@ -6,7 +6,7 @@ Before tables can be built, the club needs hosts, games on offer and everyone's 
 
 ## What it owns
 
-Selection modes, phases (host call and voting), hosts, nominations and ballots. A phase closes when an organiser closes it, unless the night opened with a scheduled close; the phase after it opens then. Organisers close, open, extend and reopen phases from Night control (`/organiser/nights`, in GameNights), until tables are published. The older code that scores votes and chooses the games that run is still here but Build tables no longer uses it: Seating works out the points and the tables (its removal is task T135 in specs/001-first-slice/tasks.md).
+Selection modes, phases (host call and voting; declared by the selection mode, never by a strategy, decided 2026-12-10, task T102), hosts, nominations and ballots. A phase closes when an organiser closes it, unless the night opened with a scheduled close; the phase after it opens then. Organisers close, open, extend and reopen phases from Night control (`/organiser/nights`, in GameNights), until tables are published. The older code that scores votes and chooses the games that run is still here but Build tables no longer uses it: Seating works out the points and the tables (its removal is task T135 in specs/001-first-slice/tasks.md).
 
 Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Selection.Razor` (screens).
 
