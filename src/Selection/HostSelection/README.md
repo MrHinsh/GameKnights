@@ -10,7 +10,7 @@ Who hosts on a game night. The night's selection mode chooses (Democracy names V
 
 ## How the choices differ
 
-Volunteer lets anyone put themselves forward. Raffle would draw hosts at random, weighted by attendance.
+Open host call lets anyone put themselves forward. Raffle would draw hosts at random, weighted by attendance.
 
 ## Strategies
 

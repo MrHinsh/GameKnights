@@ -17,8 +17,8 @@ public sealed class Volunteer : IHostSelectionPolicy
     public string Name => "Volunteer";
 
     public OptionDescription Description { get; } = new(
-        "Volunteer",
-        "Any member, with or without an account, can volunteer to host while the host call is open; organisers can add a host at any time.",
+        "Open host call",
+        "Any member, with or without an account, can put themselves forward to host while the host call is open; organisers can add a host at any time.",
         ["Host call: opens when the game night opens, closes on the club's host-call deadline"]);
 
     public Type SettingsType => typeof(VolunteerSettings);
