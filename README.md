@@ -58,6 +58,21 @@ Prerequisites: .NET 10 SDK, PowerShell 7, WSL Containers (WSL 3.0.4 or later) wi
 
 See [specs/001-first-slice/quickstart.md](specs/001-first-slice/quickstart.md) for a walkthrough.
 
+**Test accounts for a scenario (test data only)**
+
+A scenario seed (`Seed:Club` = `Sheet`) can hand scenario people to testers. The mapping lives in the
+git-ignored `private/test-accounts.json`, keyed by the scenario person's name; copy
+[private/test-accounts.example.json](private/test-accounts.example.json) to start. An entry with `sub` makes
+that person the tester's account at seed time; an entry with only `email` links on the tester's first
+sign-in whose email Auth0 reports as verified (an unverified email never links). After linking, the
+account follows its sign-in subject. `role` is a string or an array (`organiser`, `member`,
+`systemAdmin`). A key that is not a person in the scenario stops the seed with an error naming the key.
+Locally the seed reads the file through `Seed:TestAccountsFile`; a deployed test site reads the same JSON
+from the `Seed:TestAccounts` setting: store the JSON as the Key Vault secret `Seed--TestAccounts` and give
+the test site's app the setting `Seed__TestAccounts` as a Key Vault reference to it, as the Auth0 keys are
+(`infra/main.bicep` does not add it yet). No emails or subjects go in the repository. With neither
+setting, nothing is linked; it never runs for a real club, and there is no screen for it.
+
 **Host your club's own copy**
 
 You need an Azure subscription and a free Auth0 tenant. Then:

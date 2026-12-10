@@ -33,8 +33,26 @@ public interface IAddNameOnlyMember
 /// <summary>Driving port: sign in with an outside identity, creating the account on first sign-in.</summary>
 public interface ISignIn
 {
-    Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct);
+    /// <summary>
+    /// Sign in. <paramref name="emailVerified"/> is whether the provider verified the email; only a verified
+    /// email claims a test account link (<see cref="ITestAccountLinks"/>).
+    /// </summary>
+    Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct, bool emailVerified = false);
 }
+
+/// <summary>
+/// Test seeding only (no screen): a scenario person set aside for a tester, by sign-in subject (linked at once)
+/// or by email (linked on the first sign-in with that email verified). The seed calls it only when its
+/// test-accounts source is configured.
+/// </summary>
+public interface ITestAccountLinks
+{
+    /// <summary>Set aside a name-only person; a person already linked keeps their link.</summary>
+    Task<Result<PersonSummary>> PreLinkAsync(PersonId person, string? email, string? provider, string? subject, IReadOnlyList<string> roles, CancellationToken ct);
+}
+
+/// <summary>A scenario person became a tester's account; Membership gives the roles ("organiser", "member", "systemAdmin").</summary>
+public sealed record TestAccountLinked(PersonId PersonId, IReadOnlyList<string> Roles) : DomainEvent;
 
 /// <summary>Driving port: an organiser merges a name-only member into an account.</summary>
 public interface IMergePeople

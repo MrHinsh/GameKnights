@@ -180,6 +180,7 @@ public static class MembershipModule
         services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();
         services.AddScoped<IDomainEventHandler<NameOnlyMemberAdded>, RecordNameOnlyMember>();
         services.AddScoped<IDomainEventHandler<PeopleMerged>, EndMergedMembership>();
+        services.AddScoped<IDomainEventHandler<TestAccountLinked>, ApplyTestAccountRoles>();
         return services;
     }
 }

@@ -84,7 +84,8 @@ public static class Auth0SignIn
         var services = context.HttpContext.RequestServices;
         var ct = context.HttpContext.RequestAborted;
         var signedIn = await services.GetRequiredService<ISignIn>()
-            .SignInAsync(Provider, subject, email, token.FindFirstValue("name") ?? "", ct);
+            .SignInAsync(Provider, subject, email, token.FindFirstValue("name") ?? "", ct,
+                emailVerified: string.Equals(token.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase));
         if (!signedIn.IsSuccess)
         {
             context.Fail(signedIn.Refusal!.Message);

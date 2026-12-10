@@ -16,6 +16,10 @@ public interface IPeopleRepository
     Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct);
     Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct);
     void Add(Person person);
+    Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct);
+    /// <summary>The unlinked test account link waiting for this (normalised) email.</summary>
+    Task<TestAccountLink?> FindWaitingTestLinkAsync(string email, CancellationToken ct);
+    void AddTestLink(TestAccountLink link);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -53,12 +57,23 @@ public sealed class AddNameOnlyMember(IPeopleRepository people, TimeProvider clo
 
 public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISignIn
 {
-    public async Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct)
+    public async Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct, bool emailVerified = false)
     {
         var existing = await people.FindByIdentityAsync(provider, subject, ct);
         if (existing is not null)
         {
             return Result<PersonSummary>.Ok(existing.ToSummary());
+        }
+
+        // Test seeding: a scenario person set aside for this email becomes this account, only when the email is verified.
+        if (emailVerified && TestAccountLink.NormalizeEmail(email) is { } verified && await people.FindWaitingTestLinkAsync(verified, ct) is { } link
+            && await people.GetAsync(link.PersonId, ct) is { MergedInto: null } scenario)
+        {
+            scenario.BecomeAccount(email, new SignInIdentity(provider, subject));
+            link.LinkTo(provider, subject);
+            people.Outbox.Add(new TestAccountLinked(scenario.Id, link.RoleList) { OccurredAt = clock.GetUtcNow() });
+            await people.SaveAsync(ct);
+            return Result<PersonSummary>.Ok(scenario.ToSummary());
         }
 
         // Identities merge by verified email.
@@ -86,6 +101,47 @@ public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISign
         people.Outbox.Add(new AccountCreated(created.Value!.Id, created.Value.DisplayName) { OccurredAt = clock.GetUtcNow() });
         await people.SaveAsync(ct);
         return Result<PersonSummary>.Ok(created.Value.ToSummary());
+    }
+}
+
+/// <summary>Test seeding only: sets scenario people aside for testers (see <see cref="TestAccountLink"/>).</summary>
+public sealed class TestAccountLinks(IPeopleRepository people, TimeProvider clock) : ITestAccountLinks
+{
+    public async Task<Result<PersonSummary>> PreLinkAsync(
+        PersonId person, string? email, string? provider, string? subject, IReadOnlyList<string> roles, CancellationToken ct)
+    {
+        var scenario = await people.GetAsync(person, ct);
+        if (scenario is null || scenario.MergedInto is not null)
+        {
+            return Refuse.NotFound("person-not-found", "That person is not in the scenario.");
+        }
+
+        if (await people.GetTestLinkAsync(person, ct) is not null)
+        {
+            return Result<PersonSummary>.Ok(scenario.ToSummary());
+        }
+
+        if (string.IsNullOrWhiteSpace(subject) && string.IsNullOrWhiteSpace(email))
+        {
+            return Refuse.Invalid("link-needs-sub-or-email", "A test account needs a sign-in subject or an email.");
+        }
+
+        var link = TestAccountLink.For(person, email, roles);
+        people.AddTestLink(link);
+        if (!string.IsNullOrWhiteSpace(subject))
+        {
+            if (await people.FindByIdentityAsync(provider!, subject, ct) is { } other && other.Id != person)
+            {
+                return Refuse.Conflict("subject-taken", "That sign-in already belongs to someone else.");
+            }
+
+            scenario.BecomeAccount(email, new SignInIdentity(provider!, subject));
+            link.LinkTo(provider!, subject);
+            people.Outbox.Add(new TestAccountLinked(scenario.Id, link.RoleList) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(scenario.ToSummary());
     }
 }
 

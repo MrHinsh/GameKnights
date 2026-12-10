@@ -15,6 +15,8 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
 
     public DbSet<Person> People => Set<Person>();
 
+    public DbSet<TestAccountLink> TestAccountLinks => Set<TestAccountLink>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -41,6 +43,19 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
                 i.HasIndex(x => new { x.Provider, x.Subject }).IsUnique();
             });
             e.Navigation(p => p.Identities).HasField("_identities");
+        });
+        modelBuilder.Entity<TestAccountLink>(e =>
+        {
+            e.ToTable(TableName("TestAccountLink"));
+            e.HasKey(l => l.Id);
+            e.HasIndex(l => l.PersonId).IsUnique();
+            e.Property(l => l.Email).HasMaxLength(320);
+            e.HasIndex(l => l.Email);
+            e.Property(l => l.Roles).HasMaxLength(200);
+            e.Property(l => l.Provider).HasMaxLength(64);
+            e.Property(l => l.Subject).HasMaxLength(256);
+            e.Ignore(l => l.Linked);
+            e.Ignore(l => l.RoleList);
         });
     }
 }
@@ -74,6 +89,14 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
 
     public void Add(Person person) => db.People.Add(person);
 
+    public Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct) =>
+        db.TestAccountLinks.FirstOrDefaultAsync(l => l.PersonId == person, ct);
+
+    public Task<TestAccountLink?> FindWaitingTestLinkAsync(string email, CancellationToken ct) =>
+        db.TestAccountLinks.FirstOrDefaultAsync(l => l.Email == email && l.Subject == null, ct);
+
+    public void AddTestLink(TestAccountLink link) => db.TestAccountLinks.Add(link);
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
@@ -85,6 +108,7 @@ public static class PeopleModule
         services.AddScoped<IPeopleQueries, PeopleQueries>();
         services.AddScoped<IAddNameOnlyMember, AddNameOnlyMember>();
         services.AddScoped<ISignIn, SignIn>();
+        services.AddScoped<ITestAccountLinks, TestAccountLinks>();
         services.AddScoped<IMergePeople, MergePeople>();
         services.AddScoped<IRenameMember, RenameMember>();
         return services;

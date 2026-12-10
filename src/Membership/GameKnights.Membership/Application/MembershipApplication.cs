@@ -278,3 +278,34 @@ public sealed class RecordNameOnlyMember(IMembershipRepository repo, TimeProvide
         }
     }
 }
+
+/// <summary>
+/// Test seeding only: a scenario person linked to a tester's account takes the roles the test-accounts
+/// source gives ("organiser", "member", "systemAdmin"); an organiser stays one when not asked to be a member.
+/// </summary>
+public sealed class ApplyTestAccountRoles(IMembershipRepository repo, TimeProvider clock) : IDomainEventHandler<TestAccountLinked>
+{
+    public async Task HandleAsync(TestAccountLinked domainEvent, CancellationToken cancellationToken)
+    {
+        var roles = domainEvent.Roles.Select(r => r.Trim().ToLowerInvariant()).ToHashSet();
+        var membership = await repo.GetMembershipAsync(domainEvent.PersonId, cancellationToken);
+        if (membership is null)
+        {
+            membership = ClubMembership.Join(domainEvent.PersonId, Role.Member, clock.GetUtcNow());
+            repo.Add(membership);
+        }
+
+        if (roles.Contains("organiser") && membership.Role != Role.Organiser)
+        {
+            membership.ChangeRole(Role.Organiser);
+            repo.Outbox.Add(new RoleChanged(domainEvent.PersonId, RoleDto.Organiser, null, RoleDto.Member) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        if (roles.Contains("systemadmin"))
+        {
+            membership.MakeSystemAdmin();
+        }
+
+        await repo.SaveAsync(cancellationToken);
+    }
+}

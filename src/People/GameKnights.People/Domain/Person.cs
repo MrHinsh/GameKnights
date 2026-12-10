@@ -105,6 +105,18 @@ public sealed class Person
         }
     }
 
+    /// <summary>A name-only member becomes an account holder with this identity (a test account link); the id stays.</summary>
+    public void BecomeAccount(string? email, SignInIdentity identity)
+    {
+        Kind = PersonKind.Account;
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            Email = email.Trim();
+        }
+
+        AddIdentity(identity);
+    }
+
     public void Rename(string name)
     {
         DisplayName = DisplayNames.Clean(name);

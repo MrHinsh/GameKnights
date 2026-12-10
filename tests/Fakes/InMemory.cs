@@ -37,6 +37,11 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
     public Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Person>>(All.Where(p => p.Kind == PersonKind.Account).ToList());
     public void Add(Person person) => All.Add(person);
+    public List<TestAccountLink> TestLinks { get; } = [];
+    public Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct) => Task.FromResult(TestLinks.FirstOrDefault(l => l.PersonId == person));
+    public Task<TestAccountLink?> FindWaitingTestLinkAsync(string email, CancellationToken ct) =>
+        Task.FromResult(TestLinks.FirstOrDefault(l => l.Email == email && l.Subject == null));
+    public void AddTestLink(TestAccountLink link) => TestLinks.Add(link);
     public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 
     Task<IReadOnlyList<PersonSummary>> IPeopleQueries.GetAccountsAsync(CancellationToken ct) =>

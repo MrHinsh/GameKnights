@@ -23,7 +23,43 @@ public static class SheetClub
 {
     private sealed record Data(
         ClubData Club, CurrentData? Current, string? Organiser, HostData[]? Hosts, BallotData? Ballot, VoteData[]? Ballots,
-        GameData[]? Games, NightData[]? History, SeriesData[]? Series = null, OneOffData[]? OneOffs = null);
+        GameData[]? Games, NightData[]? History, SeriesData[]? Series = null, OneOffData[]? OneOffs = null, string[]? Members = null);
+
+    /// <summary>One tester's entry from the test-accounts source: a scenario person, linked by sub now or by verified email later.</summary>
+    public sealed record TestAccount(string Person, string? Email, string? Sub, IReadOnlyList<string> Roles);
+
+    /// <summary>
+    /// The test-accounts source (private/test-accounts.json, or the Seed:TestAccounts setting from Key Vault):
+    /// { "scenario person": { "email": "...", "sub": "...", "role": "organiser" | ["organiser", "systemAdmin"] } }.
+    /// </summary>
+    public static IReadOnlyList<TestAccount> ParseTestAccounts(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var list = new List<TestAccount>();
+        foreach (var entry in doc.RootElement.EnumerateObject())
+        {
+            string? Text(string name) => entry.Value.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            var roles = new List<string>();
+            foreach (var name in new[] { "role", "roles" })
+            {
+                if (entry.Value.TryGetProperty(name, out var r))
+                {
+                    if (r.ValueKind == JsonValueKind.String)
+                    {
+                        roles.Add(r.GetString()!);
+                    }
+                    else if (r.ValueKind == JsonValueKind.Array)
+                    {
+                        roles.AddRange(r.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!));
+                    }
+                }
+            }
+
+            list.Add(new TestAccount(entry.Name, Text("email"), Text("sub"), roles));
+        }
+
+        return list;
+    }
 
     /// <summary>A weekly series: every past and current night on its weekday is one of its nights.</summary>
     private sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
@@ -68,11 +104,30 @@ public static class SheetClub
             : [.. (Read(file).Games ?? []).Select(g => new GameReferenceData(
                 g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating))];
 
-    public static async Task<SampleClub.Seeded?> SeedAsync(IServiceProvider services, string file, CancellationToken ct = default)
+    public static async Task<SampleClub.Seeded?> SeedAsync(
+        IServiceProvider services, string file, IReadOnlyList<TestAccount>? testAccounts = null, CancellationToken ct = default)
     {
         var data = Read(file);
         var current = data.Current ?? new CurrentData(data.Organiser!, data.Hosts!, data.Ballot, data.Ballots);
         var votes = current.Ballots ?? [];
+
+        // Every test account names a scenario person; the error names the key, never its values.
+        var scenarioNames = (data.Members ?? [])
+            .Concat((data.History ?? []).SelectMany(n => n.Tables.SelectMany(t => t.Players.Append(t.Host ?? ""))))
+            .Concat(current.Hosts.Select(h => h.Name)).Concat(votes.Select(v => v.Voter)).Append(current.Organiser)
+            .Where(n => n.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in testAccounts ?? [])
+        {
+            if (!scenarioNames.Contains(t.Person))
+            {
+                throw new InvalidOperationException($"The test accounts name \"{t.Person}\", who is not a person in the scenario {Path.GetFileName(file)}.");
+            }
+
+            if (string.IsNullOrWhiteSpace(t.Sub) && string.IsNullOrWhiteSpace(t.Email))
+            {
+                throw new InvalidOperationException($"The test account \"{t.Person}\" has neither a sub nor an email.");
+            }
+        }
 
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
@@ -213,6 +268,20 @@ public static class SheetClub
         }
 
         await dispatcher.DispatchPendingAsync(ct);
+
+        // Test seeding: each listed person is set aside for a tester, linked now by sub or on a verified sign-in by email.
+        var links = sp.GetRequiredService<ITestAccountLinks>();
+        foreach (var t in testAccounts ?? [])
+        {
+            var linked = await links.PreLinkAsync(await Member(t.Person), t.Email, GameKnights.People.SignIn.Auth0.Auth0SignIn.Provider, t.Sub, t.Roles, ct);
+            if (!linked.IsSuccess)
+            {
+                throw new InvalidOperationException($"The test account \"{t.Person}\" could not be set up: {linked.Refusal!.Message}");
+            }
+
+            await dispatcher.DispatchPendingAsync(ct);
+        }
+
         var link = await sp.GetRequiredService<IClubLink>().GetTokenAsync(ct);
         return new SampleClub.Seeded(thisWeek.Id, link, organiser, organiser, thisWeeksPeople, []);
     }

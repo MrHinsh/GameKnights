@@ -57,6 +57,42 @@ namespace GameKnights.People.Data.Migrations
                     b.ToTable("people_Person", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.People.Domain.TestAccountLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Roles")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email");
+
+                    b.HasIndex("PersonId")
+                        .IsUnique();
+
+                    b.ToTable("people_TestAccountLink", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.SharedKernel.Data.InboxRecord", b =>
                 {
                     b.Property<Guid>("EventId")

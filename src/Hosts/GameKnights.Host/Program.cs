@@ -184,7 +184,13 @@ if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
     // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
     if (config.GetValue<string>("Seed:Club") == "Sheet")
     {
-        await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."));
+        // Test seeding only: testers' accounts, from Seed:TestAccounts (a Key Vault setting holding the JSON) or Seed:TestAccountsFile.
+        var testAccounts = config["Seed:TestAccounts"] is { Length: > 0 } accountsJson ? accountsJson
+            : config["Seed:TestAccountsFile"] is { Length: > 0 } accountsFile && File.Exists(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
+                ? await File.ReadAllTextAsync(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
+                : null;
+        await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."),
+            testAccounts is null ? null : SheetClub.ParseTestAccounts(testAccounts));
     }
 
     await SampleClub.SeedAsync(app.Services);
