@@ -76,6 +76,9 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
             var harper = (await people.GetNameOnlyMembersAsync(Ct)).Single(p => p.DisplayName == "Harper").Id;
             var rules = sp.GetRequiredService<IManagePlacementRules>();
             Assert.True((await rules.ChooseAsync([new("KeepApart", true)], alex, Ct)).IsSuccess);
+            // The night froze its policies when it opened, so it takes Keep-apart on its own too (T222).
+            var night = (await sp.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetCurrentAsync(Ct))!.Id;
+            Assert.True((await rules.SetNightAsync(night, [new("KeepApart", true)], alex, Ct)).IsSuccess);
             Assert.True((await rules.AddPairAsync(dana, harper, alex, Ct)).IsSuccess);
         }
 
