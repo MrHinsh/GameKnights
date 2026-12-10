@@ -26,6 +26,7 @@
     <Project Path="src/Membership/GameKnights.Membership.Razor/GameKnights.Membership.Razor.csproj" />
     <Project Path="src/Membership/GameKnights.Membership.Contracts/GameKnights.Membership.Contracts.csproj" />
     <Project Path="src/Membership/GameKnights.Membership/GameKnights.Membership.csproj" />
+    <Project Path="src/Membership/Backups/AzureBlob/GameKnights.Membership.Backups.AzureBlob/GameKnights.Membership.Backups.AzureBlob.csproj" />
   </Folder>
   <Folder Name="/src/Library/">
     <Project Path="src/Library/GameKnights.Library.Razor/GameKnights.Library.Razor.csproj" />

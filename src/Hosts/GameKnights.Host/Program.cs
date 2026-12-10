@@ -130,6 +130,23 @@ else
     services.AddTransient<IMemberCollectionImport>(sp => (BggGameReference)sp.GetRequiredService<IGameReference>());
 }
 
+// Backups (T195, T213): Azure Blob Storage when Storage:BlobEndpoint and Database:BackupContainer are set (a
+// deployment, through the site's managed identity); otherwise a folder next to the SQLite file, or Backups:Folder.
+var sqliteForBackups = config["Database:Sqlite"] ?? "Data Source=club.db";
+services.AddSingleton<GameKnights.Membership.Contracts.IClubDatabase>(string.IsNullOrWhiteSpace(config.GetConnectionString("club"))
+    ? new SqliteClubDatabase(sqliteForBackups)
+    : new UncopiedClubDatabase());
+if (config["Storage:BlobEndpoint"] is { Length: > 0 } blobEndpoint && config["Database:BackupContainer"] is { Length: > 0 } backupContainer)
+{
+    services.AddSingleton<GameKnights.Membership.Contracts.IBackupStore>(new GameKnights.Membership.Backups.AzureBlob.AzureBlobBackupStore(new Uri(blobEndpoint), backupContainer));
+}
+else
+{
+    var backupFolder = config["Backups:Folder"]
+        ?? Path.GetFullPath(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(sqliteForBackups).DataSource + ".backups");
+    services.AddSingleton<GameKnights.Membership.Contracts.IBackupStore>(new FolderBackupStore(backupFolder));
+}
+
 // Workers: delivery and timers.
 services.AddSingleton(new OutboxContexts(Database.ModuleContexts));
 services.AddSingleton<OutboxDispatcher>();
@@ -138,6 +155,7 @@ if (config.GetValue("Workers:Enabled", true))
     services.AddHostedService<OutboxDispatcherService>();
     services.AddHostedService<MinuteWorker>();
     services.AddHostedService<MessageWorker>();
+    services.AddHostedService<BackupWorker>();
 }
 
 // The API: sign-in, screens and the API description.

@@ -38,3 +38,6 @@ playwright-report/
 private/*
 # The test-accounts example holds only made-up example.test values.
 !private/test-accounts.example.json
+
+# Local backups next to the SQLite file (T195)
+*.db.backups/

@@ -171,6 +171,7 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     [InlineData("/admin/email")]
     [InlineData("/admin/import")]
     [InlineData("/admin/export")]
+    [InlineData("/admin/backups")]
     [InlineData("/admin/people")]
     public async Task Another_organiser_is_refused(string path)
     {

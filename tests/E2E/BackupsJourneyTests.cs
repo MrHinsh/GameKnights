@@ -1,0 +1,96 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// J23, board 29 (T195, T213): a system admin sees the schedule and the backups, takes one now, and restores it by
+/// typing the club's name; the site as it was is backed up first, so nothing is lost. On a desktop and a phone, on its
+/// own club so the restore touches no other test. Another organiser is refused (AdminBoardsTests). Set ORG_SHOTS to a
+/// folder to keep screenshots.
+/// </summary>
+public class BackupsJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
+{
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task A_system_admin_takes_a_backup_and_restores_it_keeping_a_backup_of_the_site_as_it_was(int width, int height)
+    {
+        var page = await app.OrganiserAtAsync("/admin/backups", "/admin/backups");
+        await page.SetViewportSizeAsync(width, height);
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Backups");
+        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Backups");
+        var schedule = page.GetByRole(AriaRole.Region, new() { Name = "Schedule" });
+        await Assertions.Expect(schedule.GetByLabel("How often")).ToBeVisibleAsync();
+        await Assertions.Expect(schedule.GetByLabel("Keep for (days)")).ToBeVisibleAsync();
+        await Assertions.Expect(schedule).ToContainTextAsync(new Regex(@"Next backup: \w+day \d+ \w+, \d\d:\d\d\. Backups older than \d+ days are removed\."));
+        await Assertions.Expect(schedule.GetByRole(AriaRole.Button, new() { Name = "Save schedule" })).ToBeDisabledAsync();
+
+        var list = page.GetByRole(AriaRole.Region, new() { Name = "Backups", Exact = true });
+        var taken = list.GetByRole(AriaRole.Row).Filter(new() { HasText = "Taken by Alex Organiser" });
+        var before = await taken.CountAsync();
+        await list.GetByRole(AriaRole.Button, new() { Name = "Take a backup now" }).ClickAsync();
+        await Assertions.Expect(taken).ToHaveCountAsync(before + 1);
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Backup taken.");
+
+        // Restore the newest backup taken by Alex: confirmed only by the club's name.
+        var row = taken.First;
+        var when = (await row.GetByRole(AriaRole.Rowheader).InnerTextAsync()).Trim();
+        await row.GetByRole(AriaRole.Button, new() { Name = "Restore the backup of " + when }).ClickAsync();
+        var restore = page.GetByRole(AriaRole.Region, new() { Name = $"Restore the backup of {when}?" });
+        await Assertions.Expect(restore).ToContainTextAsync("A backup of the site as it is now is taken first, so you can undo this.");
+        var name = restore.GetByLabel(new Regex("^Type the club's name to confirm: "));
+        var club = Regex.Match(await restore.Locator("label[for=bk-name]").InnerTextAsync(), "confirm: (.+)$").Groups[1].Value.Trim();
+        await name.FillAsync(club[..^2]);
+        await Assertions.Expect(restore.GetByRole(AriaRole.Button, new() { Name = "Restore", Exact = true })).ToBeDisabledAsync();
+
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"admin-backups-{width}.png");
+
+        var beforeRestore = list.GetByRole(AriaRole.Row).Filter(new() { HasText = "Before a restore by Alex Organiser" });
+        var kept = await beforeRestore.CountAsync();
+        await name.FillAsync(club);
+        await restore.GetByRole(AriaRole.Button, new() { Name = "Restore", Exact = true }).ClickAsync();
+
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync($"Restored the backup of {when}.");
+        await Assertions.Expect(restore).ToHaveCountAsync(0);
+        // Nothing is lost: the site as it was before the restore is now a backup of its own.
+        await Assertions.Expect(beforeRestore).ToHaveCountAsync(kept + 1);
+
+        // The site still works after the restore: the page loads afresh.
+        await page.ReloadAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Backups");
+        await Assertions.Expect(beforeRestore).ToHaveCountAsync(kept + 1);
+    }
+
+    [Fact]
+    public async Task The_schedule_is_changed_and_saved()
+    {
+        var page = await app.OrganiserAtAsync("/admin/backups", "/admin/backups");
+        var schedule = page.GetByRole(AriaRole.Region, new() { Name = "Schedule" });
+
+        await schedule.GetByLabel("How often").SelectOptionAsync("Weekly");
+        await schedule.GetByLabel("On").SelectOptionAsync("Tuesday");
+        await schedule.GetByLabel("Keep for (days)").FillAsync("30");
+        await schedule.GetByLabel("Keep for (days)").BlurAsync();
+        await schedule.GetByRole(AriaRole.Button, new() { Name = "Save schedule" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Schedule saved.");
+        await Assertions.Expect(schedule).ToContainTextAsync(new Regex(@"Next backup: Tuesday \d+ \w+, \d\d:\d\d"));
+        await page.ReloadAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Schedule" }).GetByLabel("How often")).ToHaveValueAsync("Weekly");
+    }
+
+    private static async Task NoSidewaysScrollAsync(IPage page) =>
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"), "The page scrolls sideways.");
+
+    private static async Task Shot(IPage page, string name)
+    {
+        if (Environment.GetEnvironmentVariable("ORG_SHOTS") is { Length: > 0 } folder)
+        {
+            Directory.CreateDirectory(folder);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(folder, name), FullPage = true });
+        }
+    }
+}

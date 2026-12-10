@@ -179,7 +179,7 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" })).ToBeVisibleAsync();
         await Assertions.Expect(Organise(page)).ToHaveCountAsync(0);
 
-        foreach (var path in new[] { "/organiser", "/organiser/members", "/organiser/build-tables", "/organiser/club", "/organiser/audit", "/admin/theme", "/admin/email", "/admin/import", "/admin/export", "/admin/people" })
+        foreach (var path in new[] { "/organiser", "/organiser/members", "/organiser/build-tables", "/organiser/club", "/organiser/audit", "/admin/theme", "/admin/email", "/admin/import", "/admin/export", "/admin/backups", "/admin/people" })
         {
             await page.GotoAsync(app.BaseUrl + path);
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Not for you" })).ToBeVisibleAsync();
@@ -232,7 +232,7 @@ public class NavigationTests(RunningApp app)
         await Header(page).GetByRole(AriaRole.Link, new() { Name = "Admin" }).ClickAsync();
         await page.WaitForURLAsync(app.BaseUrl + "/admin/theme");
         var admin = page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" });
-        await Assertions.Expect(admin.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Theme", "Email", "Import", "Export", "System admins"]);
+        await Assertions.Expect(admin.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Theme", "Email", "Import", "Export", "Backups", "System admins"]);
         await admin.GetByRole(AriaRole.Link, new() { Name = "Email" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email", Level = 1 })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Email");

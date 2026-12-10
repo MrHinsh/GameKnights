@@ -26,6 +26,8 @@ public class BoundaryTests
         // Exception: the Links slot's Data Protection option sits under GameNights but signs Membership's club
         // link (IClubLinks), the one link the club shares (docs/design.md, extension points).
         ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Membership"],
+        // Where backups are kept: Azure Blob Storage (T195).
+        ["GameKnights.Membership.Backups.AzureBlob"] = ["Membership"],
         ["GameKnights.Notifications.Channels.Email"] = ["Notifications"],
         ["GameKnights.Notifications.Channels.WebPush"] = ["Notifications"],
         // Sign-in options build the club's cookie through People.Contracts' IClubPrincipals, so they need no Membership.

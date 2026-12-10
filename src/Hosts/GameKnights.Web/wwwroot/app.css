@@ -961,6 +961,18 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .ad-banner { margin: 0; padding: .9rem 1.1rem; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
 .panel.ad-done { box-shadow: 0 0 0 2px var(--accent-2); }
 .ad-you { margin-left: .4rem; }
+/* Backups (board 29): the restore confirmation and its Restore button. */
+.ad-head { justify-content: space-between; }
+.panel.ad-restore { box-shadow: 0 0 0 2px var(--no); }
+button.ad-danger { background: var(--no); color: var(--paper); border-color: var(--no); font-weight: 600; }
+button.ad-danger:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 40rem) {
+  .ad-backups thead { display: none; }
+  .ad-backups tr { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .ad-backups th, .ad-backups td { display: block; padding: 0; border: 0; white-space: normal; }
+  .ad-backups th { flex: 1 1 100%; }
+  .ad-backups td:last-child { margin-left: auto; }
+}
 @media (max-width: 40rem) {
   .ad-page .field.wide, .ad-page .field.narrow { flex: 1 1 100%; }
   .ad-actions > button { flex: 1 1 auto; }

@@ -29,6 +29,8 @@ public static class SystemAdminsModule
         services.AddScoped<ISystemAdminStore, SystemAdminStore>();
         services.AddScoped<IManageSystemAdmins, ManageSystemAdmins>();
         services.AddScoped<IRecordClubExport, RecordClubExport>();
+        // Backups (T195, T213): the store and the database copy are adapters the host plugs in.
+        services.AddScoped<IManageBackups, ManageBackups>();
         return services;
     }
 }

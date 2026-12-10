@@ -69,7 +69,7 @@ public class MyPagesTests(RunningApp app)
 
         // Board 6b's Admin section, for system admins (Alex is one): the built Admin pages.
         var admin = page.GetByRole(AriaRole.List, new() { Name = "Admin" });
-        await Assertions.Expect(admin.Locator("a.tile strong")).ToHaveTextAsync(["Theme", "Email", "Import and export", "System admins"]);
+        await Assertions.Expect(admin.Locator("a.tile strong")).ToHaveTextAsync(["Theme", "Email", "Import and export", "Backups", "System admins"]);
         await Assertions.Expect(admin.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Email") })).ToContainTextAsync(new Regex("Email is (on|off)"));
 
         // Not on Home, by decision: a Notifications tile and the AI assistant.
