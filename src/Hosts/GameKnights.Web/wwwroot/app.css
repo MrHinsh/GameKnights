@@ -536,9 +536,37 @@ button.bt-pc:disabled { opacity: 1; }
   .table-wrap { overflow: visible; }
 }
 
-/* The audit trail (FR-031): filters that wrap on small screens, entries read top down. */
-.audit-filters { flex-wrap: wrap; align-items: center; }
-table.audit td, table.audit th { vertical-align: top; }
+/* The audit trail (FR-031), board 24: a filters card and an entries card; on a phone the filters fold behind a button and entries stack. */
+.au-page { display: flex; flex-direction: column; gap: 28px; }
+.au-card { background: var(--surface); border-radius: 16px; padding: 24px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px; }
+.au-card h2 { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.5rem; }
+.au-fields { display: flex; flex-wrap: nowrap; gap: 16px; align-items: flex-end; }
+.au-fld input, .au-fld select { min-width: 0; width: 100%; }
+@media (max-width: 64rem) { .au-fields { flex-wrap: wrap; } }
+.au-fld { display: flex; flex-direction: column; gap: 6px; font-size: .875rem; font-weight: 600; flex: 0 1 200px; min-width: 0; }
+.au-fld.au-night { flex-basis: 220px; }
+.au-fld.au-date { flex-basis: 150px; }
+.au-fld select, .au-fld input { min-height: 44px; }
+.au-small { font-size: .82rem; color: var(--ink-muted); }
+table.audit { border-collapse: collapse; width: 100%; font-size: .875rem; }
+table.audit th { text-align: left; font-weight: 600; color: var(--ink-muted); padding: 10px 12px; border-bottom: 2px solid var(--line); }
+table.audit td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.audit .fact { font-size: .82rem; color: var(--ink); background: var(--surface-2); border-radius: 6px; padding: .2rem .5rem; white-space: nowrap; }
+.au-pager { display: flex; gap: 10px; align-items: center; }
+.au-pager button { min-height: 36px; padding: 0 12px; font-size: .875rem; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); border: 0; }
+.au-toggle { display: none; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); border: 0; justify-content: center; align-items: center; min-height: 44px; font-weight: 600; }
+.au-stack { display: none; list-style: none; margin: 0; padding: 0; flex-direction: column; gap: 10px; }
+.au-entry { background: var(--surface); border-radius: 16px; padding: 14px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 40rem) {
+  .au-page { gap: 10px; }
+  .au-toggle { display: flex; }
+  .au-filters:not(.open) { display: none; }
+  .au-fld, .au-fld.au-night, .au-fld.au-date { flex: 1 1 100%; }
+  table.audit { display: none; }
+  .au-stack { display: flex; }
+  .au-page > .au-card:last-child { background: transparent; box-shadow: none; padding: 0; }
+  .au-page > .au-card:last-child > h2 { font-size: 1.15rem; }
+}
 
 /* Offered games: BGG's mechanisms and description on hover, focus or tap (FR-013); search, filters and sort (FR-018a). */
 .about { position: relative; border-radius: 8px; }
