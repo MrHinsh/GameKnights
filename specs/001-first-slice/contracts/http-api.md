@@ -63,7 +63,7 @@ is also the invite link and opens the full attendee system (decided 2026-12-09).
 | DELETE | /n/{link}/nights/{nightId}/registrations/{personId} | Open | Withdraw from that night |
 | GET · PUT | /n/{link}/nights/{nightId}/ballots/{personId} | Open | That night's ballot |
 | GET | /n/{link}/nights/{nightId}/host-call/{personId} | Open | That night's host call and the person's own nominations |
-| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations | Open | A name-only member nominates a game, which makes them a host: `{ bggId, preferred, minPlayers?, maxPlayers? }` (decided 2026-12-09: hosts need no account; until 2026-12-09 this row said "offers to host", which is Sortition's wording) |
+| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations | Open | A name-only member nominates a game, which makes them a host: `{ bggId, preferred, minPlayers?, maxPlayers? }`; a game not on BGG is accepted without `bggId` (FR-012d, T232; what is sent for it is open, NM-28) (decided 2026-12-09: hosts need no account; until 2026-12-09 this row said "offers to host", which is Sortition's wording) |
 | DELETE | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid} | Open | Withdraw a name-only host's nomination |
 | POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/preferred | Open | Mark it preferred |
 | PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/players | Open | `{ minPlayers, maxPlayers }` (FR-037) |
@@ -95,9 +95,9 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | /join/{link} | — | Not under `/api`. The club link's sign-in landing, kept only for "Sign in instead": signed in, joins with the account and goes to the home page; otherwise goes to /n/{link} to join by name, no sign-in; ?signin=1 ("Sign in instead") starts sign-in, then joins. A link that is not the club's current one, or a refused join, redirects to `/notice/{code}` (see Sign-in, notices and pages for what can't go ahead) |
-| GET | /host-call | Member | The current night's host call and the member's own nominations, each with its points (a host sees the points for their own games only) and how many of its likely players said "Needs a teach" (a count, no names; FR-016d) |
+| GET | /host-call | Member | The current night's host call and the member's own nominations, each with its points (a host sees the points for their own games only) and how many of its likely players said "Needs a teach" (a count, no names; FR-016d). To remove (T204): hosting is on the night's page (FR-012c, T231), whose operation already returns every nomination and who picked it; the host's own view is `GET /game-nights/{id}/host-call`, used by `get_my_nominations` |
 | GET | /games/search?q= | Member | Search cached games, then BGG |
-| POST | /game-nights/{id}/nominations | Member | `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink?, teaching? }`; `teaching` defaults to `WatchVideo` |
+| POST | /game-nights/{id}/nominations | Member | `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink?, teaching? }`; `teaching` defaults to `WatchVideo`. A game not on BGG is accepted without a BGG id (FR-012d, T232; what is sent for it is open, NM-28) |
 | PUT | /game-nights/{id}/nominations/{nid}/tutorial | Member | `{ tutorialLink }`: the host's tutorial link for the game (FR-012a) |
 | PUT | /game-nights/{id}/nominations/{nid}/teaching | Member | `{ teaching }`: `WatchVideo` ("Watch a video", the default), `WillingToTeach` ("Willing to teach") or `MustWatchVideo` ("Must watch a video"). A suggestion only; nothing is refused because of it (FR-012b) |
 | DELETE | /game-nights/{id}/nominations/{nid} | Member | Withdraw own nomination |
@@ -177,7 +177,7 @@ No game is chosen at voting time, so there is no operation that chooses the game
 own: table building decides them with the seats (the two earlier operations, the scores read and the
 games-that-run write, were removed on 2026-12-09). Later that day the organiser asked to see points
 while seating by hand: each game's points now come back with Voters by game and `/seating/current`
-as a view worked out by Seating, and a host gets the points for their own games with `/host-call`.
+as a view worked out by Seating, and a host gets the points for their own games with `GET /game-nights/{id}/host-call` (shown on the night's page, T231).
 No operation takes a free-text comment.
 
 Placement rules (decided 2026-12-09). The organiser chooses which rules apply; no member or
@@ -187,7 +187,7 @@ rules of this slice are `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeach
 (`Fairness` is listed as not built). No operation refuses an organiser because of a rule. Keep-apart
 pairs are returned to organisers only: every other caller gets a reason that does not name the pair.
 Every game returned by the club link and member pages (`GET /n/{link}`, `GET /n/{link}/nights/{nightId}`,
-`/host-call`) carries its teaching choice.
+`/game-nights/{id}/host-call`) carries its teaching choice.
 
 Teach answers and the host switch (decided 2026-12-09). A voter's "Needs a teach" or "Knows the
 game" travels only in their ballot; the game night page's open picks do not carry it, a host gets a

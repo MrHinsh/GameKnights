@@ -47,8 +47,8 @@ and are designed around journeys rather than one per API operation.
 | `get_my_picks` | Selection | Your ranked and OK games for a night | `GET /api/me/nights/{id}/ballot` |
 | `set_my_picks` | Selection | Replace your picks while voting is open | `PUT /api/me/nights/{id}/ballot` |
 | `search_games` | Selection | Find a game by name or BGG link (cache, then BGG) | `GET /api/games/search` |
-| `get_my_nominations` | Selection | The current night's host call and your nominations | `GET /api/host-call` |
-| `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199 | `POST /api/game-nights/{id}/nominations` |
+| `get_my_nominations` | Selection | The given night's host call and your nominations (people see them on the night's page beside the other hosts' games: FR-012c, T231; `get_night` returns every nomination) | `GET /api/game-nights/{id}/host-call` (`GET /api/host-call` is removed, T204) |
+| `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199. Accepts a game not on BGG, with no BGG id (FR-012d, T232; its fields are open, NM-28) | `POST /api/game-nights/{id}/nominations` |
 | `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
 | `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
 | `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |

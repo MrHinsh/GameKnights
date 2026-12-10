@@ -48,7 +48,7 @@ Proxy | System), Action, Subject, Before, After.
 
 ## Games
 
-**Game**: GameId, BggId (unique), Name, ImageUrl, MinPlayers, MaxPlayers, BestPlayers,
+**Game**: GameId, BggId (unique when present; a game not on BGG has none, FR-012d, decided 2026-12-10; which other fields it has, whether it is kept for reuse and how it counts for weight-based placement rules are open, NM-28), Name, ImageUrl, MinPlayers, MaxPlayers, BestPlayers,
 PlayingTimeMinutes, Weight, BggRating, FetchedAt.
 - Stale after 7 days; refreshed by the worker, never on page load.
 

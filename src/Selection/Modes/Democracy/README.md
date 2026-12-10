@@ -44,7 +44,7 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 ### Host
 
-- Volunteer and nominate games → Nominate games (`/host-call`), from the Volunteer and HostPicks strategies.
+- Volunteer and nominate games → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the Volunteer and HostPicks strategies.
 
 ### Attendee
 

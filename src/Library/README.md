@@ -20,4 +20,4 @@ Projects: `GameKnights.Library` (Domain/, Application/, Data/ and Api/), `GameKn
 
 ## Shared screens
 
-- The game card, used by the game night page and Nominate games (`GameKnights.Library.Razor`).
+- The game card, used by the game night page, including its "Host games" search (`GameKnights.Library.Razor`). A host can nominate a game that isn't on BGG (FR-012d, T232); how such a game shows without BGG data, and whether it is kept for reuse, is open (NM-28).

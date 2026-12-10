@@ -752,7 +752,7 @@ Martin answered the questions the session above raised, and closed NM-21.
 - Found by the information architecture review (a defect, not a decision): organiser pages are
   gated by `[Authorize]` alone, not by the organiser role (T229).
 - Still open (proposed by the review, not decided): the account page's route (`/me`) and
-  `/me/channels` becoming `/me/emails`; `/host-call` redirecting to the night's host page; an
+  `/me/channels` becoming `/me/emails`; an
   `/admin` landing page; a role check on each organiser page; Series under Nights
   (`/organiser/nights/series`); Policies linked from Build tables and Series; what Nights shows to a
   signed-in person who has not used the club link.
@@ -1185,6 +1185,16 @@ paper.
   to nominate for any member (proxy, marked and logged). A name-only host's nominations can be
   changed through the club link, like their other entries; an account holder's only by that member
   or an organiser (FR-003).
+- **FR-012c** (decided by Martin 2026-12-10): While nominating, a host MUST be able to see what the
+  other hosts are offering for that night: each game already nominated and who is hosting it.
+  Hosting happens on the night's page: "Host games" there adds the host's games beside everything
+  else on the night (other hosts' games and who picked them). There is no separate hosting page;
+  `/host-call` goes to the current night's page (task T231).
+- **FR-012d** (decided by Martin 2026-12-10: "I should be able to add games that I cant find on
+  BGG"): A host MUST be able to nominate a game that isn't on BoardGameGeek (task T232). Open, not
+  decided (NM-28): what the host enters for such a game (name, players, playing time, weight, image,
+  link), how it shows without BGG data, whether it is kept for reuse, and how it counts for
+  placement rules that use BGG weight.
 - **FR-012a**: A host, or an organiser for them, MUST be able to add a tutorial link to a game they
   offer. It MUST show with the game on the game night page and, once tables are published, on its
   table, the tables on the club link included.

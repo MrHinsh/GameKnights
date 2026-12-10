@@ -841,11 +841,11 @@ Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
 | Club (the club link is the key) | Nights list (P02) | `/n/{link}` | anyone with the club link | the link in WhatsApp; `/join/{link}`; header **Nights** for a signed-in account that has used the link |
 | | One night: sign up and vote, tables (P03) | `/n/{link}/nights/{id}` | anyone with the club link | P02; links in emails |
 | | Picks (P04) | `…/nights/{id}/picks/{person}` | anyone with the club link, for a name-only person; the member themself | P03 |
-| | Host call through the link (P05) | `…/nights/{id}/host` | anyone with the club link, for a name-only person | P02, P03 "Nominate games" |
+| | Host games (P05; decided 2026-12-10 to be done on the night's page, T231) | `…/nights/{id}/host` as built; goes to the night's page (P03) by T231 | anyone with the club link, for a name-only person | P03 "Host games", which opens the game search and the host's own nominations in place, with the other hosts' games and who picked them in view |
 | Me (account) | My account (P30's parent) | route **open** | a person with an account | **Me** menu: My account |
 | | Use with your AI assistant (P08, to become P30) | `/me/ai-assistant` as built | a person with an account | My account only |
 | | Your emails (P07) | `/me/channels` as built | a person with an account | as built a home tile; under My account is **open** |
-| | Host call (account) (P06) | `/host-call` as built | a person with an account | as built a home tile; its future is **open** |
+| | Host call (account) (P06) | `/host-call` as built; goes to the current night's page (P03) by T231 (current night first, T230) | a person with an account | as built a home tile; hosting is "Host games" on the night's page (decided 2026-12-10); the separate page is removed by T231 |
 | Organise (organisers) | Dashboard (P09) | `/organiser` | organisers | side menu |
 | | Nights and series: night control (P10), one-off night (P11), series (P12), print (P19) | `/organiser/nights`, `/organiser/nights/new`, `/organiser/series`, `/organiser/nights/{id}/print` | organisers | side menu "Nights and series"; P11, P12 and P19 from P10 |
 | | Build tables (P13) | `/organiser/build-tables` | organisers | side menu |
@@ -873,7 +873,7 @@ Desktop and phone paths are the same pages; on a phone the header becomes the bo
   `/join/{link}`) → with exactly one active night, that night's page at once (0 taps); with two or
   more, the nights list → a night (1 tap) → add their name and pick games (one act) → saved.
   Returning: `/` sends them back to `/n/{link}` (the remembered cookie), or the link again.
-  Nominate: nights list or night → "Nominate games" → `/host`. Email links open the night (P03).
+  Nominate: night (P03) → "Host games", in place on the night's page (decided 2026-12-10, T231). Email links open the night (P03).
 - **Member with an account**: first use of the club link (as above, signed in) remembers the link
   on the account; from then on Home or header **Nights** (phone: Nights tab) opens the one active
   night directly (0 taps from Home, 1 tap by Nights), or the nights list when two or more are
@@ -1325,7 +1325,8 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 - [x] "Use with your AI assistant" (decided 2026-12-10): in no menu and on no tile; only a page reached from inside the person's own account page. The home tiles for it go.
 - [x] The side menus (decided 2026-12-10): Organise: Dashboard, Nights and series, Build tables, Members, Policies, Club settings, Audit trail. Admin: Theme, Email, Import, Export, Backups, System admins.
 - [ ] The account page's route (proposed by the IA review: `/me` as the person's own account page, holding Your emails and the AI assistant page) and renaming `/me/channels` to `/me/emails`.
-- [ ] One nominate route (proposed: signed-in members nominate on the night's page `/n/{link}/nights/{id}/host`, and `/host-call` redirects there).
+- [x] One nominate route (decided 2026-12-10, FR-012c): there is no separate hosting page. On the night's page (`/n/{link}/nights/{id}`) a "Host games" button opens the game search and the host's own nominations in place, while the other hosts' games and who picked them stay in view. `/host-call` and `/n/{link}/nights/{id}/host` both go to the current night's page (current night first, T230); T231 removes the separate page.
+- [x] Games not on BGG (decided 2026-12-10, FR-012d): a host can nominate a game that isn't on BGG (T232). Still **open** (NM-28): what the host enters for it, how it shows without BGG data, whether it is kept for reuse, and how it counts for placement rules that use BGG weight.
 - [ ] An `/admin` landing page (proposed: a short list of the area's pages, the target of the header Admin link; it would need a page row and design approval).
 - [ ] Organiser pages check the organiser role on each page (proposed by the review; the defect is task T229) and the "Dashboard" header link for non-organisers goes (already decided 2026-12-09, T203).
 - [ ] Series under Nights (proposed: `/organiser/nights/series`, with a redirect from `/organiser/series`).
