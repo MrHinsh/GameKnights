@@ -1009,7 +1009,11 @@ game night page with image, player count, playing time and weight.
 8. **Given** a person without an account, **When** a screen holds a feature that needs one,
    **Then** the feature is shown locked and marked "Login required".
 9. **Given** a host of an offered game, **When** they add a tutorial link, **Then** it shows with
-   the game on the game night page and on the game's table once tables are published.
+   the game on the game night page and on the game's table once tables are published. The link is
+   also kept on the game in the club's Library, so the next time anyone offers that game the
+   tutorial link is filled in already; the host can change it for their nomination, and a change
+   becomes the game's link for later nominations (decided by Martin 2026-12-10: "Once its added to
+   the game subsequent selections will have the video pre populated").
 10. **Given** a new nomination, **When** the host does nothing more, **Then** its teaching choice
     is "Watch a video"; **When** the host, or an organiser for them, sets "Willing to teach" or
     "Must watch a video", **Then** that shows with the game on the vote screen, the game night page,
