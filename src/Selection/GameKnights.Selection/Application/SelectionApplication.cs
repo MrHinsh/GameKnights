@@ -44,7 +44,7 @@ internal static class SelectionMap
     public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault);
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
-        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink);
+        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink, n.TableTeach);
 
 }
 
@@ -306,6 +306,9 @@ public sealed class Nominate(
 
     public Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct) =>
         Change(nightId, nominationId, actor, $"tutorial {tutorialLink?.Trim() ?? "none"}", (_, n, _) => HostCall.SetTutorialLink(n, tutorialLink), ct, afterVoting: true);
+
+    public Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId actor, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, $"table teach {(on is null ? "club policy" : on.Value ? "on" : "off")}", (_, n, _) => HostCall.SetTableTeach(n, on), ct, afterVoting: true);
 
     // The host, or an organiser, until voting closes (organisers any time), as for withdrawing. The teaching
     // choice and the tutorial link help the night itself, so the host can change them after voting closes too.

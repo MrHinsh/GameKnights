@@ -106,7 +106,7 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 | DELETE | /game-nights/{id}/nominations/{nid} | Member | Withdraw own nomination |
 | POST | /game-nights/{id}/nominations/{nid}/preferred | Member | Mark a nomination preferred |
 | PUT | /game-nights/{id}/nominations/{nid}/players | Member | `{ minPlayers, maxPlayers }` (FR-037) |
-| PUT | /game-nights/{id}/nominations/{nid}/table-teach | Member (the host) | The host turns table teach on or off for their own table (FR-046a, decided 2026-12-10, T221); body not named |
+| PUT | /game-nights/{id}/nominations/{nid}/table-teach | Member (the host) | The host turns table teach on or off for their own table (FR-046a, decided 2026-12-10, T221): `{ on }`, true or false, or null to follow the club's policy again; also under `/n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/table-teach` |
 | POST · DELETE | /game-nights/{id}/nominations/{nid}/expansions | Member | Add `{ bggId?, name }`; remove `?name=` (FR-037) |
 | PUT | /game-nights/{id}/ballots/me | Member | Own ballot, with the same optional `teach` as the club link ballot: "Needs a teach" (`NeedsTeach`) or "Knows the game" (`KnowsGame`) per listed game (FR-016d). The server never fills it in |
 | GET · PUT | /me/emails | Member | Email on/off per message kind. Was `/me/channels`; renamed 2026-12-10 with the page (T218) |

@@ -123,6 +123,35 @@ public class PlacementOverrideTests
     }
 
     [Fact]
+    public async Task A_hosts_table_teach_switch_overrides_the_clubs_policy_for_their_table_only()
+    {
+        // T221 (M107): Ann needs a teach for Ark and Azul; both hosts are willing to teach.
+        Guid arkNomination = Guid.NewGuid(), azulNomination = Guid.NewGuid();
+        OfferedGameDto[] Offered(bool? arkSwitch, bool? azulSwitch) =>
+        [
+            new(_ark, [new OfferedHostDto(arkNomination, _rachel, false, 2, 4, [], TeachingChoice.WillingToTeach, null, arkSwitch)], 2),
+            new(_azul, [new OfferedHostDto(azulNomination, _duncan, false, 2, 4, [], TeachingChoice.WillingToTeach, null, azulSwitch)], 1),
+        ];
+        VoterBallot[] ballots = [new(_ann, [_ark, _azul], [], new Dictionary<GameId, bool> { [_ark] = true, [_azul] = true })];
+
+        // The club's policy is off: only the table whose host turned table teach on prefers Ann.
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", false)], _organiser, Ct);
+        Assert.False(await _rules.TableTeachByDefaultAsync(_night, Ct));
+        _selection.Offered = Offered(true, null);
+        var night = await _rules.ForNightAsync(_night, ballots, Ct);
+        Assert.True(night.Preference(_ann, _ark, _rachel, []) > 0);
+        Assert.Equal(0, night.Preference(_ann, _azul, _duncan, []));
+
+        // The club's policy is on: a host who turned it off for their table is left out; the other table follows the club.
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", true)], _organiser, Ct);
+        Assert.True(await _rules.TableTeachByDefaultAsync(_night, Ct));
+        _selection.Offered = Offered(false, null);
+        night = await _rules.ForNightAsync(_night, ballots, Ct);
+        Assert.Equal(0, night.Preference(_ann, _ark, _rachel, []));
+        Assert.True(night.Preference(_ann, _azul, _duncan, []) > 0);
+    }
+
+    [Fact]
     public async Task A_series_with_no_list_of_its_own_takes_the_clubs()
     {
         var series = Guid.NewGuid();

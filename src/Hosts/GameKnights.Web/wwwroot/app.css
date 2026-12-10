@@ -796,7 +796,6 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
   .nl-card { padding: 1.1rem; }
   .nl-card a.button { width: 100%; justify-content: center; }
 }
-@media (max-width: 640px) { .gn-who table { display: block; overflow-x: auto; } }
 
 /* Policies (board 18, T222) */
 .pol-title { margin: 0 0 1rem; font-size: clamp(2rem, 6vw, 3rem); font-weight: 900; line-height: 1.05; }
@@ -812,4 +811,20 @@ button.pol-ghost { background: transparent; color: var(--ink); border: 2px solid
 .pol-host { flex-basis: 100%; margin: 0; background: var(--surface-2); border-radius: var(--radius); padding: .6rem .9rem; }
 .pol-pairs { display: flex; flex-direction: column; gap: .6rem; padding: .8rem; border-radius: var(--radius); background: var(--surface-2); }
 @media (max-width: 600px) { .pol > .row, .pol > button.pol-ghost { flex: 1 1 100%; } }
-@media (max-width: 640px) { .gn-who table { display: block; overflow-x: auto; } }
+/* Phone (boards 1 and 3): the picks bar is fixed to the bottom; Who's coming reflows to fit 375px with no sideways scroll. */
+.gn-mybar { display: none; }
+@media (max-width: 640px) {
+  .picks-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -2px 10px color-mix(in srgb, var(--ink) 18%, transparent); max-height: 50vh; overflow-y: auto; }
+  .picks-bar h1, .picks-bar .default-picks { font-size: 1rem; margin: 0 0 .3rem; }
+  .gn-mybar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+  .gn-mybar .label { font-weight: 700; }
+  .gn-mybar a.button { margin-left: auto; }
+  body:has(.picks-bar) main { padding-bottom: 14rem; }
+  .gn-who table.picks { display: block; overflow: visible; }
+  .gn-who table.picks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .gn-who table.picks tbody { display: block; }
+  .gn-who table.picks tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .6rem; padding: .6rem .7rem; border-bottom: 1px solid var(--line); }
+  .gn-who table.picks th, .gn-who table.picks td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .gn-who table.picks td:nth-of-type(1) { grid-column: 1 / -1; grid-row: 2; }
+  .gn-who table.picks td:nth-of-type(2) { grid-column: 2; grid-row: 1; }
+}

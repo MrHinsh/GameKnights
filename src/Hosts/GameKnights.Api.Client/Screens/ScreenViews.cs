@@ -76,7 +76,11 @@ public sealed record SeatingView(
 public sealed record MyNominationView(
     Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
     IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax,
-    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0);
+    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0, bool? TableTeach = null, bool TableTeachByDefault = false)
+{
+    /// <summary>Whether this table gets table teach: the host's switch, else the club's policy (FR-046a, T221).</summary>
+    public bool TableTeachOn => TableTeach ?? TableTeachByDefault;
+}
 
 /// <summary>The organiser members screen: the club link (to copy or reset), accounts and name-only members.</summary>
 /// <summary>The club's one link, as a path (/n/{link}).</summary>

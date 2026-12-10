@@ -78,9 +78,22 @@
                     }
                 </div>
                 <p class="note" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
+                @* The host's table-teach switch for their own table (FR-046a, T221; boards 1 and 18). *@
+                <div class="row wrap table-teach">
+                    <label class="switch">
+                        <input type="checkbox" role="switch" checked="@n.TableTeachOn" disabled="@Busy"
+                               aria-label="@($"Table teach at my {n.Game.Name} table")"
+                               @onchange="e => SaveTableTeach(n, e.Value is true)" />
+                        Table teach at my table
+                    </label>
+                    <span class="note">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault ? "on" : "off")}." : "Your choice for this table.")</span>
+                    @if (n.TableTeach is not null)
+                    {
+                        <button class="link" disabled="@Busy" @onclick="() => SaveTableTeach(n, null)">Use the club's policy</button>
+                    }
+                </div>
                 <div class="row wrap">
-                    <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>
-                    <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />
+                    <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>                    <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />
                     <button disabled="@(Busy || (edit.Tutorial ?? "") == (n.TutorialLink ?? ""))" @onclick="() => SaveTutorial(n, edit)">Save link</button>
                 </div>
                 <p class="note">Shows on the night's page as "@n.Game.Name@string.Concat(n.Expansions.Select(x => $" + {x}")) · @n.MinPlayers–@n.MaxPlayers players".</p>
@@ -302,6 +315,10 @@
 
     private Task SetTeaching(MyNominationView n, string value, string words) =>
         Run(() => ByLink ? Api.SetTeachingAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, value) : Api.SetTeachingAsync(View.GameNightId, n.NominationId, value), $"{n.Game.Name}: {words}.");
+
+    private Task SaveTableTeach(MyNominationView n, bool? on) =>
+        Run(() => ByLink ? Api.SetTableTeachAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, on) : Api.SetTableTeachAsync(View.GameNightId, n.NominationId, on),
+            on is null ? $"{n.Game.Name}: table teach follows the club's policy." : $"{n.Game.Name}: table teach {(on.Value ? "on" : "off")}.");
 
     private Task SaveTutorial(MyNominationView n, Edit e) =>
         Run(() => ByLink ? Api.SetTutorialLinkAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Tutorial) : Api.SetTutorialLinkAsync(View.GameNightId, n.NominationId, e.Tutorial), string.IsNullOrWhiteSpace(e.Tutorial) ? $"Tutorial link removed from {n.Game.Name}." : $"Tutorial link saved for {n.Game.Name}.");

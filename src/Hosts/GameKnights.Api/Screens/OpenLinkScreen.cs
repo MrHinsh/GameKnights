@@ -307,6 +307,9 @@ public sealed class OpenLinkScreen(
     public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid night, Guid personId, Guid nominationId, string name, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.RemoveExpansionForAsync(n, nominationId, name, me, ct), ct);
 
+    public Task<ApiResult<HostCallView>> SetTableTeachAsync(string link, Guid night, Guid personId, Guid nominationId, bool? on, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.SetTableTeachForAsync(n, nominationId, on, me, ct), ct);
+
     public Task<ApiResult<HostCallView>> SetTeachingAsync(string link, Guid night, Guid personId, Guid nominationId, string teaching, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.SetTeachingForAsync(n, nominationId, teaching, me, ct), ct);
 

@@ -23,6 +23,9 @@ public static class NominationEndpoints
     /// <summary>How the game is learned (FR-012b): WatchVideo, WillingToTeach or MustWatchVideo.</summary>
     public sealed record TeachingBody(string Teaching);
 
+    /// <summary>The host's table-teach switch (FR-046a, T221): true or false; null goes back to the club's policy.</summary>
+    public sealed record TableTeachBody(bool? On);
+
     /// <summary>The host's tutorial link (FR-012a); empty or null clears it.</summary>
     public sealed record TutorialBody(string? TutorialLink);
 
@@ -67,6 +70,9 @@ public static class NominationEndpoints
         api.MapPut("/game-nights/{id:guid}/nominations/{nid:guid}/teaching", async (Guid id, Guid nid, TeachingBody body, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.SetTeachingAsync(new GameNightId(id), nid, body.Teaching, ct)));
 
+        api.MapPut("/game-nights/{id:guid}/nominations/{nid:guid}/table-teach", async (Guid id, Guid nid, TableTeachBody body, HostCallScreen s, CancellationToken ct) =>
+            Http.From(await s.SetTableTeachAsync(new GameNightId(id), nid, body.On, ct)));
+
         api.MapPut("/game-nights/{id:guid}/nominations/{nid:guid}/tutorial", async (Guid id, Guid nid, TutorialBody body, HostCallScreen s, CancellationToken ct) =>
             Http.From(await s.SetTutorialLinkAsync(new GameNightId(id), nid, body.TutorialLink, ct)));
 
@@ -74,6 +80,8 @@ public static class NominationEndpoints
         var link = api.MapGroup("/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}");
         link.MapPut("/teaching", async (string link, Guid nightId, Guid personId, Guid nid, TeachingBody body, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.SetTeachingAsync(link, nightId, personId, nid, body.Teaching, ct)));
+        link.MapPut("/table-teach", async (string link, Guid nightId, Guid personId, Guid nid, TableTeachBody body, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.SetTableTeachAsync(link, nightId, personId, nid, body.On, ct)));
         link.MapPut("/tutorial", async (string link, Guid nightId, Guid personId, Guid nid, TutorialBody body, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.SetTutorialLinkAsync(link, nightId, personId, nid, body.TutorialLink, ct)));
 

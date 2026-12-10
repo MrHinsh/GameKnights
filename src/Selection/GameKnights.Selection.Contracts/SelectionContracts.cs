@@ -48,7 +48,7 @@ public static class TeachingChoices
 
 public sealed record OfferedHostDto(
     Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers, IReadOnlyList<ExpansionDto> Expansions,
-    TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null);
+    TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null, bool? TableTeach = null);
 
 /// <summary>An offered game with the number of participants who ranked it (counts, never names).</summary>
 public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts, int RankedCount);
@@ -101,6 +101,8 @@ public interface INominate
     Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct);
     Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct);
     /// <summary>How the game is learned (FR-012b): the host or an organiser; never refused for its value.</summary>
+    /// <summary>The host's table-teach switch for their own table (FR-046a, T221); null follows the club's policy.</summary>
+    Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId actor, CancellationToken ct);
     Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId actor, CancellationToken ct);
     /// <summary>The host's tutorial link for the game (FR-012a), or null to clear it: the host or an organiser.</summary>
     Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct);

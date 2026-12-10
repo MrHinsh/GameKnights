@@ -14,7 +14,7 @@ Someone who says they need a teach should sit where the host will give one.
 2. It prefers a person who said Needs a teach for the game at a table of that game whose nomination says Willing to teach.
 3. A preference only: nobody is kept off a table by it.
 
-Decided 2026-12-10 (task T221): this is "table teach". The club's policies set whether it is on or off by default, and each host can override it for their own table, with `PUT /api/game-nights/{id}/nominations/{nid}/table-teach` and the `set_table_teach` tool (decided 2026-12-10, not built). Placement rules are now called Policies (task T222).
+Decided 2026-12-10 (task T221): this is "table teach". The club's policies set whether it is on or off by default, and each host can override it for their own table, with `PUT /api/game-nights/{id}/nominations/{nid}/table-teach` and the `set_table_teach` tool (decided 2026-12-10, built: at that table the teaching policies follow the host's switch). Placement rules are now called Policies (task T222).
 
 ---
 

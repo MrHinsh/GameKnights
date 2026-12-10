@@ -192,4 +192,7 @@ public interface IManagePlacementRules
     Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct);
     /// <summary>The night's rules that are on, in order, ready to check seats.</summary>
     Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct);
+
+    /// <summary>Whether the night's policies give table teach by default (a teaching policy is on), before any host's switch (FR-046a, T221).</summary>
+    Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct);
 }

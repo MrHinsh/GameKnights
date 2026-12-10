@@ -294,17 +294,27 @@ public sealed class ManagePlacementRules(
         return result;
     }
 
+    public async Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct) =>
+        Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && registry.Get(c.Name).Feature == PolicyFeature.Teaching);
+
     public async Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct)
     {
         var all = await repo.GetAllAsync(ct);
         var nightChoices = Choices(PolicyLevels.Night(all, night));
         var on = nightChoices.Where(c => c.On && registry.All.Any(r => r.Name == c.Name)).Select(c => registry.Get(c.Name)).ToList();
+        var offered = await selection.GetOfferedGamesAsync(night, ct);
+        // A host's table-teach switch (FR-046a, T221) overrides the club's teaching policies for their table only.
+        var tableTeach = offered.SelectMany(o => o.Hosts.Where(h => h.TableTeach is not null).Select(h => (o.GameId, h.Host, On: h.TableTeach!.Value))).ToList();
+        if (tableTeach.Any(t => t.On))
+        {
+            on.AddRange(registry.All.Where(r => r.Feature == PolicyFeature.Teaching && on.All(x => x.Name != r.Name)));
+        }
+
         if (on.Count == 0)
         {
             return NoPlacementRules.Instance;
         }
 
-        var offered = await selection.GetOfferedGamesAsync(night, ct);
         var weights = (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Weight);
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
@@ -312,25 +322,35 @@ public sealed class ManagePlacementRules(
             ballots.GroupBy(b => b.Voter).ToDictionary(g => g.Key, g => g.First()),
             on.ToDictionary(r => r.Name, r => nightChoices.First(c => c.Name == r.Name).Settings ?? all.GetValueOrDefault(SettingsKey(r.Name))),
             on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(DataKey(r.Name))));
-        return new NightRules(registry, on.Select(r => r.Name).ToList(), snapshot, weights, teaching);
+        var clubOn = nightChoices.Where(c => c.On).Select(c => c.Name).ToHashSet();
+        return new NightRules(registry, on.Select(r => r.Name).ToList(), snapshot, weights, teaching, tableTeach, clubOn);
     }
 
     /// <summary>A night's rules in the organiser's order, evaluated on a seat.</summary>
     private sealed class NightRules(
         OptionRegistry<IPlacementRule> registry, IReadOnlyList<string> names, PlacementSnapshot snapshot, IReadOnlyDictionary<GameId, decimal> weights,
-        IReadOnlyList<(GameId Game, PersonId Host, TeachingChoice Teaching)> teaching) : IPlacementRules
+        IReadOnlyList<(GameId Game, PersonId Host, TeachingChoice Teaching)> teaching,
+        IReadOnlyList<(GameId Game, PersonId Host, bool On)> tableTeach, IReadOnlySet<string> clubOn) : IPlacementRules
     {
         private readonly List<IPlacementRule> rules = names.Select(registry.Get).ToList();
 
+        private bool? Switch(GameId game, PersonId host) =>
+            tableTeach.Where(t => t.Game == game && t.Host == host).Select(t => (bool?)t.On).FirstOrDefault();
+
+        // At a table whose host set table teach, the teaching policies follow the switch; elsewhere the club's policy.
+        private List<IPlacementRule> RulesFor(GameId game, PersonId host) => Switch(game, host) is { } on
+            ? rules.Where(r => r.Feature != PolicyFeature.Teaching || on).ToList()
+            : rules.Where(r => r.Feature != PolicyFeature.Teaching || clubOn.Contains(r.Name)).ToList();
+
         private PlacementTable Table(GameId game, PersonId host, IReadOnlyList<PersonId> seated) => new(
             game, host, weights.GetValueOrDefault(game),
-            teaching.Any(t => t.Game == game && t.Host == host && t.Teaching == TeachingChoice.WillingToTeach),
+            Switch(game, host) == true || teaching.Any(t => t.Game == game && t.Host == host && t.Teaching == TeachingChoice.WillingToTeach),
             seated);
 
         public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated)
         {
             var table = Table(game, host, seated);
-            return rules
+            return RulesFor(game, host)
                 .Select(r => (Rule: r, Check: r.Check(person, table, snapshot)))
                 .Where(x => x.Check.Verdict != PlacementVerdict.Allow)
                 .Select(x => new PlacementResult(x.Rule.Name, x.Rule.Kind, x.Check.Verdict, x.Check.Reason, x.Check.NeutralReason))
@@ -340,7 +360,7 @@ public sealed class ManagePlacementRules(
         public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated)
         {
             var table = Table(game, host, seated);
-            var soft = rules.Where(r => r.Kind == PlacementRuleKind.Soft).ToList();
+            var soft = RulesFor(game, host).Where(r => r.Kind == PlacementRuleKind.Soft).ToList();
             // Earlier in the organiser's order weighs more: 2^(n-1-i).
             return soft.Select((r, i) => r.Check(person, table, snapshot).Verdict == PlacementVerdict.Prefer ? 1 << (soft.Count - 1 - i) : 0).Sum();
         }

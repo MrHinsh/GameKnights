@@ -87,6 +87,7 @@ public class ParityTests
         new("Selection", "Add or remove an expansion", ["AddExpansionAsync", "RemoveExpansionAsync"], HostCall, ["add_expansion", "remove_expansion"]),
         new("Selection", "Say how players learn a nominated game", ["SetTeachingAsync"], HostCall, ["set_nomination_teaching"]),
         new("Selection", "Give a nominated game a tutorial link", ["SetTutorialLinkAsync"], HostCall, ["set_tutorial_link"]),
+        new("Selection", "Turn table teach on or off for my own table (M107)", ["SetTableTeachAsync"], HostCall, ["set_table_teach"]),
         new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Organiser: nominate or withdraw a game for a chosen member, at any time", ["NominateForMemberAsync", "WithdrawNominationForMemberAsync"], null, ["nominate_for_member"],
             NoScreenBecause: "Acting for a chosen member on /host-call (T149) needs a design board Martin has approved; the operations and tool come first (NM-17)."),

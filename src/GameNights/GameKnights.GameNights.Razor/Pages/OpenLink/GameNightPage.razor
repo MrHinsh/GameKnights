@@ -227,6 +227,22 @@ else
         </ul>
     </section>
 
+    @if (View.Participants.FirstOrDefault(IsViewer) is { } mine && !View.Cancelled)
+    {
+        @* The phone picks bar (board 3): the viewer's picks, fixed to the bottom of the screen. *@
+        <aside class="picks-bar gn-mybar" aria-label="Your picks">
+            <span class="label">Your picks</span>
+            @if (mine.Picks.Count == 0)
+            {
+                <span class="meta">none yet</span>
+            }
+            else
+            {
+                <span class="pills">@for (var i = 0; i < mine.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@NameOf(mine.Picks[i])</span>}</span>
+            }
+            <a class="button primary" href="@PicksHref(mine)">Edit my picks</a>
+        </aside>
+    }
     <footer class="gn-foot">
         <span><strong>@View.ClubName</strong></span>
         <span class="row">Share the sign-up: <a href="@ClubLink">@ClubLink</a> <button type="button" @onclick="CopyLink" aria-label="Copy the club link">@(Copied ? "Copied" : "Copy")</button></span>

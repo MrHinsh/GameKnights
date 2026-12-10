@@ -156,6 +156,57 @@ public class NightPageBoardTests(RunningApp app)
     }
 
     [Fact]
+    public async Task On_a_phone_the_picks_bar_is_fixed_to_the_bottom_and_whos_coming_fits_with_no_sideways_scroll()
+    {
+        var page = await PageAsync(375, 812);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await page.GetByLabel("Not on the list? Type your name").FillAsync("Phonebar");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+
+        // The vote screen (board 3): the picks bar stays at the bottom of the screen.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Phonebar's picks", Exact = true })).ToBeVisibleAsync();
+        await AssertFixedToBottom(page, page.Locator(".picks-bar").First);
+        await Shot(page, "vote-bar-375.png");
+
+        // The night's page (board 1): the same bar, and Who's coming reflowed to the width.
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await AssertFixedToBottom(page, page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" }));
+        Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth"), "The page scrolls sideways.");
+        Assert.True(await page.Locator(".gn-who table").EvaluateAsync<bool>("t => t.scrollWidth <= t.parentElement.clientWidth + 1"), "Who's coming is wider than the screen.");
+        await Shot(page, "night-bar-375.png");
+    }
+
+    private static async Task AssertFixedToBottom(IPage page, ILocator bar)
+    {
+        await Assertions.Expect(bar).ToBeVisibleAsync();
+        Assert.Equal("fixed", await bar.EvaluateAsync<string>("e => getComputedStyle(e).position"));
+        await page.Mouse.WheelAsync(0, 2000);
+        var bottom = await bar.EvaluateAsync<double>("e => Math.abs(e.getBoundingClientRect().bottom - window.innerHeight)");
+        Assert.True(bottom < 2, $"The picks bar is {bottom}px off the bottom.");
+    }
+
+    [Fact]
+    public async Task A_host_turns_table_teach_on_for_their_table_and_back_to_the_clubs_policy()
+    {
+        var night = (await UpcomingAsync())[1];
+        var page = await PageAsync(1280, 900);
+        await JoinAndHost(page, app.ClubLinkPath + "/nights/" + night.Id.Value, "Teachhost");
+        await NominateAsync(page, "Azul");
+        var item = page.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Azul" });
+        var toggle = item.GetByRole(AriaRole.Switch, new() { Name = "Table teach at my Azul table" });
+        await Assertions.Expect(item).ToContainTextAsync(new Regex("The club's policy: (on|off)\\."));
+        var byDefault = await toggle.IsCheckedAsync();
+        await toggle.ClickAsync();
+        await Assertions.Expect(item).ToContainTextAsync("Your choice for this table.");
+        await Assertions.Expect(toggle).ToBeCheckedAsync(new() { Checked = !byDefault });
+        await item.GetByRole(AriaRole.Button, new() { Name = "Use the club's policy" }).ClickAsync();
+        await Assertions.Expect(item).ToContainTextAsync(new Regex("The club's policy: (on|off)\\."));
+        await Assertions.Expect(toggle).ToBeCheckedAsync(new() { Checked = byDefault });
+    }
+
+    [Fact]
     public async Task The_old_hosting_address_opens_the_night_page_with_hosting_shown()
     {
         var night = (await UpcomingAsync())[1];

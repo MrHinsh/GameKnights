@@ -108,7 +108,7 @@ PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Lin
 > and a night freezes its policies when it opens; it holds which policies are on and their settings, while
 > the order is always the club's (fields not named; T222). "Table teach" (Players who need a teach
 > at teaching tables) is on or off by default as the club's policy sets it, and a host may override
-> it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; where the host's choice is stored is not decided). The "closes
+> it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; stored on the nomination as TableTeach, null following the club's policy). The "closes
 > soon" lead time becomes up to 3 reminders, each with its own lead time and its channels (browser
 > notification, email or both) (NM-13); browser notifications have no data model yet. Organisers
 > are not flagged as newcomers automatically (NM-18). Backups are blobs in the blob container

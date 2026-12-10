@@ -21,7 +21,8 @@ public sealed class HostCallScreen(
     IFindAGame find,
     INominate nominate,
     GameKnights.People.Contracts.IPeopleQueries people,
-    CurrentMember current)
+    CurrentMember current,
+    GameKnights.Seating.Contracts.IManagePlacementRules policies)
 {
     public async Task<ApiResult<HostCallView>> GetAsync(CancellationToken ct)
     {
@@ -43,6 +44,7 @@ public sealed class HostCallScreen(
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
+        var tableTeachByDefault = await policies.TableTeachByDefaultAsync(nightId, ct);
         var role = await membership.GetRoleAsync(me, ct);
         // A name-only member hosts without an account (decided 2026-12-09); an account must have joined.
         if (role is null && await people.GetAsync(me, ct) is not { Kind: GameKnights.People.Contracts.PersonKindDto.NameOnly })
@@ -81,7 +83,9 @@ public sealed class HostCallScreen(
                     Math.Max(details[m.GameId].MaxPlayers, m.h.Expansions.Select(e => e.MaxPlayers ?? 0).DefaultIfEmpty(0).Max()),
                     m.h.Teaching.ToString(),
                     m.h.TutorialLink,
-                    NeedsTeach(m.GameId)))
+                    NeedsTeach(m.GameId),
+                    m.h.TableTeach,
+                    tableTeachByDefault))
                 .OrderByDescending(m => m.Preferred).ThenBy(m => m.Game.Name)
                 .ToList()));
     }
@@ -213,6 +217,16 @@ public sealed class HostCallScreen(
         }
 
         var r = await nominate.SetTeachingAsync(night, nominationId, choice, me, ct);
+        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+    }
+
+    /// <summary>The host's table-teach switch for their own table (FR-046a, T221); null goes back to the club's policy.</summary>
+    public Task<ApiResult<HostCallView>> SetTableTeachAsync(GameNightId night, Guid nominationId, bool? on, CancellationToken ct) =>
+        AsMeAsync(me => SetTableTeachForAsync(night, nominationId, on, me, ct));
+
+    public async Task<ApiResult<HostCallView>> SetTableTeachForAsync(GameNightId night, Guid nominationId, bool? on, PersonId me, CancellationToken ct)
+    {
+        var r = await nominate.SetTableTeachAsync(night, nominationId, on, me, ct);
         return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
