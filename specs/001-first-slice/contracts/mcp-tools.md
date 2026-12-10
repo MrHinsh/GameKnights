@@ -27,7 +27,7 @@ and are designed around journeys rather than one per API operation.
 | --- | --- | --- | --- |
 | `who_am_i` | People | Your person id, name and role (decided 2026-12-10, T228: no club link; the app resolves the one club's link) | `GET /api/me` |
 | `list_upcoming_nights` | GameNights | Upcoming nights, whether you're coming, which stage is open; decided 2026-12-10 (board 17, T230): every scheduled night with its phase, close time and whether you're hosting | `GET /api/me/nights` |
-| `get_my_account`, `set_my_account` | People | Your account: display name, sign-in email and optional BoardGameGeek username; set changes the name and the BGG username (empty clears it) (board 22, T237) | `GET`/`PUT /api/me/account` |
+| `get_my_account`, `set_my_account` | People | Your account: display name, sign-in email and optional BoardGameGeek username; set changes the name and the BGG username (empty clears it) and, optionally, the Board Game Arena username (left out keeps it, empty clears it) (board 22, T237, T242) | `GET`/`PUT /api/me/account` |
 | `list_past_nights` | GameNights | Past nights, newest first, ten a page, each with its published tables; narrow by game or first name (board 20, T235) | `GET /api/past-nights` |
 | `get_night` | GameNights | One night in full: games offered, who's coming and their picks, tables | `GET /api/me/nights/{id}` |
 | `register_for_night` | GameNights | Sign yourself up for a night (in Democracy, signing up goes with your picks: follow it with `set_my_picks`; M23) | `PUT /api/me/nights/{id}/registration` |

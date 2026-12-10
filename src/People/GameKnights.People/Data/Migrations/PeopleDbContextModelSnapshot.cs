@@ -22,6 +22,10 @@ namespace GameKnights.People.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BgaUsername")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BggUsername")
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");

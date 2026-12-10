@@ -93,11 +93,11 @@ public sealed class MeScreen(
             return MembersOnly<MyAccountView>();
         }
 
-        var saved = await account.SaveAsync(me.Id, change.Name ?? "", change.BggUsername, ct);
+        var saved = await account.SaveAsync(me.Id, change.Name ?? "", change.BggUsername, ct, change.BgaUsername);
         return saved.IsSuccess ? ApiResult<MyAccountView>.Success(ToView(saved.Value!)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
     }
 
-    private static MyAccountView ToView(MyAccountDto a) => new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername);
+    private static MyAccountView ToView(MyAccountDto a) => new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername);
 
     private async Task<ApiResult<T>> AsMeAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
         await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();

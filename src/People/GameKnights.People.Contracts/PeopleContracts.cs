@@ -63,6 +63,65 @@ public interface IMergePeople
 }
 
 /// <summary>
+/// Driving port (FR-006a, T234): a signed-in member, the first time they open a night, says which name-only
+/// member they are, or that they are new. One claim only; either answer ends the step for good.
+/// </summary>
+public interface IClaimName
+{
+    /// <summary>Whether the account still has the step: not yet answered.</summary>
+    Task<bool> NeedsStepAsync(PersonId account, CancellationToken ct);
+
+    /// <summary>Merge <paramref name="nameOnly"/> into the account, or with null, "None of these, I'm new".</summary>
+    Task<Result<PersonSummary>> ClaimAsync(PersonId account, PersonId? nameOnly, CancellationToken ct);
+}
+
+/// <summary>Driving port (FR-006a, T234): an organiser undoes a member's self-merge, putting everything back as it was.</summary>
+public interface IUndoMerge
+{
+    /// <summary><paramref name="account"/> is the member who claimed a name; their claim is undone.</summary>
+    Task<Result<PersonSummary>> UndoAsync(PersonId account, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>A member's claim, for the organiser dashboard's line until an organiser dismisses or undoes it.</summary>
+public sealed record ClaimNoticeDto(PersonId Account, string AccountName, PersonId NameOnly, string Name, DateTimeOffset At);
+
+/// <summary>Driving port: the claims organisers have not yet dismissed (FR-006a, T234).</summary>
+public interface IClaimNotices
+{
+    Task<IReadOnlyList<ClaimNoticeDto>> ListAsync(CancellationToken ct);
+
+    /// <summary>The line goes from the dashboard; the claim stays.</summary>
+    Task<Result<bool>> DismissAsync(PersonId account, CancellationToken ct);
+}
+
+/// <summary>A signed-in member claimed a name-only member as themselves (FR-006a); audited with the member as actor.</summary>
+public sealed record NameClaimed(PersonId Account, PersonId NameOnly, string Name)
+    : DomainEvent, IAuditableEvent
+{
+    public PersonId? Actor => Account;
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(NameClaimed);
+    public string Subject => Account.ToString();
+    public string? Before => NameOnly.ToString();
+    public string? After => Account.ToString();
+}
+
+/// <summary>
+/// An organiser undid a member's self-merge (FR-006a): every module puts back what the merge changed, from its
+/// merge record. Audited with the organiser as actor.
+/// </summary>
+public sealed record NameClaimUndone(PersonId Account, PersonId NameOnly, PersonId Organiser)
+    : DomainEvent, IAuditableEvent
+{
+    public PersonId? Actor => Organiser;
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(NameClaimUndone);
+    public string Subject => Account.ToString();
+    public string? Before => Account.ToString();
+    public string? After => NameOnly.ToString();
+}
+
+/// <summary>
 /// Driving port: an organiser changes a member's display name for them, signed-in members included
 /// (FR-027a). Their sign-in and email are not settings and stay theirs.
 /// </summary>
@@ -72,7 +131,7 @@ public interface IRenameMember
 }
 
 /// <summary>A signed-in member's own account (board 22, My account): name, sign-in email and optional BGG username.</summary>
-public sealed record MyAccountDto(PersonId Id, string DisplayName, string? Email, string? BggUsername);
+public sealed record MyAccountDto(PersonId Id, string DisplayName, string? Email, string? BggUsername, string? BgaUsername = null);
 
 /// <summary>
 /// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their
@@ -82,7 +141,7 @@ public sealed record MyAccountDto(PersonId Id, string DisplayName, string? Email
 public interface IMyAccount
 {
     Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct);
-    Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct);
+    Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct, string? bgaUsername = null);
 }
 
 /// <summary>A member set, changed or cleared their BoardGameGeek username (T237); audited.</summary>
@@ -93,6 +152,16 @@ public sealed record BggUsernameChanged(PersonId PersonId, string? From, string?
     public string Subject => PersonId.ToString();
     public string? Before => $"BGG username: {From ?? "not set"}";
     public string? After => $"BGG username: {To ?? "not set"}";
+}
+
+/// <summary>A member set, changed or cleared their Board Game Arena username (T242); audited.</summary>
+public sealed record BgaUsernameChanged(PersonId PersonId, string? From, string? To, PersonId? Actor, Channel Channel)
+    : DomainEvent, IAuditableEvent
+{
+    public string Action => "MemberSettingsChanged";
+    public string Subject => PersonId.ToString();
+    public string? Before => $"BGA username: {From ?? "not set"}";
+    public string? After => $"BGA username: {To ?? "not set"}";
 }
 
 /// <summary>A member's display name changed for them by an organiser (FR-027a); audited with the organiser as actor.</summary>

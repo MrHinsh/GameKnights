@@ -40,9 +40,13 @@
                 <p class="me-value">@View.Email</p>
                 <span class="me-hint">You sign in with this. It is yours: organisers cannot change it.</span>
             </div>
-            <label class="me-field" for="bgg">BoardGameGeek username (optional)
-                <input id="bgg" @bind="Bgg" @bind:event="oninput" maxlength="50" placeholder="Your BGG username" autocomplete="off" />
-                <span class="me-hint">Links your BGG collection so your games join the club's Collection, and later shows your GeekMarket listings in For sale. Both come in later releases.</span>
+            <label class="me-field" for="bgg">BGG username
+                <input id="bgg" @bind="Bgg" @bind:event="oninput" maxlength="50" placeholder="Your BoardGameGeek username" autocomplete="off" />
+                <span class="me-hint">Used for the club Collection (the games you own) and want-to-play (the games on your BGG want-to-play list). Also, later, your GeekMarket listings in For sale.</span>
+            </label>
+            <label class="me-field" for="bga">Board Game Arena username (optional)
+                <input id="bga" @bind="Bga" @bind:event="oninput" maxlength="50" placeholder="Your BGA username" autocomplete="off" />
+                <span class="me-hint">For planning online games.</span>
             </label>
             <div class="row">
                 <button type="submit" class="primary" disabled="@(Busy || !Changed)">Save</button>
@@ -63,25 +67,26 @@
     }
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek username. Your email is your sign-in and stays as it is. Sign out is in the Me menu.</p>
+<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your email is your sign-in and stays as it is. Sign out is in the Me menu.</p>
 
 @code {
     private MyAccountView? View;
     private string Name = "";
     private string Bgg = "";
-    private string NotificationsHint = "Email notifications for each step of a night";
+    private string Bga = "";
+    private string NotificationsHint = "Email and browser notifications for each step of a night";
     private string? Error;
     private string? Status;
     private bool Busy;
 
-    private bool Changed => View is not null && (Name.Trim() != View.Name || Bgg.Trim() != (View.BggUsername ?? ""));
+    private bool Changed => View is not null && (Name.Trim() != View.Name || Bgg.Trim() != (View.BggUsername ?? "") || Bga.Trim() != (View.BgaUsername ?? ""));
 
     protected override async Task OnInitializedAsync()
     {
         Show(await Api.GetMyAccountAsync(), null);
         if (await Api.GetMyChannelsAsync() is { Ok: true, Value: { } emails })
         {
-            NotificationsHint = $"Email notifications for each step of a night · {emails.Count(e => e.On)} of {emails.Count} on";
+            NotificationsHint = $"Email and browser notifications for each step of a night · {emails.Count(e => e.On || e.Browser)} of {emails.Count} on";
         }
     }
 
@@ -91,7 +96,7 @@
         Error = null;
         try
         {
-            Show(await Api.SaveMyAccountAsync(new MyAccountChange(Name, Bgg)), "Your account is saved.");
+            Show(await Api.SaveMyAccountAsync(new MyAccountChange(Name, Bgg, Bga)), "Your account is saved.");
         }
         finally
         {
@@ -103,6 +108,7 @@
     {
         Name = View?.Name ?? "";
         Bgg = View?.BggUsername ?? "";
+        Bga = View?.BgaUsername ?? "";
         Error = null;
     }
 
