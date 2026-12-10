@@ -115,6 +115,9 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'Organiser__SetupToken', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Organiser--SetupToken)' }
         { name: 'Bgg__UseRecordedStub', value: 'false' }
         { name: 'Bgg__Token', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Bgg--Token)' }
+        // Browser notifications (board 19): the VAPID pair Setup-Environment.ps1 makes once.
+        { name: 'WebPush__PublicKey', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/WebPush--PublicKey)' }
+        { name: 'WebPush__PrivateKey', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/WebPush--PrivateKey)' }
         { name: 'Storage__BlobEndpoint', value: storage.properties.primaryEndpoints.blob }
         // The club's database: one SQLite file in the site's persistent home folder.
         { name: 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', value: 'true' }

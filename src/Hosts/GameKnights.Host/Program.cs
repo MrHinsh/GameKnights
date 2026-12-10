@@ -172,6 +172,11 @@ app.UseAuthorization();
 app.UseAttendeeCookie();
 app.UseAntiforgery();
 app.MapStaticAssets();
+// The browser-notification service worker (board 19) must be served from the site's root to cover every page.
+app.MapGet("/push-sw.js", (IWebHostEnvironment env) =>
+    env.WebRootFileProvider.GetFileInfo("_content/Web/push-sw.js") is { Exists: true } file
+        ? Results.Stream(file.CreateReadStream(), "text/javascript")
+        : Results.NotFound()).AllowAnonymous().ExcludeFromDescription();
 
 app.MapDefaultEndpoints();
 app.MapGameKnightsApi(useDevSignIn);

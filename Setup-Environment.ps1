@@ -212,6 +212,24 @@ foreach ($k in $keys) {
     Add-Finding 'Keys' $k.Name 'created' $k.Why
 }
 
+# Browser notifications (board 19): the club's VAPID key pair for Web Push, made once. Changing it would cut off
+# every browser that turned notifications on, so an existing pair is kept.
+$vapidPresent = ($present -contains 'WebPush--PublicKey') -and ($present -contains 'WebPush--PrivateKey')
+if ($vapidPresent) { Add-Finding 'Keys' 'WebPush--PublicKey, WebPush--PrivateKey' 'ok' 'browser notifications' }
+elseif ($readOnly -or -not $vaultName) { Add-Finding 'Keys' 'WebPush--PublicKey, WebPush--PrivateKey' 'missing' 'browser notifications' }
+else {
+    $ec = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+    try {
+        $p = $ec.ExportParameters($true)
+        $b64url = { param([byte[]]$b) [Convert]::ToBase64String($b).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+        Set-Key 'WebPush--PublicKey' (& $b64url ([byte[]](@(4) + $p.Q.X + $p.Q.Y)))
+        Set-Key 'WebPush--PrivateKey' (& $b64url $p.D)
+    }
+    finally { $ec.Dispose() }
+    $present += 'WebPush--PublicKey', 'WebPush--PrivateKey'
+    Add-Finding 'Keys' 'WebPush--PublicKey, WebPush--PrivateKey' 'created' 'browser notifications'
+}
+
 # Deployment values kept in the vault, not the repository.
 function Get-KeyOrBlank([string]$Name) { if ($present -contains $Name) { Get-Key $Name } else { '' } }
 $customDomain = Get-KeyOrBlank 'Site--CustomDomain'

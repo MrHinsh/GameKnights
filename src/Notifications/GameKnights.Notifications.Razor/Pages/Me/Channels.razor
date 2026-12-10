@@ -274,7 +274,7 @@
         {
             try
             {
-                Push = await JS.InvokeAsync<IJSObjectReference>("import", "/push.js");
+                Push = await JS.InvokeAsync<IJSObjectReference>("import", "/_content/Web/push.js");
                 Browser = await Push!.InvokeAsync<PushState>("state");
             }
             catch (JSException)
