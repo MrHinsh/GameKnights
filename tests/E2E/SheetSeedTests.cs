@@ -89,6 +89,36 @@ public class SheetSeedTests
     }
 
     [Fact]
+    public async Task The_seed_goes_through_the_club_import_so_importing_the_same_file_again_adds_nothing()
+    {
+        // FR-052: one importer. Whatever the seed wrote, the Import page's import finds already there.
+        var ct = TestContext.Current.CancellationToken;
+        var file = Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json");
+        var db = Path.Combine(Path.GetTempPath(), $"bgc-sheet-{Guid.NewGuid():N}.db");
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+            .UseEnvironment("Development")
+            .UseSetting("Database:Sqlite", $"Data Source={db}")
+            .UseSetting("Workers:Enabled", "false")
+            .UseSetting("Bgg:UseRecordedStub", "true")
+            .UseSetting("Seed:Club", "Sheet")
+            .UseSetting("Seed:SheetFile", file));
+
+        using var scope = factory.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
+        var parsed = GameKnights.Api.Screens.ClubImport.Read(await File.ReadAllTextAsync(file, ct));
+        var check = await sp.GetRequiredService<GameKnights.Api.Screens.ClubImport>().ImportAsync(organiser, parsed! with { Current = null, OneOffs = null }, true, ct);
+
+        Assert.True(check.Ok, check.Message);
+        foreach (var kind in new[] { "Members", "Games", "Series", "Past nights" })
+        {
+            var count = Assert.Single(check.Value!.Counts, c => c.Kind == kind);
+            Assert.Equal(0, count.Added);
+            Assert.True(count.Skipped > 0, $"{kind}: nothing seen");
+        }
+    }
+
+    [Fact]
     public async Task The_scenario_makes_one_Monday_series_owning_its_nights_and_a_one_off_outside_it()
     {
         var ct = TestContext.Current.CancellationToken;

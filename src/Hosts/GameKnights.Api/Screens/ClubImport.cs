@@ -42,6 +42,25 @@ public sealed class ClubImport(
 {
     public static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
+    /// <summary>
+    /// Delivers what the import has raised so far, for a caller with no background dispatcher (the build-time seed,
+    /// which runs before the app starts). Null in the running app, where the import waits for delivery instead.
+    /// </summary>
+    public Func<CancellationToken, Task>? Settle { get; set; }
+
+    /// <summary>Read a club import file from its text; null when it is not one.</summary>
+    public static ClubFile? Read(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<ClubFile>(json, FileJson);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     // The file's shape (contracts/club-import.md); unknown properties are ignored.
     public sealed record ClubFile(
         ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current,
@@ -236,8 +255,11 @@ public sealed class ClubImport(
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
 
+        await SettleAsync(dry, ct);
         var seriesByDay = await ImportSeriesAsync(file, today, organiser, dry, T, warnings, ct);
+        await SettleAsync(dry, ct);
         await ImportHistoryAsync(file, settings, today, organiser, dry, Who, games, seriesByDay, T, warnings, ct);
+        await SettleAsync(dry, ct);
 
         Guid? currentId = null;
         DateOnly? currentDate = null;
@@ -247,10 +269,19 @@ public sealed class ClubImport(
         }
 
         await ImportOneOffsAsync(file, today, organiser, dry, T, warnings, ct);
+        await SettleAsync(dry, ct);
 
         var order = new[] { "Members", "Games", "Series", "Past nights", "Past tables", "This week's night", "One-off nights", "Nominations", "Registrations", "Ballots" };
         var counts = order.Where(tallies.ContainsKey).Select(k => new ImportCountView(k, tallies[k].Added, tallies[k].Skipped)).ToList();
         return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, counts, warnings, currentId, currentDate));
+    }
+
+    private async Task SettleAsync(bool dry, CancellationToken ct)
+    {
+        if (!dry && Settle is not null)
+        {
+            await Settle(ct);
+        }
     }
 
     /// <summary>
@@ -443,6 +474,12 @@ public sealed class ClubImport(
         // Selection sets up the night's phases as the night's opening is delivered (a series created by this import may have just opened it).
         for (var i = 0; !dry && nightId is { } opening && i < 80 && (await selection.GetPhasesAsync(opening, ct)).Count == 0; i++)
         {
+            if (Settle is not null)
+            {
+                await Settle(ct);
+                continue;
+            }
+
             await Task.Delay(250, ct);
         }
 
