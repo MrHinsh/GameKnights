@@ -86,6 +86,9 @@ public sealed class Person
             Email = signInEmail.IsVerified ? email.Trim() : null,
             CreatedAt = now,
         };
+        // FR-027b: where emails go starts as the verified email from first sign-in, if any.
+        person.NotificationsEmail = person.Email;
+        person.NotificationsEmailConfirmed = person.Email is not null;
         person._identities.Add(identity);
         return Result<Person>.Ok(person);
     }
@@ -206,10 +209,53 @@ public sealed class Person
         if (!string.IsNullOrWhiteSpace(email))
         {
             Email = email.Trim();
+            if (NotificationsEmail is null)
+            {
+                NotificationsEmail = Email;
+                NotificationsEmailConfirmed = true;
+            }
         }
 
         AddIdentity(identity);
     }
+
+    /// <summary>
+    /// Where the club's emails go (FR-027b, T251), separate from the sign-in; null means no emails. It starts
+    /// as the verified sign-in email and the member may change or clear it.
+    /// </summary>
+    public string? NotificationsEmail { get; private set; }
+
+    /// <summary>
+    /// Whether the address was confirmed: true for the verified sign-in email it started as; an address the
+    /// member typed is stored as entered, unconfirmed (no confirmation link yet, NM-39 open).
+    /// </summary>
+    public bool NotificationsEmailConfirmed { get; private set; }
+
+    /// <summary>Set, change or clear (empty) the notifications email; a malformed address is refused.</summary>
+    public Refusal? SetNotificationsEmail(string? address)
+    {
+        var clean = string.IsNullOrWhiteSpace(address) ? null : address.Trim();
+        if (clean is not null && NotificationsEmails.Validate(clean) is { } invalid)
+        {
+            return invalid;
+        }
+
+        if (string.Equals(clean, NotificationsEmail, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        NotificationsEmail = clean;
+        NotificationsEmailConfirmed = clean is not null && string.Equals(clean, Email, StringComparison.OrdinalIgnoreCase);
+        return null;
+    }
+
+    /// <summary>
+    /// How the sign-in is shown on My account, read only: the provider's name (from the Auth0 subject's
+    /// connection, such as "google-oauth2|…") and the sign-in email, or the name when there is none.
+    /// </summary>
+    public (string Provider, string Display) SignInShown() =>
+        (SignInProviders.Name(_identities.FirstOrDefault()), Email ?? DisplayName);
 
     public void Rename(string name)
     {
@@ -261,6 +307,56 @@ public sealed class Person
 
         BgaUsername = clean;
         return null;
+    }
+}
+
+/// <summary>The notifications email's format (FR-027b): one @, a name before it and a dotted domain after, no spaces.</summary>
+public static class NotificationsEmails
+{
+    public const int MaxLength = 254;
+
+    public static Refusal? Validate(string address)
+    {
+        var at = address.IndexOf('@', StringComparison.Ordinal);
+        var domain = at < 0 ? "" : address[(at + 1)..];
+        var valid = address.Length <= MaxLength
+            && at > 0
+            && address.LastIndexOf('@') == at
+            && !address.Any(char.IsWhiteSpace)
+            && domain.Contains('.', StringComparison.Ordinal)
+            && !domain.StartsWith('.') && !domain.EndsWith('.')
+            && !domain.Contains("..", StringComparison.Ordinal);
+        return valid ? null : Refuse.Invalid("email-invalid", "Enter an email address like name@example.com.");
+    }
+}
+
+/// <summary>The sign-in provider's name as a member knows it, from the identity Auth0 (or the development sign-in) gave.</summary>
+public static class SignInProviders
+{
+    public static string Name(SignInIdentity? identity)
+    {
+        if (identity is null)
+        {
+            return "your sign-in";
+        }
+
+        if (identity.Provider == "development")
+        {
+            return "the development sign-in";
+        }
+
+        var connection = identity.Subject.Split('|')[0].ToLowerInvariant();
+        return connection switch
+        {
+            "google-oauth2" => "Google",
+            "windowslive" or "microsoft" or "waad" => "Microsoft",
+            "github" => "GitHub",
+            "apple" => "Apple",
+            "facebook" => "Facebook",
+            "email" or "sms" => "an email code",
+            "auth0" => "email and password",
+            _ => "your sign-in",
+        };
     }
 }
 

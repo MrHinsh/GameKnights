@@ -488,7 +488,7 @@ The night guide's page route is open (plan NM-40; proposed `/n/{link}/nights/{da
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | /me | Member | `MeView` gains `signIn` (`{ provider, display }`, read only, for "Signed in with Google as {name or email}") and `notificationsEmail` (`{ address?, confirmed }`). A person is found by their Auth0 identity, never by email |
-| PUT | /me/notifications-email | Member | `{ email \| null }`: set, change or clear where emails go. Defaults to the verified email from first sign-in. With none, no emails are sent. MCP `set_notifications_email`. Not built |
+| PUT | /me/notifications-email | Member | `{ email \| null }`: set, change or clear where emails go. Defaults to the verified email from first sign-in. With none, no emails are sent. MCP `set_notifications_email`. Built (T251): the format is checked and the address stored as entered, unconfirmed |
 | POST | /me/notifications-email/confirm | Open (the link's token) | Only if plan NM-39 (a) is accepted: confirms a changed address from the link emailed to it when SMTP is configured; with no SMTP the address is stored unconfirmed. MCP `confirm_notifications_email`. Not built |
 
 There is no operation to change the sign-in. Whether organisers see a member's notifications email is

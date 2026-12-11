@@ -10,7 +10,7 @@ namespace GameKnights.People.Mcp;
 public sealed class MeTools
 {
     [McpServerTool(Name = "who_am_i", ReadOnly = true, Idempotent = true)]
-    [Description("Who you are signed in as in the board game club: your person id, your name and your role (Member or Organiser), and whether you are a system admin (who looks after the club's theme and email). Call this first to know whose nights, picks and tables the other tools act on.")]
+    [Description("Who you are signed in as in the board game club: your person id, your name and your role (Member or Organiser), whether you are a system admin (who looks after the club's theme and email), how you sign in (read only, for example Google and your email; never changed on the site) and your notifications email, where the club's emails go (none means no emails). Call this first to know whose nights, picks and tables the other tools act on.")]
     public static async Task<MeView> WhoAmI(IClubApi api, CancellationToken ct) => Answer.From(await api.GetMeAsync(ct));
 
     [McpServerTool(Name = "get_my_account", ReadOnly = true, Idempotent = true)]
@@ -26,4 +26,12 @@ public sealed class MeTools
         CancellationToken ct,
         [Description("Your Board Game Arena username; leave out to keep it, empty to clear it.")] string? bgaUsername = null) =>
         Answer.From(await api.SaveMyAccountAsync(new MyAccountChange(name, bggUsername, bgaUsername), ct));
+
+    [McpServerTool(Name = "set_notifications_email", Idempotent = true)]
+    [Description("Set, change or clear your notifications email: where the club's emails go, separate from how you sign in. Give an address like name@example.com, or an empty one to clear it; with none you get no emails from the club. It is stored as entered. Which emails you get is set in Notifications.")]
+    public static async Task<MyAccountView> SetNotificationsEmail(
+        IClubApi api,
+        [Description("The email address the club's emails go to; empty to have none.")] string? email,
+        CancellationToken ct) =>
+        Answer.From(await api.SetNotificationsEmailAsync(new NotificationsEmailChange(email), ct));
 }

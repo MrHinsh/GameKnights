@@ -289,7 +289,34 @@ public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IM
         return Result<MyAccountDto>.Ok(View(me));
     }
 
-    private static MyAccountDto View(Person p) => new(p.Id, p.DisplayName, p.Email, p.BggUsername, p.BgaUsername);
+    public async Task<Result<MyAccountDto>> SetNotificationsEmailAsync(PersonId person, string? email, CancellationToken ct)
+    {
+        var me = await people.GetAsync(person, ct);
+        if (me is null || me.MergedInto is not null || me.Kind != PersonKind.Account)
+        {
+            return Refuse.NotFound("person-not-found", "Sign in with your account first.");
+        }
+
+        var from = me.NotificationsEmail;
+        if (me.SetNotificationsEmail(email) is { } refused)
+        {
+            return refused;
+        }
+
+        if (me.NotificationsEmail != from)
+        {
+            people.Outbox.Add(new NotificationsEmailChanged(me.Id, from is not null, me.NotificationsEmail is not null, me.Id, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
+            await people.SaveAsync(ct);
+        }
+
+        return Result<MyAccountDto>.Ok(View(me));
+    }
+
+    private static MyAccountDto View(Person p)
+    {
+        var (provider, display) = p.SignInShown();
+        return new(p.Id, p.DisplayName, p.Email, p.BggUsername, p.BgaUsername, provider, display, p.NotificationsEmail, p.NotificationsEmailConfirmed);
+    }
 }
 
 public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
@@ -314,6 +341,8 @@ public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
         (await people.GetNameOnlyAsync(ct)).Where(p => p.MergedInto is null).OrderBy(p => p.DisplayName).Select(p => p.ToSummary()).ToList();
 
     public async Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.Email;
+
+    public async Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.NotificationsEmail;
 
     public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
         (await people.FindByIdentityAsync(provider, subject, ct))?.ToSummary();

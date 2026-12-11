@@ -98,7 +98,7 @@ public class MyPagesTests(RunningApp app)
         var page = await SignInAsync("Dana Player", "/me", phone);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "My account", Exact = true })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".me-value")).ToContainTextAsync("@");
+        await Assertions.Expect(page.Locator("[data-signin]")).ToContainTextAsync("@");
         await Assertions.Expect(page.GetByLabel("Your name")).ToHaveValueAsync("Dana Player");
 
         // The Me menu reaches it; the AI assistant page is linked only from here.
@@ -111,7 +111,7 @@ public class MyPagesTests(RunningApp app)
 
         var bgg = page.GetByLabel("BGG username");
         await bgg.FillAsync(phone ? "dana_phone" : "dana_desk");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -119,7 +119,7 @@ public class MyPagesTests(RunningApp app)
 
         // Someone else's name is refused, and nothing else changes.
         await page.GetByLabel("Your name").FillAsync("Alex Organiser");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("already uses that name");
         await page.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(page.GetByLabel("Your name")).ToHaveValueAsync("Dana Player");
@@ -127,7 +127,7 @@ public class MyPagesTests(RunningApp app)
         // Board Game Arena (T242): set, kept after a reload, cleared.
         var bga = page.GetByLabel("Board Game Arena username (optional)");
         await bga.FillAsync(phone ? "dana_bga_p" : "dana_bga_d");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -135,7 +135,7 @@ public class MyPagesTests(RunningApp app)
         await page.GetByLabel("Board Game Arena username (optional)").FillAsync("");
 
         await page.GetByLabel("BGG username").FillAsync("");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();

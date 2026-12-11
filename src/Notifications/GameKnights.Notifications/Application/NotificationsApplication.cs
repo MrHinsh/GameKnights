@@ -54,7 +54,7 @@ public sealed class SendMessages(
 
         foreach (var person in to)
         {
-            if (await repo.WasSentAsync(eventId, person, ct) || await people.GetEmailAsync(person, ct) is not { } email)
+            if (await repo.WasSentAsync(eventId, person, ct) || await people.GetNotificationsEmailAsync(person, ct) is not { } email)
             {
                 continue;
             }

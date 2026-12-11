@@ -34,7 +34,10 @@ public sealed class MeScreen(
         }
 
         var role = await membership.GetRoleAsync(me.Id, ct);
-        return ApiResult<MeView>.Success(new MeView(me.Id.Value, me.DisplayName, role?.ToString(), role is not null && await membership.IsSystemAdminAsync(me.Id, ct)));
+        var mine = await account.GetAsync(me.Id, ct);
+        return ApiResult<MeView>.Success(new MeView(
+            me.Id.Value, me.DisplayName, role?.ToString(), role is not null && await membership.IsSystemAdminAsync(me.Id, ct),
+            mine is null ? null : SignInOf(mine), mine is null ? null : NotificationsEmailOf(mine)));
     }
 
     public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(CancellationToken ct) =>
@@ -97,7 +100,24 @@ public sealed class MeScreen(
         return saved.IsSuccess ? ApiResult<MyAccountView>.Success(ToView(saved.Value!)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
     }
 
-    private static MyAccountView ToView(MyAccountDto a) => new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername);
+    /// <summary>Set, change or clear where my emails go (FR-027b, T251); the format is checked; audited as me.</summary>
+    public async Task<ApiResult<MyAccountView>> SetNotificationsEmailAsync(NotificationsEmailChange change, CancellationToken ct)
+    {
+        if (await AccountAsync(ct) is not { } me)
+        {
+            return MembersOnly<MyAccountView>();
+        }
+
+        var saved = await account.SetNotificationsEmailAsync(me.Id, change.Email, ct);
+        return saved.IsSuccess ? ApiResult<MyAccountView>.Success(ToView(saved.Value!)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
+    }
+
+    private static MyAccountView ToView(MyAccountDto a) =>
+        new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername, SignInOf(a), NotificationsEmailOf(a));
+
+    private static SignInView SignInOf(MyAccountDto a) => new(a.SignInProvider, a.SignInDisplay);
+
+    private static NotificationsEmailView NotificationsEmailOf(MyAccountDto a) => new(a.NotificationsEmail, a.NotificationsEmailConfirmed);
 
     private async Task<ApiResult<T>> AsMeAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
         await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();

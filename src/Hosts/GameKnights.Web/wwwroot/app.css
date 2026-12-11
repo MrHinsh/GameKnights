@@ -802,6 +802,11 @@ a.pn-row:hover, a.pn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accen
 .pn-other .pn-short { display: none; }
 @media (max-width: 600px) {
     .pn-other .pn-long { display: none; }
+/* Board 22 v3 (T251): the sign-in line and the notifications email's state. */
+.me-page > section.panel { margin-block: 0; }
+.me-signin {margin: 0; font-size: 1rem; font-weight: 500; overflow-wrap: anywhere; }
+.me-state { margin: 0; padding: .75rem .9rem; border-radius: var(--radius); font-size: .875rem; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); color: var(--ink); overflow-wrap: anywhere; }
+.me-state.ok { background: color-mix(in srgb, var(--ok) 14%, var(--surface)); color: var(--ink); }
     .pn-other .pn-short { display: inline; }
 }
 

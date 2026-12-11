@@ -53,6 +53,22 @@ public class RoleChangeMessageTests
     }
 
     [Fact]
+    public async Task The_email_goes_to_the_notifications_email_and_with_none_no_email_is_sent()
+    {
+        var ann = Account("Ann");
+        var sam = Account("Sam");
+        var kim = Account("Kim");
+        _people.All.Single(p => p.Id == sam).SetNotificationsEmail("sam.games@example.net");
+        _people.All.Single(p => p.Id == kim).SetNotificationsEmail(null);
+
+        await Handler().HandleAsync(new RoleChanged(sam, RoleDto.Organiser, ann, RoleDto.Member), Ct);
+        await Handler().HandleAsync(new RoleChanged(kim, RoleDto.Organiser, ann, RoleDto.Member), Ct);
+
+        var m = Assert.Single(_messages.Queued);
+        Assert.Equal("sam.games@example.net", m.Address);
+    }
+
+    [Fact]
     public async Task An_organiser_stepped_down_by_someone_else_is_told()
     {
         var ann = Account("Ann");

@@ -46,6 +46,7 @@ public class ParityTests
         new("People", "See who I am signed in as", ["GetMeAsync"], null, ["who_am_i"],
             NoScreenBecause: "Every page shows the signed-in name in the shared layout's top bar."),
         new("People", "See and change my account: my name and my BGG username", ["GetMyAccountAsync", "SaveMyAccountAsync"], "/me", ["get_my_account", "set_my_account"]),
+        new("People", "See my sign-in (read only) and set, change or clear my notifications email (M120, FR-027b)", ["GetMyAccountAsync", "SetNotificationsEmailAsync"], "/me", ["who_am_i", "set_notifications_email"]),
         new("People", "Say which name on the list is me, or that I'm new, once (M108)", ["GetClaimStepAsync", "ClaimNameAsync"], NightPage, ["claim_name"]),
         new("People", "Organiser: see members' claims of names and dismiss them (M108)", ["GetClaimNoticesAsync", "DismissClaimNoticeAsync"], "/organiser", ["list_name_claims", "dismiss_name_claim"]),
         new("People", "Organiser: undo a member's claim, putting everything back as it was (M109)", ["UndoMemberMergeAsync"], Members, ["undo_member_merge"]),

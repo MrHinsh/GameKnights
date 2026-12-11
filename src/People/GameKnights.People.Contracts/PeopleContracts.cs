@@ -20,8 +20,10 @@ public interface IPeopleQueries
     Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct);
     /// <summary>Account holders, for an organiser choosing whom to merge a name-only member into.</summary>
     Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct);
-    /// <summary>A member's email, for Notifications only.</summary>
+    /// <summary>A member's sign-in email (the verified one from Auth0), kept for linking; emails go to <see cref="GetNotificationsEmailAsync"/>.</summary>
     Task<string?> GetEmailAsync(PersonId id, CancellationToken ct);
+    /// <summary>Where a member's emails go (FR-027b, T251); null means send them none. For Notifications only.</summary>
+    Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct);
     /// <summary>The person a sign-in identity (provider and subject) belongs to, if any.</summary>
     Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct);
 }
@@ -167,7 +169,9 @@ public interface IRenameMember
 }
 
 /// <summary>A signed-in member's own account (board 22, My account): name, sign-in email and optional BGG username.</summary>
-public sealed record MyAccountDto(PersonId Id, string DisplayName, string? Email, string? BggUsername, string? BgaUsername = null);
+public sealed record MyAccountDto(
+    PersonId Id, string DisplayName, string? Email, string? BggUsername, string? BgaUsername = null,
+    string SignInProvider = "", string SignInDisplay = "", string? NotificationsEmail = null, bool NotificationsEmailConfirmed = false);
 
 /// <summary>
 /// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their
@@ -178,6 +182,21 @@ public interface IMyAccount
 {
     Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct);
     Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct, string? bgaUsername = null);
+    /// <summary>Set, change or clear (null or empty) where the member's emails go (FR-027b, T251); the format is checked.</summary>
+    Task<Result<MyAccountDto>> SetNotificationsEmailAsync(PersonId person, string? email, CancellationToken ct);
+}
+
+/// <summary>
+/// A member set, changed or cleared their notifications email (FR-027b, T251); audited without the address,
+/// since organisers do not see it (NM-39 (b)).
+/// </summary>
+public sealed record NotificationsEmailChanged(PersonId PersonId, bool WasSet, bool IsSet, PersonId? Actor, Channel Channel)
+    : DomainEvent, IAuditableEvent
+{
+    public string Action => "MemberSettingsChanged";
+    public string Subject => PersonId.ToString();
+    public string? Before => $"notifications email: {(WasSet ? "set" : "not set")}";
+    public string? After => $"notifications email: {(IsSet ? "set" : "not set")}";
 }
 
 /// <summary>A member set, changed or cleared their BoardGameGeek username (T237); audited.</summary>

@@ -27,6 +27,8 @@ public partial interface IClubApi
     Task<ApiResult<MyAccountView>> GetMyAccountAsync(CancellationToken ct = default);
     /// <summary>Change my name and BoardGameGeek username (empty clears it).</summary>
     Task<ApiResult<MyAccountView>> SaveMyAccountAsync(MyAccountChange change, CancellationToken ct = default);
+    /// <summary>Set, change or clear where my emails go (FR-027b, T251); with none, no emails are sent.</summary>
+    Task<ApiResult<MyAccountView>> SetNotificationsEmailAsync(NotificationsEmailChange change, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -60,4 +62,7 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<MyAccountView>> SaveMyAccountAsync(MyAccountChange change, CancellationToken ct = default) =>
         SendAsync<MyAccountView>(HttpMethod.Put, "api/me/account", change, ct);
+
+    public Task<ApiResult<MyAccountView>> SetNotificationsEmailAsync(NotificationsEmailChange change, CancellationToken ct = default) =>
+        SendAsync<MyAccountView>(HttpMethod.Put, "api/me/notifications-email", change, ct);
 }

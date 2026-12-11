@@ -52,7 +52,7 @@ public sealed class EmailSetupScreen(
             return ApiResult<EmailTestView>.Fail("email-off", "Email is off. Set up the club's mail account and switch it on first.");
         }
 
-        var to = await people.GetEmailAsync(organiser.Value, ct);
+        var to = await people.GetNotificationsEmailAsync(organiser.Value, ct);
         if (string.IsNullOrWhiteSpace(to))
         {
             return ApiResult<EmailTestView>.Fail("no-email", "Your account has no email address to send the test to.");

@@ -6,7 +6,16 @@ namespace GameKnights.Api.Client.Screens;
 // what the MCP server's tools and the screens show a person about themselves.
 
 /// <summary>Who is signed in: their person id, name and role in the club (Member or Organiser; null if not yet a member), and whether they are a system admin (FR-050).</summary>
-public sealed record MeView(Guid Id, string Name, string? Role, bool SystemAdmin = false);
+public sealed record MeView(Guid Id, string Name, string? Role, bool SystemAdmin = false, SignInView? SignIn = null, NotificationsEmailView? NotificationsEmail = null);
+
+/// <summary>How the person signs in, read only (FR-027b): the provider ("Google") and the name or email shown ("Signed in with Google as …"). Never changed on the site.</summary>
+public sealed record SignInView(string Provider, string Display);
+
+/// <summary>Where the club's emails go (FR-027b): the address, or null for no emails; Confirmed is true for the verified sign-in email it started as.</summary>
+public sealed record NotificationsEmailView(string? Address, bool Confirmed);
+
+/// <summary>Set, change or clear (null or empty) the notifications email.</summary>
+public sealed record NotificationsEmailChange(string? Email);
 
 /// <summary>
 /// Where the signed-in person sits on one night: nothing until its tables are published; then their table
@@ -15,7 +24,7 @@ public sealed record MeView(Guid Id, string Name, string? Role, bool SystemAdmin
 public sealed record MyTableView(Guid GameNightId, DateOnly Date, bool TablesPublished, PublicTableView? Table, bool Hosting);
 
 /// <summary>My account (board 22): the signed-in member's name, sign-in email (theirs, not changed here) and optional BoardGameGeek username.</summary>
-public sealed record MyAccountView(Guid Id, string Name, string? Email, string? BggUsername, string? BgaUsername = null);
+public sealed record MyAccountView(Guid Id, string Name, string? Email, string? BggUsername, string? BgaUsername = null, SignInView? SignIn = null, NotificationsEmailView? NotificationsEmail = null);
 
 /// <summary>A change to My account: the display name, the BoardGameGeek username (empty or null clears it) and the Board Game Arena username (null keeps it, empty clears it).</summary>
 public sealed record MyAccountChange(string Name, string? BggUsername, string? BgaUsername = null);

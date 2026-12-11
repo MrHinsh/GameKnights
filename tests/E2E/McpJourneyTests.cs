@@ -72,6 +72,33 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task A_member_sees_their_sign_in_and_sets_and_clears_their_notifications_email()
+    {
+        await using var client = await ConnectAsync("Ellis Player");
+        var me = await CallAsync(client, "who_am_i");
+        Assert.False(string.IsNullOrEmpty(me.GetProperty("signIn").GetProperty("provider").GetString()));
+        var original = me.GetProperty("notificationsEmail").GetProperty("address").GetString();
+
+        try
+        {
+            var set = await CallAsync(client, "set_notifications_email", new() { ["email"] = "ellis.games@example.net" });
+            Assert.Equal("ellis.games@example.net", set.GetProperty("notificationsEmail").GetProperty("address").GetString());
+            Assert.False(set.GetProperty("notificationsEmail").GetProperty("confirmed").GetBoolean());
+            Assert.Equal("ellis.games@example.net", (await CallAsync(client, "who_am_i")).GetProperty("notificationsEmail").GetProperty("address").GetString());
+
+            var bad = await client.CallToolAsync("set_notifications_email", new Dictionary<string, object?> { ["email"] = "not an email" }, cancellationToken: TestContext.Current.CancellationToken);
+            Assert.True(bad.IsError);
+
+            var cleared = await CallAsync(client, "set_notifications_email", new() { ["email"] = "" });
+            Assert.Equal(JsonValueKind.Null, cleared.GetProperty("notificationsEmail").GetProperty("address").ValueKind);
+        }
+        finally
+        {
+            await CallAsync(client, "set_notifications_email", new() { ["email"] = original });
+        }
+    }
+
+    [Fact]
     public async Task A_host_finds_a_game_on_BGG_and_nominates_it()
     {
         await using var client = await ConnectAsync("Casey Host");

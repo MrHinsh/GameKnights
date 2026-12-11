@@ -80,7 +80,7 @@ public class CollectionJourneyTests(RunningApp app)
 
         var page = await SignInAsync("Dana Player", "/me", phone);
         await page.GetByLabel("BGG username").FillAsync(username);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await SyncAsync(await PersonAsync("Dana Player"), username);
 

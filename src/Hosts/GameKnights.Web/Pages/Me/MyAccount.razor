@@ -13,7 +13,7 @@
 <div class="me-page">
     <div>
         <h1>My account</h1>
-        <p class="lead">Your name, your email and your BoardGameGeek username.</p>
+        <p class="lead">Your name, how you sign in, where your emails go, and your usernames.</p>
     </div>
 
     @if (Error is not null)
@@ -30,16 +30,18 @@
     }
     else
     {
+        <section class="panel" aria-labelledby="signin">
+            <h2 id="signin">Sign-in</h2>
+            <p class="me-signin" data-signin>Signed in with @(View.SignIn?.Provider ?? "your sign-in") as @(View.SignIn?.Display ?? View.Email ?? View.Name)</p>
+            <p class="me-hint">Your sign-in is handled by the club's sign-in service, not by this site, and is not changed here. Your notifications email below can be different.</p>
+        </section>
+
         <form class="panel" aria-labelledby="you" @onsubmit="Save" @onsubmit:preventDefault @onreset="Reset" @onreset:preventDefault>
             <h2 id="you">You</h2>
             <label class="me-field" for="myname">Your name
                 <input id="myname" @bind="Name" @bind:event="oninput" maxlength="40" autocomplete="nickname" />
                 <span class="me-hint">How you show on nights and tables. 1 to 40 characters, and no one else in the club may have it.</span>
             </label>
-            <div class="me-field">Email
-                <p class="me-value">@View.Email</p>
-                <span class="me-hint">You sign in with this. It is yours: organisers cannot change it.</span>
-            </div>
             <label class="me-field" for="bgg">BGG username
                 <input id="bgg" @bind="Bgg" @bind:event="oninput" maxlength="50" placeholder="Your BoardGameGeek username" autocomplete="off" />
                 <span class="me-hint">Used for the club Collection (the games you own) and want-to-play (the games on your BGG want-to-play list). Also, later, your GeekMarket listings in For sale.</span>
@@ -52,6 +54,33 @@
                 <button type="submit" class="primary" disabled="@(Busy || !Changed)">Save</button>
                 <button type="reset" class="me-cancel" disabled="@(Busy || !Changed)">Cancel</button>
             </div>
+        </form>
+
+        <form class="panel" aria-labelledby="notifyemail" novalidate @onsubmit="SaveEmail" @onsubmit:preventDefault>
+            <h2 id="notifyemail">Notifications email</h2>
+            <label class="me-field" for="notifyaddress">Send the club's emails to
+                <input id="notifyaddress" type="email" @bind="NotifyEmail" @bind:event="oninput" maxlength="254" autocomplete="email" />
+                <span class="me-hint">It started as the email you signed in with. Change it to have the club's emails sent somewhere else. Which emails you get is set on Notifications.</span>
+            </label>
+            @if (EmailError is not null)
+            {
+                <p class="problem" role="alert">@EmailError</p>
+            }
+            <div class="row">
+                <button type="submit" class="primary" disabled="@(Busy || !EmailChanged)">Save</button>
+            </div>
+            @if (View.NotificationsEmail?.Address is not { } address)
+            {
+                <div role="status" class="me-state" data-state="none"><strong>No notifications email.</strong> You won't get any emails from the club until you add one.</div>
+            }
+            else if (View.NotificationsEmail.Confirmed)
+            {
+                <div role="status" class="me-state ok" data-state="confirmed"><strong>Confirmed.</strong> The club's emails go to @address.</div>
+            }
+            else
+            {
+                <div role="status" class="me-state" data-state="saved"><strong>Saved.</strong> The club's emails go to @address.</div>
+            }
         </form>
 
         <nav class="panel me-rows" aria-label="Your settings">
@@ -70,17 +99,21 @@
     }
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your email is your sign-in and stays as it is. Sign out is in the Me menu.</p>
+<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.</p>
 
 @code {
     private MyAccountView? View;
     private string Name = "";
     private string Bgg = "";
     private string Bga = "";
+    private string NotifyEmail = "";
+    private string? EmailError;
     private string NotificationsHint = "Email and browser notifications for each step of a night";
     private string? Error;
     private string? Status;
     private bool Busy;
+
+    private bool EmailChanged => View is not null && NotifyEmail.Trim() != (View.NotificationsEmail?.Address ?? "");
 
     private bool Changed => View is not null && (Name.Trim() != View.Name || Bgg.Trim() != (View.BggUsername ?? "") || Bga.Trim() != (View.BgaUsername ?? ""));
 
@@ -107,6 +140,30 @@
         }
     }
 
+    private async Task SaveEmail()
+    {
+        Busy = true;
+        EmailError = null;
+        try
+        {
+            var r = await Api.SetNotificationsEmailAsync(new NotificationsEmailChange(NotifyEmail));
+            if (r.Ok)
+            {
+                View = r.Value;
+                NotifyEmail = View?.NotificationsEmail?.Address ?? "";
+                Status = View?.NotificationsEmail?.Address is null ? "No notifications email: you won't get any emails from the club." : "Your notifications email is saved.";
+            }
+            else
+            {
+                EmailError = r.Message;
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
     private void Reset()
     {
         Name = View?.Name ?? "";
@@ -121,6 +178,7 @@
         {
             View = r.Value;
             Reset();
+            NotifyEmail = View?.NotificationsEmail?.Address ?? "";
             Status = done;
         }
         else

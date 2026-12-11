@@ -29,7 +29,7 @@ public sealed class TellPersonRoleChanged(
 
         var prefs = await repo.GetPreferencesAsync([e.PersonId], ct);
         if (MessageRules.Recipients(MessageKind.RoleChanged, [e.PersonId], prefs).Count == 0
-            || await people.GetEmailAsync(e.PersonId, ct) is not { Length: > 0 } email)
+            || await people.GetNotificationsEmailAsync(e.PersonId, ct) is not { Length: > 0 } email)
         {
             return;
         }
@@ -78,7 +78,7 @@ public sealed class TellOrganisersNameClaimed(
         var (subject, body) = NameClaimText.For(club, member, e.Name, links.Channels());
         foreach (var organiser in MessageRules.Recipients(MessageKind.NameClaimed, organisers, prefs))
         {
-            if (!await repo.WasSentAsync(e.EventId, organiser, ct) && await people.GetEmailAsync(organiser, ct) is { Length: > 0 } email)
+            if (!await repo.WasSentAsync(e.EventId, organiser, ct) && await people.GetNotificationsEmailAsync(organiser, ct) is { Length: > 0 } email)
             {
                 repo.Add(Message.Queue(e.EventId, organiser, MessageKind.NameClaimed, default, email, subject, body, "", clock.GetUtcNow()));
             }
