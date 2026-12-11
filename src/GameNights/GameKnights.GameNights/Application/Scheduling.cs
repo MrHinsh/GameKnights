@@ -44,7 +44,14 @@ public sealed class ScheduleNights(
             return Refuse.Invalid("series-invalid", problem);
         }
 
+        var chosen = Strategies(request.SelectionMode, request.TableBuilding);
+        if (chosen.Refusal is { } unavailable)
+        {
+            return unavailable;
+        }
+
         var series = GameNightSeries.Create(request);
+        series.UseStrategies(chosen.Mode, chosen.TableBuilding);
         nights.AddSeries(series);
         nights.Outbox.Add(new SeriesChanged(series.Id, "Created", series.RRule, organiser) { OccurredAt = Now });
         await nights.SaveAsync(ct);
@@ -61,7 +68,14 @@ public sealed class ScheduleNights(
                 return Refuse.Invalid("series-invalid", problem);
             }
 
+            var chosen = Strategies(request.SelectionMode, request.TableBuilding);
+            if (chosen.Refusal is { } unavailable)
+            {
+                return unavailable;
+            }
+
             s.Edit(request);
+            s.UseStrategies(chosen.Mode, chosen.TableBuilding);
             return null;
         }, ct);
 
@@ -172,24 +186,10 @@ public sealed class ScheduleNights(
         }
 
         // The night's mode and table building strategy are names the club offers; empty takes the club's.
-        string? mode = null;
-        if (!string.IsNullOrWhiteSpace(request.SelectionMode))
+        var (mode, tableBuilding, refusal) = Strategies(request.SelectionMode, request.TableBuilding);
+        if (refusal is not null)
         {
-            mode = offered is null ? request.SelectionMode.Trim() : offered.SelectionMode(request.SelectionMode.Trim());
-            if (mode is null or { Length: > 64 })
-            {
-                return Refuse.Invalid("mode-unavailable", $"'{request.SelectionMode}' isn't a selection mode this club offers.");
-            }
-        }
-
-        string? tableBuilding = null;
-        if (!string.IsNullOrWhiteSpace(request.TableBuilding))
-        {
-            tableBuilding = offered is null ? request.TableBuilding.Trim() : offered.TableBuilding(request.TableBuilding.Trim());
-            if (tableBuilding is null or { Length: > 64 })
-            {
-                return Refuse.Invalid("strategy-unavailable", $"'{request.TableBuilding}' isn't a table building strategy this club offers.");
-            }
+            return refusal;
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
@@ -317,7 +317,34 @@ public sealed class ScheduleNights(
         var schedule = s.PhaseSchedule is null ? null : PhaseSchedule.Parse(s.PhaseSchedule).Rules;
         return new GameNightSeriesDto(s.Id, s.Name, s.Weekday, s.EveryWeeks, s.StartTime, s.ClosingTime, s.Venue, s.Capacity, s.FirstNight,
             s.LastNight, s.SkippedDates, schedule, s.RRule, open?.Date ?? s.NextDate(today), s.Ended, s.WeekOfMonth,
-            s.SkippedDates.Select(d => new SkippedDateDto(d, s.SkipReasonsByDate.GetValueOrDefault(d))).ToList());
+            s.SkippedDates.Select(d => new SkippedDateDto(d, s.SkipReasonsByDate.GetValueOrDefault(d))).ToList(),
+            s.SelectionMode, s.TableBuilding, s.Tables);
+    }
+
+    /// <summary>A selection mode and table building strategy as the club offers them (stored names), or the refusal; empty is the club's.</summary>
+    private (string? Mode, string? TableBuilding, Refusal? Refusal) Strategies(string? selectionMode, string? tableBuilding)
+    {
+        string? mode = null;
+        if (!string.IsNullOrWhiteSpace(selectionMode))
+        {
+            mode = offered is null ? selectionMode.Trim() : offered.SelectionMode(selectionMode.Trim());
+            if (mode is null or { Length: > 64 })
+            {
+                return (null, null, Refuse.Invalid("mode-unavailable", $"'{selectionMode}' isn't a selection mode this club offers."));
+            }
+        }
+
+        string? strategy = null;
+        if (!string.IsNullOrWhiteSpace(tableBuilding))
+        {
+            strategy = offered is null ? tableBuilding.Trim() : offered.TableBuilding(tableBuilding.Trim());
+            if (strategy is null or { Length: > 64 })
+            {
+                return (null, null, Refuse.Invalid("strategy-unavailable", $"'{tableBuilding}' isn't a table building strategy this club offers."));
+            }
+        }
+
+        return (mode, strategy, null);
     }
 
     private async Task<Refusal?> NotOrganiserAsync(PersonId person, CancellationToken ct) =>
@@ -384,7 +411,7 @@ public sealed class OpenNextNights(IGameNightRepository nights, IMembershipQueri
 
             var schedule = PhaseSchedule.Parse(series.PhaseSchedule ?? settings.PhaseSchedule);
             NightOpener.Open(nights, settings, schedule, next, series.StartTime, series.ClosingTime, series.Venue ?? settings.Venue,
-                settings.Tables, series.Capacity ?? settings.Capacity, series.Id, series.Name, now);
+                series.Tables ?? settings.Tables, series.Capacity ?? settings.Capacity, series.Id, series.Name, now, series.SelectionMode, series.TableBuilding);
             opened++;
         }
 

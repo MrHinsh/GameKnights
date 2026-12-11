@@ -104,6 +104,10 @@ namespace GameKnights.GameNights.Data.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SelectionMode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SkipReasons")
                         .HasMaxLength(8000)
                         .HasColumnType("TEXT");
@@ -115,6 +119,13 @@ namespace GameKnights.GameNights.Data.Migrations
 
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("TableBuilding")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Tables")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Venue")
                         .HasMaxLength(400)

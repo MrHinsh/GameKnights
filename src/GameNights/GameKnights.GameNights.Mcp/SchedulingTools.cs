@@ -21,11 +21,11 @@ public sealed class SchedulingTools
 
     [McpServerTool(Name = "create_series")]
     [Description("Organisers: set up nights that repeat every N weeks on a weekday, or monthly on a weekday (weekOfMonth 1 to 4, or -1 for the last, e.g. the 2nd Monday of each month). Its next night opens at once. Empty venue, attendee limit or phase schedule use the club's defaults; a phase with no close time closes when the organiser closes it. A phase with a close time may have up to 3 \"closes soon\" reminders (remindMinutesBefore, minutes before the close, sent by email); none unless set.")]
-    public static async Task<GameNightSeriesDto> CreateSeries(IClubApi api, [Description("The series: name, weekday, every how many weeks (1 to 8; 1 when monthly), start and end time, venue, attendee limit, first night (on that weekday), last night, phase schedule, weekOfMonth (empty for weekly; 1 to 4 or -1 for monthly, and the first night must be that weekday of its month).")] SeriesRequest series, CancellationToken ct) =>
+    public static async Task<GameNightSeriesDto> CreateSeries(IClubApi api, [Description("The series: name, weekday, every how many weeks (1 to 8; 1 when monthly), start and end time, venue, attendee limit, first night (on that weekday), last night, phase schedule (each phase's opens, closes and up to 3 remindMinutesBefore before a scheduled close), weekOfMonth (empty for weekly; 1 to 4 or -1 for monthly, and the first night must be that weekday of its month), selectionMode and tableBuilding (names from the lists get_club_defaults gives), tables (the table limit; 0 or empty: the club's). Empty settings use the club's.")] SeriesRequest series, CancellationToken ct) =>
         Answer.From(await api.CreateSeriesAsync(series, ct));
 
     [McpServerTool(Name = "edit_series", Idempotent = true)]
-    [Description("Organisers: change a series. Nights already open keep their settings.")]
+    [Description("Organisers: change a series: the same fields as create_series, its selection mode, table building strategy, table limit and phase schedule with its reminders included. Read it with list_series first and send every field. Nights already open keep their settings; the change applies from its next night.")]
     public static async Task<GameNightSeriesDto> EditSeries(IClubApi api, [Description("The series id, from list_series.")] Guid seriesId, SeriesRequest series, CancellationToken ct) =>
         Answer.From(await api.EditSeriesAsync(seriesId, series, ct));
 

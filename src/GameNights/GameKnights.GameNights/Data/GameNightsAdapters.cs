@@ -53,6 +53,8 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             e.Property(s => s.Skipped).HasMaxLength(4000);
             e.Property(s => s.SkipReasons).HasMaxLength(8000);
             e.Property(s => s.PhaseSchedule).HasMaxLength(400);
+            e.Property(s => s.SelectionMode).HasMaxLength(64);
+            e.Property(s => s.TableBuilding).HasMaxLength(64);
             e.Property(s => s.Weekday).HasConversion<string>().HasMaxLength(16);
             e.Ignore(s => s.SkippedDates);
             e.Ignore(s => s.SkipReasonsByDate);

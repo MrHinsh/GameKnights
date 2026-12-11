@@ -32,6 +32,12 @@ public sealed class GameNightSeries
     public string? SkipReasons { get; private set; }
     /// <summary>The phase schedule (see <see cref="Domain.PhaseSchedule"/>); null uses the club's.</summary>
     public string? PhaseSchedule { get; private set; }
+    /// <summary>The series' selection mode (FR-039), a name the club offers; null uses the club's.</summary>
+    public string? SelectionMode { get; private set; }
+    /// <summary>The table building strategy Build tables opens with for its nights; null uses the club's.</summary>
+    public string? TableBuilding { get; private set; }
+    /// <summary>The series' table limit (FR-008); null uses the club's.</summary>
+    public int? Tables { get; private set; }
     public bool Ended { get; private set; }
 
     public string RRule => WeekOfMonth is { } n
@@ -54,6 +60,7 @@ public sealed class GameNightSeries
         : r.WeekOfMonth is { } w && !IsWeekOfMonth(r.FirstNight, w) ? $"The first night must be the {Ordinal(w)} {r.Weekday} of its month."
         : r.LastNight is { } last && last < r.FirstNight ? "The last night can't be before the first."
         : r.Capacity is < 0 ? "An attendee limit can't be negative."
+        : r.Tables is < 0 ? "A table limit can't be negative."
         : PhaseScheduleProblem(r);
 
     private static string? PhaseScheduleProblem(SeriesRequest r) => Domain.PhaseSchedule.Problem(r.PhaseSchedule);
@@ -78,6 +85,14 @@ public sealed class GameNightSeries
         FirstNight = r.FirstNight;
         LastNight = r.LastNight;
         PhaseSchedule = r.PhaseSchedule is null ? null : Domain.PhaseSchedule.From(r.PhaseSchedule).ToString();
+        Tables = r.Tables is null or 0 ? null : r.Tables;
+    }
+
+    /// <summary>The series' selection mode and table building strategy, already checked against what the club offers; null uses the club's.</summary>
+    public void UseStrategies(string? selectionMode, string? tableBuilding)
+    {
+        SelectionMode = selectionMode;
+        TableBuilding = tableBuilding;
     }
 
     public void End() => Ended = true;

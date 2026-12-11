@@ -37,12 +37,19 @@ public sealed record GameNightSeriesDto(
     DateOnly? NextNight,
     bool Ended,
     int? WeekOfMonth = null,
-    IReadOnlyList<SkippedDateDto>? Skips = null);
+    IReadOnlyList<SkippedDateDto>? Skips = null,
+    string? SelectionMode = null,
+    string? TableBuilding = null,
+    int? Tables = null);
 
 /// <summary>A skipped date of a series and the reason given for it ("Christmas week"), if any.</summary>
 public sealed record SkippedDateDto(DateOnly Date, string? Reason);
 
-/// <summary>Create or edit a series. Venue, capacity and the phase schedule fall back to the club's when empty.</summary>
+/// <summary>
+/// Create or edit a series. Venue, capacity, table limit, the phase schedule (with its "closes soon" reminders), the
+/// selection mode and the table building strategy fall back to the club's when empty (FR-008, FR-039). SelectionMode and
+/// TableBuilding are names the club offers; Tables is the most tables a night may run (0 or empty: the club's).
+/// </summary>
 public sealed record SeriesRequest(
     string Name,
     DayOfWeek Weekday,
@@ -54,7 +61,10 @@ public sealed record SeriesRequest(
     DateOnly FirstNight,
     DateOnly? LastNight,
     IReadOnlyList<PhaseRuleDto>? PhaseSchedule,
-    int? WeekOfMonth = null);
+    int? WeekOfMonth = null,
+    string? SelectionMode = null,
+    string? TableBuilding = null,
+    int? Tables = null);
 
 /// <summary>
 /// A one-off night. The start time is required; an empty end time, venue and capacity come from the club; its
