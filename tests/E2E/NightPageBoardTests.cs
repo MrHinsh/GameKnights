@@ -45,7 +45,7 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(phases.Nth(1)).ToContainTextAsync(new Regex("^\\s*Voting open · (closes|until an organiser closes it)"));
         await Assertions.Expect(page.Locator(".gn-count .count")).ToContainTextAsync(new Regex(@"\d+ (/ \d+ places|coming)"));
 
-        // Who's coming beside "Coming along?", then the games offered; the footer has the club link to copy; help at the end.
+        // Who's coming, "Coming along?" below it, then the games offered; the footer has the club link to copy; help at the end.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Coming along?" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Games offered" })).ToBeVisibleAsync();
@@ -210,6 +210,33 @@ public class NightPageBoardTests(RunningApp app)
         Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth"), "The page scrolls sideways.");
         Assert.True(await page.Locator(".gn-who table").EvaluateAsync<bool>("t => t.scrollWidth <= t.parentElement.clientWidth + 1"), "Who's coming is wider than the screen.");
         await Shot(page, "night-bar-375.png");
+    }
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Whos_coming_takes_the_full_content_width_and_coming_along_sits_clear_of_it(int width, int height)
+    {
+        var page = await PageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        var who = page.Locator(".gn-who");
+        var coming = page.Locator(".gn-coming");
+        await Assertions.Expect(coming).ToBeVisibleAsync();
+        await Shot(page, $"whoscoming-{width}.png");
+
+        // The list is as wide as the main column's content box.
+        var gap = await who.EvaluateAsync<double>(
+            "e => { const c = e.closest('.gn-grid').parentElement; const s = getComputedStyle(c); " +
+            "const column = c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); " +
+            "return Math.abs(e.getBoundingClientRect().width - column); }");
+        Assert.True(gap <= 1, $"Who's coming is {gap}px off the content column's width.");
+
+        // "Coming along?" never covers the list.
+        var overlaps = await page.EvaluateAsync<bool>(
+            "() => { const a = document.querySelector('.gn-who').getBoundingClientRect(), b = document.querySelector('.gn-coming').getBoundingClientRect(); " +
+            "return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }");
+        Assert.False(overlaps, "Coming along? overlaps Who's coming.");
+        Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth"), "The page scrolls sideways.");
     }
 
     private static async Task AssertFixedToBottom(IPage page, ILocator bar)

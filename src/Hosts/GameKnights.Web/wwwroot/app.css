@@ -825,13 +825,14 @@ h1.display .date, .nl-card h3 .date { color: var(--accent); }
 .gn-count .bar { height: .6rem; border-radius: 999px; background: color-mix(in srgb, var(--bar-ink) 15%, var(--bar)); overflow: hidden; }
 .gn-count .bar > div { height: 100%; background: var(--accent); }
 .gn-count .note { color: var(--bar-ink); opacity: .85; margin: 0; }
-.gn-grid { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
-.gn-who { flex: 999 1 34rem; min-width: 0; margin: 0; }
+/* Who's coming takes the full column; "Coming along?" sits below it in normal flow, never beside or over it. */
+.gn-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+.gn-who { min-width: 0; margin: 0; }
 .gn-who h2, .gn-coming h2, .gn-games h2, .gn-hosting h2 { margin-top: 0; }
 .gn-who input[type="search"] { width: 100%; margin-bottom: .75rem; }
 h2 .count { color: var(--ink-muted); font-weight: 600; }
 .gn-who th .pill { margin-left: .4rem; font-size: .78rem; }
-.gn-coming { flex: 1 1 18rem; background: var(--accent); color: var(--accent-ink); border-radius: 16px; padding: 1.4rem; display: flex; flex-direction: column; gap: .4rem; }
+.gn-coming { background: var(--accent); color: var(--accent-ink); border-radius: 16px; padding: 1.4rem; display: flex; flex-direction: column; gap: .4rem; }
 .gn-coming p { margin: 0 0 .3rem; }
 .gn-coming .note, .gn-coming .ok { color: inherit; }
 .gn-coming input, .gn-coming select { flex: 1 1 10rem; min-width: 0; }
