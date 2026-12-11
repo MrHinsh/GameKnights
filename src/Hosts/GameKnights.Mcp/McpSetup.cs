@@ -58,7 +58,7 @@ public static class McpSetup
             .RequireAuthenticatedUser()
             .RequireClaim(AccountClaim));
 
-        var mcp = services.AddMcpServer(o => o.ServerInfo = new() { Name = "Game Knights", Version = "1.0" })
+        var mcp = services.AddMcpServer(o => o.ServerInfo = new() { Name = "Game Knights", Version = GameKnights.SharedKernel.AppVersion.Current.Informational })
             // Stateless: each call is its own HTTP request, so the caller's token is checked on every call.
             .WithHttpTransport(o => o.Stateless = true);
         foreach (var assembly in McpAssemblies.All)

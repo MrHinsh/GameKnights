@@ -1,0 +1,7 @@
+# Versions for a single trunk: main, with optional short-lived branches (GitVersion 7 layout).
+# Trunk-based (mainline): every commit on main bumps the patch, so each one gets a unique,
+# increasing version. With no tag yet the base is 0.0.0; tag a commit vX.Y.Z on main to move it on.
+workflow: TrunkBased/preview1
+calculation:
+  tag-prefix: "[vV]?"
+output: {}

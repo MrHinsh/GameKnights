@@ -187,6 +187,12 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Every response, /health included, says which build answered it (Build.ps1 stamps it from GitVersion).
+app.Use((context, next) =>
+{
+    context.Response.Headers[GameKnights.SharedKernel.AppVersion.HeaderName] = GameKnights.SharedKernel.AppVersion.Current.Informational;
+    return next(context);
+});
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();

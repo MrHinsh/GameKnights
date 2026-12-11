@@ -84,6 +84,34 @@ You need an Azure subscription and a free Auth0 tenant. Then:
 
 Your deployment's settings stay out of this public repository, and secrets go to Key Vault. See [docs/environment-setup.md](docs/environment-setup.md) for the full steps, including the few that stay manual.
 
+**Versions**
+
+[GitVersion](https://gitversion.net) (a local dotnet tool in `dotnet-tools.json`, set up in `GitVersion.yml`)
+gives every commit a version. The repository is trunk-based: each commit on `main` bumps the patch, so every
+build of `main` has its own, higher version; a short branch gets a pre-release label. Tag a commit `vX.Y.Z` on
+`main` to move the base version on.
+
+`Build.ps1` works the version out once at the start of a run and stamps it on every `dotnet build`, `test` and
+`publish` (`Version`, `AssemblyVersion`, `FileVersion`, and `InformationalVersion` as `<semver>+<short sha>`).
+It shows in:
+
+- the footer of every page, e.g. `v0.0.336 (ce8ce9f)`;
+- the `X-App-Version` header on every response, `/health` included (`-Target Smoke` prints it);
+- the MCP server's reported version;
+- the packages: `artifacts/app-image-<semver>.tar.gz` (container tag `<semver>`), `artifacts/app-<semver>.zip`
+  for the App Service deploy, and `version.txt` inside the published app.
+
+A build from a `git archive` export has no `.git` folder, so give it the version, worked out first in the real
+repository:
+
+```powershell
+$v = ./Build.ps1 -Target Version                         # e.g. 0.0.336+ce8ce9f
+./Build.ps1 -Target Deploy -Environment myclub -Version $v   # in the export; or set $env:GAMEKNIGHTS_VERSION
+```
+
+With neither `-Version`, `GAMEKNIGHTS_VERSION` nor git, the version is `0.0.0-local`, as it is for a build
+from an IDE.
+
 ## Extension points and strategies
 
 An **extension point** is a place where the app can work in more than one way. A **strategy** is one named way of doing it, chosen in settings. Items marked *(later)* are planned but not built.

@@ -18,6 +18,7 @@
       Smoke            Validate Azure and Auth0, then check the deployed app's health
       Run              Start the Aspire AppHost for local development
       Perf             Vote-close spike test, on demand
+      Version          Print the version GitVersion gives this commit (pass it as -Version to an export)
 
 .EXAMPLE
     ./Build.ps1 -Target Test
@@ -26,7 +27,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Setup', 'Restore', 'Build', 'Test', 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run', 'Perf')]
+    [ValidateSet('Setup', 'Restore', 'Build', 'Test', 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run', 'Perf', 'Version')]
     [string]$Target = 'Test',
 
     [ValidateSet('Debug', 'Release')]
@@ -36,7 +37,13 @@ param(
     [string]$Environment,
 
     # Skip the confirmation before Deploy (CI on main only).
-    [switch]$Yes
+    [switch]$Yes,
+
+    # The version to stamp on everything built, as "<semver>+<short sha>" (e.g. 0.0.336+ce8ce9f).
+    # Needed when building from a `git archive` export with no .git folder; compute it first in the
+    # real repo with ./Build.ps1 -Target Version. Also read from $env:GAMEKNIGHTS_VERSION.
+    # Without either, GitVersion works it out from git, or the build falls back to 0.0.0-local.
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,6 +65,36 @@ function Invoke-Native {
 }
 
 function Test-Command([string]$Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
+
+# The version, worked out once per run: -Version, then $env:GAMEKNIGHTS_VERSION, then GitVersion
+# (only where there is a .git), then 0.0.0-local. Every dotnet build, test and publish gets it.
+function Resolve-AppVersion {
+    $given = if ($Version) { $Version } elseif ($env:GAMEKNIGHTS_VERSION) { $env:GAMEKNIGHTS_VERSION } else { $null }
+    if (-not $given -and (Test-Path (Join-Path $Root '.git'))) {
+        $env:DO_NOT_TRACK = '1'
+        Push-Location $Root
+        try {
+            & dotnet tool restore *> $null
+            $json = & dotnet tool run dotnet-gitversion 2>$null
+            if ($LASTEXITCODE -eq 0) {
+                $gv = ($json | Out-String) | ConvertFrom-Json
+                $given = "$($gv.SemVer)+$($gv.ShortSha)"
+            }
+            else { Write-Host '  note GitVersion failed; using 0.0.0-local' -ForegroundColor DarkYellow }
+        }
+        finally { Pop-Location }
+    }
+    if (-not $given) { $given = '0.0.0-local' }
+    $semVer, $sha = $given -split '\+', 2
+    if ($semVer -notmatch '^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$') { throw "Version '$given' is not <semver>[+<sha>], e.g. 0.0.336+ce8ce9f." }
+    $numeric = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+    [pscustomobject]@{
+        SemVer        = $semVer
+        Informational = if ($sha) { "$semVer+$sha" } else { $semVer }
+        Properties    = @("-p:Version=$semVer", "-p:AssemblyVersion=$numeric", "-p:FileVersion=$numeric",
+            "-p:InformationalVersion=$(if ($sha) { "$semVer+$sha" } else { $semVer })", '-p:IncludeSourceRevisionInInformationalVersion=false')
+    }
+}
 
 function Invoke-Setup {
     Write-Step 'Setup: checking prerequisites'
@@ -109,12 +146,13 @@ function Invoke-Restore { Write-Step 'Restore'; Invoke-Native dotnet @('restore'
 
 function Invoke-Build {
     Write-Step 'Build'
-    Invoke-Native dotnet @('build', $Solution, '-c', $Configuration, '--no-restore')
+    Write-Host "  version $($AppVersion.Informational)"
+    Invoke-Native dotnet (@('build', $Solution, '-c', $Configuration, '--no-restore') + $AppVersion.Properties)
 }
 
 function Invoke-TestProject([string]$Project, [switch]$AllowNoTests) {
     $path = Join-Path $Root "tests/$Project/$Project.csproj"
-    $arguments = @('test', '--project', $path, '-c', $Configuration, '--no-build')
+    $arguments = @('test', '--project', $path, '-c', $Configuration, '--no-build') + $AppVersion.Properties
     # Exit code 8 means no tests ran; allowed only for projects whose tests come in a later story.
     if ($AllowNoTests) { $arguments += @('--ignore-exit-code', '8') }
     Invoke-Native dotnet $arguments
@@ -150,8 +188,11 @@ function Invoke-E2E {
 
 function Invoke-Package {
     Write-Step 'Package'
-    Invoke-Native dotnet @('publish', (Join-Path $Root 'src/Hosts/GameKnights.Host/GameKnights.Host.csproj'), '-c', $Configuration,
-        '-o', (Join-Path $Artifacts 'app'), '/t:PublishContainer', ('-p:ContainerArchiveOutputPath=' + (Join-Path $Artifacts 'app-image.tar.gz')))
+    Invoke-Native dotnet (@('publish', (Join-Path $Root 'src/Hosts/GameKnights.Host/GameKnights.Host.csproj'), '-c', $Configuration,
+        '-o', (Join-Path $Artifacts 'app'), '/t:PublishContainer', ('-p:ContainerArchiveOutputPath=' + (Join-Path $Artifacts "app-image-$($AppVersion.SemVer).tar.gz")),
+        "-p:ContainerImageTags=$($AppVersion.SemVer)") + $AppVersion.Properties)
+    # The version travels inside the package too, so a deployed site can be matched to its build.
+    Set-Content -Path (Join-Path $Artifacts 'app/version.txt') -Value $AppVersion.Informational -NoNewline
 }
 
 function Invoke-Deploy([switch]$WhatIf) {
@@ -174,7 +215,8 @@ function Invoke-Deploy([switch]$WhatIf) {
     & $setup -Environment $Environment -NonInteractive:$Yes
 
     $settings = Get-Content (Join-Path $Root "infra/environments/$Environment.json") -Raw | ConvertFrom-Json
-    $zip = Join-Path $Artifacts 'app.zip'
+    $zip = Join-Path $Artifacts "app-$($AppVersion.SemVer).zip"
+    Write-Host "  deploying $($AppVersion.Informational) from $zip"
     Compress-Archive -Path (Join-Path $Artifacts 'app/*') -DestinationPath $zip -Force
     # Setup may have just restarted the site, and the first zip deploy then often fails: try once more.
     $deploy = @('webapp', 'deploy', '-g', $settings.resourceGroup, '--name', $settings.name, '--src-path', $zip, '--type', 'zip')
@@ -202,8 +244,12 @@ function Invoke-Smoke {
     $site = if ($settings.customDomain) { "https://$($settings.customDomain)" } else { "https://$($settings.name).azurewebsites.net" }
     $health = Invoke-WebRequest "$site/health" -SkipHttpErrorCheck
     if ($health.StatusCode -ne 200) { throw "$site/health answered $($health.StatusCode)." }
-    Write-Host "  ok  $site/health"
+    Write-Host "  ok  $site/health, version $($health.Headers['X-App-Version'])"
 }
+
+$AppVersion = Resolve-AppVersion
+if ($Target -eq 'Version') { Write-Output $AppVersion.Informational; return }
+Write-Host "Version $($AppVersion.Informational)" -ForegroundColor Green
 
 $pipeline = 'Setup', 'Restore', 'Build', 'Test', 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke'
 

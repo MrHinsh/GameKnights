@@ -1003,6 +1003,7 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
 .site-foot { border-top: 1px solid var(--line); color: var(--ink-muted); font-size: .875rem; }
 .site-foot-in { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: space-between; max-width: 60rem; margin: 0 auto; padding: 1rem 1.25rem 1.5rem; }
 .site-foot p { margin: 0; }
+.app-version { font-size: .8rem; color: var(--ink-muted); white-space: nowrap; }
 .bgg-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .6rem; border-radius: 8px; background: var(--logo-chip); box-shadow: 0 0 0 1px var(--line); }
 .bgg-chip img { display: block; height: 28px; width: auto; }
 @media (max-width: 40rem) {

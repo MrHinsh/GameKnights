@@ -133,7 +133,7 @@
     // Every page: BGG attribution (its API terms ask for a link to BGG) and a short plug for the app.
     private static readonly RenderFragment SiteFooter = @<footer class="site-foot"><div class="site-foot-in">
         <a class="bgg-chip" href="https://boardgamegeek.com"><img src="_content/Web/img/powered-by-bgg.png" alt="Powered by BGG" height="28" /></a>
-        <p>Built with <a href="https://github.com/MrHinsh/GameKnights">GameKnights</a> · open source on GitHub</p>
+        <p>Built with <a href="https://github.com/MrHinsh/GameKnights">GameKnights</a> · open source on GitHub · <AppVersionText /></p>
     </div></footer>;
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
