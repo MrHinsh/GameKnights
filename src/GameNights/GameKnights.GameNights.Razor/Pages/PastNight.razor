@@ -88,11 +88,11 @@
         <nav class="pn-other" aria-label="Other nights">
             @if (View.Previous is { } prev)
             {
-                <a class="button me-cancel" rel="prev" href="@($"/past-nights/{prev:yyyy-MM-dd}")">@("‹ Previous: ")<span class="pn-long">@Long(prev)</span><span class="pn-short">@Short(prev)</span></a>
+                <a class="button me-cancel" rel="prev" href="@($"/past-nights/{prev:yyyy-MM-dd}")">@("‹ Previous:")&nbsp;<span class="pn-long">@Long(prev)</span><span class="pn-short">@Short(prev)</span></a>
             }
             @if (View.Next is { } next)
             {
-                <a class="button me-cancel" rel="next" href="@($"/past-nights/{next:yyyy-MM-dd}")">@("Next: ")<span class="pn-long">@Long(next)</span><span class="pn-short">@Short(next)</span>@(" ›")</a>
+                <a class="button me-cancel" rel="next" href="@($"/past-nights/{next:yyyy-MM-dd}")">@("Next:")&nbsp;<span class="pn-long">@Long(next)</span><span class="pn-short">@Short(next)</span>@(" ›")</a>
             }
         </nav>
     }
