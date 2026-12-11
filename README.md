@@ -82,6 +82,25 @@ included) each listed person gets that username and a queued collection sync, as
 account (J30); unlisted people get none, and a missing file gives nobody one without an error. The AppHost
 passes the file as `Seed:BggUsernamesFile`. Usernames never go in `tests/assets` or anywhere tracked.
 
+**How a test site gets its data**
+
+A deploy loads no data, and the test site reads neither private file. Its database is built on a
+developer's machine and uploaded:
+
+1. Back up the live `/home/data/club.db` to `private/backups/` (Kudu VFS API), named
+   `club-<date>-before-<commit>.db`.
+2. Export the commit to a scratch folder and build its Host. Seed a fresh SQLite file with
+   `Seed:Club=Sheet` and `Seed:SheetFile` = `tests/assets/senario-democracy-01.json`, with
+   `Seed:TestAccountsFile` = `private/test-accounts.json` (the testers' links and roles) and
+   `Seed:BggUsernamesFile` = `private/test-bgg-usernames.json` (usernames and queued collection syncs).
+3. Copy the club settings (name, venue, theme, club link version) from the backup into the new file, and
+   delete the seed's notifications to `example.test` addresses.
+4. Check the file: `integrity_check`, foreign keys, migrations the same as live, and the accounts and links
+   you expect.
+5. Stop the site, upload the file over `/home/data/club.db`, start it, and check `/health` and a few pages.
+
+This replaces everything on the site since the last load; the backup is the way back.
+
 **Host your club's own copy**
 
 You need an Azure subscription and a free Auth0 tenant. Then:
