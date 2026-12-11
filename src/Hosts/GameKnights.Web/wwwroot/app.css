@@ -153,6 +153,8 @@ textarea { padding: .5rem .6rem; }
 input[type="checkbox"], input[type="radio"] { min-height: auto; width: 1.5rem; height: 1.5rem; accent-color: var(--accent-2); }
 /* A plain link beside buttons in a row is a target too: at least 24px tall (UX-0010). */
 .row > a:not(.button) { display: inline-flex; align-items: center; min-height: 1.5rem; }
+/* BGG links on game cards and Collection, and a link in a sentence that is a target in its own right: at least 24px (UX-0010). */
+main a[href*="boardgamegeek.com"], a.inline-target { display: inline-flex; align-items: center; min-height: 1.5rem; min-width: 1.5rem; }
 label { display: inline-block; margin: .6rem 0 .25rem; font-weight: 500; }
 .row > label { margin: 0; }
 input[readonly] { width: 100%; background: var(--surface-2); }
@@ -857,7 +859,7 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .pol-title { margin: 0 0 1rem; font-size: clamp(2rem, 6vw, 3rem); font-weight: 900; line-height: 1.05; }
 .pol { border-top: 1px solid var(--line); padding-top: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
 .pol-tog { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; min-height: 44px; font-weight: 600; flex: 1 1 20rem; }
-.pol-tog input { width: 22px; height: 22px; }
+.pol-tog input { width: 24px; height: 24px; }
 .pol-hard { background: var(--bar); color: var(--bar-ink); }
 .pol-soft { background: var(--surface-2); color: var(--link); }
 .pol-changed { background: var(--accent); color: var(--accent-ink); align-self: center; }
@@ -951,7 +953,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .adm-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .adm-actions.end { align-items: flex-end; }
 .adm-tog { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; min-height: 44px; margin: 0; font-weight: 600; }
-.adm-tog input { width: 22px; height: 22px; margin: 0; }
+.adm-tog input { width: 24px; height: 24px; margin: 0; }
 .adm-page .field.wide { flex: 0 1 21rem; }
 .adm-page .field.narrow { flex: 0 1 7.5rem; }
 .adm-themes { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
