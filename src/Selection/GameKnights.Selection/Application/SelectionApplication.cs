@@ -31,7 +31,11 @@ public interface ISelectionRepository
     void AddBallot(Ballot ballot);
     /// <summary>The night's settings snapshot, taken when it opened (T101); null when none was taken.</summary>
     Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
-    void AddNightSettings(NightSettings settings);
+    /// <summary>
+    /// Saves a night's settings snapshot unless one is already there (the night opening and a first read can race,
+    /// and an import opens nights more than once), and returns the one kept.
+    /// </summary>
+    Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -109,9 +113,7 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
         }
 
         var snapshot = NightSettings.Take(night, SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct)), clock.GetUtcNow());
-        repo.AddNightSettings(snapshot);
-        await repo.SaveAsync(ct);
-        return snapshot;
+        return await repo.AddNightSettingsOnceAsync(snapshot, ct);
     }
 }
 

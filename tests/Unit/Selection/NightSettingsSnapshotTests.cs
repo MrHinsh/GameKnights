@@ -110,7 +110,16 @@ public class NightSettingsSnapshotTests
         public List<NightSettings> Settings { get; } = [];
         public IOutbox Outbox { get; } = new ListOutbox();
         public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));
-        public void AddNightSettings(NightSettings settings) => Settings.Add(settings);
+        public Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct)
+        {
+            if (Settings.FirstOrDefault(s => s.GameNightId == settings.GameNightId) is { } kept)
+            {
+                return Task.FromResult(kept);
+            }
+
+            Settings.Add(settings);
+            return Task.FromResult(settings);
+        }
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
         public Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<Phase>>([]);
         public Task<IReadOnlyList<Phase>> GetUnsettledPhasesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Phase>>([]);

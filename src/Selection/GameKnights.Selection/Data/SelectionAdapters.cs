@@ -143,7 +143,26 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
     public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) =>
         db.NightSettings.FirstOrDefaultAsync(s => s.GameNightId == night, ct);
 
-    public void AddNightSettings(NightSettings settings) => db.NightSettings.Add(settings);
+    public async Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct)
+    {
+        if (db.NightSettings.Local.FirstOrDefault(s => s.GameNightId == settings.GameNightId) is { } tracked)
+        {
+            return tracked;
+        }
+
+        db.NightSettings.Add(settings);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return settings;
+        }
+        catch (DbUpdateException)
+        {
+            // Taken meanwhile by another scope: keep that one; anything else is a real failure.
+            db.Entry(settings).State = EntityState.Detached;
+            return await db.NightSettings.FirstOrDefaultAsync(s => s.GameNightId == settings.GameNightId, ct) ?? throw new InvalidOperationException("The night's settings could not be saved.");
+        }
+    }
 
     public async Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct) =>
         await db.Ballots.Where(b => b.PersonId == person).ToListAsync(ct);
