@@ -25,8 +25,8 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         await Assertions.Expect(organiser.Locator("[data-live=true]")).ToBeAttachedAsync();
         var accounts = organiser.GetByRole(AriaRole.List, new() { Name = "Account holders" });
 
-        // Name-only members can't be organisers: the button is there, disabled, with the reason.
-        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Make Frankie organiser" })).ToBeDisabledAsync();
+        // Name-only members can't be organisers: they are offered no button, and the note says why.
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Make Frankie organiser" })).ToHaveCountAsync(0);
         await Assertions.Expect(organiser.GetByText("Name-only members can't be organisers")).ToBeVisibleAsync();
 
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Make Ellis Player organiser" }).ClickAsync();

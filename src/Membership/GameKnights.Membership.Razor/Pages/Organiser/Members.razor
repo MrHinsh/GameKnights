@@ -69,7 +69,7 @@ else
                         </span>
                         <span class="mb-acts mb-more">
                             <button disabled="@Busy" aria-label="@NewLabel(p)" @onclick="() => ToggleNew(p)">@(p.IsNew ? "Not new" : "Mark new")</button>
-                            <button disabled aria-label="@($"Make {p.Name} organiser")" aria-describedby="needs-account">Make organiser</button>
+                            @* No "Make organiser": a name-only member can't be one (the note below says why). *@
                         </span>
                     </li>
                 }
