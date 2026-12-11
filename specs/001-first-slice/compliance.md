@@ -133,6 +133,7 @@ strategies.
 | FR-026 | Published tables read-only, first names, no sign-in | Partial | `GameNightPage.razor:129-139`; E2E `A_tampered_club_link_shows_no_tables` | Spec still says "signed, expiring" link; design now puts tables on the club link, which does not expire. Spec text to reconcile |
 | FR-027 | Organisers change any registration, vote, host or seat any time | Partial | `OrganiserOverrides.cs`, `SeatingEndpoints.cs:38-41`; `SeatingPlanTests.An_organiser_can_change_a_tables_host_and_limits` | No screen for registration or vote overrides; no test for `OrganiserOverrides` |
 | FR-027a | Organisers cannot open or change another member's settings (withdrawn 2026-12-10, NM-35; removal T243) | Not built | none | T154 |
+| FR-027b | Sign-in is the Auth0 identity, shown read-only; emails go to a separate notifications email the member changes, defaulting to the sign-in email (decided 2026-12-11; NM-39 open) | Not built | none | T251 |
 
 ## Placement rules
 

@@ -438,3 +438,39 @@ game) gains `gameTypes`: an array of `Strategy`, `Thematic`, `Wargames`, `Family
 filter gains `gameTypes` (repeatable, `Unclassified` allowed): a game matches any type given and every
 other filter used. A game not on BGG takes `gameTypes?` when it is added or edited. Routes are not
 confirmed; the parity moment is added with T248.
+
+## Past nights (decided 2026-12-11; boards 20 v2, 33 and 33b approved; T235)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /past-nights?q=&year=&page= | Member | Past nights, newest first, compact rows: the date with its year, tables and people; search by game, host or player; year filter; paging. Not built |
+| GET | /past-nights/{date} | Member | One past night, read only: the date with its year, venue and time; a summary; the published tables, each with its host and a player count that includes the host once; the games offered, each ran or no table; who came, by first name; previous and next nights, skipping cancelled ones. MCP `get_past_night`. Not built |
+
+## Stats (decided 2026-12-11; boards 34 and 34b approved; T249)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /stats/club?year= | Member | The club's stored stats for a year or all time, with when they were last updated. MCP `get_club_stats`. Not built |
+| GET | /stats/me?year= | Member | The caller's own stored stats; "Played with most" only to that member. MCP `get_my_stats`. Not built |
+
+Stats are stored and recomputed when what they depend on changes; reads never compute.
+
+## Night guidance (decided 2026-12-11; boards 35 to 36b awaiting approval; T250)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /nights/{id}/guide | Open (club link) | How this night works and its First steps, built from the night's snapshot and each chosen strategy's guidance. MCP `get_night_guide`. Not built |
+| GET | /club/guide | Open | The same for the club's default setup (`/how-it-works`). MCP `get_club_guide`. Not built |
+
+The night guide's page route is open (plan NM-40; proposed `/n/{link}/nights/{date}/how`).
+
+## Sign-in and notifications email (decided by Martin 2026-12-11; FR-027b, M120, T251; board 22 v3 awaiting approval)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /me | Member | `MeView` gains `signIn` (`{ provider, display }`, read only, for "Signed in with Google as {name or email}") and `notificationsEmail` (`{ address?, confirmed }`). A person is found by their Auth0 identity, never by email |
+| PUT | /me/notifications-email | Member | `{ email \| null }`: set, change or clear where emails go. Defaults to the verified email from first sign-in. With none, no emails are sent. MCP `set_notifications_email`. Not built |
+| POST | /me/notifications-email/confirm | Open (the link's token) | Only if plan NM-39 (a) is accepted: confirms a changed address from the link emailed to it when SMTP is configured; with no SMTP the address is stored unconfirmed. MCP `confirm_notifications_email`. Not built |
+
+There is no operation to change the sign-in. Whether organisers see a member's notifications email is
+open (NM-39 (b), proposed: no).

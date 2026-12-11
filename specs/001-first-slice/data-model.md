@@ -6,6 +6,17 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 
 **Person**: PersonId, DisplayName (unique, case-insensitive, trimmed, 1–40 chars), Kind
 (NameOnly | Account), Email (Account only, verified), Identities (provider + subject), CreatedAt.
+- **SignInIdentity and NotificationsEmail** (decided by Martin 2026-12-11, FR-027b, M120, T251): an
+  Account is identified by its SignInIdentity (the Auth0 provider and subject, in Identities), never
+  by email; MCP tokens carry no email. The sign-in is shown read-only on `/me` and never changed on
+  the site. **NotificationsEmail** (optional) is where emails go, separate from the SignInIdentity;
+  the member sees and changes it on `/me` (`PUT /api/me/notifications-email`). It defaults to the
+  verified email Auth0 gives at first sign-in, if any; the Email above is that sign-in email, kept
+  for linking only. **NotificationsEmailConfirmed** (bool) records whether the address was confirmed
+  by a link (NM-39 (a), proposed: required before use when SMTP is configured; without SMTP the
+  address is stored unconfirmed); the default from sign-in, verified by Auth0, counts as confirmed (proposed, NM-39). With no
+  NotificationsEmail the member gets no emails. Whether organisers see it is open (NM-39 (b),
+  proposed: no). Notifications reads only the NotificationsEmail.
 - A NameOnly person has only DisplayName. Merge (organiser): NameOnly → Account keeps the Account's
   PersonId and publishes PeopleMerged so every module repoints its rows.
 - **Self-merge** (decided 2026-12-10, FR-006a, T234): a signed-in member may merge one NameOnly
@@ -300,7 +311,13 @@ Draft (tables), Published (tables, nullable), PublishedAt.
 - A past night's Published tables are kept, never cleared when the next night opens (decided
   2026-12-09): club night history, a later feature, reads each past night's tables with game, host
   and players from them until Play history owns that read (release 3). Nothing new is stored for
-  it, nor for the yearly summary (release 4), which is built from the same data.
+  it, nor for the yearly summary (release 4), which is built from the same data. The past night
+  page (`/past-nights/{date}`, decided 2026-12-11, T235) reads the same tables.
+- **Stats** (decided 2026-12-11, T249): club stats and each member's stats are stored per year and
+  for all time, and recomputed when what they depend on changes (tables published or republished, a
+  night imported, people merged or a merge undone, a night cancelled); a finished year is recomputed
+  only when one of those touches it, and reads never compute. Each stored set keeps when it was last
+  updated. Which module owns the store is not decided.
 - The organiser decides how many games run (decided 2026-12-09). GamesToRun is empty until they set
   it on the Build tables screen; a strategy then proposes a number in its proposal. The number
   of hosts does not fix it. Where the night has a table limit (GameNight.Tables), GamesToRun cannot
@@ -321,6 +338,8 @@ shared screen), BuiltAt.
   are two tables.
 **Table**: TableNo, GameId, HostPersonId, MinPlayers, MaxPlayers, Seats (PersonIds).
 - Host always seated at own table; Seats ≤ MaxPlayers; a person holds at most one seat.
+- A table's player count always includes its host, once, never twice (decided 2026-12-11): the host
+  and 3 others is 4 players. Every view of a table, seat count or player range counts this way.
 - Publishing warns (does not block) on unseated participants and tables below minimum.
 - A table is added by adopting a proposal, or by the organiser picking an offered game and its host
   (By hand); a host has at most one table. The number of tables is the organiser's choice,
@@ -345,7 +364,8 @@ shared screen), BuiltAt.
 ## Notifications
 
 **ChannelPreference**: PersonId, Email on/off per message kind. Set by the member, or by an organiser
-for them (audited; FR-027a).
+for them (audited; FR-027a, withdrawn 2026-12-10: set by the member only, T243). Emails go only to
+the member's People NotificationsEmail (FR-027b); with none, no email is sent.
 **Message**: Id, PersonId, Kind, Link, SentAt, Status.
 
 ## Relationships

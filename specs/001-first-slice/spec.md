@@ -917,7 +917,9 @@ Martin answered the questions the session above raised, and closed NM-21.
   - who came, by first name, adding a surname initial where two share a name;
   - previous and next night links that skip cancelled nights.
 
-  Every date on these pages shows its year.
+  Every date on these pages shows its year. Seeded and imported history nights appear with their
+  tables. The pages use the club's theme. Parity: `GET /api/past-nights/{date}` and MCP tool
+  `get_past_night` (T235).
 - Q: Stats? → A: A Stats page (decided 2026-12-11; boards 34 and 34b approved; research in
   `docs/research/stats.md`). It's at `/stats`: a header link on desktop, and under Me on a phone. It has
   two tabs and a year filter (each year, or All time).
@@ -969,11 +971,38 @@ Martin answered the questions the session above raised, and closed NM-21.
 - Q: Does a table's player count include the host? → A: Always (decided 2026-12-11): the host brings
   the game and plays. Everywhere a table, seat count or game's player range is shown, the host is one
   of the players. A table's players include its host once, never counted twice: for example, Vantage on
-  30 November 2026 is Willow Carter (host) and 3 others, which is 4 players. Seeded and imported history nights appear with their
-  tables. The pages use the club's theme. Parity: `GET /api/past-nights/{date}` and MCP tool
-  `get_past_night`.
+  30 November 2026 is Willow Carter (host) and 3 others, which is 4 players.
+- Q: Board 1's phase pill once the host call has closed? → A: It reads "Host call closed" (decided
+  2026-12-11).
+- Q: The claim step for a linked account? → A: A member whose account is already linked to a
+  name-only member never sees "Are you one of these people?" (decided 2026-12-11; FR-006a).
+- Q: Newcomer guidance, what is still open? → A: Boards 35 to 36b are redrawn, with a Sortition
+  example, and await Martin's approval. Open: SSBG's close days and times as drawn; whether "Say
+  you're coming" is always the fixed first step; whether the source tags drawn on each line are
+  hidden on the real page; the night guide's route, proposed as `/n/{link}/nights/{date}/how`
+  (plan NM-40).
+- Q: Is the email a member signs in with the email the club writes to? → A (Martin, 2026-12-11):
+  No; they are separate (FR-027b, replacing board 22's "the email is read-only"). Sign-in is handled
+  by Auth0 and a person is identified by their Auth0 identity (provider and subject), never by email;
+  AI assistant (MCP) tokens carry no email. My account shows the sign-in read-only, for example
+  "Signed in with Google as {name or email}", and it is never changed on the site. A separate
+  notifications email is where emails go; the member sees and changes it on My account. It defaults
+  to the email from sign-in (Martin, 2026-12-11: "Notification email should default to the sign-in
+  email"), that is the verified email Auth0 gives at first sign-in, if any. A member with no
+  notifications email gets no emails, and the page says so. Open for Martin, as proposals (plan
+  NM-39): (a) a changed notifications email is confirmed by a link before use when the site can send
+  email (SMTP configured); with no SMTP there is nothing to send, so it is stored unconfirmed;
+  (b) organisers do not see members' notifications emails. Drawn as board 22 v3, awaiting approval
+  (T251).
 - Q: The audit trail's "What"? → A: It reads "kind: subject" until the wording of kinds and
   channels (plan NM-38, [TBD]) is decided.
+- Q: How many strategies must each extension point offer? → A (Martin, 2026-12-11: "I want to
+  ensure that every extension point has two options"): every extension point MUST offer at least
+  two working strategies. Slice 1 leaves gaps (among them host selection, Open host call only, with
+  Raffle in feature 002; game offering, Host picks only, with Curated in feature 002); feature 002
+  must close every gap. The table of points, what is built and what is planned is in
+  docs/design.md, "Two options at every extension point". Which slice closes the release 2 seams is
+  open for Martin.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -1375,10 +1404,13 @@ paper.
   joins as a name-only member, with "Sign in instead" offered. Organisers MUST be able to share the club link, add a name-only member, register,
   nominate and vote for them by proxy (marked and logged), and merge a name-only member into an
   account.
-- **FR-006a** (decided 2026-12-10; no board yet, a simple list in the night page's style): A
-  signed-in member whose account is not linked to a name-only member MUST get a one-time step the
-  first time they open a night: "Are you one of these people?", listing the club's name-only
-  members, and "None of these, I'm new". Picking a name MUST merge that name-only member into the
+- **FR-006a** (decided 2026-12-10; no board yet; its look decided 2026-12-11, replacing "a simple
+  list"): A signed-in member whose account is not linked to a name-only member MUST get a one-time
+  step the first time they open a night: "Are you one of these people?", a short card over the night
+  page (never above the whole night) with a "Type your name" search first, 3 to 5 suggested name-only
+  members closest to the sign-in name before any typing, "None of these, I'm new" always visible,
+  and a confirm on pick ("You're {name}? Your past sign-ups and votes become yours."). It MUST NOT
+  show the full list of names at once. A member whose account is already linked MUST NOT see it. Picking a name MUST merge that name-only member into the
   account by the organiser merge's rules (past sign-ups, votes and nominations become the
   account's; where both have an entry the account's wins; recorded in the audit trail). Choosing
   "None of these, I'm new" MUST end the step for good; after either choice the step MUST NOT show
@@ -1388,7 +1420,7 @@ paper.
   only for a browser with no name and no account. Operation `POST /api/me/claim-name`
   `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Decided 2026-12-11 (Martin, "Take recommendations"): the Dashboard line is read with MCP tool `list_name_claims` and dismissed with `DELETE /api/members/{id}/claim-notice` and MCP tool `dismiss_name_claim`. Undo merge MUST be a full undo: each module keeps a MergeRecord, and on undo both people come back whole, with any clashing entries kept, so nothing is lost.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
-  holder only name and email.
+  holder only name, their sign-in identity and their notifications email (FR-027b, 2026-12-11).
 
 **Game night and phases**
 
@@ -1610,6 +1642,19 @@ paper.
   another member's settings. Settings are the member's own, on `/me`; which emails a member gets is
   set on the Notifications page (board 19), linked from `/me`. Organisers acting for name-only
   members (proxy sign-up, merge) are unchanged.
+- **FR-027b** (design: [board 22 v3](../../docs/design-canvas/MeProfile.v3.dc.html), awaiting
+  approval; decided by Martin 2026-12-11, replacing board 22's rule that the email is the sign-in
+  email and cannot be edited): A person with an account MUST be identified by their Auth0 identity
+  (provider and subject), never by email; AI assistant (MCP) tokens carry no email. My account MUST
+  show the sign-in read-only (for example "Signed in with Google as {name or email}") and MUST NOT
+  let it be changed. Emails MUST go only to the member's notifications email, separate from the
+  sign-in, which the member sees and changes on My account (`PUT /api/me/notifications-email`, MCP
+  `set_notifications_email`). It MUST default to the verified email Auth0 gives at first sign-in, if
+  any. A member with no notifications email MUST get no emails, and My account MUST say so. Open
+  (plan NM-39): (a) whether a changed email is confirmed by a link before use when SMTP is
+  configured (proposed: yes, with `POST /api/me/notifications-email/confirm` and MCP
+  `confirm_notifications_email`; without SMTP it is stored unconfirmed); (b) whether organisers see
+  it (proposed: no).
 
 **Placement rules** (decided 2026-12-09)
 
@@ -1832,7 +1877,8 @@ paper.
   FR-055b), whether or not the person has used the link before.
 - **FR-055c** (design: [board 1](../../docs/design-canvas/Main.dc.html) with layout C's header): (Decided 2026-12-10.) The night's page MUST
   have layout C's header and the board's body as drawn, with: one phase pill per phase from the
-  night's timeline, showing its close date and time or "until an organiser closes it"; with no
+  night's timeline, showing its close date and time or "until an organiser closes it" (once closed,
+  the host call's pill reads "Host call closed", decided 2026-12-11); with no
   capacity set, "{n} coming" and no bar; the club link with a Copy button in the footer in place of a
   fixed bit.ly link; the games search (complexity band, host, BGG mechanism) beside the people
   search; published tables on the board 4 page, linked from the night once published; "Join the
@@ -1932,7 +1978,7 @@ paper.
   trail.
 - **SC-007**: Members rate the app at least as easy as the sheet in the monthly three-question poll.
 - **SC-008**: Slice 1 is done only when every journey in tasks.md, "Slice 1 done: end-to-end
-  journeys", works on the deployed site, has been used by hand there on a phone and a desktop, and
+  journeys", except J17 (withdrawn), J31 (release 1, after this slice) and J32 (release 2), works on the deployed site, has been used by hand there on a phone and a desktop, and
   its E2E test passes (AGENTS.md: no feature goes to Martin until its automated tests pass and it has
   been used by hand on the deployed site with real data, on a phone as well as a desktop).
 
