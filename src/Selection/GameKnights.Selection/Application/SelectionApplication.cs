@@ -447,8 +447,12 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
 }
-/// <summary>Tables are published: the night's phases lock, so none can be reopened or changed (FR-010).</summary>
-public sealed class LockPhases(ISelectionRepository repo) : ILockPhases
+/// <summary>
+/// Tables are published: the night's phases lock, so none can be reopened or changed (FR-010), and any phase still
+/// open, or not yet opened, closes then. Each close is audited with PhaseChanged; no "voting closed" or "voting open"
+/// message goes out, as the tables published message is the one people get. Publishing again changes nothing.
+/// </summary>
+public sealed class LockPhases(ISelectionRepository repo, TimeProvider? clock = null) : ILockPhases
 {
     public async Task LockAsync(GameNightId nightId, CancellationToken ct)
     {
@@ -460,6 +464,31 @@ public sealed class LockPhases(ISelectionRepository repo) : ILockPhases
                 phase.Lock();
             }
 
+            await repo.SaveAsync(ct);
+        }
+    }
+
+    public async Task CloseForPublishedTablesAsync(GameNightId nightId, PersonId? actor, CancellationToken ct)
+    {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
+        var changed = false;
+        foreach (var phase in (await repo.GetPhasesAsync(nightId, ct)).OrderBy(p => p.Kind))
+        {
+            if (phase.CloseForPublishedTables(now))
+            {
+                repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind.ToDto(), "Closed", phase.ClosesAt, actor) { OccurredAt = now });
+                changed = true;
+            }
+
+            if (!phase.Locked)
+            {
+                phase.Lock();
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
             await repo.SaveAsync(ct);
         }
     }

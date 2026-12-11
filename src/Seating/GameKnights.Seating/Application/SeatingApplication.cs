@@ -571,6 +571,16 @@ public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
         (await repo.GetAsync(night, ct))?.Points;
 }
 
+/// <summary>
+/// Tables published, from the outbox: Selection closes whatever phase of the night is still open, through its own
+/// contract (FR-010). Publishing locks the phases at once; this closes them, and republishing changes nothing.
+/// </summary>
+public sealed class ClosePhasesWhenTablesPublished(ILockPhases phases) : IDomainEventHandler<TablesPublished>
+{
+    public Task HandleAsync(TablesPublished domainEvent, CancellationToken cancellationToken) =>
+        phases.CloseForPublishedTablesAsync(domainEvent.GameNightId, domainEvent.Actor, cancellationToken);
+}
+
 /// <summary>A merged name-only member's seats and hosting move to their account, on every game night.</summary>
 /// <remarks>
 /// When the account already has a seat, the name-only member's seat is freed; the merge record keeps every

@@ -132,6 +132,12 @@ public interface IControlPhases
 public interface ILockPhases
 {
     Task LockAsync(GameNightId nightId, CancellationToken ct);
+
+    /// <summary>
+    /// Tables are published: any phase still open, or not yet opened, closes now, quietly (the tables published
+    /// message is the one people get), and the phases lock. Each close is audited for the actor. Safe to run again.
+    /// </summary>
+    Task CloseForPublishedTablesAsync(GameNightId nightId, PersonId? actor, CancellationToken ct);
 }
 
 public interface IAdvanceDuePhases

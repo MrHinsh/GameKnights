@@ -201,6 +201,28 @@ public sealed class Phase
     public int ReminderNumber(DateTimeOffset now) =>
         ClosesAt is { } closes ? ReminderMinutes.Count(m => closes - now <= TimeSpan.FromMinutes(m)) : 0;
 
+    /// <summary>
+    /// Tables are published: a phase still open or not yet opened closes now, lock or no lock, and quietly.
+    /// It is marked announced, so neither "open" nor "closed" goes out: publishing tells people (FR-024).
+    /// Returns whether anything changed, so publishing again changes nothing.
+    /// </summary>
+    public bool CloseForPublishedTables(DateTimeOffset now)
+    {
+        if (StateAt(now) == PhaseState.Closed)
+        {
+            return false;
+        }
+
+        if (OpensAt is not { } o || now < o)
+        {
+            OpensAt = now;
+        }
+
+        ClosesAt = now;
+        Announced = PhaseState.Closed;
+        return true;
+    }
+
     public void Lock() => Locked = true;
 
     private static string Join(IEnumerable<int> minutes) =>

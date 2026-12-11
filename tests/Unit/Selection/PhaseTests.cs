@@ -247,7 +247,7 @@ public class PhaseTests
     }
 
     /// <summary>Just the phases and the outbox; the rest of Selection is not used here.</summary>
-    private sealed class PhaseRepository : ISelectionRepository
+    internal sealed class PhaseRepository : ISelectionRepository
     {
         public List<Phase> Phases { get; } = [];
         public ListOutbox Events { get; } = new();
