@@ -64,6 +64,26 @@ public class BackupsJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(beforeRestore).ToHaveCountAsync(kept + 1);
     }
 
+    [Theory]
+    [InlineData(1280, 900)]
+    public async Task Take_a_backup_now_can_be_seen_and_no_admin_class_looks_like_an_advert(int width, int height)
+    {
+        var page = await app.OrganiserAtAsync("/admin/backups", "/admin/backups");
+        await page.SetViewportSizeAsync(width, height);
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Backups", Exact = true })
+            .GetByRole(AriaRole.Button, new() { Name = "Take a backup now" })).ToBeVisibleAsync();
+
+        // Ad blockers hide elements whose class starts "ad-" (".ad-head", ".ad-banner"): the live site's
+        // "Take a backup now" sat in div.ad-actions.ad-head and was display:none in a browser with one.
+        foreach (var path in new[] { "/admin/backups", "/admin/theme", "/admin/email", "/admin/import", "/admin/export", "/admin/people" })
+        {
+            await page.GotoAsync(app.BaseUrl + path);
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+            var advertLike = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('[class]')].flatMap(e => [...e.classList]).filter(c => /^ad[-_]/.test(c))");
+            Assert.True(advertLike.Length == 0, $"{path} has classes an ad blocker hides: {string.Join(", ", advertLike.Distinct())}");
+        }
+    }
+
     [Fact]
     public async Task The_schedule_is_changed_and_saved()
     {

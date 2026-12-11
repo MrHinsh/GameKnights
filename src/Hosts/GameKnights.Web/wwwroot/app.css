@@ -939,46 +939,46 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .panel textarea#wtext { width: 100%; }
 
 /* Admin pages (boards 25 to 28 and 30; T191 to T194, T227): Theme, Email, Import, Export and System admins. */
-.ad-page { display: flex; flex-direction: column; gap: 1.75rem; }
-.ad-page h1 { margin: 0; font-size: clamp(2.2rem, 7vw, 3rem); font-weight: 900; line-height: 1.05; }
-.ad-page > .help, .ad-page > .problem, .ad-page .panel .note { margin: 0; }
-.ad-page .panel h2 { font-size: 1.5rem; }
-.ad-page > *, .ad-page .panel > * { min-width: 0; max-width: 100%; }
-.ad-page table td, .ad-page table th { overflow-wrap: anywhere; }
-.ad-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
-.ad-actions.end { align-items: flex-end; }
-.ad-tog { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; min-height: 44px; margin: 0; font-weight: 600; }
-.ad-tog input { width: 22px; height: 22px; margin: 0; }
-.ad-page .field.wide { flex: 0 1 21rem; }
-.ad-page .field.narrow { flex: 0 1 7.5rem; }
-.ad-themes { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
-.ad-theme { flex: 1 1 18rem; display: flex; flex-direction: column; gap: .75rem; margin: 0; padding: 1rem; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); cursor: pointer; font-weight: 400; }
-.ad-theme:has(input:checked) { box-shadow: 0 0 0 3px var(--accent); }
-.ad-preview { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; border-radius: 10px; background: var(--paper); color: var(--ink); font-family: var(--font-body); box-shadow: inset 0 0 0 1px var(--line); }
-.ad-preview-head { display: flex; align-items: center; gap: .6rem; font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.1rem; }
-.ad-preview .mark { display: inline-grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 8px; background: var(--logo) center / contain no-repeat, var(--accent); color: var(--mark-ink); font-size: .8rem; }
-.ad-preview a { color: var(--link); }
-.ad-pill-current { background: var(--accent); color: var(--accent-ink); }
-.ad-pill-quiet { background: var(--surface-2); color: var(--ink); }
-.ad-drop { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1.5rem; border: 2px dashed var(--line); border-radius: 12px; }
-.ad-banner { margin: 0; padding: .9rem 1.1rem; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
-.panel.ad-done { box-shadow: 0 0 0 2px var(--accent-2); }
-.ad-you { margin-left: .4rem; }
+.adm-page { display: flex; flex-direction: column; gap: 1.75rem; }
+.adm-page h1 { margin: 0; font-size: clamp(2.2rem, 7vw, 3rem); font-weight: 900; line-height: 1.05; }
+.adm-page > .help, .adm-page > .problem, .adm-page .panel .note { margin: 0; }
+.adm-page .panel h2 { font-size: 1.5rem; }
+.adm-page > *, .adm-page .panel > * { min-width: 0; max-width: 100%; }
+.adm-page table td, .adm-page table th { overflow-wrap: anywhere; }
+.adm-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.adm-actions.end { align-items: flex-end; }
+.adm-tog { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; min-height: 44px; margin: 0; font-weight: 600; }
+.adm-tog input { width: 22px; height: 22px; margin: 0; }
+.adm-page .field.wide { flex: 0 1 21rem; }
+.adm-page .field.narrow { flex: 0 1 7.5rem; }
+.adm-themes { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.adm-theme { flex: 1 1 18rem; display: flex; flex-direction: column; gap: .75rem; margin: 0; padding: 1rem; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); cursor: pointer; font-weight: 400; }
+.adm-theme:has(input:checked) { box-shadow: 0 0 0 3px var(--accent); }
+.adm-preview { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; border-radius: 10px; background: var(--paper); color: var(--ink); font-family: var(--font-body); box-shadow: inset 0 0 0 1px var(--line); }
+.adm-preview-head { display: flex; align-items: center; gap: .6rem; font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.1rem; }
+.adm-preview .mark { display: inline-grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 8px; background: var(--logo) center / contain no-repeat, var(--accent); color: var(--mark-ink); font-size: .8rem; }
+.adm-preview a { color: var(--link); }
+.adm-pill-current { background: var(--accent); color: var(--accent-ink); }
+.adm-pill-quiet { background: var(--surface-2); color: var(--ink); }
+.adm-drop { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1.5rem; border: 2px dashed var(--line); border-radius: 12px; }
+.adm-banner { margin: 0; padding: .9rem 1.1rem; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
+.panel.adm-done { box-shadow: 0 0 0 2px var(--accent-2); }
+.adm-you { margin-left: .4rem; }
 /* Backups (board 29): the restore confirmation and its Restore button. */
-.ad-head { justify-content: space-between; }
-.panel.ad-restore { box-shadow: 0 0 0 2px var(--no); }
-button.ad-danger { background: var(--no); color: var(--paper); border-color: var(--no); font-weight: 600; }
-button.ad-danger:disabled { opacity: .55; cursor: not-allowed; }
+.adm-head { justify-content: space-between; }
+.panel.adm-restore { box-shadow: 0 0 0 2px var(--no); }
+button.adm-danger { background: var(--no); color: var(--paper); border-color: var(--no); font-weight: 600; }
+button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 40rem) {
-  .ad-backups thead { display: none; }
-  .ad-backups tr { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); }
-  .ad-backups th, .ad-backups td { display: block; padding: 0; border: 0; white-space: normal; }
-  .ad-backups th { flex: 1 1 100%; }
-  .ad-backups td:last-child { margin-left: auto; }
+  .adm-backups thead { display: none; }
+  .adm-backups tr { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .adm-backups th, .adm-backups td { display: block; padding: 0; border: 0; white-space: normal; }
+  .adm-backups th { flex: 1 1 100%; }
+  .adm-backups td:last-child { margin-left: auto; }
 }
 @media (max-width: 40rem) {
-  .ad-page .field.wide, .ad-page .field.narrow { flex: 1 1 100%; }
-  .ad-actions > button { flex: 1 1 auto; }
+  .adm-page .field.wide, .adm-page .field.narrow { flex: 1 1 100%; }
+  .adm-actions > button { flex: 1 1 auto; }
 }
 
 /* Header in bounds and site footer (shared layout). The bar runs edge to edge; its content sits in the

@@ -11,7 +11,7 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<div class="ad-page">
+<div class="adm-page">
     <h1>Backups</h1>
 
     <p class="help" role="note"><strong>Help:</strong> Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.</p>
@@ -32,7 +32,7 @@
     {
         <section class="panel" aria-labelledby="sched">
             <h2 id="sched">Schedule</h2>
-            <div class="fields ad-actions end">
+            <div class="fields adm-actions end">
                 <div class="field">
                     <label for="bk-often">How often</label>
                     <select id="bk-often" @bind="Frequency" disabled="@Busy">
@@ -62,7 +62,7 @@
         </section>
 
         <section class="panel" aria-labelledby="list">
-            <div class="ad-actions ad-head">
+            <div class="adm-actions adm-head">
                 <h2 id="list">Backups</h2>
                 <button class="pol-ghost" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="TakeNow">Take a backup now</button>
             </div>
@@ -73,7 +73,7 @@
             else
             {
                 <div class="table-wrap">
-                    <table class="picks ad-backups" aria-labelledby="list">
+                    <table class="picks adm-backups" aria-labelledby="list">
                         <thead><tr><th scope="col">Taken</th><th scope="col">How</th><th scope="col">Size</th><th scope="col"><span class="sr-only">Restore</span></th></tr></thead>
                         <tbody>
                             @foreach (var b in View.Backups)
@@ -93,7 +93,7 @@
 
         @if (Restoring is { } r)
         {
-            <section class="panel ad-restore" aria-labelledby="rest">
+            <section class="panel adm-restore" aria-labelledby="rest">
                 <h2 id="rest">Restore the backup of @When(r)?</h2>
                 <p>Everything on the site goes back to how it was then. Changes since then are lost. A backup of the site as it is now is taken first, so you can undo this.</p>
                 <div class="fields">
@@ -101,8 +101,8 @@
                     <label for="bk-name">Type the club's name to confirm: @View.ClubName</label>
                     <input id="bk-name" @bind="TypedName" @bind:event="oninput" disabled="@Busy" autocomplete="off" />
                 </div></div>
-                <div class="ad-actions">
-                    <button class="ad-danger" disabled="@(Busy || !NameMatches)" aria-busy="@(Busy ? "true" : null)" @onclick="Restore">Restore</button>
+                <div class="adm-actions">
+                    <button class="adm-danger" disabled="@(Busy || !NameMatches)" aria-busy="@(Busy ? "true" : null)" @onclick="Restore">Restore</button>
                     <button class="pol-ghost" disabled="@Busy" @onclick="Cancel">Cancel</button>
                 </div>
             </section>

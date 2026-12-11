@@ -10,7 +10,7 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<div class="ad-page">
+<div class="adm-page">
     <h1>Theme</h1>
 
     <p class="help" role="note"><strong>Help:</strong> The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.</p>
@@ -31,21 +31,21 @@
     {
         <section class="panel" aria-labelledby="pick">
             <h2 id="pick">Club theme</h2>
-            <fieldset class="ad-themes">
+            <fieldset class="adm-themes">
                 <legend class="sr-only">Theme for @View.ClubName</legend>
                 @foreach (var t in View.Themes)
                 {
-                    <label class="ad-theme" for="@($"theme-{t.Theme}")">
-                        <span class="ad-tog">
+                    <label class="adm-theme" for="@($"theme-{t.Theme}")">
+                        <span class="adm-tog">
                             <input type="radio" id="@($"theme-{t.Theme}")" name="theme" value="@t.Theme" checked="@(Chosen == t.Theme)" @onchange="() => Chosen = t.Theme" />
                             @t.Name@(t.Dark ? " (dark)" : "")
                             @if (t.Current)
                             {
-                                <span class="pill ad-pill-current">Current</span>
+                                <span class="pill adm-pill-current">Current</span>
                             }
                         </span>
-                        <span class="ad-preview" data-theme="@t.Theme" aria-hidden="true">
-                            <span class="ad-preview-head"><span class="mark">@(t.Theme == "ssbg" ? "" : Initials)</span>@PreviewDate</span>
+                        <span class="adm-preview" data-theme="@t.Theme" aria-hidden="true">
+                            <span class="adm-preview-head"><span class="mark">@(t.Theme == "ssbg" ? "" : Initials)</span>@PreviewDate</span>
                             <span class="pills"><span class="pill p1">1st pick</span><span class="pill p2">2nd pick</span><a tabindex="-1">A link</a></span>
                         </span>
                         <span class="note">@Describe(t)</span>
@@ -53,7 +53,7 @@
                 }
             </fieldset>
             <p class="note">Every theme passes the AA contrast check before it ships, so there is no check to run here.</p>
-            <div class="ad-actions">
+            <div class="adm-actions">
                 <button class="primary" disabled="@(Busy || Chosen == View.Current)" aria-busy="@(Busy ? "true" : null)" @onclick="Save">Save theme</button>
                 <button class="me-cancel" disabled="@(Busy || Chosen == View.Current)" @onclick="() => Chosen = View.Current">Cancel</button>
             </div>

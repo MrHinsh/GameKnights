@@ -8,7 +8,7 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<div class="ad-page">
+<div class="adm-page">
     <h1>Email</h1>
 
     <p class="help" role="note"><strong>Help:</strong> The club sends email from its own mail account. Email is off until you turn it on. Send yourself a test before you do.</p>
@@ -37,7 +37,7 @@
                 <div class="field wide"><label for="email-from">Send from</label><input id="email-from" type="email" @bind="From" maxlength="320" placeholder="club@example.org" /></div>
                 <div class="field wide"><label for="email-user">User name (optional)</label><input id="email-user" @bind="UserName" maxlength="320" autocomplete="off" /></div>
             </div>
-            <div class="fields ad-actions end">
+            <div class="fields adm-actions end">
                 <div class="field wide">
                     <label for="email-password">Password (optional)</label>
                     <input id="email-password" type="password" @bind="Password" autocomplete="new-password" disabled="@ForgetPassword"
@@ -49,17 +49,17 @@
                 }
             </div>
             <p class="note">@(ForgetPassword ? "The saved password is removed when you save. " : "")The password is kept encrypted and is never shown again, nor given to an AI assistant.</p>
-            <label for="email-ssl" class="ad-tog"><input id="email-ssl" type="checkbox" @bind="UseSsl" /> Use a secure connection (TLS)</label>
+            <label for="email-ssl" class="adm-tog"><input id="email-ssl" type="checkbox" @bind="UseSsl" /> Use a secure connection (TLS)</label>
         </section>
 
         <section class="panel" aria-labelledby="onoff">
             <h2 id="onoff">Email on or off</h2>
-            <label for="email-on" class="ad-tog">
+            <label for="email-on" class="adm-tog">
                 <input id="email-on" type="checkbox" role="switch" @bind="On" /> Email is on
-                <span class="pill @(View.On ? "ad-pill-current" : "ad-pill-quiet")">@(View.On ? "On" : "Off")</span>
+                <span class="pill @(View.On ? "adm-pill-current" : "adm-pill-quiet")">@(View.On ? "On" : "Off")</span>
             </label>
             <p class="note">While email is off, nobody is sent anything; members still see everything on the site.</p>
-            <div class="ad-actions">
+            <div class="adm-actions">
                 <button class="me-cancel" disabled="@(Busy || !View.On)" @onclick="Test">Send a test email to me</button>
                 <span class="note">Goes to your account's email. Turn email on first.</span>
             </div>
@@ -69,7 +69,7 @@
             }
         </section>
 
-        <div class="ad-actions">
+        <div class="adm-actions">
             <button class="primary" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="Save">Save email setup</button>
             <button class="me-cancel" disabled="@Busy" @onclick="() => Show(Loaded!, null)">Cancel</button>
         </div>

@@ -8,7 +8,7 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<div class="ad-page">
+<div class="adm-page">
     <h1>System admins</h1>
 
     <p class="help" role="note"><strong>Help:</strong> System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.</p>
@@ -38,7 +38,7 @@
                             <tr>
                                 <th scope="row">@a.Name@if (a.You)
                                     {
-                                        <span class="chip ad-you">You</span>
+                                        <span class="chip adm-you">You</span>
                                     }</th>
                                 <td>@a.Email</td>
                                 <td><button class="pol-ghost" disabled="@(Busy || View.Admins.Count <= 1)" aria-label="@($"Remove {a.Name}")" @onclick="() => Remove(a)">Remove</button></td>
@@ -52,7 +52,7 @@
 
         <section class="panel" aria-labelledby="add">
             <h2 id="add">Add a system admin</h2>
-            <div class="fields ad-actions end">
+            <div class="fields adm-actions end">
                 <div class="field wide">
                     <label for="add-who">Member with an account</label>
                     <select id="add-who" @bind="Chosen" disabled="@Busy">

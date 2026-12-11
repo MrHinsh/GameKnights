@@ -21,12 +21,12 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Theme");
         await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Theme");
         var pick = page.GetByRole(AriaRole.Region, new() { Name = "Club theme" });
-        await Assertions.Expect(pick.Locator(".ad-theme")).ToHaveCountAsync(2);
-        await Assertions.Expect(pick.Locator(".ad-preview")).ToHaveCountAsync(2);
-        await Assertions.Expect(pick.Locator(".ad-pill-current")).ToHaveCountAsync(1);
+        await Assertions.Expect(pick.Locator(".adm-theme")).ToHaveCountAsync(2);
+        await Assertions.Expect(pick.Locator(".adm-preview")).ToHaveCountAsync(2);
+        await Assertions.Expect(pick.Locator(".adm-pill-current")).ToHaveCountAsync(1);
         await Assertions.Expect(pick.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeDisabledAsync();
 
-        await pick.Locator(".ad-theme:not(:has(.ad-pill-current)) input").CheckAsync();
+        await pick.Locator(".adm-theme:not(:has(.adm-pill-current)) input").CheckAsync();
         await Assertions.Expect(pick.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeEnabledAsync();
         await pick.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(pick.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeDisabledAsync();
@@ -77,7 +77,7 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(check).ToContainTextAsync("People in the file:");
         await Assertions.Expect(check.GetByRole(AriaRole.Table, new() { Name = "Import preview" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Import", Exact = true })).ToBeEnabledAsync();
-        await Assertions.Expect(page.Locator(".ad-drop")).ToContainTextAsync("import-small.json");
+        await Assertions.Expect(page.Locator(".adm-drop")).ToContainTextAsync("import-small.json");
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"admin-import-{width}.png");
@@ -179,7 +179,7 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await page.GotoAsync(app.BaseUrl + path);
         await page.GetByRole(AriaRole.Button, new() { Name = "Blair Organiser" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Not for you" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".ad-page")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator(".adm-page")).ToHaveCountAsync(0);
     }
 
     private async Task<IPage> AdminAtAsync(string path, int width, int height)

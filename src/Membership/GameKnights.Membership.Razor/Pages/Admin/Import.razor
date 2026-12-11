@@ -9,10 +9,10 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<div class="ad-page">
+<div class="adm-page">
     <h1>Import</h1>
 
-    <p class="ad-banner" role="note"><strong>Real names never go on this site.</strong> Only the anonymised scenario file can be imported: every person in it has a made-up name. A file with real members' names in it must not be uploaded.</p>
+    <p class="adm-banner" role="note"><strong>Real names never go on this site.</strong> Only the anonymised scenario file can be imported: every person in it has a made-up name. A file with real members' names in it must not be uploaded.</p>
     <p class="help" role="note"><strong>Help:</strong> Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.</p>
 
     @if (Error is not null)
@@ -22,7 +22,7 @@
 
     <section class="panel" aria-labelledby="import-file">
         <h2 id="import-file">1. Choose the file</h2>
-        <div class="ad-drop">
+        <div class="adm-drop">
             <label for="import-upload" class="sr-only">Club data file</label>
             <ClubFileBox id="import-upload" accept=".json,application/json" OnChange="Choose" OnReady="MarkLive" disabled="@Busy" />
             @if (FileName is not null)
@@ -83,14 +83,14 @@
             @Warnings(Summary)
         </section>
 
-        <div class="ad-actions">
+        <div class="adm-actions">
             <button class="primary" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="Run">Import</button>
             <button class="me-cancel" disabled="@Busy" @onclick="Clear">Cancel</button>
         </div>
     }
     else if (Summary is not null)
     {
-        <section class="panel ad-done" aria-labelledby="import-done">
+        <section class="panel adm-done" aria-labelledby="import-done">
             <p class="eyebrow">After importing</p>
             <h2 id="import-done">Imported</h2>
             <p>@string.Join(", ", Summary.Counts.Where(c => c.Added > 0).Select(c => $"{c.Added} {c.Kind.ToLowerInvariant()}")) @(Summary.Counts.Any(c => c.Added > 0) ? "are now on the site." : "Nothing was missing, so nothing was added.") <a href="/">See the nights</a></p>
