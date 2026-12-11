@@ -51,6 +51,8 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 20 v2 | Past nights, revised: search and year filter, compact rows | PastNights.v2.dc.html | `/past-nights`; a row opens board 33 | Approved by Martin 2026-12-11 |
 | 33 | Past night | PastNight.dc.html | `/past-nights/{date}`, read only | Approved by Martin 2026-12-11 |
 | 33b | Past night (phone) | PastNightPhone.dc.html | The same on a phone, tables stacked as on board 4 | Approved by Martin 2026-12-11 |
+| 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | Not routed yet (`/stats` drawn); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note | Awaiting approval |
+| 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top | Awaiting approval |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled

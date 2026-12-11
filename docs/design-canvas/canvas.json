@@ -336,6 +336,23 @@
       "w": 390,
       "x": 2720,
       "y": 23700
+    },
+    "Stats.dc.html": {
+      "expand": "fill",
+      "h": 3000,
+      "is_interactive": true,
+      "title": "34 · Stats (awaiting approval)",
+      "w": 1280,
+      "x": 0,
+      "y": 26500
+    },
+    "StatsPhone.dc.html": {
+      "h": 5200,
+      "is_interactive": true,
+      "title": "34b · Stats (phone; awaiting approval)",
+      "w": 390,
+      "x": 1360,
+      "y": 26500
     }
   },
   "createdOnFiles": {
@@ -440,7 +457,9 @@
     "GameTypePhone.dc.html",
     "PastNights.v2.dc.html",
     "PastNight.dc.html",
-    "PastNightPhone.dc.html"
+    "PastNightPhone.dc.html",
+    "Stats.dc.html",
+    "StatsPhone.dc.html"
   ],
   "pages": [],
   "title": "South Side Board Games – site design"
