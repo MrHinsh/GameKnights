@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: one menu grouped by role</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:system-ui,sans-serif}
+a{color:#1d4fae}a:hover{color:#1d4fae}
+</style>
+</helmet>
+<div style="width:1320px;height:1300px;box-sizing:border-box;padding:40px;background:#f6f6f4;color:#1b1b1f;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:30px">A · One menu, grouped by role</h1>
+<p style="margin:0;font-size:15px;color:#5c5c63;max-width:940px">Everyone sees the same header. Organise and Admin appear only for people with that role (hidden, not greyed), as drop-downs. On a phone a Menu button at the bottom opens one sheet with a section per role; role sections start folded.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Desktop · signed in as a member who also organises and is system admin · on Organise › Dashboard</div>
+<div style="background:#ffffff;border:1px solid #d9d9d4;border-radius:10px;overflow:hidden">
+<div style="background:#23262d;color:#ffffff;height:64px;display:flex;align-items:center;gap:28px;padding:0 24px">
+<div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
+<div style="display:flex;gap:22px;font-size:15px;align-items:center;flex:1">
+<span>Nights</span>
+<span style="border-bottom:3px solid #ffffff;padding:20px 0 17px;font-weight:700">Organise ▾</span>
+<span>Admin ▾</span>
+</div>
+<span style="font-size:14px">Martin ▾</span>
+</div>
+<div style="display:flex;gap:24px;padding:16px 24px 20px 150px">
+<div style="background:#ffffff;border:1px solid #d9d9d4;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12);padding:8px;width:230px;display:flex;flex-direction:column;font-size:15px">
+<span style="padding:10px 12px;border-left:4px solid #2e5aac;font-weight:700">Dashboard</span>
+<span style="padding:10px 12px">Nights and series</span>
+<span style="padding:10px 12px">Build tables</span>
+<span style="padding:10px 12px">Members</span>
+<span style="padding:10px 12px">Policies</span>
+<span style="padding:10px 12px">Club settings</span>
+<span style="padding:10px 12px">Audit trail</span>
+</div>
+<div style="background:#ffffff;border:1px solid #d9d9d4;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12);padding:8px;width:210px;display:flex;flex-direction:column;font-size:15px;align-self:flex-start">
+<span style="padding:10px 12px;font-size:12px;color:#5c5c63">Admin (when opened) · /admin/*</span>
+<span style="padding:10px 12px">Theme</span>
+<span style="padding:10px 12px">Email</span>
+<span style="padding:10px 12px">Import</span>
+<span style="padding:10px 12px">Export</span>
+<span style="padding:10px 12px">Backups</span>
+<span style="padding:10px 12px">System admins</span>
+</div>
+<div style="background:#ffffff;border:1px solid #d9d9d4;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12);padding:8px;width:220px;display:flex;flex-direction:column;font-size:15px;align-self:flex-start;margin-left:auto">
+<span style="padding:10px 12px;font-size:12px;color:#5c5c63">Martin ▾ (when opened)</span>
+<span style="padding:10px 12px">My account</span>
+<span style="padding:10px 12px">Sign out</span>
+</div>
+</div>
+</div>
+<div style="font-size:13px;color:#5c5c63">Nights opens the club's nights list (/n/{Link}), next night first. [to decide] how a signed-in account knows its club link.</div>
+</div>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · closed</div>
+<div style="width:260px;height:460px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">SSBG · Nights</div>
+<div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#5c5c63"><span>Club nights list</span><span>Next night: sign up and vote</span></div>
+<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:13px">
+<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700;border-top:3px solid #2e5aac">Nights</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Menu</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · menu sheet open</div>
+<div style="width:260px;height:460px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">SSBG · Dashboard</div>
+<div style="flex:1;padding:10px 16px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-size:15px;border-top:1px solid #d9d9d4">
+<span style="padding:8px 0">Nights</span>
+<span style="font-size:12px;color:#5c5c63;text-transform:uppercase;padding:10px 0 4px">Organise ▴</span>
+<span style="padding:6px 0 6px 8px;border-left:4px solid #2e5aac;font-weight:700">Dashboard</span><span style="padding:6px 0 6px 12px">Nights and series</span><span style="padding:6px 0 6px 12px">Build tables</span><span style="padding:6px 0 6px 12px">Members · Policies · Club settings · Audit trail</span>
+<span style="font-size:12px;color:#5c5c63;text-transform:uppercase;padding:10px 0 4px">Admin ▾ (folded)</span>
+<span style="padding:8px 0">My account</span>
+<span style="padding:8px 0">Sign out</span>
+</div>
+<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:13px">
+<span style="flex:1;display:flex;align-items:center;justify-content:center">Nights</span>
+<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700;border-top:3px solid #2e5aac">Close</span>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:15px;max-width:520px;padding-top:28px">
+<div style="font-weight:700">A plain member sees only</div>
+<div style="color:#5c5c63">Nights · their name menu (My account, Sign out). On a phone: Nights and Menu at the bottom. "Use with your AI assistant" is a link inside My account only.</div>
+<div style="font-weight:700;padding-top:8px">For</div>
+<div style="color:#5c5c63">Familiar; one place for everything; nothing to switch; a person with every role sees it all at once.</div>
+<div style="font-weight:700;padding-top:8px">Against</div>
+<div style="color:#5c5c63">Organise has 7 pages and Admin 6, so drop-downs are long; the phone sheet still grows with every role, and the current page is only visible once the menu is open.</div>
+<div style="font-weight:700;padding-top:8px">UX notes</div>
+<div style="color:#5c5c63">Dropped "Tonight" (no page behind it) for one Nights link to /n/{Link}; removed "Use with AI" from the menus; Admin lists all six slice-1 pages; phone menu moved to the bottom for thumb reach, role sections fold; current page marked by bar and bold, header shows the page name.</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
