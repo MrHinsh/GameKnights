@@ -29,13 +29,14 @@ public class AuditJourneyTests(RunningApp app)
 
         // The audit trail is written as the change's event is delivered, so look again until it is there.
         var trail = page.GetByRole(AriaRole.Table, new() { Name = "Audit trail" });
-        var row = trail.GetByRole(AriaRole.Row).Filter(new() { HasText = "NameOnlyMemberAdded" });
+        // Kinds read as words, never code names (hand test of 445c13e); the filter keeps the kind's name as its value.
+        var row = trail.GetByRole(AriaRole.Row).Filter(new() { HasText = "Name only member added" });
         for (var i = 0; i < 20; i++)
         {
             await page.GetByLabel("Person").FillAsync("Quinn Audit");
-            if (await page.GetByLabel("Kind").Locator("option", new() { HasText = "NameOnlyMemberAdded" }).CountAsync() > 0)
+            if (await page.GetByLabel("Kind").Locator("option", new() { HasText = "Name only member added" }).CountAsync() > 0)
             {
-                await page.GetByLabel("Kind").SelectOptionAsync("NameOnlyMemberAdded");
+                await page.GetByLabel("Kind").SelectOptionAsync(new SelectOptionValue { Label = "Name only member added" });
             }
 
             await page.GetByRole(AriaRole.Button, new() { Name = "Show" }).ClickAsync();
@@ -51,6 +52,8 @@ public class AuditJourneyTests(RunningApp app)
         await Assertions.Expect(row).ToContainTextAsync("Signed in");
         await Assertions.Expect(row).ToContainTextAsync("Quinn Audit");
         await Assertions.Expect(page.GetByLabel("Kind")).ToHaveValueAsync("NameOnlyMemberAdded");
+        await Assertions.Expect(trail).Not.ToContainTextAsync("NameOnlyMemberAdded");
+        Assert.DoesNotMatch(new Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), await trail.InnerTextAsync());
 
         // Nothing is recorded in the future.
         await page.GetByLabel("From").FillAsync("2099-01-01");

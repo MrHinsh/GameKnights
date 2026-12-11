@@ -52,7 +52,7 @@ else
                         <option value="">All kinds</option>
                         @foreach (var k in View.Kinds)
                         {
-                            <option value="@k">@k</option>
+                            <option value="@k">@KindLabel(k)</option>
                         }
                     </select>
                 </label>
@@ -146,7 +146,17 @@ else
         _ => "The app",
     };
 
-    private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? e.Kind : $"{e.Kind}: {e.Subject}";
+    private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? KindLabel(e.Kind) : $"{KindLabel(e.Kind)}: {e.Subject}";
+
+    /// <summary>
+    /// A kind in plain words, made from its code name ("PhaseChanged" is "Phase changed", "HostCall" is "Host call").
+    /// The wording of each kind is [TBD] for Martin (NM-38); this keeps code names off the page until then.
+    /// </summary>
+    public static string KindLabel(string kind)
+    {
+        var words = System.Text.RegularExpressions.Regex.Replace(kind ?? "", "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ").ToLowerInvariant();
+        return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
+    }
 
     private async Task Load(int page)
     {
