@@ -18,12 +18,10 @@ public class ImportRealFileJourneyTests(RunningApp shared, ImportApp app) : ICla
     public async Task A_real_clubs_file_previews_imports_and_the_result_is_still_there_after_a_reload()
     {
         var page = await (await shared.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        await page.GotoAsync(app.BaseUrl + "/admin/import");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Import club data" }).ClickAsync();
-        await page.WaitForURLAsync(new Regex("/organiser/import$"));
-        // The URL changes before the page does: wait for Import itself, then for it (not Club defaults) to be live.
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Bring in club data" })).ToBeVisibleAsync();
+        await page.WaitForURLAsync(new Regex("/admin/import$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Import", Level = 1 })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         var clock = Stopwatch.StartNew();
@@ -41,6 +39,9 @@ public class ImportRealFileJourneyTests(RunningApp shared, ImportApp app) : ICla
         await Assertions.Expect(page.GetByLabel("Club data file")).ToBeEnabledAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
         await Assertions.Expect(result.GetByRole(AriaRole.Row).Filter(new() { HasText = "Members" })).Not.ToContainTextAsync(new Regex(@"^\s*Members\s*0\s"));
+        // The file's Monday series and its one-off night come in too.
+        await Assertions.Expect(result.GetByRole(AriaRole.Row).Filter(new() { HasText = "Series" })).ToContainTextAsync(new Regex(@"^\s*Series\s*1\s*0\s*$"));
+        await Assertions.Expect(result.GetByRole(AriaRole.Row).Filter(new() { HasText = "One-off nights" })).ToContainTextAsync(new Regex(@"^\s*One-off nights\s*1\s*0\s*$"));
 
         // A reload (say, after the connection dropped) shows the last import's result.
         await page.ReloadAsync();

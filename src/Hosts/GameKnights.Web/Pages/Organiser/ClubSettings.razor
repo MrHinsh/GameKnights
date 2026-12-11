@@ -2,6 +2,8 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
 @rendermode InteractiveServer
 @inject IClubApi Api
+@inject IJSRuntime JS
+@inject NavigationManager Nav
 @using GameKnights.GameNights.Razor
 @using GameKnights.Seating.Razor
 
@@ -11,7 +13,7 @@
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <p class="eyebrow">Club settings</p>
-<h1>Club defaults</h1>
+<h1 class="cd-title">Club defaults</h1>
 <p class="help" role="note"><strong>Help:</strong> These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.</p>
 
 @if (Error is not null)
@@ -23,7 +25,7 @@
 {
     @if (Error is null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
 }
 else
@@ -35,23 +37,44 @@ else
             <div class="field"><label for="cvenue">Venue</label><input id="cvenue" @bind="Form.Venue" /></div>
         </div>
         <div class="fields">
+            <div class="field">
+                <label for="cday">Usual night</label>
+                <select id="cday" @bind="Form.MeetingDay">
+                    <option value="">None</option>
+                    @foreach (var d in Days)
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+            </div>
+            <div class="field"><label for="cstart">Starts</label><input id="cstart" type="time" @bind="Form.StartTime" /></div>
             <div class="field"><label for="cend">Ends</label><input id="cend" type="time" @bind="Form.ClosingTime" /></div>
         </div>
+        @if (Link is not null)
+        {
+            <div class="cd-link" role="group" aria-labelledby="clublink">
+                <div class="cd-linktext"><p id="clublink" class="cd-linkname">Club link</p><p class="note">One link gives attendees everything for every night, no account needed. It stays the same until you reset it.</p></div>
+                <code class="cd-linkcode">@Link</code>
+                <button class="primary" disabled="@Busy" @onclick="Copy">Copy link</button>
+                <button class="cd-reset" disabled="@Busy" @onclick="() => ConfirmingReset = true">Reset link</button>
+            </div>
+            @if (ConfirmingReset)
+            {
+                <div class="panel" role="alertdialog" aria-labelledby="resetq">
+                    <p id="resetq">Reset the club link? The old link stops working at once, and so does every device it remembered. Share the new link in the WhatsApp group.</p>
+                    <div class="row">
+                        <button class="danger" disabled="@Busy" @onclick="() => Run(Reset)">Reset link</button>
+                        <button disabled="@Busy" @onclick="() => ConfirmingReset = false">Keep the link</button>
+                    </div>
+                </div>
+            }
+        }
     </section>
 
     <section class="panel" aria-labelledby="sched">
         <h2 id="sched">Phase schedule</h2>
-        <p class="note">When each phase opens and closes, counted from the night itself. By hand is the default; you can still close, extend or reopen any phase on Night control.</p>
+        <p class="note">When each phase opens and closes, counted from the night itself. You can still close, extend or reopen any phase by hand on the night.</p>
         <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" />
-    </section>
-
-    <section class="panel" aria-labelledby="limits">
-        <h2 id="limits">Limits</h2>
-        <div class="fields">
-            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night; empty means no limit. It never limits players at a table.</span></div>
-            <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
-            <div class="field"><label for="cnew">Newcomer nights</label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
-        </div>
     </section>
 
     <section class="panel" aria-labelledby="mode">
@@ -78,27 +101,70 @@ else
                 <span class="note">Build tables opens with this; you can choose another on the night. @Strategies.FirstOrDefault(s => s.Name == Form.TableBuilding)?.HowItWorks</span>
             </div>
         </div>
-        <fieldset>
+        <div class="fields">
+            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night. Leave empty for no limit.</span></div>
+            <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
+            <div class="field"><label for="cnew">Newcomer nights</label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
+        </div>
+        <fieldset class="cd-points">
             <legend>Points per rank</legend>
             <div class="fields">
                 <div class="field"><label for="pfirst">1st</label><input id="pfirst" type="number" min="0" step="0.5" @bind="Form.First" /></div>
                 <div class="field"><label for="psecond">2nd</label><input id="psecond" type="number" min="0" step="0.5" @bind="Form.Second" /></div>
                 <div class="field"><label for="pthird">3rd</label><input id="pthird" type="number" min="0" step="0.5" @bind="Form.Third" /></div>
                 <div class="field"><label for="pok">Ticked OK</label><input id="pok" type="number" min="0" step="0.5" @bind="Form.Ok" /></div>
+                <div class="field"><label for="plower">4th and lower</label><input id="plower" type="number" value="0" readonly aria-describedby="plowernote" /></div>
             </div>
-            <span class="note">4th and lower score nothing. A night can change its points on Build tables.</span>
+            <span class="note" id="plowernote">4th and lower always score nothing. A night can change its points on Build tables.</span>
         </fieldset>
         <PlacementRulesPicker Changed="RulesChanged" />
-        <p class="note">Each policy is saved as you change it. <a href="/organiser/placement-rules">Policies</a> has each policy's settings, Keep-apart pairs and newcomers.</p>
+        <p class="note">Each policy is saved as you change it. <a class="inline-target" href="/organiser/placement-rules">Policies</a> has each policy's settings, Keep-apart pairs and newcomers.</p>
     </section>
 
     <div class="row">
-        <button class="primary" @onclick="Save">Save defaults</button>
-        <a class="button" href="/organiser">Cancel</a>
+        <button class="primary" disabled="@Busy" @onclick="() => Run(Save)">Save defaults</button>
+        <a class="button cd-cancel" href="/organiser">Cancel</a>
     </div>
 
-    @* The club import is reached from here, not the top menu (Martin, 2026-12-09). *@
-    <p><a href="/organiser/import">Import club data</a></p>
+    @if (Welcome is not null)
+    {
+        @* The public welcome page's text and links (FR-001e, T246): what a visitor sees on / (boards 23 and 23b). *@
+        <section class="panel" aria-labelledby="welcome">
+            <h2 id="welcome">Welcome page</h2>
+            <p class="note">What someone who isn't signed in sees on the home page. The text before the first "## " heading is the opening line; each "## " heading starts a card, the first being How to join; a card headed "## About" also shows the usual night, times and venue. You can use lists, **bold**, *italic* and [links](https://…); HTML is shown as typed.</p>
+            <div class="field">
+                <label for="wtext">Welcome text (markdown)</label>
+                <textarea id="wtext" rows="14" @bind="Welcome.Markdown"></textarea>
+            </div>
+            <div class="fields">
+                <div class="field"><label for="wcost">Cost</label><input id="wcost" maxlength="80" @bind="Welcome.Cost" /><span class="note">Optional. Shown with the usual night and venue, for example "Free".</span></div>
+                <div class="field"><label for="wmap">Map link</label><input id="wmap" type="url" @bind="Welcome.MapLink" /><span class="note">Optional. A web address (https://…) for the venue; the welcome shows it as Map.</span></div>
+            </div>
+            <fieldset class="wl-edit">
+                <legend>Links</legend>
+                <span class="note">The first link is the How to join button; Find us lists them all. Use a web address (https://…) or an email address (mailto:…).</span>
+                @for (var i = 0; i < Welcome.Links.Count; i++)
+                {
+                    var n = i;
+                    var link = Welcome.Links[n];
+                    <div class="fields" role="group" aria-label="Link @(n + 1)">
+                        <div class="field"><label for="wlabel@(n)">Label</label><input id="wlabel@(n)" @bind="link.Label" /></div>
+                        <div class="field"><label for="waddr@(n)">Address</label><input id="waddr@(n)" type="url" @bind="link.Address" /></div>
+                        <div class="row">
+                            <button disabled="@(n == 0)" aria-label="Move link @(n + 1) up" @onclick="() => MoveLink(n, -1)">Up</button>
+                            <button disabled="@(n == Welcome.Links.Count - 1)" aria-label="Move link @(n + 1) down" @onclick="() => MoveLink(n, 1)">Down</button>
+                            <button aria-label="Remove link @(n + 1)" @onclick="() => Welcome.Links.RemoveAt(n)">Remove</button>
+                        </div>
+                    </div>
+                }
+                <div class="row"><button @onclick="() => Welcome.Links.Add(new LinkForm())">Add a link</button></div>
+            </fieldset>
+            <div class="row">
+                <button class="primary" disabled="@Busy" @onclick="() => Run(SaveWelcome)">Save welcome page</button>
+                <a href="/" target="_blank">See the welcome page</a>
+            </div>
+        </section>
+    }
 }
 
 @code {
@@ -106,6 +172,8 @@ else
     {
         public string ClubName { get; set; } = "";
         public string Venue { get; set; } = "";
+        public DayOfWeek? MeetingDay { get; set; }
+        public TimeOnly? StartTime { get; set; }
         public TimeOnly ClosingTime { get; set; }
         public int? Tables { get; set; }
         public int? Capacity { get; set; }
@@ -122,10 +190,35 @@ else
     private IReadOnlyList<OptionChoiceView> Modes = [];
     private IReadOnlyList<OptionChoiceView> Strategies = [];
 
+    private static readonly DayOfWeek[] Days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
     private DefaultsForm? Form;
+    /// <summary>The club link in full, as attendees open it; null while it loads or where it can't be read.</summary>
+    private string? Link;
+    private bool ConfirmingReset;
     private string? Error;
     private string? Status;
     private bool Live;
+    private bool Busy;
+
+    /// <summary>Disables the buttons while a change is with the server, so it is not sent twice.</summary>
+    private async Task Run(Func<Task> work)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -137,6 +230,45 @@ else
         }
 
         Fill(r.Value!);
+        if (await Api.GetWelcomeAsync() is { Ok: true, Value: { } welcome })
+        {
+            FillWelcome(welcome);
+        }
+
+        var link = await Api.GetClubLinkAsync();
+        Link = link.Ok ? Absolute(link.Value!.Link) : null;
+    }
+
+    private string Absolute(string path) => Nav.BaseUri.TrimEnd('/') + path;
+
+    private async Task Copy()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Link);
+            Status = "Club link copied.";
+        }
+        catch (JSException)
+        {
+            // The browser refused the clipboard: the link is still there to select and copy.
+            Status = "Couldn't copy. Select the link and copy it.";
+        }
+    }
+
+    private async Task Reset()
+    {
+        var r = await Api.ResetClubLinkAsync();
+        ConfirmingReset = false;
+        if (r.Ok)
+        {
+            Link = Absolute(r.Value!.ClubLink);
+            Error = null;
+            Status = "Club link reset. The old link no longer works; share the new one.";
+        }
+        else
+        {
+            Error = r.Message;
+        }
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -154,7 +286,7 @@ else
         Strategies = d.TableBuildingStrategies ?? [];
         Form = new DefaultsForm
         {
-            ClubName = d.ClubName, Venue = d.Venue, ClosingTime = d.ClosingTime,
+            ClubName = d.ClubName, Venue = d.Venue, MeetingDay = d.MeetingDay, StartTime = d.StartTime, ClosingTime = d.ClosingTime,
             Tables = d.Tables, Capacity = d.Capacity, PhaseSchedule = d.PhaseSchedule,
             SelectionMode = d.SelectionMode ?? "", TableBuilding = d.TableBuilding ?? "",
             First = d.Points?.First ?? 3, Second = d.Points?.Second ?? 2, Third = d.Points?.Third ?? 1, Ok = d.Points?.Ok ?? 0.5m,
@@ -164,12 +296,60 @@ else
 
     private void RulesChanged(string done) => Status = done;
 
+    private sealed class LinkForm
+    {
+        public string Label { get; set; } = "";
+        public string Address { get; set; } = "";
+    }
+
+    private sealed class WelcomeForm
+    {
+        public string Markdown { get; set; } = "";
+        public string Cost { get; set; } = "";
+        public string MapLink { get; set; } = "";
+        public List<LinkForm> Links { get; set; } = [];
+    }
+
+    private WelcomeForm? Welcome;
+
+    private void FillWelcome(WelcomeView w) => Welcome = new WelcomeForm
+    {
+        Markdown = w.Markdown,
+        Cost = w.Cost,
+        MapLink = w.MapLink,
+        Links = w.Links.Select(l => new LinkForm { Label = l.Label, Address = l.Address }).ToList(),
+    };
+
+    private void MoveLink(int index, int by)
+    {
+        var links = Welcome!.Links;
+        (links[index], links[index + by]) = (links[index + by], links[index]);
+    }
+
+    private async Task SaveWelcome()
+    {
+        var r = await Api.SaveWelcomeAsync(new WelcomeContentInput(Welcome!.Markdown,
+            Welcome.Links.Where(l => !string.IsNullOrWhiteSpace(l.Label) || !string.IsNullOrWhiteSpace(l.Address))
+                .Select(l => new WelcomeLink(l.Label, l.Address)).ToList(), Welcome.Cost ?? "", Welcome.MapLink ?? ""));
+        if (r.Ok)
+        {
+            FillWelcome(r.Value!);
+            Error = null;
+            Status = "Welcome page saved.";
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
+
     private async Task Save()
     {
         var r = await Api.SaveClubDefaultsAsync(new ClubDefaultsView(Form!.ClubName, Form.Venue, Form.ClosingTime,
             Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
-            new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights));
+            new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights,
+            MeetingDay: Form.MeetingDay, StartTime: Form.StartTime));
         if (r.Ok)
         {
             Fill(r.Value!);

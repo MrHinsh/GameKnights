@@ -1,0 +1,169 @@
+using GameKnights.SharedKernel;
+using GameKnights.Stats.Contracts;
+using GameKnights.Stats.Domain;
+
+namespace GameKnights.Tests.Unit.Stats;
+
+/// <summary>
+/// Each stat of board 34 (T249) against a small seeded history of three nights: two in 2026 and one in 2025, with
+/// known tables, sign-ups, offers and ballots.
+/// </summary>
+[Trait("Category", "Unit")]
+public class StatsCalculatorTests
+{
+    private static readonly GameId A = new(Guid.Parse("00000000-0000-0000-0000-00000000000a"));
+    private static readonly GameId B = new(Guid.Parse("00000000-0000-0000-0000-00000000000b"));
+    private static readonly GameId C = new(Guid.Parse("00000000-0000-0000-0000-00000000000c"));
+    private static readonly GameId D = new(Guid.Parse("00000000-0000-0000-0000-00000000000d"));
+    private static readonly PersonId[] P = [.. Enumerable.Range(0, 7).Select(i => new PersonId(new Guid(i, 0, 0, new byte[8])))];
+
+    /// <summary>
+    /// 1 Dec 2025: A hosted by P1 with P2 and P3 (P1 willing to teach); B hosted by P4 with P5; D offered by P4, not run.
+    /// 5 Jan 2026: A hosted by P1, who is also listed in its seats, with P2 and P5; C hosted by P3 with P4; D offered by P2, not run; P6 signed up only.
+    /// 12 Jan 2026: A hosted by P2 with P3.
+    /// </summary>
+    private static ClubHistory History() => new(
+        [
+            new HeldNight(GameNightId.New(), new DateOnly(2025, 12, 1),
+                [new PlayedTable(A, P[1], [P[2], P[3]]), new PlayedTable(B, P[4], [P[5]])],
+                [P[1], P[2], P[3], P[4], P[5]],
+                [new Offer(A, P[1], true), new Offer(B, P[4], false), new Offer(D, P[4], false)],
+                [new Vote(P[2], [A, B, D]), new Vote(P[3], [B, A]), new Vote(P[5], [D, B, A])]),
+            new HeldNight(GameNightId.New(), new DateOnly(2026, 1, 5),
+                [new PlayedTable(A, P[1], [P[1], P[2], P[5]]), new PlayedTable(C, P[3], [P[4]])],
+                [P[1], P[2], P[3], P[4], P[5], P[6]],
+                [new Offer(A, P[1], false), new Offer(C, P[3], false), new Offer(D, P[2], false)],
+                [new Vote(P[2], [D, A]), new Vote(P[4], [C]), new Vote(P[5], [A])]),
+            new HeldNight(GameNightId.New(), new DateOnly(2026, 1, 12),
+                [new PlayedTable(A, P[2], [P[3]])],
+                [P[2], P[3]],
+                [new Offer(A, P[2], false)],
+                []),
+        ],
+        new Dictionary<GameId, GameFacts> { [A] = new("Azul", 2.0m), [B] = new("Brass", 3.0m), [C] = new("Codenames", 1.0m), [D] = new("Dune", 3.5m) },
+        P.Skip(1).Select((p, i) => (p, $"Person {i + 1}")).ToDictionary(x => x.p, x => x.Item2));
+
+    private static IEnumerable<(string, int)> Rows(IEnumerable<NamedCount> rows) => rows.Select(r => (r.Name, r.Value));
+
+    [Fact]
+    public void The_club_counts_nights_plays_unique_games_and_tables_a_night()
+    {
+        var c = StatsCalculator.Club(History(), null);
+        Assert.Equal((3, 5, 3, 1.7m), (c.Nights, c.Plays, c.UniqueGames, c.TablesPerNight));
+        Assert.Equal("all", c.Period);
+    }
+
+    [Fact]
+    public void Most_played_most_wanted_most_nominated_and_never_run()
+    {
+        var c = StatsCalculator.Club(History(), null);
+        Assert.Equal([("Azul", 3), ("Brass", 1), ("Codenames", 1)], Rows(c.MostPlayed));
+        // 3 points for a 1st choice, 2 for a 2nd, 1 for a 3rd.
+        Assert.Equal([("Azul", 11), ("Brass", 7), ("Dune", 7), ("Codenames", 3)], Rows(c.MostWanted));
+        Assert.Equal([("Azul", 3), ("Dune", 2), ("Brass", 1), ("Codenames", 1)], Rows(c.MostNominated));
+        Assert.Equal([("Dune", 2)], Rows(c.NeverRun));
+    }
+
+    [Fact]
+    public void Hidden_gems_are_offered_games_with_points_that_rarely_run()
+    {
+        var gem = Assert.Single(StatsCalculator.Club(History(), null).HiddenGems);
+        Assert.Equal(new HiddenGem("Dune", 3.5m, 0), gem);
+    }
+
+    [Fact]
+    public void Got_their_pick_counts_each_seated_voter_by_the_choice_they_sat_at()
+    {
+        // 1 Dec: P2 at A (1st), P3 at A (2nd), P5 at B (2nd). 5 Jan: P2 at A (2nd), P4 at C (1st), P5 at A (1st).
+        var picks = StatsCalculator.Club(History(), null).Picks;
+        Assert.Equal(new PickShares(6, 3, 3, 0, 0), picks);
+        Assert.Equal((50, 50, 0, 0), (picks.FirstPct, picks.SecondPct, picks.ThirdPct, picks.NonePct));
+
+        // A voter seated at none of their three counts as none; a voter not seated is left out.
+        var h = History();
+        var night = h.Nights[2] with { Votes = [new Vote(P[3], [B, C, D]), new Vote(P[6], [A])] };
+        var none = StatsCalculator.Club(h with { Nights = [night] }, null).Picks;
+        Assert.Equal(new PickShares(1, 0, 0, 0, 1), none);
+    }
+
+    [Fact]
+    public void Attendance_new_games_weight_hosts_and_streaks()
+    {
+        var c = StatsCalculator.Club(History(), null);
+        Assert.Equal([5, 6, 2], c.Attendance.Select(a => a.People));
+        Assert.Equal(3, c.NewGamesCount);
+        Assert.Equal(["Codenames", "Azul", "Brass"], c.NewGames);
+        Assert.Equal(2.5m, c.WeightByMonth[11].Weight);
+        Assert.Equal(1.67m, c.WeightByMonth[0].Weight);
+        Assert.Null(c.WeightByMonth[5].Weight);
+        Assert.Equal([("Person 1", 2), ("Person 2", 1), ("Person 3", 1), ("Person 4", 1)], Rows(c.TopHosts));
+        Assert.Equal(new PlayStreak("Azul", 3, new DateOnly(2025, 12, 1), new DateOnly(2026, 1, 12)), Assert.Single(c.Streaks));
+    }
+
+    [Fact]
+    public void Top_hosts_lists_five_at_most_and_never_a_bottom()
+    {
+        var hosts = Enumerable.Range(1, 6).Select(i => new PlayedTable(A, P[i], [])).ToList();
+        var h = History() with { Nights = [new HeldNight(GameNightId.New(), new DateOnly(2026, 2, 2), hosts, [], [], [])] };
+        Assert.Equal(5, StatsCalculator.Club(h, 2026).TopHosts.Count);
+    }
+
+    [Fact]
+    public void The_year_filter_counts_only_that_years_nights_and_games_first_run_in_it()
+    {
+        var y2026 = StatsCalculator.Club(History(), 2026);
+        Assert.Equal(("2026", 2, 3, 2), (y2026.Period, y2026.Nights, y2026.Plays, y2026.UniqueGames));
+        Assert.Equal(["Codenames"], y2026.NewGames);
+        Assert.Equal([("Azul", 2), ("Codenames", 1)], Rows(y2026.MostPlayed));
+
+        var y2025 = StatsCalculator.Club(History(), 2025);
+        Assert.Equal((1, 2), (y2025.Nights, y2025.Plays));
+        Assert.Equal(["Azul", "Brass"], y2025.NewGames);
+        Assert.Empty(y2025.Streaks);
+
+        var me2025 = StatsCalculator.Member(History(), P[2], 2025, 0);
+        Assert.Equal((1, 1, 1), (me2025.NightsAttended, me2025.LongestStreak, me2025.GamesPlayed));
+    }
+
+    [Fact]
+    public void A_hosts_own_stats_count_the_host_once_and_what_they_offered_hosted_and_taught()
+    {
+        var m = StatsCalculator.Member(History(), P[1], null, 50);
+        Assert.Equal((2, 2, 0), (m.NightsAttended, m.LongestStreak, m.CurrentStreak));
+        // On 5 January P1 hosts and is in the seats too: one play, not two.
+        Assert.Equal((2, 1, 1), (m.GamesPlayed, m.UniqueGames, m.HIndex));
+        Assert.Equal((2, 2, 100), (m.Offered, m.OfferedRun, m.HitRatePct));
+        Assert.Equal((2, 1), (m.Hosted, m.Taught));
+        Assert.Equal([("Person 2", 2), ("Person 3", 1), ("Person 5", 1)], Rows(m.PlayedWith));
+        Assert.Equal(["Azul"], m.NewGames);
+        Assert.Equal(50, m.ClubFirstChoicePct);
+        Assert.Equal(0, m.Picks.Seated);
+    }
+
+    [Fact]
+    public void A_voters_own_stats_streaks_picks_wish_list_and_h_index()
+    {
+        var m = StatsCalculator.Member(History(), P[2], null, 0);
+        Assert.Equal((3, 3, 3), (m.NightsAttended, m.LongestStreak, m.CurrentStreak));
+        Assert.Equal((3, 1, 1, 0), (m.GamesPlayed, m.UniqueGames, m.HIndex, m.PlayedFivePlus));
+        Assert.Equal(new PickShares(2, 1, 1, 0, 0), m.Picks);
+        // Ranked but never played here.
+        Assert.Equal([("Dune", 2), ("Brass", 1)], Rows(m.WishList));
+        Assert.Equal((2, 1, 50, 1, 0), (m.Offered, m.OfferedRun, m.HitRatePct, m.Hosted, m.Taught));
+        Assert.Equal([("Person 1", 2), ("Person 3", 2), ("Person 5", 1)], Rows(m.PlayedWith));
+
+        // H-index: 3 games played at least 3 times each.
+        var many = Enumerable.Range(0, 3).SelectMany(_ => new[] { A, B, C }).Select((g, i) =>
+            new HeldNight(GameNightId.New(), new DateOnly(2026, 3, 1).AddDays(i), [new PlayedTable(g, P[1], [P[2]])], [], [], [])).ToList();
+        Assert.Equal(3, StatsCalculator.Member(History() with { Nights = many }, P[2], null, 0).HIndex);
+    }
+
+    [Fact]
+    public void Someone_who_signed_up_but_never_sat_counts_the_night_and_breaks_no_streak_they_were_at()
+    {
+        var m = StatsCalculator.Member(History(), P[6], null, 0);
+        Assert.Equal((1, 1, 0, 0), (m.NightsAttended, m.LongestStreak, m.CurrentStreak, m.GamesPlayed));
+        Assert.Contains(P[6], StatsCalculator.PeopleIn(History(), 2026));
+        Assert.DoesNotContain(P[6], StatsCalculator.PeopleIn(History(), 2025));
+    }
+}

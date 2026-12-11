@@ -14,11 +14,11 @@ public class ThemeJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club theme" })).ToBeVisibleAsync();
         await WaitUntilLive(page);
-        await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("contrast");
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Club theme" })).ToContainTextAsync("contrast");
 
         // Every theme passes WCAG AA (a unit test checks them), so the page shows no contrast table.
         await page.GetByLabel("SSBG (dark)", new() { Exact = false }).CheckAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Use this theme" })).ToBeEnabledAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeEnabledAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToHaveCountAsync(0);
 
         // The dashboard has no Club look section: the theme is chosen here (System admin area, decided 2026-12-09).

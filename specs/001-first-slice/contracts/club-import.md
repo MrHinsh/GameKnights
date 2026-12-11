@@ -8,13 +8,15 @@ there is one import: the Import page of the System admin area (docs/design.md, S
 its API operation and its MCP tool, and the build-time import (`Build.ps1`, the seed) all use it.
 The test scenarios use the same file.
 
-- **Not built.** As built on 2026-12-09 only the development seed reads the file, with its own
+- **As built.** On 2026-12-09 only the development seed reads the file, with its own
   reader (`src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`, chosen with `SeedClub=Sheet`);
-  there is no Import page, no API operation and no MCP tool, and `Build.ps1` runs no import
-  (task T193).
+  `Build.ps1` runs no import. Built 2026-12-10 (T193): the Import page `/admin/import`, the
+  operation `POST /api/import` (`?dryRun=`, with `GET /api/import/last`) and the tools
+  `import_club_data` and `get_last_club_import`, all through `Hosts/GameKnights.Api/Screens/ClubImport.cs`.
 - **Names (decided 2026-12-10, NM-3).** The page is `/admin/import`, the tool `import_club_history`
   and the API operation `ImportClubHistory` (its path, first written as `POST /api/import`, is not
-  confirmed). `import_club_data` and `/organiser/import` no longer hold.
+  confirmed). As built the tool is `import_club_data` on `POST /api/import`; whether it is renamed is
+  open for Martin (plan NM-38). `/organiser/import` no longer holds.
 - **Who and when (decided 2026-12-10, NM-1, NM-2, NM-26).** Only a system admin may import. Import
   is slice 1 (first put in a later slice; moved by NM-26 so end-to-end test scenarios can be run).
 - **Export uses this shape (decided 2026-12-10, NM-4).** Export (`export_club_data`, FR-053) gives
@@ -41,6 +43,29 @@ Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM
 | `games` | no | BGG details for every `bggId` the file uses. A game not listed here is looked up through the game reference (BGG). |
 | `history` | no | Past nights, oldest first. |
 | `current` | no | This week, with its `date` (the night's date, yyyy-MM-dd): hosts, their games and ballots. Present in test scenarios, and in a real-names export whenever the sheet's "Sign Up Here" tab has entries: the export builds it from that tab (hosts, their games, sign-ups and votes). Corrected 2026-12-10: it read "absent in a real-names export", and the 14 December 2026 entries were left out. |
+| `series` | no | Weekly series (below). A file without it loads as before. |
+| `oneOffs` | no | One-off nights outside any series (below). |
+
+## `series[]`: a weekly series
+
+| Field | Required | Notes |
+|---|---|---|
+| `name` | yes | A series with this name already in the club (ignoring case) is kept as it is. |
+| `weekday` | yes | `Monday` … `Sunday`. Every `history` night and this week's night on this weekday become the series' nights. |
+| `start`, `close` | yes | `HH:mm`. |
+| `venue` | no | Empty uses the club's. |
+
+The series starts on the first `history` date on its weekday (or the next such day) and repeats every week;
+its next night opens as it is created (the series use case), and this week's night is that night.
+
+## `oneOffs[]`: a one-off night
+
+| Field | Required | Notes |
+|---|---|---|
+| `date` | yes | Today or later; an earlier one is left out with a warning. A date that already has a night is skipped. |
+| `name` | no | |
+| `start` | yes | `HH:mm`. |
+| `close`, `venue` | no | Empty uses the club's. |
 
 ## `club`
 
@@ -97,6 +122,13 @@ Id rules:
   BGG search. So one name can map to different editions in different years (e.g. "Container" is 26990 in
   2025 and 453740 in 2026).
 - One night can have two tables of the same game with different hosts.
+
+How a history night comes in (the club import and the Sheet seed alike, as built): each date before today
+becomes a closed night with its tables published (host first, then everyone seated), through GameNights'
+`IRecordPastNights` and Seating's `IRecordPastTables`. A table's host is `host`, or its first player when
+`host` is null; a table with no `bggId` is left out. Running it again adds nothing twice: a date that already
+has a night keeps it, and that night gets the file's tables only when it has none published (a night its
+series opened, or one left unpublished). Past nights (board 20) then lists every history night.
 
 ## `current`: this week
 

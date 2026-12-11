@@ -9,8 +9,23 @@ namespace GameKnights.Host.Persistence;
 /// <summary>Which database the app uses: SQL Server (Azure, Aspire) or SQLite (no-Docker dev, tests).</summary>
 public static class Database
 {
-    /// <summary>Every module's DbContext, in dependency order. The dispatcher delivers outboxes in this order.</summary>
-    public static List<Type> ModuleContexts { get; } = [];
+    private static readonly List<Type> Modules = [];
+    private static readonly Lock ModulesLock = new();
+
+    /// <summary>
+    /// Every module's DbContext, in dependency order: a copy, since several app instances (the test hosts)
+    /// register at once. The dispatcher delivers outboxes in this order.
+    /// </summary>
+    public static IReadOnlyList<Type> ModuleContexts
+    {
+        get
+        {
+            lock (ModulesLock)
+            {
+                return [.. Modules];
+            }
+        }
+    }
 
     /// <summary>Database:SqliteJournal; DELETE on App Service, unset elsewhere.</summary>
     private static string? SqliteJournal { get; set; }
@@ -30,6 +45,7 @@ public static class Database
 
         services.AddDbContext<TContext>(o =>
         {
+            o.AddInterceptors(GameKnights.Host.Diagnostics.ServerTiming.Db);
             if (!string.IsNullOrWhiteSpace(sql))
             {
                 o.UseSqlServer(sql, s => s.EnableRetryOnFailure().MigrationsHistoryTable("__Migrations", typeof(TContext).Name.Replace("DbContext", "", StringComparison.Ordinal).ToLowerInvariant()));
@@ -39,9 +55,12 @@ public static class Database
                 o.UseSqlite(sqlite, s => s.MigrationsHistoryTable(typeof(TContext).Name.Replace("DbContext", "", StringComparison.Ordinal).ToLowerInvariant() + "___Migrations"));
             }
         });
-        if (!ModuleContexts.Contains(typeof(TContext)))
+        lock (ModulesLock)
         {
-            ModuleContexts.Add(typeof(TContext));
+            if (!Modules.Contains(typeof(TContext)))
+            {
+                Modules.Add(typeof(TContext));
+            }
         }
 
         return services;

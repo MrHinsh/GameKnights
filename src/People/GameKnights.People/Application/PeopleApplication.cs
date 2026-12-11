@@ -16,6 +16,12 @@ public interface IPeopleRepository
     Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct);
     Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct);
     void Add(Person person);
+    Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct);
+    /// <summary>The unlinked test account link waiting for this (normalised) email.</summary>
+    Task<TestAccountLink?> FindWaitingTestLinkAsync(string email, CancellationToken ct);
+    void AddTestLink(TestAccountLink link);
+    /// <summary>True when any other person (a name-only member, by an organiser's or the member's own merge) was merged into this one.</summary>
+    Task<bool> HasMergedIntoAsync(PersonId account, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -53,7 +59,7 @@ public sealed class AddNameOnlyMember(IPeopleRepository people, TimeProvider clo
 
 public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISignIn
 {
-    public async Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct)
+    public async Task<Result<PersonSummary>> SignInAsync(string provider, string subject, SignInEmail email, string name, CancellationToken ct)
     {
         var existing = await people.FindByIdentityAsync(provider, subject, ct);
         if (existing is not null)
@@ -61,22 +67,34 @@ public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISign
             return Result<PersonSummary>.Ok(existing.ToSummary());
         }
 
-        // Identities merge by verified email.
-        var byEmail = await people.FindByEmailAsync(email, ct);
-        if (byEmail is not null)
+        var identity = new SignInIdentity(provider, subject);
+
+        // Test seeding: a scenario person set aside for this email becomes this account, only when the email is verified.
+        if (email.IsVerified && TestAccountLink.NormalizeEmail(email.Address) is { } verified && await people.FindWaitingTestLinkAsync(verified, ct) is { } link
+            && await people.GetAsync(link.PersonId, ct) is { MergedInto: null } scenario)
         {
-            byEmail.AddIdentity(new SignInIdentity(provider, subject));
+            scenario.BecomeAccount(email.Address, identity);
+            link.LinkTo(provider, subject);
+            people.Outbox.Add(new TestAccountLinked(scenario.Id, link.RoleList) { OccurredAt = clock.GetUtcNow() });
+            await people.SaveAsync(ct);
+            return Result<PersonSummary>.Ok(scenario.ToSummary());
+        }
+
+        // Identities merge by verified email only (Person.JoinByEmail); an unverified one makes a separate account.
+        if (email.IsVerified && await people.FindByEmailAsync(email.Address, ct) is { } byEmail && byEmail.JoinByEmail(identity, email) is null)
+        {
             await people.SaveAsync(ct);
             return Result<PersonSummary>.Ok(byEmail.ToSummary());
         }
 
-        var display = string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name;
+        var local = email.Address.Split('@')[0];
+        var display = string.IsNullOrWhiteSpace(name) ? local : name;
         if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(display), ct) is not null)
         {
-            display = $"{display} ({email.Split('@')[0]})";
+            display = $"{display} ({local})";
         }
 
-        var created = Person.CreateAccount(display, email, new SignInIdentity(provider, subject), clock.GetUtcNow());
+        var created = Person.CreateAccount(display, email, identity, clock.GetUtcNow());
         if (!created.IsSuccess)
         {
             return created.Refusal!;
@@ -86,6 +104,70 @@ public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISign
         people.Outbox.Add(new AccountCreated(created.Value!.Id, created.Value.DisplayName) { OccurredAt = clock.GetUtcNow() });
         await people.SaveAsync(ct);
         return Result<PersonSummary>.Ok(created.Value.ToSummary());
+    }
+}
+
+/// <summary>Test seeding only: sets scenario people aside for testers (see <see cref="TestAccountLink"/>).</summary>
+public sealed class TestAccountLinks(IPeopleRepository people, TimeProvider clock) : ITestAccountLinks
+{
+    public async Task<Result<PersonSummary>> PreLinkAsync(
+        PersonId person, string? email, string? provider, string? subject, IReadOnlyList<string> roles, CancellationToken ct)
+    {
+        var scenario = await people.GetAsync(person, ct);
+        if (scenario is null || scenario.MergedInto is not null)
+        {
+            return Refuse.NotFound("person-not-found", "That person is not in the scenario.");
+        }
+
+        if (await people.GetTestLinkAsync(person, ct) is not null)
+        {
+            return Result<PersonSummary>.Ok(scenario.ToSummary());
+        }
+
+        if (string.IsNullOrWhiteSpace(subject) && string.IsNullOrWhiteSpace(email))
+        {
+            return Refuse.Invalid("link-needs-sub-or-email", "A test account needs a sign-in subject or an email.");
+        }
+
+        var link = TestAccountLink.For(person, email, roles);
+        people.AddTestLink(link);
+        if (!string.IsNullOrWhiteSpace(subject))
+        {
+            if (await people.FindByIdentityAsync(provider!, subject, ct) is { } other && other.Id != person)
+            {
+                return Refuse.Conflict("subject-taken", "That sign-in already belongs to someone else.");
+            }
+
+            scenario.BecomeAccount(email, new SignInIdentity(provider!, subject));
+            link.LinkTo(provider!, subject);
+            people.Outbox.Add(new TestAccountLinked(scenario.Id, link.RoleList) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(scenario.ToSummary());
+    }
+
+    public async Task<Result<PersonSummary>> SetBggUsernameAsync(PersonId person, string bggUsername, CancellationToken ct)
+    {
+        var scenario = await people.GetAsync(person, ct);
+        if (scenario is null || scenario.MergedInto is not null)
+        {
+            return Refuse.NotFound("person-not-found", "That person is not in the scenario.");
+        }
+
+        var from = scenario.BggUsername;
+        if (scenario.SetBggUsername(bggUsername) is { } refused)
+        {
+            return refused;
+        }
+
+        if (scenario.BggUsername != from)
+        {
+            people.Outbox.Add(new BggUsernameChanged(scenario.Id, from, scenario.BggUsername, null, Channel.Proxy) { OccurredAt = clock.GetUtcNow() });
+            await people.SaveAsync(ct);
+        }
+
+        return Result<PersonSummary>.Ok(scenario.ToSummary());
     }
 }
 
@@ -147,6 +229,69 @@ public sealed class RenameMember(IPeopleRepository people, TimeProvider clock) :
     }
 }
 
+/// <summary>A signed-in member's own account (board 22): their name and optional BGG username, audited as themselves.</summary>
+public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IMyAccount
+{
+    public async Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) =>
+        await people.GetAsync(person, ct) is { MergedInto: null, Kind: PersonKind.Account } p ? View(p) : null;
+
+    /// <summary>A null BGA username keeps the one stored (clients from before T242 don't send it); empty clears it.</summary>
+    public async Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct, string? bgaUsername = null)
+    {
+        var invalid = DisplayNames.Validate(name);
+        if (invalid is not null)
+        {
+            return invalid;
+        }
+
+        var me = await people.GetAsync(person, ct);
+        if (me is null || me.MergedInto is not null || me.Kind != PersonKind.Account)
+        {
+            return Refuse.NotFound("person-not-found", "Sign in with your account first.");
+        }
+
+        var from = me.DisplayName;
+        if (DisplayNames.Clean(name) != from)
+        {
+            if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is { } other && other.Id != me.Id)
+            {
+                return Refuse.Conflict("name-taken",
+                    "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
+            }
+
+            me.Rename(name);
+            people.Outbox.Add(new MemberRenamed(me.Id, from, me.DisplayName, me.Id, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        var bggFrom = me.BggUsername;
+        if (me.SetBggUsername(bggUsername) is { } refused)
+        {
+            return refused;
+        }
+
+        if (me.BggUsername != bggFrom)
+        {
+            people.Outbox.Add(new BggUsernameChanged(me.Id, bggFrom, me.BggUsername, me.Id, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        var bgaFrom = me.BgaUsername;
+        if (bgaUsername is not null && me.SetBgaUsername(bgaUsername) is { } bgaRefused)
+        {
+            return bgaRefused;
+        }
+
+        if (me.BgaUsername != bgaFrom)
+        {
+            people.Outbox.Add(new BgaUsernameChanged(me.Id, bgaFrom, me.BgaUsername, me.Id, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        await people.SaveAsync(ct);
+        return Result<MyAccountDto>.Ok(View(me));
+    }
+
+    private static MyAccountDto View(Person p) => new(p.Id, p.DisplayName, p.Email, p.BggUsername, p.BgaUsername);
+}
+
 public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
 {
     /// <summary>The person; a merged name-only member resolves to the account they were merged into.</summary>
@@ -169,4 +314,114 @@ public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
         (await people.GetNameOnlyAsync(ct)).Where(p => p.MergedInto is null).OrderBy(p => p.DisplayName).Select(p => p.ToSummary()).ToList();
 
     public async Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.Email;
+
+    public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
+        (await people.FindByIdentityAsync(provider, subject, ct))?.ToSummary();
+}
+
+/// <summary>
+/// The claim step (FR-006a, T234): a signed-in member says which name-only member they are, or that they are
+/// new. The merge raises <see cref="PeopleMerged"/> with the member as actor, so every module moves (and
+/// records) their data, and <see cref="NameClaimed"/> for the audit and the organisers.
+/// </summary>
+public sealed class ClaimName(IPeopleRepository people, TimeProvider clock) : IClaimName, IUndoMerge, IClaimNotices
+{
+    /// <summary>
+    /// The step is only for a new account not yet tied to any club person (FR-006a): an account that was a club
+    /// person already (a test account link turns a scenario or imported person into an account, keeping its id
+    /// and history) or that a name-only member was merged into counts as answered. Worked out when read, so
+    /// accounts already in a live database need no data change.
+    /// </summary>
+    public async Task<bool> NeedsStepAsync(PersonId account, CancellationToken ct) =>
+        await people.GetAsync(account, ct) is { Kind: PersonKind.Account, MergedInto: null, ClaimStepDoneAt: null }
+        && !await IsAlreadyAClubPersonAsync(account, ct);
+
+    public async Task<IReadOnlyList<PersonSummary>> FindNamesAsync(PersonId account, string? query, CancellationToken ct)
+    {
+        var names = (await people.GetNameOnlyAsync(ct)).Where(p => p.MergedInto is null && p.Id != account).ToList();
+        var found = string.IsNullOrWhiteSpace(query)
+            ? ClaimNameMatching.Suggest(names, p => p.DisplayName, (await people.GetAsync(account, ct))?.DisplayName)
+            : ClaimNameMatching.Search(names, p => p.DisplayName, query);
+        return found.Select(p => p.ToSummary()).ToList();
+    }
+
+    private async Task<bool> IsAlreadyAClubPersonAsync(PersonId account, CancellationToken ct) =>
+        await people.GetTestLinkAsync(account, ct) is not null || await people.HasMergedIntoAsync(account, ct);
+
+    public async Task<Result<PersonSummary>> ClaimAsync(PersonId account, PersonId? nameOnly, CancellationToken ct)
+    {
+        if (await people.GetAsync(account, ct) is not { } me)
+        {
+            return Refuse.NotFound("person-not-found", "Sign in again; your account wasn't found.");
+        }
+
+        if (me is { Kind: PersonKind.Account, ClaimStepDoneAt: null } && await IsAlreadyAClubPersonAsync(account, ct))
+        {
+            return Refuse.Conflict("already-claimed", "Your account is already linked to your club name. Ask an organiser to merge any other name of yours.");
+        }
+
+        Person? claimed = null;
+        if (nameOnly is { } id && (claimed = await people.GetAsync(id, ct)) is null)
+        {
+            return Refuse.NotFound("person-not-found", "That name is no longer on the list.");
+        }
+
+        var now = clock.GetUtcNow();
+        var refused = me.AnswerClaimStep(claimed, now);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        if (claimed is not null)
+        {
+            people.Outbox.Add(new PeopleMerged(claimed.Id, me.Id, me.Id, Channel.SignedIn) { OccurredAt = now });
+            people.Outbox.Add(new NameClaimed(me.Id, claimed.Id, claimed.DisplayName) { OccurredAt = now });
+        }
+
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(me.ToSummary());
+    }
+
+    public async Task<Result<PersonSummary>> UndoAsync(PersonId account, PersonId organiser, CancellationToken ct)
+    {
+        if (await people.GetAsync(account, ct) is not { ClaimedPersonId: { } claimedId } me
+            || await people.GetAsync(claimedId, ct) is not { } claimed)
+        {
+            return Refuse.NotFound("no-claim", "That member hasn't claimed a name, or the claim was already undone.");
+        }
+
+        var refused = me.UndoClaim(claimed);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        people.Outbox.Add(new NameClaimUndone(me.Id, claimed.Id, organiser) { OccurredAt = clock.GetUtcNow() });
+        await people.SaveAsync(ct);
+        return Result<PersonSummary>.Ok(claimed.ToSummary());
+    }
+
+    public async Task<IReadOnlyList<ClaimNoticeDto>> ListAsync(CancellationToken ct, bool includeDismissed = false)
+    {
+        var accounts = (await people.GetAccountsAsync(ct)).Where(a => a.ClaimedPersonId is not null && (includeDismissed || !a.ClaimNoticeDismissed)).ToList();
+        var names = (await people.GetManyAsync(accounts.Select(a => a.ClaimedPersonId!.Value).ToList(), ct)).ToDictionary(p => p.Id);
+        return accounts
+            .Where(a => names.ContainsKey(a.ClaimedPersonId!.Value))
+            .Select(a => new ClaimNoticeDto(a.Id, a.DisplayName, a.ClaimedPersonId!.Value, names[a.ClaimedPersonId!.Value].DisplayName, a.ClaimStepDoneAt ?? a.CreatedAt))
+            .OrderBy(n => n.At)
+            .ToList();
+    }
+
+    public async Task<Result<bool>> DismissAsync(PersonId account, CancellationToken ct)
+    {
+        if (await people.GetAsync(account, ct) is not { ClaimedPersonId: not null } me)
+        {
+            return Refuse.NotFound("no-claim", "There's no claim by that member to dismiss.");
+        }
+
+        me.DismissClaimNotice();
+        await people.SaveAsync(ct);
+        return Result<bool>.Ok(true);
+    }
 }

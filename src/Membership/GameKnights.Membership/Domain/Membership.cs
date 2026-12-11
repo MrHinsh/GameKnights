@@ -26,6 +26,8 @@ public sealed class ClubMembership
     public DateTimeOffset JoinedAt { get; private set; }
     /// <summary>A system admin runs the System admin area (FR-050): whoever ran first run. A system admin may also be an organiser and a member who takes part.</summary>
     public bool IsSystemAdmin { get; private set; }
+    /// <summary>An organiser's newcomer mark (FR-022b): true marked new, false marked not new, null for the automatic flag.</summary>
+    public bool? NewcomerMark { get; private set; }
 
     public static ClubMembership Join(PersonId person, Role role, DateTimeOffset now) =>
         new() { PersonId = person, Role = role, JoinedAt = now };
@@ -33,6 +35,15 @@ public sealed class ClubMembership
     public void ChangeRole(Role role) => Role = role;
 
     public void MakeSystemAdmin() => IsSystemAdmin = true;
+
+    public void StopBeingSystemAdmin() => IsSystemAdmin = false;
+
+    /// <summary>Mark new (true) or not new (false); null goes back to the automatic flag.</summary>
+    public void MarkNewcomer(bool? isNew) => NewcomerMark = isNew;
+
+    /// <summary>A membership as a merge record kept it (FR-006a), put back when the merge is undone.</summary>
+    public static ClubMembership Restore(PersonId person, Role role, DateTimeOffset joinedAt, bool isSystemAdmin, bool? newcomerMark = null) =>
+        new() { PersonId = person, Role = role, JoinedAt = joinedAt, IsSystemAdmin = isSystemAdmin, NewcomerMark = newcomerMark };
 
 }
 
@@ -65,6 +76,10 @@ public sealed class ClubSettings
     public int Id { get; private set; } = 1;
     public string Name { get; set; } = "";
     public string Venue { get; set; } = "";
+    /// <summary>The club's usual night, the starting day for a new series; null (the default) means none (Martin, 2026-12-10, overriding T206).</summary>
+    public DayOfWeek? MeetingDay { get; set; }
+    /// <summary>When the club's nights usually start, the starting time for a new series or one-off night; null (the default) means none.</summary>
+    public TimeOnly? StartTime { get; set; }
     public TimeOnly ClosingTime { get; set; } = new(23, 0);
     public string TimeZone { get; set; } = "Europe/London";
     public int AverageTableSize { get; set; } = 4;
@@ -89,6 +104,14 @@ public sealed class ClubSettings
     /// <summary>A person is new to the club for their first this many game nights (FR-022b).</summary>
     public int NewcomerNights { get; set; } = 3;
     public ClubTheme Theme { get; set; } = ClubTheme.Neutral;
+    /// <summary>The public welcome page's text, as markdown (FR-001e); empty shows the starting text.</summary>
+    public string WelcomeMarkdown { get; set; } = "";
+    /// <summary>The public welcome page's links, in order: one per line, the label, a tab, then the address (FR-001e).</summary>
+    public string WelcomeLinks { get; set; } = "";
+    /// <summary>What a night costs, shown as a fact on the welcome (board 23's "Free"); empty shows nothing.</summary>
+    public string Cost { get; set; } = "";
+    /// <summary>The venue's map link (http or https), the welcome's Map link; empty shows none.</summary>
+    public string MapLink { get; set; } = "";
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
 

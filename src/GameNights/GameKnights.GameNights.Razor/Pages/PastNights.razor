@@ -1,0 +1,180 @@
+@page "/past-nights"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>Past nights</PageTitle>
+
+@* Board 20 v2, Past nights (docs/design-canvas/PastNights.v2.dc.html, approved 2026-12-11; M111, T235): every past
+   night as a compact row, newest first, with its tables and its people; a search by game, host or player, a year
+   filter and "Older nights". A row opens the night (board 33). Members and organisers only. *@
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="me-page wide">
+    <div>
+        <p class="hi-club">@ClubName</p>
+        <h1>Past nights</h1>
+        <p class="lead">Every past game night, newest first. Open a night to see its tables, the games offered and who came.</p>
+    </div>
+
+    <form role="search" aria-label="Filter past nights" class="panel hi-filter" @onsubmit="Show" @onsubmit:preventDefault>
+        <label class="me-field hi-grow" for="pn-search">Game, host or player
+            <input id="pn-search" type="search" placeholder="e.g. Cascadia or Willow" @bind="Search" @bind:event="oninput" />
+        </label>
+        <label class="me-field" for="pn-year">Year
+            <select id="pn-year" @bind="Year" @bind:after="Show">
+                <option value="">All years</option>
+                @foreach (var y in Years)
+                {
+                    <option value="@y">@y</option>
+                }
+            </select>
+        </label>
+        <button type="button" class="me-cancel" @onclick="Clear">Clear</button>
+        @if (Nights is not null)
+        {
+            <p class="me-hint hi-full">@Summary</p>
+        }
+    </form>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (Nights is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        @if (Nights.Count == 0)
+        {
+            <div class="panel">
+                <p class="note">@(Filtered ? "No past nights match." : "No past nights yet. Each game night shows here once its day has gone.")</p>
+                @if (Filtered)
+                {
+                    <button type="button" class="me-cancel" @onclick="Clear">Clear</button>
+                }
+            </div>
+        }
+        else
+        {
+            <ul class="pn-rows" aria-label="Past nights">
+                @foreach (var n in Nights)
+                {
+                    <li @key="n.GameNightId">
+                        @if (n.Status == "Cancelled")
+                        {
+                            <span class="pn-row pn-off"><strong>@Long(n.Date)</strong> · <span class="hi-pill hi-cancelled">Cancelled</span></span>
+                        }
+                        else
+                        {
+                            <a class="pn-row" href="@($"/past-nights/{n.Date:yyyy-MM-dd}")"><strong>@Long(n.Date)</strong><span class="pn-facts">@Facts(n)</span><span class="pn-go" aria-hidden="true">›</span></a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <nav aria-label="Older past nights" class="row">
+            @if (More)
+            {
+                <button type="button" class="me-cancel" @onclick="Older">Older nights</button>
+            }
+            <span class="me-hint">Showing @Nights.Count of @Matching. Nights before the app show only what the sheet import brought in.</span>
+        </nav>
+    }
+</div>
+
+<p class="help" role="note"><strong>Help:</strong> Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player, and pick a year.</p>
+
+@code {
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+    private List<PastNightView>? Nights;
+    private IReadOnlyList<int> Years = [];
+    private int Matching;
+    private int PageNo = 1;
+    private int Asked;
+    private bool More;
+    private string? Search;
+    private string Year = "";
+    private string ClubName = "";
+    private string? Error;
+    private string? Status;
+
+    // What the shown nights were found with: the hint describes the result, not what is being typed.
+    private string? ShownSearch;
+    private int? ShownYear;
+
+    private bool Filtered => ShownSearch is not null || ShownYear is not null;
+
+    private static string Long(DateOnly d) => d.ToString("dddd d MMMM yyyy", En);
+
+    private static string Facts(PastNightView n) =>
+        n.Tables.Count == 0 ? "No tables" : $"{n.Tables.Count} {(n.Tables.Count == 1 ? "table" : "tables")} · {n.People} {(n.People == 1 ? "person" : "people")}";
+
+    private string Summary =>
+        $"{Matching} past {(Matching == 1 ? "night" : "nights")}"
+        + (ShownSearch is null ? "" : $" with “{ShownSearch}”")
+        + (ShownYear is null ? "" : $" in {ShownYear}") + ".";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClubName = (await Api.GetClubLookAsync()).ClubName;
+        await Load(1, false);
+    }
+
+    private async Task Load(int page, bool append)
+    {
+        var search = string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+        int? year = int.TryParse(Year, out var y) ? y : null;
+        var ask = ++Asked;
+        var r = await Api.GetPastNightsAsync(null, null, page, search, year);
+        if (ask != Asked)
+        {
+            return; // A newer search has been asked for; its answer is the one to show.
+        }
+
+        Error = r.Ok ? null : r.Message;
+        if (r.Ok)
+        {
+            var v = r.Value!;
+            Nights = append && Nights is not null ? [.. Nights, .. v.Nights] : [.. v.Nights];
+            Years = v.Years ?? Years;
+            Matching = v.Matching;
+            More = v.Older;
+            PageNo = v.Page;
+            ShownSearch = search;
+            ShownYear = year;
+        }
+
+        Status = r.Ok ? Summary : null;
+    }
+
+    private Task Show() => Load(1, false);
+
+    private Task Older() => Load(PageNo + 1, true);
+
+    private Task Clear()
+    {
+        Search = null;
+        Year = "";
+        return Load(1, false);
+    }
+
+    private bool Live;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+}

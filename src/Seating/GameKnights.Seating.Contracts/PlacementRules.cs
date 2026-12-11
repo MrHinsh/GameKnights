@@ -129,10 +129,13 @@ public enum PolicyFeature
 /// <summary>A policy as the organiser's Policies page lists it, with the feature it is grouped under.</summary>
 public sealed record PlacementRuleDto(
     string Name, string DisplayName, PlacementRuleKind Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings,
-    PolicyFeature Feature = PolicyFeature.KeepApart);
+    PolicyFeature Feature = PolicyFeature.KeepApart, bool? ParentOn = null, string? ParentSettings = null);
 
-/// <summary>One entry of the organiser's list: a rule by name and whether it is on, in order.</summary>
-public sealed record PlacementRuleChoice(string Name, bool On);
+/// <summary>
+/// One entry of a list: a rule by name, whether it is on, in order, and (for a series or night) its own
+/// settings as JSON, or null to take the club's.
+/// </summary>
+public sealed record PlacementRuleChoice(string Name, bool On, string? Settings = null);
 
 /// <summary>A Keep-apart pair (organisers only).</summary>
 public sealed record KeepApartPairDto(Guid Id, PersonId PersonA, PersonId PersonB);
@@ -145,16 +148,6 @@ public sealed record PlacementRulesChanged(string Scope, string Change, PersonId
     public string Subject => Scope;
     public string? Before => null;
     public string? After => Change;
-}
-
-/// <summary>An organiser marked or unmarked someone as new to the club (FR-022b).</summary>
-public sealed record NewcomerMarkChanged(PersonId PersonId, bool IsNew, PersonId? Actor) : DomainEvent, IAuditableEvent
-{
-    public Channel Channel => Channel.SignedIn;
-    public string Action => nameof(NewcomerMarkChanged);
-    public string Subject => PersonId.ToString();
-    public string? Before => null;
-    public string? After => IsNew ? "new" : "not new";
 }
 
 /// <summary>The organiser's placement rules (FR-043 to FR-046a): organisers only, every change audited.</summary>
@@ -180,13 +173,15 @@ public interface IManagePlacementRules
     Task<Result<IReadOnlyList<KeepApartPairDto>>> GetPairsAsync(PersonId organiser, CancellationToken ct);
     Task<Result<IReadOnlyList<KeepApartPairDto>>> AddPairAsync(PersonId a, PersonId b, PersonId organiser, CancellationToken ct);
     Task<Result<IReadOnlyList<KeepApartPairDto>>> RemovePairAsync(Guid pairId, PersonId organiser, CancellationToken ct);
-    /// <summary>Mark or unmark someone as new (FR-022b); returns everyone marked.</summary>
-    Task<Result<IReadOnlyList<PersonId>>> SetNewcomerAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct);
     /// <summary>
-    /// Who is new: with no night, the people an organiser marked new; with a night, also everyone registered
-    /// for it within their first NewcomerNights game nights, less anyone an organiser marked not new (FR-022b).
+    /// Who is new: with no night, the people an organiser marked new (Membership keeps the marks); with a
+    /// night, also everyone registered for it within their first NewcomerNights game nights, organisers
+    /// excepted, less anyone an organiser marked not new (FR-022b).
     /// </summary>
     Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct);
     /// <summary>The night's rules that are on, in order, ready to check seats.</summary>
     Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct);
+
+    /// <summary>Whether the night's policies give table teach by default (a teaching policy is on), before any host's switch (FR-046a, T221).</summary>
+    Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct);
 }

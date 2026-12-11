@@ -15,7 +15,7 @@ Members who want an account should not need a new password. Auth0 lets them sign
 1. A member chooses Sign in.
 2. The app's one sign-in address, `/sign-in`, sends them on to the club's Auth0 page (`/auth/sign-in`), and brings them back to the page they wanted.
 3. They prove who they are by code, Google or Microsoft.
-4. Auth0 returns them to `/signin-oidc`. They are found or created by verified email, and the club's own `club` cookie is issued.
+4. Auth0 returns them to `/signin-oidc`. They are found or created by verified email, and the club's own `club` cookie is issued. `Auth0Email` reads `email` with `email_verified` (from the token, or for an MCP access token that leaves them out, from the tenant's userinfo); an email Auth0 doesn't report as verified never joins an existing account, it makes a separate one.
 5. Signing out also ends the Auth0 session.
 
 Decided by Martin 2026-12-11, not built (FR-027b, T251): once linked, a person is found by their Auth0 identity (provider and subject), never by email, so a changed email at Auth0 leaves them the same person. The verified email Auth0 gives at first sign-in becomes their notifications email by default; they change it on My account, and the sign-in itself is never changed on the site.

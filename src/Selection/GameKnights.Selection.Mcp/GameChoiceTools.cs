@@ -16,9 +16,9 @@ public sealed class GameChoiceTools
 {
     /// <summary>A game offered on a night, with what an assistant needs to help someone choose.</summary>
     public sealed record OfferedGame(
-        Guid GameId, string Name, int BggId, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal Weight,
+        Guid GameId, string Name, int? BggId, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal Weight,
         IReadOnlyList<string> Hosts, int RankedCount, bool FitsTheNight, IReadOnlyList<string> Expansions,
-        string Complexity, IReadOnlyList<string> Mechanisms, string? Description, string BggUrl);
+        string Complexity, IReadOnlyList<string> Mechanisms, string? Description, string? BggUrl, IReadOnlyList<string> GameTypes);
 
     public sealed record OfferedGames(
         Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool OkAndNoMarks, string Shown, IReadOnlyList<OfferedGame> Games);
@@ -26,7 +26,7 @@ public sealed class GameChoiceTools
     public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
-    [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
+    [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, game types (gameTypes, empty means Unclassified), hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
     public static async Task<OfferedGames> ListOfferedGames(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -35,39 +35,70 @@ public sealed class GameChoiceTools
         [Description("Optional host first names; a game hosted by any of them matches.")] string[]? hosts = null,
         [Description("Optional BGG mechanisms (for example \"Tile Placement\"); a game with any of them matches.")] string[]? mechanisms = null,
         [Description("Sort: wanted (most wanted first, the default), host or name.")] string? sort = null,
+        [Description("Optional game types, any of: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames, Unclassified; a game of any of them matches.")] string[]? gameTypes = null,
         CancellationToken ct = default)
     {
         var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
         // The same search, filters and sort as the game night page and the vote screen (FR-018a).
-        var finder = new OfferedGameFinder(search, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted);
+        var finder = new OfferedGameFinder(search, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted, gameTypes);
         var shown = finder.Apply(night.OfferedGames);
         return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks,
             OfferedGameFinder.Shown(shown.Count, night.OfferedGames.Count), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
             o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
-            OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl)).ToList());
+            OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList());
     }
 
     [McpServerTool(Name = "search_games", ReadOnly = true, Idempotent = true)]
-    [Description("Find a board game to nominate, by name or a pasted BoardGameGeek link: the club's cached games first, then BoardGameGeek. Returns bggId, name and year; pass the bggId to nominate_game.")]
+    [Description("Find a board game to nominate, by name or a pasted BoardGameGeek link: the club's cached games first, then BoardGameGeek. Returns at most 10 hits: bggId, name, year and game (image, player range, best count, playing time, weight, BGG rating, mechanisms, description, gameTypes (empty means Unclassified); null when BoardGameGeek gave none) and, for a BGG game, interest: the members who own it and who have it on their BGG want-to-play list (members with no BGG username are not counted); pass the bggId to nominate_game.")]
     public static async Task<IReadOnlyList<GameSearchHitView>> SearchGames(
         IClubApi api,
         [Description("A game name (for example \"Wingspan\") or a boardgamegeek.com link.")] string query,
-        CancellationToken ct) => Answer.From(await api.SearchGamesAsync(query, ct));
+        [Description("Optional game types; only games of any of them come back: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified.")] string[]? gameTypes = null,
+        [Description("Optional order: wanted (most wanted first), host (by its first owner's name) or name (A to Z); empty keeps BoardGameGeek's order.")] string? sort = null,
+        CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, sort, ct));
 
     [McpServerTool(Name = "get_my_nominations", ReadOnly = true, Idempotent = true)]
-    [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host (with player range, expansions, how players learn it, its tutorial link, and needsTeach: how many voters said they need a teach for it, never who).")]
+    [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host (with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host).")]
     public static async Task<HostCallView> GetMyNominations(IClubApi api, CancellationToken ct) =>
         Answer.From(await api.GetHostCallAsync(ct));
 
     [McpServerTool(Name = "nominate_game")]
-    [Description("Offer to host a game on a night (you bring and teach it). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Find the bggId with search_games first.")]
+    [Description("Offer to host a game on a night (you bring and teach it). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Give one of: bggId (from search_games), gameId (a club game from search_games, such as one not on BGG added before), or name with minPlayers, maxPlayers and playingTimeMinutes for a game that is not on BoardGameGeek (weight, link, imageUrl and gameTypes optional); that game is saved in the club's games so anyone can nominate it again.")]
     public static async Task<HostCallView> NominateGame(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
-        [Description("The game's BoardGameGeek id, from search_games.")] int bggId,
         [Description("True to mark it as the game you would most like to run.")] bool preferred,
-        CancellationToken ct) => Answer.From(await api.NominateAsync(gameNightId, bggId, preferred, ct));
+        [Description("The game's BoardGameGeek id, from search_games.")] int? bggId = null,
+        [Description("A club game's id, from search_games (game.id), for a game not on BGG added before.")] Guid? gameId = null,
+        [Description("Not on BGG: the game's name.")] string? name = null,
+        [Description("Not on BGG: the fewest players.")] int? minPlayers = null,
+        [Description("Not on BGG: the most players.")] int? maxPlayers = null,
+        [Description("Not on BGG: the playing time in minutes.")] int? playingTimeMinutes = null,
+        [Description("Not on BGG, optional: weight from 1 (light) to 5 (heavy).")] decimal? weight = null,
+        [Description("Not on BGG, optional: a link about the game.")] string? link = null,
+        [Description("Not on BGG, optional: a picture's address.")] string? imageUrl = null,
+        [Description("Not on BGG, optional: its game types, any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames; none means Unclassified.")] string[]? gameTypes = null,
+        CancellationToken ct = default) =>
+        Answer.From(await api.NominateAsync(gameNightId, new GameChoiceInput(bggId, gameId,
+            name is null ? null : new OwnGameInput(name, minPlayers ?? 0, maxPlayers ?? 0, playingTimeMinutes ?? 0, weight, link, imageUrl, gameTypes)), preferred, ct));
+
+    [McpServerTool(Name = "edit_game", Idempotent = true)]
+    [Description("Change a game you added that is not on BoardGameGeek: its name, player range, playing time, and optional weight, link, picture and game types. Refused for a BGG game or a game someone else added. The gameId is in get_my_nominations (game.id).")]
+    public static async Task<HostCallView> EditGame(
+        IClubApi api,
+        [Description("The night's gameNightId, whose host call comes back.")] Guid gameNightId,
+        [Description("The game's id.")] Guid gameId,
+        [Description("The game's name.")] string name,
+        [Description("The fewest players.")] int minPlayers,
+        [Description("The most players.")] int maxPlayers,
+        [Description("The playing time in minutes.")] int playingTimeMinutes,
+        [Description("Optional: weight from 1 (light) to 5 (heavy); leave out for no weight.")] decimal? weight = null,
+        [Description("Optional: a link about the game.")] string? link = null,
+        [Description("Optional: a picture's address.")] string? imageUrl = null,
+        [Description("Optional: its game types, any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames; none means Unclassified.")] string[]? gameTypes = null,
+        CancellationToken ct = default) =>
+        Answer.From(await api.EditGameAsync(gameNightId, gameId, new OwnGameInput(name, minPlayers, maxPlayers, playingTimeMinutes, weight, link, imageUrl, gameTypes), ct));
 
     [McpServerTool(Name = "withdraw_nomination", Destructive = true, Idempotent = true)]
     [Description("Take back one of your own nominations while the host call is open. The nominationId is in get_my_nominations.")]
@@ -122,6 +153,15 @@ public sealed class GameChoiceTools
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
         [Description("WatchVideo, WillingToTeach or MustWatchVideo.")] string teaching,
         CancellationToken ct) => Answer.From(await api.SetTeachingAsync(gameNightId, nominationId, teaching, ct));
+
+    [McpServerTool(Name = "set_table_teach", Idempotent = true)]
+    [Description("Turn table teach on or off for your own table (one of your nominations), overriding the club's teaching policy for that table only. Pass no value (null) to go back to the club's policy.")]
+    public static async Task<HostCallView> SetTableTeach(
+        IClubApi api,
+        [Description("The night's gameNightId.")] Guid gameNightId,
+        [Description("The nominationId from get_my_nominations.")] Guid nominationId,
+        [Description("true for on, false for off, null for the club's policy.")] bool? on,
+        CancellationToken ct) => Answer.From(await api.SetTableTeachAsync(gameNightId, nominationId, on, ct));
 
     [McpServerTool(Name = "set_tutorial_link", Idempotent = true)]
     [Description("Give a tutorial link (a video or rules walkthrough, starting https://) for one of your nominated games; players see it with the game and on the published tables. Pass an empty link to remove it.")]

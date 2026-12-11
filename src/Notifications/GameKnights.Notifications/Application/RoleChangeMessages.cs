@@ -56,3 +56,44 @@ public static class RoleChangeText
         return (subject, $"{lead}\n\nYou get this because you're a member of {club}. Turn these emails off: {channels}");
     }
 }
+
+/// <summary>
+/// Organisers hear when a member claims a name-only member as themselves (FR-006a, T234), so a wrong pick can
+/// be undone. The email follows each organiser's email choices; the dashboard line shows either way.
+/// </summary>
+public sealed class TellOrganisersNameClaimed(
+    INotificationsRepository repo,
+    IPeopleQueries people,
+    IMembershipQueries membership,
+    IMessageLinks links,
+    TimeProvider clock) : IDomainEventHandler<NameClaimed>
+{
+    public async Task HandleAsync(NameClaimed e, CancellationToken cancellationToken)
+    {
+        var ct = cancellationToken;
+        var organisers = (await membership.GetOrganisersAsync(ct)).Where(o => o != e.Account).ToList();
+        var prefs = await repo.GetPreferencesAsync(organisers, ct);
+        var club = (await membership.GetClubSettingsAsync(ct)).Name;
+        var member = (await people.GetAsync(e.Account, ct))?.DisplayName ?? "A member";
+        var (subject, body) = NameClaimText.For(club, member, e.Name, links.Channels());
+        foreach (var organiser in MessageRules.Recipients(MessageKind.NameClaimed, organisers, prefs))
+        {
+            if (!await repo.WasSentAsync(e.EventId, organiser, ct) && await people.GetEmailAsync(organiser, ct) is { Length: > 0 } email)
+            {
+                repo.Add(Message.Queue(e.EventId, organiser, MessageKind.NameClaimed, default, email, subject, body, "", clock.GetUtcNow()));
+            }
+        }
+
+        await repo.SaveAsync(ct);
+    }
+}
+
+/// <summary>The words of the "a member claimed a name" email.</summary>
+public static class NameClaimText
+{
+    public static (string Subject, string Body) For(string club, string member, string name, string channels) =>
+        ($"{member} says they're {name}",
+         $"{member} signed in to {club} and said they're {name} on the members list, so {name}'s sign-ups, votes and nominations are now theirs. "
+         + $"If that's wrong, undo it with \"Undo merge\" on their row in Members; everything goes back as it was.\n\n"
+         + $"You get this because you're an organiser of {club}. Turn these emails off: {channels}");
+}

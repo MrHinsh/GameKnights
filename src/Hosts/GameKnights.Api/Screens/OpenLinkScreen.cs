@@ -2,9 +2,11 @@ using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using GameKnights.SharedKernel.Options;
 using GameKnights.Api.Client;
 using GameKnights.Api.Client.Screens;
 
@@ -29,8 +31,10 @@ public sealed class OpenLinkScreen(
     IClubLink clubLink,
     SeatingScreen seatingScreen,
     IFindAGame find,
+    IClubCollection collection,
     HostCallScreen hostCall,
-    CurrentMember current)
+    CurrentMember current,
+    OptionRegistry<ITableBuildingStrategy> tableBuilding)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -57,7 +61,10 @@ public sealed class OpenLinkScreen(
                 n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
                 phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
                 registrations.Select(r => r.PersonId.Value).ToList(),
-                await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null));
+                await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null,
+                n.Name,
+                (await selection.GetOfferedGamesAsync(n.Id, ct)).SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
+                n.Status == GameNightStatusDto.Cancelled));
         }
 
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
@@ -101,7 +108,7 @@ public sealed class OpenLinkScreen(
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, first names only.
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
-        string First(PersonId p) => names.TryGetValue(p, out var x) ? FirstName(x.DisplayName) : "?";
+        var First = ShortNames(names);
         var hosting = hostIds.ToHashSet();
         var participants = registrations
             .Where(r => names.ContainsKey(r.PersonId))
@@ -137,7 +144,9 @@ public sealed class OpenLinkScreen(
                     o.Hosts.Count == 0 ? null : o.Hosts.Max(h => h.MaxPlayers),
                     // How it is learned (FR-012b): willing to teach when any host is; the first tutorial link given (FR-012a).
                     (o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach) ? TeachingChoice.WillingToTeach : o.Hosts.Select(h => h.Teaching).FirstOrDefault()).Words(),
-                    o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null));
+                    o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null),
+                    // A host's first choice is the one most likely to run (board 1).
+                    o.Hosts.Any(h => h.Preferred));
             })
             .OrderBy(o => o.Game.Name)
             .ToList();
@@ -155,13 +164,21 @@ public sealed class OpenLinkScreen(
             offeredViews,
             nameOnly.Select(LinkView).ToList(),
             registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => LinkView(names[r.PersonId])).ToList(),
-            settings.MaxRanks,
+            // The ranks the night opened with (FR-040; T101), not the club's current setting.
+            (await selection.GetNightSettingsAsync(nightId, ct)).MaxRanks,
             participants,
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
-            // OK and no marks are hidden where votes are counted by STV (FR-016b; per night with T142).
-            ShowOkMarks: true));
+            // OK and no marks are hidden on a night that starts as STV, the strategy it was opened with (FR-016b).
+            ShowOkMarks: UsesOkMarks(details.TableBuilding),
+            Name: details.Name,
+            TableCount: details.Tables,
+            Cancelled: details.Status == GameNightStatusDto.Cancelled));
     }
+
+    /// <summary>Whether the night's table building strategy reads OK and no marks; an unknown or unset one does.</summary>
+    private bool UsesOkMarks(string? strategy) =>
+        tableBuilding.All.FirstOrDefault(s => string.Equals(s.Name, strategy, StringComparison.OrdinalIgnoreCase))?.UsesOkMarks ?? true;
 
     public async Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid night, string name, CancellationToken ct)
     {
@@ -260,7 +277,7 @@ public sealed class OpenLinkScreen(
     // The host call through the link: a name-only member nominates as themselves; an account holder's
     // nominations are changed only by them, signed in (FR-003, FR-012).
 
-    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, CancellationToken ct)
+    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes, string? sort, CancellationToken ct)
     {
         var access = await ResolveLinkAsync(link, ct);
         if (!access.IsSuccess)
@@ -270,15 +287,19 @@ public sealed class OpenLinkScreen(
 
         var hits = await find.SearchAsync(query, ct);
         return hits.IsSuccess
-            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(hits.Value!.Select(h => new GameSearchHitView(h.BggId, h.Name, h.Year)).ToList())
+            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(GameSearchHitView.Sorted(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct), sort))
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!.Code, hits.Refusal.Message);
     }
 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.GetForAsync(n, me, ct), ct);
 
-    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, int bggId, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.NominateForAsync(n, bggId, preferred, minPlayers, maxPlayers, me, ct), ct);
+    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, me, ct), ct);
+
+    /// <summary>A name-only host changes a game they added that is not on BGG (FR-012d).</summary>
+    public Task<ApiResult<HostCallView>> EditGameAsync(string link, Guid night, Guid personId, Guid gameId, OwnGameInput input, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.EditGameForAsync(n, gameId, input, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid night, Guid personId, Guid nominationId, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.WithdrawForAsync(n, nominationId, me, ct), ct);
@@ -294,6 +315,9 @@ public sealed class OpenLinkScreen(
 
     public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid night, Guid personId, Guid nominationId, string name, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.RemoveExpansionForAsync(n, nominationId, name, me, ct), ct);
+
+    public Task<ApiResult<HostCallView>> SetTableTeachAsync(string link, Guid night, Guid personId, Guid nominationId, bool? on, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me) => hostCall.SetTableTeachForAsync(n, nominationId, on, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> SetTeachingAsync(string link, Guid night, Guid personId, Guid nominationId, string teaching, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me) => hostCall.SetTeachingForAsync(n, nominationId, teaching, me, ct), ct);
@@ -370,15 +394,36 @@ public sealed class OpenLinkScreen(
 
     internal static string FirstName(string displayName) => displayName.Split(' ', 2)[0];
 
+    /// <summary>
+    /// The short name of each person on a page: their first name, with their surname's initial ("Bella K.") when
+    /// someone else on the same page has the same first name (UX-0007). Someone with no surname stays as they are.
+    /// </summary>
+    internal static Func<PersonId, string> ShortNames(IReadOnlyDictionary<PersonId, PersonSummary> names)
+    {
+        var shared = names.Values
+            .GroupBy(p => FirstName(p.DisplayName.Trim()), StringComparer.CurrentCultureIgnoreCase)
+            .Where(g => g.Select(p => p.DisplayName.Trim()).Distinct(StringComparer.CurrentCultureIgnoreCase).Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        return p =>
+        {
+            if (!names.TryGetValue(p, out var x))
+            {
+                return "?";
+            }
+
+            var parts = x.DisplayName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 1 && shared.Contains(parts[0]) ? $"{parts[0]} {char.ToUpperInvariant(parts[^1][0])}." : FirstName(x.DisplayName.Trim());
+        };
+    }
+
     internal static PersonView ToView(PersonSummary p) => new(p.Id.Value, p.DisplayName, p.Kind == PersonKindDto.Account);
 
     /// <summary>A person as the club link shows them: an account holder by first name only (FR-026, T077).</summary>
     private static PersonView LinkView(PersonSummary p) =>
         new(p.Id.Value, p.Kind == PersonKindDto.Account ? FirstName(p.DisplayName) : p.DisplayName, p.Kind == PersonKindDto.Account);
 
-    internal static GameView ToView(GameDto g) =>
-        new(g.Id.Value, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
-            g.Mechanisms ?? [], g.Description);
+    internal static GameView ToView(GameDto g) => GameSearchHitView.ToView(g);
 
     private static BallotView ToView(PersonId person, BallotDto? b) =>
         new(person.Value,

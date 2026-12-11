@@ -1,0 +1,131 @@
+@* The one filter and sort bar for every page that lists games (board 21's, the Collection's, approved 2026-12-10):
+   the Collection, the night's games offered, the vote screen and Find a game. A search box, each page's own filters
+   (a select for one choice, a drop-down of choices for several), and the sort. With OnShow the page applies the
+   filters on "Show games" (the Collection reads a page from the server); without it every change applies at once. *@
+<form role="search" aria-label="@Label" class="panel hi-filter @Class" @onsubmit="Show" @onsubmit:preventDefault @onreset="Clear" @onreset:preventDefault>
+    <label class="me-field hi-grow" for="@($"{Id}-name")">@SearchLabel
+        <input id="@($"{Id}-name")" type="search" placeholder="@SearchPlaceholder" @bind="Typed" @bind:event="oninput" @bind:after="SearchTyped" maxlength="200" />
+    </label>
+    @foreach (var f in Fields)
+    {
+        @if (f.Multi)
+        {
+            <div class="me-field co-choice">
+                <span id="@($"{Id}-{f.Key}")">@f.Label</span>
+                <details class="filter">
+                    <summary aria-labelledby="@($"{Id}-{f.Key} {Id}-{f.Key}-v")"><span id="@($"{Id}-{f.Key}-v")">@(f.Chosen.Count > 0 ? string.Join(", ", f.Chosen.Select(c => LabelOf(f, c))) : f.AnyLabel)</span></summary>
+                    <div class="choices" role="group" aria-label="@f.Label">
+                        @foreach (var c in f.Choices)
+                        {
+                            <button type="button" class="choice" aria-pressed="@(f.Chosen.Contains(c.Value) ? "true" : "false")" disabled="@Disabled"
+                                    @onclick="() => Toggle(f, c.Value)">@(c.Count is null ? c.Label : $"{c.Label} ")@if (c.Count is { } n) {<span class="meta">@n</span>}</button>
+                        }
+                    </div>
+                </details>
+            </div>
+        }
+        else
+        {
+            <label class="me-field co-choice" for="@($"{Id}-{f.Key}")">@f.Label
+                <select id="@($"{Id}-{f.Key}")" value="@(f.Chosen.FirstOrDefault() ?? "")" disabled="@Disabled"
+                        @onchange="e => FieldChanged.InvokeAsync(new FilterBarChange(f.Key, e.Value is string { Length: > 0 } v ? [v] : []))">
+                    <option value="">@f.AnyLabel</option>
+                    @foreach (var c in f.Choices)
+                    {
+                        <option value="@c.Value">@c.Label</option>
+                    }
+                </select>
+            </label>
+        }
+    }
+    @if (Sorts.Count > 0)
+    {
+        <label class="me-field co-choice" for="@($"{Id}-sort")">Sort
+            <select id="@($"{Id}-sort")" value="@Sort" disabled="@Disabled" @onchange="e => SortChanged.InvokeAsync(e.Value as string ?? Sorts[0].Value)">
+                @foreach (var (value, label) in Sorts)
+                {
+                    <option value="@value">@label</option>
+                }
+            </select>
+        </label>
+    }
+    @if (OnShow.HasDelegate)
+    {
+        <button type="submit" class="primary" disabled="@Disabled">@ShowLabel</button>
+    }
+    @if (OnClear.HasDelegate)
+    {
+        <button type="reset" class="me-cancel" disabled="@Disabled">Clear</button>
+    }
+    @ChildContent
+</form>
+
+@code {
+    /// <summary>Keeps ids apart when a page has two bars.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "find";
+
+    /// <summary>The search landmark's name.</summary>
+    [Parameter] public string Label { get; set; } = "Filter games";
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public string SearchLabel { get; set; } = "Name";
+
+    [Parameter] public string SearchPlaceholder { get; set; } = "Search by name";
+
+    [Parameter] public string? Search { get; set; }
+
+    [Parameter] public EventCallback<string?> SearchChanged { get; set; }
+
+    /// <summary>Enter in the search box: "Show games" where there is one (Find a game searches BoardGameGeek then).</summary>
+    [Parameter] public EventCallback OnShow { get; set; }
+
+    [Parameter] public string ShowLabel { get; set; } = "Show games";
+
+    [Parameter] public EventCallback OnClear { get; set; }
+
+    [Parameter] public IReadOnlyList<FilterBarField> Fields { get; set; } = [];
+
+    [Parameter] public EventCallback<FilterBarChange> FieldChanged { get; set; }
+
+    /// <summary>The orders offered, first the default; none hides the sort.</summary>
+    [Parameter] public IReadOnlyList<(string Value, string Label)> Sorts { get; set; } = [];
+
+    [Parameter] public string? Sort { get; set; }
+
+    [Parameter] public EventCallback<string> SortChanged { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Anything a page adds: the chosen filters as chips, a count, a hint.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // The box keeps what was typed: pushing the page's copy back while typing fast dropped letters (a render with the
+    // older text overwrote newer keystrokes), so the page's value is taken only when it changes from outside.
+    private string? Typed;
+    private string? _lastSearch;
+
+    protected override void OnParametersSet()
+    {
+        if (Search != _lastSearch)
+        {
+            _lastSearch = Search;
+            Typed = Search;
+        }
+    }
+
+    private Task SearchTyped()
+    {
+        _lastSearch = Typed;
+        return SearchChanged.InvokeAsync(Typed);
+    }
+
+    private static string LabelOf(FilterBarField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
+
+    private Task Toggle(FilterBarField f, string value) =>
+        FieldChanged.InvokeAsync(new FilterBarChange(f.Key, f.Chosen.Contains(value) ? [.. f.Chosen.Where(c => c != value)] : [.. f.Chosen, value]));
+
+    private Task Show() => OnShow.HasDelegate ? OnShow.InvokeAsync() : Task.CompletedTask;
+
+    private Task Clear() => OnClear.HasDelegate ? OnClear.InvokeAsync() : Task.CompletedTask;
+}

@@ -1,0 +1,30 @@
+@* "Got their pick" (board 34): one bar split by 1st, 2nd and 3rd choice and none, with its key. *@
+<div class="st-stack" role="img" aria-label="@($"{Shares.FirstPct}% 1st, {Shares.SecondPct}% 2nd, {Shares.ThirdPct}% 3rd, {Shares.NonePct}% none")">
+    @if (Shares.Seated == 0)
+    {
+        <div class="st-p0" style="width: 100%">No one yet</div>
+    }
+    else
+    {
+        <div class="st-p1" style="width: @(Shares.FirstPct)%">@Shown(Shares.FirstPct)</div>
+        <div class="st-p2" style="width: @(Shares.SecondPct)%">@Shown(Shares.SecondPct)</div>
+        <div class="st-p3" style="width: @(Shares.ThirdPct)%">@Shown(Shares.ThirdPct)</div>
+        <div class="st-p0" style="width: @(Shares.NonePct)%">@Shown(Shares.NonePct)</div>
+    }
+</div>
+<div class="st-key">
+    <span><i class="st-p1"></i>@(Long ? "1st choice" : "1st")</span>
+    <span><i class="st-p2"></i>@(Long ? "2nd choice" : "2nd")</span>
+    <span><i class="st-p3"></i>@(Long ? "3rd choice" : "3rd")</span>
+    <span><i class="st-p0"></i>@(Long ? "None of their three" : "None")</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PickShares Shares { get; set; } = PickShares.Empty;
+
+    /// <summary>The club's key says "1st choice"; Me's says "1st".</summary>
+    [Parameter] public bool Long { get; set; }
+
+    // A share too narrow for its number shows none; the key and the label carry it.
+    private static string Shown(int pct) => pct >= 6 ? $"{pct}%" : "";
+}

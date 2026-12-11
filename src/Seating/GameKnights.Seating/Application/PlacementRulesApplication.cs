@@ -13,7 +13,7 @@ namespace GameKnights.Seating.Application;
 
 /// <summary>
 /// One stored value of Seating's placement rule data (FR-043): the organiser's standing list of rules,
-/// a night's own list, each rule's settings and data, and the newcomer marks, each under its key.
+/// a night's own list, and each rule's settings and data, each under its key. (The newcomer marks were kept here until 2026-12-11; they are Membership's now.)
 /// </summary>
 public sealed class PlacementSetting
 {
@@ -41,7 +41,7 @@ public interface IPlacementSettingsRepository
 
 /// <summary>
 /// The organiser chooses the placement rules (FR-043): which are on and in what order, for the club and
-/// for one night, each rule's settings, Keep-apart pairs and newcomer marks. Organisers only; every change audited.
+/// for one night, each rule's settings and Keep-apart pairs. Organisers only; every change audited.
 /// </summary>
 public sealed class ManagePlacementRules(
     IPlacementSettingsRepository repo,
@@ -52,8 +52,6 @@ public sealed class ManagePlacementRules(
     OptionRegistry<IPlacementRule> registry,
     TimeProvider clock) : IManagePlacementRules
 {
-    private const string NewcomersKey = "newcomers";
-    private const string NotNewKey = "not-newcomers";
     private const string KeepApart = "KeepApart";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -128,7 +126,7 @@ public sealed class ManagePlacementRules(
 
         return await nights.GetAsync(night, ct) is null
             ? Refuse.NotFound("night-not-found", "That game night doesn't exist.")
-            : await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Night(all, night), ct);
+            : await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Night(all, night), ct, all => PolicyLevels.Series(all, PolicyLevels.SeriesOfNight(all, night)));
     }
 
     public async Task<Result<IReadOnlyList<PlacementRuleDto>>> SetNightAsync(GameNightId night, IReadOnlyList<PlacementRuleChoice>? choices, PersonId organiser, CancellationToken ct)
@@ -157,17 +155,19 @@ public sealed class ManagePlacementRules(
         }
         else
         {
+            var stored = await repo.GetAllAsync(ct);
+            choices = InParentOrder(choices, PolicyLevels.Series(stored, PolicyLevels.SeriesOfNight(stored, night)));
             await repo.SetAsync(PolicyLevels.NightKey(night), JsonSerializer.Serialize(choices, Json), ct);
         }
 
         Audit(night.ToString(), choices is null ? "back to its series' or the club's policies" : Describe(choices), organiser);
         await repo.SaveAsync(ct);
-        return await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Night(all, night), ct);
+        return await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Night(all, night), ct, all => PolicyLevels.Series(all, PolicyLevels.SeriesOfNight(all, night)));
     }
 
     public async Task<Result<IReadOnlyList<PlacementRuleDto>>> GetSeriesAsync(Guid series, PersonId organiser, CancellationToken ct) =>
         await IsOrganiserAsync(organiser, ct)
-            ? await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Series(all, series), ct)
+            ? await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Series(all, series), ct, PolicyLevels.Club)
             : NotOrganiser<IReadOnlyList<PlacementRuleDto>>();
 
     public async Task<Result<IReadOnlyList<PlacementRuleDto>>> SetSeriesAsync(Guid series, IReadOnlyList<PlacementRuleChoice>? choices, PersonId organiser, CancellationToken ct)
@@ -182,10 +182,15 @@ public sealed class ManagePlacementRules(
             return refused;
         }
 
+        if (choices is not null)
+        {
+            choices = InParentOrder(choices, PolicyLevels.Club(await repo.GetAllAsync(ct)));
+        }
+
         await repo.SetAsync(PolicyLevels.SeriesKey(series), choices is null ? null : JsonSerializer.Serialize(choices, Json), ct);
         Audit($"series/{series}", choices is null ? "back to the club's policies" : Describe(choices), organiser);
         await repo.SaveAsync(ct);
-        return await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Series(all, series), ct);
+        return await ListAsync(await repo.GetAllAsync(ct), all => PolicyLevels.Series(all, series), ct, PolicyLevels.Club);
     }
 
     public async Task<Result<IReadOnlyList<KeepApartPairDto>>> GetPairsAsync(PersonId organiser, CancellationToken ct) =>
@@ -236,36 +241,17 @@ public sealed class ManagePlacementRules(
         return Result<IReadOnlyList<KeepApartPairDto>>.Ok(pairs);
     }
 
-    public async Task<Result<IReadOnlyList<PersonId>>> SetNewcomerAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct)
-    {
-        if (!await IsOrganiserAsync(organiser, ct))
-        {
-            return NotOrganiser<IReadOnlyList<PersonId>>();
-        }
-
-        var all = await repo.GetAllAsync(ct);
-        var marked = Newcomers(all).ToHashSet();
-        var notNew = People(all, NotNewKey).ToHashSet();
-        // The organiser's mark is over the automatic flag: marking new or not new sets one and clears the other.
-        var changed = isNew ? marked.Add(person) | notNew.Remove(person) : marked.Remove(person) | notNew.Add(person);
-        if (changed)
-        {
-            await repo.SetAsync(NewcomersKey, JsonSerializer.Serialize(marked.Select(p => p.Value), Json), ct);
-            await repo.SetAsync(NotNewKey, JsonSerializer.Serialize(notNew.Select(p => p.Value), Json), ct);
-            repo.Outbox.Add(new NewcomerMarkChanged(person, isNew, organiser) { OccurredAt = clock.GetUtcNow() });
-            await repo.SaveAsync(ct);
-        }
-
-        return Result<IReadOnlyList<PersonId>>.Ok(marked.ToList());
-    }
-
     public async Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct) =>
-        (await NewcomersAsync(await repo.GetAllAsync(ct), night, ct)).ToList();
+        (await NewcomersAsync(night, ct)).ToList();
 
-    /// <summary>Marked new, plus (for a night) those registered within their first NewcomerNights nights, less those marked not new.</summary>
-    private async Task<HashSet<PersonId>> NewcomersAsync(IReadOnlyDictionary<string, string> all, GameNightId? night, CancellationToken ct)
+    /// <summary>
+    /// Marked new (Membership's marks), plus (for a night) those registered within their first NewcomerNights
+    /// nights who aren't organisers, less those marked not new (FR-022b).
+    /// </summary>
+    private async Task<HashSet<PersonId>> NewcomersAsync(GameNightId? night, CancellationToken ct)
     {
-        var result = Newcomers(all).ToHashSet();
+        var marks = await membership.GetNewcomerMarksAsync(ct);
+        var result = marks.Where(m => m.Value).Select(m => m.Key).ToHashSet();
         if (night is not { } n || await nights.GetAsync(n, ct) is not { } details)
         {
             return result;
@@ -274,55 +260,74 @@ public sealed class ManagePlacementRules(
         var limit = (await membership.GetClubSettingsAsync(ct)).NewcomerNights;
         if (limit > 0)
         {
-            foreach (var r in await nights.GetRegistrationsAsync(n, ct))
-            {
-                if (await nights.CountNightsRegisteredAsync(r.PersonId, details.Date, ct) <= limit)
-                {
-                    result.Add(r.PersonId);
-                }
-            }
+            var registered = (await nights.GetRegistrationsAsync(n, ct)).Select(r => r.PersonId).ToList();
+            var counts = await nights.CountNightsRegisteredAsync(registered, details.Date, ct);
+            // Organisers are never flagged automatically (decided 2026-12-10); one can still be marked by hand.
+            var organisers = (await membership.GetOrganisersAsync(ct)).ToHashSet();
+            result.UnionWith(registered.Where(p => counts.GetValueOrDefault(p) <= limit && !organisers.Contains(p)));
         }
 
-        result.ExceptWith(People(all, NotNewKey));
+        result.ExceptWith(marks.Where(m => !m.Value).Select(m => m.Key));
         return result;
     }
+
+    public async Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct) =>
+        Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && registry.Get(c.Name).Feature == PolicyFeature.Teaching);
 
     public async Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct)
     {
         var all = await repo.GetAllAsync(ct);
-        var on = Choices(PolicyLevels.Night(all, night)).Where(c => c.On && registry.All.Any(r => r.Name == c.Name)).Select(c => registry.Get(c.Name)).ToList();
+        var nightChoices = Choices(PolicyLevels.Night(all, night));
+        var on = nightChoices.Where(c => c.On && registry.All.Any(r => r.Name == c.Name)).Select(c => registry.Get(c.Name)).ToList();
+        var offered = await selection.GetOfferedGamesAsync(night, ct);
+        // A host's table-teach switch (FR-046a, T221) overrides the club's teaching policies for their table only.
+        var tableTeach = offered.SelectMany(o => o.Hosts.Where(h => h.TableTeach is not null).Select(h => (o.GameId, h.Host, On: h.TableTeach!.Value))).ToList();
+        if (tableTeach.Any(t => t.On))
+        {
+            on.AddRange(registry.All.Where(r => r.Feature == PolicyFeature.Teaching && on.All(x => x.Name != r.Name)));
+        }
+
         if (on.Count == 0)
         {
             return NoPlacementRules.Instance;
         }
 
-        var offered = await selection.GetOfferedGamesAsync(night, ct);
         var weights = (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Weight);
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
-            await NewcomersAsync(all, night, ct),
+            await NewcomersAsync(night, ct),
             ballots.GroupBy(b => b.Voter).ToDictionary(g => g.Key, g => g.First()),
-            on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(SettingsKey(r.Name))),
+            on.ToDictionary(r => r.Name, r => nightChoices.First(c => c.Name == r.Name).Settings ?? all.GetValueOrDefault(SettingsKey(r.Name))),
             on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(DataKey(r.Name))));
-        return new NightRules(registry, on.Select(r => r.Name).ToList(), snapshot, weights, teaching);
+        var clubOn = nightChoices.Where(c => c.On).Select(c => c.Name).ToHashSet();
+        return new NightRules(registry, on.Select(r => r.Name).ToList(), snapshot, weights, teaching, tableTeach, clubOn);
     }
 
     /// <summary>A night's rules in the organiser's order, evaluated on a seat.</summary>
     private sealed class NightRules(
         OptionRegistry<IPlacementRule> registry, IReadOnlyList<string> names, PlacementSnapshot snapshot, IReadOnlyDictionary<GameId, decimal> weights,
-        IReadOnlyList<(GameId Game, PersonId Host, TeachingChoice Teaching)> teaching) : IPlacementRules
+        IReadOnlyList<(GameId Game, PersonId Host, TeachingChoice Teaching)> teaching,
+        IReadOnlyList<(GameId Game, PersonId Host, bool On)> tableTeach, IReadOnlySet<string> clubOn) : IPlacementRules
     {
         private readonly List<IPlacementRule> rules = names.Select(registry.Get).ToList();
 
+        private bool? Switch(GameId game, PersonId host) =>
+            tableTeach.Where(t => t.Game == game && t.Host == host).Select(t => (bool?)t.On).FirstOrDefault();
+
+        // At a table whose host set table teach, the teaching policies follow the switch; elsewhere the club's policy.
+        private List<IPlacementRule> RulesFor(GameId game, PersonId host) => Switch(game, host) is { } on
+            ? rules.Where(r => r.Feature != PolicyFeature.Teaching || on).ToList()
+            : rules.Where(r => r.Feature != PolicyFeature.Teaching || clubOn.Contains(r.Name)).ToList();
+
         private PlacementTable Table(GameId game, PersonId host, IReadOnlyList<PersonId> seated) => new(
             game, host, weights.GetValueOrDefault(game),
-            teaching.Any(t => t.Game == game && t.Host == host && t.Teaching == TeachingChoice.WillingToTeach),
+            Switch(game, host) == true || teaching.Any(t => t.Game == game && t.Host == host && t.Teaching == TeachingChoice.WillingToTeach),
             seated);
 
         public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated)
         {
             var table = Table(game, host, seated);
-            return rules
+            return RulesFor(game, host)
                 .Select(r => (Rule: r, Check: r.Check(person, table, snapshot)))
                 .Where(x => x.Check.Verdict != PlacementVerdict.Allow)
                 .Select(x => new PlacementResult(x.Rule.Name, x.Rule.Kind, x.Check.Verdict, x.Check.Reason, x.Check.NeutralReason))
@@ -332,7 +337,7 @@ public sealed class ManagePlacementRules(
         public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated)
         {
             var table = Table(game, host, seated);
-            var soft = rules.Where(r => r.Kind == PlacementRuleKind.Soft).ToList();
+            var soft = RulesFor(game, host).Where(r => r.Kind == PlacementRuleKind.Soft).ToList();
             // Earlier in the organiser's order weighs more: 2^(n-1-i).
             return soft.Select((r, i) => r.Check(person, table, snapshot).Verdict == PlacementVerdict.Prefer ? 1 << (soft.Count - 1 - i) : 0).Sum();
         }
@@ -351,15 +356,19 @@ public sealed class ManagePlacementRules(
     /// any policy that is on, so nothing on is ever hidden. Policies not built yet are not shown.
     /// </summary>
     private async Task<Result<IReadOnlyList<PlacementRuleDto>>> ListAsync(
-        IReadOnlyDictionary<string, string> all, Func<IReadOnlyDictionary<string, string>, string?> level, CancellationToken ct)
+        IReadOnlyDictionary<string, string> all, Func<IReadOnlyDictionary<string, string>, string?> level, CancellationToken ct,
+        Func<IReadOnlyDictionary<string, string>, string?>? parent = null)
     {
         var configured = await ConfiguredAsync(all, ct);
+        var parents = parent is null ? null : Choices(parent(all));
+        string ClubSettings(IPlacementRule r) => all.GetValueOrDefault(SettingsKey(r.Name))
+            ?? JsonSerializer.Serialize(Activator.CreateInstance(r.SettingsType), r.SettingsType, Json);
         var listed = Choices(level(all)).Select((c, i) =>
         {
             var r = registry.Get(c.Name);
-            var settings = all.GetValueOrDefault(SettingsKey(r.Name))
-                ?? JsonSerializer.Serialize(Activator.CreateInstance(r.SettingsType), r.SettingsType, Json);
-            return new PlacementRuleDto(r.Name, r.Description.Name, r.Kind, r.Description.HowItWorks, r.Help, true, c.On, i + 1, settings, r.Feature);
+            var p = parents?.FirstOrDefault(x => x.Name == c.Name);
+            return new PlacementRuleDto(r.Name, r.Description.Name, r.Kind, r.Description.HowItWorks, r.Help, true, c.On, i + 1, c.Settings ?? ClubSettings(r), r.Feature,
+                parents is null ? null : p?.On ?? false, parents is null ? null : p?.Settings ?? ClubSettings(r));
         });
         return Result<IReadOnlyList<PlacementRuleDto>>.Ok(listed.Where(p => p.On || configured.Contains(p.Feature)).ToList());
     }
@@ -372,7 +381,7 @@ public sealed class ManagePlacementRules(
     private async Task<HashSet<PolicyFeature>> ConfiguredAsync(IReadOnlyDictionary<string, string> all, CancellationToken ct)
     {
         var features = new HashSet<PolicyFeature> { PolicyFeature.KeepApart, PolicyFeature.Teaching };
-        if ((await membership.GetClubSettingsAsync(ct)).NewcomerNights > 0 || Newcomers(all).Count > 0)
+        if ((await membership.GetClubSettingsAsync(ct)).NewcomerNights > 0)
         {
             features.Add(PolicyFeature.Newcomers);
         }
@@ -395,6 +404,13 @@ public sealed class ManagePlacementRules(
             : null;
     }
 
+    /// <summary>A series or night keeps the club's order (T222): the choices sorted as the parent lists them.</summary>
+    private List<PlacementRuleChoice> InParentOrder(IReadOnlyList<PlacementRuleChoice> choices, string? parent)
+    {
+        var order = Choices(parent).Select(c => c.Name).ToList();
+        return choices.OrderBy(c => order.IndexOf(c.Name) is var i && i < 0 ? int.MaxValue : i).ToList();
+    }
+
     private static string Describe(IReadOnlyList<PlacementRuleChoice> choices) =>
         string.Join(", ", choices.Select(c => $"{c.Name} {(c.On ? "on" : "off")}"));
 
@@ -407,14 +423,6 @@ public sealed class ManagePlacementRules(
 
     private Task SavePairsAsync(IEnumerable<KeepApartPairDto> pairs, CancellationToken ct) =>
         repo.SetAsync(DataKey(KeepApart), JsonSerializer.Serialize(new PairsData { Pairs = pairs.Select(p => new PairRow(p.Id, p.PersonA.Value, p.PersonB.Value)).ToList() }, Json), ct);
-
-    private static List<PersonId> Newcomers(IReadOnlyDictionary<string, string> all) => People(all, NewcomersKey);
-
-    private static List<PersonId> People(IReadOnlyDictionary<string, string> all, string key)
-    {
-        var text = all.GetValueOrDefault(key);
-        return string.IsNullOrWhiteSpace(text) ? [] : (JsonSerializer.Deserialize<List<Guid>>(text, Json) ?? []).Select(g => new PersonId(g)).ToList();
-    }
 
     private void Audit(string scope, string change, PersonId organiser) =>
         repo.Outbox.Add(new PlacementRulesChanged(scope, change, organiser) { OccurredAt = clock.GetUtcNow() });
@@ -434,14 +442,27 @@ public sealed class ManagePlacementRules(
 }
 
 /// <summary>
-/// When a night opens it records the series it belongs to, so it follows that series' policies (or the
-/// club's) until it has its own (NM-16, T222).
+/// When a night opens it records the series it belongs to and freezes its policies: its series' (or the
+/// club's) list as it is then, with each policy's settings, becomes the night's own unless it already has
+/// one (NM-16, T222, decided 2026-12-10).
 /// </summary>
 public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDomainEventHandler<GameNightOpened>
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
     public async Task HandleAsync(GameNightOpened domainEvent, CancellationToken cancellationToken)
     {
-        var writes = PolicyLevels.OnOpening(await repo.GetAllAsync(cancellationToken), domainEvent.GameNightId, domainEvent.SeriesId);
+        var all = await repo.GetAllAsync(cancellationToken);
+        var night = domainEvent.GameNightId;
+        var writes = PolicyLevels.OnOpening(all, night, domainEvent.SeriesId).ToList();
+        if (!PolicyLevels.NightDiffers(all, night))
+        {
+            var text = PolicyLevels.Series(all, domainEvent.SeriesId ?? PolicyLevels.SeriesOfNight(all, night));
+            var list = string.IsNullOrWhiteSpace(text) ? [] : JsonSerializer.Deserialize<List<PlacementRuleChoice>>(text, Json) ?? [];
+            var frozen = list.Select(c => c with { Settings = c.Settings ?? all.GetValueOrDefault($"rule:{c.Name}:settings") }).ToList();
+            writes.Add((PolicyLevels.NightKey(night), JsonSerializer.Serialize(frozen, Json)));
+        }
+
         foreach (var (key, value) in writes)
         {
             await repo.SetAsync(key, value, cancellationToken);
@@ -454,23 +475,47 @@ public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDoma
     }
 }
 
-/// <summary>When people are merged or deleted, their Keep-apart pairs and newcomer mark follow or go.</summary>
-public sealed class RepointPlacementData(IPlacementSettingsRepository repo) : IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>
+/// <summary>When people are merged or deleted, their Keep-apart pairs follow or go (Membership moves the newcomer mark).</summary>
+/// <remarks>The merge record keeps each changed value as it was, so <see cref="UndoMergedPlacementData"/> puts it back (FR-006a).</remarks>
+public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
+    : IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task HandleAsync(GameKnights.People.Contracts.PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
         var all = await repo.GetAllAsync(cancellationToken);
         var (from, to) = (domainEvent.From.Value.ToString(), domainEvent.To.Value.ToString());
-        foreach (var key in new[] { "rule:KeepApart:data", "newcomers", "not-newcomers" })
+        var kept = new Dictionary<string, string>();
+        foreach (var key in new[] { "rule:KeepApart:data" })
         {
             if (all.TryGetValue(key, out var text) && text.Contains(from, StringComparison.OrdinalIgnoreCase))
             {
+                kept[key] = text;
                 await repo.SetAsync(key, text.Replace(from, to, StringComparison.OrdinalIgnoreCase), cancellationToken);
             }
         }
 
+        records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>An organiser undid a claim: Keep-apart pairs go back as the merge record kept them.</summary>
+public sealed class UndoMergedPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
+    : IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>
+{
+    public async Task HandleAsync(GameKnights.People.Contracts.NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        foreach (var (key, text) in JsonSerializer.Deserialize<Dictionary<string, string>>(record.Payload, MergeJson.Options) ?? [])
+        {
+            await repo.SetAsync(key, text, cancellationToken);
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
         await repo.SaveAsync(cancellationToken);
     }
 }

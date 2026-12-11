@@ -123,6 +123,35 @@ public class PlacementOverrideTests
     }
 
     [Fact]
+    public async Task A_hosts_table_teach_switch_overrides_the_clubs_policy_for_their_table_only()
+    {
+        // T221 (M107): Ann needs a teach for Ark and Azul; both hosts are willing to teach.
+        Guid arkNomination = Guid.NewGuid(), azulNomination = Guid.NewGuid();
+        OfferedGameDto[] Offered(bool? arkSwitch, bool? azulSwitch) =>
+        [
+            new(_ark, [new OfferedHostDto(arkNomination, _rachel, false, 2, 4, [], TeachingChoice.WillingToTeach, null, arkSwitch)], 2),
+            new(_azul, [new OfferedHostDto(azulNomination, _duncan, false, 2, 4, [], TeachingChoice.WillingToTeach, null, azulSwitch)], 1),
+        ];
+        VoterBallot[] ballots = [new(_ann, [_ark, _azul], [], new Dictionary<GameId, bool> { [_ark] = true, [_azul] = true })];
+
+        // The club's policy is off: only the table whose host turned table teach on prefers Ann.
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", false)], _organiser, Ct);
+        Assert.False(await _rules.TableTeachByDefaultAsync(_night, Ct));
+        _selection.Offered = Offered(true, null);
+        var night = await _rules.ForNightAsync(_night, ballots, Ct);
+        Assert.True(night.Preference(_ann, _ark, _rachel, []) > 0);
+        Assert.Equal(0, night.Preference(_ann, _azul, _duncan, []));
+
+        // The club's policy is on: a host who turned it off for their table is left out; the other table follows the club.
+        await _rules.ChooseAsync([new("NeedsATeachAtTeachingTables", true)], _organiser, Ct);
+        Assert.True(await _rules.TableTeachByDefaultAsync(_night, Ct));
+        _selection.Offered = Offered(false, null);
+        night = await _rules.ForNightAsync(_night, ballots, Ct);
+        Assert.Equal(0, night.Preference(_ann, _ark, _rachel, []));
+        Assert.True(night.Preference(_ann, _azul, _duncan, []) > 0);
+    }
+
+    [Fact]
     public async Task A_series_with_no_list_of_its_own_takes_the_clubs()
     {
         var series = Guid.NewGuid();
@@ -166,21 +195,41 @@ public class PlacementOverrideTests
     }
 
     [Fact]
-    public async Task An_open_night_follows_a_later_change_to_its_series_unless_it_differs()
+    public async Task A_club_or_series_change_after_a_night_opens_leaves_that_night_unchanged()
     {
         var series = Guid.NewGuid();
-        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
-        GameNightId following = GameNightId.New(), differing = GameNightId.New();
-        await OpenNight(following, series);
-        await OpenNight(differing, series);
-        await _settings.SetAsync(PolicyLevels.NightKey(differing), "[{\"name\":\"KeepApart\",\"on\":true}]", Ct);
+        await _rules.ChooseAsync([new("KeepApart", true), new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await _rules.SetSettingsAsync("NewcomersOffHeavyGames", "{\"weightLimit\":3.0}", _organiser, Ct);
+        await OpenNight(_night, series);
 
+        await _rules.ChooseAsync([new("KeepApart", false), new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await _rules.SetSettingsAsync("NewcomersOffHeavyGames", "{\"weightLimit\":2.0}", _organiser, Ct);
         await _rules.SetSeriesAsync(series, [new("KeepApart", false)], _organiser, Ct);
-        await OpenNight(following, Guid.NewGuid()); // announced again: it stays in its first series
+        await OpenNight(_night, Guid.NewGuid()); // announced again: it keeps what it froze
 
-        var stored = await _settings.GetAllAsync(Ct);
-        Assert.Contains("\"name\":\"KeepApart\",\"on\":false", PolicyLevels.Night(stored, following), StringComparison.Ordinal);
-        Assert.Contains("\"name\":\"KeepApart\",\"on\":true", PolicyLevels.Night(stored, differing), StringComparison.Ordinal);
+        var night = (await _rules.GetNightAsync(_night, _organiser, Ct)).Value!;
+        Assert.True(night.Single(r => r.Name == "KeepApart").On);
+        Assert.Contains("3", night.Single(r => r.Name == "NewcomersOffHeavyGames").Settings, StringComparison.Ordinal);
+        // A night not yet open still follows the club.
+        Assert.Contains("\"name\":\"KeepApart\",\"on\":false", PolicyLevels.Night(await _settings.GetAllAsync(Ct), GameNightId.New()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_organisers_change_to_an_open_night_applies_with_the_clubs_order_and_its_own_settings()
+    {
+        await _rules.ChooseAsync([new("KeepApart", true), new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await OpenNight(_night, null);
+
+        var changed = (await _rules.SetNightAsync(_night,
+            [new("NewcomersOffHeavyGames", true, "{\"weightLimit\":2.5}"), new("KeepApart", false)], _organiser, Ct)).Value!;
+
+        Assert.False(changed.Single(r => r.Name == "KeepApart").On);
+        Assert.Equal(["KeepApart", "NewcomersOffHeavyGames"], changed.Take(2).Select(r => r.Name));
+        var heavy = changed.Single(r => r.Name == "NewcomersOffHeavyGames");
+        Assert.Contains("2.5", heavy.Settings, StringComparison.Ordinal);
+        Assert.True(heavy.ParentOn);
+        Assert.True(changed.Single(r => r.Name == "KeepApart").ParentOn);
+        Assert.Contains(_settings.Events.Events.OfType<PlacementRulesChanged>(), e => e.Subject == _night.ToString());
     }
 
     [Fact]
@@ -224,9 +273,11 @@ public class PlacementOverrideTests
         list = (await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true)], _organiser, Ct)).Value!;
         Assert.Contains(list, r => r.Name == "NewcomersOffHeavyGames");
 
-        // Marking someone new sets up the newcomers feature.
+        // The newcomers group shows when the club counts newcomer nights (FR-044a), not because someone is marked new.
         await _rules.ChooseAsync([new("NewcomersOffHeavyGames", false)], _organiser, Ct);
-        await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        await _membership.SetAsync(_ann, true, _organiser, Ct);
+        Assert.DoesNotContain((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
+        _membership.Settings = _membership.Settings! with { NewcomerNights = 1 };
         Assert.Contains((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
     }
 
@@ -249,13 +300,15 @@ public class PlacementOverrideTests
     }
 
     [Fact]
-    public async Task Newcomer_marks_are_organisers_only_and_audited()
+    public async Task An_organiser_in_their_first_nights_is_not_flagged_new_but_can_be_marked_by_hand()
     {
-        Assert.Equal("organisers-only", (await _rules.SetNewcomerAsync(_ann, true, _ben, Ct)).Refusal!.Code);
+        _membership.Roles[_ann] = RoleDto.Organiser;
 
-        Assert.Equal([_ann], (await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct)).Value!);
-        Assert.Empty((await _rules.SetNewcomerAsync(_ann, false, _organiser, Ct)).Value!);
-        Assert.Equal(2, _settings.Events.Events.OfType<NewcomerMarkChanged>().Count());
+        Assert.DoesNotContain(_ann, await _rules.GetNewcomersAsync(_night, Ct));
+        Assert.Contains(_ben, await _rules.GetNewcomersAsync(_night, Ct));
+
+        await _membership.SetAsync(_ann, true, _organiser, Ct);
+        Assert.Contains(_ann, await _rules.GetNewcomersAsync(_night, Ct));
     }
 
     private sealed class Settings : IPlacementSettingsRepository
@@ -309,6 +362,8 @@ public class PlacementOverrideTests
         public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Offered);
         public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(Ballots.FirstOrDefault(b => b.PersonId == person));
         public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Ballots);
+        public SelectionClubSettings NightSettings { get; set; } = new();
+        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(NightSettings);
     }
 
     [Fact]
@@ -319,20 +374,20 @@ public class PlacementOverrideTests
         Assert.Contains(_ann, newcomers);
 
         // A false positive (say, a returning member on a new device): the organiser unmarks them, and it sticks.
-        await _rules.SetNewcomerAsync(_ann, false, _organiser, Ct);
+        await _membership.SetAsync(_ann, false, _organiser, Ct);
         Assert.DoesNotContain(_ann, await _rules.GetNewcomersAsync(_night, Ct));
         Assert.Contains(_ben, await _rules.GetNewcomersAsync(_night, Ct));
 
-        await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        await _membership.SetAsync(_ann, true, _organiser, Ct);
         Assert.Contains(_ann, await _rules.GetNewcomersAsync(_night, Ct));
-        Assert.Equal(2, _settings.Events.Events.OfType<NewcomerMarkChanged>().Count());
+        Assert.Equal(2, _membership.MarkEvents.Count);
     }
 
     [Fact]
     public async Task With_no_newcomer_nights_only_people_marked_new_are_new()
     {
         _membership.Settings = _membership.Settings! with { NewcomerNights = 0 };
-        await _rules.SetNewcomerAsync(_ben, true, _organiser, Ct);
+        await _membership.SetAsync(_ben, true, _organiser, Ct);
 
         Assert.Equal([_ben], await _rules.GetNewcomersAsync(_night, Ct));
     }

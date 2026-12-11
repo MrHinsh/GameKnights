@@ -41,7 +41,7 @@ public sealed class FreshApp : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var sp = scope.ServiceProvider;
-            var person = await sp.GetRequiredService<ISignIn>().SignInAsync(DevelopmentSignIn.Provider, "olive@example.test", "olive@example.test", "Olive Organiser", default);
+            var person = await sp.GetRequiredService<ISignIn>().SignInAsync(DevelopmentSignIn.Provider, "olive@example.test", SignInEmail.Verified("olive@example.test"), "Olive Organiser", default);
             Organiser = person.Value!.Id;
             sp.GetRequiredService<DevAccounts>().All.Add(Organiser);
             await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(Organiser, new ClubSettingsChange(Name: "Fresh Club", Venue: "The Fresh Hall"), default);
@@ -147,6 +147,8 @@ public class SchedulingJourneyTests(FreshApp app)
         // The organiser closes the host call by hand: voting opens.
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close host call now" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Open until you close it");
+        // The board's words, never the code name ("HostCall closed.").
+        await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Host call closed.");
 
         await attendee.ReloadAsync();
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -170,6 +172,9 @@ public class SchedulingJourneyTests(FreshApp app)
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close voting now" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Closed");
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Reopen voting" })).ToBeVisibleAsync();
+        // The nights list says voting has closed, not "Not open yet" (the side list's status for a series night).
+        var status = await organiser.EvaluateAsync<string>("async id => (await (await fetch('/api/night-control')).json()).nights.find(n => n.id === id).status", night.Value.ToString());
+        Assert.Equal("Voting closed", status);
 
         // The night is cancelled at the end so the next test starts from no open night of its own.
         using (var scope = app.Services.CreateScope())
@@ -201,7 +206,7 @@ public class SeriesJourneyTests(RunningApp app)
 
         await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
         await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Wednesday games");
-        await page.GetByLabel("On").SelectOptionAsync("Wednesday");
+        await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
         // No built-in start time (Q4, 2026-12-10): the organiser sets it.
         await page.GetByLabel("Starts").FillAsync("19:00");
         await page.GetByLabel("First night").FillAsync(first.ToString("yyyy-MM-dd"));

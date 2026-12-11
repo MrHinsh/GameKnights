@@ -25,8 +25,8 @@ It follows five rules ([docs/design.md](docs/design.md#principles)): no harder t
 - **Messages**: email and web push at each step, plus ready-to-paste WhatsApp reminders.
 - **No lock-in**: every night can be exported as CSV or a printable list and run on paper.
 - **Audit trail**: organisers see who did what, when and how.
-- **System admin** *(decided 2026-12-09 and 2026-12-10)*: an area separate from the organiser screens, holding Theme, Email setup, Import (the club's history, for example from its sign-up sheet), Export (the whole club's data) and Backup (see backups, take one now, restore). Theme and Email setup are built, as organiser pages today, and move there; Import, Export and Backup are not built. Decided 2026-12-10: only system admins use it (whoever ran first run, plus people they name), through an "Admin" link in the header; the whole area is slice 1: Theme (`/admin/theme`), Email setup (`/admin/email`), System admins (`/admin/people`, where a system admin names or removes system admins; there is always at least one), and Import, Export and Backup (`/admin/import`, `/admin/export`, `/admin/backups`), so end-to-end test scenarios can be run. The new pages are built only once Martin has approved their designs. How often backups run and how long they are kept is a setting on the Backups page (SSBG: weekly on Tuesday, kept 30 days). Export is one JSON file in the club import file's shape; a restore is confirmed by typing the club's name and takes a backup first; backups are kept in blob storage by a scheduled worker, still to be built. See [docs/design.md](docs/design.md#system-admin-area).
-- **Navigation** *(layout C approved 2026-12-10, not built)*: a short header with Nights (the club's nights list, `/n/{link}`; for a signed-in member the app resolves the one club's current link, nothing stored on the account), Organise for organisers, Admin for system admins, and the person's name as a Me menu; a side menu inside Organise (Dashboard, Nights and series, Build tables, Members, Policies, Club settings, Audit trail) and inside Admin (Theme, Email, Import, Export, Backups, System admins); on a phone at most three bottom tabs (Nights, Organise, Me), with Admin under Me. People without a role don't see its items. Like the sheet, the club link, Home (once the club link is known) and Nights open the current night directly when exactly one night is active, and the nights list when two or more are (a night is active from its Host call opening until it has happened; with none active, the list shows the next night first and when it opens). "Use with your AI assistant" is in no menu: it is reached only from the person's own account page, `/me` (decided 2026-12-10: `/me/ai-assistant`; Your emails at `/me/emails`, was `/me/channels`). See [docs/design.md](docs/design.md#information-architecture) and the [design board](docs/design-canvas/navigation/project/OptionC.dc.html).
+- **System admin** *(decided 2026-12-09 and 2026-12-10)*: an area separate from the organiser screens, holding Theme, Email setup, Import (the club's history, for example from its sign-up sheet), Export (the whole club's data) and Backup (see backups, take one now, restore). Built 2026-12-10 to boards 25 to 30: Theme, Email setup, Import, Export, Backups and System admins, each with its API operation and MCP tool. As built, Import and Export also require the organiser role (open for Martin, plan NM-38). Decided 2026-12-10: only system admins use it (whoever ran first run, plus people they name), through an "Admin" link in the header; the whole area is slice 1: Theme (`/admin/theme`), Email setup (`/admin/email`), System admins (`/admin/people`, where a system admin names or removes system admins; there is always at least one), and Import, Export and Backup (`/admin/import`, `/admin/export`, `/admin/backups`), so end-to-end test scenarios can be run. How often backups run and how long they are kept is a setting on the Backups page (SSBG: weekly on Tuesday, kept 30 days). Export is one JSON file in the club import file's shape; a restore is confirmed by typing the club's name and takes a backup first; backups are kept in blob storage (a folder locally), taken by a scheduled worker that also removes those past the kept period; until a system admin chooses, they run daily and are kept 30 days. See [docs/design.md](docs/design.md#system-admin-area).
+- **Navigation** *(layout C approved 2026-12-10, not built)*: a short header with Nights (the club's nights list, `/n/{link}`; for a signed-in member the app resolves the one club's current link, nothing stored on the account), Organise for organisers, Admin for system admins, and the person's name as a Me menu; a side menu inside Organise (Dashboard, Nights and series, Build tables, Members, Policies, Club settings, Audit trail) and inside Admin (Theme, Email, Import, Export, Backups, System admins); on a phone at most three bottom tabs (Nights, Organise, Me), with Admin under Me. People without a role don't see its items. The header's content sits in the page column, not at the window edges, and every page ends with a footer crediting BGG ("Powered by BGG", linked to boardgamegeek.com) and linking to the GameKnights repository. Like the sheet, the club link, Home (once the club link is known) and Nights open the current night directly when exactly one night is active, and the nights list when two or more are (a night is active from its Host call opening until it has happened; with none active, the list shows the next night first and when it opens). "Use with your AI assistant" is in no menu: it is reached only from the person's own account page, `/me` (decided 2026-12-10: `/me/ai-assistant`; Notifications at `/me/notifications`, was `/me/emails` and `/me/channels`; Past nights under Nights). See [docs/design.md](docs/design.md#information-architecture) and the [design board](docs/design-canvas/navigation/project/OptionC.dc.html).
 - **Design boards**: every screen is built to its approved visual design board in [docs/design-canvas](docs/design-canvas/README.md), with the menus of [navigation layout C](docs/design-canvas/navigation/project/OptionC.dc.html); the later decisions listed in that README override the boards. [specs/001-first-slice/plan.md](specs/001-first-slice/plan.md) section 5 names each page's board; a page with no board is not built until Martin approves its design.
 
 No account is needed to register, vote or host: the club has one link, the same every week until an organiser resets it, and anyone who has it can do all of that. Features that need one are shown but locked and marked "Login required". With an account, you can also use the club from an AI assistant: its MCP server at `https://<your site>/mcp` lets the assistant see nights, register, nominate, vote and find your table for you ("Use with your AI assistant" in your pages says how to connect). Organisers can change anyone's entries and settings to help them, and every change is recorded.
@@ -58,6 +58,27 @@ Prerequisites: .NET 10 SDK, PowerShell 7, WSL Containers (WSL 3.0.4 or later) wi
 
 See [specs/001-first-slice/quickstart.md](specs/001-first-slice/quickstart.md) for a walkthrough.
 
+**Test accounts for a scenario (test data only)**
+
+A scenario seed (`Seed:Club` = `Sheet`) can hand scenario people to testers. The mapping lives in the
+git-ignored `private/test-accounts.json`, keyed by the scenario person's name; copy
+[private/test-accounts.example.json](private/test-accounts.example.json) to start. An entry with `sub` makes
+that person the tester's account at seed time; an entry with only `email` links on the tester's first
+sign-in whose email Auth0 reports as verified (an unverified email never links). After linking, the
+account follows its sign-in subject. `role` is a string or an array (`organiser`, `member`,
+`systemAdmin`). A key that is not a person in the scenario stops the seed with an error naming the key.
+Locally the seed reads the file through `Seed:TestAccountsFile`; a deployed test site reads the same JSON
+from the `Seed:TestAccounts` setting: store the JSON as the Key Vault secret `Seed--TestAccounts` and give
+the test site's app the setting `Seed__TestAccounts` as a Key Vault reference to it, as the Auth0 keys are
+(`infra/main.bicep` does not add it yet). No emails or subjects go in the repository. With neither
+setting, nothing is linked; it never runs for a real club, and there is no screen for it.
+
+Scenario people's BGG usernames live in the git-ignored `private/test-bgg-usernames.json`, a map from the
+scenario person's name to a BGG username: `{ "Person name": "bgg-username" }`. On every Sheet seed (a re-seed
+included) each listed person gets that username and a queued collection sync, as if they had set it on My
+account (J30); unlisted people get none, and a missing file gives nobody one without an error. The AppHost
+passes the file as `Seed:BggUsernamesFile`. Usernames never go in `tests/assets` or anywhere tracked.
+
 **Host your club's own copy**
 
 You need an Azure subscription and a free Auth0 tenant. Then:
@@ -68,6 +89,34 @@ You need an Azure subscription and a free Auth0 tenant. Then:
 ```
 
 Your deployment's settings stay out of this public repository, and secrets go to Key Vault. See [docs/environment-setup.md](docs/environment-setup.md) for the full steps, including the few that stay manual.
+
+**Versions**
+
+[GitVersion](https://gitversion.net) (a local dotnet tool in `dotnet-tools.json`, set up in `GitVersion.yml`)
+gives every commit a version. The repository is trunk-based: each commit on `main` bumps the patch, so every
+build of `main` has its own, higher version; a short branch gets a pre-release label. Tag a commit `vX.Y.Z` on
+`main` to move the base version on.
+
+`Build.ps1` works the version out once at the start of a run and stamps it on every `dotnet build`, `test` and
+`publish` (`Version`, `AssemblyVersion`, `FileVersion`, and `InformationalVersion` as `<semver>+<short sha>`).
+It shows in:
+
+- the footer of every page, e.g. `v0.0.336 (ce8ce9f)`;
+- the `X-App-Version` header on every response, `/health` included (`-Target Smoke` prints it);
+- the MCP server's reported version;
+- the packages: `artifacts/app-image-<semver>.tar.gz` (container tag `<semver>`), `artifacts/app-<semver>.zip`
+  for the App Service deploy, and `version.txt` inside the published app.
+
+A build from a `git archive` export has no `.git` folder, so give it the version, worked out first in the real
+repository:
+
+```powershell
+$v = ./Build.ps1 -Target Version                         # e.g. 0.0.336+ce8ce9f
+./Build.ps1 -Target Deploy -Environment myclub -Version $v   # in the export; or set $env:GAMEKNIGHTS_VERSION
+```
+
+With neither `-Version`, `GAMEKNIGHTS_VERSION` nor git, the version is `0.0.0-local`, as it is for a build
+from an IDE.
 
 ## Extension points and strategies
 
@@ -164,6 +213,12 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | --- | --- | --- | --- |
 | [SignIn](src/People/SignIn/README.md) | How someone proves who they are | The deployment | [Auth0](src/People/SignIn/Auth0/README.md), [Development](src/People/SignIn/Development/README.md) |
 
+### Membership
+
+| Extension point | What it decides | Who chooses | Strategies |
+| --- | --- | --- | --- |
+| [Backups](src/Membership/Backups/README.md) | Where the club's backups are kept | The deployment | [AzureBlob](src/Membership/Backups/AzureBlob/README.md) (a folder when it is not set up) |
+
 ### Library
 
 | Extension point | What it decides | Who chooses | Strategies |
@@ -193,14 +248,14 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [TableBuilding](src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](src/Seating/TableBuilding/Borda/README.md), [Stv](src/Seating/TableBuilding/Stv/README.md) |
-| [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |
+| [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | [DemandVsSeats](src/Seating/Analyses/DemandVsSeats/README.md), [ForecastTables](src/Seating/Analyses/ForecastTables/README.md) (API and MCP `get_table_analyses`; screen held until its board is approved) |
 | [PlacementRules](src/Seating/PlacementRules/README.md) (shown as Policies since 2026-12-10) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which policies are on, their order, and an override on any seat; club, series and night levels | [KeepApart](src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md), Fairness (not built) |
 
 ### Notifications
 
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
-| [Channels](src/Notifications/Channels/README.md) | How a message reaches a member | Each member; the deployment configures | [Email](src/Notifications/Channels/Email/README.md), WebPush (not built) |
+| [Channels](src/Notifications/Channels/README.md) | How a message reaches a member | Each member; the deployment configures | [Email](src/Notifications/Channels/Email/README.md), [WebPush](src/Notifications/Channels/WebPush/README.md) |
 
 ### SharedKernel
 

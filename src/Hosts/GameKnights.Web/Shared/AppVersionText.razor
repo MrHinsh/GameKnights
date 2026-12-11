@@ -1,0 +1,6 @@
+@* The version this build was stamped with (Build.ps1, GitVersion), e.g. "v0.0.336 (ce8ce9f)". *@
+<span class="app-version" data-version="@Version.Informational">@Version.Display</span>
+
+@code {
+    private static readonly GameKnights.SharedKernel.AppVersion Version = GameKnights.SharedKernel.AppVersion.Current;
+}

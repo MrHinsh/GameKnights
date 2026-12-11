@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameKnights.Membership.Contracts;
 using GameKnights.Membership.Domain;
 using GameKnights.People.Contracts;
@@ -11,6 +12,8 @@ public interface IMembershipRepository
     Task<ClubSettings> GetSettingsAsync(CancellationToken ct);
     Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct);
     Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct);
+    /// <summary>Every membership with a newcomer mark (FR-022b).</summary>
+    Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct);
     void Add(ClubMembership membership);
     void Remove(ClubMembership membership);
     void AddAudit(AuditEntry entry);
@@ -30,7 +33,8 @@ internal static class MembershipMap
         s.TeachAllowanceMinutes,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
-        s.SelectionMode, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights);
+        s.SelectionMode, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights, s.MeetingDay, s.StartTime,
+        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks), s.Cost, s.MapLink);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
@@ -56,8 +60,25 @@ internal static class MembershipMap
             return Refuse.Invalid("time-zone", $"Unknown time zone \"{c.TimeZone}\".");
         }
 
+        if (WelcomeContent.Problem(c.WelcomeMarkdown, c.WelcomeLinks) is { } welcome)
+        {
+            return Refuse.Invalid("welcome-invalid", welcome);
+        }
+
+        if (WelcomeContent.FactsProblem(c.Cost, c.MapLink) is { } facts)
+        {
+            return Refuse.Invalid("welcome-invalid", facts);
+        }
+
+        s.Cost = c.Cost?.Trim() ?? s.Cost;
+        s.MapLink = c.MapLink?.Trim() ?? s.MapLink;
+
+        s.WelcomeMarkdown = c.WelcomeMarkdown?.Trim() ?? s.WelcomeMarkdown;
+        s.WelcomeLinks = c.WelcomeLinks is { } links ? WelcomeContent.Store(links) : s.WelcomeLinks;
         s.Name = c.Name?.Trim() ?? s.Name;
         s.Venue = c.Venue?.Trim() ?? s.Venue;
+        s.MeetingDay = c.ClearMeetingDay ? null : c.MeetingDay ?? s.MeetingDay;
+        s.StartTime = c.ClearStartTime ? null : c.StartTime ?? s.StartTime;
         s.ClosingTime = c.ClosingTime ?? s.ClosingTime;
         s.TimeZone = c.TimeZone ?? s.TimeZone;
         s.AverageTableSize = c.AverageTableSize ?? s.AverageTableSize;
@@ -85,14 +106,35 @@ internal static class MembershipMap
     }
 }
 
-public sealed class MembershipQueries(IMembershipRepository repo) : IMembershipQueries
+/// <summary>
+/// Club import and export are for system admins only (T193, NM-38). The import adds nights, names, games and
+/// ballots through the modules' own commands, which take an organiser; for one import run, in its own scope,
+/// the system admin who started it acts with an organiser's rights, and nowhere else.
+/// </summary>
+public sealed class ImportRun(IMembershipRepository repo) : IActAsImporter
+{
+    public PersonId? Importer { get; private set; }
+
+    public async Task<bool> BeginAsync(PersonId systemAdmin, CancellationToken ct)
+    {
+        if ((await repo.GetMembershipAsync(systemAdmin, ct))?.IsSystemAdmin != true)
+        {
+            return false;
+        }
+
+        Importer = systemAdmin;
+        return true;
+    }
+}
+
+public sealed class MembershipQueries(IMembershipRepository repo, ImportRun? import = null) : IMembershipQueries
 {
     public async Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) => (await repo.GetSettingsAsync(ct)).ToDto();
 
     public async Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct)
     {
         var m = await repo.GetMembershipAsync(person, ct);
-        return m?.Role.ToDto();
+        return m is not null && import?.Importer == person ? RoleDto.Organiser : m?.Role.ToDto();
     }
 
     public async Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) =>
@@ -110,7 +152,39 @@ public sealed class MembershipQueries(IMembershipRepository repo) : IMembershipQ
         return new AuditPageDto(entries.Select(ToDto).ToList(), total, await repo.GetAuditActionsAsync(ct));
     }
 
+    public async Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct) =>
+        (await repo.GetNewcomerMarkedAsync(ct)).ToDictionary(m => m.PersonId, m => m.NewcomerMark!.Value);
+
     private static AuditEntryDto ToDto(AuditEntry a) => new(a.At, a.Actor, a.Channel, a.Action, a.Subject, a.Before, a.After);
+}
+
+/// <summary>
+/// An organiser marks a member new or not new (FR-022b). The mark is over the automatic flag: marked new
+/// counts as new whatever their nights, marked not new never does. Organisers only; audited.
+/// </summary>
+public sealed class MarkNewcomers(IMembershipRepository repo, TimeProvider clock) : IMarkNewcomers
+{
+    public async Task<Result<IReadOnlyList<PersonId>>> SetAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct)
+    {
+        if ((await repo.GetMembershipAsync(organiser, ct))?.Role != Role.Organiser)
+        {
+            return Refuse.Forbidden("organisers-only", "Only organisers can mark someone as new.");
+        }
+
+        if (await repo.GetMembershipAsync(person, ct) is not { } member)
+        {
+            return Refuse.NotFound("member-not-found", "That person isn't a member of the club.");
+        }
+
+        if (member.NewcomerMark != isNew)
+        {
+            member.MarkNewcomer(isNew);
+            repo.Outbox.Add(new NewcomerMarkChanged(person, isNew, organiser) { OccurredAt = clock.GetUtcNow() });
+            await repo.SaveAsync(ct);
+        }
+
+        return Result<IReadOnlyList<PersonId>>.Ok((await repo.GetNewcomerMarkedAsync(ct)).Where(m => m.NewcomerMark == true).Select(m => m.PersonId).ToList());
+    }
 }
 
 public sealed class ChangeClubSettings(IMembershipRepository repo, TimeProvider clock) : IChangeClubSettings
@@ -248,23 +322,74 @@ public sealed class WriteAuditTrail(IMembershipRepository repo) : IDomainEventHa
 }
 
 /// <summary>A merged name-only member no longer exists: their membership ends and the account stays a member.</summary>
-public sealed class EndMergedMembership(IMembershipRepository repo, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
+/// <remarks>The merge record keeps the ended membership, role and joining date included, for an undo (FR-006a).</remarks>
+public sealed class EndMergedMembership(IMembershipRepository repo, IMergeRecords<ClubMembership> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
+        MembershipSnapshot? ended = null;
         if (await repo.GetMembershipAsync(domainEvent.From, cancellationToken) is { } old)
         {
+            ended = new MembershipSnapshot(old.Role, old.JoinedAt, old.IsSystemAdmin, old.NewcomerMark);
             repo.Remove(old);
         }
 
-        if (await repo.GetMembershipAsync(domainEvent.To, cancellationToken) is null)
+        var joined = false;
+        var to = await repo.GetMembershipAsync(domainEvent.To, cancellationToken);
+        if (to is null)
         {
-            repo.Add(ClubMembership.Join(domainEvent.To, Role.Member, clock.GetUtcNow()));
+            to = ClubMembership.Join(domainEvent.To, Role.Member, clock.GetUtcNow());
+            repo.Add(to);
+            joined = true;
         }
 
+        // The newcomer mark follows the person when the account has none of its own (FR-022b).
+        var markMoved = ended?.NewcomerMark is not null && to.NewcomerMark is null;
+        if (markMoved)
+        {
+            to.MarkNewcomer(ended!.NewcomerMark);
+        }
+
+        records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(new MergedMembership(ended, joined, markMoved), MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: the name-only member's membership comes back as it was.</summary>
+public sealed class UndoMergedMembership(IMembershipRepository repo, IMergeRecords<ClubMembership> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record
+            || JsonSerializer.Deserialize<MergedMembership>(record.Payload, MergeJson.Options) is not { } kept)
+        {
+            return;
+        }
+
+        if (kept.Ended is { } m && await repo.GetMembershipAsync(domainEvent.NameOnly, cancellationToken) is null)
+        {
+            repo.Add(ClubMembership.Restore(domainEvent.NameOnly, m.Role, m.JoinedAt, m.IsSystemAdmin, m.NewcomerMark));
+        }
+
+        var account = await repo.GetMembershipAsync(domainEvent.Account, cancellationToken);
+        if (kept.AccountJoined && account is not null)
+        {
+            repo.Remove(account);
+        }
+        else if (kept.MarkMoved && account is not null)
+        {
+            account.MarkNewcomer(null);
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+public sealed record MembershipSnapshot(Role Role, DateTimeOffset JoinedAt, bool IsSystemAdmin, bool? NewcomerMark = null);
+
+/// <summary>What a merge did to memberships: the one it ended, whether the account joined by it, and whether the newcomer mark moved to it.</summary>
+public sealed record MergedMembership(MembershipSnapshot? Ended, bool AccountJoined, bool MarkMoved = false);
 
 /// <summary>A name-only member added through the open link becomes a club member.</summary>
 public sealed class RecordNameOnlyMember(IMembershipRepository repo, TimeProvider clock) : IDomainEventHandler<NameOnlyMemberAdded>
@@ -276,5 +401,36 @@ public sealed class RecordNameOnlyMember(IMembershipRepository repo, TimeProvide
             repo.Add(ClubMembership.Join(domainEvent.PersonId, Role.Member, clock.GetUtcNow()));
             await repo.SaveAsync(cancellationToken);
         }
+    }
+}
+
+/// <summary>
+/// Test seeding only: a scenario person linked to a tester's account takes the roles the test-accounts
+/// source gives ("organiser", "member", "systemAdmin"); an organiser stays one when not asked to be a member.
+/// </summary>
+public sealed class ApplyTestAccountRoles(IMembershipRepository repo, TimeProvider clock) : IDomainEventHandler<TestAccountLinked>
+{
+    public async Task HandleAsync(TestAccountLinked domainEvent, CancellationToken cancellationToken)
+    {
+        var roles = domainEvent.Roles.Select(r => r.Trim().ToLowerInvariant()).ToHashSet();
+        var membership = await repo.GetMembershipAsync(domainEvent.PersonId, cancellationToken);
+        if (membership is null)
+        {
+            membership = ClubMembership.Join(domainEvent.PersonId, Role.Member, clock.GetUtcNow());
+            repo.Add(membership);
+        }
+
+        if (roles.Contains("organiser") && membership.Role != Role.Organiser)
+        {
+            membership.ChangeRole(Role.Organiser);
+            repo.Outbox.Add(new RoleChanged(domainEvent.PersonId, RoleDto.Organiser, null, RoleDto.Member) { OccurredAt = clock.GetUtcNow() });
+        }
+
+        if (roles.Contains("systemadmin"))
+        {
+            membership.MakeSystemAdmin();
+        }
+
+        await repo.SaveAsync(cancellationToken);
     }
 }

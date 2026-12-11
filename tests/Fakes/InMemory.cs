@@ -37,6 +37,12 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
     public Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Person>>(All.Where(p => p.Kind == PersonKind.Account).ToList());
     public void Add(Person person) => All.Add(person);
+    public List<TestAccountLink> TestLinks { get; } = [];
+    public Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct) => Task.FromResult(TestLinks.FirstOrDefault(l => l.PersonId == person));
+    public Task<TestAccountLink?> FindWaitingTestLinkAsync(string email, CancellationToken ct) =>
+        Task.FromResult(TestLinks.FirstOrDefault(l => l.Email == email && l.Subject == null));
+    public void AddTestLink(TestAccountLink link) => TestLinks.Add(link);
+    public Task<bool> HasMergedIntoAsync(PersonId account, CancellationToken ct) => Task.FromResult(All.Any(p => p.MergedInto == account));
     public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 
     Task<IReadOnlyList<PersonSummary>> IPeopleQueries.GetAccountsAsync(CancellationToken ct) =>
@@ -49,6 +55,9 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
     public Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<PersonSummary>>(All.Where(p => p.Kind == PersonKind.NameOnly).Select(Summary).ToList());
     public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Id == id)?.Email);
+
+    public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
+        await FindByIdentityAsync(provider, subject, ct) is { } p ? Summary(p) : null;
 
     private static PersonSummary Summary(Person p) =>
         new(p.Id, p.DisplayName, p.Kind == PersonKind.Account ? PersonKindDto.Account : PersonKindDto.NameOnly);
@@ -67,6 +76,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Status == GameNightStatus.Open).ToList());
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToList());
+    public Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date < day).ToList());
     public void Add(GameNight night) => All.Add(night);
     public Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date == date).ToList());
@@ -80,9 +91,31 @@ public sealed class InMemoryGameNights : IGameNightRepository
 }
 
 /// <summary>Roles only; tests that need club settings set them.</summary>
-public sealed class FakeMembership : IMembershipQueries
+public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
 {
     public Dictionary<PersonId, RoleDto> Roles { get; } = [];
+    /// <summary>Newcomer marks: true marked new, false marked not new (FR-022b).</summary>
+    public Dictionary<PersonId, bool> Marks { get; } = [];
+    public List<NewcomerMarkChanged> MarkEvents { get; } = [];
+
+    public Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, bool>>(new Dictionary<PersonId, bool>(Marks));
+
+    public Task<Result<IReadOnlyList<PersonId>>> SetAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct)
+    {
+        if (!Roles.TryGetValue(organiser, out var r) || r != RoleDto.Organiser)
+        {
+            return Task.FromResult<Result<IReadOnlyList<PersonId>>>(Refuse.Forbidden("organisers-only", "Only organisers can mark someone as new."));
+        }
+
+        if (!Marks.TryGetValue(person, out var was) || was != isNew)
+        {
+            Marks[person] = isNew;
+            MarkEvents.Add(new NewcomerMarkChanged(person, isNew, organiser));
+        }
+
+        return Task.FromResult(Result<IReadOnlyList<PersonId>>.Ok(Marks.Where(m => m.Value).Select(m => m.Key).ToList()));
+    }
     public ClubSettingsDto? Settings { get; set; }
 
     public Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) =>

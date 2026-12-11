@@ -6,7 +6,7 @@ namespace GameKnights.Workers;
 
 /// <summary>
 /// Every minute: open each series' next night, close only phases whose close is scheduled (never one the
-/// organiser closes by hand), and refresh stale BGG games under a lease. Each step is safe to run twice.
+/// organiser closes by hand), refresh stale BGG games and sync members' BGG collections under a lease. Each step is safe to run twice.
 /// </summary>
 public sealed class MinuteWorker(IServiceScopeFactory scopes, TimeProvider clock, ILogger<MinuteWorker> log) : BackgroundService
 {
@@ -33,5 +33,7 @@ public sealed class MinuteWorker(IServiceScopeFactory scopes, TimeProvider clock
         await scope.ServiceProvider.GetRequiredService<IOpenNextNights>().OpenDueAsync(ct);
         await scope.ServiceProvider.GetRequiredService<IAdvanceDuePhases>().AdvanceAsync(ct);
         await scope.ServiceProvider.GetRequiredService<RefreshGames>().RefreshDueAsync(5, ct);
+        // Members' BGG collections: queued syncs, retries and the nightly re-read, under the same BGG lease (T236, T240).
+        await scope.ServiceProvider.GetRequiredService<GameKnights.Library.Contracts.ISyncMemberCollections>().RunDueAsync(3, ct);
     }
 }

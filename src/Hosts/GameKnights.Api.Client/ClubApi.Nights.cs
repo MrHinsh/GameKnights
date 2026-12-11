@@ -12,7 +12,7 @@ public partial interface IClubApi
     Task<ApiResult<GameNightSeriesDto>> CreateSeriesAsync(SeriesRequest series, CancellationToken ct = default);
     Task<ApiResult<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest series, CancellationToken ct = default);
     Task<ApiResult<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, CancellationToken ct = default);
-    Task<ApiResult<GameNightSeriesDto>> SkipDateAsync(Guid seriesId, DateOnly date, CancellationToken ct = default);
+    Task<ApiResult<GameNightSeriesDto>> SkipDateAsync(Guid seriesId, DateOnly date, string? reason = null, CancellationToken ct = default);
     Task<ApiResult<GameNightSeriesDto>> UnskipDateAsync(Guid seriesId, DateOnly date, CancellationToken ct = default);
     Task<ApiResult<GameNightDto>> CreateOneOffNightAsync(OneOffNightRequest night, CancellationToken ct = default);
     Task<ApiResult<GameNightDto>> CancelNightAsync(Guid nightId, CancellationToken ct = default);
@@ -49,8 +49,8 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, CancellationToken ct = default) =>
         SendAsync<GameNightSeriesDto>(HttpMethod.Post, $"api/series/{seriesId}/end", null, ct);
 
-    public Task<ApiResult<GameNightSeriesDto>> SkipDateAsync(Guid seriesId, DateOnly date, CancellationToken ct = default) =>
-        SendAsync<GameNightSeriesDto>(HttpMethod.Post, $"api/series/{seriesId}/skipped", new { date }, ct);
+    public Task<ApiResult<GameNightSeriesDto>> SkipDateAsync(Guid seriesId, DateOnly date, string? reason = null, CancellationToken ct = default) =>
+        SendAsync<GameNightSeriesDto>(HttpMethod.Post, $"api/series/{seriesId}/skipped", new { date, reason }, ct);
 
     public Task<ApiResult<GameNightSeriesDto>> UnskipDateAsync(Guid seriesId, DateOnly date, CancellationToken ct = default) =>
         SendAsync<GameNightSeriesDto>(HttpMethod.Delete, $"api/series/{seriesId}/skipped/{date:yyyy-MM-dd}", null, ct);

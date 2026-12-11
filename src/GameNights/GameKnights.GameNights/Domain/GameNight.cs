@@ -32,13 +32,18 @@ public sealed class GameNight
     public int? Capacity { get; private set; }
     /// <summary>A one-off night's name, or the series' name.</summary>
     public string? Name { get; private set; }
+    /// <summary>The night's selection mode (T070, T100), its option name such as "Democracy"; null means the club's.</summary>
+    public string? SelectionMode { get; private set; }
+    /// <summary>The table building strategy Build tables opens with for this night, such as "ByHand"; null means the club's.</summary>
+    public string? TableBuilding { get; private set; }
     public GameNightStatus Status { get; private set; }
     public IReadOnlyList<Registration> Registrations => _registrations;
 
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
 
     public static GameNight Schedule(
-        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int? tables, int? capacity, Guid? seriesId = null, string? name = null) =>
+        DateOnly date, TimeOnly start, TimeOnly closing, string venue, int? tables, int? capacity, Guid? seriesId = null, string? name = null,
+        string? selectionMode = null, string? tableBuilding = null) =>
         new()
         {
             Id = GameNightId.New(),
@@ -50,6 +55,8 @@ public sealed class GameNight
             Tables = tables is > 0 ? tables : null,
             Capacity = capacity is { } c ? Math.Max(1, c) : null,
             Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
+            SelectionMode = string.IsNullOrWhiteSpace(selectionMode) ? null : selectionMode.Trim(),
+            TableBuilding = string.IsNullOrWhiteSpace(tableBuilding) ? null : tableBuilding.Trim(),
             Status = GameNightStatus.Open,
         };
 
@@ -148,7 +155,23 @@ public sealed class GameNight
             r.Repoint(to);
         }
     }
+
+    /// <summary>The registrations of these people as they stand, kept by a merge record (FR-006a).</summary>
+    public IReadOnlyList<RegistrationSnapshot> SnapshotOf(PersonId a, PersonId b) =>
+        _registrations.Where(r => r.PersonId == a || r.PersonId == b)
+            .Select(r => new RegistrationSnapshot(r.PersonId.Value, r.RegisteredAt, r.Channel, r.Withdrawn, r.WithdrawnAt))
+            .ToList();
+
+    /// <summary>Undo a merge: these people's registrations go back exactly as the snapshot holds them.</summary>
+    public void Restore(PersonId a, PersonId b, IEnumerable<RegistrationSnapshot> snapshot)
+    {
+        _registrations.RemoveAll(r => r.PersonId == a || r.PersonId == b);
+        _registrations.AddRange(snapshot.Select(Registration.From));
+    }
 }
+
+/// <summary>One registration as it stood before a merge.</summary>
+public sealed record RegistrationSnapshot(Guid Person, DateTimeOffset RegisteredAt, Channel Channel, bool Withdrawn, DateTimeOffset? WithdrawnAt);
 
 /// <summary>A member's place on a game night's list. Registration, not voting, holds a place.</summary>
 public sealed class Registration
@@ -183,4 +206,7 @@ public sealed class Registration
     }
 
     internal void Repoint(PersonId to) => PersonId = to;
+
+    internal static Registration From(RegistrationSnapshot s) =>
+        new(new PersonId(s.Person), s.RegisteredAt, s.Channel) { Withdrawn = s.Withdrawn, WithdrawnAt = s.WithdrawnAt };
 }

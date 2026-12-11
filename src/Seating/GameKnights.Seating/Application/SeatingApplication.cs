@@ -26,12 +26,12 @@ internal static class SeatingMap
 }
 
 /// <summary>The table building strategies registered (a snapshot per night is T101).</summary>
-public sealed record ChosenSeatingOptions(IReadOnlyCollection<ITableBuildingStrategy> Strategies);
+public sealed record ChosenSeatingOptions(IReadOnlyCollection<ITableBuildingStrategy> Strategies, IReadOnlyCollection<ITableAnalysis>? Analyses = null);
 
-/// <summary>The table building strategies, through their slot's registry. Seating never names or creates an option itself.</summary>
-public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strategies)
+/// <summary>The table building strategies and table analyses, through their slots' registries. Seating never names or creates an option itself.</summary>
+public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strategies, OptionRegistry<ITableAnalysis>? analyses = null)
 {
-    public Task<ChosenSeatingOptions> ChosenAsync(CancellationToken ct) => Task.FromResult(new ChosenSeatingOptions(strategies.All));
+    public Task<ChosenSeatingOptions> ChosenAsync(CancellationToken ct) => Task.FromResult(new ChosenSeatingOptions(strategies.All, analyses?.All ?? []));
 }
 
 /// <summary>
@@ -40,7 +40,8 @@ public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strate
 /// </summary>
 public sealed class ArrangeSeating(
     ISeatingRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection, SeatingOptions options, TimeProvider clock,
-    IManagePlacementRules? placement = null)
+    IManagePlacementRules? placement = null,
+    ILockPhases? phaseLock = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -115,12 +116,23 @@ public sealed class ArrangeSeating(
         }
 
         var participants = await ParticipantsAsync(night, ct);
+        // The review names each published seat a hard rule blocks; it never stops publishing (FR-025, FR-045a).
+        var breaks = (await SeatRulesAsync(plan, ct))
+            .Select(s => s with { Results = s.Results.Where(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block }).ToList() })
+            .Where(s => s.Results.Count > 0)
+            .ToList();
         var now = clock.GetUtcNow();
         var published = plan.Publish(participants, now);
         repo.Outbox.Add(new TablesPublished(night, published.First, published.Changed, organiser) { OccurredAt = now });
         await repo.SaveAsync(ct);
+        // Once tables are out, the night's phases can't be reopened or changed (FR-010).
+        if (phaseLock is not null)
+        {
+            await phaseLock.LockAsync(night, ct);
+        }
+
         return Result<PublishResultDto>.Ok(new PublishResultDto(
-            published.First, published.Changed, published.Warnings.Unseated, published.Warnings.TablesBelowMinimum));
+            published.First, published.Changed, published.Warnings.Unseated, published.Warnings.TablesBelowMinimum, breaks));
     }
 
     public async Task<Result<VotersByGameDto>> GetVotersAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -139,7 +151,7 @@ public sealed class ArrangeSeating(
             input.Points,
             input.TableLimit,
             chosen.Strategies.Select(s => new StrategyDto(s.Name, s.Description.Name, s.Description.HowItWorks)).ToList(),
-            await ClubStrategyAsync(chosen.Strategies, ct),
+            await NightStrategyAsync(night, chosen.Strategies, ct),
             input.Offers
                 .Select(o => new OfferPointsDto(
                     o.OfferId, o.GameId, o.Host, o.MinPlayers, o.MaxPlayers, o.Preferred,
@@ -153,14 +165,53 @@ public sealed class ArrangeSeating(
             input.Ballots));
     }
 
+    /// <summary>
+    /// The table analyses of the draft and of each kept proposal, to compare them (FR-041, T109). The forecast
+    /// is the night's strategy run on the ballots so far, with the same seed as a build; none by hand.
+    /// </summary>
+    public async Task<Result<TableAnalysesDto>> GetAnalysesAsync(GameNightId night, PersonId organiser, CancellationToken ct)
+    {
+        var chosen = await options.ChosenAsync(ct);
+        var loaded = await LoadAsync(night, organiser, chosen, ct);
+        if (!loaded.IsSuccess)
+        {
+            return loaded.Refusal!;
+        }
+
+        var plan = loaded.Value!;
+        await repo.SaveAsync(ct);
+        var input = await InputAsync(plan, ct);
+        var strategy = await NightStrategyAsync(night, chosen.Strategies, ct);
+        var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
+        var forecast = strategy == DefaultStrategy || chosen.Strategies.FirstOrDefault(s => s.Name == strategy) is not { } runs
+            ? null
+            : runs.Propose(input with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
+        var analyses = chosen.Analyses ?? [];
+
+        DraftAnalysesDto Analyse(Guid? proposal, string by, IReadOnlyList<TableDto> draft) => new(proposal, by,
+            analyses.Select(a => new TableAnalysisDto(a.Name, a.Description.Name, a.Analyse(new TableAnalysisInput(input, draft, forecast)))).ToList());
+
+        return Result<TableAnalysesDto>.Ok(new TableAnalysesDto(night,
+        [
+            Analyse(null, "Draft", plan.DraftView),
+            .. plan.Proposals.Select(p => Analyse(p.Id, p.Strategy, p.Tables)),
+        ]));
+    }
+
     /// <summary>The default strategy for slice 1 (FR-019): By hand; Borda is offered.</summary>
     public const string DefaultStrategy = "ByHand";
 
-    /// <summary>The strategy Build tables opens with: the club's default (board 11) when offered, else By hand.</summary>
-    private async Task<string> ClubStrategyAsync(IEnumerable<ITableBuildingStrategy> offered, CancellationToken ct)
+    /// <summary>
+    /// The strategy Build tables opens with: the night's own (chosen when it was set up, T070, T100), else the
+    /// club's default (board 11), whichever is offered; else By hand.
+    /// </summary>
+    private async Task<string> NightStrategyAsync(GameNightId night, IEnumerable<ITableBuildingStrategy> offered, CancellationToken ct)
     {
-        var club = (await membership.GetClubSettingsAsync(ct)).TableBuilding;
-        return offered.FirstOrDefault(s => string.Equals(s.Name, club, StringComparison.OrdinalIgnoreCase))?.Name ?? DefaultStrategy;
+        var list = offered.ToList();
+        string? Offered(string? name) => list.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
+        return Offered((await nights.GetAsync(night, ct))?.TableBuilding)
+            ?? Offered((await membership.GetClubSettingsAsync(ct)).TableBuilding)
+            ?? DefaultStrategy;
     }
 
     public Task<Result<SeatingDto>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, PersonId organiser, CancellationToken ct) =>
@@ -300,6 +351,33 @@ public sealed class ArrangeSeating(
             return refused;
         }, ct);
 
+    public Task<Result<SeatingDto>> SeatFirstChoicesAsync(GameNightId night, int tableNo, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, async (plan, _) =>
+        {
+            if (plan.Draft.FirstOrDefault(t => t.TableNo == tableNo) is not { } table)
+            {
+                return Refuse.NotFound("table-not-found", $"There's no table {tableNo} in the draft.");
+            }
+
+            var input = await InputAsync(plan, ct);
+            var firsts = input.Ballots.Where(b => b.PlaceOf(table.GameId) == 0).Select(b => b.Voter).ToHashSet();
+            foreach (var person in plan.Unseated(input.Participants).Where(firsts.Contains))
+            {
+                if (plan.Draft.First(t => t.TableNo == tableNo).IsFull)
+                {
+                    break;
+                }
+
+                var overridden = await OverriddenAsync(plan, person, tableNo, ct);
+                if (plan.Seat(person, tableNo) is null)
+                {
+                    repo.Outbox.Add(new SeatChanged(night, person, tableNo, organiser, overridden) { OccurredAt = clock.GetUtcNow() });
+                }
+            }
+
+            return null;
+        }, ct);
+
     private async Task<Result<SeatingDto>> RunAsync(GameNightId night, string strategy, int? gamesToRun, PersonId organiser, bool adopt, CancellationToken ct)
     {
         IReadOnlyList<string> warnings = [];
@@ -343,6 +421,22 @@ public sealed class ArrangeSeating(
     /// <summary>What a strategy works from: the night's offers, ballots, participants, draft, table limit and points.</summary>
     private async Task<TableBuildingInput> InputAsync(SeatingPlan plan, CancellationToken ct)
     {
+        // Read once per request (this service is scoped): the night's offers, ballots, participants and rules don't change
+        // while seating; the draft and points come from the plan each time.
+        if (_input is { } cached && cached.Night == plan.GameNightId)
+        {
+            return cached.Input with { Draft = plan.DraftView, Points = plan.Points ?? cached.ClubPoints };
+        }
+
+        var read = await ReadInputAsync(plan, ct);
+        _input = (plan.GameNightId, read.Input, read.ClubPoints);
+        return read.Input;
+    }
+
+    private (GameNightId Night, TableBuildingInput Input, PointsPerRank ClubPoints)? _input;
+
+    private async Task<(TableBuildingInput Input, PointsPerRank ClubPoints)> ReadInputAsync(SeatingPlan plan, CancellationToken ct)
+    {
         var night = plan.GameNightId;
         var offers = (await selection.GetOfferedGamesAsync(night, ct))
             .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred)))
@@ -350,17 +444,19 @@ public sealed class ArrangeSeating(
         var ballots = (await selection.GetBallotsAsync(night, ct))
             .Select(b => new VoterBallot(b.PersonId, b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach)))
             .ToList();
-        var settings = await membership.GetClubSettingsAsync(ct);
+        // The points and ranks the night opened with (FR-021a, FR-040; T101), not the club's current settings.
+        var settings = await selection.GetNightSettingsAsync(night, ct);
         var tables = (await nights.GetAsync(night, ct))?.Tables;
-        return new TableBuildingInput(
+        var club = new PointsPerRank(settings.BordaFirst, settings.BordaSecond, settings.BordaThird, settings.BordaOk);
+        return (new TableBuildingInput(
             offers,
             ballots,
             await ParticipantsAsync(night, ct),
             plan.DraftView,
             tables is > 0 ? tables : null,
-            plan.Points ?? new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok),
+            plan.Points ?? club,
             MaxRanks: settings.MaxRanks,
-            Rules: placement is null ? null : await placement.ForNightAsync(night, ballots, ct));
+            Rules: placement is null ? null : await placement.ForNightAsync(night, ballots, ct)), club);
     }
 
     /// <summary>The hard rules a seat breaks, named for the audit trail (FR-045a); null when none.</summary>
@@ -470,21 +566,68 @@ public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
 {
     public async Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetAsync(night, ct))?.Published?.Select(t => t.ToDto()).ToList();
+
+    public async Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) =>
+        (await repo.GetAsync(night, ct))?.Points;
+}
+
+/// <summary>
+/// Tables published, from the outbox: Selection closes whatever phase of the night is still open, through its own
+/// contract (FR-010). Publishing locks the phases at once; this closes them, and republishing changes nothing.
+/// </summary>
+public sealed class ClosePhasesWhenTablesPublished(ILockPhases phases) : IDomainEventHandler<TablesPublished>
+{
+    public Task HandleAsync(TablesPublished domainEvent, CancellationToken cancellationToken) =>
+        phases.CloseForPublishedTablesAsync(domainEvent.GameNightId, domainEvent.Actor, cancellationToken);
 }
 
 /// <summary>A merged name-only member's seats and hosting move to their account, on every game night.</summary>
-public sealed class RepointMergedSeats(ISeatingRepository repo) : IDomainEventHandler<People.Contracts.PeopleMerged>
+/// <remarks>
+/// When the account already has a seat, the name-only member's seat is freed; the merge record keeps every
+/// touched table's host and seats as they were, so <see cref="UndoMergedSeats"/> puts them back (FR-006a).
+/// </remarks>
+public sealed class RepointMergedSeats(ISeatingRepository repo, IMergeRecords<SeatingPlan> records, TimeProvider clock) : IDomainEventHandler<People.Contracts.PeopleMerged>
 {
     public async Task HandleAsync(People.Contracts.PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
+        var kept = new List<PlanTables>();
         foreach (var plan in await repo.GetAllAsync(cancellationToken))
         {
+            if (plan.SnapshotOf(domainEvent.From, domainEvent.To) is { Count: > 0 } tables)
+            {
+                kept.Add(new PlanTables(plan.GameNightId.Value, tables));
+            }
+
             plan.Repoint(domainEvent.From, domainEvent.To);
         }
 
+        records.Add(domainEvent.From, domainEvent.To, System.Text.Json.JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: the touched tables' hosts and seats go back as the merge record kept them.</summary>
+public sealed class UndoMergedSeats(ISeatingRepository repo, IMergeRecords<SeatingPlan> records, TimeProvider clock) : IDomainEventHandler<People.Contracts.NameClaimUndone>
+{
+    public async Task HandleAsync(People.Contracts.NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        foreach (var kept in System.Text.Json.JsonSerializer.Deserialize<List<PlanTables>>(record.Payload, MergeJson.Options) ?? [])
+        {
+            (await repo.GetAsync(new GameNightId(kept.Night), cancellationToken))?.Restore(kept.Tables);
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>A night's tables touched by a merge, as they stood before it.</summary>
+public sealed record PlanTables(Guid Night, IReadOnlyList<TableSnapshot> Tables);
 
 /// <summary>A past night's tables, written straight as published (the club import); nobody is told.</summary>
 public sealed class RecordPastTables(ISeatingRepository repo, IMembershipQueries membership, TimeProvider clock) : IRecordPastTables
@@ -496,16 +639,25 @@ public sealed class RecordPastTables(ISeatingRepository repo, IMembershipQueries
             return Refuse.Forbidden("organisers-only", "Only organisers can bring in the club's history.");
         }
 
-        if (await repo.GetAsync(night, ct) is { } existing)
-        {
-            return Refuse.Conflict("tables-exist", "That night already has tables.");
-        }
-
         var dtos = tables.Select((t, i) => new TableDto(i + 1, t.GameId, t.Host, t.MinPlayers, t.MaxPlayers,
             t.Seats.Prepend(t.Host).Distinct().ToList())).ToList();
         var now = clock.GetUtcNow();
-        var plan = SeatingPlan.Record(night, dtos, now);
-        repo.Add(plan);
+
+        // A night with a plan that never published (left unpublished, or opened by its series) takes the record; published tables are kept.
+        var plan = await repo.GetAsync(night, ct);
+        if (plan is not null)
+        {
+            if (plan.RecordAsRan(dtos, now) is { } refused)
+            {
+                return refused;
+            }
+        }
+        else
+        {
+            plan = SeatingPlan.Record(night, dtos, now);
+            repo.Add(plan);
+        }
+
         repo.Outbox.Add(new PastTablesRecorded(night, dtos.Count, dtos.Sum(t => t.Seats.Count), organiser) { OccurredAt = now });
         await repo.SaveAsync(ct);
         return Result<IReadOnlyList<TableDto>>.Ok(plan.PublishedView!);

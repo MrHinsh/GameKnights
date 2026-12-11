@@ -179,6 +179,36 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task A_member_claims_their_name_once_and_an_organiser_undoes_it()
+    {
+        PersonSummary nameOnly;
+        using (var scope = app.Services.CreateScope())
+        {
+            var ct = TestContext.Current.CancellationToken;
+            nameOnly = (await scope.ServiceProvider.GetRequiredService<IAddNameOnlyMember>().AddAsync("Mcpclaimed", null, GameKnights.SharedKernel.Events.Channel.OpenLink, ct)).Value!;
+            Assert.True((await scope.ServiceProvider.GetRequiredService<ISignIn>().SignInAsync("development", "mcp-claimer", SignInEmail.Verified("mcp-claimer@example.com"), "Mcp Claimer", ct)).IsSuccess);
+        }
+
+        await using var member = await ConnectAsync("Mcp Claimer");
+        var step = await CallAsync(member, "claim_name");
+        Assert.True(step.GetProperty("show").GetBoolean());
+        var names = step.GetProperty("names").EnumerateArray().Select(n => n.GetProperty("name").GetString()).ToList();
+        Assert.Contains("Mcpclaimed", names);
+        Assert.DoesNotContain("Alex Organiser", names);
+
+        var done = await CallAsync(member, "claim_name", new() { ["personId"] = nameOnly.Id.Value });
+        Assert.False(done.GetProperty("show").GetBoolean());
+        var again = await member.CallToolAsync("claim_name", new Dictionary<string, object?> { ["none"] = true }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(again.IsError);
+
+        await using var organiser = await ConnectAsync("Alex Organiser");
+        var claims = await CallAsync(organiser, "list_name_claims");
+        var account = claims.EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Mcpclaimed").GetProperty("accountId").GetGuid();
+        await CallAsync(organiser, "undo_member_merge", new() { ["accountId"] = account, ["confirm"] = true });
+        Assert.DoesNotContain((await CallAsync(organiser, "list_name_claims")).EnumerateArray(), c => c.GetProperty("name").GetString() == "Mcpclaimed");
+    }
+
+    [Fact]
     public async Task A_member_cannot_use_organiser_tools()
     {
         await using var client = await ConnectAsync("Dana Player");

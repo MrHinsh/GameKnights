@@ -16,5 +16,5 @@ Demand vs seats compares votes for each game with its player limits. Forecast ta
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| DemandVsSeats | Votes and requests for each game against its player limits. | Not built |
-| ForecastTables | What the tables would look like on the votes so far. | Not built |
+| [DemandVsSeats](DemandVsSeats/README.md) | Votes for each game against the seats a draft gives it. | Built (API and MCP; screen held for its board) |
+| [ForecastTables](ForecastTables/README.md) | What the tables would look like on the votes so far, beside a draft. | Built (API and MCP; screen held for its board) |

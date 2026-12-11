@@ -49,7 +49,7 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: vaultName
 }
 
-// The daily copies of the club's database file (the backups container).
+// The club's backups (T195): copies of the club's database in the backups container, written by the site's identity.
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: take('${compact}st${suffix}', 24)
   location: location
@@ -115,6 +115,9 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'Organiser__SetupToken', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Organiser--SetupToken)' }
         { name: 'Bgg__UseRecordedStub', value: 'false' }
         { name: 'Bgg__Token', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Bgg--Token)' }
+        // Browser notifications (board 19): the VAPID pair Setup-Environment.ps1 makes once.
+        { name: 'WebPush__PublicKey', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/WebPush--PublicKey)' }
+        { name: 'WebPush__PrivateKey', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/WebPush--PrivateKey)' }
         { name: 'Storage__BlobEndpoint', value: storage.properties.primaryEndpoints.blob }
         // The club's database: one SQLite file in the site's persistent home folder.
         { name: 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', value: 'true' }
@@ -161,6 +164,19 @@ resource siteReadsSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' =
   name: guid(vault.id, site.id, keyVaultSecretsUser)
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUser)
+    principalId: site.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// The site writes, lists, reads and removes backups in the backups container with its own identity (T195); no keys.
+var storageBlobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+
+resource siteWritesBackups 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: backups
+  name: guid(backups.id, site.id, storageBlobDataContributor)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageBlobDataContributor)
     principalId: site.identity.principalId
     principalType: 'ServicePrincipal'
   }

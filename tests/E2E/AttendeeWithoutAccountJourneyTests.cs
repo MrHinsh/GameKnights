@@ -32,16 +32,17 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         var (first, second) = (nights[0], nights[1]);
 
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await WaitUntilLive(page);
 
-        // Every upcoming night is listed.
-        var list = page.GetByRole(AriaRole.List, new() { Name = "Game nights" });
-        await Assertions.Expect(list.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(nights.Count);
-        await Assertions.Expect(list).ToContainTextAsync(When(first));
-        await Assertions.Expect(list).ToContainTextAsync(When(second));
+        // Every upcoming night is listed, one card each (board 17).
+        await Assertions.Expect(page.GetByRole(AriaRole.Article)).ToHaveCountAsync(nights.Count);
+        await Assertions.Expect(Card(page, first)).ToBeVisibleAsync();
+        await Assertions.Expect(Card(page, second)).ToBeVisibleAsync();
 
-        // Register for the first night by typing a name, then vote on it.
+        // Register for the first night by typing a name on its page, then vote on it.
+        await page.GotoAsync(app.BaseUrl + NightPath(first));
+        await WaitUntilLive(page);
         await page.GetByLabel("Not on the list? Type your name").FillAsync("Rowan");
         await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Rowan's picks", Exact = true })).ToBeVisibleAsync();
@@ -50,37 +51,42 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Rowan's picks saved.")).ToBeAttachedAsync();
 
-        // The browser remembers Rowan: register for the second night in one tap.
-        await Assertions.Expect(page.GetByText("You're Rowan on this device.")).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = $"Register for {When(second)}" }).ClickAsync();
-        await Assertions.Expect(list.GetByRole(AriaRole.Listitem).Filter(new() { HasText = When(second) })).ToContainTextAsync("You're coming");
-        await Assertions.Expect(list.GetByRole(AriaRole.Listitem).Filter(new() { HasText = When(first) })).ToContainTextAsync("You're coming");
-
-        // Nominate for the second night (host call open) with a BGG search, no account.
-        var hostCall = await page.GetByRole(AriaRole.Link, new() { Name = $"Nominate games for {When(second)}" }).GetAttributeAsync("href");
-        await page.GotoAsync(app.BaseUrl + hostCall);
+        // The browser remembers Rowan: the second night is one tap.
+        await page.GotoAsync(app.BaseUrl + NightPath(second));
         await WaitUntilLive(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+
+        // A fresh load of the list (no live update to wait on) shows both nights as signed up.
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await WaitUntilLive(page);
+        await Assertions.Expect(page.GetByText("You're Rowan on this device.")).ToBeVisibleAsync();
+        await Assertions.Expect(Card(page, first)).ToContainTextAsync("You're signed up");
+        await Assertions.Expect(Card(page, second)).ToContainTextAsync("You're signed up");
+
+        // Host on the second night (host call open) from its page, with a BGG search, no account.
+        await page.GotoAsync(app.BaseUrl + NightPath(second));
+        await WaitUntilLive(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your games (0 of 3)" })).ToBeVisibleAsync();
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
         await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your games (1 of 3)" })).ToBeVisibleAsync();
 
-        // Features that need an account are shown, locked.
-        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        var locked = page.GetByRole(AriaRole.List, new() { Name = "With an account" });
-        await Assertions.Expect(locked).ToContainTextAsync("Your emails");
-        await Assertions.Expect(locked).ToContainTextAsync("Login required");
-
         // Back later at the bare site address: this browser is let straight in.
         await page.GotoAsync(app.BaseUrl + "/");
-        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Game nights" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
         Assert.Contains("/n/", page.Url);
 
         // "Not you?" forgets this device: the home page then asks for the link.
         await page.GetByRole(AriaRole.Link, new() { Name = "Not you? Forget me on this device" }).ClickAsync();
         await Assertions.Expect(page.GetByText("You're Rowan on this device.")).Not.ToBeVisibleAsync();
     }
+
+    private string NightPath(GameNightDto n) => app.ClubLinkPath + "/nights/" + n.Id.Value;
+
+    private static ILocator Card(IPage page, GameNightDto n) => page.GetByRole(AriaRole.Article, new() { Name = When(n) + (n.Name is { Length: > 0 } t ? $" · {t}" : "") });
 
     [Fact]
     public async Task A_new_person_opens_the_club_link_joins_with_just_a_name_and_lands_on_the_nights()
@@ -93,10 +99,8 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Join", Exact = true }).ClickAsync();
 
         await Assertions.Expect(page.GetByText("You're Sasha Newcomer on this device.")).ToBeVisibleAsync();
-        var list = page.GetByRole(AriaRole.List, new() { Name = "Game nights" });
-        await Assertions.Expect(list.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Register for ") }).First).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Open ") }).First).ToBeVisibleAsync();
     }
-
     [Fact]
     public async Task With_no_cookie_and_no_link_the_home_page_says_to_get_the_link_and_shows_no_nights()
     {

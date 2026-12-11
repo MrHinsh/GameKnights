@@ -44,6 +44,9 @@ namespace GameKnights.Selection.Data.Migrations
                     b.Property<bool>("Preferred")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("TableTeach")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Teaching")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -113,6 +116,42 @@ namespace GameKnights.Selection.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("selection_Phase", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.Selection.Domain.Settings.NightSettings", b =>
+                {
+                    b.Property<Guid>("GameNightId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MaxNominationsPerHost")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxRanks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsFirst")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsOk")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsSecond")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsThird")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("GameNightId");
+
+                    b.ToTable("selection_NightSettings", (string)null);
                 });
 
             modelBuilder.Entity("GameKnights.Selection.Domain.Votes.Ballot", b =>
@@ -214,6 +253,40 @@ namespace GameKnights.Selection.Data.Migrations
                     b.HasIndex("DispatchedAt");
 
                     b.ToTable("selection_Outbox", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.SharedKernel.MergeRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("To")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("From", "To");
+
+                    b.ToTable("selection_MergeRecord", (string)null);
                 });
 #pragma warning restore 612, 618
         }

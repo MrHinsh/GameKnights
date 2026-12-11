@@ -35,4 +35,9 @@ playwright-report/
 *.db-wal
 
 # Private data (people's details, club data, backups): never committed. Keys and deployment values live in Key Vault.
-private/
+private/*
+# The test-accounts example holds only made-up example.test values.
+!private/test-accounts.example.json
+
+# Local backups next to the SQLite file (T195)
+*.db.backups/

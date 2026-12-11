@@ -21,7 +21,8 @@ public sealed class SendMessages(
     IPeopleQueries people,
     IGameNightQueries nights,
     IMembershipQueries membership,
-    TimeProvider clock)
+    TimeProvider clock,
+    IPushSubscriptions? subscriptions = null)
 {
     public async Task SendAsync(
         Guid eventId, MessageKind kind, GameNightId nightId, IEnumerable<PersonId> candidates, DateTimeOffset? deadline, CancellationToken ct, DateOnly? movedFrom = null,
@@ -34,8 +35,10 @@ public sealed class SendMessages(
         }
 
         var list = candidates.Distinct().ToList();
-        var to = MessageRules.Recipients(kind, list, await repo.GetPreferencesAsync(list, ct));
-        if (to.Count == 0)
+        var preferences = await repo.GetPreferencesAsync(list, ct);
+        var to = MessageRules.Recipients(kind, list, preferences);
+        var browser = subscriptions is null ? [] : MessageRules.BrowserRecipients(kind, list, preferences);
+        if (to.Count == 0 && browser.Count == 0)
         {
             return;
         }
@@ -44,7 +47,7 @@ public sealed class SendMessages(
         var link = kind switch
         {
             MessageKind.NominationsOpen => links.HostCall(),
-            MessageKind.VotingOpen or MessageKind.VotingClosesSoon or MessageKind.NightCancelled or MessageKind.NightMoved => await links.ClubLinkAsync(nightId, ct),
+            MessageKind.VotingOpen or MessageKind.VotingClosesSoon or MessageKind.VotingClosesSoon2 or MessageKind.VotingClosesSoon3 or MessageKind.NightCancelled or MessageKind.NightMoved => await links.ClubLinkAsync(nightId, ct),
             _ => await links.TablesLinkAsync(nightId, ct),
         };
         var text = MessageText.For(kind, settings.Name, night.Date, night.StartTime, night.Venue, Local(deadline, settings.TimeZone), link, links.Channels(), movedFrom);
@@ -59,6 +62,22 @@ public sealed class SendMessages(
             var body = extraFor?.Invoke(person) is { } extra ? text.Body.Insert(text.Body.IndexOf("\n\n", StringComparison.Ordinal) + 2, extra + "\n\n") : text.Body;
             repo.Add(Message.Queue(eventId, person, kind, nightId, email, text.Subject, body, link, clock.GetUtcNow()));
             await repo.SaveAsync(ct);
+        }
+
+        // Browser notifications (board 19): the subject and first paragraph, one to each browser the person turned on.
+        var lead = text.Body.Split("\n\n")[0];
+        foreach (var person in browser)
+        {
+            foreach (var s in await subscriptions!.GetForAsync(person, ct))
+            {
+                if (await subscriptions.WasPushedAsync(eventId, person, s.Id, ct))
+                {
+                    continue;
+                }
+
+                repo.Add(Message.QueueBrowser(eventId, person, kind, nightId, s.Id, text.Subject, lead, link, clock.GetUtcNow()));
+                await repo.SaveAsync(ct);
+            }
         }
     }
 
@@ -86,7 +105,8 @@ public sealed class SendMessages(
 }
 
 /// <summary>Sends queued messages; one failure doesn't stop the rest.</summary>
-public sealed class DeliverMessages(INotificationsRepository repo, INotificationChannel channel, TimeProvider clock)
+public sealed class DeliverMessages(
+    INotificationsRepository repo, INotificationChannel channel, TimeProvider clock, IPushSubscriptions? subscriptions = null, IBrowserPushSender? push = null)
 {
     public async Task<int> DeliverAsync(int max, CancellationToken ct)
     {
@@ -95,7 +115,20 @@ public sealed class DeliverMessages(INotificationsRepository repo, INotification
         {
             try
             {
-                await channel.SendAsync(new OutgoingNotification(m.PersonId, m.Address, m.Subject, m.Body, m.Link), ct);
+                if (m.Channel == MessageChannel.Browser)
+                {
+                    if (!await PushAsync(m, ct))
+                    {
+                        m.MarkFailed();
+                        await repo.SaveAsync(ct);
+                        continue;
+                    }
+                }
+                else
+                {
+                    await channel.SendAsync(new OutgoingNotification(m.PersonId, m.Address, m.Subject, m.Body, m.Link), ct);
+                }
+
                 m.MarkSent(clock.GetUtcNow());
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -107,6 +140,25 @@ public sealed class DeliverMessages(INotificationsRepository repo, INotification
         }
 
         return pending.Count;
+    }
+
+    // A browser that unsubscribed or was reset answers "gone": its subscription is removed and the message fails.
+    private async Task<bool> PushAsync(Message m, CancellationToken ct)
+    {
+        if (subscriptions is null || push is null || !Guid.TryParse(m.Address, out var id) || await subscriptions.GetAsync(id, ct) is not { } s)
+        {
+            return false;
+        }
+
+        var outcome = await push.SendAsync(new PushMessage(s.Endpoint, s.P256dh, s.Auth, m.Subject, m.Body, m.Link), ct);
+        if (outcome == PushOutcome.Gone)
+        {
+            subscriptions.Remove(s);
+            await subscriptions.SaveAsync(ct);
+            return false;
+        }
+
+        return true;
     }
 }
 
@@ -127,7 +179,7 @@ public static class MessageText
                 $"Hosting a game at {club} on {day}? Nominate what you'll bring" + (by is null ? "." : $" by {by}."), "Nominate games"),
             MessageKind.VotingOpen => ($"Voting is open for {day}",
                 $"Rank the games you'd like to play at {club} on {day}" + (by is null ? "." : $". Voting closes {by}."), "Vote now"),
-            MessageKind.VotingClosesSoon => ($"Voting closes {by ?? "soon"}",
+            MessageKind.VotingClosesSoon or MessageKind.VotingClosesSoon2 or MessageKind.VotingClosesSoon3 => ($"Voting closes {by ?? "soon"}",
                 $"Voting for {club} on {day} closes {by ?? "soon"}. If you haven't ranked your games yet, there's still time.", "Vote now"),
             MessageKind.TablesPublished => ($"Tables are up for {day}",
                 $"The tables for {club} on {day} are published. See which game you're playing and who with.", "See the tables"),
@@ -148,11 +200,14 @@ public static class MessageText
     {
         MessageKind.NominationsOpen => "Nominations open",
         MessageKind.VotingOpen => "Voting open",
-        MessageKind.VotingClosesSoon => "Voting closes soon",
+        MessageKind.VotingClosesSoon => "Voting closes soon · 1st reminder",
+        MessageKind.VotingClosesSoon2 => "Voting closes soon · 2nd reminder",
+        MessageKind.VotingClosesSoon3 => "Voting closes soon · 3rd reminder",
         MessageKind.TablesPublished => "Tables published",
         MessageKind.NightCancelled => "Game night cancelled",
         MessageKind.NightMoved => "Game night moved",
         MessageKind.RoleChanged => "Your role in the club",
+        MessageKind.NameClaimed => "A member claimed a name",
         _ => "Your seat changed",
     };
 }
@@ -194,7 +249,7 @@ public sealed class TellMembersPhaseClosingSoon(SendMessages send) : IDomainEven
 {
     public async Task HandleAsync(PhaseClosingSoon e, CancellationToken cancellationToken)
     {
-        if (MessageRules.ForPhase(e.Kind == PhaseKindDto.Voting ? PhaseKind.Voting : PhaseKind.HostCall, closingSoon: true) is { } kind)
+        if (MessageRules.ForPhase(e.Kind == PhaseKindDto.Voting ? PhaseKind.Voting : PhaseKind.HostCall, closingSoon: true, e.Reminder) is { } kind)
         {
             await send.SendAsync(e.EventId, kind, e.GameNightId, await send.AccountMembersAsync(cancellationToken), e.ClosesAt, cancellationToken);
         }
@@ -231,10 +286,10 @@ public sealed class TellSeatedTablesPublished(SendMessages send, ISeatingQueries
     }
 }
 
-public sealed class ChannelPreferences(INotificationsRepository repo) : IChannelPreferences
+public sealed class ChannelPreferences(INotificationsRepository repo, IMembershipQueries? membership = null) : IChannelPreferences
 {
     public async Task<IReadOnlyList<ChannelSettingDto>> GetAsync(PersonId person, CancellationToken ct) =>
-        View(await repo.GetPreferenceAsync(person, ct) ?? ChannelPreference.Default(person));
+        await ViewAsync(await repo.GetPreferenceAsync(person, ct) ?? ChannelPreference.Default(person), ct);
 
     public async Task<Result<IReadOnlyList<ChannelSettingDto>>> SetAsync(PersonId person, string kind, bool on, CancellationToken ct)
     {
@@ -252,9 +307,83 @@ public sealed class ChannelPreferences(INotificationsRepository repo) : IChannel
 
         prefs.Set(k, on);
         await repo.SaveAsync(ct);
-        return Result<IReadOnlyList<ChannelSettingDto>>.Ok(View(prefs));
+        return Result<IReadOnlyList<ChannelSettingDto>>.Ok(await ViewAsync(prefs, ct));
     }
 
-    private static List<ChannelSettingDto> View(ChannelPreference p) =>
-        Enum.GetValues<MessageKind>().Select(k => new ChannelSettingDto(k.ToString(), MessageText.Label(k), p.Wants(k))).ToList();
+    public async Task<Result<IReadOnlyList<ChannelSettingDto>>> SetBrowserAsync(PersonId person, string kind, bool on, CancellationToken ct)
+    {
+        if (!Enum.TryParse<MessageKind>(kind, out var k) || !Enum.IsDefined(k))
+        {
+            return Refuse.Invalid("message-kind", "There is no such message.");
+        }
+
+        var prefs = await repo.GetPreferenceAsync(person, ct);
+        if (prefs is null)
+        {
+            prefs = ChannelPreference.Default(person);
+            repo.Add(prefs);
+        }
+
+        prefs.SetBrowser(k, on);
+        await repo.SaveAsync(ct);
+        return Result<IReadOnlyList<ChannelSettingDto>>.Ok(await ViewAsync(prefs, ct));
+    }
+
+    private async Task<List<ChannelSettingDto>> ViewAsync(ChannelPreference p, CancellationToken ct)
+    {
+        // The club's "closes soon" reminders for voting, furthest from the close first: the 1st, 2nd and 3rd rows' times.
+        var reminders = membership is null ? [] :
+            (PhaseRules.Parse((await membership.GetClubSettingsAsync(ct)).PhaseSchedule)
+                .FirstOrDefault(r => r.Phase.Equals("Voting", StringComparison.OrdinalIgnoreCase))?.RemindMinutesBefore ?? []).OrderDescending().ToList();
+        return Enum.GetValues<MessageKind>()
+            .Select(k => new ChannelSettingDto(k.ToString(), MessageText.Label(k), p.Wants(k), p.WantsBrowser(k), When(k, reminders))).ToList();
+    }
+
+    private static string? When(MessageKind kind, List<int> reminders)
+    {
+        var n = kind switch { MessageKind.VotingClosesSoon => 1, MessageKind.VotingClosesSoon2 => 2, MessageKind.VotingClosesSoon3 => 3, _ => 0 };
+        return n == 0 ? null : reminders.Count >= n ? $"{Before(reminders[n - 1])} before the close" : "The club doesn't send this reminder";
+    }
+
+    private static string Before(int minutes) =>
+        minutes % 60 == 0 ? (minutes / 60 == 1 ? "1 hour" : $"{minutes / 60} hours") : minutes < 60 ? $"{minutes} minutes" : $"{minutes / 60} h {minutes % 60} min";
+}
+
+/// <summary>A member's browsers that take notifications (board 19): the key a browser subscribes with, and its subscriptions.</summary>
+public sealed class BrowserPush(IPushSubscriptions subscriptions, IBrowserPushSender push, TimeProvider clock) : IBrowserPush
+{
+    public async Task<BrowserPushDto> GetAsync(PersonId person, CancellationToken ct) =>
+        new(push.PublicKey, (await subscriptions.GetForAsync(person, ct)).Count);
+
+    public async Task<Result<BrowserPushDto>> SubscribeAsync(PersonId person, string endpoint, string p256dh, string auth, CancellationToken ct)
+    {
+        if (await subscriptions.GetByEndpointAsync(endpoint, ct) is { } known)
+        {
+            known.Renew(person, p256dh, auth);
+        }
+        else
+        {
+            var created = PushSubscription.Create(person, endpoint, p256dh, auth, clock.GetUtcNow());
+            if (!created.IsSuccess)
+            {
+                return created.Refusal!;
+            }
+
+            subscriptions.Add(created.Value!);
+        }
+
+        await subscriptions.SaveAsync(ct);
+        return Result<BrowserPushDto>.Ok(await GetAsync(person, ct));
+    }
+
+    public async Task<Result<BrowserPushDto>> UnsubscribeAsync(PersonId person, string endpoint, CancellationToken ct)
+    {
+        if (await subscriptions.GetByEndpointAsync(endpoint, ct) is { } s && s.PersonId == person)
+        {
+            subscriptions.Remove(s);
+            await subscriptions.SaveAsync(ct);
+        }
+
+        return Result<BrowserPushDto>.Ok(await GetAsync(person, ct));
+    }
 }

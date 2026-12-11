@@ -19,6 +19,7 @@ public sealed class AuditScreen(
     IPeopleQueries people,
     IGameNightQueries nights,
     IGameQueries games,
+    IScheduleNights schedule,
     CurrentMember current)
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
@@ -54,7 +55,7 @@ public sealed class AuditScreen(
             (page - 1) * size,
             size), ct);
 
-        var names = await NamesAsync(found.Entries, ct);
+        var names = await NamesAsync(found.Entries, me, ct);
         string Name(string part) => Guid.TryParse(part, out var g) && names.TryGetValue(g, out var n) ? n : part;
 
         var rows = found.Entries.Select(e => new AuditRowView(
@@ -85,8 +86,8 @@ public sealed class AuditScreen(
 
     private static string NightName(GameNightDto n) => $"{n.Name ?? "Game night"} {n.Date.ToString("ddd d MMM yyyy", En)}";
 
-    /// <summary>Names for every id on the page: people, then nights, then games; an id that is none of these stays as it is.</summary>
-    private async Task<Dictionary<Guid, string>> NamesAsync(IReadOnlyList<AuditEntryDto> entries, CancellationToken ct)
+    /// <summary>Names for every id on the page: people, then nights, then series, then games; an id that is none of these stays as it is.</summary>
+    private async Task<Dictionary<Guid, string>> NamesAsync(IReadOnlyList<AuditEntryDto> entries, PersonId me, CancellationToken ct)
     {
         var ids = entries.SelectMany(e => e.Subject.Split('/').Append(e.Actor?.ToString() ?? ""))
             .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
@@ -98,6 +99,15 @@ public sealed class AuditScreen(
             if (await nights.GetAsync(new GameNightId(id), ct) is { } night)
             {
                 names[id] = NightName(night);
+            }
+        }
+
+        // A series shows its name, never its id.
+        if (ids.Any(g => !names.ContainsKey(g)) && (await schedule.ListSeriesAsync(me, ct)).Value is { } series)
+        {
+            foreach (var s in series.Where(s => ids.Contains(s.Id) && !names.ContainsKey(s.Id)))
+            {
+                names[s.Id] = $"Series: {s.Name}";
             }
         }
 

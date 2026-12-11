@@ -1,0 +1,239 @@
+@page "/admin/backups"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "SystemAdmin")]
+@rendermode InteractiveServer
+@using System.Globalization
+@inject IClubApi Api
+
+@* System admin: the backup schedule, the backups, take one now, restore one (board 29,
+   docs/design-canvas/AdminBackups.dc.html; FR-054, T195, T213). A restore is confirmed by typing the club's name, and a
+   backup of the site as it is now is taken first. *@
+<PageTitle>Backups</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="adm-page">
+    <h1>Backups</h1>
+
+    <p class="help" role="note"><strong>Help:</strong> Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.</p>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (View is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        <section class="panel" aria-labelledby="sched">
+            <h2 id="sched">Schedule</h2>
+            <div class="fields adm-actions end">
+                <div class="field">
+                    <label for="bk-often">How often</label>
+                    <select id="bk-often" @bind="Frequency" disabled="@Busy">
+                        <option value="Daily">Daily</option>
+                        <option value="Weekly">Weekly</option>
+                    </select>
+                </div>
+                @if (Frequency == "Weekly")
+                {
+                    <div class="field">
+                        <label for="bk-day">On</label>
+                        <select id="bk-day" @bind="Day" disabled="@Busy">
+                            @foreach (var d in Week)
+                            {
+                                <option value="@d">@d</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="field narrow">
+                    <label for="bk-keep">Keep for (days)</label>
+                    <input id="bk-keep" type="number" inputmode="numeric" min="1" max="365" @bind="KeepDays" disabled="@Busy" />
+                </div>
+            </div>
+            <p class="note">Next backup: @View.Schedule.NextBackup.ToString("dddd d MMMM, HH:mm", CultureInfo.GetCultureInfo("en-GB")). Backups older than @View.Schedule.KeepDays days are removed.</p>
+            <div><button class="primary" disabled="@(Busy || !ScheduleChanged)" aria-busy="@(Busy ? "true" : null)" @onclick="SaveSchedule">Save schedule</button></div>
+        </section>
+
+        <section class="panel" aria-labelledby="list">
+            <div class="adm-actions adm-head">
+                <h2 id="list">Backups</h2>
+                <button class="pol-ghost" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="TakeNow">Take a backup now</button>
+            </div>
+            @if (View.Backups.Count == 0)
+            {
+                <p class="note">No backups yet.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="picks adm-backups" aria-labelledby="list">
+                        <thead><tr><th scope="col">Taken</th><th scope="col">How</th><th scope="col">Size</th><th scope="col"><span class="sr-only">Restore</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var b in View.Backups)
+                            {
+                                <tr>
+                                    <th scope="row">@When(b)</th>
+                                    <td>@b.How</td>
+                                    <td>@Size(b.Size)</td>
+                                    <td><button class="pol-ghost" disabled="@Busy" aria-label="@($"Restore the backup of {When(b)}")" @onclick="() => Choose(b)">Restore</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        @if (Restoring is { } r)
+        {
+            <section class="panel adm-restore" aria-labelledby="rest">
+                <h2 id="rest">Restore the backup of @When(r)?</h2>
+                <p>Everything on the site goes back to how it was then. Changes since then are lost. A backup of the site as it is now is taken first, so you can undo this.</p>
+                <div class="fields">
+                    <div class="field wide">
+                    <label for="bk-name">Type the club's name to confirm: @View.ClubName</label>
+                    <input id="bk-name" @bind="TypedName" @bind:event="oninput" disabled="@Busy" autocomplete="off" />
+                </div></div>
+                <div class="adm-actions">
+                    <button class="adm-danger" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="Restore">Restore</button>
+                    <button class="pol-ghost" disabled="@Busy" @onclick="Cancel">Cancel</button>
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    private static readonly DayOfWeek[] Week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    private BackupsView? View;
+    private BackupView? Restoring;
+    private string Frequency = "Daily";
+    private DayOfWeek Day = DayOfWeek.Tuesday;
+    private int KeepDays = 30;
+    private string TypedName = "";
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+
+    private bool ScheduleChanged => View is not null
+        && (Frequency != View.Schedule.Frequency || KeepDays != View.Schedule.KeepDays || (Frequency == "Weekly" && Day != View.Schedule.Day));
+
+    private bool NameMatches => View is not null && string.Equals(TypedName.Trim(), View.ClubName.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static string When(BackupView b) => b.TakenAt.ToString("ddd d MMM yyyy, HH:mm", CultureInfo.GetCultureInfo("en-GB"));
+
+    private static string Size(long bytes) => bytes switch
+    {
+        >= 1024 * 1024 => $"{bytes / 1024d / 1024d:0.0} MB",
+        >= 1024 => $"{bytes / 1024d:0} KB",
+        _ => $"{bytes} bytes",
+    };
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnInitializedAsync() => await Load(null);
+
+    private async Task Load(string? done)
+    {
+        var r = await Api.ListBackupsAsync();
+        if (!r.Ok)
+        {
+            Error = r.Message;
+            Status = r.Message;
+            return;
+        }
+
+        View = r.Value!;
+        Frequency = View.Schedule.Frequency;
+        Day = View.Schedule.Day;
+        KeepDays = View.Schedule.KeepDays;
+        Status = done;
+    }
+
+    private Task SaveSchedule() => Run(async () =>
+    {
+        var r = await Api.SetBackupScheduleAsync(new SaveBackupScheduleRequest(Frequency, Day, KeepDays));
+        return r.Ok ? (null, "Schedule saved.") : (r.Message, null);
+    });
+
+    private Task TakeNow() => Run(async () =>
+    {
+        var r = await Api.TakeBackupAsync();
+        return r.Ok ? (null, "Backup taken.") : (r.Message, null);
+    });
+
+    private void Choose(BackupView b)
+    {
+        Restoring = b;
+        TypedName = "";
+        Error = null;
+    }
+
+    private Task Refuse()
+    {
+        Error = $"Type the club's name, {View?.ClubName}, to restore.";
+        Status = Error;
+        return Task.CompletedTask;
+    }
+
+    private void Cancel()
+    {
+        Restoring = null;
+        TypedName = "";
+    }
+
+    // The name is checked on the click, not by disabling Restore: a disabled button only enabled once the typed name
+    // reached the server, so a click straight from typing was lost (retest of 0.0.357).
+    private Task Restore() => !NameMatches ? Refuse() : Run(async () =>
+    {
+        var r = await Api.RestoreBackupAsync(Restoring!.Id, TypedName);
+        if (!r.Ok)
+        {
+            return (r.Message, null);
+        }
+
+        var restored = When(Restoring!);
+        Restoring = null;
+        TypedName = "";
+        return (null, $"Restored the backup of {restored}. The site as it was is saved as the backup of {When(r.Value!.SavedFirst)}.");
+    });
+
+    private async Task Run(Func<Task<(string? Error, string? Done)>> act)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var (error, done) = await act();
+            if (error is not null)
+            {
+                Error = error;
+                Status = error;
+                return;
+            }
+
+            await Load(done);
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

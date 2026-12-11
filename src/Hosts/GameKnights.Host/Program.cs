@@ -17,6 +17,7 @@ using GameKnights.Games.Reference.Recorded;
 using GameKnights.Membership.Data;
 using GameKnights.Notifications.Data;
 using GameKnights.Notifications.Channels.Email;
+using GameKnights.Stats.Data;
 using GameKnights.People.Data;
 using GameKnights.SharedKernel.LiveUpdates.SignalR;
 using GameKnights.Seating.Data;
@@ -55,7 +56,8 @@ services
     .AddModuleDbContext<GameNightsDbContext>(config)
     .AddModuleDbContext<SelectionDbContext>(config)
     .AddModuleDbContext<SeatingDbContext>(config)
-    .AddModuleDbContext<NotificationsDbContext>(config);
+    .AddModuleDbContext<NotificationsDbContext>(config)
+    .AddModuleDbContext<GameKnights.Stats.Data.StatsDbContext>(config);
 services
     .AddPeopleModule()
     .AddMembershipModule()
@@ -63,7 +65,8 @@ services
     .AddGameNightsModule()
     .AddSelectionModule()
     .AddSeatingModule()
-    .AddNotificationsModule();
+    .AddNotificationsModule()
+    .AddStatsModule();
 
 // Options, one per slot today; the club's settings choose among them by name (docs/design.md, Extension points).
 services.AddSingleton<ISelectionMode, Democracy>();
@@ -78,6 +81,9 @@ services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.KeepApa
 services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames.NewcomersOffHeavyGames>();
 services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables.NewcomersAtTeachingTables>();
 services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables.NeedsATeachAtTeachingTables>();
+// Table analyses (FR-041, T109): facts beside each draft, served through the API and MCP.
+services.AddSingleton<ITableAnalysis, GameKnights.Seating.Analyses.DemandVsSeats.DemandVsSeats>();
+services.AddSingleton<ITableAnalysis, GameKnights.Seating.Analyses.ForecastTables.ForecastTables>();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();
@@ -99,6 +105,16 @@ services.Configure<EmailOptions>(o =>
     o.Enabled &= emailFromConfig;
 });
 services.AddSingleton<GameKnights.Notifications.Contracts.INotificationChannel, EmailChannel>();
+// Browser notifications (board 19): the second channel; VAPID keys from Key Vault (WebPush--PublicKey, WebPush--PrivateKey).
+services.Configure<GameKnights.Notifications.Channels.WebPush.WebPushOptions>(o =>
+{
+    config.GetSection("WebPush").Bind(o);
+    if (config["Site:BaseUrl"] is { Length: > 0 } site && site.StartsWith("https://", StringComparison.Ordinal))
+    {
+        o.Subject = site;
+    }
+});
+services.AddHttpClient<GameKnights.Notifications.Contracts.IBrowserPushSender, GameKnights.Notifications.Channels.WebPush.WebPushSender>();
 services.AddScoped<GameKnights.Notifications.Contracts.IMessageLinks, MessageLinks>();
 services.AddSingleton<SetupLinkTokens>();
 services.AddSingleton<GameKnights.Membership.Contracts.IClubLinks, ClubLinkTokens>();
@@ -109,11 +125,32 @@ if (config.GetValue("Bgg:UseRecordedStub", true))
     // The sheet seed file carries the games its history played, so the stub can serve them offline.
     var sheetGames = config.GetValue<string>("Seed:Club") == "Sheet" ? SheetClub.RecordedGames(sheetFile) : [];
     services.AddSingleton<IGameReference>(new RecordedBggStub(sheetGames));
+    services.AddSingleton<RecordedCollections>();
+    services.AddSingleton<IMemberCollectionImport>(sp => sp.GetRequiredService<RecordedCollections>());
 }
 else
 {
     services.Configure<BggOptions>(config.GetSection("Bgg"));
     services.AddHttpClient<IGameReference, BggGameReference>(c => c.Timeout = TimeSpan.FromSeconds(30));
+    // Members' collections go through the same client, gate and throttle as every BGG call.
+    services.AddTransient<IMemberCollectionImport>(sp => (BggGameReference)sp.GetRequiredService<IGameReference>());
+}
+
+// Backups (T195, T213): Azure Blob Storage when Storage:BlobEndpoint and Database:BackupContainer are set (a
+// deployment, through the site's managed identity); otherwise a folder next to the SQLite file, or Backups:Folder.
+var sqliteForBackups = config["Database:Sqlite"] ?? "Data Source=club.db";
+services.AddSingleton<GameKnights.Membership.Contracts.IClubDatabase>(string.IsNullOrWhiteSpace(config.GetConnectionString("club"))
+    ? new SqliteClubDatabase(sqliteForBackups)
+    : new UncopiedClubDatabase());
+if (config["Storage:BlobEndpoint"] is { Length: > 0 } blobEndpoint && config["Database:BackupContainer"] is { Length: > 0 } backupContainer)
+{
+    services.AddSingleton<GameKnights.Membership.Contracts.IBackupStore>(new GameKnights.Membership.Backups.AzureBlob.AzureBlobBackupStore(new Uri(blobEndpoint), backupContainer));
+}
+else
+{
+    var backupFolder = config["Backups:Folder"]
+        ?? Path.GetFullPath(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(sqliteForBackups).DataSource + ".backups");
+    services.AddSingleton<GameKnights.Membership.Contracts.IBackupStore>(new FolderBackupStore(backupFolder));
 }
 
 // Workers: delivery and timers.
@@ -124,6 +161,9 @@ if (config.GetValue("Workers:Enabled", true))
     services.AddHostedService<OutboxDispatcherService>();
     services.AddHostedService<MinuteWorker>();
     services.AddHostedService<MessageWorker>();
+    services.AddHostedService<BackupWorker>();
+    // Stats (T249): recomputes the periods changes marked out of date, in the background.
+    services.AddHostedService<StatsWorker>();
 }
 
 // The API: sign-in, screens and the API description.
@@ -142,7 +182,7 @@ services.AddScoped<IApiIdentity>(McpSetup.IdentityFor<ForwardSignIn>);
 // write is never sent twice; not from the client factory, whose defaults add a retrying handler.
 services.AddSingleton(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
 services.AddScoped<IClubApi>(sp => new HttpClubApi(
-    new HttpClient(sp.GetRequiredService<SocketsHttpHandler>(), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
+    new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
     sp.GetRequiredService<IApiIdentity>(),
     sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
 services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
@@ -155,6 +195,14 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Every response says how long the server took before answering, and how much was database and own-API calls (UX-0001).
+GameKnights.Host.Diagnostics.ServerTiming.UseServerTiming(app);
+// Every response, /health included, says which build answered it (Build.ps1 stamps it from GitVersion).
+app.Use((context, next) =>
+{
+    context.Response.Headers[GameKnights.SharedKernel.AppVersion.HeaderName] = GameKnights.SharedKernel.AppVersion.Current.Informational;
+    return next(context);
+});
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -162,6 +210,11 @@ app.UseAuthorization();
 app.UseAttendeeCookie();
 app.UseAntiforgery();
 app.MapStaticAssets();
+// The browser-notification service worker (board 19) must be served from the site's root to cover every page.
+app.MapGet("/push-sw.js", (IWebHostEnvironment env) =>
+    env.WebRootFileProvider.GetFileInfo("_content/Web/push-sw.js") is { Exists: true } file
+        ? Results.Stream(file.CreateReadStream(), "text/javascript")
+        : Results.NotFound()).AllowAnonymous().ExcludeFromDescription();
 
 app.MapDefaultEndpoints();
 app.MapGameKnightsApi(useDevSignIn);
@@ -184,7 +237,16 @@ if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
     // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
     if (config.GetValue<string>("Seed:Club") == "Sheet")
     {
-        await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."));
+        // Test seeding only: testers' accounts, from Seed:TestAccounts (a Key Vault setting holding the JSON) or Seed:TestAccountsFile.
+        var testAccounts = config["Seed:TestAccounts"] is { Length: > 0 } accountsJson ? accountsJson
+            : config["Seed:TestAccountsFile"] is { Length: > 0 } accountsFile && File.Exists(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
+                ? await File.ReadAllTextAsync(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
+                : null;
+        await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."),
+            testAccounts is null ? null : SheetClub.ParseTestAccounts(testAccounts),
+            // Test seeding only: scenario people's BGG usernames, from the git-ignored file Seed:BggUsernamesFile names; none when it is missing.
+            bggUsernames: SheetClub.ReadBggUsernames(config["Seed:BggUsernamesFile"] is { Length: > 0 } usernamesFile
+                ? Path.Combine(builder.Environment.ContentRootPath, usernamesFile) : null));
     }
 
     await SampleClub.SeedAsync(app.Services);

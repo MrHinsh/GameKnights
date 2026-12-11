@@ -5,7 +5,7 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 ## People
 
 **Person**: PersonId, DisplayName (unique, case-insensitive, trimmed, 1–40 chars), Kind
-(NameOnly | Account), Email (Account only, verified), Identities (provider + subject), CreatedAt.
+(NameOnly | Account), Email (Account only, verified; empty for an account whose provider didn't verify it, CA-C1), Identities (provider + subject), CreatedAt.
 - **SignInIdentity and NotificationsEmail** (decided by Martin 2026-12-11, FR-027b, M120, T251): an
   Account is identified by its SignInIdentity (the Auth0 provider and subject, in Identities), never
   by email; MCP tokens carry no email. The sign-in is shown read-only on `/me` and never changed on
@@ -22,13 +22,17 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 - **Self-merge** (decided 2026-12-10, FR-006a, T234): a signed-in member may merge one NameOnly
   person into their own Account, once, by the same rules (the account's entries win; audited, the
   member as actor); only a NameOnly person can be claimed. Whether the account has had the step
-  ("linked", or "None of these, I'm new") is kept so the step never shows again; where and in what
-  field is not decided. A self-merge records `NameClaimed`; an organiser's undo records `NameClaimUndone`,
-  both in the audit trail like the organiser merge (NM-29). Undo merge is a full undo (decided by Martin 2026-12-11, "Take recommendations"): each module keeps a
-  **MergeRecord** (the merge, and what it repointed or set aside in that module), and on undo both
-  people come back whole, with any clashing entries kept, so nothing is lost. The organiser's
-  Dashboard line for each self-merge stays until dismissed (`DELETE /api/members/{id}/claim-notice`,
-  MCP `list_name_claims` and `dismiss_name_claim`); where the dismissal is kept is not decided. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
+  ("linked", or "None of these, I'm new") is kept on the Account: `ClaimStepDoneAt` (when it answered),
+  `ClaimedPersonId` (the NameOnly person it claimed, cleared by an undo) and `ClaimNoticeDismissed` (an
+  organiser took the dashboard line away). A self-merge records `NameClaimed`; an organiser's undo records `NameClaimUndone`,
+  both in the audit trail like the organiser merge (NM-29). Undo is full (option A, decided 2026-12-10, "At
+  no time lose anything"): every module that changes data on `PeopleMerged` keeps a **MergeRecord** in its
+  own schema (`Id`, `Kind` (which handler), `From`, `To`, `Payload` (JSON), `At`, `UndoneAt`): a snapshot
+  of every entry it moved and of every entry that lost a clash to the account's own, so `NameClaimUndone`
+  puts everything back exactly as it was. GameNights keeps both people's registrations per night;
+  Membership the ended membership and whether the account joined by the merge; Selection the moved
+  ballots, the losing ballots whole and the repointed nominations; Seating each touched table's host and
+  seats, and the Keep-apart and newcomer values as they were. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
 - **Test link to a scenario person** (test data only; decided 2026-12-10, FR-038d, T239): seeding a
   test site pre-links a listed scenario person to a tester's email, or to an Auth0 user id given in
   the private test accounts file. The link stores the Auth0 subject (sub) in the person's Identities
@@ -68,7 +72,7 @@ public welcome page as a fact, for example "Free") and MapLink (optional address
 **WelcomeContent** (decided 2026-12-10, FR-001e, M117, T246): the public welcome page's (board 23)
 text and links, edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"). Markdown (the page's text, as markdown) and
 Links (an ordered list, each a Label and an Address). The links drawn on board 23 stand in for the
-configured ones. Which module owns it, and whether a change is audited, are not decided.
+configured ones. Built (T246): Membership owns it, on the club settings (`WelcomeMarkdown`, and `WelcomeLinks` stored one per line as the label, a tab and the address); empty Markdown shows the starting text. `Cost` (up to 80 characters, one line) and `MapLink` (an `https:` or `http:` address) are optional, empty when not set (migration `WelcomeCostAndMapLink`, 2026-12-11). An Address is `https:`, `http:` or `mailto:`; at most 20 links, labels up to 80 characters, Markdown up to 8,000. A change is saved like any club settings change; whether it is audited is not decided.
 **Membership**: PersonId, Role (Member | Organiser), Status (Active | Suspended), JoinedAt, IsNew
 (the newcomer mark: automatic for the first N game nights of the member's person record, and an
 organiser can mark or unmark anyone; FR-022b), NewcomerOverride (None | MarkedNew | MarkedNotNew,
@@ -87,8 +91,8 @@ the organiser's choice, which outranks the automatic flag).
 - Keep-apart pairs are not Membership data (decided 2026-12-09): they are the Keep-apart pairs
   rule's, in Seating.
 - An organiser cannot open or change another member's settings (FR-027a, withdrawn 2026-12-10,
-  NM-35); settings are the member's own. Organisers acting for name-only members (proxy sign-up,
-  merge) are unchanged.
+  NM-35; removed in T243); settings are the member's own. Organisers acting for name-only members
+  (proxy sign-up, merge) are unchanged.
 - At least two active organisers once a second exists; the last two cannot be demoted.
 **AuditEntry**: Id, At, ActorPersonId (nullable for the club link), Channel (SignedIn | OpenLink |
 Proxy | System), Action, Subject, Before, After.
@@ -103,13 +107,16 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
   PlayingTimeMinutes required; Weight, Link and ImageUrl optional; no BggRating or BestPlayers. It
   is kept in the club's games for anyone to nominate again, only its host edits it, and the
   refresh worker skips it. With no Weight, a placement rule that uses weight does not apply to it.
-- GameTypes (added 2026-12-11, FR-013, FR-018a, T248; board 32 approved 2026-12-11): a set of game
+- GameTypes (added 2026-12-11, FR-013, FR-018a, T248; boards 32 and 32b approved 2026-12-11): a set of game
   types, BGG's subdomains. For a BGG game it is read with the rest of the cached data from the BGG
   thing `stats=1` ranks whose `type="family"`, by subdomain name: strategygames → Strategy,
   thematic → Thematic, wargames → Wargames, familygames → Family, partygames → Party, abstracts →
   Abstract, cgs → Customizable, childrensgames → Children's; any other family rank is ignored. An empty
   set shows as "Unclassified". For a game not on BGG it is optional and set by whoever adds or edits
-  it. It is a filter field of the shared game finder, indexed like the other filter fields.
+  it. It is a filter field of the shared game finder, indexed like the other filter fields. As built
+  (f6f8f32): Library's `Game.GameTypes`, values Strategy, Thematic, Wargames, Family, Party, Abstract,
+  Customizable, ChildrensGames, stored as JSON in one column (migration `20261211115914_GameTypes`, which
+  makes every cached BGG game due for a refresh) and filtered in memory, not indexed (plan.md, open questions).
 
 ## GameNights
 
@@ -124,7 +131,7 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 >
 > **Decided later on 2026-12-09 (plan.md section 4i).** ClubSettings holds no usual weekday or start
 > time and no built-in time zone, times or teach allowance (asked at first run; T206); a series and
-> a one-off night carry their own day and times. ClubSettings.ScoringMethod, SeatingApproach and
+> a one-off night carry their own day and times. Overridden in part (Martin, 2026-12-10, overriding T206): ClubSettings has an optional MeetingDay and StartTime again (none by default; migration ClubUsualNightAndStartTime), the starting day and time for a new series or one-off night. ClubSettings.ScoringMethod, SeatingApproach and
 > Allocator, and the Suspended membership state, are removed (T207). The BGG token is not data: it
 > is in Key Vault. Ballot: a ballot may hold no ranked game (minimum ranks no longer refuses a
 > sign-up; T205). Nomination.Preferred is set only by the host. NewcomersOffHeavyGamesSettings.
@@ -148,11 +155,11 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 > and a night freezes its policies when it opens; it holds which policies are on and their settings, while
 > the order is always the club's (fields not named; T222). "Table teach" (Players who need a teach
 > at teaching tables) is on or off by default as the club's policy sets it, and a host may override
-> it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; where the host's choice is stored is not decided). The "closes
+> it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; stored on the nomination as TableTeach, null following the club's policy). The "closes
 > soon" lead time becomes up to 3 reminders, each with its own lead time and its channels (browser
 > notification, email or both) (NM-13); browser notifications have no data model yet. Organisers
 > are not flagged as newcomers automatically (NM-18). Backups are blobs in the blob container
-> named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213). The host
+> named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213), named `backup-<UTC time>-<scheduled|taken|before-restore>[-<person id>].db`; the schedule is `schedule.json` beside them (T195). No table holds them. The host
 > selection strategy Volunteer is renamed "Open host call" (NM-12, T219).
 
 > **Decided 2026-12-10 (plan.md section 9, NM-21, NM-24 to NM-27).** The system admin role lives in
@@ -162,12 +169,18 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 > channels are not decided; where a person's browser notification subscription is kept is not
 > decided (it waits on the design). Backups are slice 1 (NM-26): how often they run and how long they
 > are kept is a club setting the system admin chooses (plan.md S60); SSBG's values are weekly on
-> Tuesday, kept 30 days; whether that is the product default is not decided. The strategy id of Open
+> Tuesday, kept 30 days; whether that is the product default is not decided. As built (2026-12-10,
+> T212, T227): the role is **Membership.IsSystemAdmin** (bool, beside Role; migrations
+> `SystemAdminAndOptionalTeachAllowance` and `FirstRunPersonIsSystemAdmin`, which marks the first-run
+> person), changed through `IManageSystemAdmins` and audited as **SystemAdminChanged** (PersonId,
+> IsSystemAdmin, Actor); only a member with an account can hold it, and the last one cannot be
+> removed. Each club export download is audited as **ClubDataExported** (Actor, FileName); the
+> export itself stores nothing (T194). The strategy id of Open
 > host call is `open-host-call` at every layer (NM-27): a data migration rewrites stored
 > SelectionMode snapshots and nights holding `Volunteer`. A night's Phases come from its selection
 > mode, never from its strategies (NM-21).
 
-**GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00), Venue (optional;
+**GameNightSeries**: Id, Name, RRule (any iCalendar recurrence, e.g. weekly Monday 19:00; as built every 1 to 8 weeks on a weekday, or monthly on a weekday: WeekOfMonth 1 to 4, or -1 for the last), SkippedDates (each with an optional Reason, e.g. "Christmas week"; as built `Skipped` and `SkipReasons`), Venue (optional;
 the club's DefaultVenue when empty), ClosingTime, Tables (optional table limit; empty means no limit, the default), Capacity (optional; empty means no limit, the default), RegistrationCloses (Manual, default | Scheduled at a weekday and time), NextOpens (OnPreviousClose, default | DaysBefore n), SelectionMode (optional;
 the club's default when empty).
 - A club can have several series.
@@ -377,9 +390,8 @@ shared screen), BuiltAt.
 
 ## Notifications
 
-**ChannelPreference**: PersonId, Email on/off per message kind. Set by the member, or by an organiser
-for them (audited; FR-027a, withdrawn 2026-12-10: set by the member only, T243). Emails go only to
-the member's People NotificationsEmail (FR-027b); with none, no email is sent.
+**ChannelPreference**: PersonId, Email on/off per message kind, and the kinds wanted as a browser notification (BrowserOn; none by default). **PushSubscription**: Id, PersonId, Endpoint, P256dh, Auth, CreatedAt: one per browser a member turned notifications on in; removed when the push service says it is gone. The "closes soon" reminder is three kinds, one per reminder (VotingClosesSoon, VotingClosesSoon2, VotingClosesSoon3). Set by the member only (audited;
+FR-027a, reversed 2026-12-10, NM-35). Emails go only to the member's People NotificationsEmail (FR-027b); with none, no email is sent.
 **Message**: Id, PersonId, Kind, Link, SentAt, Status.
 
 ## Relationships

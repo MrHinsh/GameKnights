@@ -26,11 +26,13 @@
     <Project Path="src/Membership/GameKnights.Membership.Razor/GameKnights.Membership.Razor.csproj" />
     <Project Path="src/Membership/GameKnights.Membership.Contracts/GameKnights.Membership.Contracts.csproj" />
     <Project Path="src/Membership/GameKnights.Membership/GameKnights.Membership.csproj" />
+    <Project Path="src/Membership/Backups/AzureBlob/GameKnights.Membership.Backups.AzureBlob/GameKnights.Membership.Backups.AzureBlob.csproj" />
   </Folder>
   <Folder Name="/src/Library/">
     <Project Path="src/Library/GameKnights.Library.Razor/GameKnights.Library.Razor.csproj" />
     <Project Path="src/Library/GameKnights.Library.Contracts/GameKnights.Library.Contracts.csproj" />
     <Project Path="src/Library/GameKnights.Library/GameKnights.Library.csproj" />
+    <Project Path="src/Library/GameKnights.Library.Mcp/GameKnights.Library.Mcp.csproj" />
     <Project Path="src/Library/Reference/Bgg/GameKnights.Games.Reference.Bgg/GameKnights.Games.Reference.Bgg.csproj" />
     <Project Path="src/Library/Reference/Recorded/GameKnights.Games.Reference.Recorded/GameKnights.Games.Reference.Recorded.csproj" />
   </Folder>
@@ -72,6 +74,8 @@
     <Project Path="src/Seating/GameKnights.Seating.Razor/GameKnights.Seating.Razor.csproj" />
     <Project Path="src/Seating/GameKnights.Seating.Contracts/GameKnights.Seating.Contracts.csproj" />
     <Project Path="src/Seating/GameKnights.Seating/GameKnights.Seating.csproj" />
+    <Project Path="src/Seating/Analyses/DemandVsSeats/GameKnights.Seating.Analyses.DemandVsSeats/GameKnights.Seating.Analyses.DemandVsSeats.csproj" />
+    <Project Path="src/Seating/Analyses/ForecastTables/GameKnights.Seating.Analyses.ForecastTables/GameKnights.Seating.Analyses.ForecastTables.csproj" />
     <Project Path="src/Seating/TableBuilding/Borda/GameKnights.Seating.TableBuilding.Borda/GameKnights.Seating.TableBuilding.Borda.csproj" />
     <Project Path="src/Seating/TableBuilding/ByHand/GameKnights.Seating.TableBuilding.ByHand/GameKnights.Seating.TableBuilding.ByHand.csproj" />
     <Project Path="src/Seating/TableBuilding/Stv/GameKnights.Seating.TableBuilding.Stv/GameKnights.Seating.TableBuilding.Stv.csproj" />
@@ -80,8 +84,15 @@
     <Project Path="src/Notifications/GameKnights.Notifications.Mcp/GameKnights.Notifications.Mcp.csproj" />
     <Project Path="src/Notifications/GameKnights.Notifications.Razor/GameKnights.Notifications.Razor.csproj" />
     <Project Path="src/Notifications/Channels/Email/GameKnights.Notifications.Channels.Email/GameKnights.Notifications.Channels.Email.csproj" />
+    <Project Path="src/Notifications/Channels/WebPush/GameKnights.Notifications.Channels.WebPush/GameKnights.Notifications.Channels.WebPush.csproj" />
     <Project Path="src/Notifications/GameKnights.Notifications.Contracts/GameKnights.Notifications.Contracts.csproj" />
     <Project Path="src/Notifications/GameKnights.Notifications/GameKnights.Notifications.csproj" />
+  </Folder>
+  <Folder Name="/src/Stats/">
+    <Project Path="src/Stats/GameKnights.Stats.Contracts/GameKnights.Stats.Contracts.csproj" />
+    <Project Path="src/Stats/GameKnights.Stats.Mcp/GameKnights.Stats.Mcp.csproj" />
+    <Project Path="src/Stats/GameKnights.Stats.Razor/GameKnights.Stats.Razor.csproj" />
+    <Project Path="src/Stats/GameKnights.Stats/GameKnights.Stats.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Architecture/Architecture.csproj" />

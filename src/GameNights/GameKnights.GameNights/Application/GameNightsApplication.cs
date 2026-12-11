@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameKnights.GameNights.Contracts;
 using GameKnights.GameNights.Domain;
 using GameKnights.Membership.Contracts;
@@ -13,6 +14,8 @@ public interface IGameNightRepository
     Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct);
     Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct);
     Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct);
+    /// <summary>Every night dated before the day, of any status.</summary>
+    Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct);
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     void Add(GameNight night);
@@ -32,7 +35,7 @@ internal static class GameNightMap
     public static GameNightDto ToDto(this GameNight n, DateTimeOffset now) => new(
         n.Id, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Tables, n.Capacity,
         n.Status switch { GameNightStatus.Cancelled => GameNightStatusDto.Cancelled, GameNightStatus.Closed => GameNightStatusDto.Closed, _ => GameNightStatusDto.Open },
-        n.Active.Count(), n.Name, n.SeriesId);
+        n.Active.Count(), n.Name, n.SeriesId, SelectionMode: n.SelectionMode, TableBuilding: n.TableBuilding);
 
     public static RegistrationDto ToDto(this Registration r) => new(r.PersonId, r.RegisteredAt, r.Channel);
 }
@@ -78,7 +81,7 @@ public sealed class ScheduleGameNightUseCase(IGameNightRepository nights, IMembe
         var settings = await membership.GetClubSettingsAsync(ct);
         // No capacity unless one was asked for or the club set one: nobody is turned away by default (FR-011).
         var night = NightOpener.Open(nights, settings, PhaseSchedule.Parse(settings.PhaseSchedule), request.Date, request.StartTime,
-            request.ClosingTime, request.Venue, request.Tables, request.Capacity ?? settings.Capacity, null, null, clock.GetUtcNow());
+            request.ClosingTime, request.Venue, request.Tables, request.Capacity ?? settings.Capacity, request.SeriesId, request.Name, clock.GetUtcNow());
         await nights.SaveAsync(ct);
         return Result<GameNightDto>.Ok(night.ToDto(clock.GetUtcNow()));
     }
@@ -89,11 +92,13 @@ internal static class NightOpener
 {
     public static GameNight Open(
         IGameNightRepository nights, ClubSettingsDto settings, PhaseSchedule schedule, DateOnly date, TimeOnly start, TimeOnly closing,
-        string venue, int? tables, int? capacity, Guid? seriesId, string? name, DateTimeOffset now)
+        string venue, int? tables, int? capacity, Guid? seriesId, string? name, DateTimeOffset now,
+        string? selectionMode = null, string? tableBuilding = null)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var phases = schedule.For(date, start, zone);
-        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name);
+        var night = GameNight.Schedule(date, start, closing, venue, tables, capacity, seriesId, name,
+            selectionMode ?? settings.SelectionMode, tableBuilding ?? settings.TableBuilding);
         nights.Add(night);
         nights.Outbox.Add(new GameNightOpened(night.Id, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Tables, night.Capacity,
             phases.ToList(), seriesId) { OccurredAt = now });
@@ -172,6 +177,12 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
         return (await nights.GetOpenAsync(ct)).Where(n => n.Date >= today).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
     }
 
+public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct)
+    {
+        var today = await TodayAsync(ct);
+        return (await nights.GetBeforeAsync(today, ct)).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
+    }
+
     private async Task<DateOnly> TodayAsync(CancellationToken ct)
     {
         var settings = await membership.GetClubSettingsAsync(ct);
@@ -185,24 +196,68 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
         return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
     }
 
-    public async Task<int> CountNightsRegisteredAsync(PersonId person, DateOnly upTo, CancellationToken ct) =>
-        (await nights.GetWithPersonAsync(person, ct))
-            .Count(n => n.Date <= upTo && n.Status != GameNightStatus.Cancelled && n.Active.Any(r => r.PersonId == person));
+    public async Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
+    {
+        var wanted = people.ToHashSet();
+        var counts = wanted.ToDictionary(p => p, _ => 0);
+        foreach (var night in (await nights.GetBeforeAsync(upTo.AddDays(1), ct)).Where(n => n.Status != GameNightStatus.Cancelled))
+        {
+            foreach (var person in night.Active.Select(r => r.PersonId).Where(wanted.Contains).Distinct())
+            {
+                counts[person]++;
+            }
+        }
+
+        return counts;
+    }
 }
 
 /// <summary>When an organiser merges a name-only member, repoint their registrations, past ones included.</summary>
-public sealed class RepointMergedRegistrations(IGameNightRepository nights) : IDomainEventHandler<PeopleMerged>
+/// <remarks>
+/// A merge record keeps both people's registrations as they stood, the one that loses a clash included, so
+/// nothing is lost and <see cref="UndoMergedRegistrations"/> can put them back (FR-006a).
+/// </remarks>
+public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
+        var kept = new List<NightRegistrations>();
         foreach (var night in await nights.GetWithPersonAsync(domainEvent.From, cancellationToken))
         {
+            kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To)));
             night.Repoint(domainEvent.From, domainEvent.To);
         }
 
+        records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
         await nights.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: each night's registrations go back exactly as the merge record kept them.</summary>
+public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        foreach (var kept in JsonSerializer.Deserialize<List<NightRegistrations>>(record.Payload, MergeJson.Options) ?? [])
+        {
+            if (await nights.GetAsync(new GameNightId(kept.Night), cancellationToken) is { } night)
+            {
+                night.Restore(domainEvent.NameOnly, domainEvent.Account, kept.Registrations);
+            }
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await nights.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>A night's registrations of the two merged people, as a merge record keeps them.</summary>
+public sealed record NightRegistrations(Guid Night, IReadOnlyList<RegistrationSnapshot> Registrations);
 
 /// <summary>A club's past nights, written straight as closed nights with who came (the club import).</summary>
 public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IRecordPastNights
@@ -228,7 +283,7 @@ public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQue
             return Refuse.Conflict("night-exists", $"There is already a game night on {past.Date:yyyy-MM-dd}.");
         }
 
-        var night = GameNight.Schedule(past.Date, past.StartTime, past.ClosingTime, past.Venue, past.Tables, null, null, null);
+        var night = GameNight.Schedule(past.Date, past.StartTime, past.ClosingTime, past.Venue, past.Tables, null, past.SeriesId, past.Name);
         foreach (var person in past.Attendees.Distinct())
         {
             night.Register(person, Channel.Import, now, byOrganiser: true);

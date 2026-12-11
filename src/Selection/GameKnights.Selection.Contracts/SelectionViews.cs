@@ -6,8 +6,9 @@ public sealed record PhaseView(string Kind, DateTimeOffset? OpensAt, DateTimeOff
 public sealed record PickerView(string FirstName, int Position);
 
 /// <summary>
-/// A ballot to save. <c>Teach</c> is optional: per listed game, "NeedsTeach" or "KnowsGame"; a game left
-/// out is unanswered, and answers for games not ranked or ticked OK are dropped (FR-016d).
+/// A ballot to save. <c>Teach</c> is optional: per listed game, "NeedsTeach" or "KnowsGame"; when given, a
+/// game left out is unanswered; when not given, the ballot keeps its answers. Answers for games not ranked or
+/// ticked OK are dropped (FR-016d).
 /// </summary>
 public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, IReadOnlyDictionary<Guid, string>? Teach = null);
 
@@ -20,9 +21,12 @@ public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadO
 /// <summary>Reading a ballot's teach answers from text.</summary>
 public static class TeachAnswers
 {
-    /// <summary>The answers that parse ("NeedsTeach" or "KnowsGame"); anything else is unanswered.</summary>
-    public static Dictionary<SharedKernel.GameId, TeachAnswer> Parse(IReadOnlyDictionary<Guid, string>? teach) =>
-        (teach ?? new Dictionary<Guid, string>())
+    /// <summary>
+    /// The answers that parse ("NeedsTeach" or "KnowsGame"); anything else is unanswered. Null when none were
+    /// sent, so the ballot keeps the answers it has (FR-016d).
+    /// </summary>
+    public static Dictionary<SharedKernel.GameId, TeachAnswer>? Parse(IReadOnlyDictionary<Guid, string>? teach) =>
+        teach?
             .Where(kv => Enum.TryParse<TeachAnswer>(kv.Value, ignoreCase: true, out var a) && Enum.IsDefined(a))
             .ToDictionary(kv => new SharedKernel.GameId(kv.Key), kv => Enum.Parse<TeachAnswer>(kv.Value, ignoreCase: true));
 

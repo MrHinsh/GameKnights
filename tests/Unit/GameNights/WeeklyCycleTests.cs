@@ -100,7 +100,7 @@ public class WeeklyCycleTests
     {
         var series = (await _schedule.CreateSeriesAsync(Mondays(), _organiser, Ct)).Value!;
 
-        var skipped = (await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), _organiser, Ct)).Value!;
+        var skipped = (await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), null, _organiser, Ct)).Value!;
 
         Assert.Equal([new DateOnly(2026, 12, 7)], skipped.SkippedDates);
         Assert.Equal(GameNightStatus.Cancelled, _nights.All.Single(n => n.Date == new DateOnly(2026, 12, 7)).Status);
@@ -118,7 +118,7 @@ public class WeeklyCycleTests
     {
         var series = (await _schedule.CreateSeriesAsync(Mondays(), _organiser, Ct)).Value!;
 
-        var r = await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 8), _organiser, Ct);
+        var r = await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 8), null, _organiser, Ct);
 
         Assert.Equal("not-a-series-date", r.Refusal!.Code);
     }
@@ -131,6 +131,21 @@ public class WeeklyCycleTests
         _clock.Advance(TimeSpan.FromDays(14));
 
         Assert.Equal(0, await _openNext.OpenDueAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Ending_a_series_cancels_its_future_nights_with_no_sign_ups_and_keeps_those_with_some()
+    {
+        var series = (await _schedule.CreateSeriesAsync(Mondays(), _organiser, Ct)).Value!;
+        await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), null, _organiser, Ct);
+        await _schedule.UnskipAsync(series.Id, new DateOnly(2026, 12, 7), _organiser, Ct); // 7 and 14 December both open
+        var signedUp = _nights.All.Single(n => n.Date == new DateOnly(2026, 12, 14));
+        Assert.True(signedUp.Register(PersonId.New(), Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false).IsSuccess);
+
+        await _schedule.EndSeriesAsync(series.Id, _organiser, Ct);
+
+        Assert.Equal(GameNightStatus.Cancelled, _nights.All.Single(n => n.Date == new DateOnly(2026, 12, 7)).Status);
+        Assert.Equal(GameNightStatus.Open, signedUp.Status);
     }
 
     [Fact]

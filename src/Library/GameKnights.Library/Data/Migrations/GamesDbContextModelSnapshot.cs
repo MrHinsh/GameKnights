@@ -34,15 +34,44 @@ namespace GameKnights.Library.Data.Migrations
                     b.ToTable("games_Lease", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.Library.Domain.CollectionEntry", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BggId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Owned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("WantToPlay")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("PersonId", "BggId");
+
+                    b.HasIndex("BggId");
+
+                    b.ToTable("games_CollectionEntry", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.Library.Domain.Game", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("AddedBy")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("BestPlayers")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("BggId")
+                    b.Property<int?>("BggId")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("BggRating")
@@ -60,6 +89,10 @@ namespace GameKnights.Library.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Link")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("MaxPlayers")
                         .HasColumnType("INTEGER");
 
@@ -74,6 +107,10 @@ namespace GameKnights.Library.Data.Migrations
                     b.Property<int>("PlayingTimeMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("TutorialLink")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Weight")
                         .HasPrecision(4, 2)
                         .HasColumnType("TEXT");
@@ -83,7 +120,13 @@ namespace GameKnights.Library.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Expansions");
 
-                    b.Property<string>("_mechanisms")
+                    b.PrimitiveCollection<string>("_gameTypes")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("GameTypes");
+
+                    b.PrimitiveCollection<string>("_mechanisms")
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .HasColumnName("Mechanisms");
@@ -94,6 +137,41 @@ namespace GameKnights.Library.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("games_Game", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.Library.Domain.MemberCollection", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BggUsername")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("LastSyncedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Problem")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("PersonId");
+
+                    b.HasIndex("DueAt");
+
+                    b.ToTable("games_MemberCollection", (string)null);
                 });
 
             modelBuilder.Entity("GameKnights.SharedKernel.Data.InboxRecord", b =>
@@ -140,6 +218,54 @@ namespace GameKnights.Library.Data.Migrations
                     b.HasIndex("DispatchedAt");
 
                     b.ToTable("games_Outbox", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.SharedKernel.MergeRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("To")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("From", "To");
+
+                    b.ToTable("games_MergeRecord", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.Library.Domain.CollectionEntry", b =>
+                {
+                    b.HasOne("GameKnights.Library.Domain.MemberCollection", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GameKnights.Library.Domain.MemberCollection", b =>
+                {
+                    b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618
         }

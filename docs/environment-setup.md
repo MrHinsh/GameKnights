@@ -49,6 +49,10 @@ the custom domain and the Auth0 tenant.) The Azure subscription is never stored:
 in to (or `-Subscription`) and asks you to confirm it. Email is off until the club's organiser sets
 up SMTP in the app.
 
+## Backups
+
+The site keeps the club's backups (T195, T213) in the `backups` container, named by the app setting `Database__BackupContainer` on the storage account at `Storage__BlobEndpoint`; `infra/main.bicep` sets both (public names, not secrets) and gives the site's managed identity Storage Blob Data Contributor on that container, so no key or connection string is stored anywhere and Key Vault needs no new secret. Without those two settings (local runs, tests) backups go to a folder next to the SQLite file, `club.db.backups`, or to `Backups__Folder`.
+
 ## Names
 
 Inside each resource group, `<name>` is the deployment and `<x>` is `uniqueString(resourceGroup().id)`:

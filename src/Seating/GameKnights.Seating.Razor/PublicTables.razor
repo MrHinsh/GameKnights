@@ -1,20 +1,28 @@
-@* Tables as members see them: each game and its players by first name only (FR-026). *@
-<ol class="public-tables" aria-label="Tables">
+@* Tables as members see them: each game and its players by first name only (FR-026), in the tables view of
+   board 16 that Build tables uses (TableCard): several columns on a wider screen, one on a phone (J29). *@
+<ol class="bt-cards public-tables" aria-label="Tables">
     @foreach (var t in Tables)
     {
-        <li>
-            <h3>Table @t.TableNo: @t.GameName</h3>
-            <p>Hosted by @t.HostFirstName@if (t.Teaching is not null) {<text> · @t.Teaching</text>}@if (t.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
-            <ul aria-label="@($"Table {t.TableNo} players")">
-                @foreach (var name in t.FirstNames)
-                {
-                    <li>@name</li>
-                }
-            </ul>
+        <li @key="t.TableNo">
+            <TableCard HeadingId="@($"{IdPrefix}t{t.TableNo}")">
+                <Heading><span class="sr-only">Table @t.TableNo:</span> @t.GameName</Heading>
+                <ChildContent>
+                    <p class="bt-rank">Hosted by @t.HostFirstName · table @t.TableNo@if (t.Teaching is not null) {<text> · @t.Teaching</text>}@if (t.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
+                    <ul aria-label="@($"Table {t.TableNo} players")">
+                        @foreach (var name in t.FirstNames)
+                        {
+                            <li class="seat"><span class="name"><strong>@name</strong>@if (name == t.HostFirstName) {<text> </text><span class="bt-rank">Host</span>}</span></li>
+                        }
+                    </ul>
+                </ChildContent>
+            </TableCard>
         </li>
     }
 </ol>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<PublicTableView> Tables { get; set; } = [];
+
+    /// <summary>Keeps heading ids unique when a page shows the tables twice (Build tables' preview).</summary>
+    [Parameter] public string IdPrefix { get; set; } = "pub-";
 }

@@ -8,7 +8,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// The club import on the screens: an organiser opens Import club data (at the foot of Club settings),
+/// The club import on the screens: a system admin opens Import from the Admin side menu,
 /// chooses a club data file, sees what it would add, imports it, and this week's night from the file is on
 /// the club link. Runs against a club of its own (<see cref="ImportApp"/>) so no other journey sees the data.
 /// </summary>
@@ -26,18 +26,17 @@ public class ImportJourneyTests(RunningApp shared, ImportApp app) : IClassFixtur
     {
         var before = await UpcomingAsync();
         var page = await (await shared.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        await page.GotoAsync(app.BaseUrl + "/admin/theme");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Organiser" }).GetByRole(AriaRole.Link, new() { Name = "Import" })).ToHaveCountAsync(0);
-        // The club link is copied on Members only; Club defaults has no copy of it.
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy link" })).ToHaveCountAsync(0);
-        await page.GetByRole(AriaRole.Link, new() { Name = "Import club data" }).ClickAsync();
-        await page.WaitForURLAsync(new Regex("/organiser/import$"));
-        // The URL changes before the page does: wait for Import itself, then for it (not Club defaults) to be live.
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Bring in club data" })).ToBeVisibleAsync();
+        // Import is on the Admin pages (T193), not in the Organise menu.
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Organise" }).GetByRole(AriaRole.Link, new() { Name = "Import" })).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" }).GetByRole(AriaRole.Link, new() { Name = "Import" }).ClickAsync();
+        await page.WaitForURLAsync(new Regex("/admin/import$"));
+        // The URL changes before the page does: wait for Import itself, then for it (not Theme) to be live.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Import", Level = 1 })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToContainTextAsync("only adds what is missing");
+        await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help" })).ToContainTextAsync("only adds what is missing");
         await Assertions.Expect(page.GetByLabel("Also apply the file's club settings")).ToHaveCountAsync(0);
 
         // The preview changes nothing.

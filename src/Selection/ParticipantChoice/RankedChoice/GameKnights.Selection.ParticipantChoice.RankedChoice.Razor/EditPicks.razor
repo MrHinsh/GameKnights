@@ -1,19 +1,26 @@
+@inject IClubApi Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 @* Ranked choice's vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game, OK and
-   no marks (hidden where votes are counted by STV, FR-016b), and the ranked list, reordered by buttons (FR-016, FR-033). *@
+   no marks (hidden on a night that starts as STV, FR-016b), and the ranked list, reordered by drag or by buttons (FR-016, FR-033). *@
 
 <section aria-labelledby="mine" class="picks-bar">
-    <h2 id="mine">@Who.FirstName's picks</h2>
-    <p>Press @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
+    <h1 id="mine">@Who.FirstName's picks</h1>
+    <p>Tap @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
     @if (Who.PicksAreDefault && !_changed)
     {
         <p class="default-picks">These are your own nominations, as your picks until you change them.</p>
     }
-    <ol class="ranked" aria-label="Your ranked picks">
+    <ol class="ranked" aria-label="Your ranked picks" @ref="_ranked">
         @for (var i = 0; i < Ranks.Count; i++)
         {
             var index = i;
             var name = NameOf(Ranks[index]);
-            <li>
+            <li @key="Ranks[index]" data-rank="@index">
+                @* Drag the grip to rank (FR-016): by mouse, pen or finger; focused, the arrow keys move it. The buttons stay. *@
+                <button class="drag-grip" data-drag-grip aria-label="@($"Drag {name} to change its rank, or use the arrow keys")" style="touch-action: none; cursor: grab"
+                        @onkeydown="e => GripKey(e, index)">⠿</button>
                 <span class="@($"pill p{Math.Min(index + 1, 4)}")">@Ordinal(index + 1)</span>
                 <span class="name">@name</span>
                 <button aria-label="@($"Move {name} up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
@@ -27,12 +34,12 @@
         }
     </ol>
     <div class="row">
-        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="() => Save.InvokeAsync(new BallotInput(Ranks, View.ShowOkMarks ? Ok : [], View.ShowOkMarks ? No : []))">Save picks</button>
+        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="SaveBallot">Save picks</button>
         <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
         <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.FirstName can't come</button>
     </div>
 
-    <TeachAnswers Games="View.OfferedGames" NightId="View.GameNightId" PersonId="Who.Id" />
+    <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="() => _changed = true" Busy="Busy" />
 </section>
 
 <ul class="games" aria-label="Games to pick from">
@@ -93,18 +100,57 @@
     private List<Guid> Ok = [];
     private List<Guid> No = [];
 
+    /// <summary>The teach answers being edited (FR-016d), saved with the picks as one ballot.</summary>
+    private Dictionary<Guid, string> Teach = [];
+
+    /// <summary>The ballot's answers were read; until then, with none given here, saving keeps the ballot's own.</summary>
+    private bool _teachLoaded;
+
     private IReadOnlyList<OfferedGameView> Shown => Games ?? View.OfferedGames;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
             _changed = false;
             Ranks = Who.Picks.Take(View.MaxRanks).ToList();
-            Ok = Who.Ok.ToList();
-            No = (Who.No ?? []).ToList();
+            Ok = View.ShowOkMarks ? Who.Ok.ToList() : [];
+            No = View.ShowOkMarks ? (Who.No ?? []).ToList() : [];
+            Teach = [];
+            _teachLoaded = false;
+            // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
+            var r = Link is { } link ? await Api.GetBallotAsync(link, View.GameNightId, Who.Id) : await Api.GetMyBallotAsync(View.GameNightId);
+            if (r.Ok && r.Value?.PersonId == Who.Id && _editing?.Id == Who.Id)
+            {
+                Teach = new Dictionary<Guid, string>(r.Value.Teach ?? new Dictionary<Guid, string>());
+                _teachLoaded = true;
+            }
         }
+    }
+
+    /// <summary>The club link when the page is on it (/n/{link}/…); null when signed in.</summary>
+    private string? Link
+    {
+        get
+        {
+            var path = new Uri(Nav.Uri).AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            return path.Length >= 2 && path[0] == "n" ? Uri.UnescapeDataString(path[1]) : null;
+        }
+    }
+
+    /// <summary>The games the teach answers are for: those on the picks being edited, ranked then OK (FR-016d).</summary>
+    private IReadOnlyList<OfferedGameView> Listed =>
+        Ranks.Concat(View.ShowOkMarks ? Ok : []).Distinct()
+            .Select(id => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
+
+    /// <summary>Picks, marks and teach answers are saved together as one ballot.</summary>
+    private Task SaveBallot()
+    {
+        var ok = View.ShowOkMarks ? Ok : [];
+        var listed = Ranks.Concat(ok).ToHashSet();
+        var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+        return Save.InvokeAsync(new BallotInput(Ranks, ok, View.ShowOkMarks ? No : [], _teachLoaded || teach.Count > 0 ? teach : null));
     }
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
@@ -141,6 +187,73 @@
     {
         _changed = true;
         (Ranks[index], Ranks[index + by]) = (Ranks[index + by], Ranks[index]);
+    }
+
+    /// <summary>A pick dragged from one rank to another: the same as pressing ↑ or ↓ that many times (FR-016).</summary>
+    [JSInvokable]
+    public Task MoveTo(int from, int to)
+    {
+        if (from < 0 || from >= Ranks.Count || to < 0 || to >= Ranks.Count || from == to)
+        {
+            return Task.CompletedTask;
+        }
+
+        for (var i = from; i != to; i += Math.Sign(to - from))
+        {
+            Move(i, Math.Sign(to - from));
+        }
+
+        return InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The grip, focused, takes the arrow keys: up and down move the pick one rank, as the buttons do.</summary>
+    private void GripKey(KeyboardEventArgs e, int index)
+    {
+        if (e.Key == "ArrowUp" && index > 0)
+        {
+            Move(index, -1);
+        }
+        else if (e.Key == "ArrowDown" && index < Ranks.Count - 1)
+        {
+            Move(index, 1);
+        }
+    }
+
+    private ElementReference _ranked;
+    private IJSObjectReference? _drag;
+    private DotNetObjectReference<EditPicks>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                _self = DotNetObjectReference.Create(this);
+                _drag = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor/rankDrag.js");
+                await _drag.InvokeVoidAsync("attach", _ranked, _self);
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page went away first; the buttons still rank.
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_drag is not null)
+        {
+            try
+            {
+                await _drag.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+
+        _self?.Dispose();
     }
 
     private void Mark(Guid id, List<Guid> into, List<Guid> other)

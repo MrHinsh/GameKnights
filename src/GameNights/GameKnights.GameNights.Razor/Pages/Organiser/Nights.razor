@@ -19,7 +19,8 @@
         <a class="button primary" href="/organiser/nights/new">One-off night</a>
     </div>
 </div>
-<p class="help" role="note"><strong>Help:</strong> Each phase stays open until you close it, unless it has a schedule. Close it early, give it more time, or reopen it if someone missed out. Attendees see the change on the club link straight away.</p>
+<p class="help nc-phone">Help: close, extend or reopen a phase. Attendees see it straight away.</p>
+<p class="help nc-wide" role="note"><strong>Help:</strong> Each phase stays open until you close it, unless it has a schedule. Close it early, give it more time, or reopen it if someone missed out. Attendees see the change on the club link straight away.</p>
 
 @if (Error is not null)
 {
@@ -40,7 +41,7 @@
 {
     @if (Error is null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
 }
 else if (View.Night is null)
@@ -76,6 +77,15 @@ else
         </nav>
 
         <div class="night-main">
+            <div class="field nc-phone">
+                <label for="nightpick">Night</label>
+                <select id="nightpick" value="@night.Id" @onchange="e => Choose(Guid.Parse((string)e.Value!))">
+                    @foreach (var item in View.Nights.Where(i => i.Id is not null))
+                    {
+                        <option value="@item.Id">@item.Date.ToString("dddd d MMMM") · @item.Label.Split(" · ")[0]</option>
+                    }
+                </select>
+            </div>
             <section class="panel" aria-labelledby="phases">
                 <div class="row spread">
                     <h2 id="phases">Phases</h2>
@@ -94,16 +104,16 @@ else
                             }
                             else if (p.State == "Open")
                             {
-                                <button class="primary" aria-label="@($"Close {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Close)">Close now</button>
-                                <button aria-label="@($"Extend {p.Name.ToLowerInvariant()}")" @onclick="() => StartExtend(p)">Extend</button>
+                                <button class="primary" disabled="@Busy" aria-label="@($"Close {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Close)">Close now</button>
+                                <button disabled="@Busy" aria-label="@($"Extend {p.Name.ToLowerInvariant()}")" @onclick="() => StartExtend(p)">Extend</button>
                             }
                             else if (p.State == "Closed")
                             {
-                                <button aria-label="@($"Reopen {p.Name.ToLowerInvariant()}")" @onclick="() => Change(p.Kind, Act.Reopen)">Reopen</button>
+                                <button disabled="@Busy" aria-label="@($"Reopen {p.Name.ToLowerInvariant()}")" @onclick="() => Change(p.Kind, Act.Reopen)">Reopen</button>
                             }
                             else
                             {
-                                <button class="primary" aria-label="@($"Open {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Open)">Open now</button>
+                                <button class="primary" disabled="@Busy" aria-label="@($"Open {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Open)">Open now</button>
                             }
                         </div>
                     </div>
@@ -115,8 +125,8 @@ else
                         <div class="row">
                             <label for="newclose">New close</label>
                             <input id="newclose" type="datetime-local" @bind="NewClose" />
-                            <button class="primary" disabled="@(NewClose is null)" @onclick="SaveExtend">Save new time</button>
-                            <button @onclick="KeepOpen">Keep open until I close it</button>
+                            <button class="primary" disabled="@(Busy || NewClose is null)" @onclick="SaveExtend">Save new time</button>
+                            <button disabled="@Busy" @onclick="KeepOpen">Keep open until I close it</button>
                             <button class="link" @onclick="() => Extending = null">Cancel</button>
                         </div>
                         <p class="note">Times are the club's local time. The next phase opens when this one closes.</p>
@@ -126,19 +136,27 @@ else
 
             <section class="panel" aria-labelledby="whole">
                 <h2 id="whole">The whole night</h2>
-                <p class="note">Moving keeps everyone's sign-ups and votes. Cancelling takes the night off the club link.</p>
+                <p class="note nc-wide">Moving keeps everyone's sign-ups and votes. Cancelling tells everyone signed up by email.</p>
                 <div class="row">
-                    <label for="moveto">Move to</label>
-                    <input id="moveto" type="date" @bind="MoveTo" />
-                    <button disabled="@(MoveTo is null)" @onclick="Move">Move to another date</button>
+                    @if (Moving)
+                    {
+                        <label for="moveto">Move to</label>
+                        <input id="moveto" type="date" @bind="MoveTo" />
+                        <button class="primary" disabled="@(Busy || MoveTo is null)" @onclick="Move">Move</button>
+                        <button class="link" @onclick="() => { Moving = false; MoveTo = null; }">Keep the date</button>
+                    }
+                    else
+                    {
+                        <button class="primary" @onclick="() => Moving = true"><span class="nc-wide">Move to another date</span><span class="nc-phone">Move night</span></button>
+                    }
                     @if (ConfirmCancel)
                     {
-                        <button class="danger" @onclick="Cancel">Yes, cancel this night</button>
+                        <button class="danger" disabled="@Busy" @onclick="Cancel">Yes, cancel this night</button>
                         <button class="link" @onclick="() => ConfirmCancel = false">Keep it</button>
                     }
                     else
                     {
-                        <button class="danger" @onclick="() => ConfirmCancel = true">Cancel this night</button>
+                        <button class="danger" @onclick="() => ConfirmCancel = true"><span class="nc-wide">Cancel this night</span><span class="nc-phone">Cancel night</span></button>
                     }
                 </div>
             </section>
@@ -169,7 +187,28 @@ else
     private DateTime? NewClose;
     private DateOnly? MoveTo;
     private bool ConfirmCancel;
+    private bool Moving;
     private string? Notice;
+    private bool Busy;
+
+    /// <summary>Disables the buttons while a change is with the server, so it is not sent twice.</summary>
+    private async Task Run(Func<Task> work)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync() => await Load(NightId);
 
@@ -205,15 +244,20 @@ else
     {
         Extending = null;
         ConfirmCancel = false;
+        Moving = false;
         Nav.NavigateTo($"/organiser/nights?night={id}", replace: true);
         await Load(id);
     }
 
     private static string StateName(string state) => state switch { "Open" => "Open", "Closed" => "Closed", _ => "Not open yet" };
 
-    private async Task Change(string kind, Act act)
+    private Task Change(string kind, Act act) => Run(() => ChangeNow(kind, act));
+
+    private async Task ChangeNow(string kind, Act act)
     {
         var id = View!.Night!.Id;
+        // The board's own words for the phase ("Host call"), never its code name ("HostCall").
+        var name = View.Night.Phases.FirstOrDefault(p => p.Kind == kind)?.Name ?? kind;
         var r = act switch
         {
             Act.Close => await Api.ClosePhaseAsync(id, kind),
@@ -221,7 +265,8 @@ else
             _ => await Api.ReopenPhaseAsync(id, kind, null),
         };
         Show(r);
-        Status = r.Ok ? $"{kind} {act.ToString().ToLowerInvariant()}d." : null;
+        var done = act switch { Act.Close => "closed", Act.Open => "opened", _ => "reopened" };
+        Status = r.Ok ? $"{name} {done}." : null;
     }
 
     private void StartExtend(PhaseControlView p)
@@ -234,7 +279,9 @@ else
 
     private async Task KeepOpen() => await Extend(null);
 
-    private async Task Extend(DateTime? local)
+    private Task Extend(DateTime? local) => Run(() => ExtendNow(local));
+
+    private async Task ExtendNow(DateTime? local)
     {
         DateTimeOffset? until = null;
         if (local is { } l)
@@ -252,7 +299,9 @@ else
         }
     }
 
-    private async Task Move()
+    private Task Move() => Run(MoveNow);
+
+    private async Task MoveNow()
     {
         var id = View!.Night!.Id;
         var r = await Api.MoveNightAsync(id, MoveTo!.Value);
@@ -261,6 +310,7 @@ else
             Status = $"Moved to {MoveTo:dddd d MMMM}.";
             Notice = r.Value!.WhatsAppNotice;
             MoveTo = null;
+            Moving = false;
             await Load(id);
         }
         else
@@ -269,7 +319,9 @@ else
         }
     }
 
-    private async Task Cancel()
+    private Task Cancel() => Run(CancelNow);
+
+    private async Task CancelNow()
     {
         var r = await Api.CancelNightAsync(View!.Night!.Id);
         ConfirmCancel = false;

@@ -48,7 +48,7 @@ public sealed class FirstRunApp : IAsyncLifetime
             var sp = scope.ServiceProvider;
             async Task<PersonId> Account(string email, string name)
             {
-                var id = (await sp.GetRequiredService<ISignIn>().SignInAsync(DevelopmentSignIn.Provider, email, email, name, default)).Value!.Id;
+                var id = (await sp.GetRequiredService<ISignIn>().SignInAsync(DevelopmentSignIn.Provider, email, SignInEmail.Verified(email), name, default)).Value!.Id;
                 sp.GetRequiredService<DevAccounts>().All.Add(id);
                 return id;
             }

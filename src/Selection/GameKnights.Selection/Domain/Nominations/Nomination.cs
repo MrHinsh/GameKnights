@@ -24,6 +24,9 @@ public sealed class Nomination
     /// <summary>The host's tutorial link for the game (FR-012a), when they gave one.</summary>
     public string? TutorialLink { get; private set; }
 
+    /// <summary>The host's table-teach switch for their table (FR-046a, T221); null follows the club's policy.</summary>
+    public bool? TableTeach { get; private set; }
+
     private List<NominationExpansion> _expansions = [];
 
     /// <summary>The expansions the host will bring, from BGG's list or as free text (FR-037).</summary>
@@ -43,6 +46,8 @@ public sealed class Nomination
     internal void SetTeaching(TeachingChoice teaching) => Teaching = teaching;
 
     internal void SetTutorialLink(string? link) => TutorialLink = link;
+
+    internal void SetTableTeach(bool? on) => TableTeach = on;
 
     internal void AddExpansion(NominationExpansion expansion) => _expansions.Add(expansion);
 
@@ -65,6 +70,13 @@ public sealed class Nomination
         {
             CopyOwnerPersonId = to;
         }
+    }
+
+    /// <summary>Undo a merge (FR-006a): host and copy owner go back to who they were.</summary>
+    public void GiveBack(PersonId host, PersonId copyOwner)
+    {
+        HostPersonId = host;
+        CopyOwnerPersonId = copyOwner;
     }
 }
 
@@ -142,6 +154,13 @@ public static class HostCall
     }
 
     /// <summary>The tutorial link (FR-012a): an http or https address, or empty to clear it.</summary>
+    /// <summary>The host turns table teach on or off for their own table, or back to the club's policy (null).</summary>
+    public static Result<bool> SetTableTeach(Nomination nomination, bool? on)
+    {
+        nomination.SetTableTeach(on);
+        return Result<bool>.Ok(true);
+    }
+
     public static Result<bool> SetTutorialLink(Nomination nomination, string? link)
     {
         var text = link?.Trim();

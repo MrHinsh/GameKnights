@@ -17,3 +17,16 @@ public interface INotificationsRepository
     GameKnights.SharedKernel.Events.IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
+
+/// <summary>Driven port: people's browser push subscriptions (board 19).</summary>
+public interface IPushSubscriptions
+{
+    Task<IReadOnlyList<PushSubscription>> GetForAsync(PersonId person, CancellationToken ct);
+    Task<PushSubscription?> GetAsync(Guid id, CancellationToken ct);
+    Task<PushSubscription?> GetByEndpointAsync(string endpoint, CancellationToken ct);
+    /// <summary>Whether this event's browser notification was already queued to this subscription.</summary>
+    Task<bool> WasPushedAsync(Guid eventId, PersonId person, Guid subscription, CancellationToken ct);
+    void Add(PushSubscription subscription);
+    void Remove(PushSubscription subscription);
+    Task SaveAsync(CancellationToken ct);
+}

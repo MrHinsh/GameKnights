@@ -1,35 +1,20 @@
-@* Search, filters and sort for the offered games (FR-018a), on the game night page and the vote screen. *@
-<div class="finder">
-    <div class="row">
-        <label for="@($"{Id}-q")" class="sr-only">Find a game, host or player</label>
-        <input id="@($"{Id}-q")" type="search" placeholder="Find a game, host or player" value="@Finder.Search"
-               @oninput="e => Change(Finder with { Search = e.Value as string })" />
-        <label for="@($"{Id}-sort")">Sort</label>
-        <select id="@($"{Id}-sort")" value="@Finder.Sort" @onchange="e => Change(Finder with { Sort = e.Value as string ?? OfferedGameFinder.MostWanted })">
-            <option value="@OfferedGameFinder.MostWanted">Most wanted</option>
-            <option value="@OfferedGameFinder.ByHost">By host</option>
-            <option value="@OfferedGameFinder.ByName">A to Z</option>
-        </select>
-    </div>
-    <div class="row" role="group" aria-label="Filter games">
-        <span>Filter</span>
-        @Filter("complexity", "Complexity", Finder.Complexity)
-        @Filter("host", "Host", Finder.Hosts)
-        @Filter("mechanism", "BGG mechanisms", Finder.Mechanisms)
-        <span class="note" aria-live="polite">@OfferedGameFinder.Shown(Shown, Games.Count)</span>
-    </div>
+@* Search, filters and sort for the offered games (FR-018a), on the game night page and the vote screen: the shared
+   GameFilterBar (the Collection's approved bar), every change applied at once, with the chosen filters as chips. *@
+<GameFilterBar Id="@Id" Class="finder" Label="Filter games" SearchLabel="Find a game, host or player" SearchPlaceholder="Find a game, host or player"
+               Search="@Finder.Search" SearchChanged="s => Change(Finder with { Search = s })" Fields="Fields" FieldChanged="Set"
+               Sorts="GameSorts.All" Sort="@Finder.Sort" SortChanged="s => Change(Finder with { Sort = s })">
+    <p class="note hi-full" aria-live="polite">@OfferedGameFinder.Shown(Shown, Games.Count)</p>
     @if (Finder.AnyFilter)
     {
-        <div class="row">
+        <div class="row hi-full">
             @foreach (var (filter, choice) in Active())
             {
-                <span class="chip">@choice <button class="link" aria-label="@($"Remove filter {choice}")" @onclick="() => Toggle(filter, choice)">×</button></span>
+                <span class="chip">@Words(filter, choice) <button type="button" class="link" aria-label="@($"Remove filter {Words(filter, choice)}")" @onclick="() => Toggle(filter, choice)">×</button></span>
             }
-            <button class="link" @onclick="() => Change(Finder with { Complexity = null, Hosts = null, Mechanisms = null })">Clear all</button>
+            <button type="button" class="link" @onclick="() => Change(Finder with { Complexity = null, GameTypes = null, Hosts = null, Mechanisms = null })">Clear all</button>
         </div>
     }
-</div>
-
+</GameFilterBar>
 @code {
     /// <summary>Every offered game, before search and filters.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<OfferedGameView> Games { get; set; } = [];
@@ -44,18 +29,28 @@
     /// <summary>Keeps ids apart when a page has two finders.</summary>
     [Parameter] public string Id { get; set; } = "find";
 
-    private RenderFragment Filter(string filter, string label, IReadOnlyCollection<string>? chosen) => @<details class="filter">
-        <summary>@label@(chosen is { Count: > 0 } c ? $" ({c.Count})" : "")</summary>
-        <div class="choices" role="group" aria-label="@label">
-            @foreach (var (choice, count) in OfferedGameFinder.Choices(Games, filter))
-            {
-                <button class="choice" aria-pressed="@((chosen?.Contains(choice) ?? false) ? "true" : "false")" @onclick="() => Toggle(filter, choice)">@choice <span class="meta">@count</span></button>
-            }
-        </div>
-    </details>;
+    private IReadOnlyList<FilterBarField> Fields =>
+    [
+        Field("complexity", "Complexity", Finder.Complexity),
+        Field("gametype", "Game type", Finder.GameTypes),
+        Field("host", "Host", Finder.Hosts),
+        Field("mechanism", "BGG mechanisms", Finder.Mechanisms),
+    ];
+
+    private FilterBarField Field(string filter, string label, IReadOnlyCollection<string>? chosen) =>
+        new(filter, label, [.. OfferedGameFinder.Choices(Games, filter).Select(c => new FilterBarChoice(c.Item1, Words(filter, c.Item1), c.Item2))], chosen ?? [], true);
+
+    private Task Set(FilterBarChange c) => Change(c.Key switch
+    {
+        "complexity" => Finder with { Complexity = c.Chosen },
+        "gametype" => Finder with { GameTypes = c.Chosen },
+        "host" => Finder with { Hosts = c.Chosen },
+        _ => Finder with { Mechanisms = c.Chosen },
+    });
 
     private IEnumerable<(string Filter, string Choice)> Active() =>
         (Finder.Complexity ?? []).Select(c => ("complexity", c))
+            .Concat((Finder.GameTypes ?? []).Select(t => ("gametype", t)))
             .Concat((Finder.Hosts ?? []).Select(h => ("host", h)))
             .Concat((Finder.Mechanisms ?? []).Select(m => ("mechanism", m)));
 
@@ -65,9 +60,13 @@
     private Task Toggle(string filter, string choice) => Change(filter switch
     {
         "complexity" => Finder with { Complexity = Flip(Finder.Complexity, choice) },
+        "gametype" => Finder with { GameTypes = Flip(Finder.GameTypes, choice) },
         "host" => Finder with { Hosts = Flip(Finder.Hosts, choice) },
         _ => Finder with { Mechanisms = Flip(Finder.Mechanisms, choice) },
     });
+
+    /// <summary>A choice as people read it: "Children's" for the ChildrensGames type (T248).</summary>
+    private static string Words(string filter, string choice) => filter == "gametype" ? GameTypes.Label(choice) : choice;
 
     private Task Change(OfferedGameFinder finder) => FinderChanged.InvokeAsync(finder);
 }

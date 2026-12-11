@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
@@ -43,7 +44,18 @@ public static class Auth0AccessToken
 
             o.Authority = authority.ToString();
             o.Audience = config["Auth0:Audience"];
-            o.Events = new JwtBearerEvents { OnTokenValidated = SignInMemberAsync };
+            o.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = SignInMemberAsync,
+                // Why an assistant's token was refused, without the token itself (an expired, wrong-audience or opaque token).
+                OnAuthenticationFailed = c =>
+                {
+                    c.HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()
+                        .CreateLogger("GameKnights.Mcp.AccessToken")
+                        .LogWarning("MCP access token refused: {Reason}", c.Exception.GetType().Name + ": " + c.Exception.Message);
+                    return Task.CompletedTask;
+                },
+            };
         });
     }
 
@@ -52,17 +64,34 @@ public static class Auth0AccessToken
     {
         var token = context.Principal!;
         var subject = token.FindFirstValue("sub");
-        var email = token.FindFirstValue("email");
+        var email = Auth0Email.From(token);
         var name = token.FindFirstValue("name");
         var ct = context.HttpContext.RequestAborted;
-        if (string.IsNullOrEmpty(email))
+        if (email is null || string.IsNullOrEmpty(token.FindFirstValue("email_verified")))
         {
-            // Access tokens often leave the profile out; the tenant's userinfo endpoint gives it for this token.
-            (email, name) = await ProfileAsync(context, ct);
+            // Access tokens often leave the profile out; the tenant's userinfo endpoint gives it, with email_verified, for this token.
+            var (profileEmail, profileName) = await ProfileAsync(context, ct);
+            if (profileEmail is not null)
+            {
+                (email, name) = (profileEmail, profileName ?? name);
+            }
         }
 
-        if (string.IsNullOrEmpty(subject) || string.IsNullOrEmpty(email))
+        var services0 = context.HttpContext.RequestServices;
+        if (!string.IsNullOrEmpty(subject) && email is null
+            && await services0.GetRequiredService<IPeopleQueries>().GetBySignInAsync(Auth0SignIn.Provider, subject, ct) is { } known)
         {
+            // Assistants often ask only for offline_access, so the token carries no email and userinfo refuses it.
+            // Someone who has signed in on the site with this same Auth0 identity is known by it: no email needed.
+            context.Principal = await services0.GetRequiredService<IClubPrincipals>().ForAsync(known, ct);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(subject) || email is null)
+        {
+            context.HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()
+                .CreateLogger("GameKnights.Mcp.AccessToken")
+                .LogWarning("MCP access token refused: no email from the token or userinfo (scope: {Scope})", token.FindFirstValue("scope"));
             context.Fail("Auth0 did not give an email address.");
             return;
         }
@@ -78,7 +107,7 @@ public static class Auth0AccessToken
         context.Principal = await services.GetRequiredService<IClubPrincipals>().ForAsync(signedIn.Value!, ct);
     }
 
-    private static async Task<(string? Email, string? Name)> ProfileAsync(TokenValidatedContext context, CancellationToken ct)
+    private static async Task<(SignInEmail? Email, string? Name)> ProfileAsync(TokenValidatedContext context, CancellationToken ct)
     {
         var raw = context.HttpContext.Request.Headers.Authorization.ToString();
         if (!raw.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
@@ -95,7 +124,7 @@ public static class Auth0AccessToken
         }
 
         using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        string? Read(string p) => json.RootElement.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-        return (Read("email"), Read("name"));
+        var name = json.RootElement.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+        return (Auth0Email.From(json.RootElement), name);
     }
 }

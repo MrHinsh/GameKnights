@@ -22,6 +22,11 @@ namespace GameKnights.Notifications.Data.Migrations
                     b.Property<Guid>("PersonId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BrowserOn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Off")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -87,6 +92,11 @@ namespace GameKnights.Notifications.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("EventId")
                         .HasColumnType("TEXT");
 
@@ -124,12 +134,45 @@ namespace GameKnights.Notifications.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EventId", "PersonId")
-                        .IsUnique();
-
                     b.HasIndex("Status", "QueuedAt");
 
+                    b.HasIndex("EventId", "PersonId", "Channel", "Address")
+                        .IsUnique();
+
                     b.ToTable("notifications_Message", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.Notifications.Domain.PushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("notifications_PushSubscription", (string)null);
                 });
 
             modelBuilder.Entity("GameKnights.SharedKernel.Data.InboxRecord", b =>

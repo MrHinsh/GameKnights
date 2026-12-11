@@ -8,7 +8,8 @@ public sealed record PastTable(GameId GameId, PersonId Host, int MinPlayers, int
 
 /// <summary>
 /// Driving port: a past night's tables (the club import), written straight as the published tables.
-/// Nobody is told; only organisers may do it; a night that already has tables keeps them.
+/// Nobody is told; only organisers may do it. A night whose published tables are all among the given ones
+/// (same game and host) takes the given tables, players included; a night with any other published table keeps it.
 /// </summary>
 public interface IRecordPastTables
 {

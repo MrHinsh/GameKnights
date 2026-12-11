@@ -1,0 +1,131 @@
+@page "/past-nights/{Date}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>@(View is null ? "Past night" : $"Past night · {Long(View.Date)}")</PageTitle>
+
+@* Boards 33 (desktop) and 33b (phone), docs/design-canvas/PastNight.dc.html and PastNightPhone.dc.html, approved
+   2026-12-11: one past night, read-only. Its published tables in the shared table view (board 4, TableCard), each
+   with its host and how many played, the host counted once; the games its hosts offered, ran or no table; who came;
+   and the previous and next nights that were not cancelled. Members and organisers only. *@
+<div class="me-page wide pn-page">
+    <a class="pn-back" href="/past-nights">‹ Past nights</a>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    else if (View is null)
+    {
+        <p class="skeleton" role="status">Loading…</p>
+    }
+    else
+    {
+        <div>
+            <p class="hi-club">Past night</p>
+            <h1>@Long(View.Date)</h1>
+            <p class="lead pn-when">@($"{View.StartTime:HH\\:mm}–{View.ClosingTime:HH\\:mm}") · @View.Venue</p>
+            <p class="pn-facts">
+                <span class="hi-fact">@Plural(View.Tables.Count, "table")</span>
+                <span class="hi-fact">@View.People.Count people seated</span>
+                <span class="hi-fact">@Plural(View.Games.Count, "game") offered</span>
+            </p>
+        </div>
+
+        <section class="panel" aria-labelledby="pn-tables">
+            <h2 id="pn-tables">Tables</h2>
+            <p class="me-hint">As published that night: the game, its host and who was seated.</p>
+            @if (View.Tables.Count == 0)
+            {
+                <p class="note">No tables were published for this night.</p>
+            }
+            else
+            {
+                <ol class="bt-cards public-tables pn-tables" aria-label="Tables">
+                    @foreach (var t in View.Tables)
+                    {
+                        <li @key="t.TableNo">
+                            <TableCard HeadingId="@($"pn-t{t.TableNo}")">
+                                <Heading>Table @t.TableNo: @t.GameName</Heading>
+                                <ChildContent>
+                                    <p class="bt-rank">Hosted by @t.Host · @Plural(t.PlayerCount, "player")</p>
+                                    <p class="pn-players">@string.Join(", ", t.Players)</p>
+                                </ChildContent>
+                            </TableCard>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+
+        <section class="panel" aria-labelledby="pn-games">
+            <h2 id="pn-games">Games offered</h2>
+            <p class="me-hint">Every game a host brought, and whether it got a table.</p>
+            <ul class="pn-games">
+                @foreach (var g in View.Games)
+                {
+                    <li class="pn-game @(g.Ran ? null : "off")">
+                        <h3>@g.GameName</h3>
+                        <p class="me-hint">Host @g.Host</p>
+                        <span class="hi-pill @(g.Ran ? "pn-ran" : "hi-cancelled")">@(g.Ran ? "Ran" : "No table")</span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="pn-who">
+            <h2 id="pn-who">Who came (@View.People.Count)</h2>
+            <ul class="pn-who" aria-label="Who came">
+                @foreach (var p in View.People)
+                {
+                    <li>@p</li>
+                }
+            </ul>
+            <p class="me-hint">First names, with a surname initial where two share a name.</p>
+        </section>
+
+        <nav class="pn-other" aria-label="Other nights">
+            @if (View.Previous is { } prev)
+            {
+                <a class="button me-cancel" rel="prev" href="@($"/past-nights/{prev:yyyy-MM-dd}")">@("‹ Previous:")&nbsp;<span class="pn-long">@Long(prev)</span><span class="pn-short">@Short(prev)</span></a>
+            }
+            @if (View.Next is { } next)
+            {
+                <a class="button me-cancel" rel="next" href="@($"/past-nights/{next:yyyy-MM-dd}")">@("Next:")&nbsp;<span class="pn-long">@Long(next)</span><span class="pn-short">@Short(next)</span>@(" ›")</a>
+            }
+        </nav>
+    }
+</div>
+
+<p class="help" role="note"><strong>Help:</strong> Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once.</p>
+
+@code {
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+    [Parameter] public string Date { get; set; } = "";
+
+    private PastNightPageView? View;
+    private string? Error;
+
+    private static string Long(DateOnly d) => d.ToString("dddd d MMMM yyyy", En);
+
+    private static string Short(DateOnly d) => d.ToString("d MMM yyyy", En);
+
+    private static string Plural(int n, string word) => $"{n} {word}{(n == 1 ? "" : "s")}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        View = null;
+        Error = null;
+        if (!DateOnly.TryParseExact(Date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date))
+        {
+            Error = "A past night is opened by its date, as 2026-11-30.";
+            return;
+        }
+
+        var r = await Api.GetPastNightAsync(date);
+        View = r.Ok ? r.Value : null;
+        Error = r.Ok ? null : r.Message;
+    }
+}

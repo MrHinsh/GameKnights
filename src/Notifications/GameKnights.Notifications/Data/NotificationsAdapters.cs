@@ -20,6 +20,7 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
     public DbSet<ChannelPreference> Preferences => Set<ChannelPreference>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<EmailSetup> EmailSetups => Set<EmailSetup>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -41,13 +42,26 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
             e.ToTable(TableName("ChannelPreference"));
             e.HasKey(p => p.PersonId);
             e.Property(p => p.Off).HasConversion(v => ToText(v), v => FromText(v), KindsComparer).HasMaxLength(200).IsRequired();
+            e.Property(p => p.BrowserOn).HasConversion(v => ToText(v), v => FromText(v), KindsComparer).HasMaxLength(200).IsRequired();
+        });
+        modelBuilder.Entity<PushSubscription>(e =>
+        {
+            e.ToTable(TableName("PushSubscription"));
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.Property(s => s.Endpoint).HasMaxLength(PushSubscription.MaxEndpointLength);
+            e.Property(s => s.P256dh).HasMaxLength(200);
+            e.Property(s => s.Auth).HasMaxLength(100);
+            e.HasIndex(s => s.PersonId);
         });
         modelBuilder.Entity<Message>(e =>
         {
             e.ToTable(TableName("Message"));
             e.HasKey(m => m.Id);
-            e.HasIndex(m => new { m.EventId, m.PersonId }).IsUnique();
+            // One email per event and person, and one browser notification per event and browser (Address is its subscription).
+            e.HasIndex(m => new { m.EventId, m.PersonId, m.Channel, m.Address }).IsUnique();
             e.Property(m => m.Kind).HasConversion<string>().HasMaxLength(40);
+            e.Property(m => m.Channel).HasConversion<string>().HasMaxLength(20);
             e.Property(m => m.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(m => m.Link).HasMaxLength(2000);
             e.Property(m => m.Address).HasMaxLength(320);
@@ -78,7 +92,7 @@ public sealed class NotificationsRepository(NotificationsDbContext db) : INotifi
     public void Add(ChannelPreference preference) => db.Preferences.Add(preference);
 
     public Task<bool> WasSentAsync(Guid eventId, PersonId person, CancellationToken ct) =>
-        db.Messages.AnyAsync(m => m.EventId == eventId && m.PersonId == person, ct);
+        db.Messages.AnyAsync(m => m.EventId == eventId && m.PersonId == person && m.Channel == MessageChannel.Email, ct);
 
     public void Add(Message message) => db.Messages.Add(message);
 
@@ -87,6 +101,30 @@ public sealed class NotificationsRepository(NotificationsDbContext db) : INotifi
         (await db.Messages.Where(m => m.Status == MessageStatus.Pending).ToListAsync(ct)).OrderBy(m => m.QueuedAt).Take(max).ToList();
 
     public GameKnights.SharedKernel.Events.IOutbox Outbox => db;
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
+/// <summary>People's browser push subscriptions.</summary>
+public sealed class PushSubscriptions(NotificationsDbContext db) : IPushSubscriptions
+{
+    public async Task<IReadOnlyList<PushSubscription>> GetForAsync(PersonId person, CancellationToken ct) =>
+        await db.PushSubscriptions.Where(s => s.PersonId == person).ToListAsync(ct);
+
+    public Task<PushSubscription?> GetAsync(Guid id, CancellationToken ct) => db.PushSubscriptions.FirstOrDefaultAsync(s => s.Id == id, ct);
+
+    public Task<PushSubscription?> GetByEndpointAsync(string endpoint, CancellationToken ct) =>
+        db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == endpoint, ct);
+
+    public Task<bool> WasPushedAsync(Guid eventId, PersonId person, Guid subscription, CancellationToken ct)
+    {
+        var address = subscription.ToString();
+        return db.Messages.AnyAsync(m => m.EventId == eventId && m.PersonId == person && m.Channel == MessageChannel.Browser && m.Address == address, ct);
+    }
+
+    public void Add(PushSubscription subscription) => db.PushSubscriptions.Add(subscription);
+
+    public void Remove(PushSubscription subscription) => db.PushSubscriptions.Remove(subscription);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
@@ -119,8 +157,11 @@ public static class NotificationsModule
     {
         services.AddScoped<INotificationsRepository, NotificationsRepository>();
         services.AddScoped<IChannelPreferences, ChannelPreferences>();
+        services.AddScoped<IPushSubscriptions, PushSubscriptions>();
+        services.AddScoped<IBrowserPush, BrowserPush>();
         services.AddScoped<ISetMemberEmails, SetMemberEmails>();
         services.AddScoped<IDomainEventHandler<GameKnights.Membership.Contracts.RoleChanged>, TellPersonRoleChanged>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.NameClaimed>, TellOrganisersNameClaimed>();
         services.AddScoped<IEmailSetupStore, EmailSetupStore>();
         services.AddSingleton<ISecretProtector, DataProtectionSecrets>();
         services.AddScoped<EmailSetupUseCases>();

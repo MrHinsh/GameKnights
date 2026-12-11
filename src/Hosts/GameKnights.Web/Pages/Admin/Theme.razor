@@ -3,49 +3,63 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
-@* Organiser: the club's theme (docs/design.md, Layout and club theme; FR-038). Every theme passes WCAG AA; the check is a unit test, not part of the page (FR-033). *@
+@* System admin: the club's theme (board 25, docs/design-canvas/AdminTheme.dc.html; FR-038). Every theme passes WCAG AA;
+   the check is a unit test, not part of the page (FR-033, T214). Each choice previews itself in its own theme roles. *@
 
-<PageTitle>Club theme</PageTitle>
-
-<p class="help" role="note"><strong>Help:</strong> Choose the colours, fonts and logo every page uses. Every theme meets WCAG 2.2 AA contrast. OK, warning and error colours keep the same hues in every theme, lighter on dark themes.</p>
+<PageTitle>Theme</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<h1>Club theme</h1>
+<div class="adm-page">
+    <h1>Theme</h1>
 
-@if (Error is not null)
-{
-    <p class="problem" role="alert">@Error</p>
-}
+    <p class="help" role="note"><strong>Help:</strong> The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.</p>
 
-@if (View is null)
-{
-    @if (Error is null)
+    @if (Error is not null)
     {
-        <p>Loading…</p>
+        <p class="problem" role="alert">@Error</p>
     }
-}
-else
-{
-    <fieldset>
-        <legend>Theme for @View.ClubName</legend>
-        @foreach (var t in View.Themes)
+
+    @if (View is null)
+    {
+        @if (Error is null)
         {
-            <div class="row">
-                <input type="radio" id="@($"theme-{t.Theme}")" name="theme" value="@t.Theme" checked="@(Chosen == t.Theme)" @onchange="() => Chosen = t.Theme" />
-                <label for="@($"theme-{t.Theme}")">@t.Name@(t.Dark ? " (dark)" : "")@(t.Current ? ", in use" : "")</label>
-            </div>
+            <p class="skeleton" role="status">Loading…</p>
         }
-    </fieldset>
-
-    @if (View.Themes.FirstOrDefault(t => t.Theme == Chosen) is { } chosen)
-    {
-        <div class="row">
-            <button class="primary" disabled="@(Busy || chosen.Current)" @onclick="Save">Use this theme</button>
-            <a href="/organiser">Back to the dashboard</a>
-        </div>
     }
-}
+    else
+    {
+        <section class="panel" aria-labelledby="pick">
+            <h2 id="pick">Club theme</h2>
+            <fieldset class="adm-themes">
+                <legend class="sr-only">Theme for @View.ClubName</legend>
+                @foreach (var t in View.Themes)
+                {
+                    <label class="adm-theme" for="@($"theme-{t.Theme}")">
+                        <span class="adm-tog">
+                            <input type="radio" id="@($"theme-{t.Theme}")" name="theme" value="@t.Theme" checked="@(Chosen == t.Theme)" @onchange="() => Chosen = t.Theme" />
+                            @t.Name@(t.Dark ? " (dark)" : "")
+                            @if (t.Current)
+                            {
+                                <span class="pill adm-pill-current">Current</span>
+                            }
+                        </span>
+                        <span class="adm-preview" data-theme="@t.Theme" aria-hidden="true">
+                            <span class="adm-preview-head"><span class="mark">@(t.Theme == "ssbg" ? "" : Initials)</span>@PreviewDate</span>
+                            <span class="pills"><span class="pill p1">1st pick</span><span class="pill p2">2nd pick</span><a tabindex="-1">A link</a></span>
+                        </span>
+                        <span class="note">@Describe(t)</span>
+                    </label>
+                }
+            </fieldset>
+            <p class="note">Every theme passes the AA contrast check before it ships, so there is no check to run here.</p>
+            <div class="adm-actions">
+                <button class="primary" disabled="@(Busy || Chosen == View.Current)" aria-busy="@(Busy ? "true" : null)" @onclick="Save">Save theme</button>
+                <button class="me-cancel" disabled="@(Busy || Chosen == View.Current)" @onclick="() => Chosen = View.Current">Cancel</button>
+            </div>
+        </section>
+    }
+</div>
 
 @code {
     private ThemeSettingsView? View;
@@ -54,6 +68,18 @@ else
     private string? Status;
     private bool Busy;
     private bool Live;
+
+    private static string PreviewDate => DateTime.Today.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+
+    private string Initials => View is null ? "" : string.Concat(View.ClubName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Where(w => char.IsLetterOrDigit(w[0])).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    private static string Describe(ThemeChoiceView t) => t.Theme switch
+    {
+        "ssbg" => "Dark: black page, white text, yellow and blue accents. Outfit and Inter.",
+        "neutral" => "Plain and light, with the club's initials instead of a logo.",
+        _ => t.Dark ? "Dark." : "Light.",
+    };
 
     protected override void OnAfterRender(bool firstRender)
     {

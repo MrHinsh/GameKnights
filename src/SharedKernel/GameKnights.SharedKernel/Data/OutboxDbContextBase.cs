@@ -63,6 +63,19 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
         });
     }
 
+    /// <summary>
+    /// Maps the module's merge records (FR-006a): what a merge of people changed, kept so it can be undone exactly.
+    /// Only modules that change data on a merge call it.
+    /// </summary>
+    protected void MapMergeRecords(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<MergeRecord>(e =>
+        {
+            e.ToTable(TableName("MergeRecord"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Kind).HasMaxLength(64);
+            e.HasIndex(x => new { x.From, x.To });
+        });
+
     /// <summary>Table name: plain under SQL Server (schemas separate modules), prefixed elsewhere.</summary>
     protected string TableName(string name) => Database.IsSqlServer() ? name : $"{Schema}_{name}";
 

@@ -1,0 +1,376 @@
+using GameKnights.Library.Contracts;
+using GameKnights.Library.Domain;
+using GameKnights.People.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+
+namespace GameKnights.Library.Application;
+
+/// <summary>Driven port: members' collections and their sync state.</summary>
+public interface IMemberCollectionRepository
+{
+    Task<MemberCollection?> GetAsync(PersonId person, CancellationToken ct);
+    Task<IReadOnlyList<MemberCollection>> GetDueAsync(DateTimeOffset now, int take, CancellationToken ct);
+    /// <summary>Every entry, owned or wanted, of every member with a BGG username.</summary>
+    Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct);
+    Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+    /// <summary>BGG ids in members' collections that have no game details cached yet.</summary>
+    Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct);
+    /// <summary>
+    /// One page of the club's collection (owned BGG games and games not on BGG), filtered, counted and ordered by name in
+    /// the store, with the owners and mechanisms the whole collection has for the filters.
+    /// </summary>
+    Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct);
+    /// <summary>Everyone who owns a game in the collection or added a game not on BGG.</summary>
+    Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct);
+    void Add(MemberCollection collection);
+    void Remove(MemberCollection collection);
+    Task SaveAsync(CancellationToken ct);
+}
+
+/// <summary>
+/// The Collection's filters as the store runs them (board 21). Within each list a game matches any entry (none: no
+/// filter); across them it matches all. Types: any of them, or Unclassified for a game with none.
+/// </summary>
+public sealed record CollectionSearch(
+    string? Name, IReadOnlyList<WeightRange> Weights, bool MatchesNothing,
+    IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take,
+    string Sort = GameSorts.ByName, IReadOnlyList<PersonId>? HostOrder = null);
+
+/// <summary>
+/// One complexity band's weights: Over and Below are exclusive, From and AtMost inclusive; a game with no details has
+/// weight 0.
+/// </summary>
+public sealed record WeightRange(decimal? Over = null, decimal? From = null, decimal? Below = null, decimal? AtMost = null)
+{
+    public bool Holds(decimal w) => (Over is not { } o || w > o) && (From is not { } f || w >= f) && (Below is not { } b || w < b) && (AtMost is not { } m || w <= m);
+}
+
+/// <summary>A game in the collection: by BGG id, or (for a game not on BGG) by its game id.</summary>
+public sealed record CollectionKey(int? BggId, GameId? GameId);
+
+public sealed record CollectionSlice(
+    IReadOnlyList<CollectionKey> Page, int Total, int Matching, IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms);
+
+/// <summary>
+/// Keeps members' BGG collections in the library (T236, T240). A sync is a queued job: the minute worker runs
+/// the due ones under the one BGG lease, through the throttled BGG client, so BGG is never called while a
+/// member waits. A 202 ("try again shortly"), 429 or failure is retried with a growing wait, then parked until
+/// the next night; the last good read stays. Details for games not yet cached follow in batches.
+/// </summary>
+public sealed class SyncMemberCollections(
+    IMemberCollectionRepository collections,
+    IGameRepository games,
+    IMemberCollectionImport bgg,
+    IGameReference reference,
+    ILease lease,
+    TimeProvider clock) : ISyncMemberCollections
+{
+    /// <summary>The BGG lease every BGG caller shares (RefreshGames holds the same one).</summary>
+    public const string LeaseName = "bgg-refresh";
+
+    /// <summary>At most this many games' details are fetched per run (20 to a BGG request).</summary>
+    public const int DetailsPerRun = 40;
+
+    public async Task UsernameChangedAsync(PersonId person, string? bggUsername, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var mine = await collections.GetAsync(person, ct);
+        if (string.IsNullOrWhiteSpace(bggUsername))
+        {
+            // A member who clears their username adds no games and is not counted (T236, T241).
+            if (mine is not null)
+            {
+                collections.Remove(mine);
+                await collections.SaveAsync(ct);
+            }
+
+            return;
+        }
+
+        if (mine is null)
+        {
+            collections.Add(MemberCollection.Start(person, bggUsername, now));
+        }
+        else
+        {
+            mine.ChangeUsername(bggUsername, now);
+        }
+
+        await collections.SaveAsync(ct);
+    }
+
+    public async Task<Result<CollectionSyncDto>> RequestAsync(PersonId person, CancellationToken ct)
+    {
+        var mine = await collections.GetAsync(person, ct);
+        if (mine is null)
+        {
+            return Refuse.Invalid("no-bgg-username", "Set your BGG username on My account first.");
+        }
+
+        mine.Queue(clock.GetUtcNow());
+        await collections.SaveAsync(ct);
+        return Result<CollectionSyncDto>.Ok(mine.ToDto());
+    }
+
+    public async Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) =>
+        (await collections.GetAsync(person, ct))?.ToDto();
+
+    public async Task<int> RunDueAsync(int batch, CancellationToken ct)
+    {
+        if (!await lease.TryAcquireAsync(LeaseName, TimeSpan.FromMinutes(2), ct))
+        {
+            return 0;
+        }
+
+        var ran = 0;
+        foreach (var due in await collections.GetDueAsync(clock.GetUtcNow(), batch, ct))
+        {
+            try
+            {
+                var items = await bgg.ReadAsync(due.BggUsername, ct);
+                if (items is null)
+                {
+                    due.UnknownUser(clock.GetUtcNow());
+                }
+                else
+                {
+                    due.Merge(items, clock.GetUtcNow());
+                }
+            }
+            catch (HttpRequestException)
+            {
+                due.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
+            }
+
+            await collections.SaveAsync(ct);
+            ran++;
+        }
+
+        await FetchMissingDetailsAsync(ct);
+        return ran;
+    }
+
+    /// <summary>Details for games in members' collections not yet cached, a batch at a time, behind nominations and searches.</summary>
+    private async Task FetchMissingDetailsAsync(CancellationToken ct)
+    {
+        var missing = await collections.GetMissingDetailsAsync(DetailsPerRun, ct);
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        IReadOnlyList<GameReferenceData> fetched;
+        try
+        {
+            fetched = await reference.GetManyAsync(missing, ct);
+        }
+        catch (HttpRequestException)
+        {
+            return; // Listed with "details on the way"; the next run tries again.
+        }
+
+        var now = clock.GetUtcNow();
+        foreach (var data in fetched.GroupBy(d => d.BggId).Select(g => g.First()))
+        {
+            if (await games.FindByBggIdAsync(data.BggId, ct) is null)
+            {
+                var game = Game.FromReference(data, now);
+                games.Add(game);
+                games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
+            }
+        }
+
+        await games.SaveAsync(ct);
+    }
+}
+
+/// <summary>People's BggUsernameChanged (My account, T237) queues the member's collection sync.</summary>
+public sealed class SyncOnBggUsernameChanged(ISyncMemberCollections sync) : IDomainEventHandler<BggUsernameChanged>
+{
+    public Task HandleAsync(BggUsernameChanged domainEvent, CancellationToken cancellationToken) =>
+        sync.UsernameChangedAsync(domainEvent.PersonId, domainEvent.To, cancellationToken);
+}
+
+/// <summary>The club's collection (board 21) and the want-to-play counts (boards 7 and 22), read from synced collections.</summary>
+public sealed class ClubCollection(IMemberCollectionRepository collections, IGameRepository games, IPeopleQueries people) : IClubCollection
+{
+    public const string NotRated = "Not rated";
+
+    /// <summary>The complexity bands of board 21, from BGG's weight (1 to 5); a game with no weight is "Not rated".</summary>
+    public static IReadOnlyList<string> Bands { get; } = ["Light", "Medium", "Heavy", "Very heavy", NotRated];
+
+    public static string Band(decimal weight) => weight switch
+    {
+        <= 0m => NotRated,
+        < 2.0m => "Light",
+        < 3.0m => "Medium",
+        < 4.0m => "Heavy",
+        _ => "Very heavy",
+    };
+
+    /// <summary>
+    /// The filters, counts, order and paging run in the store (board 21); only the page's games are read in full, with
+    /// their owners and want-to-play.
+    /// </summary>
+    public async Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, CancellationToken ct)
+    {
+        var page = Math.Max(1, filter.Page);
+        var sort = GameSorts.Parse(filter.Sort);
+        IReadOnlyList<PersonId>? hostOrder = null;
+        if (sort == GameSorts.ByHost)
+        {
+            // By host: the store orders by each game's first owner in this order, everyone by name.
+            var everyone = await collections.GetCollectionOwnersAsync(ct);
+            var byName = await NamesAsync(everyone, ct);
+            hostOrder = [.. everyone.OrderBy(p => byName.TryGetValue(p, out var n) ? n : "", StringComparer.OrdinalIgnoreCase)];
+        }
+
+        var slice = await collections.FindAsync(
+            Query(filter, (page - 1) * CollectionFilter.PageSize, CollectionFilter.PageSize) with { Sort = sort, HostOrder = hostOrder }, ct);
+
+        var bggIds = slice.Page.Select(k => k.BggId).OfType<int>().ToList();
+        var cached = (await games.GetByBggIdsAsync(bggIds, ct)).ToDictionary(g => g.BggId!.Value);
+        var own = (await games.GetManyAsync(slice.Page.Select(k => k.GameId).OfType<GameId>().ToList(), ct)).ToDictionary(g => g.Id);
+        var entries = bggIds.Count == 0 ? [] : await collections.GetEntriesForAsync(bggIds, ct);
+        var names = await NamesAsync(entries.Select(e => e.PersonId).Concat(own.Values.Select(g => g.AddedBy).OfType<PersonId>()).Concat(slice.Owners), ct);
+        var wanted = entries.Where(e => e.WantToPlay).ToLookup(e => e.BggId);
+        var owners = entries.Where(e => e.Owned).ToLookup(e => e.BggId);
+
+        var shown = slice.Page.Select(k =>
+        {
+            if (k.BggId is { } id)
+            {
+                var game = cached.TryGetValue(id, out var c) ? c.ToDto() : null;
+                return new CollectionGameDto(id, game?.Name ?? owners[id].Select(e => e.Name).Min(StringComparer.Ordinal) ?? "", game, Interest(owners[id], wanted[id], names), null);
+            }
+
+            var g = own[k.GameId!.Value];
+            return new CollectionGameDto(null, g.Name, g.ToDto(), new ClubInterestDto([], []),
+                g.AddedBy is { } by && names.TryGetValue(by, out var n) ? new PersonSummaryName(by, n) : null);
+        }).ToList();
+
+        var everyOwner = slice.Owners.Select(id => new PersonSummaryName(id, names.TryGetValue(id, out var n) ? n : "A member"))
+            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return new CollectionPageDto(shown, slice.Total, slice.Matching, page, everyOwner, slice.Mechanisms);
+    }
+
+    /// <summary>
+    /// The page's filters as the store runs them. A game matches any complexity band chosen; an unknown band matches
+    /// nothing, so complexities chosen with none known match nothing.
+    /// </summary>
+    public static CollectionSearch Query(CollectionFilter f, int skip, int take)
+    {
+        var complexities = CollectionQuery.Values(f.Complexities);
+        var weights = complexities.Select(RangeOf).OfType<WeightRange>().Distinct().ToList();
+        var choices = GameTypes.NormaliseChoices(f.GameTypes);
+        return new CollectionSearch(
+            string.IsNullOrWhiteSpace(f.Name) ? null : f.Name.Trim(), weights, complexities.Count > 0 && weights.Count == 0,
+            [.. (f.Owners ?? []).Distinct()], CollectionQuery.Values(f.Mechanisms),
+            [.. choices.Where(c => c != GameTypes.Unclassified)], choices.Contains(GameTypes.Unclassified), skip, take);
+    }
+
+    private static WeightRange? RangeOf(string band) => band switch
+    {
+        NotRated => new(AtMost: 0m),
+        "Light" => new(Over: 0m, Below: 2.0m),
+        "Medium" => new(From: 2.0m, Below: 3.0m),
+        "Heavy" => new(From: 3.0m, Below: 4.0m),
+        "Very heavy" => new(From: 4.0m),
+        _ => null,
+    };
+
+    public async Task<IReadOnlyDictionary<int, ClubInterestDto>> InterestAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    {
+        if (bggIds.Count == 0)
+        {
+            return new Dictionary<int, ClubInterestDto>();
+        }
+
+        var entries = await collections.GetEntriesForAsync(bggIds.Distinct().ToList(), ct);
+        var names = await NamesAsync(entries.Select(e => e.PersonId), ct);
+        var wanted = entries.Where(e => e.WantToPlay).ToLookup(e => e.BggId);
+        return entries.GroupBy(e => e.BggId).ToDictionary(g => g.Key, g => Interest(g.Where(e => e.Owned), wanted[g.Key], names));
+    }
+
+    public async Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct) =>
+        (await collections.GetAsync(person, ct))?.Entries.Where(e => e.WantToPlay).Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+
+    private static ClubInterestDto Interest(IEnumerable<CollectionEntry> owners, IEnumerable<CollectionEntry> wanted, IReadOnlyDictionary<PersonId, string> names) =>
+        new(Named(owners, names), Named(wanted, names));
+
+    private static List<PersonSummaryName> Named(IEnumerable<CollectionEntry> entries, IReadOnlyDictionary<PersonId, string> names) =>
+        entries.Select(e => e.PersonId).Distinct()
+            .Select(id => new PersonSummaryName(id, names.TryGetValue(id, out var n) ? n : "A member"))
+            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+    private async Task<IReadOnlyDictionary<PersonId, string>> NamesAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
+        (await people.GetManyAsync(ids.Distinct().ToList(), ct)).ToDictionary(p => p.Key, p => p.Value.DisplayName);
+}
+
+/// <summary>
+/// People merged a name-only member into an account (FR-006a): the name-only person's BGG collection and want-to-play
+/// move to the account. Where the account already has its own, the account's is kept and the other is not deleted
+/// but kept in the merge record. The record keeps both as they stood, so <see cref="UndoMergedCollections"/> puts them back.
+/// </summary>
+public sealed class MoveMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, TimeProvider clock)
+    : IDomainEventHandler<PeopleMerged>
+{
+    public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
+    {
+        var from = await collections.GetAsync(domainEvent.From, cancellationToken);
+        var to = await collections.GetAsync(domainEvent.To, cancellationToken);
+        var kept = new MergedCollections(from?.ToSnapshot(), to?.ToSnapshot());
+        records.Add(domainEvent.From, domainEvent.To, System.Text.Json.JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
+        if (from is not null)
+        {
+            collections.Remove(from);
+        }
+
+        await collections.SaveAsync(cancellationToken);
+        if (from is not null && to is null)
+        {
+            collections.Add(MemberCollection.FromSnapshot(kept.From!, domainEvent.To));
+            await collections.SaveAsync(cancellationToken);
+        }
+    }
+}
+
+/// <summary>An organiser undid a claim: both people's collections go back exactly as the merge record kept them.</summary>
+public sealed class UndoMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, TimeProvider clock)
+    : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        var kept = System.Text.Json.JsonSerializer.Deserialize<MergedCollections>(record.Payload, MergeJson.Options) ?? new MergedCollections(null, null);
+        foreach (var person in new[] { domainEvent.NameOnly, domainEvent.Account })
+        {
+            if (await collections.GetAsync(person, cancellationToken) is { } now)
+            {
+                collections.Remove(now);
+            }
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await collections.SaveAsync(cancellationToken);
+        if (kept.From is { } f)
+        {
+            collections.Add(MemberCollection.FromSnapshot(f, domainEvent.NameOnly));
+        }
+
+        if (kept.To is { } t)
+        {
+            collections.Add(MemberCollection.FromSnapshot(t, domainEvent.Account));
+        }
+
+        await collections.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>The two people's collections before a merge (null where one had none).</summary>
+public sealed record MergedCollections(CollectionSnapshot? From, CollectionSnapshot? To);

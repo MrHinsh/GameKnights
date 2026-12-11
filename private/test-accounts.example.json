@@ -1,0 +1,5 @@
+{
+  "Alex Archer": { "email": "tester.one@example.test", "role": "organiser" },
+  "Bella Baker": { "email": "tester.two@example.test", "role": "member" },
+  "MrHinsh": { "sub": "auth0|example-subject-0000", "roles": ["organiser", "systemAdmin"] }
+}

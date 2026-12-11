@@ -52,6 +52,13 @@ public sealed class Table
     }
 
     internal Table Copy() => new(TableNo, GameId, Host, MinPlayers, MaxPlayers, _seats);
+
+    internal void Reset(PersonId host, IEnumerable<PersonId> seats)
+    {
+        Host = host;
+        _seats.Clear();
+        _seats.AddRange(seats);
+    }
 }
 
 /// <summary>
@@ -203,7 +210,34 @@ public sealed class SeatingPlan
         return new() { Id = Guid.NewGuid(), GameNightId = night, _draft = list, _published = list.Select(t => t.Copy()).ToList(), PublishedAt = at };
     }
 
-    public IReadOnlyList<TableDto> DraftView => _draft.Select(ToDto).ToList();
+    /// <summary>
+    /// A past night's tables as they ran, on a plan that never published any (a night run in the app but left
+    /// unpublished, or opened by its series): the draft and the published tables become the record. A plan whose
+    /// published tables are all among the record (same game and host) takes the record too, so the night ends up
+    /// exactly as it ran; any other published table keeps the night as it is.
+    /// </summary>
+    public Refusal? RecordAsRan(IEnumerable<TableDto> tables, DateTimeOffset at)
+    {
+        var record = tables.ToList();
+        if (_published is { Count: > 0 } && !AllAmong(PublishedView!, record))
+        {
+            return Refuse.Conflict("tables-exist", "That night already has tables.");
+        }
+
+        _draft = FromDtos(record);
+        _published = _draft.Select(t => t.Copy()).ToList();
+        PublishedAt = at;
+        return null;
+    }
+
+    /// <summary>Whether every one of <paramref name="existing"/> is among <paramref name="record"/>, each matched once by game and host.</summary>
+    public static bool AllAmong(IEnumerable<TableDto> existing, IEnumerable<TableDto> record)
+    {
+        var left = record.Select(t => (t.GameId, t.Host)).ToList();
+        return existing.All(t => left.Remove((t.GameId, t.Host)));
+    }
+
+    public IReadOnlyList<TableDto> DraftView =>_draft.Select(ToDto).ToList();
 
     public IReadOnlyList<TableDto>? PublishedView => _published?.Select(ToDto).ToList();
 
@@ -252,6 +286,25 @@ public sealed class SeatingPlan
     /// A name-only member was merged into an account: their seat and hosting move to the account, in the
     /// draft and the published tables. If the account already holds a seat, the name-only seat is freed.
     /// </summary>
+    /// <summary>The tables with either person, as a merge record keeps them (FR-006a).</summary>
+    public IReadOnlyList<TableSnapshot> SnapshotOf(PersonId a, PersonId b)
+    {
+        static IEnumerable<TableSnapshot> Of(List<Table> tables, bool published, PersonId a, PersonId b) =>
+            tables.Where(t => t.Host == a || t.Host == b || t.Seats.Contains(a) || t.Seats.Contains(b))
+                .Select(t => new TableSnapshot(published, t.TableNo, t.Host.Value, [.. t.Seats.Select(s => s.Value)]));
+        return [.. Of(_draft, false, a, b), .. _published is null ? [] : Of(_published, true, a, b)];
+    }
+
+    /// <summary>Undo a merge: those tables' hosts and seats go back exactly as the snapshot holds them.</summary>
+    public void Restore(IEnumerable<TableSnapshot> snapshot)
+    {
+        foreach (var s in snapshot)
+        {
+            var tables = s.Published ? _published : _draft;
+            tables?.FirstOrDefault(t => t.TableNo == s.TableNo)?.Reset(new PersonId(s.Host), s.Seats.Select(p => new PersonId(p)));
+        }
+    }
+
     public void Repoint(PersonId from, PersonId to)
     {
         Repoint(_draft, from, to);
@@ -294,3 +347,6 @@ public sealed class SeatingPlan
         }
     }
 }
+
+/// <summary>A table's host and seats as they stood before a merge.</summary>
+public sealed record TableSnapshot(bool Published, int TableNo, Guid Host, IReadOnlyList<Guid> Seats);

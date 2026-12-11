@@ -48,7 +48,7 @@ public static class TeachingChoices
 
 public sealed record OfferedHostDto(
     Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers, IReadOnlyList<ExpansionDto> Expansions,
-    TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null);
+    TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null, bool? TableTeach = null);
 
 /// <summary>An offered game with the number of participants who ranked it (counts, never names).</summary>
 public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts, int RankedCount);
@@ -78,6 +78,12 @@ public interface ISelectionQueries
     Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct);
     /// <summary>Every ballot. Organisers and Seating only: votes are private to the voter and organisers.</summary>
     Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>
+    /// The night's settings snapshot, taken when it opened (FR-040, FR-021a; T101): how many games each person
+    /// ranks and the points per rank and for OK. Read this for a night, never the club's current settings.
+    /// </summary>
+    Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
 }
 
 public interface IRankOfferedGames
@@ -101,6 +107,8 @@ public interface INominate
     Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct);
     Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct);
     /// <summary>How the game is learned (FR-012b): the host or an organiser; never refused for its value.</summary>
+    /// <summary>The host's table-teach switch for their own table (FR-046a, T221); null follows the club's policy.</summary>
+    Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId actor, CancellationToken ct);
     Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId actor, CancellationToken ct);
     /// <summary>The host's tutorial link for the game (FR-012a), or null to clear it: the host or an organiser.</summary>
     Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct);
@@ -117,6 +125,21 @@ public interface IControlPhases
     Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct);
 }
 
+/// <summary>
+/// Seating tells Selection that a night's tables are published: from then on its phases can't be closed,
+/// opened, extended or reopened (FR-010). Not an organiser action, so no API operation of its own.
+/// </summary>
+public interface ILockPhases
+{
+    Task LockAsync(GameNightId nightId, CancellationToken ct);
+
+    /// <summary>
+    /// Tables are published: any phase still open, or not yet opened, closes now, quietly (the tables published
+    /// message is the one people get), and the phases lock. Each close is audited for the actor. Safe to run again.
+    /// </summary>
+    Task CloseForPublishedTablesAsync(GameNightId nightId, PersonId? actor, CancellationToken ct);
+}
+
 public interface IAdvanceDuePhases
 {
     /// <summary>Open and close whatever is due. Safe to run twice.</summary>
@@ -125,7 +148,11 @@ public interface IAdvanceDuePhases
 
 public sealed record PhaseOpened(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset? ClosesAt) : DomainEvent;
 
-public sealed record PhaseClosingSoon(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset ClosesAt) : DomainEvent;
+/// <summary>
+/// A phase closes soon. <paramref name="Reminder"/> is which of its reminders this is (1 is the first, the furthest from
+/// the close; up to 3) and <paramref name="MinutesBefore"/> how long before the close that reminder was set for.
+/// </summary>
+public sealed record PhaseClosingSoon(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset ClosesAt, int Reminder = 1, int? MinutesBefore = null) : DomainEvent;
 
 public sealed record PhaseClosed(GameNightId GameNightId, PhaseKindDto Kind) : DomainEvent;
 

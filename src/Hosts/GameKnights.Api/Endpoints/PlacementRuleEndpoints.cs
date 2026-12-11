@@ -25,6 +25,10 @@ public static class PlacementRuleEndpoints
         g.MapGet("/game-nights/{id:guid}/seating/placement-rules", async (Guid id, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.GetAsync(id, ct)));
         g.MapPut("/game-nights/{id:guid}/seating/placement-rules", async (Guid id, PlacementRulesInput input, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.ChooseAsync(id, input, ct)));
         g.MapDelete("/game-nights/{id:guid}/seating/placement-rules", async (Guid id, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.ClearNightAsync(id, ct)));
+        g.MapGet("/series/{id:guid}/policies", async (Guid id, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.GetPoliciesAsync("series", id, ct)));
+        g.MapPut("/series/{id:guid}/policies", async (Guid id, PlacementRulesInput input, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.SetPoliciesAsync("series", id, input, ct)));
+        g.MapGet("/game-nights/{id:guid}/policies", async (Guid id, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.GetPoliciesAsync("night", id, ct)));
+        g.MapPut("/game-nights/{id:guid}/policies", async (Guid id, PlacementRulesInput input, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.SetPoliciesAsync("night", id, input, ct)));
         g.MapPut("/members/{personId:guid}/new", async (Guid personId, NewcomerInput input, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.SetNewcomerAsync(personId, input.IsNew, ct)));
         return app;
     }

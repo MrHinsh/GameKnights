@@ -40,17 +40,17 @@ public static class McpSetup
                 o.ForwardChallenge = McpAuthenticationDefaults.AuthenticationScheme;
                 o.ForwardForbid = McpAuthenticationDefaults.AuthenticationScheme;
             })
-            .AddMcp(o => o.Events.OnResourceMetadataRequest = context =>
+            .AddMcp(o => o.Events.OnResourceMetadataRequest = async context =>
             {
                 var request = context.HttpContext.Request;
                 context.ResourceMetadata = new ProtectedResourceMetadata
                 {
                     Resource = $"{request.Scheme}://{request.Host}{request.PathBase}{Path}",
                     AuthorizationServers = authorizationServer is null ? [] : [authorizationServer.ToString()],
-                    ScopesSupported = ["openid", "profile", "email"],
-                    ResourceName = "Game Knights club",
+                    ScopesSupported = ["openid", "profile", "email", "offline_access"], // offline_access: ChatGPT asks for it to get refresh tokens
+                    // Assistants show this name when they connect: the club's own, as its settings give it.
+                    ResourceName = await ClubNameAsync(context.HttpContext),
                 };
-                return Task.CompletedTask;
             });
 
         services.AddAuthorizationBuilder().AddPolicy(Policy, p => p
@@ -58,7 +58,7 @@ public static class McpSetup
             .RequireAuthenticatedUser()
             .RequireClaim(AccountClaim));
 
-        var mcp = services.AddMcpServer(o => o.ServerInfo = new() { Name = "Game Knights", Version = "1.0" })
+        var mcp = services.AddMcpServer(o => o.ServerInfo = new() { Name = "Game Knights", Version = GameKnights.SharedKernel.AppVersion.Current.Informational })
             // Stateless: each call is its own HTTP request, so the caller's token is checked on every call.
             .WithHttpTransport(o => o.Stateless = true);
         foreach (var assembly in McpAssemblies.All)
@@ -68,6 +68,20 @@ public static class McpSetup
 
         services.AddScoped<ForwardAccessToken>();
         return services;
+    }
+
+    /// <summary>The club's name for assistants to show; "Game Knights club" only if the settings can't be read.</summary>
+    private static async Task<string> ClubNameAsync(HttpContext http)
+    {
+        try
+        {
+            var look = await http.RequestServices.GetRequiredService<GameKnights.Api.Client.IClubApi>().GetClubLookAsync(http.RequestAborted);
+            return string.IsNullOrWhiteSpace(look.ClubName) ? "Game Knights club" : look.ClubName;
+        }
+        catch (HttpRequestException)
+        {
+            return "Game Knights club";
+        }
     }
 
     /// <summary>The club's person id claim: only a person the club knows may use the MCP server.</summary>

@@ -41,6 +41,136 @@ public class NavigationTests(RunningApp app)
 
     private static ILocator Tabs(IPage page) => page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_signed_in_member_opens_Nights_and_is_never_asked_to_join_the_club(bool phone)
+    {
+        // Martin, 2026-12-10: Nights went to the night page and asked a signed-in person to "Join the club".
+        // A signed-in account is already a member with a name (17.2, FR-055a).
+        var page = await SignInAsync("Alex Organiser", "/organiser", phone);
+        var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
+        await nights.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/"));
+        await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+
+        var first = page.Locator("a[href*='/nights/']").First;
+        await first.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByText("on this device")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_person_who_picked_their_name_opens_a_night_as_you_and_is_never_asked_again(bool phone)
+    {
+        // Martin, 2026-12-10: "even after selecting 'this is me' to enter, it asked who I am again on the night page".
+        var options = phone
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
+        var page = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var known = page.Locator("#joinknown");
+        var value = await known.Locator("option:not([value=''])").Nth(phone ? 3 : 4).GetAttributeAsync("value");
+        await known.SelectOptionAsync(value!);
+        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+
+        foreach (var reload in new[] { false, true })
+        {
+            if (reload)
+            {
+                // The night's page has no list of nights (board 1): the list is the club link (board 17).
+                await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+            }
+
+            var night = page.Locator("a[href*='/nights/']").First;
+            var href = await night.GetAttributeAsync("href");
+            if (reload)
+            {
+                await page.GotoAsync(app.BaseUrl + href);
+            }
+            else
+            {
+                await night.ClickAsync();
+                await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/"));
+            }
+
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#known")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "That's me" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();
+        }
+
+        // A night they aren't coming to yet: one click, and their row is marked "(you)".
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        var other = await page.Locator("article").Filter(new() { HasText = "You're not signed up" }).Locator("a[href*='/nights/']").First.GetAttributeAsync("href");
+        await page.GotoAsync(app.BaseUrl + other);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+        await page.GotoAsync(app.BaseUrl + other);
+        await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("(you)");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task With_two_active_nights_the_club_link_Home_and_Nights_show_the_list(bool phone)
+    {
+        // T230: the sample club has two active nights (voting on one, the Host call on the next), so every way in
+        // shows the nights list rather than one night. One and none are covered in CurrentNightTests.
+        var page = await SignInAsync("Dana Player", "/sign-in", phone);
+        var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
+        await nights.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Open now" }).GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
+        await Assertions.Expect(page.Locator("[data-next-opens]")).ToHaveCountAsync(0);
+
+        var options = phone
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
+        var visitor = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
+        await visitor.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(visitor).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
+        await visitor.GotoAsync(app.BaseUrl + "/");
+        await visitor.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Once_a_name_is_picked_the_club_link_shows_the_nights_with_nothing_left_loading(bool phone)
+    {
+        var options = phone
+            ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
+            : new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 900 } };
+        var page = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        // Board 17 has no account tiles: sign-in is offered in the join box.
+        Assert.Contains("signin=1", await page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).GetAttributeAsync("href"));
+
+        var known = page.Locator("#joinknown");
+        await known.SelectOptionAsync((await known.Locator("option:not([value=''])").First.GetAttributeAsync("value"))!);
+        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("Loading…")).ToHaveCountAsync(0);
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByText("Loading…")).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task A_plain_member_sees_Nights_and_Me_only_and_is_refused_on_organiser_and_admin_pages()
     {
@@ -49,7 +179,7 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" })).ToBeVisibleAsync();
         await Assertions.Expect(Organise(page)).ToHaveCountAsync(0);
 
-        foreach (var path in new[] { "/organiser", "/organiser/members", "/organiser/build-tables", "/organiser/club", "/organiser/audit", "/admin/theme", "/admin/email" })
+        foreach (var path in new[] { "/organiser", "/organiser/members", "/organiser/build-tables", "/organiser/club", "/organiser/audit", "/admin/theme", "/admin/email", "/admin/import", "/admin/export", "/admin/backups", "/admin/people" })
         {
             await page.GotoAsync(app.BaseUrl + path);
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Not for you" })).ToBeVisibleAsync();
@@ -59,6 +189,39 @@ public class NavigationTests(RunningApp app)
         // Nothing links the AI assistant page from a menu or a home tile (T218).
         await page.GotoAsync(app.BaseUrl + "/");
         await Assertions.Expect(page.Locator("a[href*='ai-assistant']")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_member_reaches_Collection_under_Nights_and_a_visitor_has_no_link_and_is_sent_to_sign_in(bool phone)
+    {
+        var page = await SignInAsync("Dana Player", "/sign-in", phone);
+        var collection = phone
+            ? page.GetByRole(AriaRole.Navigation, new() { Name = "Me" }).GetByRole(AriaRole.Link, new() { Name = "Collection" })
+            : page.Locator("header.topbar a.areas-sub", new() { HasText = "Collection" });
+        if (phone)
+        {
+            await Tabs(page).GetByRole(AriaRole.Button, new() { Name = "Me" }).TapAsync();
+            await Assertions.Expect(page.Locator("header.topbar a.areas-sub", new() { HasText = "Collection" })).ToBeHiddenAsync();
+        }
+
+        await Assertions.Expect(collection).ToBeVisibleAsync();
+        await Assertions.Expect(collection).ToHaveAttributeAsync("href", "/collection");
+        await collection.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/collection$"));
+        if (!phone)
+        {
+            await Assertions.Expect(page.Locator("header.topbar a.areas-sub.active")).ToHaveTextAsync("Collection");
+        }
+
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"), "The page scrolls sideways.");
+
+        var visitor = await (await app.Browser.NewContextAsync(new() { ViewportSize = phone ? new() { Width = 375, Height = 812 } : new() { Width = 1280, Height = 900 } })).NewPageAsync();
+        await visitor.GotoAsync(app.BaseUrl + "/");
+        await Assertions.Expect(visitor.Locator("a[href='/collection']")).ToHaveCountAsync(0);
+        await visitor.GotoAsync(app.BaseUrl + "/collection");
+        await Assertions.Expect(visitor).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sign-in"));
     }
 
     [Fact]
@@ -102,9 +265,9 @@ public class NavigationTests(RunningApp app)
         await Header(page).GetByRole(AriaRole.Link, new() { Name = "Admin" }).ClickAsync();
         await page.WaitForURLAsync(app.BaseUrl + "/admin/theme");
         var admin = page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" });
-        await Assertions.Expect(admin.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Theme", "Email"]);
+        await Assertions.Expect(admin.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Theme", "Email", "Import", "Export", "Backups", "System admins"]);
         await admin.GetByRole(AriaRole.Link, new() { Name = "Email" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email setup" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Email", Level = 1 })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Email");
     }
 
@@ -121,6 +284,38 @@ public class NavigationTests(RunningApp app)
         var me = page.GetByRole(AriaRole.Navigation, new() { Name = "Me" });
         await Assertions.Expect(me.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeInViewportAsync();
         await Assertions.Expect(me.GetByRole(AriaRole.Link, new() { Name = "Admin" })).ToBeHiddenAsync();
+    }
+
+    /// <summary>
+    /// Signing out lands on the plain home page, even on a browser that came through the club link before:
+    /// it is not sent on to the club's nights (hand test of 445c13e).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Signing_out_lands_on_the_plain_home_page_not_the_club_link(bool phone)
+    {
+        var page = await SignInAsync("Dana Player", "/sign-in", phone);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        if (phone)
+        {
+            await Tabs(page).GetByRole(AriaRole.Button, new() { Name = "Me" }).TapAsync();
+        }
+        else
+        {
+            await page.Locator(".me-toggle").First.ClickAsync();
+        }
+
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Me" }).GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/");
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign in" }).First).ToBeVisibleAsync();
+        await page.WaitForTimeoutAsync(1000);
+        Assert.Equal(app.BaseUrl + "/", page.Url);
+        await page.ReloadAsync();
+        await page.WaitForTimeoutAsync(1000);
+        Assert.Equal(app.BaseUrl + "/", page.Url);
     }
 
     [Fact]

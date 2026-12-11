@@ -25,16 +25,16 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         await Assertions.Expect(organiser.Locator("[data-live=true]")).ToBeAttachedAsync();
         var accounts = organiser.GetByRole(AriaRole.List, new() { Name = "Account holders" });
 
-        // Name-only members can't be organisers: the button is there, disabled, with the reason.
-        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Make Frankie organiser" })).ToBeDisabledAsync();
+        // Name-only members can't be organisers: they are offered no button, and the note says why.
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Make Frankie organiser" })).ToHaveCountAsync(0);
         await Assertions.Expect(organiser.GetByText("Name-only members can't be organisers")).ToBeVisibleAsync();
 
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Make Ellis Player organiser" }).ClickAsync();
         await Assertions.Expect(Role(accounts, "Ellis Player")).ToHaveTextAsync("Organiser");
 
-        // Everyone is new for their first nights, organisers included (FR-022b): the role does not change it.
-        await Assertions.Expect(Row(accounts, "Ellis Player").Locator(".badge")).ToHaveTextAsync("New");
-        await Assertions.Expect(Row(accounts, "Alex Organiser").Locator(".badge")).ToHaveTextAsync("New");
+        // Organisers are never flagged new automatically (FR-022b): Ellis loses the flag on becoming one.
+        await Assertions.Expect(Row(accounts, "Ellis Player").Locator(".badge")).ToHaveCountAsync(0);
+        await Assertions.Expect(Row(accounts, "Alex Organiser").Locator(".badge")).ToHaveCountAsync(0);
 
         // Ellis's next request carries the new role: the dashboard opens, and home shows the organiser pages.
         await ellis.GotoAsync(app.BaseUrl + "/organiser");

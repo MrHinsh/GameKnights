@@ -14,7 +14,7 @@
         <h1>Game night series</h1>
     </div>
     <div class="row">
-        <button class="primary" @onclick="New">New series</button>
+        <button class="primary" disabled="@Busy" @onclick="() => Run(New)">New series</button>
         <a class="button" href="/organiser/nights/new">One-off night</a>
     </div>
 </div>
@@ -29,7 +29,7 @@
     <h2 id="list">Your series</h2>
     @if (List is null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
     else if (List.Count == 0)
     {
@@ -45,7 +45,7 @@
                     {
                         <tr class="@(EditingId == s.Id ? "runs" : null)">
                             <th scope="row">@s.Name</th>
-                            <td>@Repeats(s.EveryWeeks, s.Weekday), @s.StartTime.ToString("HH:mm")–@s.ClosingTime.ToString("HH:mm")@(s.Ended ? " (ended)" : "")</td>
+                            <td>@Repeats(s.EveryWeeks, s.Weekday, s.WeekOfMonth), @s.StartTime.ToString("HH:mm")–@s.ClosingTime.ToString("HH:mm")@(s.Ended ? " (ended)" : "")</td>
                             <td>@(s.Venue ?? "Club venue")</td>
                             <td>@(s.NextNight?.ToString("dddd d MMMM") ?? "None")</td>
                             <td>
@@ -77,13 +77,28 @@
         <div class="fields">
             <div class="field">
                 <label for="srepeats">Repeats</label>
-                <select id="srepeats" @bind="Form.EveryWeeks">
+                <select id="srepeats" @bind="Form.Repeats">
                     <option value="1">Every week</option>
                     <option value="2">Every other week</option>
-                    <option value="3">Every 3 weeks</option>
-                    <option value="4">Every 4 weeks</option>
+                    @if (Form.EveryWeeks > 2)
+                    {
+                        <option value="@Form.EveryWeeks">Every @Form.EveryWeeks weeks</option>
+                    }
+                    <option value="monthly">Monthly, on a weekday</option>
                 </select>
             </div>
+            @if (Form.Monthly)
+            {
+                <div class="field">
+                    <label for="sweek">Which</label>
+                    <select id="sweek" @bind="Form.WeekOfMonth">
+                        @foreach (var w in new[] { 1, 2, 3, 4, -1 })
+                        {
+                            <option value="@w">@Capital(Ordinal(w))</option>
+                        }
+                    </select>
+                </div>
+            }
             <div class="field">
                 <label for="son">On</label>
                 <select id="son" @bind="Form.Weekday">
@@ -99,14 +114,14 @@
         <div class="fields">
             <div class="field"><label for="sfirst">First night</label><input id="sfirst" type="date" @bind="Form.FirstNight" /></div>
             <div class="field"><label for="slast">Last night</label><input id="slast" type="date" @bind="Form.LastNight" /><span class="note">Empty for no end date.</span></div>
-            <div class="field"><label for="slimit">Attendee limit</label><input id="slimit" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means the club's (no limit by default).</span></div>
+
         </div>
         <p class="plain">In plain words: <strong>@Plain()</strong>@(Form.Skipped.Count > 0 ? ", except the dates skipped below." : ".")</p>
 
         <h3>Phase schedule</h3>
         <div class="row">
             <input id="sclubschedule" type="checkbox" @bind="Form.UseClubSchedule" />
-            <label for="sclubschedule">Use the club defaults</label>
+            <label for="sclubschedule">Use the club defaults@(ClubSchedule is { Length: > 0 } c ? $" ({c})" : "")</label>
         </div>
         @if (!Form.UseClubSchedule)
         {
@@ -120,26 +135,37 @@
         @if (EditingId is { } seriesId)
         {
             <h3>Skipped dates</h3>
-            <p class="note">No night on these dates.</p>
+            <p class="note">No night on these dates. Attendees see "No game night this week".</p>
             <div class="pills">
                 @foreach (var d in Form.Skipped)
                 {
-                    <span class="chip">@d.ToString("dddd d MMMM")<button class="link" aria-label="@($"Remove {d:d MMMM}")" @onclick="() => Unskip(seriesId, d)">Remove</button></span>
+                    <span class="chip">@d.Date.ToString("dddd d MMMM")@(d.Reason is { } why ? $" ({why})" : "")<button class="link" disabled="@Busy" aria-label="@($"Remove {d.Date:d MMMM}")" @onclick="() => Run(() => Unskip(seriesId, d.Date))">Remove</button></span>
                 }
             </div>
             <div class="row">
                 <label for="skipdate">Skip a date</label>
                 <input id="skipdate" type="date" @bind="SkipDate" />
-                <button disabled="@(SkipDate is null)" @onclick="() => Skip(seriesId)">Add</button>
+                <label for="skipreason">Reason</label>
+                <input id="skipreason" @bind="SkipReason" placeholder="Optional, e.g. Christmas week" />
+                <button disabled="@(Busy || SkipDate is null)" @onclick="() => Run(() => Skip(seriesId))">Add</button>
             </div>
         }
 
         <div class="row">
-            <button class="primary" @onclick="Save">Save series</button>
+            <button class="primary" disabled="@Busy" @onclick="() => Run(Save)">Save series</button>
             <button @onclick="() => { Form = null; EditingId = null; }">Cancel</button>
             @if (EditingId is { } endId && !Form.Ended)
             {
-                <button class="danger" @onclick="() => End(endId)">End this series</button>
+                @* Ending is confirmed inline, as cancelling a night is. *@
+                @if (ConfirmEnd)
+                {
+                    <button class="danger" disabled="@Busy" @onclick="() => Run(() => End(endId))">Yes, end this series</button>
+                    <button class="link" @onclick="() => ConfirmEnd = false">Keep it</button>
+                }
+                else
+                {
+                    <button class="danger" disabled="@Busy" @onclick="() => ConfirmEnd = true">End this series</button>
+                }
             }
         </div>
     </section>
@@ -151,6 +177,26 @@
         public string Name { get; set; } = "";
         public string? Venue { get; set; }
         public int EveryWeeks { get; set; } = 1;
+        /// <summary>"1", "2" (or more) for every N weeks; "monthly" for a weekday of each month.</summary>
+        public string Repeats
+        {
+            get => Monthly ? "monthly" : EveryWeeks.ToString();
+            set
+            {
+                Monthly = value == "monthly";
+                if (!Monthly)
+                {
+                    EveryWeeks = int.Parse(value);
+                }
+                else
+                {
+                    WeekOfMonth = Week(FirstNight);
+                }
+            }
+        }
+        public bool Monthly { get; set; }
+        /// <summary>1 to 4, or -1 for the last, when monthly.</summary>
+        public int WeekOfMonth { get; set; } = 1;
         public DayOfWeek Weekday { get; set; } = DayOfWeek.Monday;
         /// <summary>No built-in start time: the organiser sets it (Q4, 2026-12-10).</summary>
         public TimeOnly? StartTime { get; set; }
@@ -160,7 +206,7 @@
         public int? Capacity { get; set; }
         public bool UseClubSchedule { get; set; } = true;
         public string Schedule { get; set; } = "";
-        public List<DateOnly> Skipped { get; set; } = [];
+        public List<SkippedDateDto> Skipped { get; set; } = [];
         public bool Ended { get; set; }
     }
 
@@ -168,11 +214,45 @@
     private SeriesForm? Form;
     private Guid? EditingId;
     private DateOnly? SkipDate;
+    private string? SkipReason;
     private string? Error;
     private string? Status;
     private bool Live;
+    private bool Busy;
+    private bool ConfirmEnd;
 
-    protected override async Task OnInitializedAsync() => await Load();
+    /// <summary>Disables the buttons while a change is with the server, so it is not sent twice.</summary>
+    private async Task Run(Func<Task> work)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    /// <summary>The club's phase schedule in words, for the "Use the club defaults" box.</summary>
+    private string? ClubSchedule;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+        var defaults = await Api.GetClubDefaultsAsync();
+        if (defaults.Ok)
+        {
+            ClubSchedule = string.Join(", ", PhaseRules.Parse(defaults.Value!.PhaseSchedule).Where(r => r.Opens is not null)
+                .Select(r => $"{r.Opens!.Day} {(r.Phase == "HostCall" ? "host call" : "vote")}"));
+        }
+    }
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -199,43 +279,59 @@
     private async Task New()
     {
         var defaults = await Api.GetClubDefaultsAsync();
-        // The club has no usual weekday or start time: a new series starts from today, and the organiser sets both.
+        // A new series starts on the club's usual night and start time where it has them; otherwise from today, and the organiser sets both.
         var first = DateOnly.FromDateTime(DateTime.Today);
+        if (defaults.Value?.MeetingDay is { } usual)
+        {
+            while (first.DayOfWeek != usual)
+            {
+                first = first.AddDays(1);
+            }
+        }
+
         var day = first.DayOfWeek;
 
         EditingId = null;
         Form = new SeriesForm
         {
             Weekday = day, FirstNight = first,
-            StartTime = null, ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
+            StartTime = defaults.Value?.StartTime, ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
         };
     }
 
     private void Edit(GameNightSeriesDto s)
     {
         EditingId = s.Id;
+        ConfirmEnd = false;
         Form = new SeriesForm
         {
-            Name = s.Name, Venue = s.Venue, EveryWeeks = s.EveryWeeks, Weekday = s.Weekday, StartTime = s.StartTime, ClosingTime = s.ClosingTime,
+            Name = s.Name, Venue = s.Venue, EveryWeeks = s.EveryWeeks, Monthly = s.WeekOfMonth is not null, WeekOfMonth = s.WeekOfMonth ?? 1, Weekday = s.Weekday, StartTime = s.StartTime, ClosingTime = s.ClosingTime,
             FirstNight = s.FirstNight, LastNight = s.LastNight, Capacity = s.Capacity, UseClubSchedule = s.PhaseSchedule is null,
-            Schedule = s.PhaseSchedule is null ? "" : PhaseRules.Format(s.PhaseSchedule), Skipped = s.SkippedDates.ToList(), Ended = s.Ended,
+            Schedule = s.PhaseSchedule is null ? "" : PhaseRules.Format(s.PhaseSchedule), Skipped = (s.Skips ?? s.SkippedDates.Select(d => new SkippedDateDto(d, null)).ToList()).ToList(), Ended = s.Ended,
         };
     }
 
-    private static string Repeats(int every, DayOfWeek day) => every switch
+    private static string Repeats(int every, DayOfWeek day, int? weekOfMonth) => weekOfMonth is { } w ? $"{Capital(Ordinal(w))} {day} of each month" : every switch
     {
         1 => $"Every {day}",
         2 => $"Every other {day}",
         _ => $"Every {every} weeks on {day}",
     };
 
+    private static string Ordinal(int week) => week switch { 1 => "first", 2 => "second", 3 => "third", 4 => "fourth", _ => "last" };
+
+    private static string Capital(string s) => char.ToUpperInvariant(s[0]) + s[1..];
+
+    /// <summary>Which weekday of its month a date is: 1 to 4, or -1 for a fifth (the last).</summary>
+    private static int Week(DateOnly d) => (d.Day - 1) / 7 + 1 is var n && n > 4 ? -1 : n;
+
     private string Plain() =>
-        $"{Repeats(Form!.EveryWeeks, Form.Weekday).ToLowerInvariant().Replace(Form.Weekday.ToString().ToLowerInvariant(), Form.Weekday.ToString())} from {Form.FirstNight:d MMMM}, "
+        $"{(Form!.Monthly ? "the " : "")}{Repeats(Form.EveryWeeks, Form.Weekday, Form.Monthly ? Form.WeekOfMonth : null).ToLowerInvariant().Replace(Form.Weekday.ToString().ToLowerInvariant(), Form.Weekday.ToString())} from {Form.FirstNight:d MMMM}, "
         + $"{(Form.StartTime is { } s ? s.ToString("HH:mm") : "(start time not set)")} to {Form.ClosingTime:HH:mm}, " + (Form.LastNight is { } last ? $"until {last:d MMMM yyyy}" : "with no end date");
 
     private SeriesRequest Request() => new(
         Form!.Name, Form.Weekday, Form.EveryWeeks, Form.StartTime!.Value, Form.ClosingTime, Form.Venue, Form.Capacity, Form.FirstNight, Form.LastNight,
-        Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule));
+        Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule), Form.Monthly ? Form.WeekOfMonth : null);
 
     private async Task Save()
     {
@@ -259,11 +355,15 @@
         }
     }
 
-    private async Task Skip(Guid id) => await Apply(await Api.SkipDateAsync(id, SkipDate!.Value), $"Skipped {SkipDate:dddd d MMMM}.");
+    private async Task Skip(Guid id) => await Apply(await Api.SkipDateAsync(id, SkipDate!.Value, string.IsNullOrWhiteSpace(SkipReason) ? null : SkipReason), $"Skipped {SkipDate:dddd d MMMM}.");
 
     private async Task Unskip(Guid id, DateOnly d) => await Apply(await Api.UnskipDateAsync(id, d), $"{d:dddd d MMMM} is back on.");
 
-    private async Task End(Guid id) => await Apply(await Api.EndSeriesAsync(id), "Series ended. Nights already open stay.");
+    private async Task End(Guid id)
+    {
+        ConfirmEnd = false;
+        await Apply(await Api.EndSeriesAsync(id), "Series ended. Nights already open stay.");
+    }
 
     private async Task Apply(ApiResult<GameNightSeriesDto> r, string done)
     {
@@ -276,6 +376,7 @@
         Error = null;
         Status = done;
         SkipDate = null;
+        SkipReason = null;
         Edit(r.Value!);
         await Load();
     }

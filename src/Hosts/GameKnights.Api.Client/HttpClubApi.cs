@@ -47,8 +47,12 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}", null, ct);
 
-    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/n/{Seg(link)}/games/search?q={Uri.EscapeDataString(query)}", null, ct);
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/n/{Seg(link)}/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
+
+    /// <summary>The game type filter (T248) as repeated query values.</summary>
+    internal static string TypesQuery(IReadOnlyCollection<string>? gameTypes) =>
+        string.Concat((gameTypes ?? []).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => $"&gameTypes={Uri.EscapeDataString(t)}"));
 
     public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid nightId, Guid personId, int bggId, bool preferred, CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Post, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations", new { bggId, preferred }, ct);
@@ -99,8 +103,11 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Get, "api/host-call", null, ct);
 
-    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?q={Uri.EscapeDataString(query)}", null, ct);
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
+
+    /// <summary>The finders' order (GameSorts) as a query parameter; empty when none is chosen.</summary>
+    private static string SortQuery(string? sort) => string.IsNullOrWhiteSpace(sort) ? "" : $"&sort={Uri.EscapeDataString(sort)}";
 
     public Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations", new { bggId, preferred }, ct);
@@ -138,6 +145,9 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<ClubLinkView>> GetClubLinkAsync(CancellationToken ct = default) =>
         SendAsync<ClubLinkView>(HttpMethod.Get, "api/club-link", null, ct);
 
+    public Task<ApiResult<ClubLinkView>> GetMyClubLinkAsync(CancellationToken ct = default) =>
+        SendAsync<ClubLinkView>(HttpMethod.Get, "api/me/club-link", null, ct);
+
     public Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct = default) =>
         SendAsync<MembersView>(HttpMethod.Post, "api/club-link/reset", null, ct);
 
@@ -157,10 +167,10 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
         SendAsync<ThemeSettingsView>(HttpMethod.Get, "api/club/themes", null, ct);
 
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> GetMyChannelsAsync(CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Get, "api/me/channels", null, ct);
+        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Get, "api/me/notifications", null, ct);
 
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Put, "api/me/channels", new { kind, on }, ct);
+        SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Put, "api/me/notifications", new { kind, on }, ct);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {

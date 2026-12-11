@@ -108,7 +108,7 @@ public class NightChangeNoticeTests
         var first = _nights.All.Single();
         first.Register(ann, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false);
 
-        await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), _organiser, Ct);
+        await _schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), null, _organiser, Ct);
         Assert.Equal(GameNightStatus.Cancelled, first.Status);
 
         await _schedule.UnskipAsync(series.Id, new DateOnly(2026, 12, 7), _organiser, Ct);

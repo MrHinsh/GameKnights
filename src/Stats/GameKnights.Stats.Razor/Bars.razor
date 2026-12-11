@@ -1,0 +1,22 @@
+@* A ranked list with a bar for each value, the longest the first (board 34: Most played, Most wanted, My games). *@
+@if (Rows.Count == 0)
+{
+    <p class="me-hint">Nothing yet.</p>
+}
+else
+{
+    var max = Math.Max(1, Rows[0].Value);
+    <ol class="st-bars">
+        @foreach (var (r, i) in Rows.Select((r, i) => (r, i)))
+        {
+            <li><span class="st-rk">@(i + 1)</span><span class="st-nm">@r.Name<span class="st-bar @(Second ? "second" : null)" style="width: @((int)Math.Round(100.0 * r.Value / max))%"></span></span><span class="st-v">@r.Value</span></li>
+        }
+    </ol>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<NamedCount> Rows { get; set; } = [];
+
+    /// <summary>Bars in the second colour (Most wanted).</summary>
+    [Parameter] public bool Second { get; set; }
+}

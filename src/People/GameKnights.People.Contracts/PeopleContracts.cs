@@ -22,6 +22,8 @@ public interface IPeopleQueries
     Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct);
     /// <summary>A member's email, for Notifications only.</summary>
     Task<string?> GetEmailAsync(PersonId id, CancellationToken ct);
+    /// <summary>The person a sign-in identity (provider and subject) belongs to, if any.</summary>
+    Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct);
 }
 
 /// <summary>Driving port: add a name-only member (open link, or an organiser).</summary>
@@ -30,16 +32,129 @@ public interface IAddNameOnlyMember
     Task<Result<PersonSummary>> AddAsync(string name, PersonId? actor, Channel channel, CancellationToken ct);
 }
 
+/// <summary>
+/// The email a sign-in provider gave, and whether the provider verified it. There is no default: every
+/// sign-in adapter says which it is. Only a verified email joins an existing account, claims a test account
+/// link (<see cref="ITestAccountLinks"/>) or is kept on a new account.
+/// </summary>
+public sealed record SignInEmail
+{
+    private SignInEmail(string address, bool isVerified)
+    {
+        Address = address;
+        IsVerified = isVerified;
+    }
+
+    public string Address { get; }
+    public bool IsVerified { get; }
+
+    public static SignInEmail Verified(string address) => new(address, true);
+    public static SignInEmail Unverified(string address) => new(address, false);
+    public static SignInEmail FromProvider(string address, bool verified) => new(address, verified);
+}
+
 /// <summary>Driving port: sign in with an outside identity, creating the account on first sign-in.</summary>
 public interface ISignIn
 {
-    Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct);
+    /// <summary>
+    /// Sign in. A verified <paramref name="email"/> joins the account that already has it (spec: "Signing in a
+    /// new way with the same verified email joins the existing account"); an unverified one never does, and
+    /// makes a separate account that keeps no email.
+    /// </summary>
+    Task<Result<PersonSummary>> SignInAsync(string provider, string subject, SignInEmail email, string name, CancellationToken ct);
 }
+
+/// <summary>
+/// Test seeding only (no screen): a scenario person set aside for a tester, by sign-in subject (linked at once)
+/// or by email (linked on the first sign-in with that email verified). The seed calls it only when its
+/// test-accounts source is configured.
+/// </summary>
+public interface ITestAccountLinks
+{
+    /// <summary>Set aside a name-only person; a person already linked keeps their link.</summary>
+    Task<Result<PersonSummary>> PreLinkAsync(PersonId person, string? email, string? provider, string? subject, IReadOnlyList<string> roles, CancellationToken ct);
+
+    /// <summary>
+    /// Give a scenario person a BoardGameGeek username, as if they had set it on My account (J30): the same
+    /// BggUsernameChanged event, so their collection sync is queued. Any person, name-only included; the same
+    /// username again changes nothing.
+    /// </summary>
+    Task<Result<PersonSummary>> SetBggUsernameAsync(PersonId person, string bggUsername, CancellationToken ct);
+}
+
+/// <summary>A scenario person became a tester's account; Membership gives the roles ("organiser", "member", "systemAdmin").</summary>
+public sealed record TestAccountLinked(PersonId PersonId, IReadOnlyList<string> Roles) : DomainEvent;
 
 /// <summary>Driving port: an organiser merges a name-only member into an account.</summary>
 public interface IMergePeople
 {
     Task<Result<PersonSummary>> MergeAsync(PersonId nameOnly, PersonId account, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>
+/// Driving port (FR-006a, T234): a signed-in member, the first time they open a night, says which name-only
+/// member they are, or that they are new. One claim only; either answer ends the step for good.
+/// </summary>
+public interface IClaimName
+{
+    /// <summary>Whether the account still has the step: not yet answered.</summary>
+    Task<bool> NeedsStepAsync(PersonId account, CancellationToken ct);
+
+    /// <summary>
+    /// Name-only members to offer (UX-0003): with no <paramref name="query"/>, up to 5 whose names are closest to
+    /// the account's own name; with one, up to 8 that match it. Never the whole list.
+    /// </summary>
+    Task<IReadOnlyList<PersonSummary>> FindNamesAsync(PersonId account, string? query, CancellationToken ct);
+
+    /// <summary>Merge <paramref name="nameOnly"/> into the account, or with null, "None of these, I'm new".</summary>
+    Task<Result<PersonSummary>> ClaimAsync(PersonId account, PersonId? nameOnly, CancellationToken ct);
+}
+
+/// <summary>Driving port (FR-006a, T234): an organiser undoes a member's self-merge, putting everything back as it was.</summary>
+public interface IUndoMerge
+{
+    /// <summary><paramref name="account"/> is the member who claimed a name; their claim is undone.</summary>
+    Task<Result<PersonSummary>> UndoAsync(PersonId account, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>A member's claim, for the organiser dashboard's line until an organiser dismisses or undoes it.</summary>
+public sealed record ClaimNoticeDto(PersonId Account, string AccountName, PersonId NameOnly, string Name, DateTimeOffset At);
+
+/// <summary>Driving port: the claims organisers have not yet dismissed (FR-006a, T234).</summary>
+public interface IClaimNotices
+{
+    /// <summary>Claims not yet undone; with <paramref name="includeDismissed"/>, those taken off the dashboard too.</summary>
+    Task<IReadOnlyList<ClaimNoticeDto>> ListAsync(CancellationToken ct, bool includeDismissed = false);
+
+    /// <summary>The line goes from the dashboard; the claim stays.</summary>
+    Task<Result<bool>> DismissAsync(PersonId account, CancellationToken ct);
+}
+
+/// <summary>A signed-in member claimed a name-only member as themselves (FR-006a); audited with the member as actor.</summary>
+public sealed record NameClaimed(PersonId Account, PersonId NameOnly, string Name)
+    : DomainEvent, IAuditableEvent
+{
+    public PersonId? Actor => Account;
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(NameClaimed);
+    public string Subject => Account.ToString();
+    public string? Before => NameOnly.ToString();
+    public string? After => Account.ToString();
+}
+
+/// <summary>
+/// An organiser undid a member's self-merge (FR-006a): every module puts back what the merge changed, from its
+/// merge record. Audited with the organiser as actor.
+/// </summary>
+public sealed record NameClaimUndone(PersonId Account, PersonId NameOnly, PersonId Organiser)
+    : DomainEvent, IAuditableEvent
+{
+    public PersonId? Actor => Organiser;
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(NameClaimUndone);
+    public string Subject => Account.ToString();
+    public string? Before => Account.ToString();
+    public string? After => NameOnly.ToString();
 }
 
 /// <summary>
@@ -49,6 +164,40 @@ public interface IMergePeople
 public interface IRenameMember
 {
     Task<Result<PersonSummary>> RenameAsync(PersonId person, string name, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>A signed-in member's own account (board 22, My account): name, sign-in email and optional BGG username.</summary>
+public sealed record MyAccountDto(PersonId Id, string DisplayName, string? Email, string? BggUsername, string? BgaUsername = null);
+
+/// <summary>
+/// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their
+/// display name (the same rules as everywhere) and an optional BoardGameGeek username. The email is not theirs
+/// to change here; it is their sign-in. Each change is audited with the member as actor.
+/// </summary>
+public interface IMyAccount
+{
+    Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct);
+    Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct, string? bgaUsername = null);
+}
+
+/// <summary>A member set, changed or cleared their BoardGameGeek username (T237); audited.</summary>
+public sealed record BggUsernameChanged(PersonId PersonId, string? From, string? To, PersonId? Actor, Channel Channel)
+    : DomainEvent, IAuditableEvent
+{
+    public string Action => "MemberSettingsChanged";
+    public string Subject => PersonId.ToString();
+    public string? Before => $"BGG username: {From ?? "not set"}";
+    public string? After => $"BGG username: {To ?? "not set"}";
+}
+
+/// <summary>A member set, changed or cleared their Board Game Arena username (T242); audited.</summary>
+public sealed record BgaUsernameChanged(PersonId PersonId, string? From, string? To, PersonId? Actor, Channel Channel)
+    : DomainEvent, IAuditableEvent
+{
+    public string Action => "MemberSettingsChanged";
+    public string Subject => PersonId.ToString();
+    public string? Before => $"BGA username: {From ?? "not set"}";
+    public string? After => $"BGA username: {To ?? "not set"}";
 }
 
 /// <summary>A member's display name changed for them by an organiser (FR-027a); audited with the organiser as actor.</summary>

@@ -21,6 +21,10 @@ public partial interface IClubApi
     Task<ApiResult<SeatingView>> RemoveTableAsync(Guid gameNightId, int tableNo, CancellationToken ct = default);
     /// <summary>Change a table's game to another offered game; its players stay.</summary>
     Task<ApiResult<SeatingView>> SwapTableGameAsync(Guid gameNightId, int tableNo, Guid offerId, CancellationToken ct = default);
+    /// <summary>Seat everyone not seated yet whose 1st choice is the table's game, until the table is full.</summary>
+    Task<ApiResult<SeatingView>> SeatFirstChoicesAsync(Guid gameNightId, int tableNo, CancellationToken ct = default);
+    /// <summary>The table analyses (Demand vs seats, Forecast tables) of the draft and each kept proposal (FR-041, T109).</summary>
+    Task<ApiResult<TableAnalysesView>> GetTableAnalysesAsync(Guid gameNightId, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -46,4 +50,10 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<SeatingView>> SwapTableGameAsync(Guid gameNightId, int tableNo, Guid offerId, CancellationToken ct = default) =>
         SendAsync<SeatingView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/seating/tables/{tableNo}/game", new { offerId }, ct);
+
+    public Task<ApiResult<SeatingView>> SeatFirstChoicesAsync(Guid gameNightId, int tableNo, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/seating/tables/{tableNo}/first-choices", null, ct);
+
+    public Task<ApiResult<TableAnalysesView>> GetTableAnalysesAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<TableAnalysesView>(HttpMethod.Get, $"api/game-nights/{gameNightId}/seating/analyses", null, ct);
 }

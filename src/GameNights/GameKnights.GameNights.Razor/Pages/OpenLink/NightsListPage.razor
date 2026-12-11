@@ -1,0 +1,280 @@
+@page "/n/{Link}"
+@rendermode InteractiveServer
+@inject IClubApi Api
+@inject NavigationManager Nav
+@inject IAttendeePassReader Pass
+@inject IJSRuntime JS
+@inject TimeProvider Clock
+@* The nights list (P02, board 17, docs/design-canvas/NightsList.dc.html; FR-055d, T230): every scheduled night as a
+   card with its phase, close time and whether you're coming or hosting. With exactly one active night the club link
+   opens that night's page instead (current night first). *@
+
+<PageTitle>@(Nights is null ? "Nights" : $"{Nights.ClubName} — Nights")</PageTitle>
+
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+@if (Nights is null)
+{
+    <h1>Nights</h1>
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    else
+    {
+        <p class="skeleton" role="status">Loading…</p>
+    }
+}
+else
+{
+    <p class="eyebrow">@Nights.ClubName</p>
+    <h1 class="display">Nights</h1>
+    @if (SignedIn is null && MyName is { } name)
+    {
+        <p class="note">You're @name on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
+    }
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (Me is null && SignedIn is null)
+    {
+        @* "Join the club" (the name step) first, in its current look, only to a browser with no name (FR-055d). *@
+        <section aria-labelledby="join">
+            <h2 id="join">Join the club</h2>
+            <p>No account needed: type your name, or pick it if you've been before.</p>
+            <label for="joinname">Your name</label>
+            <div class="row">
+                <input id="joinname" @bind="JoinName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
+                <button class="primary" disabled="@(string.IsNullOrWhiteSpace(JoinName) || Busy)" @onclick="Join">Join</button>
+            </div>
+            @if (Nights.KnownNames.Count > 0)
+            {
+                <label for="joinknown">Been before? Pick your name</label>
+                <div class="row">
+                    <select id="joinknown" @bind="JoinKnownId">
+                        <option value="">Choose…</option>
+                        @foreach (var k in Nights.KnownNames)
+                        {
+                            <option value="@k.Id">@k.Name</option>
+                        }
+                    </select>
+                    <button disabled="@(JoinKnownId is null || Busy)" @onclick="JoinKnown">That's me</button>
+                </div>
+            }
+            <p class="note">Have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in instead</a>. Signing in only protects your own entries.</p>
+        </section>
+    }
+
+    var now = Clock.GetLocalNow().DateTime;
+    var active = Nights.Nights.Where(n => n.IsActive(now)).ToList();
+    var later = Nights.Nights.Where(n => !n.IsActive(now)).ToList();
+    <p class="help" role="note"><strong>Help:</strong> @(active.Count > 1
+        ? "More than one night is open right now, so here they all are, the soonest first. Open a night to sign up, offer games or vote."
+        : active.Count == 0 && Nights.Nights.Count > 0
+            ? "No night is open right now. The next one is at the top, with when it opens."
+            : "Every scheduled night, the soonest first. Open a night to sign up, offer games or vote.")</p>
+
+    @if (Nights.Nights.Count == 0)
+    {
+        <p class="empty">No game nights coming up yet.</p>
+    }
+    else
+    {
+        @if (active.Count > 0)
+        {
+            <section aria-labelledby="active" class="nl-cards">
+                <h2 id="active">Open now</h2>
+                <ul aria-label="Open now">
+                    @foreach (var n in active)
+                    {
+                        <li>@Card(n, n == Nights.Nights[0])</li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (later.Count > 0)
+        {
+            <section aria-labelledby="later" class="nl-cards">
+                <h2 id="later">@(active.Count > 0 ? "Coming up" : "Next nights")</h2>
+                <ul aria-label="Coming up">
+                    @foreach (var n in later)
+                    {
+                        <li>@Card(n, n == Nights.Nights[0])</li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+}
+
+@code {
+    [Parameter] public string Link { get; set; } = "";
+
+    /// <summary>A message's deep link to one night: /n/{link}?night={id}.</summary>
+    [SupplyParameterFromQuery(Name = "night")] public Guid? NightQuery { get; set; }
+
+    /// <summary>The name-only member this browser remembers for this link (the attendee cookie), read while prerendering.</summary>
+    [PersistentState(AllowUpdates = true)] public Guid? Me { get; set; }
+
+    [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
+    private Guid? SignedIn;
+    private Guid? Who => SignedIn ?? Me;
+
+    private AttendeeNightsView? Nights;
+    private string JoinName = "";
+    private Guid? JoinKnownId;
+    private string? Error;
+    private string? Status;
+    private bool Busy;
+    private bool Live;
+    private bool _arrived;
+
+    private string? JoinedName;
+    private string? MyName => Me is { } me ? Nights?.KnownNames.FirstOrDefault(k => k.Id == me)?.Name ?? JoinedName : null;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (NightQuery is { } night)
+        {
+            Nav.NavigateTo($"/n/{Link}/nights/{night}", replace: true);
+            return;
+        }
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
+        {
+            SignedIn = account;
+        }
+        if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
+            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+        {
+            // The club has one link: a remembered token still current is this same link, whatever its signature.
+            Me = remembered;
+        }
+        var r = await Api.GetAttendeeNightsAsync(Link);
+        Nights = r.Value;
+        Error = r.Ok ? null : r.Message;
+        if (Nights is not null && !_arrived
+            && CurrentNight.OnlyActive(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
+        {
+            // Current night first (T230): exactly one active night opens directly.
+            _arrived = true;
+            Nav.NavigateTo($"/n/{Link}/nights/{only.GameNightId}", replace: true);
+        }
+        _arrived = true;
+    }
+
+    private RenderFragment Card(AttendeeNightView n, bool next) => __builder =>
+    {
+        var coming = Who is { } me && n.RegisteredIds.Contains(me);
+        var hosting = Who is { } h && (n.HostIds?.Contains(h) ?? false);
+        var href = $"/n/{Link}/nights/{n.GameNightId}";
+        <article class="nl-card @(next ? "next" : null)" aria-label="@NightName(n)">
+            <div class="nl-card-body">
+                @if (next)
+                {
+                    <p class="eyebrow">Next night</p>
+                }
+                <h3>@n.Date.ToString("dddd") <span class="date">@n.Date.ToString("d MMMM")</span>@if (n.Name is { Length: > 0 } title) {<span class="kind"> · @title</span>}</h3>
+                <p class="where">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm") · @n.Venue</p>
+                @if (n.Cancelled)
+                {
+                    <div class="pills"><span class="pill dark">Cancelled</span></div>
+                }
+                else if (n.NotOpenYet)
+                {
+                    <p class="opens" data-next-opens>Not open yet — opens @(n.OpensAt is { } opens ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm") : "soon"), when the Host call starts.</p>
+                }
+                else
+                {
+                    <div class="pills">
+                        <span class="pill @PhaseClass(n)">@PhaseText(n)</span>
+                        <span class="fact">@n.Registered signed up</span>
+                        @if (hosting)
+                        {
+                            <span class="pill p3">You're hosting</span>
+                        }
+                        else if (coming)
+                        {
+                            <span class="pill p1">You're signed up</span>
+                        }
+                        else if (Who is not null)
+                        {
+                            <span class="fact">You're not signed up</span>
+                        }
+                    </div>
+                }
+            </div>
+            <a class="button primary" href="@href" aria-label="@($"Open {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
+        </article>
+    };
+
+    private static string NightName(AttendeeNightView n) => n.Date.ToString("dddd d MMMM") + (n.Name is { Length: > 0 } t ? $" · {t}" : "");
+
+    private static string PhaseClass(AttendeeNightView n) => n.TablesPublished ? "dark" : n.CurrentPhase?.State == "Open" ? "p2" : "";
+
+    /// <summary>One phase per night: what is open and when it closes (board 17).</summary>
+    private static string PhaseText(AttendeeNightView n)
+    {
+        if (n.TablesPublished)
+        {
+            return "Tables published";
+        }
+        var p = n.CurrentPhase;
+        if (p is null)
+        {
+            return "Scheduled";
+        }
+        var name = p.Kind == "Voting" ? "Voting" : "Host call";
+        return p.State switch
+        {
+            "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd HH:mm}" : "until an organiser closes it"),
+            "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd HH:mm}" : "soon"),
+            _ => "Voting closed",
+        };
+    }
+
+    private async Task Join()
+    {
+        Busy = true;
+        try
+        {
+            var r = await Api.JoinByNameAsync(Link, JoinName.Trim());
+            Error = r.Ok ? null : r.Message;
+            if (r.Ok)
+            {
+                JoinName = "";
+                await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, r.Value!.Id, "/"));
+                Me = r.Value!.Id;
+                JoinedName = r.Value!.Name;
+                Status = $"Welcome, {r.Value!.Name}. Pick a game night.";
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task JoinKnown()
+    {
+        var person = Nights!.KnownNames.First(k => k.Id == JoinKnownId);
+        await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
+        Me = person.Id;
+        Status = $"Welcome back, {person.Name}.";
+    }
+}

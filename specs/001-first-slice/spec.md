@@ -266,7 +266,7 @@ defaults; the earlier entries stay above as history.
   technical skills: every screen has plain-language help in the app.
 - Q: Can an organiser change a member's settings? → A: Yes, any member's, signed-in members
   included, to help them. Each change is audited (principle III). (Reversed 2026-12-10, plan NM-35:
-  an organiser cannot open or change another member's settings.)
+  an organiser cannot open or change another member's settings (FR-027a); removed in T243.)
 - Q: When do nominations, voting and registration close? → A: When the organiser decides, or on an
   automatic schedule; each series and night chooses. SSBG's organiser decides: manual close is the
   default, and a scheduled close is a setting. No close time is hard-coded.
@@ -512,7 +512,7 @@ The three lists above describe the code at 9e42d87. Later the same day (at 94597
 no longer hold, and `tasks.md` has the detail:
 
 - **FR-008 to FR-011 no longer contradict the code** (a408d79, 94597c4). Organisers set up the
-  club's defaults, any number of weekly series (every 1 to 8 weeks, with skipped dates) and one-off
+  club's defaults, any number of series (every 1 to 8 weeks, or monthly on a weekday such as the 2nd Monday, with skipped dates, each with an optional reason) and one-off
   nights in the app; each series' next night opens by itself; no close time is fixed in code: a
   phase or registration closes when the organiser closes it unless the club or the series has a
   phase schedule; phases are closed, opened, extended and reopened, and nights moved or cancelled,
@@ -537,9 +537,11 @@ no longer hold, and `tasks.md` has the detail:
   changes and seat overrides each reach the trail (SC-006). That test exists since fd7000f
   (`tests/E2E/AuditTrailCoverageTests.cs`).
 - **Organisers change a member's settings for them** (770e82f; FR-027a; withdrawn 2026-12-10,
-  plan NM-35, to remove in T243): the display name and,
-  for account holders, which emails they get, on a settings screen reached from Members, in the
-  API and as MCP tools; each change is audited with the organiser as actor.
+  plan NM-35, removed in T243): as built, the display name and, for account holders, which emails
+  they get, on a settings screen reached from Members, in the API and as MCP tools; each change was
+  audited with the organiser as actor. Removed by T243: the screen, its Settings link on Members,
+  its three API operations and MCP tools are gone; a member changes their own name and emails on My
+  account.
 - **Email is set up in the app** (6880742): organisers enter the club's own mail account on Email
   setup, switch email on and send themselves a test. The password is stored encrypted and never
   shown. The code no longer contradicts the design here: email was read only from the
@@ -565,7 +567,7 @@ The Theme page and Email setup are built, in the organiser area; only their move
   Export and Backup.
 - Q: What happens to the Theme and Email setup pages already built? → A: They move there from the
   organiser area. Today they are separate pages, `/organiser/theme` and `/organiser/email`; the code
-  must move them (T192). T099 said "a settings screen"; it now says the Theme page of the System
+  must move them (T192; done 2026-12-10: `/admin/theme` and `/admin/email`). T099 said "a settings screen"; it now says the Theme page of the System
   admin area.
 - Q: What must the Theme page and Email setup have? → A: Both are explicit requirements of the
   System admin area, each with its API operations and its MCP tools: the Theme page with
@@ -620,15 +622,17 @@ words stay as the record of what was asked then.
 - Q: Are SSBG's Monday, 19:00 to 23:00, Europe/London and 15-minute teach allowance product
   defaults? → A: No. Other clubs host their own copy. The club's name, time zone, venue and teach
   allowance are asked for at first run, and each series has its own day and times; the club
-  defaults hold no "usual night" or start time. The club's name is never set at deploy.
+  defaults hold no "usual night" or start time. The club's name is never set at deploy. Overridden in part (Martin, 2026-12-10, overriding T206, board 11): the club defaults have "Usual night" and "Starts" again, empty until the organiser sets them, as the starting day and time for a new series or one-off night; each series and night still keeps its own.
 - Q: Newcomers off heavy games: at the limit, or above it? → A: At the limit and above: "no 3.0+".
 - Q: What else is decided to exist? → A: The site can be installed on a phone as an app. The top
-  bar shows the person's name and Sign out. "Welcome, you've joined the club." after joining. A
+  bar shows the person's name and Sign out (as built, NM-38: signing out also forgets the club link on that browser, so it lands on the plain home page). "Welcome, you've joined the club." after joining. A
   person signed in who is not a member is told to open the club's link, which an organiser gives
   them. A padlock (a themed icon, not an emoji) beside the name of anyone with an account. Signing
-  in a new way with the same verified email joins the existing account. The sign-in page takes the
+  in a new way with the same verified email joins the existing account (as built, 2026-12-11, CA-C1: only
+  an email the provider reports as verified joins; an unverified one makes a separate account that keeps
+  no email, so it is never matched later either). The sign-in page takes the
   club's colours and logo. A phase can be opened early by hand. A series has a last night and can
-  be ended; a skipped date can be put back. Each filter choice shows how many games have it. The
+  be ended (ending it cancels its future nights nobody has signed up for and keeps those with sign-ups, NM-38); a skipped date can be put back. Each filter choice shows how many games have it. The
   night's page shows how many are coming, against the limit where one is set. A host sets the
   player range, which defaults to BGG's and is not held inside it, and can raise the maximum when
   expansions allow more; after voting closes the host can still change the tutorial link and the
@@ -1448,10 +1452,14 @@ paper.
   configured. maybe we can save markdown and links?"): The public welcome page's text and its links
   MUST be configurable. An organiser MUST be able to edit, in Club settings, the welcome page's text, saved as
   markdown, and its list of links (each a label and an address); the page shows what was saved. The
-  links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). The operation and tool that set it are not confirmed
-  (contracts). Parity applies (M117, T246). Decided 2026-12-11 (Martin, "Take recommendations"):
-  Club settings also holds two optional fields, "Cost" (shown on the welcome page as a fact, for
-  example "Free") and "Map link" (M118, T247).
+  links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). It is read and saved
+  through `GET · PUT /api/club/welcome` and the tools `get_welcome_content` and `set_welcome_content`
+  (built, T246). The markdown is shown safely: everything typed is encoded, so no HTML gets through, and a
+  link is made only to an `https:`, `http:` or `mailto:` address. Parity applies (M117). Decided by Martin
+  (2026-12-11, plan NM-38): a visitor sees no nights, only "Next night: <date>", the next scheduled night's
+  date, with no link (FR-001c wins over board 23's "Coming up"); Club settings has two optional fields,
+  Cost (shown as an About fact, board 23's "Free") and Map link (an `https:` or `http:` address, shown as
+  About's Map link) (M118, T247). As built: both are saved with the welcome text through the same operation and tools.
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.
@@ -1483,7 +1491,21 @@ paper.
   claimed, never an account. Organisers MUST get a notice of each self-merge, and an organiser MUST
   be able to undo one. A signed-in member MUST NOT be shown the "Join the club" name step, which is
   only for a browser with no name and no account. Operation `POST /api/me/claim-name`
-  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Decided 2026-12-11 (Martin, "Take recommendations"): the Dashboard line is read with MCP tool `list_name_claims` and dismissed with `DELETE /api/members/{id}/claim-notice` and MCP tool `dismiss_name_claim`. Undo merge MUST be a full undo: each module keeps a MergeRecord, and on undo both people come back whole, with any clashing entries kept, so nothing is lost.
+  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off); the dashboard's lines are `GET /api/members/claims` and `DELETE /api/members/{id}/claim-notice`, with the MCP tools `list_name_claims` and `dismiss_name_claim`, kept for parity (Martin, 2026-12-10; confirmed by Martin 2026-12-11, "Take recommendations", M119). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Undo merge MUST be a full undo (decided by Martin 2026-12-11, "Take recommendations"): each module keeps a MergeRecord, and on undo both people come back whole, with any clashing entries kept, so nothing is lost.
+  As built (2026-12-11, live fix): "not linked to a name-only member" means an account that is new to
+  the club. An account that already is a club person counts as answered and never gets the step: a
+  test account link (a scenario or imported person turned into an account, keeping its id and history)
+  and an account that any name-only member was merged into (an organiser merge or a self-merge). This
+  is worked out when the step is read, not stored, so accounts already in a live database need no data
+  change; a claim by such an account is refused like a second answer. The list itself is unchanged:
+  name-only members only, never accounts, so a linked test account's own name is never on it.
+  As built (2026-12-11, UX-0003, NM-29 updated): the step is a short card over the night page (a bottom
+  sheet on a phone), not a section above the night. "Type your name" comes first, with matches as the
+  person types (at most 8); before any typing it suggests up to 5 name-only members closest to the account's
+  sign-in name (same first name, then shared words, then a shared start, then edit distance of the first
+  names; names with nothing in common are not suggested). The whole list is never shown or returned.
+  "None of these, I'm new" is always visible. Picking a name asks first: "You're {name}? Your past sign-ups
+  and votes become yours." `GET /api/me/claim-name?q=` and `claim_name`'s `query` carry the search.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
   holder only name, their sign-in identity and their notifications email (FR-027b, 2026-12-11).
 
@@ -1702,11 +1724,13 @@ paper.
   wider screens.
 - **FR-027** (design: [board 14](../../docs/design-canvas/NightControl.dc.html), [board 16](../../docs/design-canvas/BuildTables.dc.html)): Organisers MUST be able to change any registration, vote result, host or seat at any
   time, including after deadlines and publishing.
-- **FR-027a** (withdrawn 2026-12-10, plan NM-35; it read: organisers change any member's settings
-  for them, signed-in members included, audited): An organiser MUST NOT be able to open or change
-  another member's settings. Settings are the member's own, on `/me`; which emails a member gets is
-  set on the Notifications page (board 19), linked from `/me`. Organisers acting for name-only
-  members (proxy sign-up, merge) are unchanged.
+- **FR-027a** (withdrawn 2026-12-10, plan NM-35, removed in T243; it read: organisers change any
+  member's settings for them, signed-in members included, audited): An organiser MUST NOT be able to
+  open or change another member's settings. Settings are the member's own, on `/me`; which emails a
+  member gets is set on the Notifications page (board 19), linked from `/me`. Members has no
+  Settings link, there is no member settings page, and no API operation or MCP tool changes another
+  member's display name or emails. A member changes their own settings, audited with the member as
+  actor. Organisers acting for name-only members (proxy sign-up, merge) are unchanged.
 - **FR-027b** (design: [board 22 v3](../../docs/design-canvas/MeProfile.v3.dc.html), awaiting
   approval; decided by Martin 2026-12-11, replacing board 22's rule that the email is the sign-in
   email and cannot be edited): A person with an account MUST be identified by their Auth0 identity
@@ -1861,7 +1885,7 @@ paper.
   listed MUST NOT be linked. The scenario file MUST hold no emails. This MUST never apply to a real
   club's accounts.
 
-**System admin area** (decided 2026-12-09; who, where, which slice and naming system admins decided 2026-12-10; the area is not built)
+**System admin area** (decided 2026-12-09; who, where, which slice and naming system admins decided 2026-12-10; built 2026-12-10 except Backups, T195)
 
 - **FR-050** (design: boards 25 to 30, the Admin pages, approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): The app MUST have a System admin area, separate from the organiser screens, that
   holds Theme, Email setup, Import, Export and Backup. Every moment in it MUST have its screen, its
@@ -1872,13 +1896,15 @@ paper.
   `/admin/import`, `/admin/export` and `/admin/backups`, and an "Admin" link in the header MUST be
   shown to system admins only. The whole area is slice 1, Import, Export and Backup included
   (decided 2026-12-10, NM-26). Its new pages (System admins, Import, Export, Backups) MUST NOT be
-  built until Martin has approved their designs. To confirm: whether sign-in setup appears in it (the BGG token
+  built until Martin has approved their designs. As built (2026-12-10): Theme, Email, Import,
+  Export and System admins, each to its board, in the Admin side menu and on Home's Admin tiles;
+  Backups is T195. To confirm: whether sign-in setup appears in it (the BGG token
   does not: it stays in Key Vault).
 - **FR-051** (design: [board 25](../../docs/design-canvas/AdminTheme.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
   theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
   and its MCP tool (`set_club_theme`; `get_club_themes` reads the themes to choose from). The page,
-  the operations and the tools are built, with the page in the organiser area as
-  `/organiser/theme`; the page MUST move to the System admin area. The contrast check shown on the
+  the operations and the tools are built, the page at `/admin/theme` and the operations and tools
+  for system admins only (T192). The contrast check shown on the
   page MUST be removed (decided 2026-12-10); the automated contrast test stays.
 - **FR-051a** (design: [board 26](../../docs/design-canvas/AdminEmail.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
   club sets its own mail account (SMTP) in the app: the server, port, from address, user name and
@@ -1886,14 +1912,20 @@ paper.
   it is set up and switched on. The page MUST offer a test send. Each MUST have its API operation
   (`GET` and `PUT /api/club/email`, `POST /api/club/email/test`) and its MCP tool
   (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
-  are built, with the page in the organiser area as `/organiser/email`; the page MUST move to the
-  System admin area (`/admin/email`).
+  are built, the page at `/admin/email` and the operations and tools for system admins only (T192).
 - **FR-052** (design: [board 27](../../docs/design-canvas/AdminImport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
   (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
-  build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import.
+  build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import. Built
+  (T193): the page checks the file first (what it will add) and then imports; operation
+  `POST /api/import` (`?dryRun=`) with `GET /api/import/last`, tools `import_club_data` and
+  `get_last_club_import`. Open for Martin (plan NM-38): the built tool name differs from
+  `import_club_history`, and as built the caller must also be an organiser.
 - **FR-053** (design: [board 28](../../docs/design-canvas/AdminExport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
   club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
-  is separate from the per-night exports of FR-030, which stay.
+  is separate from the per-night exports of FR-030, which stay. Built (T194): `GET /api/admin/export`
+  (what the file holds) and `GET /api/admin/export/club.json` (the file, named after the club and
+  the date); each download is audited. Open for Martin (plan NM-38): as built the caller must also
+  be an organiser.
 - **FR-054** (design: [board 29](../../docs/design-canvas/AdminBackups.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
   `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
   MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
@@ -1904,10 +1936,11 @@ paper.
   the product default is not decided.
 - **FR-054a** (design: [board 30](../../docs/design-canvas/AdminSystemAdmins.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-10, NM-24.) The System admin area MUST have a "System admins" page
   (`/admin/people`) where a system admin picks from the club's members who have an account and adds
-  or removes a system admin, with its API operations (`PUT` and `DELETE
-  /api/admin/system-admins/{personId}`) and its MCP tools (`add_system_admin`,
-  `remove_system_admin`). A caller who is not a system admin MUST be refused with 403
-  `not-system-admin`. There MUST always be at least one system admin. The role lives in Membership,
+  or removes a system admin, with its API operations (`GET /api/admin/system-admins`, `PUT` and
+  `DELETE /api/admin/system-admins/{personId}`) and its MCP tools (`list_system_admins`,
+  `add_system_admin`, `remove_system_admin`). A caller who is not a system admin MUST be refused
+  with 403 `not-system-admin`. There MUST always be at least one system admin: removing the last is
+  refused with 409 `system-admins-last`. Built (T227). The role lives in Membership,
   and every change MUST be audited.
 
 **Navigation** (decided 2026-12-10; layout C approved the same day)

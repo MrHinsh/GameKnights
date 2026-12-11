@@ -23,6 +23,8 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
 
     public DbSet<Game> Games => Set<Game>();
     public DbSet<LeaseRow> Leases => Set<LeaseRow>();
+    public DbSet<MemberCollection> MemberCollections => Set<MemberCollection>();
+    public DbSet<CollectionEntry> CollectionEntries => Set<CollectionEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -36,6 +38,8 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
             e.HasIndex(g => g.BggId).IsUnique();
             e.Property(g => g.Name).HasMaxLength(300);
             e.Property(g => g.ImageUrl).HasMaxLength(500);
+            e.Property(g => g.Link).HasMaxLength(500);
+            e.Property(g => g.TutorialLink).HasMaxLength(500);
             e.Ignore(g => g.Expansions);
             e.Property<List<ExpansionLink>>("_expansions")
                 .HasColumnName("Expansions")
@@ -44,21 +48,42 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
                     v => System.Text.Json.JsonSerializer.Deserialize<List<ExpansionLink>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ExpansionLink>(),
                     new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ExpansionLink>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
             e.Ignore(g => g.Mechanisms);
-            e.Property<List<string>>("_mechanisms")
-                .HasColumnName("Mechanisms")
-                .HasConversion(
-                    v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                    v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>(),
-                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
+            // Mechanisms and types are primitive collections (a JSON array in one column, as before), so the Collection's
+            // filters query them in the database (board 21).
+            e.PrimitiveCollection<List<string>>("_mechanisms")
+                .HasColumnName("Mechanisms");
+            e.Ignore(g => g.GameTypes);
+            e.PrimitiveCollection<List<string>>("_gameTypes")
+                .HasColumnName("GameTypes")
+                .HasMaxLength(300);
             e.Property(g => g.Description).HasMaxLength(Game.DescriptionLength);
             e.Property(g => g.Weight).HasPrecision(4, 2);
             e.Property(g => g.BggRating).HasPrecision(4, 2);
+        });
+        modelBuilder.Entity<MemberCollection>(e =>
+        {
+            e.ToTable(TableName("MemberCollection"));
+            e.HasKey(c => c.PersonId);
+            e.Property(c => c.BggUsername).HasMaxLength(50);
+            e.Property(c => c.State).HasConversion<string>().HasMaxLength(20);
+            e.Property(c => c.Problem).HasMaxLength(500);
+            e.HasIndex(c => c.DueAt);
+            e.HasMany(c => c.Entries).WithOne().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(c => c.Entries).HasField("_entries").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        modelBuilder.Entity<CollectionEntry>(e =>
+        {
+            e.ToTable(TableName("CollectionEntry"));
+            e.HasKey(x => new { x.PersonId, x.BggId });
+            e.HasIndex(x => x.BggId);
+            e.Property(x => x.Name).HasMaxLength(300);
         });
         modelBuilder.Entity<LeaseRow>(e =>
         {
             e.ToTable(TableName("Lease"));
             e.HasKey(l => l.Name);
         });
+        MapMergeRecords(modelBuilder);
     }
 }
 
@@ -80,10 +105,226 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
     {
         var cutoff = now - Game.StaleAfter;
         var all = await db.Games.ToListAsync(ct);
-        return all.Where(g => g.FetchedAt < cutoff).OrderBy(g => g.FetchedAt).Take(take).ToList();
+        return all.Where(g => g.BggId != null && g.FetchedAt < cutoff).OrderBy(g => g.FetchedAt).Take(take).ToList();
     }
 
+    public async Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId != null && bggIds.Contains(g.BggId.Value)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId == null).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct) =>
+        await db.Games.AsNoTracking().ToListAsync(ct);
+
     public void Add(Game game) => db.Games.Add(game);
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
+/// <summary>Members' BGG collections: one row per member with a BGG username, one entry per game owned or wanted.</summary>
+public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberCollectionRepository
+{
+    public Task<MemberCollection?> GetAsync(PersonId person, CancellationToken ct) =>
+        db.MemberCollections.Include(c => c.Entries).FirstOrDefaultAsync(c => c.PersonId == person, ct);
+
+    public async Task<IReadOnlyList<MemberCollection>> GetDueAsync(DateTimeOffset now, int take, CancellationToken ct)
+    {
+        // SQLite cannot order or compare DateTimeOffset in SQL; the table holds one row per linked member.
+        var all = await db.MemberCollections.Include(c => c.Entries).ToListAsync(ct);
+        return all.Where(c => c.IsDue(now)).OrderBy(c => c.DueAt).Take(take).ToList();
+    }
+
+    public async Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct) =>
+        await db.CollectionEntries.AsNoTracking().ToListAsync(ct);
+
+    public async Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
+        await db.CollectionEntries.AsNoTracking().Where(e => bggIds.Contains(e.BggId)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct) =>
+        await db.CollectionEntries
+            .Select(e => e.BggId).Distinct()
+            .Where(id => !db.Games.Any(g => g.BggId == id))
+            .OrderBy(id => id).Take(take).ToListAsync(ct);
+
+    /// <summary>
+    /// The Collection's page in SQL (board 21): owned BGG games (one row per BGG id, its cached game if any) and games not
+    /// on BGG, each filtered, then together counted, ordered by name and paged.
+    /// </summary>
+    public async Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct)
+    {
+        var owned = db.CollectionEntries.Where(e => e.Owned);
+        var bgg =
+            from id in owned.Select(e => e.BggId).Distinct()
+            join g in db.Games on (int?)id equals g.BggId into cached
+            from g in cached.DefaultIfEmpty()
+            select new CollectionRow
+            {
+                BggId = id,
+                GameId = (GameId?)g!.Id,
+                Name = g == null ? owned.Where(e => e.BggId == id).Min(e => e.Name)! : g.Name,
+                Weight = g == null ? 0m : g.Weight,
+                AddedBy = g!.AddedBy,
+            };
+        var notOnBgg = db.Games.Where(g => g.BggId == null).Select(g => new CollectionRow
+        {
+            BggId = g.BggId,
+            GameId = g.Id,
+            Name = g.Name,
+            Weight = g.Weight,
+            AddedBy = g.AddedBy,
+        });
+        var all = bgg.Concat(notOnBgg);
+
+        var rows = all;
+        if (q.MatchesNothing)
+        {
+            rows = rows.Where(_ => false);
+        }
+
+        if (q.Name is { } name)
+        {
+            var pattern = "%" + name.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            rows = rows.Where(r => EF.Functions.Like(r.Name, pattern, "\\"));
+        }
+
+        // Within each filter a row matches any value chosen (OR'd in SQL); across filters, every one.
+        if (q.Weights.Count > 0)
+        {
+            rows = rows.Where(AnyOf(q.Weights, w =>
+            {
+                var (over, from, below, atMost) = (w.Over, w.From, w.Below, w.AtMost);
+                return r => (over == null || r.Weight > over) && (from == null || r.Weight >= from)
+                    && (below == null || r.Weight < below) && (atMost == null || r.Weight <= atMost);
+            }));
+        }
+
+        if (q.Owners.Count > 0)
+        {
+            rows = rows.Where(AnyOf(q.Owners, owner =>
+                r => r.AddedBy == owner || owned.Any(e => e.PersonId == owner && (int?)e.BggId == r.BggId)));
+        }
+
+        if (q.Mechanisms.Count > 0)
+        {
+            rows = rows.Where(AnyOf(q.Mechanisms, mechanism =>
+                r => db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_mechanisms").Contains(mechanism))));
+        }
+
+        if (q.Types.Count > 0 || q.Unclassified)
+        {
+            var types = q.Types.ToList();
+            var unclassified = q.Unclassified;
+            rows = rows.Where(r =>
+                (unclassified && (r.GameId == null || db.Games.Any(g => g.Id == r.GameId && !EF.Property<List<string>>(g, "_gameTypes").Any())))
+                || db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_gameTypes").Any(t => types.Contains(t))));
+        }
+
+        var total = await all.CountAsync(ct);
+        var matching = await rows.CountAsync(ct);
+        // Most wanted: members wanting to play it, most first; by host: its first owner (or whoever added it) in the
+        // order given, everyone by name; then by name, case ignored (SQLite compares in binary unless told; SQL
+        // Server's collation already ignores case).
+        var wanting = db.CollectionEntries.Where(e => e.WantToPlay);
+        IOrderedQueryable<CollectionRow> ordered = q.Sort switch
+        {
+            GameSorts.MostWanted => rows.OrderByDescending(r => wanting.Count(e => (int?)e.BggId == r.BggId)),
+            GameSorts.ByHost => rows.OrderBy(HostRank(q.HostOrder ?? [], owned)),
+            _ => rows.OrderBy(r => 0),
+        };
+        ordered = db.Database.IsSqlite() ? ordered.ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE")) : ordered.ThenBy(r => r.Name);
+        var page = await ordered.ThenBy(r => r.BggId).Skip(q.Skip).Take(q.Take)
+            .Select(r => new { r.BggId, r.GameId }).ToListAsync(ct);
+
+        var owners = await GetCollectionOwnersAsync(ct);
+        // The mechanism filter's choices: only that one column of the collection's games is read (SQLite has no APPLY to flatten it).
+        var mechanisms = await db.Games
+            .Where(g => (g.BggId == null) || owned.Any(e => (int?)e.BggId == g.BggId))
+            .Select(g => EF.Property<List<string>>(g, "_mechanisms"))
+            .ToListAsync(ct);
+
+        return new CollectionSlice(
+            [.. page.Select(p => new CollectionKey(p.BggId, p.GameId))], total, matching,
+            owners, [.. mechanisms.SelectMany(m => m).Distinct().Order(StringComparer.OrdinalIgnoreCase)]);
+    }
+
+    public async Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct)
+    {
+        var owners = await db.CollectionEntries.Where(e => e.Owned).Select(e => e.PersonId).Distinct().ToListAsync(ct);
+        var adders = await db.Games.Where(g => g.BggId == null && g.AddedBy != null).Select(g => g.AddedBy!.Value).Distinct().ToListAsync(ct);
+        return [.. owners.Concat(adders).Distinct()];
+    }
+
+    /// <summary>
+    /// A row's place in the host order, as SQL: the lowest place among its owners (or of whoever added a game not on
+    /// BGG); a game nobody in the order owns goes last. The order is written into the query as a CASE over the people.
+    /// </summary>
+    private static System.Linq.Expressions.Expression<Func<CollectionRow, int>> HostRank(IReadOnlyList<PersonId> order, IQueryable<CollectionEntry> owned)
+    {
+        System.Linq.Expressions.Expression<Func<CollectionRow, int>> template = r =>
+            r.AddedBy != null ? Place(r.AddedBy.Value) : owned.Where(e => (int?)e.BggId == r.BggId).Min(e => (int?)Place(e.PersonId)) ?? int.MaxValue;
+        return (System.Linq.Expressions.Expression<Func<CollectionRow, int>>)new PlaceInliner(order).Visit(template);
+    }
+
+    /// <summary>One condition per value, OR'd into a single predicate SQL can run.</summary>
+    private static System.Linq.Expressions.Expression<Func<CollectionRow, bool>> AnyOf<T>(
+        IEnumerable<T> values, Func<T, System.Linq.Expressions.Expression<Func<CollectionRow, bool>>> each)
+    {
+        var row = System.Linq.Expressions.Expression.Parameter(typeof(CollectionRow), "r");
+        System.Linq.Expressions.Expression? body = null;
+        foreach (var value in values)
+        {
+            var one = each(value);
+            var rebound = new RowRebinder(one.Parameters[0], row).Visit(one.Body);
+            body = body is null ? rebound : System.Linq.Expressions.Expression.OrElse(body, rebound);
+        }
+
+        return System.Linq.Expressions.Expression.Lambda<Func<CollectionRow, bool>>(body ?? System.Linq.Expressions.Expression.Constant(true), row);
+    }
+
+    private sealed class RowRebinder(System.Linq.Expressions.ParameterExpression from, System.Linq.Expressions.ParameterExpression to) : System.Linq.Expressions.ExpressionVisitor
+    {
+        protected override System.Linq.Expressions.Expression VisitParameter(System.Linq.Expressions.ParameterExpression node) => node == from ? to : node;
+    }
+
+    /// <summary>Stands in for the CASE <see cref="PlaceInliner"/> writes; never called.</summary>
+    private static int Place(PersonId person) => throw new InvalidOperationException("Inlined into SQL.");
+
+    private sealed class PlaceInliner(IReadOnlyList<PersonId> order) : System.Linq.Expressions.ExpressionVisitor
+    {
+        protected override System.Linq.Expressions.Expression VisitMethodCall(System.Linq.Expressions.MethodCallExpression node)
+        {
+            if (node.Method.Name != nameof(Place) || node.Method.DeclaringType != typeof(MemberCollectionRepository))
+            {
+                return base.VisitMethodCall(node);
+            }
+
+            var person = Visit(node.Arguments[0]);
+            System.Linq.Expressions.Expression place = System.Linq.Expressions.Expression.Constant(int.MaxValue);
+            for (var i = order.Count - 1; i >= 0; i--)
+            {
+                place = System.Linq.Expressions.Expression.Condition(
+                    System.Linq.Expressions.Expression.Equal(person, System.Linq.Expressions.Expression.Constant(order[i], typeof(PersonId))),
+                    System.Linq.Expressions.Expression.Constant(i), place);
+            }
+
+            return place;
+        }
+    }
+
+    /// <summary>One row of the Collection as SQL sees it, before its details are read.</summary>
+    private sealed class CollectionRow
+    {
+        public int? BggId { get; init; }
+        public GameId? GameId { get; init; }
+        public string Name { get; init; } = "";
+        public decimal Weight { get; init; }
+        public PersonId? AddedBy { get; init; }
+    }
+
+    public void Add(MemberCollection collection) => db.MemberCollections.Add(collection);
+
+    public void Remove(MemberCollection collection) => db.MemberCollections.Remove(collection);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
@@ -131,8 +372,16 @@ public static class GamesModule
         services.AddScoped<IGameQueries, GameQueries>();
         services.AddScoped<IFindAGame, FindAGame>();
         services.AddScoped<IRecordGames, RecordGames>();
+        services.AddScoped<IListClubGames, ListClubGames>();
         services.AddScoped<ILease, SqlLease>();
         services.AddScoped<RefreshGames>();
+        services.AddScoped<IMemberCollectionRepository, MemberCollectionRepository>();
+        services.AddScoped<ISyncMemberCollections, SyncMemberCollections>();
+        services.AddScoped<IClubCollection, ClubCollection>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.BggUsernameChanged>, SyncOnBggUsernameChanged>();
+        services.AddScoped<IMergeRecords<MemberCollection>>(sp => new MergeRecords<MemberCollection>(sp.GetRequiredService<GamesDbContext>()));
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, MoveMergedCollections>();
+        services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>, UndoMergedCollections>();
         return services;
     }
 }

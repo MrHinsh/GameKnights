@@ -15,5 +15,7 @@
     <ProjectReference Include="..\..\Seating\GameKnights.Seating.Mcp\GameKnights.Seating.Mcp.csproj" />
     <ProjectReference Include="..\..\Membership\GameKnights.Membership.Mcp\GameKnights.Membership.Mcp.csproj" />
     <ProjectReference Include="..\..\Notifications\GameKnights.Notifications.Mcp\GameKnights.Notifications.Mcp.csproj" />
+    <ProjectReference Include="..\..\Stats\GameKnights.Stats.Mcp\GameKnights.Stats.Mcp.csproj" />
+    <ProjectReference Include="..\..\Library\GameKnights.Library.Mcp\GameKnights.Library.Mcp.csproj" />
   </ItemGroup>
 </Project>

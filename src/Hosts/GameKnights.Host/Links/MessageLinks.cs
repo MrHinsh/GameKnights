@@ -17,5 +17,5 @@ public sealed class MessageLinks(IConfiguration config, IClubLink clubLink) : IM
     public async Task<string> TablesLinkAsync(GameNightId night, CancellationToken ct) =>
         await ClubLinkAsync(night, ct) + "#tables";
 
-    public string Channels() => Base + "/me/channels";
+    public string Channels() => Base + "/me/notifications";
 }

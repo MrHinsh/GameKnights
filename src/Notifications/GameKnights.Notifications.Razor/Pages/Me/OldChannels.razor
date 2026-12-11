@@ -1,0 +1,8 @@
+@page "/me/channels"
+@page "/me/emails"
+@inject NavigationManager Nav
+
+@* The old addresses of Notifications: it is at /me/notifications (board 19, decided 2026-12-10). *@
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/me/notifications", replace: true);
+}

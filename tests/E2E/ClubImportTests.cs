@@ -21,7 +21,7 @@ namespace GameKnights.Tests.E2E;
 public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
 {
     private sealed record Snapshot(
-        string Accounts, string Roles, bool LinkUnchanged, ClubSettingsDto Settings, int NameOnly, int Upcoming);
+        string Accounts, string Roles, bool LinkUnchanged, ClubSettingsDto Settings, string WelcomeLinks, int NameOnly, int Upcoming);
 
     private string? _firstLink;
 
@@ -48,7 +48,10 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
             string.Join(";", accounts.OrderBy(a => a.Id.Value).Select(a => $"{a.Id}={a.DisplayName}:{a.Kind}")),
             string.Join(";", roles),
             await LinkUnchangedAsync(sp.GetRequiredService<IClubLink>()),
-            await membership.GetClubSettingsAsync(TestContext.Current.CancellationToken),
+            // WelcomeLinks is a list, which records compare by reference: compare a copy without it, and its links by value.
+            (await membership.GetClubSettingsAsync(TestContext.Current.CancellationToken)) is var settings
+                ? settings with { WelcomeLinks = null } : null!,
+            string.Join("|", settings.WelcomeLinks?.Select(l => l.ToString()) ?? []),
             (await sp.GetRequiredService<IPeopleQueries>().GetNameOnlyMembersAsync(TestContext.Current.CancellationToken)).Count,
             (await sp.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(TestContext.Current.CancellationToken)).Count);
     }

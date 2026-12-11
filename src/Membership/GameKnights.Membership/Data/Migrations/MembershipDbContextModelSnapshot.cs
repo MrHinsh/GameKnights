@@ -72,6 +72,9 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool?>("NewcomerMark")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -115,11 +118,29 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<int>("ClubLinkVersion")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Cost")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("MapLink")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
                     b.Property<int>("MaxNominationsPerHost")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("MaxRanks")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("MeetingDay")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -144,6 +165,9 @@ namespace GameKnights.Membership.Data.Migrations
 
                     b.Property<bool>("SetUpComplete")
                         .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("TableBuilding")
                         .IsRequired()
@@ -174,6 +198,20 @@ namespace GameKnights.Membership.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(400)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("WelcomeLinks")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10000)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("WelcomeMarkdown")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
 
                     b.HasKey("Id");
 
@@ -224,6 +262,40 @@ namespace GameKnights.Membership.Data.Migrations
                     b.HasIndex("DispatchedAt");
 
                     b.ToTable("membership_Outbox", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.SharedKernel.MergeRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("To")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("From", "To");
+
+                    b.ToTable("membership_MergeRecord", (string)null);
                 });
 #pragma warning restore 612, 618
         }

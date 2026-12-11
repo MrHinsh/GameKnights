@@ -1,56 +1,222 @@
 @page "/"
+@using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IClubApi Api
 <PageTitle>@ClubName</PageTitle>
 
 <AuthorizeView>
     <Authorized>
-        <div class="home-head">
-            @* The club's logo when its theme has one (app.css). *@
-            <div class="club-logo" aria-hidden="true"></div>
-            <h1>Game night</h1>
-        </div>
         @if (Joined)
         {
             <p class="ok" role="status">Welcome, you've joined the club.</p>
         }
         @if (context.User.IsInRole("Member"))
         {
-            <h2 id="yours">Your pages</h2>
-            <ul class="tiles" aria-labelledby="yours">
-                <li><a class="tile accent-2" href="/host-call"><strong>Nominate games</strong><span>Offer the games you'll host</span></a></li>
-                <li><a class="tile" href="/me/channels"><strong>Your emails</strong><span>Choose what we send you</span></a></li>
-            </ul>
-            @if (context.User.IsInRole("Organiser"))
-            {
-                <h2 id="org">Organiser</h2>
-                <ul class="tiles" aria-labelledby="org">
-                    <li><a class="tile accent" href="/organiser"><strong>Dashboard</strong><span>The night at a glance</span></a></li>
-                    <li><a class="tile" href="/organiser/build-tables"><strong>Build tables</strong><span>Games, points and seats, once voting closes</span></a></li>
-                    <li><a class="tile" href="/organiser/members"><strong>Members</strong><span>The club link and who's an organiser</span></a></li>
-                </ul>
-            }
+            @* Board 6, Home (approved 2026-12-10), with board 6b's fuller "Your pages" (HomeFuller.dc.html, NM-30). *@
+            <div class="hm-page">
+                <div class="hm-hero">
+                    @* The club's logo when its theme has one (app.css). *@
+                    <div class="club-logo" aria-hidden="true"></div>
+                    <div class="hm-next">
+                        @if (Next is { } n)
+                        {
+                            <p class="hm-label">Next game night</p>
+                            <h1>@n.Date.ToString("dddd", En) <span class="hm-date">@n.Date.ToString("d MMMM", En)</span></h1>
+                            <p class="hm-facts">@Places(n)@(PhaseLine(n) is { } line ? " · " + line : "")</p>
+                            @if (NightHref is not null)
+                            {
+                                <a class="button primary hm-go" href="@NightHref">See who's coming and pick games</a>
+                            }
+                        }
+                        else
+                        {
+                            <h1>@ClubName</h1>
+                            @if (Loaded)
+                            {
+                                <p class="hm-facts">No game night is scheduled yet.</p>
+                            }
+                        }
+                    </div>
+                </div>
+
+                <section aria-labelledby="yours">
+                    <h2 id="yours">Your pages</h2>
+                    <p class="hm-sub">For every member.</p>
+                    <ul class="tiles hm-tiles" aria-labelledby="yours">
+                        <li><a class="tile" href="@NightsHref"><strong>Nights</strong><span>Every scheduled night, the current one first.</span>@if (OpenNow > 0)
+                            {
+                                <span class="hm-status">@OpenNow open now</span>
+                            }</a></li>
+                        @if (PicksHref is not null)
+                        {
+                            <li><a class="tile accent-2" href="@PicksHref"><strong>Your picks</strong><span>Rank the games you want to play on @Next!.Date.ToString("dddd", En).</span>@if (PicksStatus is not null)
+                                {
+                                    <span class="hm-status-strong">@PicksStatus</span>
+                                }</a></li>
+                        }
+                        @if (NightHref is not null)
+                        {
+                            <li><a class="tile" href="@NightHref"><strong>Host games</strong><span>Offer games for @Next!.Date.ToString("dddd", En), with the other hosts' games in view.</span>@if (Hosting > 0)
+                                {
+                                    <span class="hm-status">You're hosting: @Hosting @(Hosting == 1 ? "game" : "games")</span>
+                                }</a></li>
+                            <li><a class="tile" href="@NightHref"><strong>Your table</strong><span>Which table and game you're on.</span><span class="hm-status">@TableStatus</span></a></li>
+                        }
+                        <li><a class="tile" href="/past-nights"><strong>Past nights</strong><span>Every past night with its tables and who played what.</span>@if (LastNight is not null)
+                            {
+                                <span class="hm-status">@LastNight</span>
+                            }</a></li>
+                        <li><a class="tile" href="/me"><strong>My account</strong><span>Your name, email and BGG username.</span>@if (AccountStatus is not null)
+                            {
+                                <span class="hm-status">@AccountStatus</span>
+                            }</a></li>
+                    </ul>
+                </section>
+
+                @if (context.User.IsInRole("Organiser"))
+                {
+                    <section aria-labelledby="org">
+                        <h2 id="org">Organise</h2>
+                        <p class="hm-sub">For organisers only; hidden from everyone else.</p>
+                        <ul class="tiles hm-tiles" aria-labelledby="org">
+                            <li><a class="tile accent" href="/organiser"><strong>Dashboard</strong><span>The current night at a glance and the WhatsApp reminder.</span>@if (PickedStatus is not null)
+                                {
+                                    <span class="hm-status-strong">@PickedStatus</span>
+                                }</a></li>
+                            <li><a class="tile" href="/organiser/nights"><strong>Nights and series</strong><span>Open, close and move phases; series and one-off nights.</span>@if (VotingCloses is not null)
+                                {
+                                    <span class="hm-status">@VotingCloses</span>
+                                }</a></li>
+                            <li><a class="tile" href="/organiser/build-tables"><strong>Build tables</strong><span>Run a strategy, adjust the draft and publish.</span>@if (BuildStatus is not null)
+                                {
+                                    <span class="hm-status">@BuildStatus</span>
+                                }</a></li>
+                            <li><a class="tile" href="/organiser/members"><strong>Members</strong><span>Invite, merge names and make organisers.</span>@if (MembersStatus is not null)
+                                {
+                                    <span class="hm-status">@MembersStatus</span>
+                                }</a></li>
+                            <li><a class="tile" href="/organiser/placement-rules"><strong>Policies</strong><span>The placement rules every strategy applies.</span></a></li>
+                            <li><a class="tile" href="/organiser/club"><strong>Club settings</strong><span>Name, venue, time zone and defaults.</span></a></li>
+                            <li><a class="tile" href="/organiser/audit"><strong>Audit trail</strong><span>Every change, who made it and when.</span></a></li>
+                        </ul>
+                    </section>
+                }
+                @if (context.User.IsInRole("SystemAdmin"))
+                {
+                    @* Board 6b's Admin section. *@
+                    <section aria-labelledby="adm">
+                        <h2 id="adm">Admin</h2>
+                        <p class="hm-sub">For system admins only.</p>
+                        <ul class="tiles hm-tiles" aria-labelledby="adm">
+                            <li><a class="tile" href="/admin/theme"><strong>Theme</strong><span>The club's colours and logo.</span></a></li>
+                            <li><a class="tile" href="/admin/email"><strong>Email</strong><span>The email sender, and whether email is on.</span>@if (EmailStatus is not null)
+                                {
+                                    <span class="hm-status">@EmailStatus</span>
+                                }</a></li>
+                            <li><a class="tile" href="/admin/import"><strong>Import and export</strong><span>Load the club's sheet history; export the club's data.</span></a></li>
+                            <li><a class="tile" href="/admin/backups"><strong>Backups</strong><span>Scheduled backups and restore.</span>@if (BackupsStatus is not null)
+                                {
+                                    <span class="hm-status">@BackupsStatus</span>
+                                }</a></li>
+                            <li><a class="tile" href="/admin/people"><strong>System admins</strong><span>Who can run the site.</span>@if (AdminsStatus is not null)
+                                {
+                                    <span class="hm-status">@AdminsStatus</span>
+                                }</a></li>
+                        </ul>
+                    </section>
+                }
+                <p class="note">To register and vote, you can also use the link the organisers share in WhatsApp.</p>
+            </div>
         }
         else
         {
+            <div class="home-head">
+                <div class="club-logo" aria-hidden="true"></div>
+                <h1>Game night</h1>
+            </div>
             <p>You're signed in but not a club member yet. Open the club's link that the organisers share in the WhatsApp group to join.</p>
+            <p class="note">To register and vote, use the link your organisers shared in WhatsApp.</p>
         }
-        <p class="note">To register and vote, use the link your organisers shared in WhatsApp.</p>
     </Authorized>
     <NotAuthorized>
-        @* The public welcome: the club's logo in the middle, then what to do (design canvas, Home). *@
-        <div class="welcome">
-            <div class="club-logo big" aria-hidden="true"></div>
-            <h1>@ClubName</h1>
-            @* Back through the club's link if this browser came through it; otherwise "get the link from an organiser". *@
-            <AttendeeReturn />
-            <p class="lead">Sign up for game night and pick the games you'd like to play. No account needed.</p>
-            <ol class="steps">
-                <li><strong>Find the link</strong><span>The organisers share the club's link in the WhatsApp group. It stays the same unless they reset it.</span></li>
-                <li><strong>Add your name</strong><span>Open it, add your name and pick the games you'd like to play.</span></li>
-                <li><strong>Find your table</strong><span>When the tables are ready, open the same link to see where you're sitting.</span></li>
-            </ol>
-            <p class="note">Hosting or organising? <a href="/sign-in">Sign in</a></p>
+        @* The public welcome (boards 23 and 23b, FR-001e): the club's own text and links from Club settings.
+           Its markdown is encoded before it is shown (WelcomeMarkdown), so no HTML a person typed gets through. *@
+        <div class="wl-page">
+            <div class="wl-hero">
+                <h1 class="display">@ClubName</h1>
+                @if (Welcome is not null)
+                {
+                    <div class="wl-lead">@((MarkupString)Intro)</div>
+                }
+                @* Visitors see no nights: only the next scheduled night's date, with no link (T246). *@
+                @if (Welcome?.NextNight is { } next)
+                {
+                    <p class="wl-next">Next night: @next.ToString("dddd d MMMM", En)</p>
+                }
+                @* Back through the club's link if this browser came through it; otherwise "get the link from an organiser". *@
+                <AttendeeReturn />
+            </div>
+            @if (Welcome is { } w)
+            {
+                @if (Sections.Count > 0)
+                {
+                    <section class="panel wl-join" aria-labelledby="wl-join">
+                        <h2 id="wl-join">@Sections[0].Heading</h2>
+                        <div class="wl-text">@((MarkupString)Sections[0].Html)</div>
+                        <div class="wl-actions">
+                            @if (w.Links.Count > 0)
+                            {
+                                <a class="button primary" href="@w.Links[0].Address">@w.Links[0].Label</a>
+                            }
+                            <a class="button wl-ghost" href="/sign-in">Sign in</a>
+                        </div>
+                    </section>
+                }
+                <div class="wl-pair">
+                    @if (Facts.Count > 0 || About is not null || w.MapLink.Length > 0)
+                    {
+                        <section class="panel" aria-labelledby="wl-about">
+                            <h2 id="wl-about">About</h2>
+                            @if (About is not null)
+                            {
+                                <div class="wl-text">@((MarkupString)About.Html)</div>
+                            }
+                            @if (Facts.Count > 0)
+                            {
+                                <div class="wl-facts">
+                                    @foreach (var fact in Facts)
+                                    {
+                                        <span class="fact">@fact</span>
+                                    }
+                                </div>
+                            }
+                            @if (w.MapLink.Length > 0)
+                            {
+                                <a href="@w.MapLink">Map</a>
+                            }
+                        </section>
+                    }
+                    @foreach (var (s, i) in Sections.Skip(1).Where(s => s != About).Select((s, i) => (s, i)))
+                    {
+                        <section class="panel" aria-labelledby="wl-s@(i)">
+                            <h2 id="wl-s@(i)">@s.Heading</h2>
+                            <div class="wl-text">@((MarkupString)s.Html)</div>
+                        </section>
+                    }
+                </div>
+                @if (w.Links.Count > 0)
+                {
+                    <section class="panel" aria-labelledby="wl-links">
+                        <h2 id="wl-links">Find us</h2>
+                        <ul class="wl-links">
+                            @for (var i = 0; i < w.Links.Count; i++)
+                            {
+                                <li class="@(i == 0 ? "wl-first" : null)"><a href="@w.Links[i].Address">@w.Links[i].Label</a></li>
+                            }
+                        </ul>
+                    </section>
+                }
+            }
         </div>
     </NotAuthorized>
 </AuthorizeView>
@@ -58,11 +224,208 @@
 <p class="help" role="note"><strong>Help:</strong> This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.</p>
 
 @code {
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
     [SupplyParameterFromQuery(Name = "joined")] private int? JoinedFlag { get; set; }
 
     private bool Joined => JoinedFlag == 1;
 
     private string ClubName = "Game night";
+    private bool Loaded;
+    private AttendeeNightView? Next;
+    private int OpenNow;
+    private string NightsHref = "/";
+    private string? NightHref;
+    private string? PicksHref;
+    private string? PicksStatus;
+    private int Hosting;
+    private string TableStatus = "Out when voting closes";
+    private string? LastNight;
+    private string? AccountStatus;
+    private string? PickedStatus;
+    private string? VotingCloses;
+    private string? BuildStatus;
+    private string? MembersStatus;
+    private string? EmailStatus;
+    private string? AdminsStatus;
+    private string? BackupsStatus;
 
-    protected override async Task OnInitializedAsync() => ClubName = (await Api.GetClubLookAsync()).ClubName;
+    protected override async Task OnInitializedAsync()
+    {
+        ClubName = (await Api.GetClubLookAsync()).ClubName;
+        var user = Auth is null ? null : (await Auth).User;
+        if (user?.Identity?.IsAuthenticated != true && await Api.GetWelcomeAsync() is { Ok: true, Value: { } welcome })
+        {
+            ShowWelcome(welcome);
+        }
+
+        if (user?.IsInRole("Member") != true)
+        {
+            return;
+        }
+
+        // The same club link the header's Nights uses (MainLayout); nothing more is opened from here.
+        if (await Api.GetMyClubLinkAsync() is { Ok: true, Value: { } link })
+        {
+            NightsHref = link.Link;
+        }
+
+        if (await Api.GetMyNightsAsync() is { Ok: true, Value: { } nights })
+        {
+            OpenNow = nights.Nights.Count(n => n.VotingOpen || n.HostCallOpen);
+            Next = nights.Nights.FirstOrDefault();
+            if (Next is { } n && NightsHref != "/")
+            {
+                NightHref = $"{NightsHref}/nights/{n.GameNightId}";
+                if (nights.SignedInAs is { } me && n.VotingOpen)
+                {
+                    PicksHref = $"{NightHref}/picks/{me}";
+                }
+            }
+        }
+
+        if (Next is { } night)
+        {
+            await NightStatusAsync(night);
+        }
+
+        if (await Api.GetPastNightsAsync() is { Ok: true, Value: { Nights: [var last, ..] } })
+        {
+            LastNight = $"Last: {last.Date.ToString("ddd d MMMM", En)}" + (last.Tables.Count > 0 ? $", {last.Tables.Count} {(last.Tables.Count == 1 ? "table" : "tables")}" : "");
+        }
+
+        if (await Api.GetMyAccountAsync() is { Ok: true, Value: { } account })
+        {
+            AccountStatus = account.BggUsername is null ? "BGG username not set" : $"BGG username: {account.BggUsername}";
+        }
+
+        if (user.IsInRole("Organiser"))
+        {
+            await OrganiserStatusAsync();
+        }
+
+        if (user.IsInRole("SystemAdmin") && await Api.GetEmailSetupAsync() is { Ok: true, Value: { } email })
+        {
+            EmailStatus = email.On ? "Email is on" : "Email is off";
+        }
+
+        if (user.IsInRole("SystemAdmin") && await Api.GetSystemAdminsAsync() is { Ok: true, Value: { } admins })
+        {
+            AdminsStatus = admins.Admins.Count == 1 ? "1 system admin" : $"{admins.Admins.Count} system admins";
+        }
+
+        if (user.IsInRole("SystemAdmin") && await Api.GetBackupScheduleAsync() is { Ok: true, Value: { } backups })
+        {
+            BackupsStatus = (backups.Frequency == "Weekly" ? $"Weekly on {backups.Day}" : "Daily") + $" · kept {backups.KeepDays} days";
+        }
+
+        Loaded = true;
+    }
+
+    // The public welcome (boards 23 and 23b): the opening text, the sections (the first is How to join; one
+    // headed "About" carries the club's facts) and the facts from Club defaults.
+    private WelcomeView? Welcome;
+    private string Intro = "";
+    private IReadOnlyList<WelcomeMarkdown.Section> Sections = [];
+    private WelcomeMarkdown.Section? About;
+    private List<string> Facts = [];
+
+    private void ShowWelcome(WelcomeView w)
+    {
+        Welcome = w;
+        ClubName = w.ClubName;
+        (Intro, Sections) = WelcomeMarkdown.Split(w.Markdown);
+        About = Sections.Skip(1).FirstOrDefault(s => string.Equals(s.Heading, "About", StringComparison.OrdinalIgnoreCase));
+        Facts = [];
+        var day = w.MeetingDay is { } d ? En.DateTimeFormat.GetDayName(d) + "s" : null;
+        var times = w.StartTime is { } st ? $"{st.ToString("HH:mm", En)}–{w.ClosingTime.ToString("HH:mm", En)}" : null;
+        if (day is not null || times is not null)
+        {
+            Facts.Add(string.Join(" ", new[] { day, times }.OfType<string>()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(w.Cost))
+        {
+            Facts.Add(w.Cost);
+        }
+
+        if (!string.IsNullOrWhiteSpace(w.Venue))
+        {
+            Facts.Add(w.Venue);
+        }
+    }
+
+    private async Task NightStatusAsync(AttendeeNightView night)
+    {
+        if (PicksHref is not null && await Api.GetMyNightAsync(night.GameNightId) is { Ok: true, Value: { } full })
+        {
+            var mine = full.Participants.FirstOrDefault(p => p.Id == full.SignedInAs);
+            var closes = Close(night, "Voting");
+            PicksStatus = $"{mine?.Picks.Count ?? 0} of {full.MaxRanks} picked" + (closes is null ? "" : $" · change until {closes}");
+        }
+
+        if (night.HostCallOpen && await Api.GetHostCallAsync() is { Ok: true, Value: { } call } && call.GameNightId == night.GameNightId)
+        {
+            Hosting = call.Mine.Count;
+        }
+
+        if (night.TablesPublished && await Api.GetMyTableAsync(night.GameNightId) is { Ok: true, Value: { } table })
+        {
+            TableStatus = table.Table is { } t ? $"Table {t.TableNo}: {t.GameName}" : "Tables are out";
+        }
+    }
+
+    private async Task OrganiserStatusAsync()
+    {
+        if (await Api.GetDashboardAsync() is { Ok: true, Value: { } d })
+        {
+            PickedStatus = $"{d.Picked} of {d.Registered} have picked";
+            // The page works while voting is open, so the tile says what is true then (UX-0005).
+            BuildStatus = d.TablesPublished ? "Tables published" : Next?.VotingOpen == true ?"Voting still open: drafts only" : null;
+        }
+
+        if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen && !n.TablesPublished)
+        {
+            VotingCloses = $"Voting closes {closes}";
+        }
+
+        if (await Api.GetMembersAsync() is { Ok: true, Value: { } m })
+        {
+            var count = m.Accounts.Count + m.NameOnly.Count;
+            var fresh = m.Accounts.Count(a => a.IsNew) + m.NameOnly.Count(a => a.IsNew);
+            MembersStatus = $"{count} {(count == 1 ? "member" : "members")}" + (fresh > 0 ? $" · {fresh} new" : "");
+        }
+    }
+
+    private static string? Close(AttendeeNightView n, string kind) =>
+        n.Phases.FirstOrDefault(p => p.Kind == kind && p.State == "Open")?.ClosesAt is { } c ? c.ToLocalTime().ToString("ddd HH:mm", En) : null;
+
+    private static string Places(AttendeeNightView n) =>
+        n.Capacity is { } cap ? $"{n.Registered} of {cap} places taken" : $"{n.Registered} coming";
+
+    private static string? PhaseLine(AttendeeNightView n)
+    {
+        // Published tables close every phase, so they come first, whatever a phase still says.
+        if (n.TablesPublished)
+        {
+            return "tables are out";
+        }
+
+        if (n.VotingOpen)
+        {
+            return n.Phases.First(p => p.Kind == "Voting" && p.State == "Open").ClosesAt is { } c
+                ? $"sign-up & voting open until {c.ToLocalTime().ToString("dddd HH:mm", En)}"
+                : "sign-up & voting open until an organiser closes it";
+        }
+
+        if (n.HostCallOpen)
+        {
+            return n.Phases.First(p => p.Kind == "HostCall" && p.State == "Open").ClosesAt is { } c
+                ? $"hosts can offer games until {c.ToLocalTime().ToString("dddd HH:mm", En)}"
+                : "hosts can offer games until an organiser closes it";
+        }
+
+        return null;
+    }
 }

@@ -6,7 +6,7 @@ namespace GameKnights.Seating.Contracts;
 public sealed record SeatingTableView(
     int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats,
     decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null,
-    IReadOnlyList<SeatRuleView>? Rules = null)
+    IReadOnlyList<SeatRuleView>? Rules = null, Guid? OfferId = null)
 {
     public bool Full => Seats.Count >= MaxPlayers;
     public bool BelowMinimum => Seats.Count < MinPlayers;
@@ -15,7 +15,8 @@ public sealed record SeatingTableView(
 /// <summary>A table as members see it: game and first names only, with how the game is learned and its tutorial link (FR-012a, FR-012b).</summary>
 public sealed record PublicTableView(int TableNo, string GameName, string HostFirstName, IReadOnlyList<string> FirstNames, string? Teaching = null, string? TutorialLink = null);
 
-public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum);
+/// <summary>The publish review (FR-025): who was told, who is unseated, short tables and each seat that breaks a hard rule ("Ann at Brass: Keep-apart pairs").</summary>
+public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum, IReadOnlyList<string>? Breaks = null);
 
 public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView> Tables);
 
@@ -28,7 +29,10 @@ public sealed record OfferPointsView(
     IReadOnlyList<string> First, IReadOnlyList<string> Second, IReadOnlyList<string> Third, IReadOnlyList<string> Ok);
 
 /// <summary>Someone not seated yet, with what they voted for ("1st Brass · 2nd Ark Nova", or "Didn't vote").</summary>
-public sealed record UnseatedView(PersonView Person, string Picks);
+public sealed record UnseatedView(PersonView Person, string Picks, IReadOnlyList<PickView>? Ranked = null);
+
+/// <summary>One of a person's picks, for an offered game: Place 0 to 2 is their 1st to 3rd choice, 3 is OK.</summary>
+public sealed record PickView(Guid OfferId, string GameName, int Place);
 
 /// <summary>The Build tables screen's table building part (FR-019, FR-021, FR-022).</summary>
 public sealed record BuildTablesView(
@@ -60,7 +64,7 @@ public sealed record SeatRuleView(Guid PersonId, string Rule, bool Warning, stri
 /// </summary>
 public sealed record PlacementRuleView(
     string Name, string DisplayName, string Kind, string HowItWorks, string Help, bool Built, bool On, int Order, string? Settings,
-    string Feature = "");
+    string Feature = "", bool? ParentOn = null, string? ParentSettings = null);
 
 /// <summary>Two people kept apart (FR-046). Organisers only.</summary>
 public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);
@@ -75,7 +79,9 @@ public sealed record PlacementRulesView(
     IReadOnlyList<KeepApartPairView> Pairs,
     IReadOnlyList<PersonView> Newcomers,
     IReadOnlyList<PersonView> People,
-    Guid? GameNightId = null);
+    Guid? GameNightId = null,
+    string Scope = "club",
+    Guid? ScopeId = null);
 
 /// <summary>Body of PUT placement-rules: the rules in order, each on or off.</summary>
 public sealed record PlacementRulesInput(IReadOnlyList<PlacementRuleChoice> Rules);

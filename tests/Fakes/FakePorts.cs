@@ -16,6 +16,11 @@ public sealed class FakeGameReference : IGameReference
     public Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
     {
         ThrowIfDown();
+        if (SearchHits is not null)
+        {
+            return Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(SearchHits);
+        }
+
         return Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(Games.Values
             .Where(g => g.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
             .Select(g => new ReferenceSearchHit(g.BggId, g.Name, null)).ToList());
@@ -25,6 +30,19 @@ public sealed class FakeGameReference : IGameReference
     {
         ThrowIfDown();
         return Task.FromResult(Games.GetValueOrDefault(bggId));
+    }
+
+    /// <summary>Each batched details call, with the ids asked for.</summary>
+    public List<IReadOnlyCollection<int>> ManyCalls { get; } = [];
+
+    /// <summary>Search hits as BGG gives them, when set (for example an alternate name).</summary>
+    public List<ReferenceSearchHit>? SearchHits { get; set; }
+
+    public Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    {
+        ThrowIfDown();
+        ManyCalls.Add(bggIds);
+        return Task.FromResult<IReadOnlyList<GameReferenceData>>(bggIds.Select(Games.GetValueOrDefault).OfType<GameReferenceData>().ToList());
     }
 
     private void ThrowIfDown()

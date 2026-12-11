@@ -60,7 +60,8 @@ public sealed class DashboardScreen(
         return ApiResult<DashboardView>.Success(new DashboardView(
             night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
             stages, published, night.Registered, night.Capacity, offered.Count,
-            ballots.Count(b => b.Ranks.Count > 0), reminder));
+            ballots.Count(b => b.Ranks.Count > 0), reminder,
+            offered.SelectMany(o => o.Hosts).Select(h => h.Host).Distinct().Count()));
     }
 
     /// <summary>The WhatsApp reminder: the night, the open link and the next deadline (FR-029).</summary>

@@ -57,13 +57,14 @@ public static class DevelopmentSignIn
         {
             var form = await http.Request.ReadFormAsync(ct);
             var email = form["email"].ToString().Trim();
-            var signedIn = await signIn.SignInAsync(Provider, email.ToLowerInvariant(), email, form["name"].ToString(), ct);
+            var signedIn = await signIn.SignInAsync(Provider, email.ToLowerInvariant(), SignInEmail.Verified(email), form["name"].ToString(), ct);
             if (!signedIn.IsSuccess)
             {
                 return Results.BadRequest(signedIn.Refusal!.Message);
             }
 
-            await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, await principals.ForAsync(signedIn.Value!, ct));
+            await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+                SignInIdentityClaims.Add(await principals.ForAsync(signedIn.Value!, ct), Provider, email.ToLowerInvariant()));
             return Results.Redirect(ReturnUrls.LocalOrHome(returnUrl));
         }).DisableAntiforgery();
 

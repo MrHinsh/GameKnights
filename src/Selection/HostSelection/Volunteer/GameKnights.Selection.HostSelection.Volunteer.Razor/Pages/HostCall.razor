@@ -1,68 +1,33 @@
 @page "/host-call"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
-@rendermode InteractiveServer
 @inject IClubApi Api
-@inject ScreenAreas Areas
+@inject NavigationManager Nav
+@inject TimeProvider Clock
+@* There is no separate hosting page (T231, FR-012c): hosting happens on the night's page. This address goes to the
+   current night's page with hosting open (current night first, T230). *@
 
-<PageTitle>Nominate games</PageTitle>
+<PageTitle>Host games</PageTitle>
 
-<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
-
-@if (View is null)
-{
-    <h1>Nominate games</h1>
-    <p class="@(Error is null ? "" : "problem")" role="@(Error is null ? null : "alert")">@(Error ?? "Loading…")</p>
-}
-else
-{
-    <h1>Nominate games for @View.Date.ToString("dddd d MMMM")</h1>
-    @if (View.HostCall is { } phase)
-    {
-        <p class="meta">
-            @(phase.State switch
-            {
-                "Open" => phase.ClosesAt is { } closes ? $"Nominations close {closes.ToLocalTime():dddd HH:mm}." : "Nominations are open until an organiser closes them.",
-                "Pending" => phase.OpensAt is { } opens ? $"Nominations open {opens.ToLocalTime():dddd HH:mm}." : "Nominations open soon.",
-                _ => View.CanNominate ? "Nominations have closed. As an organiser you can still add games." : "Nominations have closed.",
-            })
-        </p>
-    }
-
-    @* The game offering option's area: the volunteer offers the games they'll bring. *@
-    @if (Areas.For(ScreenAreas.GameOffering) is { } offering)
-    {
-        <DynamicComponent Type="offering" Parameters="OfferingParameters" />
-    }
-}
-
-<p class="help" role="note"><strong>Help:</strong> Offer to host by nominating games you can bring. Search for a game, add it, and say how many players it takes. Mark one as preferred if you'd rather run it. Players then vote on the games offered.</p>
+<h1>Host games</h1>
+<p class="@(Error is null ? "skeleton" : "problem")" role="@(Error is null ? "status" : "alert")">@(Error ?? "Opening the night…")</p>
 
 @code {
-    private HostCallView? View;
     private string? Error;
-    private string? Status;
-    private bool Live;
-
-    private Dictionary<string, object?> OfferingParameters => new()
-    {
-        ["View"] = View,
-        ["ViewChanged"] = EventCallback.Factory.Create<HostCallView>(this, v => View = v),
-        ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => Status = s),
-    };
 
     protected override async Task OnInitializedAsync()
     {
-        var r = await Api.GetHostCallAsync();
-        View = r.Value;
-        Error = r.Ok ? null : r.Message;
-    }
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (firstRender)
+        var link = await Api.GetMyClubLinkAsync();
+        if (link.Value is not { } club)
         {
-            Live = true;
-            StateHasChanged();
+            Error = link.Message ?? "There is no game night to host yet.";
+            return;
         }
+
+        var path = club.Link.TrimEnd('/');
+        var nights = (await Api.GetAttendeeNightsAsync(path[(path.LastIndexOf('/') + 1)..])).Value?.Nights ?? [];
+        var now = Clock.GetLocalNow().DateTime;
+        // The current night, as this address always meant: the soonest night not yet past.
+        var night = nights.FirstOrDefault(n => n.IsActive(now)) ?? nights.FirstOrDefault();
+        Nav.NavigateTo(night is null ? path : $"{path}/nights/{night.GameNightId}?host=1", replace: true);
     }
 }

@@ -1,113 +1,50 @@
-@* Teach answers on a ballot (FR-016d): for each game on the saved picks, "Needs a teach" or "Knows the game".
+@* Teach answers on a ballot (FR-016d): for each game on the picks being edited (ranked or OK, saved or not),
+   "Needs a teach" or "Knows the game". Part of the ballot: they are saved with the picks, by Save picks.
    Never needed to save picks; only the voter and organisers see them, a host sees a count. *@
-@inject IClubApi Api
-@inject NavigationManager Nav
 
-@if (Ballot is { } b && Listed(b).Count > 0)
+@if (Games.Count > 0)
 {
     <section aria-labelledby="@($"teach-{PersonId:N}")">
         <h3 id="@($"teach-{PersonId:N}")">Do you know these games?</h3>
-        <p class="note">Optional. It helps the organisers put people who need a teach with a host who is willing to teach. Only you and the organisers see your answers.</p>
-        @if (Error is not null)
-        {
-            <p class="problem" role="alert">@Error</p>
-        }
-        @foreach (var g in Listed(b))
+        <p class="note">Optional, and saved with your picks. It helps the organisers put people who need a teach with a host who is willing to teach. Only you and the organisers see your answers.</p>
+        @foreach (var g in Games)
         {
             var id = g.Game.Id;
             <div class="row wrap" role="group" aria-label="@($"Do you know {g.Game.Name}?")">
                 <span>@g.Game.Name</span>
-                <button aria-pressed="@(Answer(id) == "NeedsTeach" ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "NeedsTeach"))">Needs a teach</button>
-                <button aria-pressed="@(Answer(id) == "KnowsGame" ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "KnowsGame"))">Knows the game</button>
+                <button aria-pressed="@(Answers.GetValueOrDefault(id) == "NeedsTeach" ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "NeedsTeach"))">Needs a teach</button>
+                <button aria-pressed="@(Answers.GetValueOrDefault(id) == "KnowsGame" ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "KnowsGame"))">Knows the game</button>
             </div>
-        }
-        @if (Status is not null)
-        {
-            <p class="note" role="status">@Status</p>
         }
     </section>
 }
 
 @code {
-    /// <summary>The night's offered games, for their names.</summary>
+    /// <summary>The games on the picks being edited, in ballot order.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<OfferedGameView> Games { get; set; } = [];
 
-    [Parameter, EditorRequired] public Guid NightId { get; set; }
-
-    /// <summary>The voter whose answers these are.</summary>
     [Parameter, EditorRequired] public Guid PersonId { get; set; }
 
-    private BallotView? Ballot;
-    private string? Error;
-    private string? Status;
-    private bool Busy;
+    /// <summary>The answers being edited, by game; the ballot keeps them when Save picks is pressed.</summary>
+    [Parameter, EditorRequired] public Dictionary<Guid, string> Answers { get; set; } = [];
 
-    /// <summary>The club link when the page is on it (/n/{link}/…); null when signed in.</summary>
-    private string? Link
-    {
-        get
-        {
-            var path = new Uri(Nav.Uri).AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            return path.Length >= 2 && path[0] == "n" ? Uri.UnescapeDataString(path[1]) : null;
-        }
-    }
+    /// <summary>An answer was given or cleared.</summary>
+    [Parameter] public EventCallback AnswersChanged { get; set; }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        if (Ballot?.PersonId != PersonId)
-        {
-            var r = Link is { } link ? await Api.GetBallotAsync(link, NightId, PersonId) : await Api.GetMyBallotAsync(NightId);
-            Ballot = r.Ok ? r.Value : null;
-        }
-    }
-
-    private List<OfferedGameView> Listed(BallotView b) =>
-        b.Ranks.Concat(b.Ok).Distinct().Select(id => Games.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
-
-    private string? Answer(Guid game) => Ballot?.Teach?.GetValueOrDefault(game);
+    [Parameter] public bool Busy { get; set; }
 
     private async Task Set(Guid game, string answer)
     {
-        if (Ballot is not { } b)
+        // Pressing the chosen answer again clears it.
+        if (Answers.GetValueOrDefault(game) == answer)
         {
-            return;
+            Answers.Remove(game);
+        }
+        else
+        {
+            Answers[game] = answer;
         }
 
-        Busy = true;
-        Error = null;
-        try
-        {
-            var teach = new Dictionary<Guid, string>(b.Teach ?? new Dictionary<Guid, string>());
-            if (teach.GetValueOrDefault(game) == answer)
-            {
-                teach.Remove(game); // pressing the chosen answer again clears it
-            }
-            else
-            {
-                teach[game] = answer;
-            }
-
-            var input = new BallotInput(b.Ranks, b.Ok, b.No, teach);
-            var r = Link is { } link ? await Api.SaveBallotAsync(link, NightId, PersonId, input) : await Api.SaveMyBallotAsync(NightId, input);
-            if (r.Ok)
-            {
-                Ballot = r.Value;
-                var name = Games.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "That game";
-                Status = Ballot!.Teach?.GetValueOrDefault(game) switch
-                {
-                    "NeedsTeach" => $"{name}: needs a teach.",
-                    "KnowsGame" => $"{name}: knows the game.",
-                    _ => $"{name}: no answer.",
-                };
-            }
-            else
-            {
-                Error = r.Message;
-            }
-        }
-        finally
-        {
-            Busy = false;
-        }
+        await AnswersChanged.InvokeAsync();
     }
 }

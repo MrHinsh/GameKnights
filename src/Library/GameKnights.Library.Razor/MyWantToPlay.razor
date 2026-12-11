@@ -1,0 +1,68 @@
+@inject IClubApi Api
+
+@* Board 22 v2, "My want to play" (M114, T240): the member's own BGG want-to-play list, read from BGG by their BGG
+   username under the BGG sync rules, with a link to change it on BGG. A member with no username has no BGG list. *@
+<section class="panel" aria-labelledby="wtp-mine">
+    <h2 id="wtp-mine">My want to play</h2>
+    @if (View is null)
+    {
+        <p class="skeleton" role="status">Loading…</p>
+    }
+    else if (View.BggUsername is null)
+    {
+        <p class="me-hint">Set your BGG username to see your BGG want-to-play list here.</p>
+    }
+    else
+    {
+        @if (View.Games.Count > 0)
+        {
+            <ul class="wtp-list">
+                @foreach (var game in View.Games.Take(Shown))
+                {
+                    <li>@game</li>
+                }
+            </ul>
+            @if (View.Games.Count > Shown)
+            {
+                <p class="me-hint">and @(View.Games.Count - Shown) more.</p>
+            }
+        }
+        else if (View.SyncState == "Queued" && View.LastSyncedAt is null)
+        {
+            <p class="me-hint">Reading your BGG collection: it shows here in a few minutes.</p>
+        }
+        else
+        {
+            <p class="me-hint">No games on your BGG want-to-play list.</p>
+        }
+        @if (View.Problem is { } problem)
+        {
+            <p class="problem">@problem</p>
+        }
+        <p class="me-hint">Read from your BGG want-to-play list. <a href="@View.BggListUrl" target="_blank" rel="noopener">Change it on BGG</a></p>
+    }
+</section>
+
+@code {
+    private MyWantToPlayView? View;
+
+    /// <summary>Only the first few are listed; the full list is on BGG (Martin, 2026-12-11).</summary>
+    private const int Shown = 5;
+
+    /// <summary>Changes when the member saves a new BGG username, so the list is read again.</summary>
+    [Parameter] public string? BggUsername { get; set; }
+
+    private string? _shownFor = "\0";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shownFor != BggUsername)
+        {
+            _shownFor = BggUsername;
+            if (await Api.GetMyWantToPlayAsync() is { Ok: true, Value: { } view })
+            {
+                View = view;
+            }
+        }
+    }
+}

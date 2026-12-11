@@ -7,7 +7,7 @@
 }
 
 <section aria-labelledby="mine">
-    <h2 id="mine">Your games (@View.Mine.Count of @View.MaxNominations)</h2>
+    <h3 id="mine">Your games (@View.Mine.Count of @View.MaxNominations)</h3>
     @if (View.Mine.Count == 0)
     {
         <p class="note">You haven't nominated anything yet.</p>
@@ -18,6 +18,15 @@
             var edit = EditFor(n);
             <li>
                 <GameCard Offered="@(new OfferedGameView(n.Game, [], 0, n.FitsTheNight, [], n.Expansions, n.MinPlayers, n.MaxPlayers))" ShowVotes="false" />
+                @if (!n.Game.OnBgg && n.Game.AddedBy == PersonId)
+                {
+                    @* Its host changes a game they added that is not on BGG (FR-012d). *@
+                    <button disabled="@Busy" aria-label="@($"Change the details of {n.Game.Name}")" @onclick="() => StartEdit(n)">Change details</button>
+                    @if (EditingId == n.Game.Id && Own is not null)
+                    {
+                        @OwnForm
+                    }
+                }
                 @if (n.Preferred)
                 {
                     <p class="meta">Your preferred game</p>
@@ -29,8 +38,9 @@
                     <input id="@($"min-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Min" aria-label="@($"Fewest players for {n.Game.Name}")" />
                     <span>to</span>
                     <input id="@($"max-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Max" aria-label="@($"Most players for {n.Game.Name}")" />
-                    <button disabled="@(Busy || (edit.Min == n.MinPlayers && edit.Max == n.MaxPlayers))" @onclick="() => SavePlayers(n, edit)">Save players</button>
-                    <span class="meta">BGG says @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
+                    @* Not disabled while unchanged: the numbers reach the server only on blur, so that swallowed the click. *@
+                    <button disabled="@Busy" @onclick="() => SavePlayers(n, edit)">Save players</button>
+                    <span class="meta">@(n.Game.OnBgg ? "BGG says" : "The game says") @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
                 </div>
 
                 <div class="row wrap" role="group" aria-label="@($"Expansions for {n.Game.Name}")">
@@ -68,11 +78,28 @@
                         <button aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
                     }
                 </div>
+                @* The game's points so far, for the host's own games only (FR-016c): a view of the ballots that decides nothing. *@
+                <p class="note" data-points="@n.Points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @n.Points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
                 <p class="note" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
+                @* The host's table-teach switch for their own table (FR-046a, T221; boards 1 and 18). *@
+                <div class="row wrap table-teach">
+                    <label class="switch">
+                        <input type="checkbox" role="switch" checked="@n.TableTeachOn" disabled="@Busy"
+                               aria-label="@($"Table teach at my {n.Game.Name} table")"
+                               @onchange="e => SaveTableTeach(n, e.Value is true)" />
+                        Table teach at my table
+                    </label>
+                    <span class="note">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault ? "on" : "off")}." : "Your choice for this table.")</span>
+                    @if (n.TableTeach is not null)
+                    {
+                        <button class="link" disabled="@Busy" @onclick="() => SaveTableTeach(n, null)">Use the club's policy</button>
+                    }
+                </div>
                 <div class="row wrap">
-                    <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>
-                    <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />
-                    <button disabled="@(Busy || (edit.Tutorial ?? "") == (n.TutorialLink ?? ""))" @onclick="() => SaveTutorial(n, edit)">Save link</button>
+                    <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>                    <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />
+                    @* Not disabled while the text is unchanged: the field's change reaches the server only on blur, so a
+                       button disabled until then swallowed the click that went straight from typing to Save. *@
+                    <button disabled="@Busy" @onclick="() => SaveTutorial(n, edit)">Save link</button>
                 </div>
                 <p class="note">Shows on the night's page as "@n.Game.Name@string.Concat(n.Expansions.Select(x => $" + {x}")) · @n.MinPlayers–@n.MaxPlayers players".</p>
 
@@ -91,26 +118,65 @@
 @if (View.CanNominate)
 {
     <section aria-labelledby="find">
-        <h2 id="find">Find a game</h2>
-        <label for="q">Game name or BoardGameGeek link</label>
-        <div class="row">
-            <input id="q" @bind="Query" @bind:event="oninput" @onkeydown="SearchOnEnter" maxlength="200" />
-            <button class="primary" disabled="@(Busy || (Query?.Trim().Length ?? 0) < 2)" @onclick="Search">Search</button>
-        </div>
+        <h3 id="find">Find a game</h3>
+        @* The shared filter and sort bar (the Collection's): the name or link searched on "Search" or Enter, the game
+           type filter (board 32, T248: a game found matches any type chosen) and the order of the games found. *@
+        <GameFilterBar Id="q" Label="Filter games found" SearchLabel="Game name or BoardGameGeek link" SearchPlaceholder=""
+                       Search="@Query" SearchChanged="v => Query = v" OnShow="Search" ShowLabel="Search" Disabled="@Busy"
+                       Fields="@([new FilterBarField("types", "Game type", [.. GameTypes.Choices.Select(t => new FilterBarChoice(t, GameTypes.Label(t)))], Types, true)])"
+                       FieldChanged="SetTypes" Sorts="FoundSorts" Sort="@FoundSort" SortChanged="SetSort">
+            @if (Types.Count > 0)
+            {
+                <p class="row hi-full">
+                    <span class="note">Game type: @string.Join(" or ", Types.Select(GameTypes.Label))</span>
+                    <button type="button" class="link" disabled="@Busy" @onclick="ClearTypes">Clear game type</button>
+                </p>
+            }
+        </GameFilterBar>
         <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
+        @if (View.Mine.Count >= View.MaxNominations)
+        {
+            <p class="note">You have @View.Mine.Count of @View.MaxNominations games. Withdraw one to nominate another.</p>
+        }
+        <p><button class="link" disabled="@Busy" aria-expanded="@(Own is not null && EditingId is null ? "true" : "false")" @onclick="StartOwn">Not on BGG? Add it yourself</button></p>
+        @if (Own is not null && EditingId is null)
+        {
+            @OwnForm
+        }
         @if (Hits is not null)
         {
-            <ul class="hits" aria-label="Search results">
+            <ul class="games" aria-label="Search results">
                 @foreach (var h in Hits)
                 {
-                    <li class="row spread">
-                        <span>@h.Name@(h.Year is { } y ? $" ({y})" : "")</span>
-                        <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
-                    </li>
+                    @* Each hit shows as the same game card as other pages; no hosts or picks (it is not offered yet). *@
+                    @if (h.Game is { } game)
+                    {
+                        <li>
+                            <GameCard Offered="@(new OfferedGameView(game, [], 0, true, []))" ShowVotes="false" ChosenTypes="Types">
+                                @if (h.BggId is not null)
+                                {
+                                    @* Board 7 v2: who wants to play it and how many own it, from members' BGG collections (T241). *@
+                                    <ClubInterestLines Interest="@(h.Interest ?? ClubInterestView.None)" />
+                                }
+                                <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                            </GameCard>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="row spread">
+                            <span>@h.Name@(h.Year is { } y ? $" ({y})" : "")</span>
+                            <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                        </li>
+                    }
+                }
+                @if (Hits.Count >= GameSearchHitView.MaxHits)
+                {
+                    <li class="note">Showing the first @GameSearchHitView.MaxHits matches. Type more of the name to narrow it.</li>
                 }
                 @if (Hits.Count == 0)
                 {
-                    <li class="empty">No games found.</li>
+                    <li class="empty">@(Types.Count > 0 ? "No games of that type found. Clear the game type to see more." : "No games found.")</li>
                 }
             </ul>
         }
@@ -141,21 +207,33 @@
     private string? Error;
     private bool Busy;
 
-    private async Task SearchOnEnter(KeyboardEventArgs e)
+    /// <summary>The games found in BoardGameGeek's order unless another is chosen; the same orders as every finder.</summary>
+    private static readonly IReadOnlyList<(string Value, string Label)> FoundSorts = [("", "Best match"), .. GameSorts.All];
+
+    private string FoundSort = "";
+
+    private async Task SetSort(string sort)
     {
-        if (e.Key == "Enter")
-        {
-            await Search();
-        }
+        FoundSort = sort;
+        await SearchAgain();
     }
 
     private async Task Search()
     {
+        // Checked here, not by disabling Search: a disabled button swallowed the click (and Enter did nothing) until
+        // the field's text reached the server (retest of 0.0.357), the race fixed for the tutorial link.
+        if ((Query?.Trim().Length ?? 0) < 2)
+        {
+            Error = "Type at least two letters of the game's name, or its BoardGameGeek link.";
+            return;
+        }
+
         Busy = true;
         Error = null;
         try
         {
-            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "") : await Api.SearchGamesAsync(Query ?? "");
+            var sort = string.IsNullOrEmpty(FoundSort) ? null : FoundSort;
+            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "", Types, sort) : await Api.SearchGamesAsync(Query ?? "", Types, sort);
             Hits = r.Value;
             Error = r.Ok ? null : r.Message;
             if (r.Ok)
@@ -169,7 +247,124 @@
         }
     }
 
-    private Task Nominate(GameSearchHitView h) => Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, h.BggId, Preferred) : Api.NominateAsync(View.GameNightId, h.BggId, Preferred), $"{h.Name} nominated.");
+    /// <summary>The game types chosen for the search (T248); any of them matches.</summary>
+    private List<string> Types = [];
+
+    /// <summary>A type is ticked or unticked: the games found are searched again with it.</summary>
+    private async Task SetTypes(FilterBarChange c)
+    {
+        Types = [.. GameTypes.NormaliseChoices(c.Chosen)];
+        await SearchAgain();
+    }
+
+    private async Task ClearTypes()
+    {
+        Types = [];
+        await SearchAgain();
+    }
+
+    private async Task SearchAgain()
+    {
+        if (Hits is not null && (Query?.Trim().Length ?? 0) >= 2)
+        {
+            await Search();
+        }
+    }
+
+    /// <summary>A BGG game by its id; a club game not on BGG by its game id (FR-012d).</summary>
+    private Task Nominate(GameSearchHitView h) => Nominate(
+        h.BggId is { } bggId ? GameChoiceInput.Bgg(bggId) : new GameChoiceInput(GameId: h.Game!.Id), $"{h.Name} nominated.");
+
+    private Task Nominate(GameChoiceInput game, string done) =>
+        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred) : Api.NominateAsync(View.GameNightId, game, Preferred), done);
+
+    /// <summary>The "Not on BGG" form (FR-012d, NM-28): name, players and playing time; weight, a link and a picture optional.</summary>
+    private sealed class OwnGame
+    {
+        public string Name { get; set; } = "";
+        public int Min { get; set; } = 2;
+        public int Max { get; set; } = 4;
+        public int Minutes { get; set; } = 60;
+        public decimal? Weight { get; set; }
+        public string? Link { get; set; }
+        public string? Image { get; set; }
+        public List<string> Types { get; set; } = [];
+
+        public OwnGameInput Input => new(Name.Trim(), Min, Max, Minutes, Weight, Link, Image, Types);
+    }
+
+    private OwnGame? Own;
+    private Guid? EditingId;
+
+    private void StartOwn()
+    {
+        EditingId = null;
+        Own = Own is null ? new OwnGame { Name = Query?.Trim() ?? "" } : null;
+    }
+
+    private void StartEdit(MyNominationView n)
+    {
+        EditingId = n.Game.Id;
+        Own = new OwnGame
+        {
+            Name = n.Game.Name, Min = n.Game.MinPlayers, Max = n.Game.MaxPlayers, Minutes = n.Game.PlayingTimeMinutes,
+            Weight = n.Game.Weight > 0 ? n.Game.Weight : null, Link = n.Game.Link, Image = n.Game.ImageUrl,
+            Types = [.. n.Game.GameTypes ?? []],
+        };
+    }
+
+    private async Task SaveOwn()
+    {
+        var own = Own!;
+        if (EditingId is { } id)
+        {
+            await Run(() => ByLink ? Api.EditGameAsync(Link!, View.GameNightId, PersonId!.Value, id, own.Input) : Api.EditGameAsync(View.GameNightId, id, own.Input), $"{own.Name.Trim()} changed.");
+        }
+        else
+        {
+            await Nominate(new GameChoiceInput(NotOnBgg: own.Input), $"{own.Name.Trim()} added and nominated.");
+        }
+        if (Error is null)
+        {
+            Own = null;
+            EditingId = null;
+        }
+    }
+
+    private RenderFragment OwnForm => __builder =>
+    {
+        var own = Own!;
+        <form class="own-game" aria-label="@(EditingId is null ? "A game not on BGG" : "Change the game's details")" @onsubmit="SaveOwn" @onsubmit:preventDefault>
+            <div class="field">
+                <label for="own-name">Name</label>
+                <input id="own-name" maxlength="200" required @bind="own.Name" @bind:event="oninput" />
+            </div>
+            <div class="row wrap">
+                <div class="field"><label for="own-min">Fewest players</label><input id="own-min" class="num" type="number" min="1" required @bind="own.Min" /></div>
+                <div class="field"><label for="own-max">Most players</label><input id="own-max" class="num" type="number" min="1" required @bind="own.Max" /></div>
+                <div class="field"><label for="own-time">Playing time (minutes)</label><input id="own-time" class="num" type="number" min="1" required @bind="own.Minutes" /></div>
+                <div class="field"><label for="own-weight">Weight, 1 to 5 (optional)</label><input id="own-weight" class="num" type="number" min="1" max="5" step="0.1" @bind="own.Weight" /></div>
+            </div>
+            <div class="field"><label for="own-link">Link (optional)</label><input id="own-link" type="url" maxlength="500" placeholder="https://" @bind="own.Link" /></div>
+            <div class="field"><label for="own-image">Picture address (optional)</label><input id="own-image" type="url" maxlength="500" placeholder="https://" @bind="own.Image" /></div>
+            @* Its game types (board 32, T248): optional, choose any; none shows as Unclassified. *@
+            <fieldset class="own-types">
+                <legend>Game type (optional)</legend>
+                <div class="row wrap">
+                    @foreach (var t in GameTypes.All)
+                    {
+                        <button type="button" class="@(own.Types.Contains(t) ? "primary" : null)" aria-pressed="@(own.Types.Contains(t) ? "true" : "false")"
+                                @onclick="() => own.Types = own.Types.Contains(t) ? own.Types.Where(x => x != t).ToList() : [.. GameTypes.Normalise([.. own.Types, t])]">@GameTypes.Label(t)</button>
+                    }
+                </div>
+            </fieldset>
+            <p class="note">It's saved in the club's games, so anyone can nominate it again. Without a weight, rules that use weight don't apply to it.</p>
+            <div class="row">
+                <button type="submit" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(own.Name) || (EditingId is null && View.Mine.Count >= View.MaxNominations))">@(EditingId is null ? "Add and nominate" : "Save details")</button>
+                <button type="button" disabled="@Busy" @onclick="() => { Own = null; EditingId = null; }">Cancel</button>
+            </div>
+        </form>
+    };
 
     private Task Withdraw(MyNominationView n) => Run(() => ByLink ? Api.WithdrawNominationAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.WithdrawNominationAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
 
@@ -188,6 +383,10 @@
 
     private Task SetTeaching(MyNominationView n, string value, string words) =>
         Run(() => ByLink ? Api.SetTeachingAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, value) : Api.SetTeachingAsync(View.GameNightId, n.NominationId, value), $"{n.Game.Name}: {words}.");
+
+    private Task SaveTableTeach(MyNominationView n, bool? on) =>
+        Run(() => ByLink ? Api.SetTableTeachAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, on) : Api.SetTableTeachAsync(View.GameNightId, n.NominationId, on),
+            on is null ? $"{n.Game.Name}: table teach follows the club's policy." : $"{n.Game.Name}: table teach {(on.Value ? "on" : "off")}.");
 
     private Task SaveTutorial(MyNominationView n, Edit e) =>
         Run(() => ByLink ? Api.SetTutorialLinkAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Tutorial) : Api.SetTutorialLinkAsync(View.GameNightId, n.NominationId, e.Tutorial), string.IsNullOrWhiteSpace(e.Tutorial) ? $"Tutorial link removed from {n.Game.Name}." : $"Tutorial link saved for {n.Game.Name}.");

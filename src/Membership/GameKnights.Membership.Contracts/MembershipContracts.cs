@@ -35,7 +35,13 @@ public sealed record ClubSettingsDto(
     int? Capacity = null,
     string PhaseSchedule = "",
     string TableBuilding = "ByHand",
-    int NewcomerNights = 3);
+    int NewcomerNights = 3,
+    DayOfWeek? MeetingDay = null,
+    TimeOnly? StartTime = null,
+    string WelcomeMarkdown = "",
+    IReadOnlyList<WelcomeLink>? WelcomeLinks = null,
+    string Cost = "",
+    string MapLink = "");
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
@@ -61,6 +67,29 @@ public interface IMembershipQueries
     Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct);
     /// <summary>The audit trail filtered and paged, newest first (organisers only; the API checks the role).</summary>
     Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct);
+    /// <summary>
+    /// The organisers' newcomer marks (FR-022b): true marked new, false marked not new. Anyone not listed
+    /// follows the automatic flag, which Seating works out from the nights each person came to.
+    /// </summary>
+    Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, bool>>(new Dictionary<PersonId, bool>());
+}
+
+/// <summary>An organiser marks or unmarks a member as new to the club (FR-022b). The mark is Membership's.</summary>
+public interface IMarkNewcomers
+{
+    /// <summary>Mark (true) or unmark (false) the person; returns everyone marked new.</summary>
+    Task<Result<IReadOnlyList<PersonId>>> SetAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>An organiser marked or unmarked someone as new to the club (FR-022b).</summary>
+public sealed record NewcomerMarkChanged(PersonId PersonId, bool IsNew, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(NewcomerMarkChanged);
+    public string Subject => PersonId.ToString();
+    public string? Before => null;
+    public string? After => IsNew ? "new" : "not new";
 }
 
 public sealed record ClubSettingsChange(
@@ -79,7 +108,25 @@ public sealed record ClubSettingsChange(
     string? SelectionMode = null,
     string? TableBuilding = null,
     BordaWeights? Borda = null,
-    int? NewcomerNights = null);
+    int? NewcomerNights = null,
+    DayOfWeek? MeetingDay = null,
+    TimeOnly? StartTime = null,
+    bool ClearMeetingDay = false,
+    bool ClearStartTime = false,
+    string? WelcomeMarkdown = null,
+    IReadOnlyList<WelcomeLink>? WelcomeLinks = null,
+    string? Cost = null,
+    string? MapLink = null);
+
+/// <summary>
+/// Starts a club import run in the current scope (T193, NM-38): when the person is a system admin, they act
+/// with an organiser's rights for the rest of the scope, so the import can add what it brings in. False when
+/// they are not a system admin.
+/// </summary>
+public interface IActAsImporter
+{
+    Task<bool> BeginAsync(PersonId systemAdmin, CancellationToken ct);
+}
 
 public interface IChangeClubSettings
 {

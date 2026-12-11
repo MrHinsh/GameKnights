@@ -40,6 +40,32 @@ public sealed class PlacementRuleTools
         IClubApi api, [Description("The rule's name.")] string rule, [Description("The settings as JSON.")] string settings, CancellationToken ct) =>
         Answer.From(await api.SetPlacementRuleSettingsAsync(rule, settings, ct));
 
+    [McpServerTool(Name = "get_policies", ReadOnly = true)]
+    [Description("The policies at a scope: club (the club's standing policies, in their order), series (a series' policies: its own, else the club's) or night (a night's policies: frozen when it opened, else its series' or the club's). Each has its name, feature, hard or soft, on or off and settings; for a series or night also parentOn and parentSettings, what it would take from its series or the club, so a changed one shows. Only policies for features the club has set up are listed, and any that is on. Organisers only.")]
+    public static async Task<PlacementRulesView> GetPolicies(
+        IClubApi api,
+        [Description("club, series or night.")] string scope,
+        [Description("The series id (scope series) or gameNightId (scope night); empty for club.")] Guid? id,
+        CancellationToken ct) =>
+        Answer.From(await api.GetPoliciesAsync(scope, id, ct));
+
+    [McpServerTool(Name = "set_policies", Idempotent = true)]
+    [Description("Turn policies on or off and change their settings at a scope: club (also sets their order: earlier applies first and weighs more), series or night (these keep the club's order; a night's change applies even after it opened). Give every policy you want listed, by name from get_policies. Organisers only.")]
+    public static async Task<PlacementRulesView> SetPolicies(
+        IClubApi api,
+        [Description("club, series or night.")] string scope,
+        [Description("The series id (scope series) or gameNightId (scope night); empty for club.")] Guid? id,
+        [Description("Policy names that are on, in order.")] string[] on,
+        [Description("Policy names that are off.")] string[]? off,
+        [Description("Optional, series or night only: settings by policy name as JSON, for example {\"NewcomersOffHeavyGames\": {\"weightLimit\": 2.5}}.")] string? settings,
+        CancellationToken ct)
+    {
+        System.Text.Json.JsonElement? own = string.IsNullOrWhiteSpace(settings) ? null : System.Text.Json.JsonDocument.Parse(settings).RootElement;
+        string? For(string name) => own is { } o && o.TryGetProperty(name, out var v) ? v.GetRawText() : null;
+        return Answer.From(await api.SetPoliciesAsync(scope, id,
+            [.. on.Select(n => new PlacementRuleChoice(n, true, For(n))), .. (off ?? []).Select(n => new PlacementRuleChoice(n, false, For(n)))], ct));
+    }
+
     [McpServerTool(Name = "add_keep_apart_pair")]
     [Description("Keep two people from ever being seated at the same table by table building. Private to organisers. Organisers only.")]
     public static async Task<PlacementRulesView> AddKeepApartPair(IClubApi api, Guid personA, Guid personB, CancellationToken ct) =>

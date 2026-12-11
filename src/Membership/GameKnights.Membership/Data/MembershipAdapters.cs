@@ -34,6 +34,11 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(s => s.Name).HasMaxLength(120);
             e.Property(s => s.Venue).HasMaxLength(400);
             e.Property(s => s.TimeZone).HasMaxLength(64);
+            e.Property(s => s.MeetingDay).HasConversion<string>().HasMaxLength(10);
+            e.Property(s => s.WelcomeMarkdown).HasMaxLength(WelcomeContent.MaxMarkdown).HasDefaultValue("");
+            e.Property(s => s.WelcomeLinks).HasMaxLength(10000).HasDefaultValue("");
+            e.Property(s => s.Cost).HasMaxLength(WelcomeContent.MaxCost).HasDefaultValue("");
+            e.Property(s => s.MapLink).HasMaxLength(WelcomeContent.MaxAddress).HasDefaultValue("");
             e.Property(s => s.Theme).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ClubTheme.Neutral).HasSentinel(ClubTheme.Neutral);
             // Option names per slot; an existing club keeps today's options.
             e.Property(s => s.SelectionMode).HasMaxLength(64).HasDefaultValue("Democracy");
@@ -59,6 +64,7 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(a => a.Action).HasMaxLength(64);
             e.Property(a => a.Subject).HasMaxLength(128);
         });
+        MapMergeRecords(modelBuilder);
     }
 }
 
@@ -83,6 +89,9 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
 
     public async Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.Role == Role.Organiser).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct) =>
+        await db.Memberships.Where(m => m.NewcomerMark != null).ToListAsync(ct);
 
     public void Add(ClubMembership membership) => db.Memberships.Add(membership);
 
@@ -171,15 +180,22 @@ public static class MembershipModule
     public static IServiceCollection AddMembershipModule(this IServiceCollection services)
     {
         services.AddScoped<IMembershipRepository, MembershipRepository>();
+        services.AddScoped<ImportRun>();
+        services.AddScoped<IActAsImporter>(sp => sp.GetRequiredService<ImportRun>());
         services.AddScoped<IMembershipQueries, MembershipQueries>();
         services.AddScoped<IChangeClubSettings, ChangeClubSettings>();
         services.AddScoped<ISetUpTheClub, SetUpTheClub>();
         services.AddScoped<IJoinTheClub, JoinTheClub>();
         services.AddScoped<IChangeRole, ChangeRole>();
+        services.AddScoped<IMarkNewcomers, MarkNewcomers>();
+        services.AddSystemAdmins();
         services.AddScoped<IClubLink, Membership.Application.Joining.ClubLink>();
         services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();
         services.AddScoped<IDomainEventHandler<NameOnlyMemberAdded>, RecordNameOnlyMember>();
+        services.AddScoped<IMergeRecords<ClubMembership>>(sp => new MergeRecords<ClubMembership>(sp.GetRequiredService<MembershipDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, EndMergedMembership>();
+        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedMembership>();
+        services.AddScoped<IDomainEventHandler<TestAccountLinked>, ApplyTestAccountRoles>();
         return services;
     }
 }

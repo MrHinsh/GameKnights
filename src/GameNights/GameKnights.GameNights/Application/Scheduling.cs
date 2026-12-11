@@ -9,7 +9,8 @@ namespace GameKnights.GameNights.Application;
 /// Series, one-off nights, skip, cancel and move (FR-008 to FR-010).
 /// Organisers only; every change is audited through its event.
 /// </summary>
-public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock)
+public sealed class ScheduleNights(
+    IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock, IOfferedNightStrategies? offered = null)
     : IScheduleNights
 {
     private DateTimeOffset Now => clock.GetUtcNow();
@@ -43,7 +44,14 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
             return Refuse.Invalid("series-invalid", problem);
         }
 
+        var chosen = Strategies(request.SelectionMode, request.TableBuilding);
+        if (chosen.Refusal is { } unavailable)
+        {
+            return unavailable;
+        }
+
         var series = GameNightSeries.Create(request);
+        series.UseStrategies(chosen.Mode, chosen.TableBuilding);
         nights.AddSeries(series);
         nights.Outbox.Add(new SeriesChanged(series.Id, "Created", series.RRule, organiser) { OccurredAt = Now });
         await nights.SaveAsync(ct);
@@ -60,21 +68,54 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
                 return Refuse.Invalid("series-invalid", problem);
             }
 
+            var chosen = Strategies(request.SelectionMode, request.TableBuilding);
+            if (chosen.Refusal is { } unavailable)
+            {
+                return unavailable;
+            }
+
             s.Edit(request);
+            s.UseStrategies(chosen.Mode, chosen.TableBuilding);
             return null;
         }, ct);
 
-    public Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct) =>
-        ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
+    public async Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct)
+    {
+        var result = await ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
         {
             s.End();
             return null;
         }, ct);
+        if (!result.IsSuccess)
+        {
+            return result;
+        }
 
-    public async Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct)
+        // Its nights already created after today are cancelled when nobody has signed up; a night with
+        // sign-ups is kept, so nothing anyone did is lost (NM-38). The organiser can cancel those by hand.
+        var today = await TodayAsync(ct);
+        var cancelled = false;
+        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date > today && n.Status == GameNightStatus.Open && !n.Active.Any()))
+        {
+            night.Cancel();
+            nights.Outbox.Add(new GameNightCancelled(night.Id, organiser) { OccurredAt = Now });
+            cancelled = true;
+        }
+
+        if (!cancelled)
+        {
+            return result;
+        }
+
+        await nights.SaveAsync(ct);
+        var series = await nights.GetSeriesAsync(seriesId, ct);
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, today, ct));
+    }
+
+    public async Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, string? reason, PersonId organiser, CancellationToken ct)
     {
         var result = await ChangeSeriesAsync(seriesId, organiser, "Skipped", s =>
-            s.Occurs(date) ? null : Refuse.Invalid("not-a-series-date", $"The series doesn't meet on {date:dddd d MMMM}."), ct, date);
+            s.Occurs(date) ? null : Refuse.Invalid("not-a-series-date", $"The series doesn't meet on {date:dddd d MMMM}."), ct, date, reason);
         if (!result.IsSuccess)
         {
             return result;
@@ -144,12 +185,19 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
             return Refuse.Invalid("start-time-required", "Choose when the night starts.");
         }
 
+        // The night's mode and table building strategy are names the club offers; empty takes the club's.
+        var (mode, tableBuilding, refusal) = Strategies(request.SelectionMode, request.TableBuilding);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
         var settings = await membership.GetClubSettingsAsync(ct);
         var schedule = PhaseSchedule.Parse(settings.PhaseSchedule);
         var venue = string.IsNullOrWhiteSpace(request.Venue) ? settings.Venue : request.Venue.Trim();
         var capacity = request.Capacity is 0 ? null : request.Capacity ?? settings.Capacity;
         var night = NightOpener.Open(nights, settings, schedule, request.Date, start,
-            request.ClosingTime ?? settings.ClosingTime, venue, settings.Tables, capacity, null, request.Name, Now);
+            request.ClosingTime ?? settings.ClosingTime, venue, settings.Tables, capacity, null, request.Name, Now, mode, tableBuilding);
         await nights.SaveAsync(ct);
         return Result<GameNightDto>.Ok(night.ToDto(Now));
     }
@@ -230,7 +278,7 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
     }
 
     private async Task<Result<GameNightSeriesDto>> ChangeSeriesAsync(
-        Guid seriesId, PersonId organiser, string change, Func<GameNightSeries, Refusal?> apply, CancellationToken ct, DateOnly? date = null)
+        Guid seriesId, PersonId organiser, string change, Func<GameNightSeries, Refusal?> apply, CancellationToken ct, DateOnly? date = null, string? reason = null)
     {
         if (await NotOrganiserAsync(organiser, ct) is { } refused)
         {
@@ -250,7 +298,7 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
 
         if (change == "Skipped" && date is { } d)
         {
-            series.Skip(d);
+            series.Skip(d, reason);
         }
 
         nights.Outbox.Add(new SeriesChanged(series.Id, change, date?.ToString("yyyy-MM-dd") ?? series.RRule, organiser) { OccurredAt = Now });
@@ -268,7 +316,35 @@ public sealed class ScheduleNights(IGameNightRepository nights, IMembershipQueri
         var open = (await nights.GetOfSeriesAsync(s.Id, ct)).Where(n => n.Status == GameNightStatus.Open && n.Date >= today).OrderBy(n => n.Date).FirstOrDefault();
         var schedule = s.PhaseSchedule is null ? null : PhaseSchedule.Parse(s.PhaseSchedule).Rules;
         return new GameNightSeriesDto(s.Id, s.Name, s.Weekday, s.EveryWeeks, s.StartTime, s.ClosingTime, s.Venue, s.Capacity, s.FirstNight,
-            s.LastNight, s.SkippedDates, schedule, s.RRule, open?.Date ?? s.NextDate(today), s.Ended);
+            s.LastNight, s.SkippedDates, schedule, s.RRule, open?.Date ?? s.NextDate(today), s.Ended, s.WeekOfMonth,
+            s.SkippedDates.Select(d => new SkippedDateDto(d, s.SkipReasonsByDate.GetValueOrDefault(d))).ToList(),
+            s.SelectionMode, s.TableBuilding, s.Tables);
+    }
+
+    /// <summary>A selection mode and table building strategy as the club offers them (stored names), or the refusal; empty is the club's.</summary>
+    private (string? Mode, string? TableBuilding, Refusal? Refusal) Strategies(string? selectionMode, string? tableBuilding)
+    {
+        string? mode = null;
+        if (!string.IsNullOrWhiteSpace(selectionMode))
+        {
+            mode = offered is null ? selectionMode.Trim() : offered.SelectionMode(selectionMode.Trim());
+            if (mode is null or { Length: > 64 })
+            {
+                return (null, null, Refuse.Invalid("mode-unavailable", $"'{selectionMode}' isn't a selection mode this club offers."));
+            }
+        }
+
+        string? strategy = null;
+        if (!string.IsNullOrWhiteSpace(tableBuilding))
+        {
+            strategy = offered is null ? tableBuilding.Trim() : offered.TableBuilding(tableBuilding.Trim());
+            if (strategy is null or { Length: > 64 })
+            {
+                return (null, null, Refuse.Invalid("strategy-unavailable", $"'{tableBuilding}' isn't a table building strategy this club offers."));
+            }
+        }
+
+        return (mode, strategy, null);
     }
 
     private async Task<Refusal?> NotOrganiserAsync(PersonId person, CancellationToken ct) =>
@@ -335,7 +411,7 @@ public sealed class OpenNextNights(IGameNightRepository nights, IMembershipQueri
 
             var schedule = PhaseSchedule.Parse(series.PhaseSchedule ?? settings.PhaseSchedule);
             NightOpener.Open(nights, settings, schedule, next, series.StartTime, series.ClosingTime, series.Venue ?? settings.Venue,
-                settings.Tables, series.Capacity ?? settings.Capacity, series.Id, series.Name, now);
+                series.Tables ?? settings.Tables, series.Capacity ?? settings.Capacity, series.Id, series.Name, now, series.SelectionMode, series.TableBuilding);
             opened++;
         }
 

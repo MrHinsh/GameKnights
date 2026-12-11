@@ -53,6 +53,10 @@ public static class SignInEndpoints
         app.MapPost("/auth/sign-out", async (HttpContext http, IAuthenticationSchemeProvider schemes) =>
         {
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            // Signing out also forgets the club link on this browser, so the plain home page shows and
+            // nothing sends it on to the club's nights (hand test of 445c13e).
+            AttendeeCookie.Forget(http);
             if (await schemes.GetSchemeAsync(Auth0SignIn.Scheme) is not null)
             {
                 // Also ends the Auth0 session, which returns to the home page.
@@ -82,19 +86,45 @@ public static class RoleRefresh
             return;
         }
 
-        var membership = context.HttpContext.RequestServices.GetRequiredService<IMembershipQueries>();
-        var role = await membership.GetRoleAsync(me, context.HttpContext.RequestAborted);
-        var systemAdmin = role is not null && await membership.IsSystemAdminAsync(me, context.HttpContext.RequestAborted);
+        var services = context.HttpContext.RequestServices;
+        var ct = context.HttpContext.RequestAborted;
+        // The cookie's person must still exist and match the sign-in it was issued for. After the database
+        // was replaced the id is stale: the sign-in identity finds the person it now belongs to.
+        var people = services.GetRequiredService<IPeopleQueries>();
+        var person = await people.GetAsync(me, ct);
+        var identity = SignInIdentityClaims.Read(context.Principal);
+        if (identity is { } signIn && await people.GetBySignInAsync(signIn.Provider, signIn.Subject, ct) is { } linked && linked.Id != person?.Id)
+        {
+            person = linked;
+        }
+
+        if (person is null)
+        {
+            // Nobody to be: signed out, so the next sign-in goes through the normal path (which links or creates the account).
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return;
+        }
+
+        var membership = services.GetRequiredService<IMembershipQueries>();
+        var role = await membership.GetRoleAsync(person.Id, ct);
+        var systemAdmin = role is not null && await membership.IsSystemAdminAsync(person.Id, ct);
         var had = context.Principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).Order(StringComparer.Ordinal).ToList();
-        var now = SignInEndpoints.ClubPrincipal(new PersonSummary(me, "", PersonKindDto.Account), role, systemAdmin)
+        var now = SignInEndpoints.ClubPrincipal(new PersonSummary(person.Id, "", PersonKindDto.Account), role, systemAdmin)
             .FindAll(ClaimTypes.Role).Select(c => c.Value).Order(StringComparer.Ordinal).ToList();
-        if (had.SequenceEqual(now))
+        if (person.Id == me && had.SequenceEqual(now))
         {
             return;
         }
 
-        var name = context.Principal.FindFirst(ClaimTypes.Name)?.Value ?? "";
-        context.ReplacePrincipal(SignInEndpoints.ClubPrincipal(new PersonSummary(me, name, PersonKindDto.Account), role, systemAdmin));
+        var name = person.Id == me ? context.Principal.FindFirst(ClaimTypes.Name)?.Value ?? person.DisplayName : person.DisplayName;
+        var renewed = SignInEndpoints.ClubPrincipal(new PersonSummary(person.Id, name, PersonKindDto.Account), role, systemAdmin);
+        if (identity is { } keep)
+        {
+            SignInIdentityClaims.Add(renewed, keep.Provider, keep.Subject);
+        }
+
+        context.ReplacePrincipal(renewed);
         context.ShouldRenew = true;
     }
 }

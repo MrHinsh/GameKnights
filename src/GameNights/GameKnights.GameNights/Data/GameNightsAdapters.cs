@@ -40,6 +40,8 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             });
             e.Navigation(n => n.Registrations).HasField("_registrations");
             e.Property(n => n.Name).HasMaxLength(200);
+            e.Property(n => n.SelectionMode).HasMaxLength(64);
+            e.Property(n => n.TableBuilding).HasMaxLength(64);
             e.HasIndex(n => n.SeriesId);
         });
         modelBuilder.Entity<GameNightSeries>(e =>
@@ -49,11 +51,16 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             e.Property(s => s.Name).HasMaxLength(200);
             e.Property(s => s.Venue).HasMaxLength(400);
             e.Property(s => s.Skipped).HasMaxLength(4000);
+            e.Property(s => s.SkipReasons).HasMaxLength(8000);
             e.Property(s => s.PhaseSchedule).HasMaxLength(400);
+            e.Property(s => s.SelectionMode).HasMaxLength(64);
+            e.Property(s => s.TableBuilding).HasMaxLength(64);
             e.Property(s => s.Weekday).HasConversion<string>().HasMaxLength(16);
             e.Ignore(s => s.SkippedDates);
+            e.Ignore(s => s.SkipReasonsByDate);
             e.Ignore(s => s.RRule);
         });
+        MapMergeRecords(modelBuilder);
     }
 }
 
@@ -68,6 +75,9 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
 
     public async Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
         await db.GameNights.Where(n => n.Status == GameNightStatus.Open).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Date < day).ToListAsync(ct);
 
     public async Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToListAsync(ct);
@@ -100,7 +110,9 @@ public static class GameNightsModule
         services.AddScoped<IOpenNextNights, OpenNextNights>();
         services.AddScoped<IRegister, RegisterUseCase>();
         services.AddScoped<IRecordPastNights, RecordPastNights>();
+        services.AddScoped<IMergeRecords<GameNight>>(sp => new MergeRecords<GameNight>(sp.GetRequiredService<GameNightsDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedRegistrations>();
+        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedRegistrations>();
         return services;
     }
 }

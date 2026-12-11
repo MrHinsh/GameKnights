@@ -26,16 +26,21 @@ public sealed class BggOptions
 /// surface as <see cref="HttpRequestException"/>, which "Find a game" turns into "try again".
 /// </summary>
 public sealed partial class BggGameReference(HttpClient http, IOptions<BggOptions> options, TimeProvider clock, ILogger<BggGameReference> log)
-    : IGameReference
+    : IGameReference, IMemberCollectionImport
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static DateTimeOffset _lastCall = DateTimeOffset.MinValue;
 
     public async Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
     {
-        var xml = await GetXmlAsync($"search?type=boardgame&query={Uri.EscapeDataString(query)}", ct);
+        // Expansions and accessories are asked for too: BGG's type=boardgame search also returns expansions
+        // (listed as "boardgame"), and only their own expansion or accessory entries show what they are.
+        var xml = await GetXmlAsync($"search?type=boardgame,boardgameexpansion,boardgameaccessory&query={Uri.EscapeDataString(query)}", ct);
         return ParseSearch(xml);
     }
+
+    /// <summary>BGG's item types that are never a game to host (FR-012c): expansions, and accessories such as promo packs.</summary>
+    private static bool IsAddOn(string? type) => type is "boardgameexpansion" or "boardgameaccessory";
 
     public async Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
     {
@@ -43,16 +48,79 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
         return ParseThing(xml);
     }
 
-    public static IReadOnlyList<ReferenceSearchHit> ParseSearch(XDocument xml) =>
-        xml.Root?.Elements("item")
+    public async Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    {
+        if (bggIds.Count == 0)
+        {
+            return [];
+        }
+
+        // One request for all of them: BGG takes up to 20 comma-separated ids.
+        var found = new List<GameReferenceData>();
+        foreach (var chunk in bggIds.Distinct().Chunk(20))
+        {
+            var ids = string.Join(',', chunk.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+            found.AddRange(ParseThings(await GetXmlAsync($"thing?stats=1&id={ids}", ct)));
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// A member's collection (T236, T240): games owned or on the want-to-play list, expansions left out
+    /// (FR-012c). Through the same gate, throttle and 202 retry as every other BGG call.
+    /// </summary>
+    public async Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct)
+    {
+        var xml = await GetXmlAsync($"collection?username={Uri.EscapeDataString(bggUsername.Trim())}&subtype=boardgame&excludesubtype=boardgameexpansion", ct);
+        return ParseCollection(xml);
+    }
+
+    /// <summary>The games in a collection response; null when BGG says the username is not known.</summary>
+    public static IReadOnlyList<CollectionItem>? ParseCollection(XDocument xml)
+    {
+        if (xml.Root?.Name.LocalName == "errors")
+        {
+            return null;
+        }
+
+        return xml.Root?.Elements("item")
+            .Where(i => (string?)i.Attribute("subtype") != "boardgameexpansion")
+            .Select(i =>
+            {
+                var status = i.Element("status");
+                return new CollectionItem(
+                    Int(i.Attribute("objectid")?.Value) ?? 0,
+                    WebUtility.HtmlDecode(i.Element("name")?.Value.Trim() ?? ""),
+                    (string?)status?.Attribute("own") == "1",
+                    (string?)status?.Attribute("wanttoplay") == "1");
+            })
+            .Where(i => i.BggId > 0 && i.Name.Length > 0)
+            .ToList() ?? [];
+    }
+
+    /// <summary>Every game in a thing response (one per id asked for).</summary>
+    public static IReadOnlyList<GameReferenceData> ParseThings(XDocument xml) =>
+        xml.Root?.Elements("item").Select(i => ParseThing(new XDocument(new XElement("items", i)))).OfType<GameReferenceData>().ToList() ?? [];
+
+    /// <summary>
+    /// Every hit once, marked AddOn when BGG lists the id as an expansion or accessory under any of its entries:
+    /// expansions are never games to host; they are added to a base game (board 7, FR-012c).
+    /// </summary>
+    public static IReadOnlyList<ReferenceSearchHit> ParseSearch(XDocument xml)
+    {
+        var items = xml.Root?.Elements("item").ToList() ?? [];
+        var addOns = items.Where(i => IsAddOn((string?)i.Attribute("type"))).Select(i => Int(i.Attribute("id")?.Value) ?? 0).ToHashSet();
+        return items
             .Select(i => new ReferenceSearchHit(
                 Int(i.Attribute("id")?.Value) ?? 0,
                 (string?)i.Elements("name").FirstOrDefault(n => (string?)n.Attribute("type") == "primary")?.Attribute("value")
                     ?? (string?)i.Element("name")?.Attribute("value") ?? "",
                 Int(i.Element("yearpublished")?.Attribute("value")?.Value)))
             .Where(h => h.BggId > 0 && h.Name.Length > 0)
-            .GroupBy(h => h.BggId).Select(g => g.First())
-            .ToList() ?? [];
+            .GroupBy(h => h.BggId).Select(g => g.First() with { AddOn = addOns.Contains(g.Key) })
+            .ToList();
+    }
 
     public static GameReferenceData? ParseThing(XDocument xml)
     {
@@ -89,8 +157,33 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
                 .Select(l => WebUtility.HtmlDecode((string?)l.Attribute("value") ?? ""))
                 .Where(m => m.Length > 0)
                 .ToList(),
-            PlainText(item.Element("description")?.Value));
+            PlainText(item.Element("description")?.Value),
+            IsAddOn((string?)item.Attribute("type")),
+            GameTypesOf(ratings));
     }
+
+    /// <summary>BGG's subdomains, named by their family ranks (T248); any other family rank is ignored.</summary>
+    private static readonly Dictionary<string, string> Subdomains = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["strategygames"] = GameTypes.Strategy,
+        ["thematic"] = GameTypes.Thematic,
+        ["wargames"] = GameTypes.Wargames,
+        ["familygames"] = GameTypes.Family,
+        ["partygames"] = GameTypes.Party,
+        ["abstracts"] = GameTypes.Abstract,
+        ["cgs"] = GameTypes.Customizable,
+        ["childrensgames"] = GameTypes.ChildrensGames,
+    };
+
+    /// <summary>
+    /// A game's types from the thing's <c>stats=1</c> ranks whose <c>type="family"</c> (FR-013, T248), ranked or
+    /// "Not Ranked" alike; none means Unclassified.
+    /// </summary>
+    public static IReadOnlyList<string> GameTypesOf(XElement? ratings) =>
+        GameTypes.Normalise(ratings?.Element("ranks")?.Elements("rank")
+            .Where(r => (string?)r.Attribute("type") == "family")
+            .Select(r => Subdomains.TryGetValue((string?)r.Attribute("name") ?? "", out var t) ? t : null)
+            .OfType<string>());
 
     /// <summary>BGG's description as plain text: entities decoded, line breaks kept, markup dropped.</summary>
     public static string? PlainText(string? description)

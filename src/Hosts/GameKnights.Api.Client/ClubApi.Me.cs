@@ -23,6 +23,10 @@ public partial interface IClubApi
     Task<ApiResult<BallotView>> SaveMyBallotAsync(Guid nightId, BallotInput ballot, CancellationToken ct = default);
     /// <summary>Where the signed-in person sits on a night, once its tables are published.</summary>
     Task<ApiResult<MyTableView>> GetMyTableAsync(Guid nightId, CancellationToken ct = default);
+    /// <summary>My account (board 22): name, sign-in email and optional BoardGameGeek username.</summary>
+    Task<ApiResult<MyAccountView>> GetMyAccountAsync(CancellationToken ct = default);
+    /// <summary>Change my name and BoardGameGeek username (empty clears it).</summary>
+    Task<ApiResult<MyAccountView>> SaveMyAccountAsync(MyAccountChange change, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -50,4 +54,10 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<MyTableView>> GetMyTableAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<MyTableView>(HttpMethod.Get, $"api/me/nights/{nightId}/table", null, ct);
+
+    public Task<ApiResult<MyAccountView>> GetMyAccountAsync(CancellationToken ct = default) =>
+        SendAsync<MyAccountView>(HttpMethod.Get, "api/me/account", null, ct);
+
+    public Task<ApiResult<MyAccountView>> SaveMyAccountAsync(MyAccountChange change, CancellationToken ct = default) =>
+        SendAsync<MyAccountView>(HttpMethod.Put, "api/me/account", change, ct);
 }

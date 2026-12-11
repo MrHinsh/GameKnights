@@ -15,7 +15,11 @@ public sealed record PhaseRuleDto(string Phase, WeekTimeDto? Opens, WeekTimeDto?
 /// <summary>One phase's times for one night; null means "when the organiser decides".</summary>
 public sealed record PhaseTimesDto(string Phase, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, IReadOnlyList<int>? RemindMinutesBefore = null);
 
-/// <summary>How a series repeats: every N weeks on a weekday (iCalendar FREQ=WEEKLY;INTERVAL=N;BYDAY=..).</summary>
+/// <summary>
+/// How a series repeats: every N weeks on a weekday (iCalendar FREQ=WEEKLY;INTERVAL=N;BYDAY=..), or, when
+/// WeekOfMonth is set, monthly on that weekday (1 to 4, or -1 for the last; FREQ=MONTHLY;BYDAY=2MO).
+/// Skips lists each skipped date with the reason given, if any.
+/// </summary>
 public sealed record GameNightSeriesDto(
     Guid Id,
     string Name,
@@ -31,9 +35,21 @@ public sealed record GameNightSeriesDto(
     IReadOnlyList<PhaseRuleDto>? PhaseSchedule,
     string RRule,
     DateOnly? NextNight,
-    bool Ended);
+    bool Ended,
+    int? WeekOfMonth = null,
+    IReadOnlyList<SkippedDateDto>? Skips = null,
+    string? SelectionMode = null,
+    string? TableBuilding = null,
+    int? Tables = null);
 
-/// <summary>Create or edit a series. Venue, capacity and the phase schedule fall back to the club's when empty.</summary>
+/// <summary>A skipped date of a series and the reason given for it ("Christmas week"), if any.</summary>
+public sealed record SkippedDateDto(DateOnly Date, string? Reason);
+
+/// <summary>
+/// Create or edit a series. Venue, capacity, table limit, the phase schedule (with its "closes soon" reminders), the
+/// selection mode and the table building strategy fall back to the club's when empty (FR-008, FR-039). SelectionMode and
+/// TableBuilding are names the club offers; Tables is the most tables a night may run (0 or empty: the club's).
+/// </summary>
 public sealed record SeriesRequest(
     string Name,
     DayOfWeek Weekday,
@@ -44,16 +60,37 @@ public sealed record SeriesRequest(
     int? Capacity,
     DateOnly FirstNight,
     DateOnly? LastNight,
-    IReadOnlyList<PhaseRuleDto>? PhaseSchedule);
+    IReadOnlyList<PhaseRuleDto>? PhaseSchedule,
+    int? WeekOfMonth = null,
+    string? SelectionMode = null,
+    string? TableBuilding = null,
+    int? Tables = null);
 
-/// <summary>A one-off night. The start time is required; an empty end time, venue and capacity come from the club; its phases follow the club's phase schedule.</summary>
+/// <summary>
+/// A one-off night. The start time is required; an empty end time, venue and capacity come from the club; its
+/// phases follow the club's phase schedule. SelectionMode and TableBuilding name the night's selection mode and
+/// the table building strategy Build tables opens with (T070, T100), from those the club offers; empty uses the club's.
+/// </summary>
 public sealed record OneOffNightRequest(
     DateOnly Date,
     TimeOnly? StartTime,
     TimeOnly? ClosingTime,
     string? Name,
     string? Venue,
-    int? Capacity);
+    int? Capacity,
+    string? SelectionMode = null,
+    string? TableBuilding = null);
+
+/// <summary>
+/// The selection modes and table building strategies the club offers, by option name (the host answers from
+/// Selection's and Seating's registries), so a night is only given one that exists. Each answers the stored
+/// name for a name in any case, or null when the club doesn't offer it.
+/// </summary>
+public interface IOfferedNightStrategies
+{
+    string? SelectionMode(string name);
+    string? TableBuilding(string name);
+}
 
 public interface IScheduleNights
 {
@@ -62,8 +99,8 @@ public interface IScheduleNights
     Task<Result<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest request, PersonId organiser, CancellationToken ct);
     /// <summary>End a series: no more nights open; nights already open stay.</summary>
     Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct);
-    /// <summary>Skip a date: no night is created then; an open night on that date is cancelled.</summary>
-    Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct);
+    /// <summary>Skip a date, with an optional reason: no night is created then; an open night on that date is cancelled.</summary>
+    Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, string? reason, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightSeriesDto>> UnskipAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightDto>> CreateOneOffAsync(OneOffNightRequest request, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct);

@@ -1,16 +1,21 @@
 @if (Current is not null)
 {
-    <p class="phase @Current.State.ToLowerInvariant()">
+    <p class="phase @State.ToLowerInvariant()">
         @Label(Current.Kind)
-        @(Current.State == "Open" ? (Current.ClosesAt is { } closes ? $"open until {closes.ToLocalTime():dddd HH:mm}" : "open until an organiser closes it") :
-          Current.State == "Pending" ? (Current.OpensAt is { } opens ? $"opens {opens.ToLocalTime():dddd HH:mm}" : "opens when the step before it closes") : "closed")
+        @(State == "Open" ? (Current.ClosesAt is { } closes ? $"open until {closes.ToLocalTime():dddd HH:mm}" : "open until an organiser closes it") :
+          State == "Pending" ? (Current.OpensAt is { } opens ? $"opens {opens.ToLocalTime():dddd HH:mm}" : "opens when the step before it closes") : "closed")
     </p>
 }
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<PhaseView> Phases { get; set; } = [];
 
-    private PhaseView? Current =>
+    /// <summary>Tables are published: every phase is closed then, whatever a phase still says.</summary>
+    [Parameter] public bool TablesPublished { get; set; }
+
+    private string State => TablesPublished ? "Closed" : Current!.State;
+
+    private PhaseView? Current => TablesPublished ? Phases.LastOrDefault() :
         Phases.FirstOrDefault(p => p.State == "Open")
         ?? Phases.FirstOrDefault(p => p.State == "Pending")
         ?? Phases.LastOrDefault();

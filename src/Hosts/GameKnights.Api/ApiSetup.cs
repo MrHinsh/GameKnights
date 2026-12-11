@@ -1,3 +1,4 @@
+using GameKnights.Stats.Api;
 using GameKnights.Api.Auth;
 using GameKnights.Api.Endpoints;
 using GameKnights.GameNights.Api;
@@ -89,18 +90,25 @@ public static class ApiSetup
         services.AddScoped<HostCallScreen>();
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
-        services.AddScoped<MemberSettingsScreen>();
         services.AddScoped<EmailSetupScreen>();
         services.AddScoped<DashboardScreen>();
         services.AddScoped<NightControlScreen>();
         services.AddScoped<MeScreen>();
+        services.AddScoped<ClaimNameScreen>();
+        services.AddScoped<PastNightsScreen>();
         services.AddScoped<ExportsScreen>();
         services.AddScoped<AuditScreen>();
         services.AddScoped<PlacementRulesScreen>();
         services.AddScoped<ClubDefaultsScreen>();
+        services.AddScoped<GameKnights.Membership.Contracts.IClubNextNight, ClubNextNight>();
+        services.AddScoped<GameKnights.GameNights.Contracts.IOfferedNightStrategies, OfferedNightStrategies>();
         services.AddScoped<StrategiesScreen>();
         services.AddScoped<ClubImport>();
+        services.AddScoped<PastNightsHistory>();
         services.AddSingleton<ImportRuns>();
+        services.AddScoped<ClubExportScreen>();
+        services.AddScoped<BackupsScreen>();
+        services.AddScoped<SystemAdminsScreen>();
         services.AddOpenApi();
         return services;
     }
@@ -122,6 +130,7 @@ public static class ApiSetup
         app.MapMembershipApi();
         app.MapGameNightsApi();
         app.MapNotificationsApi();
+        app.MapStatsApi();
         app.MapOpenLinkEndpoints();
         app.MapAttendeeCookieEndpoints();
         app.MapSeatingEndpoints();
@@ -130,6 +139,8 @@ public static class ApiSetup
         app.MapDashboardEndpoints();
         app.MapNightControlEndpoints();
         app.MapMeEndpoints();
+        app.MapClaimNameEndpoints();
+        app.MapPastNightsEndpoints();
         app.MapExportEndpoints();
         app.MapAuditEndpoints();
         app.MapPlacementRuleEndpoints();
@@ -137,6 +148,9 @@ public static class ApiSetup
         app.MapStrategyEndpoints();
         app.MapEmailSetupEndpoints();
         app.MapImportEndpoints();
+        app.MapSystemAdminEndpoints();
+        app.MapClubExportEndpoints();
+        app.MapBackupEndpoints();
         app.MapOpenApi();
         // Unknown API paths answer as an API (ProblemDetails 404), not with the themed HTML not-found page.
         app.Map("/api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found"));

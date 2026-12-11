@@ -13,3 +13,24 @@ public sealed record MeView(Guid Id, string Name, string? Role, bool SystemAdmin
 /// (game, host, first names), or null when they were not seated.
 /// </summary>
 public sealed record MyTableView(Guid GameNightId, DateOnly Date, bool TablesPublished, PublicTableView? Table, bool Hosting);
+
+/// <summary>My account (board 22): the signed-in member's name, sign-in email (theirs, not changed here) and optional BoardGameGeek username.</summary>
+public sealed record MyAccountView(Guid Id, string Name, string? Email, string? BggUsername, string? BgaUsername = null);
+
+/// <summary>A change to My account: the display name, the BoardGameGeek username (empty or null clears it) and the Board Game Arena username (null keeps it, empty clears it).</summary>
+public sealed record MyAccountChange(string Name, string? BggUsername, string? BgaUsername = null);
+
+/// <summary>
+/// The one-time claim step (FR-006a, T234): whether the signed-in member still has it, and the club's
+/// name-only members to pick from (never accounts).
+/// </summary>
+/// <remarks>Never the whole list (UX-0003): with no <see cref="Query"/>, up to 5 suggested from the sign-in name; with one, up to 8 matches for it.</remarks>
+public sealed record ClaimStepView(bool Show, IReadOnlyList<ClaimNameOption> Names, string? Query = null);
+
+public sealed record ClaimNameOption(Guid Id, string Name);
+
+/// <summary>Which name is mine, or <see cref="None"/>: "None of these, I'm new".</summary>
+public sealed record ClaimNameInput(Guid? PersonId, bool None = false);
+
+/// <summary>A member's claim, on the organiser dashboard until dismissed or undone.</summary>
+public sealed record ClaimNoticeView(Guid AccountId, string AccountName, Guid NameOnlyId, string Name, DateTimeOffset At);

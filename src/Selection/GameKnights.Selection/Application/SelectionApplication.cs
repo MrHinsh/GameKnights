@@ -6,6 +6,7 @@ using GameKnights.People.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.Nominations;
 using GameKnights.Selection.Domain.Phases;
+using GameKnights.Selection.Domain.Settings;
 using GameKnights.Selection.Domain.Votes;
 using GameKnights.SharedKernel.Options;
 using GameKnights.SharedKernel;
@@ -28,6 +29,13 @@ public interface ISelectionRepository
     /// <summary>Nominations the person hosts or brings a copy for, on every game night.</summary>
     Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct);
     void AddBallot(Ballot ballot);
+    /// <summary>The night's settings snapshot, taken when it opened (T101); null when none was taken.</summary>
+    Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>
+    /// Saves a night's settings snapshot unless one is already there (the night opening and a first read can race,
+    /// and an import opens nights more than once), and returns the one kept.
+    /// </summary>
+    Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -44,11 +52,11 @@ internal static class SelectionMap
     public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault);
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
-        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink);
+        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink, n.TableTeach);
 
 }
 
-/// <summary>The options the club's settings choose for each Selection slot (a snapshot per night is T101).</summary>
+/// <summary>The options the night's settings snapshot chooses for each Selection slot, with the snapshot (T101).</summary>
 public sealed record ChosenSelectionOptions(
     SelectionClubSettings Club,
     IHostSelectionPolicy HostSelection,
@@ -56,19 +64,19 @@ public sealed record ChosenSelectionOptions(
     IParticipantChoicePolicy ParticipantChoice);
 
 /// <summary>
-/// Resolves the option for each slot by the name the club's settings give, through each slot's
-/// registry. Selection never names or creates an option itself.
+/// Resolves the option for each slot by the name the night's settings snapshot gives (FR-040), through each
+/// slot's registry. Selection never names or creates an option itself.
 /// </summary>
 public sealed class SelectionOptions(
-    IMembershipQueries membership,
+    NightSettingsSnapshot snapshots,
     OptionRegistry<ISelectionMode> modes,
     OptionRegistry<IHostSelectionPolicy> hostSelection,
     OptionRegistry<IGameOfferingPolicy> gameOffering,
     OptionRegistry<IParticipantChoicePolicy> participantChoice)
 {
-    public async Task<ChosenSelectionOptions> ChosenAsync(CancellationToken ct)
+    public async Task<ChosenSelectionOptions> ChosenAsync(GameNightId night, CancellationToken ct)
     {
-        var club = ToSelection(await membership.GetClubSettingsAsync(ct));
+        var club = await snapshots.GetAsync(night, ct);
         var stages = modes.Get(club.Mode).Stages(club);
         return new ChosenSelectionOptions(
             club,
@@ -86,6 +94,34 @@ public sealed class SelectionOptions(
         s.Borda.Second,
         s.Borda.Third,
         s.Borda.Ok);
+}
+
+/// <summary>
+/// A night's settings snapshot (FR-040, FR-021a; T101): taken from the club's settings when the night opens, and
+/// read from then on. A night opened before snapshots were kept takes its snapshot the first time it is read.
+/// </summary>
+public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock)
+{
+    public async Task<SelectionClubSettings> GetAsync(GameNightId night, CancellationToken ct) =>
+        (await GetOrTakeAsync(night, ct)).ToSettings();
+
+    public async Task<NightSettings> GetOrTakeAsync(GameNightId night, CancellationToken ct)
+    {
+        if (await repo.GetNightSettingsAsync(night, ct) is { } taken)
+        {
+            return taken;
+        }
+
+        var snapshot = NightSettings.Take(night, SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct)), clock.GetUtcNow());
+        return await repo.AddNightSettingsOnceAsync(snapshot, ct);
+    }
+}
+
+/// <summary>When a game night opens, snapshot the club's Selection settings for it (FR-040, FR-021a; T101).</summary>
+public sealed class TakeNightSettings(NightSettingsSnapshot snapshots) : IDomainEventHandler<GameNightOpened>
+{
+    public Task HandleAsync(GameNightOpened e, CancellationToken cancellationToken) =>
+        snapshots.GetOrTakeAsync(e.GameNightId, cancellationToken);
 }
 
 /// <summary>Shared look-ups used by several Selection use cases.</summary>
@@ -169,7 +205,7 @@ public sealed class RankOfferedGames(
             return Refuse.Conflict("not-registered", "Register for the game night first, then rank games.");
         }
 
-        var chosen = await options.ChosenAsync(ct);
+        var chosen = await options.ChosenAsync(nightId, ct);
         var offered = SelectionContext.Offered(await repo.GetNominationsAsync(nightId, ct));
         var ballot = await repo.GetBallotAsync(nightId, person, ct);
         var isNew = ballot is null;
@@ -210,7 +246,7 @@ public sealed class Nominate(
     // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
     private async Task<Result<OfferedHostDto>> NominateCoreAsync(NominateRequest request, PersonId host, PersonId? organiser, CancellationToken ct)
     {
-        var chosen = await options.ChosenAsync(ct);
+        var chosen = await options.ChosenAsync(request.NightId, ct);
         var role = await membership.GetRoleAsync(host, ct);
         // A name-only member is a member with no account, and may host (decided 2026-12-09).
         var isMember = role is not null || await people.GetAsync(host, ct) is { Kind: PersonKindDto.NameOnly };
@@ -307,6 +343,9 @@ public sealed class Nominate(
     public Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct) =>
         Change(nightId, nominationId, actor, $"tutorial {tutorialLink?.Trim() ?? "none"}", (_, n, _) => HostCall.SetTutorialLink(n, tutorialLink), ct, afterVoting: true);
 
+    public Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId actor, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, $"table teach {(on is null ? "club policy" : on.Value ? "on" : "off")}", (_, n, _) => HostCall.SetTableTeach(n, on), ct, afterVoting: true);
+
     // The host, or an organiser, until voting closes (organisers any time), as for withdrawing. The teaching
     // choice and the tutorial link help the night itself, so the host can change them after voting closes too.
     private async Task<Result<OfferedHostDto>> Change(
@@ -337,7 +376,7 @@ public sealed class Nominate(
             return Refuse.NotFound("game-not-found", "That game isn't known any more.");
         }
 
-        var offering = (await options.ChosenAsync(ct)).GameOffering;
+        var offering = (await options.ChosenAsync(nightId, ct)).GameOffering;
         var done = apply(offering, nomination, new PlayerRange(game.MinPlayers, game.MaxPlayers));
         if (!done.IsSuccess)
         {
@@ -408,6 +447,53 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
 }
+/// <summary>
+/// Tables are published: the night's phases lock, so none can be reopened or changed (FR-010), and any phase still
+/// open, or not yet opened, closes then. Each close is audited with PhaseChanged; no "voting closed" or "voting open"
+/// message goes out, as the tables published message is the one people get. Publishing again changes nothing.
+/// </summary>
+public sealed class LockPhases(ISelectionRepository repo, TimeProvider? clock = null) : ILockPhases
+{
+    public async Task LockAsync(GameNightId nightId, CancellationToken ct)
+    {
+        var phases = await repo.GetPhasesAsync(nightId, ct);
+        if (phases.Any(p => !p.Locked))
+        {
+            foreach (var phase in phases)
+            {
+                phase.Lock();
+            }
+
+            await repo.SaveAsync(ct);
+        }
+    }
+
+    public async Task CloseForPublishedTablesAsync(GameNightId nightId, PersonId? actor, CancellationToken ct)
+    {
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
+        var changed = false;
+        foreach (var phase in (await repo.GetPhasesAsync(nightId, ct)).OrderBy(p => p.Kind))
+        {
+            if (phase.CloseForPublishedTables(now))
+            {
+                repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind.ToDto(), "Closed", phase.ClosesAt, actor) { OccurredAt = now });
+                changed = true;
+            }
+
+            if (!phase.Locked)
+            {
+                phase.Lock();
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await repo.SaveAsync(ct);
+        }
+    }
+}
+
 public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clock) : IAdvanceDuePhases
 {
     public async Task<int> AdvanceAsync(CancellationToken ct)
@@ -421,7 +507,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
                 IDomainEvent e = a switch
                 {
                     PhaseAnnouncement.Opened => new PhaseOpened(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt) { OccurredAt = now },
-                    PhaseAnnouncement.ClosingSoon => new PhaseClosingSoon(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt!.Value) { OccurredAt = now },
+                    PhaseAnnouncement.ClosingSoon => ClosingSoon(phase, now),
                     _ => new PhaseClosed(phase.GameNightId, phase.Kind.ToDto()) { OccurredAt = now },
                 };
                 repo.Outbox.Add(e);
@@ -432,10 +518,20 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
         await repo.SaveAsync(ct);
         return count;
     }
+
+    /// <summary>"Closes soon", saying which of the phase's reminders it is and how long before the close it was set for.</summary>
+    private static PhaseClosingSoon ClosingSoon(Phase phase, DateTimeOffset now)
+    {
+        var number = Math.Max(1, phase.ReminderNumber(now));
+        var minutes = phase.ReminderMinutes.Count >= number ? phase.ReminderMinutes[number - 1] : (int?)null;
+        return new PhaseClosingSoon(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt!.Value, number, minutes) { OccurredAt = now };
+    }
 }
 
-public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clock) : ISelectionQueries
+public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots) : ISelectionQueries
 {
+    public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.GetAsync(night, ct);
+
     public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetPhasesAsync(night, ct)).OrderBy(p => p.Kind).Select(p => p.ToDto(clock.GetUtcNow())).ToList();
 
@@ -468,23 +564,81 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
 }
 
 /// <summary>Repoint a merged member's ballots and nominations, on every game night, to their account.</summary>
-public sealed class RepointMergedSelection(ISelectionRepository repo) : IDomainEventHandler<PeopleMerged>
+/// <remarks>
+/// The account's own ballot wins a clash; the merge record keeps the losing ballot whole, and which ballots and
+/// nominations moved, so <see cref="UndoMergedSelection"/> puts everything back (FR-006a).
+/// </remarks>
+public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged e, CancellationToken cancellationToken)
     {
+        var moved = new List<Guid>();
+        var lost = new List<BallotSnapshot>();
         foreach (var b in await repo.GetBallotsOfAsync(e.From, cancellationToken))
         {
+            var snapshot = b.Snapshot();
             if (b.MergeInto(e.To, await repo.GetBallotAsync(b.GameNightId, e.To, cancellationToken)))
             {
+                lost.Add(snapshot);
                 repo.RemoveBallot(b);
+            }
+            else
+            {
+                moved.Add(b.Id);
             }
         }
 
+        var nominations = new List<NominationPeople>();
         foreach (var n in await repo.GetNominationsOfAsync(e.From, cancellationToken))
         {
+            nominations.Add(new NominationPeople(n.Id, n.HostPersonId.Value, n.CopyOwnerPersonId.Value));
             HostCall.Repoint(n, e.From, e.To);
         }
 
+        records.Add(e.From, e.To, JsonSerializer.Serialize(new MergedSelection(moved, lost, nominations), MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: ballots and nominations go back to the name-only member, clashing ballots included.</summary>
+public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone e, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(e.NameOnly, e.Account, cancellationToken) is not { } record
+            || JsonSerializer.Deserialize<MergedSelection>(record.Payload, MergeJson.Options) is not { } kept)
+        {
+            return;
+        }
+
+        foreach (var b in await repo.GetBallotsOfAsync(e.Account, cancellationToken))
+        {
+            if (kept.MovedBallots.Contains(b.Id))
+            {
+                b.GiveBack(e.NameOnly);
+            }
+        }
+
+        foreach (var lost in kept.LostBallots)
+        {
+            repo.AddBallot(Ballot.Restore(lost));
+        }
+
+        var nominations = (await repo.GetNominationsOfAsync(e.Account, cancellationToken)).ToDictionary(n => n.Id);
+        foreach (var n in kept.Nominations)
+        {
+            if (nominations.TryGetValue(n.Id, out var nomination))
+            {
+                nomination.GiveBack(new PersonId(n.Host), new PersonId(n.CopyOwner));
+            }
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await repo.SaveAsync(cancellationToken);
+    }
+}
+
+public sealed record NominationPeople(Guid Id, Guid Host, Guid CopyOwner);
+
+/// <summary>What a merge did in Selection: ballots moved, ballots that lost a clash (kept whole) and nominations repointed.</summary>
+public sealed record MergedSelection(IReadOnlyList<Guid> MovedBallots, IReadOnlyList<BallotSnapshot> LostBallots, IReadOnlyList<NominationPeople> Nominations);

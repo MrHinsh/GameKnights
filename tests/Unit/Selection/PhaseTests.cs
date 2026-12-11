@@ -247,7 +247,7 @@ public class PhaseTests
     }
 
     /// <summary>Just the phases and the outbox; the rest of Selection is not used here.</summary>
-    private sealed class PhaseRepository : ISelectionRepository
+    internal sealed class PhaseRepository : ISelectionRepository
     {
         public List<Phase> Phases { get; } = [];
         public ListOutbox Events { get; } = new();
@@ -267,5 +267,7 @@ public class PhaseTests
         public void RemoveBallot(Ballot ballot) => throw new NotSupportedException();
         public Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public void AddBallot(Ballot ballot) => throw new NotSupportedException();
+        public Task<GameKnights.Selection.Domain.Settings.NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<GameKnights.Selection.Domain.Settings.NightSettings> AddNightSettingsOnceAsync(GameKnights.Selection.Domain.Settings.NightSettings settings, CancellationToken ct) => throw new NotSupportedException();
     }
 }

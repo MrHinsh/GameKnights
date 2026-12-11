@@ -33,11 +33,26 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await Assertions.Expect(games).ToHaveCountAsync(total);
 
         // Filter by BGG mechanism; the chosen filter shows and can be removed.
-        await page.Locator("summary", new() { HasText = "BGG mechanisms" }).ClickAsync();
+        // The shared filter bar (the Collection's): each filter a labelled drop-down, closed again once chosen.
+        var mechanismsSummary = GameTypeJourneyTests.Field(page.Locator(".finder").First, "BGG mechanisms").Locator("summary");
+        await mechanismsSummary.ClickAsync();
         await page.GetByRole(AriaRole.Group, new() { Name = "BGG mechanisms" }).GetByRole(AriaRole.Button).Filter(new() { HasText = "Cooperative Game" }).ClickAsync();
         await Assertions.Expect(games).ToHaveCountAsync(1);
+        await mechanismsSummary.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Remove filter Cooperative Game" }).ClickAsync();
         await Assertions.Expect(games).ToHaveCountAsync(total);
+
+        // Escape closes the filter drop-down and gives focus back to it (hand test of 445c13e).
+        var mechanisms = GameTypeJourneyTests.Field(page.Locator(".finder").First, "BGG mechanisms").Locator("details.filter");
+        if (await mechanisms.GetAttributeAsync("open") is null)
+        {
+            await mechanisms.Locator("summary").ClickAsync();
+        }
+
+        await mechanisms.GetByRole(AriaRole.Button).First.FocusAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(mechanisms).Not.ToHaveAttributeAsync("open", "");
+        await Assertions.Expect(mechanisms.Locator("summary")).ToBeFocusedAsync();
 
         // BGG's mechanisms and description on keyboard focus (FR-013).
         var wingspan = games.Filter(new() { HasText = "Wingspan" });
@@ -68,13 +83,13 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Sky's picks saved.")).ToBeAttachedAsync();
 
-        // Who's coming (FR-018): the viewer's row first, hosts marked, searchable.
+        // Who's coming on the night's page (FR-018, board 1): the viewer's row first with "You" and "(you)", picks in order, hosts marked, searchable.
         var rows = page.GetByRole(AriaRole.Table).GetByRole(AriaRole.Row);
-        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Sky (you)");
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"Sky\s*You\s*\(you\)"));
         await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Azul · Wingspan");
-        await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToContainTextAsync("hosting");
+        await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToContainTextAsync("Hosting");
         await WaitUntilLive(page);
-        await page.GetByLabel("Find a person or a game").FillAsync("Sky");
+        await page.GetByLabel("Find a person or game").FillAsync("Sky");
         await Assertions.Expect(rows).ToHaveCountAsync(2);
     }
 

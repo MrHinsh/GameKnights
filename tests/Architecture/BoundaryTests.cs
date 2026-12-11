@@ -12,7 +12,7 @@ namespace GameKnights.Tests.Architecture;
 public class BoundaryTests
 {
     /// <summary>Query order: a capability may read only the capabilities before it.</summary>
-    internal static readonly string[] Capabilities = ["People", "Membership", "Library", "GameNights", "Selection", "Seating", "Notifications"];
+    internal static readonly string[] Capabilities = ["People", "Membership", "Library", "GameNights", "Selection", "Seating", "Notifications", "Stats"];
 
     /// <summary>
     /// Every option project and the capabilities whose Contracts it may reference. The rule is one: its
@@ -26,7 +26,10 @@ public class BoundaryTests
         // Exception: the Links slot's Data Protection option sits under GameNights but signs Membership's club
         // link (IClubLinks), the one link the club shares (docs/design.md, extension points).
         ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Membership"],
+        // Where backups are kept: Azure Blob Storage (T195).
+        ["GameKnights.Membership.Backups.AzureBlob"] = ["Membership"],
         ["GameKnights.Notifications.Channels.Email"] = ["Notifications"],
+        ["GameKnights.Notifications.Channels.WebPush"] = ["Notifications"],
         // Sign-in options build the club's cookie through People.Contracts' IClubPrincipals, so they need no Membership.
         ["GameKnights.People.SignIn.Auth0"] = ["People"],
         ["GameKnights.People.SignIn.Development"] = ["People"],
@@ -39,6 +42,8 @@ public class BoundaryTests
         ["GameKnights.Seating.TableBuilding.ByHand"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Borda"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Stv"] = ["Seating"],
+        ["GameKnights.Seating.Analyses.DemandVsSeats"] = ["Seating"],
+        ["GameKnights.Seating.Analyses.ForecastTables"] = ["Seating"],
         ["GameKnights.Seating.PlacementRules.KeepApart"] = ["Seating"],
         ["GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames"] = ["Seating"],
         ["GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables"] = ["Seating"],
@@ -64,8 +69,9 @@ public class BoundaryTests
     /// </summary>
     private static readonly Dictionary<string, string[]> FrontEndExceptions = new()
     {
-        // The game night page shows the phase banner (Selection) and game cards (Library).
-        ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor"],
+        // The game night page shows the phase banner (Selection) and game cards (Library); a past night shows its
+        // tables in the shared table view (Seating's TableCard, board 4).
+        ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor", "GameKnights.Seating.Razor"],
         // Host picks lists the host's nominations as game cards (Library).
         ["GameKnights.Selection.GameOffering.HostPicks.Razor"] = ["GameKnights.Library.Razor"],
     };
@@ -255,12 +261,12 @@ public class BoundaryTests
     [Fact]
     public void Every_capability_with_screens_has_its_Razor_project()
     {
-        foreach (var capability in new[] { "GameNights", "Selection", "Library", "Seating", "Membership", "Notifications" })
+        foreach (var capability in new[] { "GameNights", "Selection", "Library", "Seating", "Membership", "Notifications", "Stats" })
         {
             Assert.Contains($"GameKnights.{capability}.Razor", FrontEnds());
         }
 
-        foreach (var capability in new[] { "People", "GameNights", "Selection", "Seating", "Membership" })
+        foreach (var capability in new[] { "People", "GameNights", "Selection", "Seating", "Membership", "Stats" })
         {
             Assert.Contains($"GameKnights.{capability}.Mcp", FrontEnds());
         }

@@ -23,10 +23,14 @@ param(
     [Parameter(Mandatory)][string]$Out,
     [switch]$Anonymise,
     [string]$CurrentFrom,
+    [string]$Organiser,
+    [string]$CurrentDate,
+    [string]$BggCache = (Join-Path $PSScriptRoot '../../private/club-import/bgg-cache.json'),
     [string]$Sources = (Join-Path $PSScriptRoot '../../private/club-import/sources.json'),
     [string]$RawDir = (Join-Path $PSScriptRoot '../../private/club-import/raw')
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'ClubSignUp.ps1')
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $outFull = [IO.Path]::GetFullPath($Out)
 if (-not $Anonymise -and -not $outFull.StartsWith((Join-Path $repo 'private'), [StringComparison]::OrdinalIgnoreCase)) {
@@ -85,6 +89,14 @@ if ($Anonymise) {
     $ballots = if ($s1.PSObject.Properties['current']) { $s1.current.ballots } else { $s1.ballots }
     foreach ($n in @($hosts + $others)[0..($ballots.Count - 1)]) { [void](Get-Person $n) }
     $current = if ($s1.PSObject.Properties['current']) { $s1.current } else { [ordered]@{ organiser = $s1.organiser; hosts = $s1.hosts; ballots = $s1.ballots } }
+} else {
+    # A real export: this week straight from the sign-up sheet.
+    $sheet = Read-SignUpSheet @(Read-Raw 'signup.csv' 16)
+    if ($sheet.Hosts.Count -or $sheet.Attendees.Count) {
+        if (-not $Organiser) { $Organiser = $sheet.Hosts[0].Name; Write-Warning "No -Organiser: using the first host." }
+        foreach ($n in @($sheet.Hosts.Name) + @($sheet.Attendees.Name)) { [void](Get-Person $n) }
+        $currentNames = @($sheet.Hosts | ForEach-Object Games) + @($sheet.Attendees | ForEach-Object Choices)
+    }
 }
 
 # History. Tables are (night, game) with a host and the players seated.
@@ -117,7 +129,26 @@ foreach ($y in $src.yearly) {
 $unknown = @($tables | Where-Object { -not (Get-ClubId $_.Game ([int]$_.Date.Substring(0, 4))) } | ForEach-Object Game | Sort-Object -Unique)
 $known = @($tables | ForEach-Object { Get-ClubId $_.Game ([int]$_.Date.Substring(0, 4)) } | Where-Object { $_ })
 if ($current) { $known += @($current.hosts.games) }
-$bgg = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names $unknown -Ids $known
+if ($sheet) { $unknown = @($unknown) + @($currentNames | Where-Object { -not (Get-ClubId $_ ([int]$src.signUp.year)) }) | Sort-Object -Unique }
+$bgg = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names $unknown -Ids $known -Cache $BggCache
+if ($sheet -and ($sheet.Hosts.Count -or $sheet.Attendees.Count)) {
+    $week = ConvertTo-CurrentWeek $sheet $Organiser -Person { param($n) Get-Person $n } -ResolveGame {
+        param($g)
+        $id = Get-ClubId $g ([int]$src.signUp.year)
+        # The cache's names keep their first spelling: match them ignoring case.
+        if (-not $id) { $id = @($bgg.ids.Keys | Where-Object { $_ -eq $g -and $bgg.ids[$_] } | ForEach-Object { [int]$bgg.ids[$_] })[0] }
+        $id
+    }
+    $current = $week.Current
+    if ($CurrentDate) { $current.date = $CurrentDate }
+    $known += @($current.hosts.games)
+    $missing = @($known | Where-Object { $_ -and -not $bgg.games.ContainsKey("$_") } | Sort-Object -Unique)
+    if ($missing) { $more = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names @() -Ids $missing -Cache $BggCache; foreach ($k in $more.games.Keys) { $bgg.games[$k] = $more.games[$k] } }
+    Write-Host "  current: $(@($current.hosts).Count) hosts, $(@($current.hosts.games | Sort-Object -Unique).Count) games, $(@($current.ballots).Count) sign-ups ($(@($current.ballots | Where-Object { $_.top.Count -or $_.happy.Count }).Count) with votes)"
+    foreach ($r in $week.Reserves) { Write-Host "  reserve, not imported (no place in the contract): $r" }
+    foreach ($r in $week.HostsWithoutSignUp) { Write-Host "  host without a sign-up row: $r" }
+    foreach ($r in $week.Skipped) { Write-Host "  skipped: $r" }
+}
 function Get-GameId([string]$Game, [string]$Date) {
     $id = Get-ClubId $Game ([int]$Date.Substring(0, 4))
     if ($id) { return $id }

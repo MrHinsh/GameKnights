@@ -1,174 +1,321 @@
 @page "/organiser/placement-rules"
+@page "/organiser/series/{SeriesId:guid}/policies"
+@page "/organiser/nights/{NightId:guid}/policies"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
 @rendermode InteractiveServer
 @inject IClubApi Api
 
-<PageTitle>Policies</PageTitle>
+@* Policies (design board 18, FR-044a, T222): the club's, a series' or a night's. *@
+<PageTitle>@Title</PageTitle>
 
-<div aria-live="polite" class="sr-status">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<h1>Policies</h1>
-
-<p class="help" role="note"><strong>Help:</strong> These are the club's policies about who sits where. They apply on top of whichever way you build tables, grouped by the feature they belong to; only policies for things the club has set up are shown. A hard policy is never broken when tables are drafted; a soft one is a preference, and policies higher in the list weigh more. Each game night takes the club's policies when it opens, and you can change them for one night on Build tables. On Build tables each seat shows the policies it breaks or meets, and you can still seat anyone anywhere: the seat keeps its warning and the audit trail records the policy you overrode. Keep-apart pairs are seen only by organisers.</p>
+@if (Scope == "club")
+{
+    <h1 class="pol-title">Club policies</h1>
+    <p class="help" role="note"><strong>Help:</strong> Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with these; you can change them there.</p>
+}
+else
+{
+    <h1 class="pol-title">@Title</h1>
+    <p class="note">@(Scope == "series"
+        ? "These start as the club's policies. A changed one is marked, and stays changed when the club's default changes."
+        : "These start from the night's series, or the club's. A night keeps its policies from when it opens; you can still change them here.")</p>
+}
 
 @if (Error is not null)
 {
     <p class="problem" role="alert">@Error</p>
 }
 
-@if (View is null)
+@if (View is null || Edits is null)
 {
     @if (Error is null)
     {
-        <p>Loading…</p>
+        <p class="skeleton" role="status">Loading…</p>
     }
 }
 else
 {
-    <section aria-labelledby="rules">
-        <h2 id="rules">Club policies, in order</h2>
-        @foreach (var group in View.Rules.Select((r, i) => (Rule: r, Index: i)).GroupBy(x => x.Rule.Feature))
+    @foreach (var group in Groups)
+    {
+        var rules = Edits.Where(e => Rule(e.Name).Feature == group.Feature).ToList();
+        if (group.Feature != "Keep-apart pairs" && rules.Count == 0)
         {
-        <h3>@group.Key</h3>
-        <ol class="people" aria-label="@($"{group.Key} policies")">
-            @foreach (var (r, index) in group)
+            continue;
+        }
+
+        <section class="panel" aria-labelledby="@group.Id">
+            <h2 id="@group.Id">@group.Heading</h2>
+            @foreach (var e in rules)
             {
-                <li>
-                    <div class="row spread">
-                        <label for="@($"rule-{r.Name}")"><strong>@r.DisplayName</strong> <span class="note">@(r.Kind == "Hard" ? "Hard" : "Soft")@(r.Built ? "" : " · not built yet")</span></label>
-                        <input id="@($"rule-{r.Name}")" type="checkbox" role="switch" checked="@r.On" disabled="@(Busy || !r.Built)"
-                               @onchange="args => Toggle(r, args.Value is true)" />
-                    </div>
-                    <p class="meta">@r.HowItWorks</p>
-                    @if (r.Built)
-                    {
-                        <div class="row">
-                            <button class="link" disabled="@(Busy || index == 0)" aria-label="@($"Move {r.DisplayName} up")" @onclick="() => Move(index, -1)">Up</button>
-                            <button class="link" disabled="@(Busy || index >= Built - 1)" aria-label="@($"Move {r.DisplayName} down")" @onclick="() => Move(index, 1)">Down</button>
-                        </div>
-                    }
+                var r = Rule(e.Name);
+                <div class="pol">
+                    <label class="pol-tog"><input type="checkbox" checked="@e.On" disabled="@Busy" @onchange="args => e.On = args.Value is true" /> @Label(r) <span class="pill @(r.Kind == "Hard" ? "pol-hard" : "pol-soft")">@Pill(r)</span></label>
                     @if (r.Name == "NewcomersOffHeavyGames")
                     {
+                        <div class="field pol-fld"><label for="weightlimit">Weight limit (BGG)</label><input id="weightlimit" inputmode="decimal" @bind="e.Weight" /></div>
+                    }
+                    @if (r.Name == "KeepApart" && Scope == "club")
+                    {
+                        <button class="pol-ghost" aria-expanded="@(ShowPairs ? "true" : "false")" @onclick="() => ShowPairs = !ShowPairs">Manage pairs (@View.Pairs.Count)</button>
+                    }
+                    @if (Scope == "club" && r.Kind == "Soft")
+                    {
+                        var soft = SoftOrder();
+                        var at = soft.IndexOf(e);
                         <div class="row">
-                            <label for="weightlimit">Weight limit</label>
-                            <input id="weightlimit" type="number" min="1" max="5" step="0.1" @bind="WeightLimit" />
-                            <button disabled="@Busy" @onclick="SaveWeight">Save limit</button>
+                            <button class="pol-ghost" disabled="@(Busy || at == 0)" aria-label="@($"Move {r.DisplayName} up")" @onclick="() => Move(e, -1)">Move up</button>
+                            <button class="pol-ghost" disabled="@(Busy || at == soft.Count - 1)" aria-label="@($"Move {r.DisplayName} down")" @onclick="() => Move(e, 1)">Move down</button>
                         </div>
                     }
-                </li>
+                    @if (Scope != "club")
+                    {
+                        @if (Changed(e, r))
+                        {
+                            <span class="pill pol-changed">Changed · @Parent default: @(r.ParentOn == true ? "on" : "off")@(WeightOf(r.ParentSettings) is { } pw && r.Name == "NewcomersOffHeavyGames" ? $", limit {pw}" : "")</span>
+                            <button class="pol-ghost" disabled="@Busy" @onclick="() => Reset(e, r)">Reset to @Parent.ToLowerInvariant() default</button>
+                        }
+                        else
+                        {
+                            <span class="note">Same as @Parent.ToLowerInvariant()</span>
+                        }
+                    }
+                    <p class="note pol-help">@Help(r)</p>
+                    @if (r.Name == "NeedsATeachAtTeachingTables" && Scope == "club")
+                    {
+                        <p role="note" class="pol-host"><strong>Hosts:</strong> this is the club's default. Each host can turn table teach on or off for their own table when they offer a game, on the night's page; that changes only their table.</p>
+                    }
+                </div>
+                @if (r.Name == "KeepApart" && Scope == "club" && ShowPairs)
+                {
+                    <div class="pol-pairs" aria-label="Keep-apart pairs">
+                        @if (View.Pairs.Count == 0)
+                        {
+                            <p class="note">No pairs yet.</p>
+                        }
+                        <ul class="people" aria-label="Pairs">
+                            @foreach (var p in View.Pairs)
+                            {
+                                <li class="row spread">
+                                    <span>@p.PersonA.Name and @p.PersonB.Name</span>
+                                    <button class="link" disabled="@Busy" aria-label="@($"Stop keeping {p.PersonA.Name} and {p.PersonB.Name} apart")" @onclick="() => RemovePair(p)">Remove</button>
+                                </li>
+                            }
+                        </ul>
+                        <div class="row">
+                            <label for="paira" class="sr-only">First person</label>
+                            <select id="paira" @bind="PairA">
+                                <option value="">Choose someone…</option>
+                                @foreach (var p in View.People)
+                                {
+                                    <option value="@p.Id">@p.Name</option>
+                                }
+                            </select>
+                            <label for="pairb" class="sr-only">Second person</label>
+                            <select id="pairb" @bind="PairB">
+                                <option value="">Choose someone…</option>
+                                @foreach (var p in View.People)
+                                {
+                                    <option value="@p.Id">@p.Name</option>
+                                }
+                            </select>
+                            <button class="primary" disabled="@(Busy || PairA is null || PairB is null)" @onclick="AddPair">Keep apart</button>
+                        </div>
+                        <p class="note">To mark someone new, go to <a href="/organiser/members">Members</a>.</p>
+                    </div>
+                }
             }
-        </ol>
-        }
-    </section>
+        </section>
+    }
 
-    <section aria-labelledby="pairs">
-        <h2 id="pairs">Keep-apart pairs</h2>
-        @if (View.Pairs.Count == 0)
-        {
-            <p class="note">No pairs yet.</p>
-        }
-        <ul class="people" aria-label="Keep-apart pairs">
-            @foreach (var p in View.Pairs)
-            {
-                <li class="row spread">
-                    <span>@p.PersonA.Name and @p.PersonB.Name</span>
-                    <button class="link" disabled="@Busy" aria-label="@($"Stop keeping {p.PersonA.Name} and {p.PersonB.Name} apart")" @onclick="() => RemovePair(p)">Remove</button>
-                </li>
-            }
-        </ul>
-        <div class="row">
-            <label for="paira" class="sr-only">First person</label>
-            <select id="paira" @bind="PairA">
-                <option value="">Choose someone…</option>
-                @foreach (var p in View.People)
-                {
-                    <option value="@p.Id">@p.Name</option>
-                }
-            </select>
-            <label for="pairb" class="sr-only">Second person</label>
-            <select id="pairb" @bind="PairB">
-                <option value="">Choose someone…</option>
-                @foreach (var p in View.People)
-                {
-                    <option value="@p.Id">@p.Name</option>
-                }
-            </select>
-            <button class="primary" disabled="@(Busy || PairA is null || PairB is null)" @onclick="AddPair">Keep apart</button>
-        </div>
-    </section>
-
-    <section aria-labelledby="newcomers">
-        <h2 id="newcomers">New to the club</h2>
-        <p class="note">People marked new show on Build tables, and the newcomer policies use the mark.</p>
-        <ul class="people" aria-label="Newcomers">
-            @foreach (var p in View.Newcomers)
-            {
-                <li class="row spread">
-                    <span>@p.Name</span>
-                    <button class="link" disabled="@Busy" aria-label="@($"{p.Name} is no longer new")" @onclick="() => SetNew(p.Id, false, p.Name)">Not new</button>
-                </li>
-            }
-        </ul>
-        <div class="row">
-            <label for="newcomer" class="sr-only">Mark someone new</label>
-            <select id="newcomer" @bind="Newcomer">
-                <option value="">Choose someone…</option>
-                @foreach (var p in View.People.Where(p => View.Newcomers.All(n => n.Id != p.Id)))
-                {
-                    <option value="@p.Id">@p.Name</option>
-                }
-            </select>
-            <button disabled="@(Busy || Newcomer is null)" @onclick="() => SetNew(Newcomer!.Value, true, View.People.First(p => p.Id == Newcomer).Name)">Mark new</button>
-        </div>
-    </section>
+    <div class="row">
+        <button class="primary" disabled="@Busy" @onclick="Save">@(Scope switch { "series" => "Save series policies", "night" => "Save night policies", _ => "Save policies" })</button>
+        <button class="pol-ghost" disabled="@Busy" @onclick="Cancel">Cancel</button>
+    </div>
 }
 
 @code {
+    [Parameter] public Guid? SeriesId { get; set; }
+    [Parameter] public Guid? NightId { get; set; }
+
+    private sealed class Edit
+    {
+        public string Name = "";
+        public bool On;
+        public string? Settings;
+        public decimal? Weight;
+    }
+
+    private sealed record Group(string Feature, string Heading, string Id);
+
+    private static readonly Group[] Groups =
+    [
+        new("Keep-apart pairs", "Keep apart", "g-apart"),
+        new("Newcomers", "Newcomers", "g-new"),
+        new("Teaching", "Teaching", "g-teach"),
+    ];
+
     private PlacementRulesView? View;
+    private List<Edit>? Edits;
     private string? Error;
     private string? Status;
     private bool Busy;
-    private decimal WeightLimit = 3.0m;
+    private bool Live;
+    private bool ShowPairs;
     private Guid? PairA;
     private Guid? PairB;
-    private Guid? Newcomer;
+    private string Name = "";
 
-    private int Built => View?.Rules.Count(r => r.Built) ?? 0;
-
-    protected override async Task OnInitializedAsync() => Show(await Api.GetPlacementRulesAsync(), null);
-
-    private List<PlacementRuleChoice> Choices() => View!.Rules.Where(r => r.Built).Select(r => new PlacementRuleChoice(r.Name, r.On)).ToList();
-
-    private Task Toggle(PlacementRuleView r, bool on)
+    private string Scope => SeriesId is not null ? "series" : NightId is not null ? "night" : "club";
+    private Guid? Id => SeriesId ?? NightId;
+    private string Parent => Scope == "series" ? "Club" : "Series";
+    private string Title => Scope switch
     {
-        var list = Choices().Select(c => c.Name == r.Name ? c with { On = on } : c).ToList();
-        return Run(() => Api.SetPlacementRulesAsync(list), $"{r.DisplayName} turned {(on ? "on" : "off")}.");
+        "series" => $"Series: {Name} — policies",
+        "night" => $"Night: {Name} — policies",
+        _ => "Policies",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Name = await NameAsync();
+        Show(await Api.GetPoliciesAsync(Scope, Id), null);
     }
 
-    private Task Move(int index, int by)
+    protected override void OnAfterRender(bool firstRender)
     {
-        var list = Choices();
-        (list[index], list[index + by]) = (list[index + by], list[index]);
-        return Run(() => Api.SetPlacementRulesAsync(list), $"{View!.Rules[index].DisplayName} moved {(by < 0 ? "up" : "down")}.");
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
     }
 
-    private Task SaveWeight() =>
-        Run(() => Api.SetPlacementRuleSettingsAsync("NewcomersOffHeavyGames",
-            $"{{\"weightLimit\":{WeightLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}"), $"Weight limit set to {WeightLimit}.");
+    private async Task<string> NameAsync()
+    {
+        if (SeriesId is { } s && await Api.GetSeriesAsync() is { Ok: true } all)
+        {
+            return all.Value!.FirstOrDefault(x => x.Id == s)?.Name ?? "Series";
+        }
 
-    private Task AddPair() => Run(() => Api.AddKeepApartPairAsync(PairA!.Value, PairB!.Value), "Pair kept apart.");
+        if (NightId is { } n && await Api.GetNightControlAsync(n) is { Ok: true } night)
+        {
+            return night.Value!.Night?.Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB")) ?? "Night";
+        }
 
-    private Task RemovePair(KeepApartPairView p) => Run(() => Api.RemoveKeepApartPairAsync(p.Id), $"{p.PersonA.Name} and {p.PersonB.Name} no longer kept apart.");
+        return "";
+    }
 
-    private Task SetNew(Guid person, bool isNew, string name) => Run(() => Api.SetNewcomerAsync(person, isNew), $"{name} {(isNew ? "marked new" : "no longer new")}.");
+    private PlacementRuleView Rule(string name) => View!.Rules.First(r => r.Name == name);
 
-    private async Task Run(Func<Task<ApiResult<PlacementRulesView>>> action, string done)
+    private static string Label(PlacementRuleView r) =>
+        r.Name == "NeedsATeachAtTeachingTables" ? "Players who need a teach at teaching tables (\"table teach\")" : r.DisplayName;
+
+    private string Pill(PlacementRuleView r)
+    {
+        if (r.Kind == "Hard")
+        {
+            return "Hard";
+        }
+
+        if (Scope != "club")
+        {
+            return "Soft";
+        }
+
+        var at = SoftOrder().FindIndex(e => e.Name == r.Name) + 1;
+        return $"Soft · {Ordinal(at)}";
+    }
+
+    private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
+
+    private static string Help(PlacementRuleView r) => r.Name switch
+    {
+        "KeepApart" => "Two people you've listed as a pair are never seated at the same table. Only organisers see the pairs; a reason shown to anyone else never names them.",
+        "NewcomersOffHeavyGames" => "A newcomer isn't seated at a game of this weight or more, unless they ranked it.",
+        "NewcomersAtTeachingTables" => "Prefers seating a newcomer at a table whose host chose \"Willing to teach\". Not for a newcomer who said \"Knows the game\".",
+        "NeedsATeachAtTeachingTables" => "Prefers seating someone who said \"Needs a teach\" at a table of that game whose host chose \"Willing to teach\". Where this and Newcomers at teaching tables prefer the same seat, it counts once.",
+        _ => r.HowItWorks,
+    };
+
+    private List<Edit> SoftOrder() => Edits!.Where(e => Rule(e.Name).Kind == "Soft").ToList();
+
+    private void Move(Edit e, int by)
+    {
+        var soft = SoftOrder();
+        var other = soft[soft.IndexOf(e) + by];
+        var (i, j) = (Edits!.IndexOf(e), Edits.IndexOf(other));
+        (Edits[i], Edits[j]) = (Edits[j], Edits[i]);
+        Status = $"{Rule(e.Name).DisplayName} moved {(by < 0 ? "up" : "down")}. Save policies to keep it.";
+    }
+
+    private static decimal? WeightOf(string? settings)
+    {
+        if (string.IsNullOrWhiteSpace(settings))
+        {
+            return null;
+        }
+
+        using var doc = System.Text.Json.JsonDocument.Parse(settings);
+        return doc.RootElement.TryGetProperty("weightLimit", out var w) && w.TryGetDecimal(out var d) ? d : null;
+    }
+
+    private static string WithWeight(decimal w) => $"{{\"weightLimit\":{w.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}";
+
+    private static bool Changed(Edit e, PlacementRuleView r) =>
+        e.On != (r.ParentOn ?? e.On) || (r.Name == "NewcomersOffHeavyGames" && e.Weight != WeightOf(r.ParentSettings));
+
+    private void Reset(Edit e, PlacementRuleView r)
+    {
+        e.On = r.ParentOn ?? e.On;
+        e.Weight = WeightOf(r.ParentSettings);
+        e.Settings = null;
+        Status = $"{r.DisplayName} back to the {Parent.ToLowerInvariant()} default. Save to keep it.";
+    }
+
+    private void Cancel() => Reset(View!, "Changes cancelled.");
+
+    private async Task Save()
+    {
+        await Run(async () =>
+        {
+            var choices = Edits!.Select(e => new PlacementRuleChoice(e.Name, e.On,
+                Scope != "club" && e.Name == "NewcomersOffHeavyGames" && e.Weight is { } w && w != WeightOf(Rule(e.Name).ParentSettings) ? WithWeight(w) : null)).ToList();
+            var saved = await Api.SetPoliciesAsync(Scope, Id, choices);
+            if (saved.Ok && Scope == "club" && Edits!.FirstOrDefault(e => e.Name == "NewcomersOffHeavyGames") is { Weight: { } limit }
+                && limit != WeightOf(Rule("NewcomersOffHeavyGames").Settings))
+            {
+                saved = await Api.SetPlacementRuleSettingsAsync("NewcomersOffHeavyGames", WithWeight(limit));
+            }
+
+            return saved;
+        }, "Policies saved.");
+    }
+
+    private Task AddPair() => Run(() => Api.AddKeepApartPairAsync(PairA!.Value, PairB!.Value), "Pair kept apart.", keepEdits: true);
+
+    private Task RemovePair(KeepApartPairView p) =>
+        Run(() => Api.RemoveKeepApartPairAsync(p.Id), $"{p.PersonA.Name} and {p.PersonB.Name} no longer kept apart.", keepEdits: true);
+
+    private async Task Run(Func<Task<ApiResult<PlacementRulesView>>> action, string done, bool keepEdits = false)
     {
         Busy = true;
         Error = null;
         try
         {
-            Show(await action(), done);
+            var r = await action();
+            if (r.Ok && keepEdits)
+            {
+                // Pairs save at once; the policies being edited stay as they are until saved.
+                var edits = Edits;
+                Show(await Api.GetPoliciesAsync(Scope, Id), done);
+                Edits = edits;
+            }
+            else
+            {
+                Show(r, done);
+            }
         }
         finally
         {
@@ -180,18 +327,19 @@ else
     {
         if (r.Ok)
         {
-            View = r.Value;
-            Status = done;
-            PairA = PairB = Newcomer = null;
-            if (View!.Rules.FirstOrDefault(x => x.Name == "NewcomersOffHeavyGames")?.Settings is { } s
-                && System.Text.Json.JsonDocument.Parse(s).RootElement.TryGetProperty("weightLimit", out var w))
-            {
-                WeightLimit = w.GetDecimal();
-            }
+            Reset(r.Value!, done);
+            PairA = PairB = null;
         }
         else
         {
             Error = r.Message;
         }
+    }
+
+    private void Reset(PlacementRulesView view, string? done)
+    {
+        View = view;
+        Status = done;
+        Edits = view.Rules.Select(x => new Edit { Name = x.Name, On = x.On, Settings = x.Settings, Weight = WeightOf(x.Settings) }).ToList();
     }
 }
