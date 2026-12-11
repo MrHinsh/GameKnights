@@ -276,6 +276,8 @@ else {
     Connect-Auth0 $auth0Domain $auth0ManagementClientId (Get-Key 'Auth0--ManagementClientSecret')
     foreach ($f in @(Get-Auth0Findings $settings.applicationName $siteUrl)) {
         if ($f.State -eq 'ok' -or $readOnly) { Add-Finding 'Auth0' $f.Item $f.State $f.Detail; continue }
+        # Some settings have no Management API to set them (the CIMD switches): they are reported, set by hand.
+        if (-not $f.Fix) { Add-Finding 'Auth0' $f.Item 'by hand' $f.Detail; continue }
         & $f.Fix $f
         Add-Finding 'Auth0' $f.Item ($(if ($f.State -eq 'missing') { 'created' } else { 'updated' })) $f.Detail
     }

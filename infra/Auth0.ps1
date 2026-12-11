@@ -154,8 +154,9 @@ function Get-Auth0AssistantFindings([string]$SiteUrl, $Connections) {
     foreach ($spec in $script:Auth0Connections | Where-Object Enabled) {
         $connection = $Connections | Where-Object name -EQ $spec.Name | Select-Object -First 1
         if (-not $connection) { continue }
-        $full = Invoke-Auth0 Get "connections/$($connection.id)?fields=id,is_domain_connection&include_fields=true"
-        if ($full.is_domain_connection) {
+        # is_domain_connection can't be picked with ?fields=, so the whole connection is read.
+        $full = Invoke-Auth0 Get "connections/$($connection.id)"
+        if ($full.PSObject.Properties['is_domain_connection'] -and $full.is_domain_connection) {
             New-Finding "Assistants: $($spec.Label)" 'ok' 'domain level' $null
         }
         else {
