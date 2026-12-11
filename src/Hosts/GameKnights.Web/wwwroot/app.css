@@ -1015,7 +1015,7 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
 @media print { .site-foot { display: none; } }
 
 /* The claim step (FR-006a, UX-0003; ClaimNameSheet): a short card over the night page, a bottom sheet on a phone. */
-.cn-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: color-mix(in srgb, var(--bar) 55%, transparent); }
+.cn-backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 1rem; background: color-mix(in srgb, var(--bar) 55%, transparent); }
 .cn-sheet { width: 100%; max-width: 30rem; max-height: calc(100dvh - 2rem); overflow-y: auto; box-sizing: border-box; background: var(--surface); color: var(--ink); border-radius: 16px; padding: 1.25rem; box-shadow: 0 0 0 1px var(--line), 0 12px 32px color-mix(in srgb, var(--bar) 35%, transparent); display: flex; flex-direction: column; gap: .75rem; }
 .cn-sheet h2, .cn-sheet p { margin: 0; }
 .cn-sheet label { font-weight: 600; }
