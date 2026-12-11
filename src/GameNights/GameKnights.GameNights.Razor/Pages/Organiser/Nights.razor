@@ -256,6 +256,8 @@ else
     private async Task ChangeNow(string kind, Act act)
     {
         var id = View!.Night!.Id;
+        // The board's own words for the phase ("Host call"), never its code name ("HostCall").
+        var name = View.Night.Phases.FirstOrDefault(p => p.Kind == kind)?.Name ?? kind;
         var r = act switch
         {
             Act.Close => await Api.ClosePhaseAsync(id, kind),
@@ -263,7 +265,8 @@ else
             _ => await Api.ReopenPhaseAsync(id, kind, null),
         };
         Show(r);
-        Status = r.Ok ? $"{kind} {act.ToString().ToLowerInvariant()}d." : null;
+        var done = act switch { Act.Close => "closed", Act.Open => "opened", _ => "reopened" };
+        Status = r.Ok ? $"{name} {done}." : null;
     }
 
     private void StartExtend(PhaseControlView p)

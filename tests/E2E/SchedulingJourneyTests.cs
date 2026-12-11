@@ -147,6 +147,8 @@ public class SchedulingJourneyTests(FreshApp app)
         // The organiser closes the host call by hand: voting opens.
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close host call now" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Open until you close it");
+        // The board's words, never the code name ("HostCall closed.").
+        await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Host call closed.");
 
         await attendee.ReloadAsync();
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -170,6 +172,9 @@ public class SchedulingJourneyTests(FreshApp app)
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close voting now" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Closed");
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Reopen voting" })).ToBeVisibleAsync();
+        // The nights list says voting has closed, not "Not open yet" (the side list's status for a series night).
+        var status = await organiser.EvaluateAsync<string>("async id => (await (await fetch('/api/night-control')).json()).nights.find(n => n.id === id).status", night.Value.ToString());
+        Assert.Equal("Voting closed", status);
 
         // The night is cancelled at the end so the next test starts from no open night of its own.
         using (var scope = app.Services.CreateScope())
