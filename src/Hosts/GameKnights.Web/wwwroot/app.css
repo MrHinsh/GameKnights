@@ -39,6 +39,7 @@
   --warn-bg: #fff3df;
   --no: #b42318;
   --no-bg: #fdecea;
+  --logo-chip: #ffffff;    /* behind third-party logos drawn for a light ground (Powered by BGG) */
   --radius: 10px;
 }
 
@@ -980,3 +981,22 @@ button.ad-danger:disabled { opacity: .55; cursor: not-allowed; }
   .ad-actions > button { flex: 1 1 auto; }
 }
 
+/* Header in bounds and site footer (shared layout). The bar runs edge to edge; its content sits in the
+   page column (60rem, or 76rem with a side menu) with the same side padding as main, so the logo lines
+   up with the page's left edge and the Me menu with its right. The footer carries BGG's attribution on
+   a light chip (its logo is drawn for a light ground) and a short plug for the app. */
+.topbar { display: block; padding: .6rem 0; }
+.topbar-in { display: flex; gap: 1rem; align-items: center; max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+.topbar.wide .topbar-in { max-width: 73.5rem; }
+.site-foot { border-top: 1px solid var(--line); color: var(--ink-muted); font-size: .875rem; }
+.site-foot-in { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: space-between; max-width: 60rem; margin: 0 auto; padding: 1rem 1.25rem 1.5rem; }
+.site-foot p { margin: 0; }
+.bgg-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .6rem; border-radius: 8px; background: var(--logo-chip); box-shadow: 0 0 0 1px var(--line); }
+.bgg-chip img { display: block; height: 28px; width: auto; }
+@media (max-width: 40rem) {
+  .topbar-in, .site-foot-in { padding-left: .8rem; padding-right: .8rem; }
+  /* Clear of the fixed tab bar, and of the fixed picks bar where a page has one. */
+  body:has(.tabbar) .site-foot-in { padding-bottom: 5.5rem; }
+  body:has(.picks-bar) .site-foot-in { padding-bottom: 14rem; }
+}
+@media print { .site-foot { display: none; } }

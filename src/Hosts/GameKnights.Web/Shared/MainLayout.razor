@@ -15,7 +15,7 @@
 <AuthorizeView>
     <Authorized>
         @{ var organiser = context.User.IsInRole("Organiser"); var admin = context.User.IsInRole("SystemAdmin"); }
-        <header class="topbar">
+        <header class="topbar @(Area == "" ? "" : "wide")"><div class="topbar-in">
             <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
             <nav class="areas" aria-label="Main">
                 <a href="@NightsHref" class="@(Area == "" ? "active" : null)" aria-current="@(Area == "" && !OnPastNights && !OnCollection ? "page" : null)">Nights</a>
@@ -37,7 +37,7 @@
                 <a href="/collection" class="areas-sub @(OnCollection ? "active" : null)" aria-current="@(OnCollection ? "page" : null)">Collection</a>
             }
             <button type="button" class="link me-toggle" popovertarget="me-menu">@context.User.Identity?.Name <span aria-hidden="true">▾</span></button>
-        </header>
+        </div></header>
         <div class="nav-progress" aria-hidden="true"></div>
         <nav id="me-menu" class="me-menu" popover aria-label="Me">
             @* Layout C: the Me menu holds My account and Sign out (board 22). *@
@@ -82,6 +82,7 @@
                 @Body
             </main>
         </div>
+        @SiteFooter
         <nav class="tabbar" aria-label="Tabs">
             <a href="@NightsHref" class="@(Area == "" ? "active" : null)">Nights</a>
             @if (organiser)
@@ -92,15 +93,16 @@
         </nav>
     </Authorized>
     <NotAuthorized>
-        <header class="topbar">
+        <header class="topbar"><div class="topbar-in">
             <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
             @* Whichever sign-in option is configured, then back home (Api/Auth/SignInEndpoints.cs). *@
             <a href="/sign-in">Sign in</a>
-        </header>
+        </div></header>
         <div class="nav-progress" aria-hidden="true"></div>
         <main id="main" tabindex="-1">
             @Body
         </main>
+        @SiteFooter
     </NotAuthorized>
 </AuthorizeView>
 
@@ -127,6 +129,12 @@
         ("Backups", "/admin/backups"),
         ("System admins", "/admin/people"),
     ];
+
+    // Every page: BGG attribution (its API terms ask for a link to BGG) and a short plug for the app.
+    private static readonly RenderFragment SiteFooter = @<footer class="site-foot"><div class="site-foot-in">
+        <a class="bgg-chip" href="https://boardgamegeek.com"><img src="_content/Web/img/powered-by-bgg.png" alt="Powered by BGG" height="28" /></a>
+        <p>Built with <a href="https://github.com/MrHinsh/GameKnights">GameKnights</a> · open source on GitHub</p>
+    </div></footer>;
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 
