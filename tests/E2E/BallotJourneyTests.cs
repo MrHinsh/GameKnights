@@ -142,6 +142,50 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         Assert.DoesNotContain("\"points\"", await http.GetStringAsync(night, ct));
     }
 
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task Picks_are_ranked_by_drag_and_by_the_arrow_keys_as_by_the_buttons(int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var name = $"Drago{width}";
+        var page = await NewPageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await WaitUntilLive(page);
+        await page.GetByLabel("Not on the list? Type your name").FillAsync(name);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
+        await WaitUntilLive(page);
+
+        using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+        var night = "/api" + app.NightPath;
+        var view = await http.GetFromJsonAsync<JsonElement>(night, ct);
+        var games = view.GetProperty("offeredGames").EnumerateArray()
+            .ToDictionary(g => g.GetProperty("game").GetProperty("name").GetString()!, g => g.GetProperty("game").GetProperty("id").GetGuid());
+        var (a, b, c) = ("Pandemic", games.Keys.First(n => n != "Pandemic"), games.Keys.Where(n => n != "Pandemic").Skip(1).First());
+        await page.GetByRole(AriaRole.Button, new() { Name = $"1st: {a}", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"2nd: {b}", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"3rd: {c}", Exact = true }).ClickAsync();
+        var ranked = page.GetByRole(AriaRole.List, new() { Name = "Your ranked picks" });
+        await Assertions.Expect(ranked.Locator("li .name")).ToHaveTextAsync([a, b, c]);
+
+        // Drag the 3rd pick's grip to the top: it becomes 1st and the others move down, as ↑ twice would.
+        var grip = ranked.GetByRole(AriaRole.Button, new() { Name = $"Drag {c} to change its rank, or use the arrow keys" });
+        await grip.DragToAsync(ranked.Locator("li").First, new() { TargetPosition = new() { X = 4, Y = 2 } });
+        await Assertions.Expect(ranked.Locator("li .name")).ToHaveTextAsync([c, a, b]);
+
+        // The grip takes the arrow keys too: the 1st pick goes down one.
+        await ranked.GetByRole(AriaRole.Button, new() { Name = $"Drag {c} to change its rank, or use the arrow keys" }).PressAsync("ArrowDown");
+        await Assertions.Expect(ranked.Locator("li .name")).ToHaveTextAsync([a, c, b]);
+
+        // The buttons stay, and Save keeps the order.
+        await Assertions.Expect(ranked.GetByRole(AriaRole.Button, new() { Name = $"Move {b} up" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await Assertions.Expect(page.GetByText($"{name}'s picks saved.")).ToBeAttachedAsync();
+        var ballot = await http.GetFromJsonAsync<JsonElement>($"{night}/ballots/{PersonId(await http.GetFromJsonAsync<JsonElement>(night, ct), name)}", ct);
+        Assert.Equal([games[a], games[c], games[b]], ballot.GetProperty("ranks").EnumerateArray().Select(r => r.GetGuid()).ToList());
+    }
+
     private static decimal Points(string? value) => decimal.Parse(value!, System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>A one-off night opened with STV, one game offered by an organiser, voting open.</summary>
