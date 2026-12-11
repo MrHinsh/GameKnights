@@ -1746,7 +1746,10 @@ paper.
   **Layout C is approved for build** (decided 2026-12-10;
   `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
   - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the
-    person's name as a Me menu (My account, Sign out);
+    person's name as a Me menu (My account, Sign out); the header stays within the page width and
+    its items never wrap or overflow (decided 2026-12-11);
+  - a footer on every page with the "Powered by BGG" logo and a link to the GameKnights repository
+    (decided 2026-12-11);
   - a side menu inside Organise: Dashboard, Nights and series, Build tables, Members, Policies, Club
     settings, Audit trail; and inside Admin: Theme, Email, Import, Export, Backups, System admins;
   - on a phone, at most three bottom tabs (Nights, Organise, Me), with Admin under Me for system
