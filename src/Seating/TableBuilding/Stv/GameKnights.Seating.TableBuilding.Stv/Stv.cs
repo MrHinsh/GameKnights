@@ -11,8 +11,9 @@ public sealed record StvSettings;
 /// Single transferable vote as table building (FR-019b, T143). Each host's offer is its own table and
 /// its quota is its seat limit, the host's maximum players. Each voter backs their highest-ranked game
 /// still in the running; OK marks are ignored. A table whose backers fill its seats is elected: the
-/// host stays, then those who ranked it higher, then those with no other choice left, then a seeded
-/// draw; the rest move on, as whole people, to their next choice. When no table fills, the weakest is
+/// host stays, then those who ranked it higher, then those with no other choice left, then those the
+/// soft policies prefer, then a seeded draw; a host's other offer gives way to their preferred one
+/// while that can still run; the rest move on, as whole people, to their next choice. When no table fills, the weakest is
 /// dropped (a tie goes to the seeded draw), until the games left all reach their minimum players and
 /// are no more than the number of games to run. Voters with no game left, and people who didn't vote,
 /// stay unseated. The same ballots and seed give the same tables (FR-020).
@@ -58,11 +59,20 @@ public sealed class Stv : ITableBuildingStrategy
 
             // Full tables are elected; their surplus moves on next round.
             var full = open.Where(o => backers[o].Count >= Seats(o)).OrderByDescending(o => backers[o].Count).ThenBy(o => o.OfferId).ToList();
+            // A host's offer that isn't their preferred one never fills ahead of the preferred one while that
+            // can still reach its minimum: it drops out and its backers move on (FR-021).
+            var giveWay = full.FirstOrDefault(o => !o.Preferred && open.Any(x => x != o && x.Host == o.Host && x.Preferred && backers[x].Count + 1 >= x.MinPlayers));
+            if (giveWay is not null)
+            {
+                open.Remove(giveWay);
+                continue;
+            }
+
             if (full.Count > 0)
             {
                 foreach (var o in full.Where(open.Contains))
                 {
-                    elected.Add((o, Stayers(o, backers[o], open, ballots, rng, notes)));
+                    elected.Add((o, Stayers(o, backers[o], open, ballots, input.PlacementRules, rng, notes)));
                     open.Remove(o);
                     open.RemoveAll(x => x.Host == o.Host); // a host runs one game
                 }
@@ -107,9 +117,12 @@ public sealed class Stv : ITableBuildingStrategy
     /// <summary>The seats a table has for its backers: the seat limit, less the host.</summary>
     private static int Seats(HostOfferDto o) => Math.Max(o.MaxPlayers - 1, 0);
 
-    /// <summary>Who keeps a seat at a full table: ranked it higher, then no other choice left, then a seeded draw.</summary>
+    /// <summary>
+    /// Who keeps a seat at a full table: ranked it higher, then no other choice left, then the soft policies
+    /// in the organiser's order (FR-019b, FR-045), then a seeded draw.
+    /// </summary>
     private static List<PersonId> Stayers(
-        HostOfferDto table, List<PersonId> backers, List<HostOfferDto> open, Dictionary<PersonId, VoterBallot> ballots, Random rng, List<string> notes)
+        HostOfferDto table, List<PersonId> backers, List<HostOfferDto> open, Dictionary<PersonId, VoterBallot> ballots, IPlacementRules rules, Random rng, List<string> notes)
     {
         var seats = Seats(table);
         if (backers.Count <= seats)
@@ -129,11 +142,14 @@ public sealed class Stv : ITableBuildingStrategy
             return b.Ranks.Skip(place + 1).Any(g => open.Any(o => o != table && o.GameId == g));
         }
 
+        int Preferred(PersonId p) => rules.Preference(p, table.GameId, table.Host, backers.Where(x => x != p).ToList());
+
         // Draw lots in a fixed order so the same seed gives the same result.
         var lots = backers.OrderBy(p => p.Value).ToDictionary(p => p, _ => rng.Next());
         var ordered = backers
             .OrderBy(p => ballots[p].PlaceOf(table.GameId) ?? int.MaxValue)
             .ThenBy(HasOtherChoice)
+            .ThenByDescending(Preferred)
             .ThenBy(p => lots[p])
             .ToList();
         var cut = ordered[seats - 1];
@@ -144,7 +160,7 @@ public sealed class Stv : ITableBuildingStrategy
 
         return ordered.Take(seats).ToList();
 
-        (int, bool) Key(PersonId p) => (ballots[p].PlaceOf(table.GameId) ?? int.MaxValue, HasOtherChoice(p));
+        (int, bool, int) Key(PersonId p) => (ballots[p].PlaceOf(table.GameId) ?? int.MaxValue, HasOtherChoice(p), Preferred(p));
     }
 }
 
