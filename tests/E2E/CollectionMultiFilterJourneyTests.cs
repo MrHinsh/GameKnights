@@ -30,7 +30,7 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
     public async Task A_member_picks_two_owners_and_two_complexities_and_sees_games_matching_any_of_each(int width, int height)
     {
         var tag = $"Multipick {width}";
-        var (alex, blair, dana) = (await PersonAsync("Alex Organiser"), await PersonAsync("Blair Organiser"), await PersonAsync("Dana Player"));
+        var (alex, blair) = (await PersonAsync("Alex Organiser"), await PersonAsync("Blair Organiser"));
         using (var scope = app.Services.CreateScope())
         {
             var find = scope.ServiceProvider.GetRequiredService<IFindAGame>();
@@ -38,7 +38,8 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
             await find.AddNotOnBggAsync(new OwnGameInput($"{tag} Alex light", 2, 4, 30, Weight: 1.5m), alex, ct);
             await find.AddNotOnBggAsync(new OwnGameInput($"{tag} Alex heavy", 2, 4, 90, Weight: 3.5m), alex, ct);
             await find.AddNotOnBggAsync(new OwnGameInput($"{tag} Blair medium", 2, 4, 60, Weight: 2.5m), blair, ct);
-            await find.AddNotOnBggAsync(new OwnGameInput($"{tag} Dana light", 2, 4, 30, Weight: 1.2m), dana, ct);
+            // Not Dana's: CollectionJourneyTests checks Dana's exact games, and this app is shared.
+            await find.AddNotOnBggAsync(new OwnGameInput($"{tag} Blair light", 2, 4, 30, Weight: 1.2m), blair, ct);
         }
 
         var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(width < 768))).NewPageAsync();
@@ -68,7 +69,7 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         await GameTypeJourneyTests.ChooseIn(Filter(page, "Complexity"), "Medium");
         await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
 
-        await Assertions.Expect(mine).ToHaveTextAsync([$"{tag} Alex light", $"{tag} Blair medium"]);
+        await Assertions.Expect(mine).ToHaveTextAsync([$"{tag} Alex light", $"{tag} Blair light", $"{tag} Blair medium"]);
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Light or Medium");
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Alex Organiser or Blair Organiser");
         await Assertions.Expect(Filter(page, "Complexity").Locator("summary")).ToContainTextAsync("Light, Medium");
@@ -76,9 +77,9 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         await MyPagesTests.Shot(page, $"collection-multifilter-{width}.png");
 
         // A link carries repeated values.
-        await page.GotoAsync(app.BaseUrl + $"/collection?name={Uri.EscapeDataString(tag)}&complexity=Light&complexity=Heavy&owner={alex.Value}&owner={dana.Value}");
+        await page.GotoAsync(app.BaseUrl + $"/collection?name={Uri.EscapeDataString(tag)}&complexity=Light&complexity=Heavy&owner={alex.Value}&owner={blair.Value}");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(mine).ToHaveTextAsync([$"{tag} Alex heavy", $"{tag} Alex light", $"{tag} Dana light"]);
+        await Assertions.Expect(mine).ToHaveTextAsync([$"{tag} Alex heavy", $"{tag} Alex light", $"{tag} Blair light"]);
 
         // An old single-value link still works.
         await page.GotoAsync(app.BaseUrl + $"/collection?name={Uri.EscapeDataString(tag)}&complexity=Medium&owner={blair.Value}");
