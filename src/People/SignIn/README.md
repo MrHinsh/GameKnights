@@ -2,7 +2,7 @@
 
 ## Why it exists
 
-Some screens need to know who someone is, such as nominating games or building tables. Each club must be able to choose how people prove who they are, without changing code.
+Some screens need a signed-in identity, such as building tables; nominating games does not require an account. Each club must be able to choose how people prove who they are, without changing code.
 
 ## What choosing it decides
 
@@ -14,7 +14,10 @@ Auth0 is for real clubs: emailed code, Google or Microsoft. Development is for d
 
 ## Linking testers to scenario people (test data only)
 
-Decided 2026-12-10 (FR-038d, T239; not built). When a test site is seeded from a scenario file, each scenario person listed in the private, git-ignored `private/test-accounts.json` (Key Vault on a deployed test site) is pre-linked to a tester by email, or linked at once by Auth0 user id (sub), with a role: member, host, organiser or system admin. On first Auth0 sign-in, an email Auth0 reports as verified links the tester to that person, gives the role and stores the sub on the link, which the link follows from then on. An unverified email never links anyone. The scenario file holds no emails. It never touches a real club's accounts, and no screen sets it.
+Production accounts are identified by provider and subject, never email (FR-027b). The following
+verified-email prelinks are an explicit test-only exception, not automatic production account joining.
+
+Decided 2026-12-10 (FR-038d, T239; implemented, acceptance tracked separately). When a test site is seeded from a scenario file, each scenario person listed in the private, git-ignored `private/test-accounts.json` (Key Vault on a deployed test site) is pre-linked to a tester by email, or linked at once by Auth0 user id (sub), with a role: member, host, organiser or system admin. On first Auth0 sign-in, an email Auth0 reports as verified links the tester to that person, gives the role and stores the sub on the link, which the link follows from then on. An unverified email never links anyone. The scenario file holds no emails. It never touches a real club's accounts, and no screen sets it.
 
 ## Strategies
 

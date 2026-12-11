@@ -17,10 +17,16 @@ The test scenarios use the same file.
   and the API operation `ImportClubHistory` (its path, first written as `POST /api/import`, is not
   confirmed). As built the tool is `import_club_data` on `POST /api/import`; whether it is renamed is
   open for Martin (plan NM-38). `/organiser/import` no longer holds.
+- **Access (settled 2026-12-11, NM-38).** System admins may import or export whether or not they
+  are organisers. The earlier additional organiser-role requirement is superseded.
 - **Who and when (decided 2026-12-10, NM-1, NM-2, NM-26).** Only a system admin may import. Import
   is slice 1 (first put in a later slice; moved by NM-26 so end-to-end test scenarios can be run).
 - **Export uses this shape (decided 2026-12-10, NM-4).** Export (`export_club_data`, FR-053) gives
   the whole club's data as one JSON file in the same shape as this file.
+  The current `GameData` and nomination/ballot references below require BGG integer IDs and cannot
+  represent custom non-BGG games. Extending those references without losing existing data is
+  required delivery work for FR-012d/FR-053, not a decision to narrow whole-club export. The
+  current format/download implementation must not be described as complete round-trip coverage.
 
 - **Anonymised** (tests, demos): `tests/assets/senario-*.json`. People are `Person NN`, and the club is
   `Test Club` at `Test Venue`.

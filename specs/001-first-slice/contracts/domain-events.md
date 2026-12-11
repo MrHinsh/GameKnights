@@ -4,6 +4,12 @@ Published through each module's outbox, handled idempotently. Every auditable ev
 `actor` and `channel` (SignedIn | OpenLink, the club link | Proxy | System); Membership writes them to the audit
 trail.
 
+Event requirements follow the [reconciled baseline](../reconciliation.md): account identity is
+provider/subject (FR-027b), while FR-038d test prelinks remain an explicit exception. An obsolete
+same-email production identity join must not be inferred from historical account events. Dated
+implementation notes below describe their named revision, not present acceptance. Publication
+locks Selection phases; it does not close registration or prevent late signup.
+
 | Event | Publisher | Payload | Handlers |
 | --- | --- | --- | --- |
 | NameOnlyMemberAdded | People | personId, displayName | Membership |
@@ -17,7 +23,7 @@ trail.
 | GameNightReminderDue | GameNights | gameNightId, kind | Notifications |
 | PhaseOpened, PhaseClosed, PhaseClosingSoon, PhaseExtended | Selection | gameNightId, phase, at, actor (the organiser for a manual close, the default; System for a scheduled one). PhaseClosingSoon and PhaseExtended only for a scheduled close | Notifications |
 | GamesOffered, NominationWithdrawn | Selection | gameNightId, nominations (each with its tutorial link, if any, and its teaching choice), actor, channel (a name-only host nominates through the club link, channel OpenLink; an organiser by proxy) | Seating, Notifications, audit |
-| RegistrationClosed, RegistrationReopened | GameNights | **To remove (T197)**: there is no registration phase (decided 2026-12-09); signing up is open while Voting is. As built: gameNightId, actor (the organiser, or System for a scheduled close) | Notifications, audit |
+| RegistrationClosed, RegistrationReopened | GameNights | **Historical, removed by T197**: there is no registration phase. Signup remains possible during Host call and after Voting closes, without a late ballot (NM-8). Earlier payload: gameNightId, actor | Historical Notifications/audit handlers, not an active phase contract |
 | MemberSettingsChanged | the module that owns the setting | personId, what changed, actor (the member; organisers no longer change it for signed-in members: withdrawn 2026-12-10, plan NM-35, removed in T243; as first written an organiser acting for the member, channel Proxy) | audit |
 | VotesChanged | Selection | gameNightId, personId, channel | audit, live counts |
 | TablesBuilt | Seating | gameNightId, strategy, the placement rules applied (names, in order), seed of any draw, actor | audit |

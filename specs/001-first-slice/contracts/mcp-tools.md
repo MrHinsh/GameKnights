@@ -1,5 +1,11 @@
 # MCP Tools: First Slice
 
+The approved baseline and unresolved choices are in [reconciliation.md](../reconciliation.md).
+`import_club_data` is the published implementation name; `import_club_history` is the recorded
+target name whose acceptance/rename remains NM-38, not an automatic rename in this document.
+Account identity is provider/subject (FR-027b); email is never an account-matching key. The explicit
+test-only scenario prelink exception does not create a production email-join tool.
+
 The MCP server is the AI front end (docs/design.md, MCP for account holders). It is served at
 `https://<site>/mcp` over Streamable HTTP, by `GameKnights.Mcp`, which loads every `.Mcp` project's
 tools, resources and prompts. Tools call the API through `GameKnights.Api.Client`, as the screens do,

@@ -11,8 +11,10 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   by email; MCP tokens carry no email. The sign-in is shown read-only on `/me` and never changed on
   the site. **NotificationsEmail** (optional) is where emails go, separate from the SignInIdentity;
   the member sees and changes it on `/me` (`PUT /api/me/notifications-email`). It defaults to the
-  verified email Auth0 gives at first sign-in, if any; the Email above is that sign-in email, kept
-  for linking only. **NotificationsEmailConfirmed** (bool) records whether the address was confirmed
+  verified email Auth0 gives at first sign-in, if any; the Email above is optional sign-in display
+  and default-address provenance, never an account-matching or automatic identity-linking key.
+  The explicit test-only verified-email prelink exception is FR-038d, below.
+  **NotificationsEmailConfirmed** (bool) records whether the address was confirmed
   by a link (NM-39 (a), proposed: required before use when SMTP is configured; without SMTP the
   address is stored unconfirmed); the default from sign-in, verified by Auth0, counts as confirmed (proposed, NM-39). With no
   NotificationsEmail the member gets no emails. Whether organisers see it is open (NM-39 (b),
@@ -157,7 +159,7 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 > at teaching tables) is on or off by default as the club's policy sets it, and a host may override
 > it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; stored on the nomination as TableTeach, null following the club's policy). The "closes
 > soon" lead time becomes up to 3 reminders, each with its own lead time and its channels (browser
-> notification, email or both) (NM-13); browser notifications have no data model yet. Organisers
+> notification, email or both) (NM-13); browser subscriptions and channel preferences are implemented (see Notifications below); accountless opt-in remains RQ-03, not an approved identity contract. Organisers
 > are not flagged as newcomers automatically (NM-18). Backups are blobs in the blob container
 > named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213), named `backup-<UTC time>-<scheduled|taken|before-restore>[-<person id>].db`; the schedule is `schedule.json` beside them (T195). No table holds them. The host
 > selection strategy Volunteer is renamed "Open host call" (NM-12, T219).
@@ -166,8 +168,8 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 > Membership; there is always at least one system admin, and every change to the role is audited
 > (NM-24; how it is stored beside Role is still T212's). Browser notifications are slice 1 (NM-25):
 > the 3 "closes soon" reminders default to lead times of 12 hours, 5 hours and 1 hour; their default
-> channels are not decided; where a person's browser notification subscription is kept is not
-> decided (it waits on the design). Backups are slice 1 (NM-26): how often they run and how long they
+> channels are not decided; subscriptions are held by Notifications and associated with a signed-in person;
+> the approved board 19 controls device opt-in. Accountless opt-in remains RQ-03. Backups are slice 1 (NM-26): how often they run and how long they
 > are kept is a club setting the system admin chooses (plan.md S60); SSBG's values are weekly on
 > Tuesday, kept 30 days; whether that is the product default is not decided. As built (2026-12-10,
 > T212, T227): the role is **Membership.IsSystemAdmin** (bool, beside Role; migrations
@@ -262,7 +264,7 @@ IsProxy, UpdatedAt.
   building, by Seating, which also works out each game's points for the Build tables screen and for
   hosts (see GamePoints).
 - On a night that starts as Stv Ok and No are not collected: the ballot is the ranked
-  list of wanted games only. Stv ignores Ok and No on ballots collected for another strategy.
+  list of wanted games only. T254 (approved 2026-12-11) supersedes the ignore-OK rule: Stv preview and adoption refuse collected ballots containing Ok marks, with a reason; No marks do not become ranked choices.
 ScoreResult was removed on 2026-12-09: Selection keeps no scores and no games that run. See Seating.
 **RaffleVolunteer** (feature 002; the Raffle host selection strategy's own data, not built in this
 slice): PersonId, VolunteerAsTableHost (bool, default off; shown as "Volunteer as Table Host"),

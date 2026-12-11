@@ -42,17 +42,21 @@ fact has exactly one owning module.
 
 - C# on .NET (current LTS), a modular monolith: one deployable with strict module boundaries.
 - One Blazor Web App, responsive and installable as a PWA; ASP.NET Core minimal APIs.
-- SQLite with EF Core, one database file per deployment; one DbContext and migrations per module.
-  SQL Server remains supported for local development and integration tests.
-- Sign-in through Entra External ID (Google, Microsoft or an email code); no password storage.
-- Email through Azure Communication Services; SignalR for live updates.
+- SQLite with EF Core everywhere, one database file per deployment; one DbContext and migrations
+  per module. SQL Server as a second engine was removed by the approved 2026-12-09 decision.
+- Sign-in through Auth0 (Google, Microsoft or an email code); no password storage. Accounts are
+  identified by provider and subject, never by email (approved 2026-12-11, FR-027b). The separate
+  optional notifications email is not an account-matching key; test-only scenario prelinks remain
+  the explicit FR-038d exception.
+- SMTP email through the club's own account, off until configured in the app; browser Web Push
+  is also in Slice 1 (FR-056). SignalR supplies live updates. SMTP replaced Azure Communication
+  Services by the approved 2026-12-08 decision.
 - BGG data through a cached, throttled adapter, refreshed on a schedule, never on page load.
 - .NET Aspire for local development only; Bicep under `infra/` is the single source of truth
   for Azure. Deployment secrets live in Key Vault; club secrets entered in the app are stored
   encrypted. No secret is ever in the repository.
 - `Build.ps1` is the one entry point developers and CI both run; CI is GitHub Actions.
-- TODO(HOSTING): App Service B1 (always on) is proposed; Container Apps scaled to zero is the
-  free alternative.
+- Linux App Service B1, always on, is the chosen host (docs/design.md, Technology choices).
 
 ## Architecture Rules
 
@@ -126,4 +130,7 @@ fact has exactly one owning module.
   governance, MINOR for new principles or sections, PATCH for wording fixes.
 - Every spec, plan and review checks compliance with the principles and architecture rules.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-09
+**Version**: 2.1.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-11
+
+Patch 2.1.1 reconciles technology and identity wording with the already approved design decisions;
+it does not change the five core principles or waive any acceptance gate.

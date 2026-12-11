@@ -19,6 +19,12 @@ points and Voters by game on the Build tables screen. See the Goal below and the
 **Source of requirements**: `docs/design.md` (primary). Where this spec and the design doc differ,
 the design doc wins and this spec is corrected.
 
+**Reading the current baseline (reconciled 2026-12-11)**: the latest explicitly approved decision
+supersedes earlier wording on the same subject. Historical sessions and dated implementation
+notes are evidence, not competing requirements. See [reconciliation.md](reconciliation.md) for
+the current decisions, remaining questions and validation checklist. Approval, implementation
+and deployed acceptance are separate states; no task tick or design approval waives SC-008.
+
 **Goal**: SSBG runs its whole weekly cycle (nominate, vote, build tables, publish) in the app, beside
 the sheet, so the sheet can later be retired. Every stage and table building choice in docs/design.md
 is a strategy of an extension point, chosen per game night from settings, never a fixed code path.
@@ -107,8 +113,8 @@ STV quota; the earlier entries stay above as history.
   Players claim seats is feature 002. See Session 2026-12-09 (STV in slice 1, Maybe, For sale).*
 - Q: Is a night tied to one strategy? → A: No. A night offers several strategies with one as its
   default. The organiser can run any that the collected ballots allow, run more than one, compare
-  the drafts and adopt one. A night can switch to STV once voting has closed; STV then ignores any
-  OK marks. Every strategy produces a draft the organiser adjusts and publishes.
+  the drafts and adopt one. A night can switch to STV once voting has closed only if its collected ballots have no
+  OK marks (the earlier ignore-OK rule is superseded by approved T254, 2026-12-11). Every strategy produces a draft the organiser adjusts and publishes.
 - Q: Can the organiser see table building methods the night does not offer? → A: Yes (decided by
   Martin 2026-12-11). On Build tables the organiser can preview every table building method built
   in this slice (By hand, Borda, STV), not only the ones the night offers or its default, "otherwise
@@ -628,9 +634,10 @@ words stay as the record of what was asked then.
   bar shows the person's name and Sign out (as built, NM-38: signing out also forgets the club link on that browser, so it lands on the plain home page). "Welcome, you've joined the club." after joining. A
   person signed in who is not a member is told to open the club's link, which an organiser gives
   them. A padlock (a themed icon, not an emoji) beside the name of anyone with an account. Signing
-  in a new way with the same verified email joins the existing account (as built, 2026-12-11, CA-C1: only
-  an email the provider reports as verified joins; an unverified one makes a separate account that keeps
-  no email, so it is never matched later either). The sign-in page takes the
+  in a new way with the same verified email previously joined the existing account (CA-C1).
+  Superseded by the approved 2026-12-11 identity decision, FR-027b: provider and subject identify
+  the account; email MUST NOT automatically match or join accounts. Verified-email prelinks are
+  permitted only for the explicit test-scenario exception, FR-038d. The sign-in page takes the
   club's colours and logo. A phase can be opened early by hand. A series has a last night and can
   be ended (ending it cancels its future nights nobody has signed up for and keeps those with sign-ups, NM-38); a skipped date can be put back. Each filter choice shows how many games have it. The
   night's page shows how many are coming, against the limit where one is set. A host sets the
@@ -1061,7 +1068,7 @@ Martin answered the questions the session above raised, and closed NM-21.
   notifications email gets no emails, and the page says so. Open for Martin, as proposals (plan
   NM-39): (a) a changed notifications email is confirmed by a link before use when the site can send
   email (SMTP configured); with no SMTP there is nothing to send, so it is stored unconfirmed;
-  (b) organisers do not see members' notifications emails. Drawn as board 22 v3, awaiting approval
+  (b) organisers do not see members' notifications emails. Drawn as board 22 v3, approved 2026-12-11; the proposals remain open
   (T251).
 - Q: The audit trail's "What"? → A: It reads "kind: subject" until the wording of kinds and
   channels (plan NM-38, [TBD]) is decided.
@@ -1390,7 +1397,7 @@ paper.
 - The organiser builds tables a second time, or with another strategy: the new result is another
   draft to compare; the adopted draft changes only when they adopt one.
 - Under STV every game a voter listed drops out: they go on the unseated list for the
-  organiser. A night switched to STV after voting has closed ignores the OK marks on its ballots.
+  organiser. After voting closes, STV may be used only if the collected ballots contain no OK marks (T254, approved 2026-12-11); otherwise show the incompatibility reason and refuse preview/adoption.
 - A host never opens the vote screen: their default picks (their own nominations) stand.
 - Filters that match no game: the list says so and offers to clear them.
 - Fewer than two organisers: the club cannot remove its second-to-last organiser.
@@ -1506,8 +1513,10 @@ paper.
   names; names with nothing in common are not suggested). The whole list is never shown or returned.
   "None of these, I'm new" is always visible. Picking a name asks first: "You're {name}? Your past sign-ups
   and votes become yours." `GET /api/me/claim-name?q=` and `claim_name`'s `query` carry the search.
-- **FR-007**: The system MUST store for a name-only member only their name, and for an account
-  holder only name, their sign-in identity and their notifications email (FR-027b, 2026-12-11).
+- **FR-007**: A name-only member MUST need only their name. An account uses name and provider/subject
+  identity, with an optional separate notifications email (FR-027b, 2026-12-11). Approved optional
+  BGG/BGA usernames MUST NOT become registration requirements; no additional mandatory profile
+  data or passwords are introduced by these decisions.
 
 **Game night and phases**
 
@@ -1659,10 +1668,14 @@ paper.
 - **FR-019b**: (In this slice since 2026-12-09; first written for feature 002.) Under STV a game's quota MUST be its seat limit, its maximum players
   (the host's maximum, or BGG's if none is set); a surplus MUST move as whole people; a final tie
   MUST go to a logged, seeded draw; a voter with no listed game left MUST go on the unseated list;
-  each host's offer MUST count as its own table; and OK marks MUST be ignored. STV MUST NOT be restricted by the rank limit: when it is chosen or
+  each host's offer MUST count as its own table. Superseding the earlier ignore-OK rule, the
+  approved 2026-12-11 T254 decision requires STV to be shown unavailable, with a reason, when
+  the collected ballots contain OK marks; preview and adoption MUST refuse that incompatible
+  ballot set. No ballot is changed to make it compatible. With ranked ballots and no OK marks,
+  a night MAY switch to STV after voting closes. STV MUST NOT be restricted by the rank limit: when it is chosen or
   run on a night whose maximum ranks is 3 or fewer, the organiser MUST be warned that it will likely
   leave many people unseated and pointed to raising the limit. A night MUST be able to switch to
-  STV once voting has closed. A person a hard placement rule blocks from a game MUST NOT stay at
+  STV once voting has closed when the collected ballots are compatible. A person a hard placement rule blocks from a game MUST NOT stay at
   it and MUST transfer to their next choice; soft placement rules MUST break ties for who stays at
   a full game, in the organiser's rule order, before the seeded draw (FR-045).
 - **FR-020**: Table building MUST give the same result whatever order ballots arrive in; where a
@@ -1731,8 +1744,8 @@ paper.
   Settings link, there is no member settings page, and no API operation or MCP tool changes another
   member's display name or emails. A member changes their own settings, audited with the member as
   actor. Organisers acting for name-only members (proxy sign-up, merge) are unchanged.
-- **FR-027b** (design: [board 22 v3](../../docs/design-canvas/MeProfile.v3.dc.html), awaiting
-  approval; decided by Martin 2026-12-11, replacing board 22's rule that the email is the sign-in
+- **FR-027b** (design: [board 22 v3](../../docs/design-canvas/MeProfile.v3.dc.html), approved
+  2026-12-11; NM-39(a)/(b) remain proposals; replacing board 22's rule that the email is the sign-in
   email and cannot be edited): A person with an account MUST be identified by their Auth0 identity
   (provider and subject), never by email; AI assistant (MCP) tokens carry no email. My account MUST
   show the sign-in read-only (for example "Signed in with Google as {name or email}") and MUST NOT
@@ -1919,13 +1932,16 @@ paper.
   (T193): the page checks the file first (what it will add) and then imports; operation
   `POST /api/import` (`?dryRun=`) with `GET /api/import/last`, tools `import_club_data` and
   `get_last_club_import`. Open for Martin (plan NM-38): the built tool name differs from
-  `import_club_history`, and as built the caller must also be an organiser.
+  `import_club_history`; the naming choice remains open. Access is settled: only a system admin,
+  whether or not they are also an organiser, may import (approved 2026-12-11, NM-38).
 - **FR-053** (design: [board 28](../../docs/design-canvas/AdminExport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
   club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
   is separate from the per-night exports of FR-030, which stay. Built (T194): `GET /api/admin/export`
   (what the file holds) and `GET /api/admin/export/club.json` (the file, named after the club and
-  the date); each download is audited. Open for Martin (plan NM-38): as built the caller must also
-  be an organiser.
+  the date); each download is audited. Only a system admin may export, whether or not they are
+  also an organiser (approved 2026-12-11, NM-38). The whole-club requirement includes games not
+  on BGG and their references; the BGG-only import-file shape needs extending to preserve them.
+  That is a delivery gap, not an undecided permission to omit them.
 - **FR-054** (design: [board 29](../../docs/design-canvas/AdminBackups.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
   `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
   MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
@@ -2097,12 +2113,14 @@ paper.
   it is built the count is the nights the person registered for (decided 2026-12-09).
 - When a participant's ranked and OK games don't run, the backup is their want-to-play list
   (arrives with the library in a later feature); in this slice the organiser seats them by hand.
-- No reserve list, swaps between players, check-in, guests, push notifications, library, requests,
+- No reserve list, swaps between players, check-in, guests, requests,
   ranking algorithms or hover-card ratings in this slice. The hover in this slice shows only BGG's
   mechanisms and description; members' ratings, notes and predicted scores come with the full hover
   card in a later release.
-- No club night history, club library or yearly summary in this slice (decided 2026-12-09; tasks
-  T175 to T179 record them). This slice must keep what they will need: Seating keeps each night's
+- Club night history and the full club library retain their later release assignments (J31/J32
+  are outside the SC-008 gate); approved individual additions such as host want-to-play counts
+  remain required where explicitly brought into Slice 1. The published yearly summary remains
+  release 4; it is distinct from the approved held-data Stats page (T249/T253). This slice must keep what they will need: Seating keeps each night's
   published tables with game, host and players, and no past night's tables are deleted when the
   next night opens.
 - The standing open table (FR-047), the Going, Maybe and Can't make it answers (FR-048) and visible
@@ -2114,7 +2132,11 @@ paper.
   "Volunteer as Table Host" setting, visible raffle tickets and the standing open table are all
   feature 002. Where this spec describes them, it is to record a decision, not to build it here.
 - No For sale section in this slice (decided 2026-12-09 as a later feature, in release
-  2 with the library; tasks T187 to T190 record it). Payments stay out of scope.- Email is the only automatic channel; WhatsApp is reached only by text the organiser pastes.
+  2 with the library; tasks T187 to T190 record it). Payments stay out of scope.
+- Email and browser Web Push are Slice 1 automatic channels (FR-028, FR-056); the older
+  email-only/push-excluded assumption is superseded. WhatsApp is reached only by text the
+  organiser pastes. Accountless browser opt-in is not yet an approved journey or contract;
+  its scope must be decided separately (reconciliation.md, RQ-03).
 - BGG data is fetched through a cached, throttled lookup; each deployment has its own BGG access.
 - SSBG has two organisers with equal rights; the first comes from the one-time setup link.
 - The sheet stays available, read-only after the switch, as a fallback.

@@ -7,20 +7,21 @@ Members who want an account should not need a new password. Auth0 lets them sign
 ## What it allows
 
 - Members sign in with an emailed code, Google or Microsoft.
-- Organisers and hosts use the screens that need an account.
-- Someone who signs in with a new method but the same verified email stays the same person.
+- Organisers use screens that need an account; hosting and nominating remain available by club link.
+- Accounts are identified by Auth0 provider and subject. The earlier automatic same-email joining
+  rule is superseded by FR-027b (approved 2026-12-11); remaining email-join code is a delivery gap.
 
 ## How it works
 
 1. A member chooses Sign in.
 2. The app's one sign-in address, `/sign-in`, sends them on to the club's Auth0 page (`/auth/sign-in`), and brings them back to the page they wanted.
 3. They prove who they are by code, Google or Microsoft.
-4. Auth0 returns them to `/signin-oidc`. They are found or created by verified email, and the club's own `club` cookie is issued. `Auth0Email` reads `email` with `email_verified` (from the token, or for an MCP access token that leaves them out, from the tenant's userinfo); an email Auth0 doesn't report as verified never joins an existing account, it makes a separate one.
+4. Auth0 returns them to `/signin-oidc`. Their provider and subject identify the account, and the club's own `club` cookie is issued. A verified email, when supplied, defaults the separate notifications email; it is not an account-matching key. MCP tokens need no email; an already-known provider/subject remains usable without one. Any remaining requirement for email on creation is an implementation gap against FR-027b, not a new approved identity rule.
 5. Signing out also ends the Auth0 session.
 
-Decided by Martin 2026-12-11, not built (FR-027b, T251): once linked, a person is found by their Auth0 identity (provider and subject), never by email, so a changed email at Auth0 leaves them the same person. The verified email Auth0 gives at first sign-in becomes their notifications email by default; they change it on My account, and the sign-in itself is never changed on the site.
+Decided by Martin 2026-12-11 (FR-027b, T251): a person is found by their Auth0 identity (provider and subject), never by email, so a changed email at Auth0 leaves them the same person. The separate notifications email UI is implemented; that does not establish full identity-contract compliance or deployed acceptance. Confirmation and organiser visibility remain NM-39 proposals.
 
-On a test site only, a first sign-in with an email Auth0 reports as verified also links the tester to the scenario person pre-linked to that email, and stores their Auth0 user id (sub) on the link (FR-038d; see [SignIn](../README.md)). Not built.
+On a test site only, the implemented FR-038d prelink allows a first sign-in with an email Auth0 reports as verified to link the tester to the designated scenario person, storing their Auth0 user id (sub) on the link (see [SignIn](../README.md)). This is an explicit test-only exception, not production same-email account joining.
 
 The Auth0 sign-in page wears the club's theme: `Setup-Environment.ps1` sets its colours and logo from the theme's `theme.json` (docs/environment-setup.md).
 

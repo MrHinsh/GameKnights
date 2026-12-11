@@ -5,6 +5,9 @@ The app's code, one folder per capability. Folders use the club's words; every p
 
 ## Capabilities
 
+The [current Slice 1 baseline](../specs/001-first-slice/reconciliation.md) distinguishes approved
+behaviour from implementation status and lists decisions still needed.
+
 - [People](People/README.md): who someone is: person, profile and sign-in identities.
 - [Membership](Membership/README.md): the club, its settings and look, members and roles, the club link, and the audit trail organisers read (`/organiser/audit`).
 - [Library](Library/README.md): games (the cache of BGG data) and, later, collections; Games lives here for now.
@@ -69,4 +72,4 @@ A journey that spans capabilities (the club import is one: People, Library, Game
 Selection at once) is composed in `Hosts/GameKnights.Api/Screens/` from each capability's driving ports,
 never by writing another module's tables. When it brings in records rather than acting live (past nights,
 past tables, imported games), the owning capability offers a port that writes them directly, system admins
-only (import and export are for system admins only, decided 2026-12-11; as built, organisers), with an auditable event on the `Import` channel and without the live events that would tell people.
+only (import and export are for system admins only, organiser or not, decided 2026-12-11), with an auditable event on the `Import` channel and without the live events that would tell people.

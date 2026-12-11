@@ -4,6 +4,13 @@ Minimal API endpoints under `/api`, mapped by GameKnights.Api, all thin adapters
 (there is no tables token since 2026-12-09: the tables are on the club link). Auth: **Open** = the club link's current token, **Member** / **Organiser** =
 signed in with that role. Errors use RFC 9457 problem details.
 
+Current decisions are indexed in [reconciliation.md](../reconciliation.md). The dated 2026-12-09
+alignment notes below preserve earlier planning state; they are not current implementation claims.
+In particular, approved T254 supersedes ignore-OK STV behaviour: proposals and adoption refuse
+STV when collected ballots contain OK marks, keeping the method visible with a reason. FR-027b
+uses provider/subject identity, not automatic email matching; notification email is separate.
+Import/export require system admin alone (NM-38), not an additional organiser role.
+
 ## In line with the plan (2026-12-09)
 
 `plan.md` section 4 lists every journey moment of slice 1 (M01 to M96) with the operation it uses;
@@ -483,7 +490,7 @@ Stats are stored and recomputed when what they depend on changes; reads never co
 
 The night guide's page route is open (plan NM-40; proposed `/n/{link}/nights/{date}/how`).
 
-## Sign-in and notifications email (decided by Martin 2026-12-11; FR-027b, M120, T251; board 22 v3 awaiting approval)
+## Sign-in and notifications email (decided by Martin 2026-12-11; FR-027b, M120, T251; board 22 v3 approved 2026-12-11; NM-39(a)/(b) proposals remain open)
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|

@@ -1,5 +1,9 @@
 # First slice: what is built against the spec
 
+> Historical audit, not the current delivery baseline. Its dated results are preserved; later
+> approvals and implementations supersede status claims below. See [reconciliation.md](reconciliation.md)
+> and the current journey acceptance evidence. No results here establish a pass for the current revision.
+
 Audit date: 2026-12-09. Read-only check of the working tree against `specs/001-first-slice/spec.md`
 (working-tree version, which holds uncommitted 2026-12-09 decisions; HEAD's spec is 130 lines
 shorter and lacks most of the 2026-12-09 sessions) and the "First slice (proposed)" paragraph of

@@ -12,8 +12,8 @@ Borda runs the most popular games but can leave a popular game oversubscribed. S
 ## How it works
 
 1. Each host's offer is its own table. Its quota is its seat limit: the host's maximum players (the host takes one seat).
-2. Each person backs their highest-ranked game still running. OK marks are ignored.
-3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, then those with no other choice left, then a seeded draw. The rest move on, as whole people, to their next choice.
+2. Each person backs their highest-ranked game still running. Ballots with OK marks are incompatible and refused before preview or use (T254).
+3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice.
 4. A host runs one game: once one of their tables is elected, their other offers drop out.
 5. When no table fills, the weakest (fewest backers) drops out; a tie goes to the seeded draw.
 6. It stops when the games left all reach their minimum players and are no more than the number of games to run (the organiser's number and the table limit, where set).
@@ -30,6 +30,12 @@ From StvSettings:
 | Setting | What it changes | Default |
 | --- | --- | --- |
 | None | StvSettings has no settings; the quota is each table's seat limit | — |
+
+## Compatibility
+
+The approved 2026-12-11 T254 decision supersedes the earlier ignore-OK rule. STV is shown with
+a reason and cannot be previewed or used when collected ballots contain OK marks. Ranked-only
+ballots may use it after voting closes; the low-rank warning remains nonblocking.
 
 ## Journeys
 
