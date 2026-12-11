@@ -826,8 +826,11 @@ Martin answered the questions the session above raised, and closed NM-21.
   undo a self-merge. Afterwards the step never shows again and the person lands on the night as
   themselves ("You"). A signed-in member is never shown the "Join the club" name step, which is
   only for a browser with no name and no account. API operation `POST /api/me/claim-name` `{ personId | none }` and MCP tool `claim_name`;
-  an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Visual: a simple list in the existing night-page style; no new
-  board yet.
+  an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Visual (decided 2026-12-11, replacing "a simple list"): a short
+  card over the night page, never above the whole night, with a "Type your name" search first,
+  3 to 5 suggested name-only members closest to the sign-in name before any typing, "None of these,
+  I'm new" always visible, and a confirm on pick naming what becomes theirs ("You're {name}? Your past
+  sign-ups and votes become yours."). Never the full list of names at once.
 
 ### Session 2026-12-10 (design boards 2 to 16)
 
