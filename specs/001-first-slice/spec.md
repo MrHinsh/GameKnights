@@ -1269,9 +1269,11 @@ paper.
   links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). It is read and saved
   through `GET · PUT /api/club/welcome` and the tools `get_welcome_content` and `set_welcome_content`
   (built, T246). The markdown is shown safely: everything typed is encoded, so no HTML gets through, and a
-  link is made only to an `https:`, `http:` or `mailto:` address. Parity applies (M117). Open for
-  Martin (plan NM-38): board 23's "Coming up" nights against FR-001c (a visitor sees no nights),
-  and board 23's "Free" fact and Map link, which no setting holds.
+  link is made only to an `https:`, `http:` or `mailto:` address. Parity applies (M117). Decided by Martin
+  (2026-12-11, plan NM-38): a visitor sees no nights, only "Next night: <date>", the next scheduled night's
+  date, with no link (FR-001c wins over board 23's "Coming up"); Club settings has two optional fields,
+  Cost (shown as an About fact, board 23's "Free") and Map link (an `https:` or `http:` address, shown as
+  About's Map link). As built: both are saved with the welcome text through the same operation and tools.
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.

@@ -60,7 +60,7 @@ its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelect
 **WelcomeContent** (decided 2026-12-10, FR-001e, M117, T246): the public welcome page's (board 23)
 text and links, edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"). Markdown (the page's text, as markdown) and
 Links (an ordered list, each a Label and an Address). The links drawn on board 23 stand in for the
-configured ones. Built (T246): Membership owns it, on the club settings (`WelcomeMarkdown`, and `WelcomeLinks` stored one per line as the label, a tab and the address); empty Markdown shows the starting text. An Address is `https:`, `http:` or `mailto:`; at most 20 links, labels up to 80 characters, Markdown up to 8,000. A change is saved like any club settings change; whether it is audited is not decided.
+configured ones. Built (T246): Membership owns it, on the club settings (`WelcomeMarkdown`, and `WelcomeLinks` stored one per line as the label, a tab and the address); empty Markdown shows the starting text. `Cost` (up to 80 characters, one line) and `MapLink` (an `https:` or `http:` address) are optional, empty when not set (migration `WelcomeCostAndMapLink`, 2026-12-11). An Address is `https:`, `http:` or `mailto:`; at most 20 links, labels up to 80 characters, Markdown up to 8,000. A change is saved like any club settings change; whether it is audited is not decided.
 **Membership**: PersonId, Role (Member | Organiser), Status (Active | Suspended), JoinedAt, IsNew
 (the newcomer mark: automatic for the first N game nights of the member's person record, and an
 organiser can mark or unmark anyone; FR-022b), NewcomerOverride (None | MarkedNew | MarkedNotNew,
