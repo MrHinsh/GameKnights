@@ -61,6 +61,16 @@ public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string>
 
     public static MyWantToPlayView From(CollectionSyncDto? sync, IReadOnlyList<string> games) =>
         new(sync?.BggUsername, games, sync?.State, sync?.LastSyncedAt, sync?.Problem);
+
+    /// <summary>
+    /// The view as its member may see it: the BGG username, and so its profile link, only when it is the member's own
+    /// (on their account). A collection that came with a claimed or merged name, such as an anonymised scenario
+    /// person's, never shows that person's username.
+    /// </summary>
+    public MyWantToPlayView ShownTo(string? ownBggUsername) =>
+        BggUsername is not null && !string.Equals(BggUsername, ownBggUsername?.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? this with { BggUsername = null }
+            : this;
 }
 
 /// <summary>Turns a PersonId-carrying owner filter into the query the port takes.</summary>

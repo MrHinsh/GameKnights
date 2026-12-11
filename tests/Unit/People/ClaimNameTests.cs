@@ -85,7 +85,7 @@ public class ClaimNameTests
     {
         var people = new InMemoryPeople();
         var clock = new FakeTimeProvider(Now);
-        var scenario = NameOnly("MrHinsh");
+        var scenario = NameOnly("Tester One");
         people.Add(scenario);
         Assert.True((await new TestAccountLinks(people, clock).PreLinkAsync(scenario.Id, null, "auth0", "google-oauth2|1", ["Organiser"], TestContext.Current.CancellationToken)).IsSuccess);
         var claim = new ClaimName(people, clock);

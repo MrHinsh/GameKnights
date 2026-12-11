@@ -2,13 +2,11 @@
 .SYNOPSIS
     Gives a scenario's "Person NN" placeholders made-up names, so demos read like a real club.
 .DESCRIPTION
-    Each Person NN gets a fixed made-up name (same number, same name on every run). -Keep names
-    people who appear as themselves, such as @{ 'Person 08' = 'MrHinsh' }. Run it last: the other
-    scripts work on Person NN placeholders.
+    Each Person NN gets a fixed made-up name (same number, same name on every run). Nobody keeps a
+    real name: the scenario never holds one. Run it last: the other scripts work on Person NN placeholders.
 #>
 param(
-    [Parameter(Mandatory)][string]$Path,
-    [hashtable]$Keep = @{ 'Person 08' = 'MrHinsh'; 'Person 51' = 'Jordan' }
+    [Parameter(Mandatory)][string]$Path
 )
 $ErrorActionPreference = 'Stop'
 
@@ -29,7 +27,7 @@ $used = @{}
 $text = [regex]::Replace($text, '"Person (\d+)"', {
     param($m)
     $p = "Person $($m.Groups[1].Value)"
-    $name = if ($Keep.ContainsKey($p)) { $Keep[$p] } else { Get-FakeName ([int]$m.Groups[1].Value) }
+    $name = Get-FakeName ([int]$m.Groups[1].Value)
     if ($used.ContainsKey($name) -and $used[$name] -ne $p) { throw "Two people would both be '$name'" }
     $used[$name] = $p
     '"' + $name + '"'

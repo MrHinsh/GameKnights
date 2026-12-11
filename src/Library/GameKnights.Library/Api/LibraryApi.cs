@@ -1,5 +1,6 @@
 using GameKnights.Library.Application;
 using GameKnights.Library.Contracts;
+using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Api;
 using Microsoft.AspNetCore.Builder;
@@ -25,11 +26,11 @@ public static class LibraryApi
         api.MapGet("/collection", async (string? name, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, string? sort, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
             Http.From(await GetCollectionAsync(collection, current, CollectionQuery.Filter(name, complexity, owner, mechanism, page, gameTypes, sort), ct)));
 
-        api.MapGet("/me/want-to-play", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await GetMyWantToPlayAsync(collection, sync, current, ct)));
+        api.MapGet("/me/want-to-play", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
+            Http.From(await GetMyWantToPlayAsync(collection, sync, current, account, ct)));
 
-        api.MapPost("/me/bgg-collection/sync", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await SyncMyCollectionAsync(collection, sync, current, ct)));
+        api.MapPost("/me/bgg-collection/sync", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
+            Http.From(await SyncMyCollectionAsync(collection, sync, current, account, ct)));
 
         return app;
     }
@@ -59,17 +60,18 @@ public static class LibraryApi
         return ApiResult<CollectionPageView>.Success(CollectionPageView.From(await collection.GetPageAsync(filter, ct), ClubCollection.Bands, ClubCollection.Band));
     }
 
-    private static async Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, CancellationToken ct)
+    private static async Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
             return MembersOnly<MyWantToPlayView>("Sign in to see your want-to-play list.");
         }
 
-        return ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(await sync.GetStatusAsync(me, ct), await collection.WantToPlayOfAsync(me, ct)));
+        return ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(await sync.GetStatusAsync(me, ct), await collection.WantToPlayOfAsync(me, ct))
+            .ShownTo((await account.GetAsync(me, ct))?.BggUsername));
     }
 
-    private static async Task<ApiResult<MyWantToPlayView>> SyncMyCollectionAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, CancellationToken ct)
+    private static async Task<ApiResult<MyWantToPlayView>> SyncMyCollectionAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
@@ -78,7 +80,8 @@ public static class LibraryApi
 
         var queued = await sync.RequestAsync(me, ct);
         return queued.IsSuccess
-            ? ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(queued.Value, await collection.WantToPlayOfAsync(me, ct)))
+            ? ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(queued.Value, await collection.WantToPlayOfAsync(me, ct))
+                .ShownTo((await account.GetAsync(me, ct))?.BggUsername))
             : ApiResult<MyWantToPlayView>.Fail(queued.Refusal!);
     }
 }
