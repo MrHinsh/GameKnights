@@ -394,6 +394,14 @@
       "w": 390,
       "x": 4550,
       "y": 32000
+    },
+    "MeProfile.v3.dc.html": {
+      "expand": "fill",
+      "h": 1900,
+      "title": "22 v3 · My account: sign-in and notifications email (awaiting approval, drawn 2026-12-11)",
+      "w": 1280,
+      "x": 5020,
+      "y": 32000
     }
   },
   "createdOnFiles": {
@@ -505,7 +513,8 @@
     "FirstStepsHome.dc.html",
     "FirstStepsPhone.dc.html",
     "HowItWorks.dc.html",
-    "HowItWorksPhone.dc.html"
+    "HowItWorksPhone.dc.html",
+    "MeProfile.v3.dc.html"
   ],
   "pages": [],
   "title": "South Side Board Games – site design"

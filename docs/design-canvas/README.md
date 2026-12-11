@@ -32,7 +32,7 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 |
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 |
 | 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (decided 2026-12-10; `/me/emails` redirects there), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 |
-| 20 | Past nights (club night history) | History.dc.html | Not routed yet; under Nights in the menu (decided 2026-12-10): a header link on desktop, the Me menu on a phone (decided 2026-12-11) | Approved 2026-12-10: "All approved" |
+| 20 | Past nights (club night history) | History.dc.html | `/past-nights`, revised by board 20 v2 (approved 2026-12-11); under Nights in the menu (decided 2026-12-10): a header link on desktop, the Me menu on a phone (decided 2026-12-11) | Approved 2026-12-10: "All approved" |
 | 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved" |
 | 22 | My account | MeProfile.dc.html (v2 copied over it; MeProfile.v2.dc.html kept) | `/me` | Approved 2026-12-10: "All approved"; v2, with the BGA username and "My want to play" (T242, T240), approved 2026-12-10: "all approved" |
 | 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's |
@@ -51,13 +51,14 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 20 v2 | Past nights, revised: search and year filter, compact rows | PastNights.v2.dc.html | `/past-nights`; a row opens board 33 | Approved by Martin 2026-12-11 |
 | 33 | Past night | PastNight.dc.html | `/past-nights/{date}`, read only | Approved by Martin 2026-12-11 |
 | 33b | Past night (phone) | PastNightPhone.dc.html | The same on a phone, tables stacked as on board 4 | Approved by Martin 2026-12-11 |
-| 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | Not routed yet (`/stats` drawn); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note | Approved by Martin 2026-12-11 |
+| 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | `/stats` (decided 2026-12-11); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note | Approved by Martin 2026-12-11 |
 | 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top | Approved by Martin 2026-12-11 |
 | 35 | First steps on the night page | FirstSteps.dc.html | `/n/{link}/nights/{id}`, a newcomer checklist card at the top; visitor and member views | Awaiting approval (redrawn 2026-12-11) |
 | 35b | Home with First steps | FirstStepsHome.dc.html | `/`, the compact card under the next-night hero | Awaiting approval (redrawn 2026-12-11) |
 | 35c | First steps (phone) | FirstStepsPhone.dc.html | The night page on a phone: progress bar and current step, expands on tap | Awaiting approval (redrawn 2026-12-11) |
 | 36 | How this night works | HowItWorks.dc.html | A night's own guide, linked from the night page and First steps; `/how-it-works` uses the same layout for the club default | Awaiting approval (redrawn 2026-12-11) |
 | 36b | How it works (phone) | HowItWorksPhone.dc.html | The same on a phone | Awaiting approval (redrawn 2026-12-11) |
+| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Awaiting approval (drawn 2026-12-11) |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled
@@ -118,9 +119,12 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   `set_table_teach` (T221). Item 18.8: fairness stays hidden, since it is feature 002's and not built.
 - **"Are you one of these people?"** (no board; decided by Martin 2026-12-10,
   [FR-006a](../../specs/001-first-slice/spec.md), [T234](../../specs/001-first-slice/tasks.md)):
-  the one-time step on board 1 for a signed-in member not yet linked to a name-only member is a
-  simple list of the club's name-only members and "None of these, I'm new", in the night page's
-  existing style. No new board for now. A signed-in member never sees "Join the club".
+  the one-time step on board 1 for a signed-in member not yet linked to a name-only member. A signed-in member never sees "Join the club".
+  Superseded 2026-12-11 (it was "a simple list"): a short card over the night page, never above the
+  whole night, with a "Type your name" search first, 3 to 5 suggested name-only members closest to
+  the sign-in name before any typing, "None of these, I'm new" always visible, and a confirm on pick
+  ("You're {name}? Your past sign-ups and votes become yours."). Never the full list of names. A
+  member whose account is already linked never sees it.
 - **Boards 2 to 16** (decided by Martin 2026-12-10, his words in the table above): approved except
   board 5. Board 7: the games in the host's search and list show as the shared game card with full
   information, and expansions are not listed as games to host; they are added to a base game
@@ -150,7 +154,7 @@ Differences as built, accepted by Martin 2026-12-10 ("accept recommendations"); 
 - **Board 10, Members**: one club link card; Mark new, Make organiser, Step down and the New badges are kept.
 - **Boards 14 and 15, Night control**: two phases; Extend with a date and time box; the WhatsApp notice and On paper are kept.
 - **Board 1, the night's page**: no "moved" hero line; "Coming up" for unopened nights; "Sign in instead" in the join box.
-- **Board 22, My account**: the email is read-only.
+- **Board 22, My account**: the email is read-only. Superseded 2026-12-11 by board 22 v3 (awaiting approval): the sign-in is read-only, and a separate notifications email can be changed (FR-027b, T251).
 - **Board 20, Past nights**: no "Not on BGG" label until T232.
 - **Boards 6 and 6b, Home**: statuses simplified (no status on Policies or Audit trail; "Your picks" only while voting is open), but the Members tile keeps "· n new".
 - **Board 9, Seating**: replaced by board 16; `/organiser/seating` redirects to `/organiser/build-tables`.
@@ -173,3 +177,31 @@ Decided by Martin 2026-12-11 ("Take recommendations"), on GameKnights' differenc
 - **Board 20, Past nights**: a header link on desktop, and in the Me menu on a phone.
 - **Board 24, Audit trail**: "What" reads "kind: subject" until the wording of kinds and channels is decided ([TBD], plan NM-38).
 - **Want to play** (boards 7, 21, 22): stored in Library, not Tastes (docs/design.md).
+
+Decided by Martin 2026-12-11, on later boards and layout:
+
+- **Board 1, the night's page**: after the host call, its phase pill reads "Host call closed".
+- **Every page (layout C)**: the header stays within the page width and its items never wrap or
+  overflow; a footer on every page has the "Powered by BGG" logo and a link to the GameKnights
+  repository ([FR-055](../../specs/001-first-slice/spec.md)).
+- **Boards 32 and 32b, Game type**: approved (FR-013, FR-018a, [T248](../../specs/001-first-slice/tasks.md)).
+- **Boards 20 v2, 33 and 33b, Past nights and the past night page**: approved; `/past-nights` and
+  `/past-nights/{date}`, with `GET /api/past-nights/{date}` and the MCP tool `get_past_night`
+  ([T235](../../specs/001-first-slice/tasks.md)). Every date shows its year.
+- **Player count**: a table's player count always includes its host, once (for example, the host and
+  3 others is 4 players). This holds on every board that shows a table, seat count or player range.
+- **Boards 34 and 34b, Stats**: approved; the stats are stored and recomputed when what they depend on
+  changes ([T249](../../specs/001-first-slice/tasks.md)).
+- **Boards 35 to 36b, newcomer guidance**: redrawn, awaiting approval, with a Sortition example; built
+  from the extension points and the night's snapshot ([T250](../../specs/001-first-slice/tasks.md)).
+  Open questions for Martin: SSBG's close days and times as drawn; whether "Say you're coming" is
+  always the fixed first step; whether the source tags drawn on each line are hidden on the real
+  page; the night guide's route, proposed as `/n/{link}/nights/{date}/how`.
+- **Board 22 v3, My account** (awaiting approval): sign-in is handled by Auth0 and identified by the
+  Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or
+  email}"). A separate "Notifications email", which the member sees and changes, is where emails go;
+  it defaults to the email from sign-in (decided by Martin 2026-12-11: "Notification email should
+  default to the sign-in email"). With none, the member gets no emails and the page says so. Open:
+  (a) confirming a changed email by a link before use when the site can send email (proposed), and
+  storing it unconfirmed with no SMTP; (b) organisers not seeing members' notifications emails
+  (proposed) ([FR-027b](../../specs/001-first-slice/spec.md), [T251](../../specs/001-first-slice/tasks.md)).

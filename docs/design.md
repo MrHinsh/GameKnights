@@ -203,7 +203,7 @@ Selection modes (highlighted) is the main extension point: a mode is a preset of
 
 | Module | Owns | Key rules |
 | --- | --- | --- |
-| People | Person, Profile (BGG and BGA usernames), sign-in identities | Identities merge by verified email; name-only members (no account) are merged into an account by an organiser, or once by the member themself the first time they open a night signed in (decided 2026-12-10); who can see each profile field |
+| People | Person, Profile (BGG and BGA usernames), sign-in identities, notifications email (decided 2026-12-11) | A person is known by their Auth0 identity (provider and subject), never by email; the notifications email is separate and the member's to change (FR-027b); identities merge by verified email; name-only members (no account) are merged into an account by an organiser, or once by the member themself the first time they open a night signed in (decided 2026-12-10); who can see each profile field |
 | Membership | Club details and settings, Club page, Membership, Role, the newcomer mark, Audit trail | Who may host, vote or organise; at least two organisers; suspension; writes the audit trail from other modules' auditable events |
 | GameNights | Game night, Game night series, Registration, Reserve list, Guest, Check-in | Capacity, recurrence, calendar exceptions, cancellations, attendance. Queries neither Selection nor Seating; publishes events they handle, and handles SeatReleased to offer the place to the next reserve |
 | Selection | Presets, the club's default selection mode, each series' and game night's selection mode, stage settings, Phases, Nominations, Ballots, Raffle tickets, Host suggestions | Owns and advances every phase; nomination and vote limits; collects ballots and scores nothing; raffle draw; decides when seat claiming opens |
@@ -383,6 +383,31 @@ Other driven ports. Every outside dependency sits behind a driven port that one 
 | Repositories | Each module, one per aggregate (the audit trail included) | EF Core, one DbContext per module, in the module's Adapters | Persistence |
 
 The clock is .NET's `TimeProvider`, injected everywhere.
+
+### Two options at every extension point (decided by Martin 2026-12-11)
+
+Martin, 2026-12-11: "I want to ensure that every extension point has two options". Every extension
+point MUST offer at least two working strategies, so that no point is a fixed code path in disguise.
+Feature 002 must close every gap that slice 1 leaves. Which slice closes the release 2 seams (host
+suggestions, ranking algorithms, table analyses, sale listing sources, collection import) is open
+for Martin.
+
+| Extension point | Built in slice 1 | Planned | Two working? |
+| --- | --- | --- | --- |
+| Selection mode (`Selection.Modes`) | Democracy | Sortition (boards 35 to 36b draw a Sortition night); Custom | No: below two |
+| Host selection | Open host call | Raffle (feature 002) | No: below two |
+| Game offering | Host picks | Curated (feature 002) | No: below two |
+| Participant choice | Ranked choice | None (no ballot, as on Players claim seats nights) | No: below two |
+| Table building | By hand; Borda; STV | Players claim seats | Yes |
+| Placement rules | Keep-apart pairs; Newcomers off heavy games; Newcomers at teaching tables; Players who need a teach at teaching tables | Fairness (feature 002) | Yes |
+| Host suggestions (`HostSuggestionSource`) | none | Requests; Most popular | No: none built; slice open for Martin |
+| Ranking algorithms (`RankingStrategy`) | none | BGG community; My ratings; Similar to my favourites | No: none built; slice open for Martin |
+| Table analyses (`TableAnalysis`) | none | Demand vs seats; Forecast tables | No: none built; slice open for Martin |
+| Notification channels (`INotificationChannel`) | Email | Web push (slice 1, T226) | Not yet: two once T226 is built |
+| Game reference (`IGameReference`) | BGG XML API (the recorded BGG stub is for tests only) | a second source, to decide | No: below two |
+| Collection import (`IMemberCollectionImport`) | none | BGG collection; a second source, to decide | No: none built; slice open for Martin |
+| Sale listing sources (`SaleListingSource`) | none | In-app listings; BGG GeekMarket | No: none built; slice open for Martin |
+| Sign-in (`IIdentifyMembers`) | Auth0; Development sign-in (test and local only) | none named | One for real clubs; whether the development sign-in counts is open for Martin |
 
 ## Running a deployment
 
@@ -823,7 +848,10 @@ Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
 
 - **Header** (short, for everyone): the club's name and mark (to `/`); **Nights**; **Organise**,
   shown only to organisers; **Admin**, shown only to system admins; the person's name, a **Me**
-  menu holding My account and Sign out (Sign in for people not signed in).
+  menu holding My account and Sign out (Sign in for people not signed in). The header stays within
+  the page width and its items never wrap or overflow (decided 2026-12-11).
+- **Footer** on every page: the "Powered by BGG" logo and a link to the GameKnights repository
+  (decided 2026-12-11).
 - **Nights** opens the club's nights list, `/n/{link}`, next night first. Nothing is stored on the
   account: a deployment has one club, so for a signed-in member the app resolves the club's current
   link itself (decided 2026-12-10, FR-055a).
@@ -851,7 +879,9 @@ Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
 | | One night: sign up and vote, tables (P03) | `/n/{link}/nights/{id}` | anyone with the club link | P02; links in emails | [board 1](design-canvas/Main.dc.html) with layout C's header (decided 2026-12-10, FR-055c), [board 4](design-canvas/Tables.dc.html) (published tables, their own page linked from the night once published) |
 | | Picks (P04) | `…/nights/{id}/picks/{person}` | anyone with the club link, for a name-only person; the member themself | P03 | [board 2](design-canvas/EditPicks.dc.html), [board 3](design-canvas/Phone.dc.html) (phone) |
 | | Host games (P05; decided 2026-12-10 to be done on the night's page, T231) | `…/nights/{id}/host` as built; goes to the night's page (P03) by T231 | anyone with the club link, for a name-only person | P03 "Host games", which opens the game search and the host's own nominations in place, with the other hosts' games and who picked them in view | [board 1](design-canvas/Main.dc.html) with [board 7](design-canvas/Nominate.dc.html) in place (FR-012c) |
-| Me (account) | My account (P30's parent) | `/me` (decided 2026-12-10) | a person with an account | **Me** menu: My account | [board 22](design-canvas/MeProfile.dc.html), approved 2026-12-10 (v2, approved 2026-12-10) |
+| Me (account) | My account (P30's parent) | `/me` (decided 2026-12-10) | a person with an account | **Me** menu: My account | [board 22](design-canvas/MeProfile.dc.html), approved 2026-12-10 (v2, approved 2026-12-10); [board 22 v3](design-canvas/MeProfile.v3.dc.html), sign-in read-only and the notifications email, awaiting approval (2026-12-11) |
+| | Past nights (P33) and a past night | `/past-nights`, `/past-nights/{date}` (decided 2026-12-11) | members and organisers | header link on desktop; Me menu on a phone | [board 20 v2](design-canvas/PastNights.v2.dc.html), [board 33](design-canvas/PastNight.dc.html), phone [33b](design-canvas/PastNightPhone.dc.html), approved 2026-12-11 |
+| | Stats | `/stats` (decided 2026-12-11) | members | header link on desktop; under Me on a phone | [board 34](design-canvas/Stats.dc.html), phone [34b](design-canvas/StatsPhone.dc.html), approved 2026-12-11 |
 | | Use with your AI assistant (P08, to become P30) | `/me/ai-assistant` | a person with an account | inside `/me` only | [board 31](design-canvas/McpPage.dc.html), approved 2026-12-10 |
 | | Notifications (P07) | `/me/notifications` (decided 2026-12-10; `/me/emails` and `/me/channels` redirect there) | a person with an account | inside `/me` | [board 19](design-canvas/Notifications.dc.html) (replaces board 5) |
 | | Host call (account) (P06) | `/host-call` as built; goes to the current night's page (P03) by T231 (current night first, T230) | a person with an account | as built a home tile; hosting is "Host games" on the night's page (decided 2026-12-10); the separate page is removed by T231 | [board 1](design-canvas/Main.dc.html) with [board 7](design-canvas/Nominate.dc.html) in place |
@@ -1012,6 +1042,7 @@ Seat explanations ("why I got this seat") use only the member's own votes and co
 **Sign-in and accessibility**
 
 - **Sign-in:** Google, Microsoft, or a one-time code sent by email, so no specific account is needed. The site has one sign-in address, `/sign-in`, which the header and the home page link to; it uses whichever sign-in the deployment is configured with and returns the person to where they were going, the home page by default (built 2026-12-09).
+- **Sign-in identity and notifications email (decided by Martin 2026-12-11):** sign-in is handled by Auth0 and a person is identified by their Auth0 identity (provider and subject), never by email; AI assistant (MCP) tokens carry no email. My account shows the sign-in read-only, for example "Signed in with Google as {name or email}", and it is never changed on the site. Emails go to a separate **notifications email**, which the member sees and changes on My account; it defaults to the email from sign-in ("Notification email should default to the sign-in email"). A member with no notifications email gets no emails, and the page says so. Open, as proposals: (a) a changed notifications email is confirmed by a link before use when the site can send email (SMTP configured), and stored unconfirmed when it can't; (b) organisers do not see members' notifications emails (FR-027b, T251; [board 22 v3](design-canvas/MeProfile.v3.dc.html), awaiting approval).
 - **When something can't go ahead (built 2026-12-09):** the person gets a page in the club's layout and theme, never a bare error: a notice that says what happened (the link is no longer valid, the club is already set up, the club has no name yet, sign-in didn't work, or a plain fallback), "Page not found" for an address with nothing there, "Something went wrong" for a failure on the server, and "Sign in first" for a page that needs an account. Each offers the way on: back to the club's home page, or Sign in.
 - **Accessibility:** target WCAG 2.2 AA; every drag action, such as ranking games, also has buttons.
 - **Help (decided 2026-12-09):** participants are assumed to have no technical skills. Every screen, shared or a strategy's own, has plain-language help in the app that needs no account. A strategy supplies the help for its own pages and areas.
@@ -1022,7 +1053,7 @@ Seat explanations ("why I got this seat") use only the member's own votes and co
 - **Requests:** organisers handle export and deletion requests from an organiser screen, recorded in the audit trail.
 - **Deletion:** raises a PersonDeleted event that every module holding personal data handles (Games holds none), removing the member's profile, ratings, notes and votes. Their entries in other people's play history become "former member", so others' history stays complete.
 - **Retention:** accounts with no sign-in for 2 years are flagged to organisers for deletion (proposed period).
-- **Minimal data:** the app stores no more than the sheet does today: names, plus an email for those who make an account. Name-only members are a name and nothing else, and no passwords are stored.
+- **Minimal data:** the app stores no more than the sheet does today: names, plus, for those who make an account, their sign-in identity and a notifications email. Name-only members are a name and nothing else, and no passwords are stored.
 - **Leaving:** leaving a club keeps the account; deleting the account removes the member's data. A seat held for an upcoming game night is released to reserves.
 
 ## Notifications and scheduling
@@ -1341,6 +1372,16 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 - [x] Policies, board 18 (decided 2026-12-10, FR-044a, T221, T222): club, series and night policies screens are all built now (`GET · PUT /api/series/{id}/policies`, `GET · PUT /api/game-nights/{id}/policies`; `get_policies` and `set_policies` with a scope of club, series or night); a series or night inherits until changed and a night freezes its policies when it opens; it turns policies on or off and changes settings, in the club's order; groups shown: Keep apart always, Newcomers when NewcomerNights is 1 or more, Teaching when any series uses a teaching choice, any policy that is on; "Manage pairs (n)" expands in place; "Mark new" leaves the page and stays on Members (board 10); one "Save policies" and "Cancel", pairs save at once; the host's table-teach switch is `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, tool `set_table_teach`. Fairness stays hidden: it is feature 002's and not built here.
 - [x] One nominate route (decided 2026-12-10, FR-012c): there is no separate hosting page. On the night's page (`/n/{link}/nights/{id}`) a "Host games" button opens the game search and the host's own nominations in place, while the other hosts' games and who picked them stay in view. `/host-call` and `/n/{link}/nights/{id}/host` both go to the current night's page (current night first, T230); T231 removes the separate page.
 - [x] Game type (decided 2026-12-11, FR-013, FR-018a, T248): the shared game finder (night page, vote screen, Collection, Find a game) gains a "Game type" multi-select and each game card shows its type chips, from BGG's subdomains; the board, [board 32](design-canvas/GameType.dc.html) and phone [32b](design-canvas/GameTypePhone.dc.html), approved by Martin 2026-12-11.
+- [x] Board 1's phase pill after the host call reads "Host call closed" (decided 2026-12-11).
+- [x] The header and footer (decided 2026-12-11): the header stays within the page width and never wraps; the footer has the "Powered by BGG" logo and a link to the GameKnights repository.
+- [x] The claim step (decided 2026-12-11, replacing "a simple list"): "Are you one of these people?" is a short card over the night page with a name search, 3 to 5 suggestions, a confirm on pick and never the full list; a member whose account is already linked never sees it (FR-006a, T234).
+- [x] Past nights and a past night (decided 2026-12-11): boards 20 v2, 33 and 33b approved; `/past-nights/{date}`, `GET /api/past-nights/{date}` and `get_past_night`; every date shows its year (T235).
+- [x] A table's player count always includes its host, once (decided 2026-12-11).
+- [x] Stats (decided 2026-12-11): boards 34 and 34b approved; stored, and recomputed when what they depend on changes (T249).
+- [x] Newcomer guidance (decided 2026-12-11): built from the extension points and the night's snapshot; boards 35 to 36b are redrawn, with a Sortition example, and await approval (T250).
+- [ ] Newcomer guidance, open: SSBG's close days and times as drawn; "Say you're coming" as a fixed first step; whether source tags are hidden on the real page; the night guide at `/n/{link}/nights/{date}/how`.
+- [x] Sign-in and notifications email (decided by Martin 2026-12-11): sign-in is the Auth0 identity, never the email, shown read-only on My account; a separate notifications email, defaulting to the email from sign-in, is changed by the member (FR-027b, T251).
+- [ ] Notifications email, open: (a) confirm a changed one by a link when SMTP is configured, stored unconfirmed without (proposed); (b) organisers do not see it (proposed).
 - [x] Games not on BGG (decided 2026-12-10, FR-012d): a host can nominate a game that isn't on BGG (T232). Decided 2026-12-10 (NM-28): the host enters a name, minimum and maximum players and playing time, and may give weight, a link and a picture; it shows on the same game card with a "Not on BGG" label in place of the BGG link and rating, and a plain placeholder without a picture; it is saved in the club's games so anyone can nominate it again, its host can edit it, and the BGG refresh skips it; a rule that uses weight does not apply without a weight, and Build tables shows the organiser a "no weight" hint.
 - [ ] An `/admin` landing page (proposed: a short list of the area's pages, the target of the header Admin link; it would need a page row and design approval).
 - [ ] Organiser pages check the organiser role on each page (proposed by the review; the defect is task T229) and the "Dashboard" header link for non-organisers goes (already decided 2026-12-09, T203).
