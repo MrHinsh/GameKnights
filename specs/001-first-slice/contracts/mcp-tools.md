@@ -63,7 +63,7 @@ and are designed around journeys rather than one per API operation.
 | `choose_table_building_strategy` | Seating | Organisers: run By hand, Borda or STV, optionally with the number of games | `POST /api/game-nights/{id}/seating/build` |
 | `set_games_that_run` | Seating | Organisers: the offers that run, one table each | `PUT /api/game-nights/{id}/seating/games-that-run` |
 | `propose_tables` | Seating | Organisers: run a strategy and keep its draft as a proposal, to compare. This is the preview tool (T254): any built strategy, offered or not, with its name, "How it works" sentence and draft, or why the ballots don't allow it; no separate `preview_tables` | `POST /api/game-nights/{id}/seating/proposals` |
-| `adopt_tables_proposal` | Seating | Organisers: make a kept proposal the draft | `POST …/seating/proposals/{pid}/adopt` |
+| `adopt_tables_proposal` | Seating | Organisers: make a kept proposal the draft ("Use this seating" on Build tables, T254); Clear and undo then apply to the draft | `POST …/seating/proposals/{pid}/adopt` |
 | `set_games_to_run` | Seating | Organisers: set or clear how many games run | `PUT …/seating/games-to-run` |
 | `set_night_points` | Seating | Organisers: the points per rank and for OK, for this night (FR-021a) | `PUT …/seating/points` |
 | `add_table`, `remove_table`, `swap_table_game` | Seating | Organisers: add a table for an offered game, drop a table, change a table's game | `POST …/seating/tables`, `DELETE …/seating/tables/{tableNo}`, `PUT …/seating/tables/{tableNo}/game` |

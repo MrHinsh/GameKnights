@@ -116,7 +116,7 @@ STV quota; the earlier entries stay above as history.
   one-sentence "How it works" (T118) and the draft seating it would produce from this night's
   ballots. A method the ballots don't allow shows why instead of a draft; for example STV on a night
   where OK marks were still collected before voting closed. Previewing changes nothing until the
-  organiser adopts a draft. The organiser may adopt any built method, offered or not, provided the
+  organiser uses a draft ("Use this seating"). The organiser may use any built method, offered or not, provided the
   ballots allow it ("switching at table sort time is their prerogative"); the switch is audited.
   The night's default is only where it starts. Also decided 2026-12-11: "A table sorter should be
   able to apply any method, clear it, or apply and then do some manual sifting. It should warn for
@@ -139,12 +139,13 @@ STV quota; the earlier entries stay above as history.
   screen, drag and drop plus "Move to…", keyboard shortcuts (Ctrl+Z to undo) and hover to reveal
   keep-apart names; phone board 16b is a capable fallback for last-minute changes at the venue, with
   the method controls behind "Change method".
-- Q: Are suggestions counted as problems? → A: *Proposed, not yet decided by Martin.* Suggestions (a
+- Q: Are suggestions counted as problems? → A: No (approved by Martin 2026-12-11, with boards 16 and
+  16b as drawn). Suggestions (a
   newcomer at a heavy game or a table with no teacher, "needs a teach" at a table without one) are
   shown while building, with a mark on the table and in a collapsed list, but are not counted in the
   problems badge; problems are a keep-apart pair, over the seat limit and not seated.
-- Q: Do methods the night didn't offer stay visible? → A: *Proposed, not yet decided by Martin.*
-  Yes: the picker shows all three built methods (By hand, Points (Borda), Runoff (STV)) with the
+- Q: Do methods the night didn't offer stay visible? → A: Yes (approved by Martin 2026-12-11, with
+  boards 16 and 16b as drawn): the picker shows all three built methods (By hand, Points (Borda), Runoff (STV)) with the
   night's default marked "tonight's default"; one the votes don't allow is greyed out with the
   reason.
 - Q: Is STV restricted when voters have few ranks? → A: No. When STV is chosen or run on a night
