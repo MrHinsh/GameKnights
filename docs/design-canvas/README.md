@@ -58,7 +58,7 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 35c | First steps (phone) | FirstStepsPhone.dc.html | The night page on a phone: progress bar and current step, expands on tap | Awaiting approval (redrawn 2026-12-11) |
 | 36 | How this night works | HowItWorks.dc.html | A night's own guide, linked from the night page and First steps; `/how-it-works` uses the same layout for the club default | Awaiting approval (redrawn 2026-12-11) |
 | 36b | How it works (phone) | HowItWorksPhone.dc.html | The same on a phone | Awaiting approval (redrawn 2026-12-11) |
-| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Awaiting approval (drawn 2026-12-11) |
+| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled
@@ -154,7 +154,7 @@ Differences as built, accepted by Martin 2026-12-10 ("accept recommendations"); 
 - **Board 10, Members**: one club link card; Mark new, Make organiser, Step down and the New badges are kept.
 - **Boards 14 and 15, Night control**: two phases; Extend with a date and time box; the WhatsApp notice and On paper are kept.
 - **Board 1, the night's page**: no "moved" hero line; "Coming up" for unopened nights; "Sign in instead" in the join box.
-- **Board 22, My account**: the email is read-only. Superseded 2026-12-11 by board 22 v3 (awaiting approval): the sign-in is read-only, and a separate notifications email can be changed (FR-027b, T251).
+- **Board 22, My account**: the email is read-only. Superseded 2026-12-11 by board 22 v3 (approved 2026-12-11): the sign-in is read-only, and a separate notifications email can be changed (FR-027b, T251).
 - **Board 20, Past nights**: no "Not on BGG" label until T232.
 - **Boards 6 and 6b, Home**: statuses simplified (no status on Policies or Audit trail; "Your picks" only while voting is open), but the Members tile keeps "· n new".
 - **Board 9, Seating**: replaced by board 16; `/organiser/seating` redirects to `/organiser/build-tables`.
@@ -197,7 +197,7 @@ Decided by Martin 2026-12-11, on later boards and layout:
   Open questions for Martin: SSBG's close days and times as drawn; whether "Say you're coming" is
   always the fixed first step; whether the source tags drawn on each line are hidden on the real
   page; the night guide's route, proposed as `/n/{link}/nights/{date}/how`.
-- **Board 22 v3, My account** (awaiting approval): sign-in is handled by Auth0 and identified by the
+- **Board 22 v3, My account** (approved by Martin 2026-12-11): sign-in is handled by Auth0 and identified by the
   Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or
   email}"). A separate "Notifications email", which the member sees and changes, is where emails go;
   it defaults to the email from sign-in (decided by Martin 2026-12-11: "Notification email should

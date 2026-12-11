@@ -68,7 +68,7 @@ no registration phase; where one says "offer to host" in Democracy it means nomi
 | M117 | an organiser edits the welcome page's text (markdown) and links in Club settings (FR-001e; NM-37 closed) | T246 |
 | M118 | the optional "Cost" and "Map link" in Club settings, shown on the welcome page (decided by Martin 2026-12-11, "Take recommendations") | T247 |
 | M119 | the Dashboard's self-merge line, listed and dismissed (`list_name_claims`, `dismiss_name_claim`; decided by Martin 2026-12-11, "Take recommendations") | T234 |
-| M120 | sign-in read-only and the notifications email on My account (FR-027b; board 22 v3 awaiting approval; NM-39) | T251 |
+| M120 | sign-in read-only and the notifications email on My account (FR-027b; board 22 v3 approved 2026-12-11; NM-39) | T251 |
 | M121 | the past night page, `/past-nights/{date}` (boards 33 and 33b approved 2026-12-11) | T235 |
 | M122 | Stats, stored and recomputed on change (boards 34 and 34b approved 2026-12-11) | T249 |
 | M123 | newcomer guidance from the extension points (boards 35 to 36b awaiting approval; NM-40) | T250 |
