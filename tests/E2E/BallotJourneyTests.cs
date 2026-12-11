@@ -1,5 +1,11 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Library.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
 namespace GameKnights.Tests.E2E;
@@ -51,6 +57,72 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var teach = await TeachAsync(http, night, person, ct, view);
         Assert.Equal("NeedsTeach", teach.GetValueOrDefault("Pandemic"));
         Assert.False(teach.ContainsKey(other));
+    }
+
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task A_night_that_starts_as_STV_has_no_OK_or_Not_for_me(int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (night, game) = await StvNightAsync(width, ct);
+        try
+        {
+            var name = $"Stevie{width}";
+            var page = await NewPageAsync(width, height);
+            await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Value}");
+            await WaitUntilLive(page);
+            await page.GetByLabel("Not on the list? Type your name").FillAsync(name);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
+            await WaitUntilLive(page);
+
+            // The ballot is the ranked list only (FR-016b).
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"1st: {game}" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {game}" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {game}" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).Not.ToContainTextAsync("OK or Not for me");
+
+            // The night that doesn't start as STV keeps them (a new browser: this one now remembers a name).
+            page = await NewPageAsync(width, height);
+            await page.GotoAsync(app.BaseUrl + app.NightPath);
+            await WaitUntilLive(page);
+            await page.GetByLabel("Not on the list? Type your name").FillAsync(name + "b");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "OK: Pandemic" })).ToBeVisibleAsync();
+        }
+        finally
+        {
+            using var scope = app.Services.CreateScope();
+            var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CancelAsync(night, organiser, ct);
+        }
+    }
+
+    /// <summary>A one-off night opened with STV, one game offered by an organiser, voting open.</summary>
+    private async Task<(GameNightId Night, string Game)> StvNightAsync(int width, CancellationToken ct)
+    {
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(50 + width % 7));
+        var made = await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+            new OneOffNightRequest(date, new TimeOnly(19, 0), new TimeOnly(23, 0), $"STV night {width}", null, null, TableBuilding: "Stv"), organiser, ct);
+        Assert.True(made.IsSuccess, made.Refusal?.Message);
+        var night = made.Value!.Id;
+        var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, ct))[0].GameId;
+        var nominated = await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(night, offered, true, null, null), organiser, organiser, ct);
+        Assert.True(nominated.IsSuccess, nominated.Refusal?.Message);
+        // The night's phases are set up from its opened event, through the outbox.
+        for (var i = 0; i < 100 && (await sp.GetRequiredService<ISelectionQueries>().GetPhasesAsync(night, ct)).Count == 0; i++)
+        {
+            await Task.Delay(100, ct);
+        }
+
+        var closed = await sp.GetRequiredService<IControlPhases>().CloseAsync(night, PhaseKindDto.HostCall, organiser, ct);
+        Assert.True(closed.IsSuccess, closed.Refusal?.Message);
+        var game = (await sp.GetRequiredService<IGameQueries>().GetAsync(offered, ct))!.Name;
+        return (night, game);
     }
 
     private async Task<IPage> NewPageAsync(int width, int height) =>

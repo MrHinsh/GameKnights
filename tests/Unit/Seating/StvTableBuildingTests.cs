@@ -13,6 +13,15 @@ public class StvTableBuildingTests
 
     private static VoterBallot Ballot(PersonId who, params GameId[] ranks) => new(who, ranks, []);
 
+    [Fact]
+    public void A_night_that_starts_as_STV_has_no_OK_or_no_marks_and_the_other_strategies_keep_them()
+    {
+        // FR-016b: the vote screen hides OK and Not for me when the night's strategy doesn't read them.
+        Assert.False(((ITableBuildingStrategy)new Stv()).UsesOkMarks);
+        Assert.True(((ITableBuildingStrategy)new GameKnights.Seating.TableBuilding.Borda.Borda()).UsesOkMarks);
+        Assert.True(((ITableBuildingStrategy)new GameKnights.Seating.TableBuilding.ByHand.ByHand()).UsesOkMarks);
+    }
+
     private static TableBuildingInput Input(IReadOnlyList<VoterBallot> ballots, int arkMax = 3, int? gamesToRun = null, int seed = 1, int? maxRanks = null) =>
         new(
             [

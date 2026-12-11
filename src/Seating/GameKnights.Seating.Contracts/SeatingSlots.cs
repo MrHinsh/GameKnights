@@ -93,6 +93,12 @@ public sealed record TableProposal(IReadOnlyList<TableDto> Tables, IReadOnlyList
 public interface ITableBuildingStrategy : IOption
 {
     TableProposal Propose(TableBuildingInput input);
+
+    /// <summary>
+    /// Whether the strategy reads OK and no marks. A night that starts with one that does not (STV) hides
+    /// them, so its ballot is the ranked list of wanted games only (FR-016b).
+    /// </summary>
+    bool UsesOkMarks => true;
 }
 
 /// <summary>One line an analysis shows about a draft.</summary>

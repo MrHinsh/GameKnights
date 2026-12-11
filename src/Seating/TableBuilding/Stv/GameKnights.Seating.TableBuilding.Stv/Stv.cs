@@ -29,6 +29,9 @@ public sealed class Stv : ITableBuildingStrategy
 
     public Type SettingsType => typeof(StvSettings);
 
+    /// <summary>STV reads only the ranks, so a night that starts as STV hides OK and no (FR-016b).</summary>
+    public bool UsesOkMarks => false;
+
     public TableProposal Propose(TableBuildingInput input)
     {
         var rng = new Random(input.Seed);

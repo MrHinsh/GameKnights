@@ -2,9 +2,11 @@ using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using GameKnights.SharedKernel.Options;
 using GameKnights.Api.Client;
 using GameKnights.Api.Client.Screens;
 
@@ -31,7 +33,8 @@ public sealed class OpenLinkScreen(
     IFindAGame find,
     IClubCollection collection,
     HostCallScreen hostCall,
-    CurrentMember current)
+    CurrentMember current,
+    OptionRegistry<ITableBuildingStrategy> tableBuilding)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -165,12 +168,16 @@ public sealed class OpenLinkScreen(
             participants,
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
-            // OK and no marks are hidden where votes are counted by STV (FR-016b; per night with T142).
-            ShowOkMarks: true,
+            // OK and no marks are hidden on a night that starts as STV, the strategy it was opened with (FR-016b).
+            ShowOkMarks: UsesOkMarks(details.TableBuilding),
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled));
     }
+
+    /// <summary>Whether the night's table building strategy reads OK and no marks; an unknown or unset one does.</summary>
+    private bool UsesOkMarks(string? strategy) =>
+        tableBuilding.All.FirstOrDefault(s => string.Equals(s.Name, strategy, StringComparison.OrdinalIgnoreCase))?.UsesOkMarks ?? true;
 
     public async Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid night, string name, CancellationToken ct)
     {
