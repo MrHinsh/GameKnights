@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Past night – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.tbd{font-size:12px;font-weight:600;color:#7A4B00;background:#FFF1CC;border-radius:6px;padding:2px 6px}
+.tables{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tbl{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:12px;display:flex;gap:12px}
+.tbl .art{width:56px;height:56px;border-radius:8px;background:#1A1A1A;color:#BDBDBD;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px}
+.tbl h3{margin:0;font:800 16px/1.2 Outfit,sans-serif}
+.games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.gc{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);overflow:hidden;display:flex;flex-direction:column}
+.gc .img{height:72px;background:#1A1A1A;color:#BDBDBD;display:flex;align-items:center;justify-content:center;font-size:12px}
+.gc .body{padding:12px;display:flex;flex-direction:column;gap:6px}
+.gc h3{margin:0;font:800 16px/1.15 Outfit,sans-serif}
+.gc.off{opacity:.7}
+.who{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.who li{font-size:14px;background:#F0EDE5;border-radius:999px;padding:4px 12px}
+.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Past nights</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Person 07 ▾</button>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px; flex: 1">
+    <p class="lbl" style="color: #1767B5">Desktop · member · /past-nights/{{n.slug}} · draft 2026-12-11, awaiting approval</p>
+    <a href="PastNights.v2.dc.html" style="font-weight: 600">‹ Past nights</a>
+    <div>
+      <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Past night</p>
+      <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">{{n.title}}</h1>
+      <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">{{n.when}} · [Venue name], Glasgow</p>
+      <p style="margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px"><span class="fact">{{n.tableCount}} tables</span><span class="fact">{{n.peopleCount}} people seated</span><span class="fact">{{n.gameCount}} games offered</span></p>
+    </div>
+
+    <section class="card" aria-labelledby="tt">
+      <h2 id="tt" style="margin: 0; font: 900 28px/1.1 Outfit, sans-serif">Tables</h2>
+      <p class="help">As published that night: the game, its host and who was seated.</p>
+      <ol class="tables" aria-label="Tables">
+        <sc-for list="{{n.tables}}" as="t" hint-placeholder-count="10">
+          <li class="tbl"><div class="art">[box art]</div><div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <h3>Table {{t.no}}: {{t.game}}</h3>
+            <p style="margin: 0; font-size: 13px; color: #444">Hosted by {{t.host}} · {{t.count}} players</p>
+            <p style="margin: 0; font-size: 13px">{{t.players}}</p>
+          </div></li>
+        </sc-for>
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="go">
+      <h2 id="go" style="margin: 0; font: 900 28px/1.1 Outfit, sans-serif">Games offered</h2>
+      <p class="help">Every game a host brought, and whether it got a table.</p>
+      <ul class="games">
+        <sc-for list="{{n.games}}" as="g" hint-placeholder-count="16">
+          <li><article class="gc {{g.cls}}"><div class="img">[box art]</div><div class="body">
+            <h3>{{g.name}}</h3>
+            <p class="help">Host {{g.host}}</p>
+            <span class="pill" style="{{g.pillStyle}}; align-self: flex-start">{{g.status}}</span>
+          </div></article></li>
+        </sc-for>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="wc">
+      <h2 id="wc" style="margin: 0; font: 900 28px/1.1 Outfit, sans-serif">Who came ({{n.peopleCount}})</h2>
+      <ul class="who">
+        <sc-for list="{{n.people}}" as="p" hint-placeholder-count="42"><li>{{p}}</li></sc-for>
+      </ul>
+      <p class="help">First names, with a surname initial where two share a name.</p>
+    </section>
+
+    <nav class="pn" aria-label="Other nights">
+      <a href="#" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">‹ Previous: Monday 16 November 2026</a>
+      <a href="#" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Next: Monday 7 December 2026 ›</a>
+    </nav>
+    <p class="help">Read-only. Members and organisers see this page; visitors do not. Placeholder names only.</p>
+  </main>
+
+  <footer style="background: #0B0B0B; color: #BDBDBD; padding: 28px 24px">
+    <div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; font-size: 14px">
+      <span><span style="color: #FDB515; font-weight: 700">South Side</span> <span style="color: #2B8FE0; font-weight: 700">Board Games</span> · Glasgow</span>
+      <span>Club link: [club link] <button class="btn" style="background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #fff; min-height: 36px; margin-left: 8px">Copy</button></span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = [
+      ['Vantage', 'Willow Carter', ['Jonah', 'Priya', 'Mei', 'Tom']],
+      ['Dinosaur Island', 'Alex Archer', ['Grace', 'Callum', 'Aisha', 'Ben']],
+      ['Keyflower', 'Finn Irving', ['Ruby', 'Ewan', 'Lena', 'Marcus', 'Zoe']],
+      ['Cascadia', 'Hannah Lowe', ['Iona', 'Kit', 'Dev']],
+      ['Azul', 'Omar Price', ['Hugo', 'Tess', 'Sam K']],
+      ['Heat: Pedal to the Metal', 'Ruth Doyle', ['Ollie', 'Fern', 'Rafi']],
+      ['Ark Nova', 'Sam Bell', ['Nell', 'Jude']],
+      ['Wavelength', 'Leah Quinn', ['Ada', 'Rowan', 'Theo']],
+      ['The Crew: Mission Deep Sea', 'Isaac Moss', ['Ivy', 'Cole', 'Maya']],
+      ['Wingspan', 'Nina Ford', ['Esme', 'Luca']]
+    ];
+    const extra = [['Brass: Birmingham', 'Alex Archer'], ['Spirit Island', 'Ruth Doyle'], ['Just One', 'Leah Quinn'], ['Lost Ruins of Arnak', 'Omar Price'], ['Patchwork', 'Nina Ford'], ['Terra Mystica', 'Finn Irving']];
+    const first = (full) => full === 'Sam Bell' ? 'Sam B' : full.split(' ')[0];
+    const tables = T.map((t, i) => ({ no: i + 1, game: t[0], host: t[1], count: t[2].length + 1, players: t[2].join(', ') }));
+    const ran = { status: 'Ran', cls: '', pillStyle: 'background: #FDB515; color: #111' };
+    const not = { status: 'No table', cls: 'off', pillStyle: 'background: #fff; color: #141414; box-shadow: inset 0 0 0 2px #141414' };
+    const games = T.map((t) => ({ name: t[0], host: t[1], ...ran })).concat(extra.map((g) => ({ name: g[0], host: g[1], ...not })))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const people = T.flatMap((t) => [first(t[1])].concat(t[2])).sort();
+    return { n: { slug: '2026-11-30', title: 'Monday 30 November 2026', when: '19:00–23:00', tableCount: tables.length, peopleCount: people.length, gameCount: games.length, tables, games, people } };
+  }
+}
+</script>
+</body>
+</html>
