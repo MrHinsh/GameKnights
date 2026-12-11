@@ -52,8 +52,8 @@ public sealed class AuditAppCollection : ICollectionFixture<AuditApp>
 /// it and how. Each change goes through the app's own use cases and its outbox, then is read back from
 /// Membership's audit trail.
 /// </summary>
-[Collection(AuditAppCollection.Name)]
-public class AuditTrailCoverageTests(AuditApp app)
+// Its own app: it votes, and PrivacyTests publishes tables, which closes voting (FR-010).
+public class AuditTrailCoverageTests(AuditApp app) : IClassFixture<AuditApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -71,12 +71,16 @@ public class AuditTrailCoverageTests(AuditApp app)
         var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)).Select(o => o.GameId).ToList();
 
         // Through the club link: Jo registers and votes as himself, with no account.
-        Assert.True((await sp.GetRequiredService<IRegister>().RegisterAsync(night, gus, null, Channel.OpenLink, Ct)).IsSuccess);
-        Assert.True((await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, gus, [offered[0]], [], [], null, Channel.OpenLink, Ct)).IsSuccess);
+        var registered = await sp.GetRequiredService<IRegister>().RegisterAsync(night, gus, null, Channel.OpenLink, Ct);
+        Assert.True(registered.IsSuccess, registered.Refusal?.Message);
+        var voted = await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, gus, [offered[0]], [], [], null, Channel.OpenLink, Ct);
+        Assert.True(voted.IsSuccess, voted.Refusal?.Message);
 
         // By proxy: the organiser registers Indy and enters Indy's picks for them.
-        Assert.True((await sp.GetRequiredService<IRegister>().RegisterAsync(night, indy, alex, Channel.Proxy, Ct)).IsSuccess);
-        Assert.True((await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, indy, [offered[1]], [], [], alex, Channel.Proxy, Ct)).IsSuccess);
+        var proxyRegistered = await sp.GetRequiredService<IRegister>().RegisterAsync(night, indy, alex, Channel.Proxy, Ct);
+        Assert.True(proxyRegistered.IsSuccess, proxyRegistered.Refusal?.Message);
+        var proxyVoted = await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, indy, [offered[1]], [], [], alex, Channel.Proxy, Ct);
+        Assert.True(proxyVoted.IsSuccess, proxyVoted.Refusal?.Message);
 
         // An organiser override: tables are built, then the organiser seats Jo by hand.
         var arrange = sp.GetRequiredService<IArrangeSeating>();
