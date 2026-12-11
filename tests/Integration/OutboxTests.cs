@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 
 namespace GameKnights.Tests.Integration;
@@ -36,6 +37,18 @@ public sealed class SqlServerApp : IAsyncLifetime
         foreach (var resource in builder.Resources.Where(r => r.Name is "app" or "mail").ToList())
         {
             builder.Resources.Remove(resource);
+        }
+
+        // The AppHost keeps its SQL container for local runs (Persistent), and Aspire names a persistent
+        // container after the AppHost's folder, so every clean export left one more SQL Server running.
+        // Tests use a container that lives only as long as the run.
+        foreach (var resource in builder.Resources.Where(r => r.Annotations.OfType<ContainerLifetimeAnnotation>().Any()))
+        {
+            foreach (var lifetime in resource.Annotations.OfType<ContainerLifetimeAnnotation>().ToList())
+            {
+                resource.Annotations.Remove(lifetime);
+            }
+            resource.Annotations.Add(new ContainerLifetimeAnnotation { Lifetime = ContainerLifetime.Session });
         }
 
         _aspire = await builder.BuildAsync(ct);
