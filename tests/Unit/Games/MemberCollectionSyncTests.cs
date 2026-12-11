@@ -47,6 +47,34 @@ public class MemberCollectionSyncTests
         public void Add(MemberCollection collection) => All.Add(collection);
         public void Remove(MemberCollection collection) => All.Remove(collection);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+
+        // The store's query in memory; the SQL one is tested against SQLite in Integration (CollectionQueryTests).
+        public Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct)
+        {
+            var entries = All.SelectMany(c => c.Entries).ToList();
+            var owned = entries.Where(e => e.Owned).ToList();
+            var games = Games?.All ?? [];
+            var rows = owned.GroupBy(e => e.BggId).Select(g =>
+                {
+                    var game = games.FirstOrDefault(x => x.BggId == g.Key);
+                    return (Key: new CollectionKey(g.Key, game?.Id), Name: game?.Name ?? g.Min(e => e.Name)!, Game: game, Owners: g.Select(e => e.PersonId).ToList());
+                })
+                .Concat(games.Where(g => g.BggId is null).Select(g => (Key: new CollectionKey(null, g.Id), g.Name, Game: (Game?)g, Owners: g.AddedBy is { } a ? [a] : new List<PersonId>())))
+                .ToList();
+            var w = (Func<Game?, decimal>)(g => g?.Weight ?? 0m);
+            var matching = rows.Where(r =>
+                !q.MatchesNothing
+                && (q.Name is null || r.Name.Contains(q.Name, StringComparison.OrdinalIgnoreCase))
+                && (q.WeightOver is not { } o || w(r.Game) > o) && (q.WeightFrom is not { } f || w(r.Game) >= f)
+                && (q.WeightBelow is not { } b || w(r.Game) < b) && (q.WeightAtMost is not { } m || w(r.Game) <= m)
+                && (q.Owner is not { } owner || r.Owners.Contains(owner))
+                && (q.Mechanism is null || (r.Game?.Mechanisms ?? []).Contains(q.Mechanism))
+                && (q.Types.Count == 0 && !q.Unclassified || (r.Game?.GameTypes ?? []).Any(q.Types.Contains) || q.Unclassified && (r.Game?.GameTypes ?? []).Count == 0))
+                .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            return Task.FromResult(new CollectionSlice(
+                [.. matching.Skip(q.Skip).Take(q.Take).Select(r => r.Key)], rows.Count, matching.Count,
+                [.. rows.SelectMany(r => r.Owners).Distinct()], [.. rows.SelectMany(r => r.Game?.Mechanisms ?? []).Distinct().Order()]));
+        }
     }
 
     private sealed class FakeBggCollections : IMemberCollectionImport

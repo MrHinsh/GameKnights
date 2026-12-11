@@ -16,10 +16,29 @@ public interface IMemberCollectionRepository
     Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>BGG ids in members' collections that have no game details cached yet.</summary>
     Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct);
+    /// <summary>
+    /// One page of the club's collection (owned BGG games and games not on BGG), filtered, counted and ordered by name in
+    /// the store, with the owners and mechanisms the whole collection has for the filters.
+    /// </summary>
+    Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct);
     void Add(MemberCollection collection);
     void Remove(MemberCollection collection);
     Task SaveAsync(CancellationToken ct);
 }
+
+/// <summary>
+/// The Collection's filters as the store runs them (board 21). Weight bounds: Over and Below are exclusive, From inclusive,
+/// AtMost inclusive; a game with no details has weight 0. Types: any of them, or Unclassified for a game with none.
+/// </summary>
+public sealed record CollectionSearch(
+    string? Name, decimal? WeightOver, decimal? WeightFrom, decimal? WeightBelow, decimal? WeightAtMost, bool MatchesNothing,
+    PersonId? Owner, string? Mechanism, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take);
+
+/// <summary>A game in the collection: by BGG id, or (for a game not on BGG) by its game id.</summary>
+public sealed record CollectionKey(int? BggId, GameId? GameId);
+
+public sealed record CollectionSlice(
+    IReadOnlyList<CollectionKey> Page, int Total, int Matching, IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms);
 
 /// <summary>
 /// Keeps members' BGG collections in the library (T236, T240). A sync is a queued job: the minute worker runs
@@ -178,33 +197,78 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
         _ => "Very heavy",
     };
 
+    /// <summary>
+    /// The filters, counts, order and paging run in the store (board 21); only the page's games are read in full, with
+    /// their owners and want-to-play.
+    /// </summary>
     public async Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, CancellationToken ct)
     {
-        var entries = await collections.GetEntriesAsync(ct);
-        var owned = entries.Where(e => e.Owned).GroupBy(e => e.BggId).ToList();
-        var cached = (await games.GetByBggIdsAsync(owned.Select(g => g.Key).ToList(), ct)).ToDictionary(g => g.BggId!.Value);
-        var notOnBgg = await games.GetNotOnBggAsync(ct);
-        var names = await NamesAsync(entries.Select(e => e.PersonId).Concat(notOnBgg.Where(g => g.AddedBy is not null).Select(g => g.AddedBy!.Value)), ct);
-        var wanted = entries.Where(e => e.WantToPlay).ToLookup(e => e.BggId);
-
-        var all = owned
-            .Select(g =>
-            {
-                var game = cached.TryGetValue(g.Key, out var c) ? c.ToDto() : null;
-                return new CollectionGameDto(g.Key, game?.Name ?? g.First().Name, game, Interest(g, wanted[g.Key], names), null);
-            })
-            .Concat(notOnBgg.Select(g => new CollectionGameDto(
-                null, g.Name, g.ToDto(), new ClubInterestDto([], []), g.AddedBy is { } by && names.TryGetValue(by, out var n) ? new PersonSummaryName(by, n) : null)))
-            .ToList();
-
-        var matching = all.Where(g => Matches(g, filter)).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var page = Math.Max(1, filter.Page);
-        var owners = all.SelectMany(g => g.Interest.Owners.Concat(g.AddedBy is { } a ? [a] : []))
-            .DistinctBy(p => p.Id).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        var mechanisms = all.SelectMany(g => g.Game?.Mechanisms ?? []).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToList();
-        return new CollectionPageDto(
-            matching.Skip((page - 1) * CollectionFilter.PageSize).Take(CollectionFilter.PageSize).ToList(),
-            all.Count, matching.Count, page, owners, mechanisms);
+        var slice = await collections.FindAsync(Query(filter, (page - 1) * CollectionFilter.PageSize, CollectionFilter.PageSize), ct);
+
+        var bggIds = slice.Page.Select(k => k.BggId).OfType<int>().ToList();
+        var cached = (await games.GetByBggIdsAsync(bggIds, ct)).ToDictionary(g => g.BggId!.Value);
+        var own = (await games.GetManyAsync(slice.Page.Select(k => k.GameId).OfType<GameId>().ToList(), ct)).ToDictionary(g => g.Id);
+        var entries = bggIds.Count == 0 ? [] : await collections.GetEntriesForAsync(bggIds, ct);
+        var names = await NamesAsync(entries.Select(e => e.PersonId).Concat(own.Values.Select(g => g.AddedBy).OfType<PersonId>()).Concat(slice.Owners), ct);
+        var wanted = entries.Where(e => e.WantToPlay).ToLookup(e => e.BggId);
+        var owners = entries.Where(e => e.Owned).ToLookup(e => e.BggId);
+
+        var shown = slice.Page.Select(k =>
+        {
+            if (k.BggId is { } id)
+            {
+                var game = cached.TryGetValue(id, out var c) ? c.ToDto() : null;
+                return new CollectionGameDto(id, game?.Name ?? owners[id].Select(e => e.Name).Min(StringComparer.Ordinal) ?? "", game, Interest(owners[id], wanted[id], names), null);
+            }
+
+            var g = own[k.GameId!.Value];
+            return new CollectionGameDto(null, g.Name, g.ToDto(), new ClubInterestDto([], []),
+                g.AddedBy is { } by && names.TryGetValue(by, out var n) ? new PersonSummaryName(by, n) : null);
+        }).ToList();
+
+        var everyOwner = slice.Owners.Select(id => new PersonSummaryName(id, names.TryGetValue(id, out var n) ? n : "A member"))
+            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return new CollectionPageDto(shown, slice.Total, slice.Matching, page, everyOwner, slice.Mechanisms);
+    }
+
+    /// <summary>The page's filters as the store runs them; an unknown complexity band matches nothing.</summary>
+    public static CollectionSearch Query(CollectionFilter f, int skip, int take)
+    {
+        decimal? over = null, from = null, below = null, atMost = null;
+        var nothing = false;
+        switch (f.Complexity?.Trim())
+        {
+            case null or "":
+                break;
+            case NotRated:
+                atMost = 0m;
+                break;
+            case "Light":
+                over = 0m;
+                below = 2.0m;
+                break;
+            case "Medium":
+                from = 2.0m;
+                below = 3.0m;
+                break;
+            case "Heavy":
+                from = 3.0m;
+                below = 4.0m;
+                break;
+            case "Very heavy":
+                from = 4.0m;
+                break;
+            default:
+                nothing = true;
+                break;
+        }
+
+        var choices = GameTypes.NormaliseChoices(f.GameTypes);
+        return new CollectionSearch(
+            string.IsNullOrWhiteSpace(f.Name) ? null : f.Name.Trim(), over, from, below, atMost, nothing, f.Owner,
+            string.IsNullOrWhiteSpace(f.Mechanism) ? null : f.Mechanism.Trim(),
+            [.. choices.Where(c => c != GameTypes.Unclassified)], choices.Contains(GameTypes.Unclassified), skip, take);
     }
 
     public async Task<IReadOnlyDictionary<int, ClubInterestDto>> InterestAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
@@ -233,13 +297,6 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
 
     private async Task<IReadOnlyDictionary<PersonId, string>> NamesAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
         (await people.GetManyAsync(ids.Distinct().ToList(), ct)).ToDictionary(p => p.Key, p => p.Value.DisplayName);
-
-    private static bool Matches(CollectionGameDto g, CollectionFilter f) =>
-        (string.IsNullOrWhiteSpace(f.Name) || g.Name.Contains(f.Name.Trim(), StringComparison.OrdinalIgnoreCase))
-        && (string.IsNullOrWhiteSpace(f.Complexity) || Band(g.Game?.Weight ?? 0m) == f.Complexity)
-        && (f.Owner is not { } owner || g.Interest.Owners.Any(o => o.Id == owner) || g.AddedBy?.Id == owner)
-        && (string.IsNullOrWhiteSpace(f.Mechanism) || (g.Game?.Mechanisms ?? []).Contains(f.Mechanism, StringComparer.OrdinalIgnoreCase))
-        && GameTypes.Matches(g.Game?.GameTypes, f.GameTypes);
 }
 
 /// <summary>

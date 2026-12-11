@@ -48,20 +48,14 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
                     v => System.Text.Json.JsonSerializer.Deserialize<List<ExpansionLink>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ExpansionLink>(),
                     new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ExpansionLink>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
             e.Ignore(g => g.Mechanisms);
-            e.Property<List<string>>("_mechanisms")
-                .HasColumnName("Mechanisms")
-                .HasConversion(
-                    v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                    v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>(),
-                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
+            // Mechanisms and types are primitive collections (a JSON array in one column, as before), so the Collection's
+            // filters query them in the database (board 21).
+            e.PrimitiveCollection<List<string>>("_mechanisms")
+                .HasColumnName("Mechanisms");
             e.Ignore(g => g.GameTypes);
-            e.Property<List<string>>("_gameTypes")
+            e.PrimitiveCollection<List<string>>("_gameTypes")
                 .HasColumnName("GameTypes")
-                .HasMaxLength(300)
-                .HasConversion(
-                    v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                    v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>(),
-                    new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>((a, b) => a!.SequenceEqual(b!), v => v.Count, v => v.ToList()));
+                .HasMaxLength(300);
             e.Property(g => g.Description).HasMaxLength(Game.DescriptionLength);
             e.Property(g => g.Weight).HasPrecision(4, 2);
             e.Property(g => g.BggRating).HasPrecision(4, 2);
@@ -152,6 +146,116 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
             .Select(e => e.BggId).Distinct()
             .Where(id => !db.Games.Any(g => g.BggId == id))
             .OrderBy(id => id).Take(take).ToListAsync(ct);
+
+    /// <summary>
+    /// The Collection's page in SQL (board 21): owned BGG games (one row per BGG id, its cached game if any) and games not
+    /// on BGG, each filtered, then together counted, ordered by name and paged.
+    /// </summary>
+    public async Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct)
+    {
+        var owned = db.CollectionEntries.Where(e => e.Owned);
+        var bgg =
+            from id in owned.Select(e => e.BggId).Distinct()
+            join g in db.Games on (int?)id equals g.BggId into cached
+            from g in cached.DefaultIfEmpty()
+            select new CollectionRow
+            {
+                BggId = id,
+                GameId = (GameId?)g!.Id,
+                Name = g == null ? owned.Where(e => e.BggId == id).Min(e => e.Name)! : g.Name,
+                Weight = g == null ? 0m : g.Weight,
+                AddedBy = g!.AddedBy,
+            };
+        var notOnBgg = db.Games.Where(g => g.BggId == null).Select(g => new CollectionRow
+        {
+            BggId = g.BggId,
+            GameId = g.Id,
+            Name = g.Name,
+            Weight = g.Weight,
+            AddedBy = g.AddedBy,
+        });
+        var all = bgg.Concat(notOnBgg);
+
+        var rows = all;
+        if (q.MatchesNothing)
+        {
+            rows = rows.Where(_ => false);
+        }
+
+        if (q.Name is { } name)
+        {
+            var pattern = "%" + name.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            rows = rows.Where(r => EF.Functions.Like(r.Name, pattern, "\\"));
+        }
+
+        if (q.WeightOver is { } over)
+        {
+            rows = rows.Where(r => r.Weight > over);
+        }
+
+        if (q.WeightFrom is { } from)
+        {
+            rows = rows.Where(r => r.Weight >= from);
+        }
+
+        if (q.WeightBelow is { } below)
+        {
+            rows = rows.Where(r => r.Weight < below);
+        }
+
+        if (q.WeightAtMost is { } atMost)
+        {
+            rows = rows.Where(r => r.Weight <= atMost);
+        }
+
+        if (q.Owner is { } owner)
+        {
+            rows = rows.Where(r => r.AddedBy == owner || owned.Any(e => e.PersonId == owner && (int?)e.BggId == r.BggId));
+        }
+
+        if (q.Mechanism is { } mechanism)
+        {
+            rows = rows.Where(r => db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_mechanisms").Contains(mechanism)));
+        }
+
+        if (q.Types.Count > 0 || q.Unclassified)
+        {
+            var types = q.Types.ToList();
+            var unclassified = q.Unclassified;
+            rows = rows.Where(r =>
+                (unclassified && (r.GameId == null || db.Games.Any(g => g.Id == r.GameId && !EF.Property<List<string>>(g, "_gameTypes").Any())))
+                || db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_gameTypes").Any(t => types.Contains(t))));
+        }
+
+        var total = await all.CountAsync(ct);
+        var matching = await rows.CountAsync(ct);
+        // By name, case ignored (SQLite compares in binary unless told; SQL Server's collation already ignores case).
+        var ordered = db.Database.IsSqlite() ? rows.OrderBy(r => EF.Functions.Collate(r.Name, "NOCASE")) : rows.OrderBy(r => r.Name);
+        var page = await ordered.ThenBy(r => r.BggId).Skip(q.Skip).Take(q.Take)
+            .Select(r => new { r.BggId, r.GameId }).ToListAsync(ct);
+
+        var owners = await owned.Select(e => e.PersonId).Distinct().ToListAsync(ct);
+        var adders = await db.Games.Where(g => g.BggId == null && g.AddedBy != null).Select(g => g.AddedBy!.Value).Distinct().ToListAsync(ct);
+        // The mechanism filter's choices: only that one column of the collection's games is read (SQLite has no APPLY to flatten it).
+        var mechanisms = await db.Games
+            .Where(g => (g.BggId == null) || owned.Any(e => (int?)e.BggId == g.BggId))
+            .Select(g => EF.Property<List<string>>(g, "_mechanisms"))
+            .ToListAsync(ct);
+
+        return new CollectionSlice(
+            [.. page.Select(p => new CollectionKey(p.BggId, p.GameId))], total, matching,
+            [.. owners.Concat(adders).Distinct()], [.. mechanisms.SelectMany(m => m).Distinct().Order(StringComparer.OrdinalIgnoreCase)]);
+    }
+
+    /// <summary>One row of the Collection as SQL sees it, before its details are read.</summary>
+    private sealed class CollectionRow
+    {
+        public int? BggId { get; init; }
+        public GameId? GameId { get; init; }
+        public string Name { get; init; } = "";
+        public decimal Weight { get; init; }
+        public PersonId? AddedBy { get; init; }
+    }
 
     public void Add(MemberCollection collection) => db.MemberCollections.Add(collection);
 

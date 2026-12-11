@@ -1,0 +1,126 @@
+using GameKnights.Library.Application;
+using GameKnights.Library.Contracts;
+using GameKnights.Library.Data;
+using GameKnights.Library.Domain;
+using GameKnights.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+
+namespace GameKnights.Tests.Integration;
+
+/// <summary>
+/// The Collection (board 21) is filtered, counted, ordered and paged in the database: by name, complexity, owner,
+/// mechanism and game type (types and mechanisms queried in SQL), through the migrated SQLite database. Games stored
+/// before the change, as JSON written by the old converter, are still read and found.
+/// </summary>
+public sealed class CollectionQueryTests : IDisposable
+{
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"games-{Guid.NewGuid():N}.db");
+    private static readonly PersonId Bella = PersonId.New();
+    private static readonly PersonId Callum = PersonId.New();
+    private static readonly PersonId Daisy = PersonId.New();
+
+    private GamesDbContext NewContext() => new(new DbContextOptionsBuilder<GamesDbContext>()
+        .UseSqlite($"Data Source={_file}", s => s.MigrationsHistoryTable("games___Migrations"))
+        .Options);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private async Task SeedAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await using var db = NewContext();
+        await db.Database.MigrateAsync(Ct);
+        db.Games.Add(Game.FromReference(new GameReferenceData(5, "acquire", null, 2, 6, 4, 90, 2.5m, 7.1m,
+            Mechanisms: ["Hand Management", "Stock Holding"], GameTypes: [GameTypes.Strategy]), now));
+        db.Games.Add(Game.FromReference(new GameReferenceData(11, "Bohnanza", null, 2, 7, 5, 45, 1.6m, 7.0m,
+            Mechanisms: ["Trading", "Hand Management"], GameTypes: [GameTypes.Family, GameTypes.Party]), now));
+        db.Games.Add(Game.NotOnBgg(new OwnGameInput("Club-made game", 3, 6, 40), Daisy, now));
+        var bella = MemberCollection.Start(Bella, "bella", now);
+        bella.Merge([new CollectionItem(5, "Acquire", true, false), new CollectionItem(13, "Catan (details on the way)", true, false)], now);
+        var callum = MemberCollection.Start(Callum, "callum", now);
+        callum.Merge([new CollectionItem(5, "Acquire", true, true), new CollectionItem(11, "Bohnanza", true, false), new CollectionItem(822, "Carcassonne", false, true)], now);
+        db.MemberCollections.AddRange(bella, callum);
+        await db.SaveChangesAsync(Ct);
+
+        // A game as the old converter stored it: types and mechanisms as plain JSON text.
+        await db.Database.ExecuteSqlRawAsync(
+            "INSERT INTO games_Game (Id, BggId, Name, MinPlayers, MaxPlayers, PlayingTimeMinutes, Weight, BggRating, FetchedAt, Expansions, Mechanisms, GameTypes) " +
+            "VALUES ('6b7d9e1a-0000-4000-8000-000000000042', 42, 'Tigris & Euphrates', 2, 4, 90, '3.5', '7.9', '2026-12-01 00:00:00+00:00', '[]', '[\"Tile Placement\"]', '[\"Strategy\",\"Abstract\"]')",
+            Ct);
+        await db.Database.ExecuteSqlRawAsync("INSERT INTO games_CollectionEntry (PersonId, BggId, Name, Owned, WantToPlay) VALUES ({0}, 42, 'Tigris & Euphrates', 1, 0)", [Bella.Value], Ct);
+    }
+
+    private async Task<(CollectionSlice Slice, List<string> Names)> FindAsync(CollectionFilter filter, int skip = 0, int take = 24)
+    {
+        await using var db = NewContext();
+        var slice = await new MemberCollectionRepository(db).FindAsync(ClubCollection.Query(filter, skip, take), Ct);
+        var games = await db.Games.ToListAsync(Ct);
+        var entries = await db.CollectionEntries.ToListAsync(Ct);
+        var names = slice.Page.Select(k => k.BggId is { } id
+            ? games.FirstOrDefault(g => g.BggId == id)?.Name ?? entries.First(e => e.BggId == id).Name
+            : games.Single(g => g.Id == k.GameId).Name).ToList();
+        return (slice, names);
+    }
+
+    [Fact]
+    public async Task The_collection_is_owned_games_and_games_not_on_BGG_by_name_ignoring_case_with_its_owners_and_mechanisms()
+    {
+        await SeedAsync();
+
+        var (all, names) = await FindAsync(new CollectionFilter());
+
+        Assert.Equal(["acquire", "Bohnanza", "Catan (details on the way)", "Club-made game", "Tigris & Euphrates"], names);
+        Assert.Equal((5, 5), (all.Total, all.Matching));
+        Assert.Equal(new[] { Bella, Callum, Daisy }.OrderBy(p => p.Value), all.Owners.OrderBy(p => p.Value));
+        Assert.Equal(["Hand Management", "Stock Holding", "Tile Placement", "Trading"], all.Mechanisms);
+    }
+
+    [Fact]
+    public async Task Each_filter_runs_in_the_database()
+    {
+        await SeedAsync();
+
+        Assert.Equal(["Bohnanza"], (await FindAsync(new CollectionFilter(Name: "BOHN"))).Names);
+        Assert.Equal(["Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Name: "& eu"))).Names);
+        Assert.Equal(["Bohnanza"], (await FindAsync(new CollectionFilter(Complexity: "Light"))).Names);
+        Assert.Equal(["acquire"], (await FindAsync(new CollectionFilter(Complexity: "Medium"))).Names);
+        Assert.Equal(["Catan (details on the way)", "Club-made game"], (await FindAsync(new CollectionFilter(Complexity: ClubCollection.NotRated))).Names);
+        Assert.Empty((await FindAsync(new CollectionFilter(Complexity: "Enormous"))).Names);
+        Assert.Equal(["acquire", "Catan (details on the way)", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Owner: Bella))).Names);
+        Assert.Equal(["Club-made game"], (await FindAsync(new CollectionFilter(Owner: Daisy))).Names);
+        Assert.Equal(["acquire", "Bohnanza"], (await FindAsync(new CollectionFilter(Mechanism: "Hand Management"))).Names);
+        Assert.Equal(["Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Mechanism: "Tile Placement"))).Names);
+    }
+
+    [Fact]
+    public async Task Game_types_match_any_chosen_and_Unclassified_matches_a_game_with_none_including_stored_ones()
+    {
+        await SeedAsync();
+
+        Assert.Equal(["acquire", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(GameTypes: [GameTypes.Strategy]))).Names);
+        Assert.Equal(["Bohnanza", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(GameTypes: [GameTypes.Abstract, GameTypes.Party]))).Names);
+        Assert.Equal(["Catan (details on the way)", "Club-made game"], (await FindAsync(new CollectionFilter(GameTypes: [GameTypes.Unclassified]))).Names);
+
+        await using var db = NewContext();
+        var kept = await db.Games.SingleAsync(g => g.BggId == 42, Ct);
+        Assert.Equal([GameTypes.Strategy, "Abstract"], kept.GameTypes);
+        Assert.Equal(["Tile Placement"], kept.Mechanisms);
+    }
+
+    [Fact]
+    public async Task Pages_are_taken_in_the_database_after_the_count()
+    {
+        await SeedAsync();
+
+        var (second, names) = await FindAsync(new CollectionFilter(), skip: 2, take: 2);
+
+        Assert.Equal(["Catan (details on the way)", "Club-made game"], names);
+        Assert.Equal((5, 5), (second.Total, second.Matching));
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(_file);
+    }
+}
