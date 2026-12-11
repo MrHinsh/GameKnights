@@ -156,11 +156,11 @@ else
             }
             else
             {
-                <p>No account needed. Add your name, then pick your top @View.MaxRanks.</p>
                 @if (Who is { } known)
                 {
-                    @* A known viewer (account, or the name this browser remembers) is never asked who they are again. *@
-                    @if (View.Participants.All(p => p.Id != known))
+                    @* A known viewer (account, or the name this browser remembers) is never asked who they are again,
+                       and sees only their own status: "Add your name" is for a browser with no name (UX-0002, FR-055d). *@
+                    @if (View.Participants.FirstOrDefault(p => p.Id == known) is not { } coming)
                     {
                         <div class="row">
                             <button class="primary" disabled="@Busy" @onclick="RegisterThisNight">I'm coming</button>
@@ -169,6 +169,10 @@ else
                     else
                     {
                         <p class="ok">You're coming.</p>
+                        <div class="row">
+                            <a class="button" href="@PicksHref(coming)">Change picks</a>
+                            <button disabled="@Busy" @onclick="NotComing">Can't make it</button>
+                        </div>
                     }
                     @if (SignedIn is null && (View.KnownNames.FirstOrDefault(k => k.Id == known)?.Name ?? View.Participants.FirstOrDefault(p => p.Id == known)?.FirstName) is { } myName)
                     {
@@ -177,6 +181,7 @@ else
                 }
                 else
                 {
+                    <p>No account needed. Add your name, then pick your top @View.MaxRanks.</p>
                     <label for="newname">Not on the list? Type your name</label>
                     <div class="row">
                         <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
@@ -500,6 +505,19 @@ else
         if (r.Ok)
         {
             await Added(r.Value!);
+        }
+
+        return r.Ok ? null : r.Message;
+    });
+
+    /// <summary>"Can't make it": the viewer takes their own name off this night (the same operation as the picks page's).</summary>
+    private async Task NotComing() => await Run(async () =>
+    {
+        var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
+        if (r.Ok)
+        {
+            await Reload();
+            Status = "You're no longer coming to this night.";
         }
 
         return r.Ok ? null : r.Message;
