@@ -45,8 +45,9 @@ h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
     <div style="max-width: 1160px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
       <p class="lbl" style="color: #1767B5">Board 36 · desktop · How this night works · redrawn 2026-12-11, awaiting approval</p>
       <span style="margin-left: auto; font-size: 14px; font-weight: 600">Night</span>
-      <div class="seg" role="group" aria-label="Night"><button aria-pressed="{{isHand}}" onClick="{{toHand}}">Monday 14 December · Democracy, By hand</button><button aria-pressed="{{isStv}}" onClick="{{toStv}}">Monday 21 December · Democracy, STV</button></div>
+      <div class="seg" role="group" aria-label="Night"><button aria-pressed="{{isHand}}" onClick="{{toHand}}">Monday 14 December · Democracy, By hand</button><button aria-pressed="{{isStv}}" onClick="{{toStv}}">Monday 21 December · Democracy, STV</button><button aria-pressed="{{isSort}}" onClick="{{toSort}}">Monday 28 December · Sortition</button></div>
     </div>
+    <sc-if value="{{isSort}}" hint-placeholder-val="{{ false }}"><p class="help" style="max-width: 1160px; margin: 0 auto; padding: 0 24px 10px">Sortition isn't built in slice 1 (FR-049): shown to prove the guide follows the selection mode.</p></sc-if>
   </div>
 
   <header style="background: #0B0B0B; color: #fff">
@@ -64,7 +65,7 @@ h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
     <div>
       <a href="FirstSteps.dc.html" style="font-weight: 600">← Back to {{date}}</a>
       <h1 style="margin: 10px 0 0; font: 900 48px/1.05 Outfit, sans-serif">How this night works</h1>
-      <p style="margin: 10px 0 0; font-size: 18px; color: #3D3D3D; max-width: 720px">{{date}} runs as <strong>Democracy</strong>, with tables built <strong>{{tbName}}</strong>. Everything below comes from this night's settings, so another night may read differently.</p>
+      <p style="margin: 10px 0 0; font-size: 18px; color: #3D3D3D; max-width: 720px">{{date}} runs as <strong>{{modeName}}</strong>, with tables built <strong>{{tbName}}</strong>. Everything below comes from this night's settings, so another night may read differently.</p>
     </div>
 
     <section class="card" aria-labelledby="phases">
@@ -164,13 +165,31 @@ class Component extends DCLogic {
       ['Stats', 'Stats.dc.html', 'What the club plays most, and what you play.'],
       ['My account', 'MeProfile.dc.html', 'Your name, email and notifications.']
     ].map((w) => ({ name: w[0], href: w[1], text: w[2] }));
-    return {
-      isHand: !stv, isStv: stv,
-      toHand: () => this.setState({ night: 'hand' }), toStv: () => this.setState({ night: 'stv' }),
-      date: stv ? 'Monday 21 December' : 'Monday 14 December',
-      tbName: stv ? 'by STV' : 'by hand', tbName2: tb,
-      applyText: stv ? 'If a hard rule rules you out of a game, your vote moves to your next choice. Soft rules settle who stays when a game is full.' : 'The organiser sees a warning on any seat that breaks a hard rule, and a hint for a soft one, and decides.',
-      phases, rules, good, places
+    const SORT = this.state.night === 'sort';
+    const sortPhases = [
+      { title: 'Raffle', when: '[when the draw is made]', paras: [
+        { text: 'Hosts are drawn by lottery from the members who switched on "Volunteer as Table Host". Each night you come since you last hosted adds a ticket; being drawn sets you back to 1. You can always see your own tickets, and everyone\'s once the draw is done.', src: 'Host selection → Raffle' }
+      ] },
+      { title: 'Host pick', when: 'within 24 hours of the draw', paras: [
+        { text: 'If you\'re drawn, you\'re told, and you pick exactly one game you can bring: you host one table. If you decline or run out of time, you keep your tickets and the place passes to the next name drawn.', src: 'Game offering → Host picks (Sortition: 1 game)' }
+      ] },
+      { title: 'Claiming', when: 'cut-off [day] [time]', paras: [
+        { text: 'No voting tonight. When claiming opens you\'re told, and you claim a seat at any game up to its player count. You can change your claim until the cut-off. Anyone without a seat at the cut-off goes on the organiser\'s list to be seated by hand.', src: 'Table building → Players claim seats' },
+        { text: 'There is no ballot on this night.', src: 'Participant choice → None' }
+      ] }
+    ].map((p, i) => ({ n: i + 1, title: p.title, when: p.when, paras: p.paras, cls: '' }));
+    const sortGood = [
+      { text: 'You can opt out of hosting for a week and keep your tickets.', src: 'Host selection → Raffle' },
+      { text: 'Each game shows how it\'s learned: "Watch a video", "Willing to teach" or "Must watch a video". It\'s a suggestion, never a rule.', src: 'Game offering → Host picks' },
+      { text: 'If you aren\'t online when claiming opens, you aren\'t forgotten: an organiser seats you.', src: 'Table building → Players claim seats' }
+    ];
+    return {      isHand: !stv && !SORT, isStv: stv, isSort: SORT,
+      toHand: () => this.setState({ night: 'hand' }), toStv: () => this.setState({ night: 'stv' }), toSort: () => this.setState({ night: 'sort' }),
+      date: SORT ? 'Monday 28 December' : stv ? 'Monday 21 December' : 'Monday 14 December',
+      modeName: SORT ? 'Sortition' : 'Democracy',
+      tbName: SORT ? 'by players claiming seats' : stv ? 'by STV' : 'by hand', tbName2: SORT ? 'Players claim seats' : tb,
+      applyText: SORT ? 'A claim that would break a hard rule is refused, with the reason; a soft rule shows as a hint beside the seat.' : stv ? 'If a hard rule rules you out of a game, your vote moves to your next choice. Soft rules settle who stays when a game is full.' : 'The organiser sees a warning on any seat that breaks a hard rule, and a hint for a soft one, and decides.',
+      phases: SORT ? sortPhases : phases, rules, good: SORT ? sortGood : good, places
     };
   }
 }

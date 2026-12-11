@@ -47,7 +47,7 @@ h2{margin:0 0 6px;font:800 24px Outfit,sans-serif}
   <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 40px">
     <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
       <p style="margin: 0; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #2B8FE0">Board 35b · Home with First steps (compact) · redrawn 2026-12-11, awaiting approval</p>
-      <div class="seg" role="group" aria-label="Night" style="margin-left: auto"><button aria-pressed="{{nHand}}" onClick="{{toHand}}">14 Dec · By hand</button><button aria-pressed="{{nStv}}" onClick="{{toStv}}">21 Dec · STV</button><button aria-pressed="{{nNone}}" onClick="{{toNone}}">Social, no voting</button></div>
+      <div class="seg" role="group" aria-label="Night" style="margin-left: auto"><button aria-pressed="{{nHand}}" onClick="{{toHand}}">14 Dec · By hand</button><button aria-pressed="{{nStv}}" onClick="{{toStv}}">21 Dec · STV</button><button aria-pressed="{{nNone}}" onClick="{{toNone}}">Social, no voting</button><button aria-pressed="{{nSort}}" onClick="{{toSort}}">28 Dec · Sortition</button></div><sc-if value="{{nSort}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; opacity: .8">Sortition isn't built in slice 1 (FR-049): shown to prove the guide follows the selection mode.</span></sc-if>
       <button class="btn" onClick="{{reset}}" style="background: #1A1A1A; color: #fff; box-shadow: inset 0 0 0 2px #333; min-height: 40px">Start again</button>
     </div>
     <div style="display: flex; flex-direction: column; gap: 24px">
@@ -115,9 +115,9 @@ h2{margin:0 0 6px;font:800 24px Outfit,sans-serif}
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { night: 'hand', done: 0, hidden: false }; }
   renderVals() {
-    const s = this.state, night = s.night, stv = night === 'stv', none = night === 'none';
+    const s = this.state, night = s.night, stv = night === 'stv', sort = night === 'sort', none = night === 'none' || sort;
     // Each step is supplied by the strategy chosen at an extension point; a strategy not chosen adds no step.
-    const S = [
+    const S0 = [
       { title: "Say you're coming", line: "Tell us you'll be there.", btn: "I'm coming", src: 'the game night (sign-up)' },
       none ? null : stv
         ? { title: 'Pick your top 3', line: 'Up to 3 games you want, best first. No OK or no marks tonight. Voting closes {day} {time}.', btn: 'Pick games', src: 'Participant choice → Ranked choice (STV night)' }
@@ -125,15 +125,23 @@ class Component extends DCLogic {
       { title: 'Offer a game (optional)', line: 'Bring one and host it. Host call closes {day} {time}.', btn: 'Offer a game', skip: true, src: 'Host selection → Open host call' },
       { title: 'See your table', line: 'Shown on the night page when an organiser publishes the tables.', btn: 'Got it', src: 'Table building → ' + (stv ? 'STV' : 'By hand') }
     ].filter(Boolean);
+    const sortSteps = [
+      { title: "Say you're coming", line: "Add your name, or pick yourself from the list. Only people coming are in the draw.", btn: "I'm coming", target: null, pick: false, src: 'the game night (sign-up)' },
+      { title: 'Enter the host raffle', line: 'Optional. Switch on "Volunteer as Table Host". Draw [day] [time].', btn: 'Volunteer', target: null, skip: true, src: 'Host selection → Raffle' },
+      { title: "If you're drawn, bring one game", line: 'Pick exactly one game within 24 hours of the draw.', btn: 'Got it', target: null, src: 'Game offering → Host picks' },
+      { title: 'Claim a seat when seats open', line: "You're told when claiming opens. Cut-off [day] [time].", btn: 'Claim a seat', target: null, src: 'Table building → Players claim seats' },
+      { title: 'See your table', line: 'Shown here once you claim, or an organiser seats you.', btn: 'Got it', target: null, src: 'Table building → Players claim seats' }
+    ];
+    const S = sort ? sortSteps : S0;
     const N = S.length, done = Math.min(s.done, N), all = done >= N;
     const tick = () => this.setState({ done: Math.min(N, done + 1) });
     const pick = (n) => () => this.setState({ night: n, done: 0, hidden: false });
     return {
-      nHand: night === 'hand', nStv: stv, nNone: none, toHand: pick('hand'), toStv: pick('stv'), toNone: pick('none'),
-      day: none ? '[Day]' : 'Monday', dateShort: none ? '[date]' : (stv ? '21 December' : '14 December'),
-      date: none ? 'the social night' : (stv ? 'Monday 21 December' : 'Monday 14 December'),
-      heroLine: none ? 'a social night, no voting' : 'voting closes {day} {time}',
-      heroBtn: none ? "See who's coming" : "See who's coming and pick games",
+      nHand: night === 'hand', nStv: stv, nNone: night === 'none', nSort: sort, toSort: () => this.setState({ night: 'sort', done: [false, false, false, false, false], hidden: false }), toHand: pick('hand'), toStv: pick('stv'), toNone: pick('none'),
+      day: sort ? 'Monday' : none ? '[Day]' : 'Monday', dateShort: sort ? '28 December' : none ? '[date]' : (stv ? '21 December' : '14 December'),
+      date: sort ? 'Monday 28 December' : none ? 'the social night' : (stv ? 'Monday 21 December' : 'Monday 14 December'),
+      heroLine: sort ? 'Sortition: claiming cut-off [day] [time]' : none ? 'a social night, no voting' : 'voting closes {day} {time}',
+      heroBtn: sort ? "See who's coming" : none ? "See who's coming" : "See who's coming and pick games",
       voting: !none, total: N,
       step: S[Math.min(done, N - 1)], curNo: Math.min(done + 1, N), doneCount: done, pct: Math.round(done * 100 / N) + '%',
       next: tick, tick, hide: () => this.setState({ hidden: true }), unhide: () => this.setState({ hidden: false }),
