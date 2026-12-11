@@ -76,6 +76,16 @@ public static class Auth0AccessToken
             }
         }
 
+        var services0 = context.HttpContext.RequestServices;
+        if (!string.IsNullOrEmpty(subject) && email is null
+            && await services0.GetRequiredService<IPeopleQueries>().GetBySignInAsync(Auth0SignIn.Provider, subject, ct) is { } known)
+        {
+            // Assistants often ask only for offline_access, so the token carries no email and userinfo refuses it.
+            // Someone who has signed in on the site with this same Auth0 identity is known by it: no email needed.
+            context.Principal = await services0.GetRequiredService<IClubPrincipals>().ForAsync(known, ct);
+            return;
+        }
+
         if (string.IsNullOrEmpty(subject) || email is null)
         {
             context.HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()
