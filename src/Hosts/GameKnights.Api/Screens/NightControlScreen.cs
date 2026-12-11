@@ -71,6 +71,12 @@ public sealed class NightControlScreen(
         Refusal? refused;
         if (Enum.TryParse<PhaseKindDto>(kind, ignoreCase: true, out var phase) && Enum.IsDefined(phase))
         {
+            // Phases lock when tables are published (FR-010); a night published before the lock existed is refused here too.
+            if (action == "reopen" && await seating.GetPublishedAsync(night, ct) is not null)
+            {
+                return ApiResult<NightControlView>.Fail("tables-published", "Tables are published, so phases can't change. Change seats instead.");
+            }
+
             var r = action switch
             {
                 "close" => await phases.CloseAsync(night, phase, me, ct),

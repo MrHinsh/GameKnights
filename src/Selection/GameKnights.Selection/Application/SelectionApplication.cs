@@ -411,6 +411,24 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
 }
+/// <summary>Tables are published: the night's phases lock, so none can be reopened or changed (FR-010).</summary>
+public sealed class LockPhases(ISelectionRepository repo) : ILockPhases
+{
+    public async Task LockAsync(GameNightId nightId, CancellationToken ct)
+    {
+        var phases = await repo.GetPhasesAsync(nightId, ct);
+        if (phases.Any(p => !p.Locked))
+        {
+            foreach (var phase in phases)
+            {
+                phase.Lock();
+            }
+
+            await repo.SaveAsync(ct);
+        }
+    }
+}
+
 public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clock) : IAdvanceDuePhases
 {
     public async Task<int> AdvanceAsync(CancellationToken ct)

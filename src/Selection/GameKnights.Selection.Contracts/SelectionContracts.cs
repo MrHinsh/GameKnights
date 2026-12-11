@@ -119,6 +119,15 @@ public interface IControlPhases
     Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct);
 }
 
+/// <summary>
+/// Seating tells Selection that a night's tables are published: from then on its phases can't be closed,
+/// opened, extended or reopened (FR-010). Not an organiser action, so no API operation of its own.
+/// </summary>
+public interface ILockPhases
+{
+    Task LockAsync(GameNightId nightId, CancellationToken ct);
+}
+
 public interface IAdvanceDuePhases
 {
     /// <summary>Open and close whatever is due. Safe to run twice.</summary>

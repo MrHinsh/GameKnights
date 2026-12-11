@@ -156,6 +156,7 @@ public static class SelectionModule
         services.AddScoped<IRankOfferedGames, RankOfferedGames>();
         services.AddScoped<INominate, Nominate>();
         services.AddScoped<IControlPhases, ControlPhases>();
+        services.AddScoped<ILockPhases, LockPhases>();
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
         services.AddScoped<IMergeRecords<Ballot>>(sp => new MergeRecords<Ballot>(sp.GetRequiredService<SelectionDbContext>()));

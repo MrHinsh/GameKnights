@@ -40,7 +40,8 @@ public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strate
 /// </summary>
 public sealed class ArrangeSeating(
     ISeatingRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection, SeatingOptions options, TimeProvider clock,
-    IManagePlacementRules? placement = null)
+    IManagePlacementRules? placement = null,
+    ILockPhases? phaseLock = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -119,6 +120,12 @@ public sealed class ArrangeSeating(
         var published = plan.Publish(participants, now);
         repo.Outbox.Add(new TablesPublished(night, published.First, published.Changed, organiser) { OccurredAt = now });
         await repo.SaveAsync(ct);
+        // Once tables are out, the night's phases can't be reopened or changed (FR-010).
+        if (phaseLock is not null)
+        {
+            await phaseLock.LockAsync(night, ct);
+        }
+
         return Result<PublishResultDto>.Ok(new PublishResultDto(
             published.First, published.Changed, published.Warnings.Unseated, published.Warnings.TablesBelowMinimum));
     }
