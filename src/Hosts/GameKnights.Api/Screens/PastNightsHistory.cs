@@ -7,7 +7,8 @@ namespace GameKnights.Api.Screens;
 /// A club's history written as past nights (FR-052): each night before today becomes a closed night with its
 /// tables published, through GameNights' and Seating's own ports. Shared by the club import and the scenario
 /// seed. Running it again adds nothing twice: a date that already has a night keeps it, and that night only
-/// gets the file's tables when it has none published (a night opened by its series, or left unpublished).
+/// gets the file's tables when it has none published (a night opened by its series, or left unpublished), or when
+/// every table it has published is one of the file's (same game and host): then it ends up exactly as in the file.
 /// </summary>
 public sealed class PastNightsHistory(IRecordPastNights pastNights, IRecordPastTables pastTables, ISeatingQueries seating)
 {
@@ -42,15 +43,21 @@ public sealed class PastNightsHistory(IRecordPastNights pastNights, IRecordPastT
                     continue;
                 }
 
-                if (await seating.GetPublishedAsync(kept.Id, ct) is { Count: > 0 } published)
+                var published = await seating.GetPublishedAsync(kept.Id, ct) ?? [];
+                if (published.Count > 0)
                 {
-                    tablesSkipped += tables.Count;
-                    if (published.Count != tables.Count)
+                    if (!AllAmong(published, tables))
                     {
+                        tablesSkipped += tables.Count;
                         warnings.Add($"{night.Date:yyyy-MM-dd} already has {published.Count} published tables, which are kept, so the file's {tables.Count} tables were not added.");
+                        continue;
                     }
 
-                    continue;
+                    if (published.Count == tables.Count)
+                    {
+                        tablesSkipped += tables.Count;
+                        continue;
+                    }
                 }
 
                 if (!dry)
@@ -63,7 +70,13 @@ public sealed class PastNightsHistory(IRecordPastNights pastNights, IRecordPastT
                     }
                 }
 
-                tablesAdded += tables.Count;
+                tablesAdded += tables.Count - published.Count;
+                tablesSkipped += published.Count;
+                if (published.Count > 0)
+                {
+                    warnings.Add($"{night.Date:yyyy-MM-dd}: added {tables.Count - published.Count} tables beside the {published.Count} already published");
+                }
+
                 continue;
             }
 
@@ -99,5 +112,12 @@ public sealed class PastNightsHistory(IRecordPastNights pastNights, IRecordPastT
         }
 
         return new Outcome(nightsAdded, nightsSkipped, tablesAdded, tablesSkipped, warnings);
+    }
+
+    /// <summary>Whether every published table is one of the file's, each matched once by game and host.</summary>
+    private static bool AllAmong(IReadOnlyList<TableDto> published, IReadOnlyList<PastTable> file)
+    {
+        var left = file.Select(t => (t.GameId, t.Host)).ToList();
+        return published.All(t => left.Remove((t.GameId, t.Host)));
     }
 }

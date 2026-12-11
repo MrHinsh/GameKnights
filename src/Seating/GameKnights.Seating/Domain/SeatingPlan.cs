@@ -212,22 +212,32 @@ public sealed class SeatingPlan
 
     /// <summary>
     /// A past night's tables as they ran, on a plan that never published any (a night run in the app but left
-    /// unpublished, or opened by its series): the draft and the published tables become the record.
+    /// unpublished, or opened by its series): the draft and the published tables become the record. A plan whose
+    /// published tables are all among the record (same game and host) takes the record too, so the night ends up
+    /// exactly as it ran; any other published table keeps the night as it is.
     /// </summary>
     public Refusal? RecordAsRan(IEnumerable<TableDto> tables, DateTimeOffset at)
     {
-        if (_published is { Count: > 0 })
+        var record = tables.ToList();
+        if (_published is { Count: > 0 } && !AllAmong(PublishedView!, record))
         {
             return Refuse.Conflict("tables-exist", "That night already has tables.");
         }
 
-        _draft = FromDtos(tables);
+        _draft = FromDtos(record);
         _published = _draft.Select(t => t.Copy()).ToList();
         PublishedAt = at;
         return null;
     }
 
-    public IReadOnlyList<TableDto> DraftView => _draft.Select(ToDto).ToList();
+    /// <summary>Whether every one of <paramref name="existing"/> is among <paramref name="record"/>, each matched once by game and host.</summary>
+    public static bool AllAmong(IEnumerable<TableDto> existing, IEnumerable<TableDto> record)
+    {
+        var left = record.Select(t => (t.GameId, t.Host)).ToList();
+        return existing.All(t => left.Remove((t.GameId, t.Host)));
+    }
+
+    public IReadOnlyList<TableDto> DraftView =>_draft.Select(ToDto).ToList();
 
     public IReadOnlyList<TableDto>? PublishedView => _published?.Select(ToDto).ToList();
 
