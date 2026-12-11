@@ -41,11 +41,16 @@ public class SameFirstNameTests(RunningApp app)
             foreach (var page in pages)
             {
                 await OpenTheNightAsync(page);
+                // Wait for the "Coming along?" panel to show this browser's status before deciding: counting at once
+                // could find no button while the panel was still rendering, leave the name on the night, and the
+                // other size's run then sees two "Bellatrix K." rows.
                 var leave = page.GetByRole(AriaRole.Button, new() { Name = "Can't make it" });
-                if (await leave.CountAsync() > 0)
+                var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
+                await Assertions.Expect(leave.Or(coming)).ToBeVisibleAsync();
+                if (await leave.IsVisibleAsync())
                 {
                     await leave.ClickAsync();
-                    await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+                    await Assertions.Expect(coming).ToBeVisibleAsync();
                 }
             }
         }
