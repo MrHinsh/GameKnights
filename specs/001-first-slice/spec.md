@@ -586,7 +586,7 @@ words stay as the record of what was asked then.
   defaults hold no "usual night" or start time. The club's name is never set at deploy. Overridden in part (Martin, 2026-12-10, overriding T206, board 11): the club defaults have "Usual night" and "Starts" again, empty until the organiser sets them, as the starting day and time for a new series or one-off night; each series and night still keeps its own.
 - Q: Newcomers off heavy games: at the limit, or above it? → A: At the limit and above: "no 3.0+".
 - Q: What else is decided to exist? → A: The site can be installed on a phone as an app. The top
-  bar shows the person's name and Sign out. "Welcome, you've joined the club." after joining. A
+  bar shows the person's name and Sign out (as built, NM-38: signing out also forgets the club link on that browser, so it lands on the plain home page). "Welcome, you've joined the club." after joining. A
   person signed in who is not a member is told to open the club's link, which an organiser gives
   them. A padlock (a themed icon, not an emoji) beside the name of anyone with an account. Signing
   in a new way with the same verified email joins the existing account (as built, 2026-12-11, CA-C1: only
