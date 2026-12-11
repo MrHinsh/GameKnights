@@ -53,11 +53,11 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 33b | Past night (phone) | PastNightPhone.dc.html | The same on a phone, tables stacked as on board 4 | Approved by Martin 2026-12-11 |
 | 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | Not routed yet (`/stats` drawn); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note | Approved by Martin 2026-12-11 |
 | 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top | Approved by Martin 2026-12-11 |
-| 35 | First steps on the night page | FirstSteps.dc.html | `/n/{link}/nights/{id}`, a newcomer checklist card at the top; visitor and member views | Awaiting approval |
-| 35b | Home with First steps | FirstStepsHome.dc.html | `/`, the compact card under the next-night hero | Awaiting approval |
-| 35c | First steps (phone) | FirstStepsPhone.dc.html | The night page on a phone: progress bar and current step, expands on tap | Awaiting approval |
-| 36 | How it works | HowItWorks.dc.html | `/how-it-works`, linked from the footer and the welcome page | Awaiting approval |
-| 36b | How it works (phone) | HowItWorksPhone.dc.html | The same on a phone | Awaiting approval |
+| 35 | First steps on the night page | FirstSteps.dc.html | `/n/{link}/nights/{id}`, a newcomer checklist card at the top; visitor and member views | Awaiting approval (redrawn 2026-12-11) |
+| 35b | Home with First steps | FirstStepsHome.dc.html | `/`, the compact card under the next-night hero | Awaiting approval (redrawn 2026-12-11) |
+| 35c | First steps (phone) | FirstStepsPhone.dc.html | The night page on a phone: progress bar and current step, expands on tap | Awaiting approval (redrawn 2026-12-11) |
+| 36 | How this night works | HowItWorks.dc.html | A night's own guide, linked from the night page and First steps; `/how-it-works` uses the same layout for the club default | Awaiting approval (redrawn 2026-12-11) |
+| 36b | How it works (phone) | HowItWorksPhone.dc.html | The same on a phone | Awaiting approval (redrawn 2026-12-11) |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled

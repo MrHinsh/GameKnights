@@ -33,7 +33,8 @@ h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
 </helmet>
 <div style="width: 390px; min-height: 844px; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #141414">
   <div style="padding: 10px 16px; background: #fff; border-bottom: 1px solid #E7E3D9; display: flex; flex-direction: column; gap: 8px">
-    <p style="margin: 0; font: 800 12px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #1767B5">Board 35c · phone · draft 2026-12-11, awaiting approval</p>
+    <p style="margin: 0; font: 800 12px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #1767B5">Board 35c · phone · redrawn 2026-12-11, awaiting approval</p>
+    <div class="seg" role="group" aria-label="Night"><button aria-pressed="{{nHand}}" onClick="{{toHand}}">14 Dec · By hand</button><button aria-pressed="{{nStv}}" onClick="{{toStv}}">21 Dec · STV</button><button aria-pressed="{{nNone}}" onClick="{{toNone}}">No voting</button></div>
     <div class="seg" role="group" aria-label="Viewing as"><button aria-pressed="{{isVisitor}}" onClick="{{asVisitor}}">Visitor (name only)</button><button aria-pressed="{{isMember}}" onClick="{{asMember}}">Signed-in member</button></div>
     <button class="link" onClick="{{reset}}" style="align-self: flex-start; min-height: 32px; padding: 0">Start again</button>
   </div>
@@ -44,9 +45,9 @@ h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
       <span style="font: 800 13px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2B8FE0">Game night</span>
       <sc-if value="{{isVisitor}}" hint-placeholder-val="{{ true }}"><a href="#" style="margin-left: auto; background: #FDB515; color: #111; text-decoration: none; font-weight: 600; padding: 0 14px; min-height: 44px; display: flex; align-items: center; border-radius: 10px">Sign in</a></sc-if>
     </div>
-    <h1 style="margin: 14px 0 4px; font: 900 30px/1.05 Outfit, sans-serif">Monday <span style="color: #FDB515">14 December</span></h1>
+    <h1 style="margin: 14px 0 4px; font: 900 30px/1.05 Outfit, sans-serif">{{day}} <span style="color: #FDB515">{{dateShort}}</span></h1>
     <p style="margin: 0; font-size: 14px; color: #D9D9D9">[Start]–[Close] · [Venue name], Glasgow</p>
-    <p style="margin: 8px 0 0; font-size: 14px; color: #D9D9D9">28 / 40 places · voting open until Saturday</p>
+    <p style="margin: 8px 0 0; font-size: 14px; color: #D9D9D9">28 / 40 places · {{heroLine}}</p>
   </header>
 
   <div style="padding: 12px 16px 0">
@@ -54,35 +55,36 @@ h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
       <section class="fs" aria-label="First steps">
         <button class="fs-head" aria-expanded="{{open}}" onClick="{{toggle}}">
           <span class="num">{{curNo}}</span>
-          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 12px; color: #555">First steps · step {{curNo}} of 4</span><strong style="font: 800 16px Outfit, sans-serif">{{step.title}}</strong></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 12px; color: #555">First steps · step {{curNo}} of {{total}}</span><strong style="font: 800 16px Outfit, sans-serif">{{step.title}}</strong></span>
           <span aria-hidden="true" style="font-size: 18px">{{chev}}</span>
         </button>
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="{{doneCount}}" aria-label="Steps done"><div style="width: {{pct}}"></div></div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{total}}" aria-valuenow="{{doneCount}}" aria-label="Steps done"><div style="width: {{pct}}"></div></div>
         <sc-if value="{{closed}}" hint-placeholder-val="{{ true }}">
           <div style="display: flex; align-items: center; gap: 6px">
             <button class="btn" onClick="{{doCur}}" style="background: #2B8FE0; color: #fff">{{step.btn}}</button>
             <sc-if value="{{step.skip}}" hint-placeholder-val="{{ false }}"><button class="link" onClick="{{tickCur}}">Skip</button></sc-if>
             <button class="link" onClick="{{hide}}" style="margin-left: auto; color: #555">Hide</button>
           </div>
+          <span style="font: 600 10px Inter, sans-serif; color: #555; background: #F0EDE5; border-radius: 6px; padding: 1px 6px; align-self: flex-start">from: {{step.src}}</span>
         </sc-if>
         <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
           <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
             <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
               <li style="display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; {{s.ring}}">
                 <span class="num {{s.cls}}">{{s.mark}}</span>
-                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-size: 14px">{{s.title}}</strong><span class="help">{{s.line}}</span></span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-size: 14px">{{s.title}}</strong><span class="help">{{s.line}}</span><span style="align-self: flex-start; font: 600 10px Inter, sans-serif; color: #555; background: #F0EDE5; border-radius: 6px; padding: 1px 6px">from: {{s.src}}</span></span>
                 <sc-if value="{{s.todo}}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{s.go}}" style="background: #F0EDE5; color: #111; min-height: 40px; padding: 0 10px; font-size: 13px">{{s.btn}}</button></sc-if><sc-if value="{{s.canPick}}" hint-placeholder-val="{{ false }}"><select aria-label="Been before? Pick your name" onChange="{{s.pickMe}}" style="font: inherit; font-size: 13px; min-height: 40px; padding: 0 6px; border-radius: 6px; border: 1px solid #BDBDBD; max-width: 160px"><option>Been before? Pick your name</option><option>Alex Archer</option><option>Bea Morgan</option><option>Callum Thomson</option></select></sc-if>
               </li>
             </sc-for>
           </ol>
-          <button class="link" onClick="{{hide}}" style="align-self: flex-end; color: #555">Hide</button>
+          <div style="display: flex; align-items: center"><a href="HowItWorksPhone.dc.html" style="font-size: 13px; font-weight: 600">How this night works</a><button class="link" onClick="{{hide}}" style="margin-left: auto; color: #555">Hide</button></div>
         </sc-if>
       </section>
     </sc-if>
     <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
       <section class="fs" aria-live="polite" style="flex-direction: row; align-items: center; gap: 10px">
         <span class="num done">✓</span>
-        <span style="flex: 1; display: flex; flex-direction: column"><strong style="font: 800 15px Outfit, sans-serif">You're all set for Monday 14 December</strong><a href="HowItWorksPhone.dc.html" style="font-size: 13px; font-weight: 600">How it works</a></span>
+        <span style="flex: 1; display: flex; flex-direction: column"><strong style="font: 800 15px Outfit, sans-serif">You're all set for {{date}}</strong><a href="HowItWorksPhone.dc.html" style="font-size: 13px; font-weight: 600">How this night works</a></span>
         <button class="link" onClick="{{hide}}" style="color: #555">Hide</button>
       </section>
     </sc-if>
@@ -92,24 +94,25 @@ h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
   <section id="p-coming" style="margin: 16px 16px 0; background: #FDB515; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
     <h2 class="sec">Coming along?</h2>
     <sc-if value="{{isVisitor}}" hint-placeholder-val="{{ true }}">
-      <p style="margin: 0; font-size: 14px">No account needed. Add your name, then pick your top 3.</p>
+      <p style="margin: 0; font-size: 14px">{{comingLine}}</p>
       <div style="display: flex; gap: 8px"><input aria-label="Your name" autocomplete="given-name" style="flex: 1; min-width: 0; min-height: 44px; border: 2px solid #111; border-radius: 10px; padding: 0 12px; font: 15px Inter, sans-serif; background: #fff"><button class="btn" onClick="{{tick0}}" style="background: #0B0B0B; color: #fff">Add me</button></div>
     </sc-if>
-    <sc-if value="{{isMember}}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{tick0}}" style="background: #0B0B0B; color: #fff; align-self: flex-start">I'm coming on Monday</button></sc-if>
+    <sc-if value="{{isMember}}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{tick0}}" style="background: #0B0B0B; color: #fff; align-self: flex-start">I'm coming</button></sc-if>
   </section>
 
   <section id="p-who" style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 10px">
     <h2 class="sec">Who's coming (28)</h2>
+    <p class="help">{{whoLine}}</p>
     <ul class="who">
       <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
-        <li><strong>{{p.name}}</strong><div style="display: flex; flex-wrap: wrap; gap: 4px"><span class="pill p1">1 {{p.a}}</span><span class="pill p2">2 {{p.b}}</span><span class="pill p3">3 {{p.c}}</span></div></li>
+        <li><strong>{{p.name}}</strong><sc-if value="{{p.voting}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 4px"><span class="pill p1">1 {{p.a}}</span><span class="pill p2">2 {{p.b}}</span><span class="pill p3">3 {{p.c}}</span></div></sc-if></li>
       </sc-for>
     </ul>
   </section>
 
   <section id="p-games" style="padding: 20px 16px; display: flex; flex-direction: column; gap: 10px">
     <h2 class="sec">Games offered (34)</h2>
-    <p class="help">The game finder and cards are as on board 3.</p>
+    <p class="help">The game finder and cards are as on board 3. Host call closes {day} {time}.</p>
     <a id="p-host" href="#" class="btn" style="background: #fff; color: #111; box-shadow: inset 0 0 0 2px #111; align-self: flex-start">Bringing a game? Offer one</a>
   </section>
 
@@ -121,33 +124,45 @@ h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { mode: 'visitor', done: [false, false, false, false], hidden: false, open: false }; }
+  constructor(props) { super(props); this.state = { night: 'hand', mode: 'visitor', done: [false, false, false, false], hidden: false, open: false }; }
   tick(i) { const d = this.state.done.slice(); d[i] = true; this.setState({ done: d }); }
   go(i, target) { const el = target && document.getElementById(target); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); this.tick(i); }
   renderVals() {
-    const s = this.state, vis = s.mode === 'visitor', d = s.done;
-    const cur = d.indexOf(false), all = cur === -1;
+    const s = this.state, vis = s.mode === 'visitor';
+    const night = s.night, stv = night === 'stv', none = night === 'none';
+    // Each step is supplied by the strategy chosen at an extension point; a strategy not chosen adds no step.
     const S = [
-      { title: "Say you're coming", line: vis ? "Add your name, or if you've been before, pick yourself from the list." : "Tell us you'll be there.", btn: vis ? 'Add my name' : "I'm coming", target: 'p-coming', pick: vis },
-      { title: 'Pick your top 3', line: 'Choose 3 games, best first.', btn: 'Pick games', target: 'p-games' },
-      { title: 'Offer a game (optional)', line: 'Bring one and host it, until Tuesday.', btn: 'Offer a game', target: 'p-host', skip: true },
-      { title: 'See your table', line: 'Shown here when tables are published.', btn: 'Got it', target: null }
-    ];
-    const ci = all ? 3 : cur;
+      { title: "Say you're coming", line: vis ? "Add your name, or if you've been before, pick yourself from the list." : "Tell us you'll be there.", btn: vis ? 'Add my name' : "I'm coming", target: 'p-coming', pick: vis, src: 'the game night (sign-up)' },
+      none ? null : stv
+        ? { title: 'Pick your top 3', line: 'Up to 3 you want, best first. No OK or no marks. Closes {day} {time}.', btn: 'Pick games', target: 'p-games', src: 'Participant choice → Ranked choice (STV night)' }
+        : { title: 'Pick your top 3', line: 'Up to 3, best first; others OK or no. Closes {day} {time}.', btn: 'Pick games', target: 'p-games', src: 'Participant choice → Ranked choice' },
+      { title: 'Offer a game (optional)', line: 'Bring one and host it. Host call closes {day} {time}.', btn: 'Offer a game', target: 'p-host', skip: true, src: 'Host selection → Open host call' },
+      { title: 'See your table', line: 'Shown here when an organiser publishes the tables.', btn: 'Got it', target: null, src: 'Table building → ' + (stv ? 'STV' : 'By hand') }
+    ].filter(Boolean);
+    const N = S.length, d = s.done.slice(0, N);
+    const cur = d.indexOf(false), all = cur === -1;
+    const ci = all ? N - 1 : cur;
     const steps = S.map((x, i) => ({
-      title: x.title, line: x.line, btn: x.btn, todo: !d[i],
+      title: x.title, line: x.line, src: x.src, btn: x.btn, todo: !d[i],
       cls: d[i] ? 'done' : i === cur ? '' : 'later', mark: d[i] ? '✓' : String(i + 1),
       ring: i === cur ? 'box-shadow: inset 0 0 0 2px #2B8FE0' : '', go: () => this.go(i, x.target), canPick: !!x.pick && !d[i], pickMe: () => this.go(i, null)
     }));
     const n = d.filter(Boolean).length;
-    const people = [['Alex R', "Santa's Workshop", 'Planet Unknown', 'Codenames'], ['Bea M', 'Greenwood', 'Molly House', 'Cascadia'], ['Callum T', 'Cascadia', 'Salamandra', 'Planet Unknown'], ['Dana W', 'Mechs vs. Minions', 'Flamme Rouge', 'Takenoko']].map((p) => ({ name: p[0], a: p[1], b: p[2], c: p[3] }));
+    const people = [['Alex R', "Santa's Workshop", 'Planet Unknown', 'Codenames'], ['Bea M', 'Greenwood', 'Molly House', 'Cascadia'], ['Callum T', 'Cascadia', 'Salamandra', 'Planet Unknown'], ['Dana W', 'Mechs vs. Minions', 'Flamme Rouge', 'Takenoko']].map((p) => ({ name: p[0], a: p[1], b: p[2], c: p[3], voting: !none }));
+    const pick = (n) => () => this.setState({ night: n, done: [false, false, false, false] });
     return {
+      nHand: night === 'hand', nStv: stv, nNone: none, toHand: pick('hand'), toStv: pick('stv'), toNone: pick('none'),
+      day: none ? '[Day]' : 'Monday', dateShort: none ? '[date]' : (stv ? '21 December' : '14 December'),
+      date: none ? 'the social night' : (stv ? 'Monday 21 December' : 'Monday 14 December'),
+      heroLine: none ? 'social night, no voting' : 'voting closes {day} {time}', total: N,
+      comingLine: none ? "No account needed. Add your name and you're in." : 'No account needed. Add your name, then pick your top 3.',
+      whoLine: none ? 'No voting tonight. An organiser seats everyone.' : (stv ? 'Up to 3 games each, in order. No OK or no marks tonight.' : 'Each person\'s top 3, in order.'),
       isVisitor: vis, isMember: !vis,
       asVisitor: () => this.setState({ mode: 'visitor' }), asMember: () => this.setState({ mode: 'member' }),
       reset: () => this.setState({ done: [false, false, false, false], hidden: false, open: false }),
       hide: () => this.setState({ hidden: true }), unhide: () => this.setState({ hidden: false }),
       toggle: () => this.setState({ open: !s.open }), open: s.open, closed: !s.open, chev: s.open ? '▴' : '▾',
-      step: S[ci], curNo: ci + 1, doneCount: n, pct: (n * 25) + '%', steps,
+      step: S[ci], curNo: ci + 1, doneCount: n, pct: Math.round(n * 100 / N) + '%', steps,
       doCur: () => this.go(ci, S[ci].target), tickCur: () => this.tick(ci), tick0: () => this.tick(0),
       showCard: !s.hidden && !all, showDone: !s.hidden && all, hidden: s.hidden, people
     };

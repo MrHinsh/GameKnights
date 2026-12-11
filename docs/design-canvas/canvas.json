@@ -358,7 +358,7 @@
       "expand": "fill",
       "h": 2400,
       "is_interactive": true,
-      "title": "35 · First steps on the night page (awaiting approval)",
+      "title": "35 · First steps on the night page (awaiting approval, redrawn 2026-12-11)",
       "w": 1280,
       "x": 0,
       "y": 32000
@@ -367,7 +367,7 @@
       "expand": "fill",
       "h": 1500,
       "is_interactive": true,
-      "title": "35b · Home with First steps (awaiting approval)",
+      "title": "35b · Home with First steps (awaiting approval, redrawn 2026-12-11)",
       "w": 1280,
       "x": 1360,
       "y": 32000
@@ -375,22 +375,22 @@
     "FirstStepsPhone.dc.html": {
       "h": 1300,
       "is_interactive": true,
-      "title": "35c · First steps (phone; awaiting approval)",
+      "title": "35c · First steps (phone; awaiting approval, redrawn 2026-12-11)",
       "w": 390,
       "x": 2720,
       "y": 32000
     },
     "HowItWorks.dc.html": {
       "expand": "fill",
-      "h": 1900,
-      "title": "36 · How it works (awaiting approval)",
+      "h": 2300,
+      "title": "36 · How this night works (awaiting approval, redrawn 2026-12-11)",
       "w": 1280,
       "x": 3190,
       "y": 32000
     },
     "HowItWorksPhone.dc.html": {
-      "h": 1800,
-      "title": "36b · How it works (phone; awaiting approval)",
+      "h": 2400,
+      "title": "36b · How this night works (phone; awaiting approval, redrawn 2026-12-11)",
       "w": 390,
       "x": 4550,
       "y": 32000
