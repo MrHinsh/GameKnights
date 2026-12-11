@@ -100,7 +100,8 @@ public class CollectionJourneyTests(RunningApp app)
         var card = list.GetByRole(AriaRole.Listitem).Filter(new() { Has = page.GetByRole(AriaRole.Heading, new() { Name = owned.Name, Exact = true }) });
         await Assertions.Expect(card.Locator(".owned")).ToContainTextAsync("Owned by");
         await Assertions.Expect(card.Locator(".owned strong")).ToHaveTextAsync("you");
-        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { Name = $"{owned.Name} on BGG" })).ToHaveAttributeAsync("href", $"https://boardgamegeek.com/boardgame/{owned.BggId}");
+        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { Name = $"View {owned.Name} on BGG" })).ToHaveTextAsync("View on BGG");
+        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { Name = $"View {owned.Name} on BGG" })).ToHaveAttributeAsync("href", $"https://boardgamegeek.com/boardgame/{owned.BggId}");
         await Assertions.Expect(card.Locator("summary")).ToHaveTextAsync(new Regex(@"^Want to play: \d+$"));
         await Assertions.Expect(list.GetByRole(AriaRole.Heading, new() { Name = wanted.Name, Exact = true })).ToHaveCountAsync(0);
 
