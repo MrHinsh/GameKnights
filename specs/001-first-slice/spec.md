@@ -128,6 +128,25 @@ STV quota; the earlier entries stay above as history.
   table without one, over a game's seat limit, and anyone unseated. Each shows on its table and in
   a summary that lists them and jumps to each; only organisers see keep-apart warnings. Publishing
   with warnings is allowed after the list is shown. Task T254.
+- Q: How are changes on Build tables undone, and what do the warnings block? → A: (decided by
+  Martin 2026-12-11) An "Undo" snackbar shows for about 10 seconds after every use of a method,
+  Clear and move, with several steps of history; on a phone, back and swipe-back also undo the last
+  board change while on Build tables. Clear keeps its confirmation as well: "both". "Not seated"
+  only warns and never blocks publishing.
+- Q: Which device is Build tables designed for first? → A: Desktop (decided by Martin 2026-12-11):
+  "Most of the time the organiser is going to do it on a computer before the event. But it may be at
+  the event." Desktop board 16 is the primary design, with the method panel and its comparison on
+  screen, drag and drop plus "Move to…", keyboard shortcuts (Ctrl+Z to undo) and hover to reveal
+  keep-apart names; phone board 16b is a capable fallback for last-minute changes at the venue, with
+  the method controls behind "Change method".
+- Q: Are suggestions counted as problems? → A: *Proposed, not yet decided by Martin.* Suggestions (a
+  newcomer at a heavy game or a table with no teacher, "needs a teach" at a table without one) are
+  shown while building, with a mark on the table and in a collapsed list, but are not counted in the
+  problems badge; problems are a keep-apart pair, over the seat limit and not seated.
+- Q: Do methods the night didn't offer stay visible? → A: *Proposed, not yet decided by Martin.*
+  Yes: the picker shows all three built methods (By hand, Points (Borda), Runoff (STV)) with the
+  night's default marked "tonight's default"; one the votes don't allow is greyed out with the
+  reason.
 - Q: Is STV restricted when voters have few ranks? → A: No. When STV is chosen or run on a night
   whose maximum ranks is 3 or fewer, the organiser is warned that STV will likely leave many people
   unseated and is pointed to raising the limit.
