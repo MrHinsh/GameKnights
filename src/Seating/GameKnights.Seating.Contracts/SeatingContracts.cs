@@ -28,12 +28,15 @@ public sealed record SeatRulesDto(int TableNo, PersonId PersonId, IReadOnlyList<
 public sealed record ProposalDto(
     Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, IReadOnlyList<TableDto> Tables, IReadOnlyList<PersonId> Unseated, IReadOnlyList<string> Warnings);
 
-public sealed record PublishResultDto(bool First, IReadOnlyList<PersonId> Changed, IReadOnlyList<PersonId> Unseated, IReadOnlyList<int> TablesBelowMinimum);
+/// <summary>What publishing did and warned about (FR-025): <see cref="Breaks"/> are the published seats that break a hard placement rule.</summary>
+public sealed record PublishResultDto(
+    bool First, IReadOnlyList<PersonId> Changed, IReadOnlyList<PersonId> Unseated, IReadOnlyList<int> TablesBelowMinimum, IReadOnlyList<SeatRulesDto>? Breaks = null);
 
 public interface ISeatingQueries
 {
     /// <summary>The published tables, or null before the first Publish. Drafts are never exposed here.</summary>
     Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct);
+
 }
 
 /// <summary>The organiser's seating use cases. Every change is to the draft until Publish (FR-024).</summary>

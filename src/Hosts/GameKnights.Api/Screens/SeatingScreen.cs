@@ -114,10 +114,15 @@ public sealed class SeatingScreen(
         }
 
         var r = result.Value!;
-        var names = await people.GetManyAsync(r.Changed.Concat(r.Unseated), ct);
+        var breaks = r.Breaks ?? [];
+        var names = await people.GetManyAsync(r.Changed.Concat(r.Unseated).Concat(breaks.Select(b => b.PersonId)), ct);
         string Name(PersonId p) => names.TryGetValue(p, out var s) ? s.DisplayName : "someone";
+        var tables = await published.GetPublishedAsync(night, ct) ?? [];
+        var gameNames = await GameNamesAsync(tables.Select(t => t.GameId), ct);
+        string Game(int tableNo) => tables.FirstOrDefault(t => t.TableNo == tableNo) is { } t ? gameNames.GetValueOrDefault(t.GameId, $"table {tableNo}") : $"table {tableNo}";
         return ApiResult<PublishView>.Success(new PublishView(
-            r.First, r.Changed.Select(Name).Order(StringComparer.CurrentCulture).ToList(), r.Unseated.Select(Name).ToList(), r.TablesBelowMinimum));
+            r.First, r.Changed.Select(Name).Order(StringComparer.CurrentCulture).ToList(), r.Unseated.Select(Name).ToList(), r.TablesBelowMinimum,
+            breaks.SelectMany(b => b.Results.Select(x => $"{Name(b.PersonId)} at {Game(b.TableNo)}: {x.Reason}")).ToList()));
     }
 
     /// <summary>A night's published tables as members see them through the club link: first names only, no sign-in; null until published.</summary>

@@ -149,12 +149,19 @@ else
         <section aria-labelledby="publish" class="publish">
             <h2 id="publish" class="sr-only">Publish</h2>
             <p>@seatedCount seated · @build.Unseated.Count still to seat@(View.TablesBelowMinimum.Count > 0 ? $" · table {string.Join(", table ", View.TablesBelowMinimum)} below minimum" : "")</p>
-            @if (build.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0)
+            @{
+                var breaking = View.Tables.SelectMany(t => (t.Rules ?? []).Where(r => r.Warning).Select(r => $"{t.Seats.FirstOrDefault(s => s.Id == r.PersonId)?.Name ?? "Someone"} at {t.GameName}: {r.Reason}")).ToList();
+            }
+            @if (build.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0 || breaking.Count > 0)
             {
                 <div class="warn" role="status">
                     @if (build.Unseated.Count > 0)
                     {
                         <p>Not seated: @string.Join(", ", build.Unseated.Select(p => p.Person.Name)).</p>
+                    }
+                    @if (breaking.Count > 0)
+                    {
+                        <p>Breaks a hard policy: @string.Join("; ", breaking).</p>
                     }
                     <p>You can still publish.</p>
                 </div>
@@ -178,6 +185,10 @@ else
                 <p class="ok" role="status">
                     Published. @Published.Told.Count @(Published.Told.Count == 1 ? "person" : "people") told: @string.Join(", ", Published.Told).
                 </p>
+                @if ((Published.Breaks ?? []).Count > 0)
+                {
+                    <div class="warn" role="status"><p>Published with seats that break a hard policy: @string.Join("; ", Published.Breaks!).</p></div>
+                }
             }
 
             <details>

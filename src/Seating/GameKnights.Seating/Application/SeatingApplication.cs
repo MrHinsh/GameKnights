@@ -116,6 +116,11 @@ public sealed class ArrangeSeating(
         }
 
         var participants = await ParticipantsAsync(night, ct);
+        // The review names each published seat a hard rule blocks; it never stops publishing (FR-025, FR-045a).
+        var breaks = (await SeatRulesAsync(plan, ct))
+            .Select(s => s with { Results = s.Results.Where(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block }).ToList() })
+            .Where(s => s.Results.Count > 0)
+            .ToList();
         var now = clock.GetUtcNow();
         var published = plan.Publish(participants, now);
         repo.Outbox.Add(new TablesPublished(night, published.First, published.Changed, organiser) { OccurredAt = now });
@@ -127,7 +132,7 @@ public sealed class ArrangeSeating(
         }
 
         return Result<PublishResultDto>.Ok(new PublishResultDto(
-            published.First, published.Changed, published.Warnings.Unseated, published.Warnings.TablesBelowMinimum));
+            published.First, published.Changed, published.Warnings.Unseated, published.Warnings.TablesBelowMinimum, breaks));
     }
 
     public async Task<Result<VotersByGameDto>> GetVotersAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -528,6 +533,7 @@ public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
 {
     public async Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetAsync(night, ct))?.Published?.Select(t => t.ToDto()).ToList();
+
 }
 
 /// <summary>A merged name-only member's seats and hosting move to their account, on every game night.</summary>
