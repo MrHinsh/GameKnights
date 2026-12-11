@@ -357,4 +357,22 @@ public class McpJourneyTests(RunningApp app)
         using var refused = await http.SendAsync(bad, TestContext.Current.CancellationToken);
         Assert.True(refused.StatusCode == HttpStatusCode.Unauthorized, $"{refused.StatusCode}: {await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)} {refused.Headers.WwwAuthenticate}");
     }
-}
+
+    [Fact]
+    public async Task An_organiser_sees_every_method_previews_one_and_the_board_with_its_problems()
+    {
+        // T254: the same moments as Build tables' method panel, through get_build_tables and propose_tables.
+        await using var client = await ConnectAsync("Alex Organiser");
+        var before = await CallAsync(client, "get_build_tables");
+        var strategies = before.GetProperty("build").GetProperty("strategies").EnumerateArray().ToList();
+        Assert.Equal(["By hand", "Points (Borda)", "Runoff (STV)"], strategies.Select(s => s.GetProperty("plainName").GetString()));
+        var board = before.GetProperty("board");
+        Assert.True(board.TryGetProperty("problems", out _));
+        Assert.True(board.TryGetProperty("suggestions", out _));
+        Assert.Equal(before.GetProperty("unseated").GetArrayLength() > 0, board.GetProperty("problems").EnumerateArray().Any(p => p.GetProperty("kind").GetString() == "NotSeated"));
+
+        // A preview keeps a draft to compare and changes nothing on the board.
+        var previewed = await CallAsync(client, "propose_tables", new() { ["strategy"] = "Borda", ["gamesToRun"] = null });
+        Assert.Contains(previewed.GetProperty("build").GetProperty("proposals").EnumerateArray(), p => p.GetProperty("strategy").GetString() == "Borda");
+        Assert.Equal(before.GetProperty("tables").GetRawText(), previewed.GetProperty("tables").GetRawText());
+    }}

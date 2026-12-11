@@ -16,7 +16,7 @@ namespace GameKnights.Seating.Mcp;
 public sealed class BuildTablesTools
 {
     [McpServerTool(Name = "get_build_tables", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers only. The current night's Build tables: each offered game's points (3, 2, 1 for 1st to 3rd and 0.5 for OK by default) and voters by place, whether it runs (offerId per game), the strategies offered, the draft tables with their seats (personId per person), who is not seated yet with what they voted for, and whether the tables are published.")]
+    [Description("Organisers only. The current night's Build tables: each offered game's points (3, 2, 1 for 1st to 3rd and 0.5 for OK by default) and voters by place, whether it runs (offerId per game), the strategies offered, the draft tables with their seats (personId per person), who is not seated yet with what they voted for, and whether the tables are published. Board gives the method the draft came from with its changes by hand, first choices met, and the live problems (a keep-apart pair, over the seat limit, not seated; counted) and suggestions (a newcomer at a heavy game or with no teacher, needs a teach with no teacher; not counted), each with its table and fix. Nothing blocks publishing. Each strategy has its plain name and, when tonight's ballots don't allow it, why.")]
     public static async Task<SeatingView> GetBuildTables(IClubApi api, CancellationToken ct) =>
         Answer.From(await api.GetSeatingAsync(ct));
 
@@ -41,7 +41,7 @@ public sealed class BuildTablesTools
     }
 
     [McpServerTool(Name = "propose_tables", Destructive = false)]
-    [Description("Organisers only. Run a table building strategy ('ByHand', 'Borda' or 'Stv') on the current night and keep its draft to compare with others, without changing the draft. Each kept draft (proposalId, in get_build_tables under Build.Proposals) shows its tables, how many are seated, who is left unseated and how many got their 1st choice. Use adopt_tables_proposal to take one.")]
+    [Description("Organisers only. Run a table building strategy ('ByHand', 'Borda' or 'Stv') on the current night and keep its draft to compare with others, without changing the draft: the preview on Build tables. Any built strategy can be run, offered tonight or not; one the ballots don't allow (Stv when votes have OK marks) is refused with the reason. Each kept draft (proposalId, in get_build_tables under Build.Proposals) shows its tables, how many are seated, who is left unseated and how many got their 1st choice. Use adopt_tables_proposal to take one.")]
     public static async Task<SeatingView> ProposeTables(
         IClubApi api,
         [Description("ByHand, Borda or Stv.")] string strategy,
@@ -53,7 +53,7 @@ public sealed class BuildTablesTools
     }
 
     [McpServerTool(Name = "adopt_tables_proposal", Destructive = true, Idempotent = true)]
-    [Description("Organisers only. Make a kept draft (from propose_tables) the current night's draft tables. Members see nothing until the tables are published.")]
+    [Description("Organisers only. Make a kept draft (from propose_tables) the current night's draft tables ('Use this seating'); it replaces any changes by hand. Using a strategy the night doesn't offer is noted in the club log. Members see nothing until the tables are published.")]
     public static async Task<SeatingView> AdoptProposal(
         IClubApi api, [Description("The proposalId, from get_build_tables.")] Guid proposalId, CancellationToken ct)
     {

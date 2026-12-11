@@ -57,20 +57,22 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         await Seat(page, "Gus", "CATAN");
         await Assertions.Expect(Table(page, "CATAN")).ToContainTextAsync("1st");
 
-        // Harper is left unseated: a warning, but publishing is allowed.
+        // Harper is left unseated: a problem in the list (T254), but publishing is allowed.
         await Assertions.Expect(unseated).ToContainTextAsync("Harper");
-        await Assertions.Expect(page.Locator(".warn")).ToContainTextAsync("Harper");
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Problems" })).ToContainTextAsync("not seated");
 
         // Every change is already saved: there is no Save draft button promising otherwise.
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save draft" })).ToHaveCountAsync(0);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).First.ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Publish with problems" }).GetByRole(AriaRole.Button, new() { Name = "Publish anyway" }).ClickAsync();
         await Assertions.Expect(page.GetByText(PeopleTold())).ToBeVisibleAsync();
 
         // Move Gus, publish again: only Gus is told.
         await Seat(page, "Gus", "Pandemic");
         await Assertions.Expect(page.GetByText("You have changes members can't see yet.")).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Publish tables" }).First.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Publish anyway" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Published. 1 person told: Gus.")).ToBeVisibleAsync();
 
         // The tables are on the club link: the same link, opened on the night, without signing in.

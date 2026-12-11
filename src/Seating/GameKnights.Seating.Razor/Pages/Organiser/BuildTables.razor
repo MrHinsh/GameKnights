@@ -2,10 +2,13 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
 @rendermode InteractiveServer
 @inject IClubApi Api
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Build tables</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+<div role="status" class="bt-sr" data-count-live>@CountAnnouncement</div>
 
 @if (View is null)
 {
@@ -33,7 +36,7 @@ else
             </div>
             <div class="bt-head-actions">
                 <span class="bt-summary">@seatedCount of @(seatedCount + build.Unseated.Count) seated · @View.Tables.Count @(View.Tables.Count == 1 ? "table" : "tables")</span>
-                <button class="primary" disabled="@PublishDisabled" @onclick="Publish">Publish<span class="bt-wide"> tables</span></button>
+                <button class="primary" disabled="@PublishDisabled" @onclick="PublishClicked">Publish<span class="bt-wide"> tables</span></button>
             </div>
         </div>
 
@@ -45,6 +48,115 @@ else
         {
             <div class="warn" role="status"><p>@w</p></div>
         }
+
+        @{
+            var board = View.Board;
+            var problems = board?.Problems ?? [];
+            var suggestions = board?.Suggestions ?? [];
+            var methodName = PlainName(board?.Method ?? "ByHand");
+            var picked = build.Strategies.FirstOrDefault(s => s.Name == Picked);
+            var preview = PreviewProposal;
+        }
+        <div class="bt-board">
+        <section aria-label="Table building method" class="bt-method @(MethodOpen ? "open" : "")">
+            <div class="bt-status">
+                <button class="bt-status-line" aria-label="@StatusLabel(methodName, board)" @onclick="ShowProblems">@StatusText(methodName, board) ▸</button>
+                <button class="primary bt-publish-n" disabled="@PublishDisabled" @onclick="PublishClicked">@PublishLabel(problems.Count)</button>
+            </div>
+            <p class="bt-keys">Keyboard: Ctrl+Z undo · Ctrl+Shift+Z redo · M on a focused name opens "Move to…". People move by drag and drop or with "Move to…". Hovering a keep-apart mark shows the names.</p>
+            <button class="bt-change-method" aria-expanded="@(MethodOpen ? "true" : "false")" aria-controls="method-panel" @onclick="() => MethodOpen = !MethodOpen">Change method</button>
+            <div id="method-panel" class="bt-panel">
+                <p class="bt-panel-title">Pick a method</p>
+                <fieldset role="radiogroup" aria-label="Table building method" class="bt-methods">
+                    <legend>Table building method</legend>
+                    @foreach (var s in build.Strategies)
+                    {
+                        var off = s.Disallowed is not null;
+                        <label class="bt-m @(Picked == s.Name ? "on" : "") @(off ? "off" : "")" aria-disabled="@(off ? "true" : null)">
+                            <input type="radio" name="method" value="@s.Name" checked="@(Picked == s.Name)" disabled="@(off || Busy)" @onchange="() => PickMethod(s)" />
+                            <span><strong>@(s.PlainName ?? s.DisplayName)</strong>@if (s.Name == build.DefaultStrategy) {<text> </text><span class="bt-sub">tonight's default</span>}<br />@(s.Plainly ?? s.HowItWorks)@if (off) {<br /><span class="bt-m-why">@s.Disallowed</span>}</span>
+                        </label>
+                    }
+                </fieldset>
+                @if (picked is not null && preview is not null)
+                {
+                    var name = picked.PlainName ?? picked.DisplayName;
+                    <div role="region" aria-label="@($"Preview of {name}")" class="bt-preview">
+                        <p class="bt-preview-head">@name: @preview.FirstChoices/@(board?.WithFirstChoice ?? 0) first choices · now: @(board?.FirstChoices ?? 0)/@(board?.WithFirstChoice ?? 0)</p>
+                        <p>Preview only, nothing is changed: @(preview.Tables.Count == 0 ? "no tables" : string.Join(" · ", preview.Tables.Select(t => $"{t.GameName} ({t.Players.Count} seats)")))@(preview.Unseated.Count > 0 ? $"; {preview.Unseated.Count} not seated" : "").</p>
+                        @if (picked.Name != build.DefaultStrategy)
+                        {
+                            <p class="bt-note">Tonight's default is @PlainName(build.DefaultStrategy). Noted in the club log.</p>
+                        }
+                        <div class="bt-actions">
+                            <button class="bt-use" disabled="@Busy" @onclick="UseClicked">Use this seating</button>
+                            <button class="bt-quiet" disabled="@(Busy || View.Tables.Count == 0)" @onclick="ClearClicked">Clear</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="bt-actions">
+                        <button class="bt-quiet" disabled="@(Busy || View.Tables.Count == 0)" @onclick="ClearClicked">Clear</button>
+                    </div>
+                }
+                @if (Confirming is { } ask)
+                {
+                    <div role="alertdialog" aria-label="@(ask.Clear ? "Clear the board" : "Replace the board")" class="bt-confirm">
+                        <p>@ask.Question</p>
+                        <div class="bt-actions">
+                            <button class="bt-use" disabled="@Busy" @onclick="Confirmed">@(ask.Clear ? "Clear" : "Replace")</button>
+                            <button class="bt-plain" @onclick="() => Confirming = null">Keep my board</button>
+                        </div>
+                    </div>
+                }
+                @if (board is { FromProposal: not null })
+                {
+                    <p class="bt-note" data-hand-changes>@methodName draft, @board.HandChanges @(board.HandChanges == 1 ? "change" : "changes") by hand</p>
+                }
+            </div>
+
+            @if (Snack is { } snack)
+            {
+                <div role="status" class="bt-snack">
+                    <span>@snack</span>
+                    @if (Undos.Count > 0)
+                    {
+                        <button disabled="@Busy" @onclick="Undo">Undo</button>
+                    }
+                </div>
+            }
+
+            <div id="warnings" class="bt-warnings" tabindex="-1" @ref="WarningsRef">
+                <p class="bt-warnings-head">Problems <span class="bt-badge @(problems.Count == 0 ? "none" : "")" aria-label="@Count(problems.Count, "problem")">@problems.Count</span> <span class="bt-sub">updated as you move people</span></p>
+                @if (problems.Count > 0)
+                {
+                    <ul class="bt-items" aria-label="Problems">
+                        @foreach (var item in problems)
+                        {
+                            <li><button class="bt-item" @onclick="() => FixItem(item)"><span class="bt-item-icon" aria-hidden="true">@item.Icon</span> @item.Text @if (item.Kind == "KeepApart") {<span class="bt-sub">(@string.Join(" and ", item.Names))</span>}<span class="bt-item-fix">@item.Fix</span></button></li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="bt-note">No problems.</p>
+                }
+                <details>
+                    <summary>Suggestions (@suggestions.Count) <span class="bt-not-counted">not counted</span></summary>
+                    <ul class="bt-items" aria-label="Suggestions">
+                        @foreach (var item in suggestions)
+                        {
+                            <li><button class="bt-item" @onclick="() => FixItem(item)"><span class="bt-item-icon" aria-hidden="true">@item.Icon</span> @item.Text<span class="bt-item-fix">@item.Fix</span></button></li>
+                        }
+                    </ul>
+                </details>
+            </div>
+            <div class="bt-phone-bar">
+                <button class="bt-status-line" aria-label="@Count(problems.Count, "problem")" @onclick="ShowProblems">⊘ @problems.Count</button>
+                <button class="primary" disabled="@PublishDisabled" @onclick="PublishClicked">@PublishLabel(problems.Count)</button>
+            </div>
+        </section>
 
         <div class="bt-panes">
             <section aria-labelledby="games" class="bt-games @(GamesOpen ? "open" : "")">
@@ -101,6 +213,24 @@ else
                             </After>
                             <ChildContent>
                             <span class="bt-count @countClass">@n seated · min @t.MinPlayers · max @t.MaxPlayers</span>
+                            @{
+                                var marks = (View.Board?.Problems ?? []).Concat(View.Board?.Suggestions ?? []).Where(i => i.TableNo == t.TableNo).ToList();
+                            }
+                            @if (marks.Count > 0)
+                            {
+                                <div class="bt-marks">
+                                    @foreach (var m in marks)
+                                    {
+                                        var key = $"{t.TableNo}:{m.Kind}:{m.FixPerson}";
+                                        var label = m.Kind == "KeepApart" ? "Keep-apart pair" : m.Text;
+                                        <button class="bt-mark" title="@(m.Kind == "KeepApart" ? string.Join(" and ", m.Names) : m.Text)" aria-label="@label" aria-expanded="@(OpenMark == key ? "true" : "false")" @onclick="() => OpenMark = OpenMark == key ? null : key">@m.Icon</button>
+                                        @if (OpenMark == key)
+                                        {
+                                            <span class="bt-mark-names">@(m.Kind == "KeepApart" ? $"Kept apart: {string.Join(" and ", m.Names)}" : m.Text)</span>
+                                        }
+                                    }
+                                </div>
+                            }
                             <button class="bt-wants-toggle" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleWants(t.TableNo)">@(open ? "▾" : "▸") Who wants this (@wants.Count)</button>
                             @if (open)
                             {
@@ -125,7 +255,7 @@ else
                                     var p = t.Seats[i];
                                     var note = t.Notes is { } notes && i < notes.Count ? notes[i] : "";
                                     var isHost = p.Id == t.Host.Id;
-                                    <li class="seat" @key="p.Id" draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id">
+                                    <li class="seat" @key="p.Id" tabindex="@(isHost ? null : "0")" draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id" @onkeydown="e => SeatKey(e, p, isHost)">
                                         <span class="name"><strong>@p.Name</strong> <span class="bt-rank">@(isHost ? "Host" : note.Length > 0 ? note : "No vote")</span></span>
                                         @foreach (var r in (t.Rules ?? []).Where(r => r.PersonId == p.Id))
                                         {
@@ -133,6 +263,7 @@ else
                                         }
                                         @if (!isHost)
                                         {
+                                            <button class="bt-move" aria-label="@($"Move {p.Name} to…")" disabled="@Busy" @onclick="() => MoveOpen(p)">Move to…</button>
                                             <button class="bt-x" aria-label="@($"Unseat {p.Name}")" disabled="@Busy" @onclick="() => Unseat(p)">×</button>
                                         }
                                     </li>
@@ -148,27 +279,12 @@ else
                 }
             </section>
         </div>
+        </div>
 
         <section aria-labelledby="publish" class="publish">
             <h2 id="publish" class="sr-only">Publish</h2>
             <p>@seatedCount seated · @build.Unseated.Count still to seat@(View.TablesBelowMinimum.Count > 0 ? $" · table {string.Join(", table ", View.TablesBelowMinimum)} below minimum" : "")</p>
-            @{
-                var breaking = View.Tables.SelectMany(t => (t.Rules ?? []).Where(r => r.Warning).Select(r => $"{t.Seats.FirstOrDefault(s => s.Id == r.PersonId)?.Name ?? "Someone"} at {t.GameName}: {r.Reason}")).ToList();
-            }
-            @if (build.Unseated.Count > 0 || View.TablesBelowMinimum.Count > 0 || breaking.Count > 0)
-            {
-                <div class="warn" role="status">
-                    @if (build.Unseated.Count > 0)
-                    {
-                        <p>Not seated: @string.Join(", ", build.Unseated.Select(p => p.Person.Name)).</p>
-                    }
-                    @if (breaking.Count > 0)
-                    {
-                        <p>Breaks a hard policy: @string.Join("; ", breaking).</p>
-                    }
-                    <p>You can still publish.</p>
-                </div>
-            }
+            <p class="bt-note">@Count(problems.Count, "problem") and @Count(suggestions.Count, "suggestion"), listed above. Nothing blocks publishing; "not seated" only warns.</p>
             <p class="meta">
                 @if (!View.Published)
                 {
@@ -327,6 +443,57 @@ else
             </div>
         </section>
 
+        @if (Moving is { } mover)
+        {
+            <div class="bt-sheet">
+                <div role="dialog" aria-label="@($"Move {mover.Name} to")" class="bt-sheet-box">
+                    <p class="bt-sheet-title">Move @mover.Name to…</p>
+                    <ul class="bt-move-list">
+                        @foreach (var t in View.Tables.Where(t => !t.Seats.Any(s => s.Id == mover.Id)))
+                        {
+                            <li><button class="bt-plain" disabled="@Busy" @onclick="() => MoveTo(mover, t.TableNo)">Table @t.TableNo, @t.GameName (@t.Seats.Count of @t.MaxPlayers)</button></li>
+                        }
+                        @if (View.Tables.Any(t => t.Seats.Any(s => s.Id == mover.Id)))
+                        {
+                            <li><button class="bt-plain" disabled="@Busy" @onclick="() => MoveTo(mover, null)">Not seated</button></li>
+                        }
+                    </ul>
+                    <button class="bt-plain" @onclick="() => Moving = null">Cancel</button>
+                </div>
+            </div>
+        }
+
+        @if (SheetForPublish)
+        {
+            <div class="bt-sheet">
+                <div role="dialog" aria-label="Publish with problems" class="bt-sheet-box">
+                    <p class="bt-sheet-title">Publish with @Count(problems.Count, "problem")?</p>
+                    <p class="bt-sheet-sub">Problems</p>
+                    <ul>
+                        @foreach (var item in problems)
+                        {
+                            <li>@item.Icon @item.Text</li>
+                        }
+                    </ul>
+                    @if (suggestions.Count > 0)
+                    {
+                        <p class="bt-sheet-sub">Suggestions</p>
+                        <ul>
+                            @foreach (var item in suggestions)
+                            {
+                                <li>@item.Icon @item.Text</li>
+                            }
+                        </ul>
+                    }
+                    <div class="bt-actions">
+                        <button class="primary" disabled="@Busy" @onclick="PublishAnyway">Publish anyway</button>
+                        <button class="bt-plain" @onclick="FixFirst">Fix first</button>
+                    </div>
+                    <p class="bt-note">Nothing blocks publishing; "not seated" only warns.</p>
+                </div>
+            </div>
+        }
+
         <section aria-labelledby="tray" class="bt-tray @(SheetOpen ? "open" : "")" @ondragover:preventDefault @ondrop="() => DropOn(null)">
             <div class="bt-tray-inner">
                 <button class="bt-sheet-toggle" aria-expanded="@(SheetOpen ? "true" : "false")" aria-controls="traybody" @onclick="() => SheetOpen = !SheetOpen">
@@ -457,6 +624,8 @@ else
         var r = await Api.GetSeatingAsync();
         View = r.Value;
         Strategy = View?.Build.DefaultStrategy ?? Strategy;
+        Picked = View?.Board?.Method ?? Strategy;
+        Announce();
         Error = r.Ok ? null : r.Message;
         Sync();
     }
@@ -499,7 +668,7 @@ else
         return Run(() => Api.ProposeTablesAsync(View!.GameNightId, Strategy, GamesToRun), $"{name} draft kept to compare.");
     }
 
-    private Task Adopt(ProposalView p) => Run(() => Api.AdoptProposalAsync(View!.GameNightId, p.Id), $"Using the {p.Strategy} draft.");
+    private Task Adopt(ProposalView p) => Change(() => Api.AdoptProposalAsync(View!.GameNightId, p.Id), $"Using the {p.Strategy} draft.");
 
     private Task SavePoints() =>
         Run(() => Api.SetNightPointsAsync(View!.GameNightId, new PointsPerRank(P1, P2, P3, POk)), "Points saved for this night.");
@@ -508,15 +677,18 @@ else
 
     private Task Swap(SeatingTableView t, ChangeEventArgs e) =>
         Guid.TryParse(e.Value?.ToString(), out var offer)
-            ? Run(() => Api.SwapTableGameAsync(View!.GameNightId, t.TableNo, offer), $"Table {t.TableNo}'s game changed.")
+            ? Change(() => Api.SwapTableGameAsync(View!.GameNightId, t.TableNo, offer), $"Table {t.TableNo}'s game changed.")
             : Task.CompletedTask;
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             Live = true;
             StateHasChanged();
+            Self = DotNetObjectReference.Create(this);
+            var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Seating.Razor/buildTables.js");
+            Keys = await module.InvokeAsync<IJSObjectReference>("attach", Self);
         }
     }
 
@@ -548,7 +720,7 @@ else
     {
         if (runs)
         {
-            await Run(() => Api.AddTableAsync(View!.GameNightId, game.OfferId), $"{game.GameName} runs.");
+            await Change(() => Api.AddTableAsync(View!.GameNightId, game.OfferId), $"{game.GameName} runs.");
             if (View?.Tables.FirstOrDefault(t => t.OfferId == game.OfferId) is { } added)
             {
                 FocusTable = added.TableNo;
@@ -559,20 +731,20 @@ else
 
         if (View!.Tables.FirstOrDefault(t => t.OfferId == game.OfferId) is { } table)
         {
-            await Run(() => Api.RemoveTableAsync(View!.GameNightId, table.TableNo), $"{game.GameName} doesn't run.");
+            await Change(() => Api.RemoveTableAsync(View!.GameNightId, table.TableNo), $"{game.GameName} doesn't run.");
         }
     }
 
     private Task Seat((PersonView Person, int TableNo) move) =>
-        Run(() => Api.SeatAsync(View!.GameNightId, move.Person.Id, move.TableNo), $"{move.Person.Name} seated at table {move.TableNo}.");
+        Change(() => Api.SeatAsync(View!.GameNightId, move.Person.Id, move.TableNo), $"{move.Person.Name} seated at table {move.TableNo}.");
 
     private Task SeatFocused(PersonView person) =>
         Focused is { } t ? Seat((person, t.TableNo)) : Task.CompletedTask;
 
     private Task SeatFirsts(SeatingTableView t) =>
-        Run(() => Api.SeatFirstChoicesAsync(View!.GameNightId, t.TableNo), $"1st choices seated at {t.GameName}.");
+        Change(() => Api.SeatFirstChoicesAsync(View!.GameNightId, t.TableNo), $"1st choices seated at {t.GameName}.");
 
-    private Task Unseat(PersonView p) => Run(() => Api.UnseatAsync(View!.GameNightId, p.Id), $"{p.Name} unseated.");
+    private Task Unseat(PersonView p) => Change(() => Api.UnseatAsync(View!.GameNightId, p.Id), $"{p.Name} unseated.");
 
     private async Task DropOn(int? tableNo)
     {
@@ -610,6 +782,366 @@ else
         }
     }
 
+    // T254 (boards 16 and 16b): the method picker, its preview, Use this seating and Clear, the undo history,
+    // Move to…, the live problems and suggestions, and the publish sheet.
+    private string? Picked;
+    private Guid? PreviewId;
+    private bool MethodOpen;
+    private (bool Clear, string Question)? Confirming;
+    private PersonView? Moving;
+    private bool SheetForPublish;
+    private string? OpenMark;
+    private string? Snack;
+    private int SnackNo;
+    private string? CountAnnouncement;
+    private (int Problems, int Suggestions)? LastCounts;
+    private ElementReference WarningsRef;
+    private IJSObjectReference? Keys;
+    private DotNetObjectReference<BuildTables>? Self;
+
+    /// <summary>A board as it stood: the proposal it came from and each table's offer and players, to put back on undo.</summary>
+    private sealed record Snapshot(Guid? Proposal, IReadOnlyList<(Guid Offer, IReadOnlyList<Guid> Players)> Tables);
+
+    private readonly Stack<(Snapshot Board, string What)> Undos = new();
+    private readonly Stack<(Snapshot Board, string What)> Redos = new();
+
+    private ProposalView? PreviewProposal => View?.Build.Proposals?.FirstOrDefault(p => p.Id == PreviewId);
+
+    private string PlainName(string strategy) =>
+        View?.Build.Strategies.FirstOrDefault(s => s.Name == strategy) is { } s ? s.PlainName ?? s.DisplayName : strategy;
+
+    private static string Count(int n, string what) => $"{n} {what}{(n == 1 ? "" : "s")}";
+
+    private static string PublishLabel(int problems) => problems == 0 ? "Publish" : $"Publish ({Count(problems, "problem")})";
+
+    private static string StatusText(string method, BoardView? b) =>
+        b is null ? method : $"{method} · {b.FirstChoices}/{b.WithFirstChoice} first choices · {Count(b.Problems.Count, "problem")}";
+
+    private static string StatusLabel(string method, BoardView? b) =>
+        b is null ? method : $"{method}, {b.FirstChoices} of {b.WithFirstChoice} first choices, {Count(b.Problems.Count, "problem")}. Show problems";
+
+    private Snapshot Take() => new(
+        View!.Board?.FromProposal,
+        View.Tables.Where(t => t.OfferId is not null)
+            .Select(t => (t.OfferId!.Value, (IReadOnlyList<Guid>)t.Seats.Where(p => p.Id != t.Host.Id).Select(p => p.Id).ToList()))
+            .ToList());
+
+    /// <summary>Announce the counts when they change (aria-live), so screen readers hear "2 problems, 1 suggestion".</summary>
+    private void Announce()
+    {
+        if (View?.Board is not { } b)
+        {
+            return;
+        }
+
+        var now = (b.Problems.Count, b.Suggestions.Count);
+        if (LastCounts is { } last && last != now)
+        {
+            CountAnnouncement = $"{Count(now.Item1, "problem")}, {Count(now.Item2, "suggestion")}";
+        }
+
+        LastCounts = now;
+    }
+
+    /// <summary>A board change that can be undone: the board before it goes on the undo history and the snackbar offers Undo.</summary>
+    private async Task Change(Func<Task<ApiResult<SeatingView>>> action, string done)
+    {
+        if (View is null)
+        {
+            return;
+        }
+
+        var before = Take();
+        await Run(action, done);
+        if (Error is null)
+        {
+            Undos.Push((before, done));
+            Redos.Clear();
+            ShowSnack(done);
+            if (Keys is not null)
+            {
+                await Keys.InvokeVoidAsync("step");
+            }
+        }
+    }
+
+    private void ShowSnack(string text)
+    {
+        Snack = text;
+        var mine = ++SnackNo;
+        _ = Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(_ => InvokeAsync(() =>
+        {
+            if (SnackNo == mine)
+            {
+                Snack = null;
+                StateHasChanged();
+            }
+        }), TaskScheduler.Default);
+    }
+
+    [JSInvokable] public Task UndoFromKeys() => InvokeAsync(Undo);
+    [JSInvokable] public Task RedoFromKeys() => InvokeAsync(Redo);
+    [JSInvokable] public Task UndoFromBack() => InvokeAsync(Undo);
+
+    private async Task Undo()
+    {
+        if (Busy || View is null || !Undos.TryPop(out var step))
+        {
+            return;
+        }
+
+        var now = Take();
+        if (await Restore(step.Board))
+        {
+            Redos.Push((now, step.What));
+            Status = $"Undone: {step.What}";
+            ShowSnack(Status);
+        }
+        else
+        {
+            Undos.Push(step);
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task Redo()
+    {
+        if (Busy || View is null || !Redos.TryPop(out var step))
+        {
+            return;
+        }
+
+        var now = Take();
+        if (await Restore(step.Board))
+        {
+            Undos.Push((now, step.What));
+            Status = $"Redone: {step.What}";
+            ShowSnack(Status);
+        }
+        else
+        {
+            Redos.Push(step);
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Put a board back with the real operations: take its method's draft again (or clear), set the games that run,
+    /// unseat whoever is somewhere else, then seat everyone where they were.
+    /// </summary>
+    private async Task<bool> Restore(Snapshot to)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var id = View!.GameNightId;
+            async Task<bool> Do(Task<ApiResult<SeatingView>> call)
+            {
+                var r = await call;
+                if (!r.Ok)
+                {
+                    Error = r.Message;
+                    return false;
+                }
+
+                View = r.Value;
+                return true;
+            }
+
+            var kept = to.Proposal is { } pid && (View.Build.Proposals ?? []).Any(p => p.Id == pid);
+            if (!await Do(kept ? Api.AdoptProposalAsync(id, to.Proposal!.Value) : Api.SetGamesThatRunAsync(id, [])))
+            {
+                return false;
+            }
+
+            if (!await Do(Api.SetGamesThatRunAsync(id, to.Tables.Select(t => t.Offer).ToList())))
+            {
+                return false;
+            }
+
+            var want = to.Tables.SelectMany(t => t.Players.Select(p => (p, t.Offer))).ToDictionary(x => x.p, x => x.Offer);
+            foreach (var t in View!.Tables.ToList())
+            {
+                foreach (var p in t.Seats.Where(p => p.Id != t.Host.Id).ToList())
+                {
+                    if (!want.TryGetValue(p.Id, out var offer) || offer != t.OfferId)
+                    {
+                        if (!await Do(Api.UnseatAsync(id, p.Id)))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            foreach (var (person, offer) in want)
+            {
+                var table = View!.Tables.FirstOrDefault(t => t.OfferId == offer);
+                if (table is not null && !table.Seats.Any(s => s.Id == person) && !await Do(Api.SeatAsync(id, person, table.TableNo)))
+                {
+                    return false;
+                }
+            }
+
+            Sync();
+            Announce();
+            return true;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    /// <summary>Picking a method shows its read-only preview: its draft is kept to compare; the board doesn't change.</summary>
+    private async Task PickMethod(StrategyView s)
+    {
+        Picked = s.Name;
+        Confirming = null;
+        if (s.Disallowed is not null)
+        {
+            return;
+        }
+
+        await Run(() => Api.ProposeTablesAsync(View!.GameNightId, s.Name, GamesToRun), $"Preview of {s.PlainName ?? s.DisplayName}.");
+        PreviewId = View?.Build.Proposals?.FirstOrDefault(p => p.Strategy == s.DisplayName)?.Id;
+    }
+
+    /// <summary>Use this seating: with changes by hand it asks first.</summary>
+    private Task UseClicked()
+    {
+        var hand = View?.Board?.HandChanges ?? 0;
+        if (hand > 0 || (View?.Board?.FromProposal is null && View?.Tables.Sum(t => t.Seats.Count - 1) > 0))
+        {
+            var n = hand > 0 ? hand : View!.Tables.Sum(t => t.Seats.Count - 1);
+            Confirming = (false, $"Replace the board with {PlainName(Picked!)}? Your {Count(n, "change")} by hand will be lost.");
+            return Task.CompletedTask;
+        }
+
+        return Use();
+    }
+
+    private Task ClearClicked()
+    {
+        var hand = View?.Board?.FromProposal is null ? View!.Tables.Sum(t => t.Seats.Count - 1) : View.Board.HandChanges;
+        Confirming = (true, hand > 0 ? $"Clear the board? Your {Count(hand, "change")} by hand will be lost." : "Clear the board? Everyone goes back to not seated.");
+        return Task.CompletedTask;
+    }
+
+    private Task Confirmed()
+    {
+        var clear = Confirming?.Clear == true;
+        Confirming = null;
+        return clear ? Clear() : Use();
+    }
+
+    private Task Use()
+    {
+        if (PreviewProposal is not { } p)
+        {
+            return Task.CompletedTask;
+        }
+
+        var name = PlainName(Picked!);
+        return Change(() => Api.AdoptProposalAsync(View!.GameNightId, p.Id), $"Seating replaced with {name}");
+    }
+
+    private Task Clear() => Change(() => Api.SetGamesThatRunAsync(View!.GameNightId, []), "Board cleared");
+
+    private void MoveOpen(PersonView p)
+    {
+        Moving = p;
+        SheetForPublish = false;
+    }
+
+    private void SeatKey(KeyboardEventArgs e, PersonView p, bool isHost)
+    {
+        if (!isHost && (e.Key is "m" or "M") && !e.CtrlKey && !e.AltKey && !e.MetaKey)
+        {
+            MoveOpen(p);
+        }
+    }
+
+    private async Task MoveTo(PersonView p, int? tableNo)
+    {
+        Moving = null;
+        if (tableNo is { } t)
+        {
+            await Change(() => Api.SeatAsync(View!.GameNightId, p.Id, t), $"{p.Name} moved to {View!.Tables.First(x => x.TableNo == t).GameName}");
+        }
+        else
+        {
+            await Unseat(p);
+        }
+    }
+
+    /// <summary>Tapping a problem or suggestion focuses its table and offers its fix.</summary>
+    private void FixItem(BoardItemView item)
+    {
+        if (item.TableNo is { } t)
+        {
+            FocusTable = t;
+        }
+
+        var person = item.FixPerson is { } id
+            ? View!.Unseated.Concat(View.Tables.SelectMany(x => x.Seats)).FirstOrDefault(x => x.Id == id)
+            : null;
+        if (person is not null)
+        {
+            MoveOpen(person);
+        }
+    }
+
+    private async Task ShowProblems()
+    {
+        MethodOpen = false;
+        await WarningsRef.FocusAsync();
+    }
+
+    private Task PublishClicked()
+    {
+        if ((View?.Board?.Problems.Count ?? 0) > 0)
+        {
+            Moving = null;
+            SheetForPublish = true;
+            return Task.CompletedTask;
+        }
+
+        return Publish();
+    }
+
+    private Task PublishAnyway()
+    {
+        SheetForPublish = false;
+        return Publish();
+    }
+
+    private async Task FixFirst()
+    {
+        SheetForPublish = false;
+        await ShowProblems();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (Keys is not null)
+            {
+                await Keys.InvokeVoidAsync("dispose");
+                await Keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        Self?.Dispose();
+    }
+
     private async Task Run(Func<Task<ApiResult<SeatingView>>> action, string done)
     {
         Busy = true;
@@ -623,6 +1155,7 @@ else
                 Published = null;
                 Status = done;
                 Sync();
+                Announce();
             }
             else
             {
