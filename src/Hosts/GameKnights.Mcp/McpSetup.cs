@@ -31,8 +31,10 @@ public static class McpSetup
 
     /// <param name="tokenScheme">The bearer scheme that turns an access token into the club's claims.</param>
     /// <param name="authorizationServer">The OAuth authorization server clients get tokens from (the Auth0 tenant), if any.</param>
-    public static IServiceCollection AddGameKnightsMcp(this IServiceCollection services, AuthenticationBuilder authentication, string tokenScheme, Uri? authorizationServer)
+    public static IServiceCollection AddGameKnightsMcp(this IServiceCollection services, AuthenticationBuilder authentication, string tokenScheme, Uri? authorizationServer,
+        Func<IServiceProvider, CancellationToken, Task<string>>? clubName = null)
     {
+        ClubNameSource = clubName;
         authentication
             .AddPolicyScheme(Scheme, "MCP access token", o =>
             {
@@ -70,16 +72,22 @@ public static class McpSetup
         return services;
     }
 
+    // Where the club's name comes from: given by the host, which reads the club's settings directly (not through
+    // the API client, which needs a signed-in page and fails on a plain discovery request).
+    private static Func<IServiceProvider, CancellationToken, Task<string>>? ClubNameSource;
+
     /// <summary>The club's name for assistants to show; "Game Knights club" only if the settings can't be read.</summary>
     private static async Task<string> ClubNameAsync(HttpContext http)
     {
         try
         {
-            var look = await http.RequestServices.GetRequiredService<GameKnights.Api.Client.IClubApi>().GetClubLookAsync(http.RequestAborted);
-            return string.IsNullOrWhiteSpace(look.ClubName) ? "Game Knights club" : look.ClubName;
+            var name = ClubNameSource is null ? null : await ClubNameSource(http.RequestServices, http.RequestAborted);
+            return string.IsNullOrWhiteSpace(name) ? "Game Knights club" : name;
         }
-        catch (HttpRequestException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
+            // Never fail the discovery document over a name: without it no assistant can sign in.
+            // (Seen live: the API client reached for a Blazor sign-in state that a plain request doesn't have.)
             return "Game Knights club";
         }
     }

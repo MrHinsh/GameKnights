@@ -171,7 +171,8 @@ services.AddGameKnightsSignIn(config, useDevSignIn);
 services.AddGameKnightsApi();
 
 // The AI front end: the MCP server at /mcp, for account holders signed in with an access token (docs/design.md, MCP for account holders).
-services.AddGameKnightsMcp(new AuthenticationBuilder(services), ApiSetup.AccessTokenScheme(useDevSignIn), Auth0AccessToken.Authority(config));
+services.AddGameKnightsMcp(new AuthenticationBuilder(services), ApiSetup.AccessTokenScheme(useDevSignIn), Auth0AccessToken.Authority(config),
+    async (sp, ct) => (await sp.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetClubSettingsAsync(ct)).Name);
 
 // The screens' front end: calls the API over HTTP as the signed-in member (docs/design.md, Project layout).
 services.AddCascadingAuthenticationState();
