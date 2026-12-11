@@ -57,6 +57,33 @@ a{color:#1767B5}a:hover{color:#0E4B86}
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><span style="font-size: 14px; color: #444">{{summary}}</span><button class="btn" style="background: #FDB515; color: #111">Publish tables</button></div>
     </div>
+    <section aria-label="Table building method" style="background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px">
+        <span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">DRAFT</span>
+        <strong>Method:</strong>
+        <span style="padding: 6px 12px; border-radius: 999px; background: #1767B5; color: #fff; font-weight: 700">By hand <span style="font-weight: 400">(this night's default)</span></span>
+        <details style="display: inline-block"><summary style="cursor: pointer; list-style: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #1767B5; color: #1767B5; text-align: center; font-weight: 700">?</summary><span style="font-size: 13px; color: #444">How it works: you seat everyone yourself; nothing is placed for you.</span></details>
+        <span style="color: #555">· Preview:</span>
+        <a href="#preview-borda" style="padding: 6px 12px; border-radius: 999px; border: 1px solid #1767B5; color: #1767B5; text-decoration: none; font-weight: 600">Borda</a>
+        <details style="display: inline-block"><summary style="cursor: pointer; list-style: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #1767B5; color: #1767B5; text-align: center; font-weight: 700">?</summary><span style="font-size: 13px; color: #444">How it works: each vote scores points by rank, and people are seated round by round, first choices first.</span></details>
+        <span style="color: #555">·</span>
+        <a href="#preview-stv" style="padding: 6px 12px; border-radius: 999px; border: 1px solid #1767B5; color: #1767B5; text-decoration: none; font-weight: 600">STV</a>
+        <details style="display: inline-block"><summary style="cursor: pointer; list-style: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #1767B5; color: #1767B5; text-align: center; font-weight: 700">?</summary><span style="font-size: 13px; color: #444">How it works: games with too few votes drop out and their voters move to their next choice until every table is full.</span></details>
+        <a href="#compare" style="margin-left: auto; color: #1767B5; font-weight: 600">Compare two drafts</a>
+      </div>
+      <div id="preview-borda" role="dialog" aria-label="Previewing Borda" style="border: 2px solid #7A3FB0; border-radius: 12px; padding: 12px 14px; background: #FAF7FD; display: flex; flex-direction: column; gap: 8px">
+        <p style="margin: 0; font-weight: 700"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">DRAFT</span> Previewing Borda — nothing is changed</p>
+        <p style="margin: 0; font-size: 13px; color: #444">Read-only: Brass (4 seats) · Cascadia (4) · Azul (4) · Codenames (6). 17 of 18 first choices met; 1 not seated yet.</p>
+        <p style="margin: 0; font-size: 12px; color: #555">Adopting a method the night didn't offer is recorded in the audit trail.</p>
+        <div style="display: flex; gap: 10px"><button class="btn" style="background: #FDB515; color: #111">Adopt this draft</button><a href="#" style="padding: 8px 14px; color: #1767B5; font-weight: 600">Back</a></div>
+      </div>
+      <div id="preview-stv" style="border: 1px dashed #999; border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #444"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">DRAFT</span> <strong>STV can't be previewed on this night:</strong> OK marks were still collected before voting closed, so the ballots don't allow it.</div>
+      <div id="compare" style="display: flex; flex-wrap: wrap; gap: 12px">
+        <p style="margin: 0; width: 100%; font-weight: 700"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">DRAFT</span> Compare</p>
+        <div style="flex: 1 1 260px; border: 1px solid #ddd; border-radius: 12px; padding: 10px 12px; font-size: 13px"><strong>By hand (current draft)</strong><br>12 of 18 first choices met · 3 not seated yet</div>
+        <div style="flex: 1 1 260px; border: 1px solid #ddd; border-radius: 12px; padding: 10px 12px; font-size: 13px"><strong>Borda</strong><br>17 of 18 first choices met · 1 not seated yet</div>
+      </div>
+    </section>
     <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
       <section aria-labelledby="games" style="flex: 1 1 280px; max-width: 100%; background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); overflow: hidden">
         <h2 id="games" style="margin: 0; padding: 14px 12px 10px; font: 800 20px Outfit, sans-serif">Games by points <span style="font: 500 13px Inter, sans-serif; color: #555">tick to run</span></h2>

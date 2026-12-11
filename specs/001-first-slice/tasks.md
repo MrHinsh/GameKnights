@@ -72,6 +72,7 @@ no registration phase; where one says "offer to host" in Democracy it means nomi
 | M121 | the past night page, `/past-nights/{date}` (boards 33 and 33b approved 2026-12-11) | T235 |
 | M122 | Stats, stored and recomputed on change (boards 34 and 34b approved 2026-12-11) | T249 |
 | M124 | the My collection tab of Stats, the member's own (boards 34 and 34b approved 2026-12-11) | T253 |
+| M125 | preview every built table building method on Build tables and adopt any the ballots allow (spec Q&A 2026-12-11; boards 16 and 16b DRAFT) | T254 |
 | M123 | newcomer guidance from the extension points (boards 35 to 36b awaiting approval; NM-40) | T250 |
 | M82 to M84 | organisers no longer see or change another member's settings (NM-35) | T243 |
 | M09 | shared "Login required" component, and the check that no weekly action is locked | T150 |
@@ -798,6 +799,9 @@ adds or changes a screen or moment adds its API operation and MCP tool, and the 
   - **Parity**: `GET /api/stats/my-collection?year=`; MCP `get_my_collection_stats`; the moment in `tests/Architecture/ParityTests.cs` in the same commit.
   - **Privacy**: only the member sees their own tab; the API and MCP return it only to the caller.
   - **Tests**: each section against a small seeded fixture; the year filter; a member with no BGG username gets the empty state; another member's request is refused; API and MCP agree (files not named).
+- [ ] T254 Preview every table building method (decided by Martin 2026-12-11; spec Q&A "Can the organiser see table building methods the night does not offer?"). **Blocked until Martin approves the DRAFT method strip, preview and compare on [board 16](../../docs/design-canvas/BuildTables.dc.html) and phone [16b](../../docs/design-canvas/BuildTablesPhone.dc.html).** On Build tables a method strip names the night's method and lets the organiser preview every built method (By hand, Borda, STV), offered or not, each with a "?" showing its How it works sentence (T118); a preview shows the draft read-only with "Adopt this draft" and "Back", or why the ballots don't allow it; a compare view shows two drafts side by side with first choices met (T109). Adopting any built method the ballots allow is allowed and audited; the night's default is only where it starts. Row M125.
+  - **Parity**: no new operation: `POST /api/game-nights/{id}/seating/proposals` (`propose_tables`) accepts any built strategy and returns its name, How it works sentence and draft or `ballots-disallow` reason; `POST …/proposals/{pid}/adopt` (`adopt_tables_proposal`) audits a switch; compare reads `…/proposals/{pid}/analyses` (T109); the moment in `tests/Architecture/ParityTests.cs` in the same commit.
+  - **Tests**: a night offering only By hand previews Borda and STV; STV on a night with OK marks collected returns the reason, not a draft; a preview changes neither the draft nor the published tables; adopting an unoffered method is audited; API and MCP agree (files not named).
 
 ## Slice 1 done: end-to-end journeys
 

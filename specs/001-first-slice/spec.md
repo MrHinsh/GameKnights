@@ -109,6 +109,16 @@ STV quota; the earlier entries stay above as history.
   default. The organiser can run any that the collected ballots allow, run more than one, compare
   the drafts and adopt one. A night can switch to STV once voting has closed; STV then ignores any
   OK marks. Every strategy produces a draft the organiser adjusts and publishes.
+- Q: Can the organiser see table building methods the night does not offer? → A: Yes (decided by
+  Martin 2026-12-11). On Build tables the organiser can preview every table building method built
+  in this slice (By hand, Borda, STV), not only the ones the night offers or its default, "otherwise
+  they will not know they exist or what they are". Each preview shows the method's name, its
+  one-sentence "How it works" (T118) and the draft seating it would produce from this night's
+  ballots. A method the ballots don't allow shows why instead of a draft; for example STV on a night
+  where OK marks were still collected before voting closed. Previewing changes nothing until the
+  organiser adopts a draft. The organiser may adopt any built method, offered or not, provided the
+  ballots allow it ("switching at table sort time is their prerogative"); the switch is audited.
+  The night's default is only where it starts. Task T254.
 - Q: Is STV restricted when voters have few ranks? → A: No. When STV is chosen or run on a night
   whose maximum ranks is 3 or fewer, the organiser is warned that STV will likely leave many people
   unseated and is pointed to raising the limit.
