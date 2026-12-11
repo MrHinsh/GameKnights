@@ -30,7 +30,7 @@ public partial interface IClubApi
     Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid nightId, Guid personId, BallotInput ballot, CancellationToken ct = default);
     /// <summary>The host call for one night, for the person acting through the link.</summary>
     Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
-    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, CancellationToken ct = default);
+    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> NominateAsync(string link, Guid nightId, Guid personId, int bggId, bool preferred, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default);
@@ -60,7 +60,7 @@ public partial interface IClubApi
     /// <summary>The current night's host call and the signed-in member's own nominations.</summary>
     Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default);
     /// <summary>Search cached games, then BGG, by name or a pasted BGG link.</summary>
-    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, CancellationToken ct = default);
+    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);

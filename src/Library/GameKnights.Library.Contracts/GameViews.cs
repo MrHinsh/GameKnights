@@ -39,6 +39,19 @@ public sealed record GameSearchHitView(int? BggId, string Name, int? Year, GameV
     public static IReadOnlyList<GameSearchHitView> OfTypes(IReadOnlyList<GameSearchHitView> hits, IReadOnlyCollection<string>? gameTypes) =>
         GameTypes.NormaliseChoices(gameTypes).Count == 0 ? hits : hits.Where(h => h.Game is { } g && GameTypes.Matches(g.GameTypes, gameTypes)).ToList();
 
+    /// <summary>
+    /// The hits in the order chosen (<see cref="GameSorts"/>): most wanted (members wanting to play it), by host (its
+    /// first owner by name), or A to Z; empty keeps BoardGameGeek's order.
+    /// </summary>
+    public static IReadOnlyList<GameSearchHitView> Sorted(IReadOnlyList<GameSearchHitView> hits, string? sort) =>
+        string.IsNullOrWhiteSpace(sort) ? hits : GameSorts.Parse(sort) switch
+        {
+            GameSorts.MostWanted => [.. hits.OrderByDescending(h => h.Interest?.WantToPlay.Count ?? 0).ThenBy(h => h.Name, StringComparer.OrdinalIgnoreCase)],
+            GameSorts.ByHost => [.. hits.OrderBy(h => h.Interest?.Owners.Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault() ?? "\uffff", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(h => h.Name, StringComparer.OrdinalIgnoreCase)],
+            _ => [.. hits.OrderBy(h => h.Name, StringComparer.OrdinalIgnoreCase)],
+        };
+
     public static GameSearchHitView From(GameSearchHit h) => new(h.BggId, h.Name, h.Year, h.Game is { } g ? ToView(g) : null);
 
     public static GameView ToView(GameDto g) =>

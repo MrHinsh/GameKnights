@@ -49,6 +49,10 @@ public class MemberCollectionSyncTests
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 
         // The store's query in memory; the SQL one is tested against SQLite in Integration (CollectionQueryTests).
+        public Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<PersonId>>([.. All.SelectMany(c => c.Entries).Where(e => e.Owned).Select(e => e.PersonId)
+                .Concat((Games?.All ?? []).Where(g => g.BggId is null).Select(g => g.AddedBy).OfType<PersonId>()).Distinct()]);
+
         public Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct)
         {
             var entries = All.SelectMany(c => c.Entries).ToList();
@@ -70,7 +74,9 @@ public class MemberCollectionSyncTests
                 && (q.Owner is not { } owner || r.Owners.Contains(owner))
                 && (q.Mechanism is null || (r.Game?.Mechanisms ?? []).Contains(q.Mechanism))
                 && (q.Types.Count == 0 && !q.Unclassified || (r.Game?.GameTypes ?? []).Any(q.Types.Contains) || q.Unclassified && (r.Game?.GameTypes ?? []).Count == 0))
-                .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
+                .OrderByDescending(r => q.Sort == GameSorts.MostWanted ? entries.Count(e => e.WantToPlay && e.BggId == r.Key.BggId) : 0)
+                .ThenBy(r => q.Sort == GameSorts.ByHost ? r.Owners.Select(o => (q.HostOrder ?? []).ToList().IndexOf(o)).Where(i => i >= 0).DefaultIfEmpty(int.MaxValue).Min() : 0)
+                .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
             return Task.FromResult(new CollectionSlice(
                 [.. matching.Skip(q.Skip).Take(q.Take).Select(r => r.Key)], rows.Count, matching.Count,
                 [.. rows.SelectMany(r => r.Owners).Distinct()], [.. rows.SelectMany(r => r.Game?.Mechanisms ?? []).Distinct().Order()]));

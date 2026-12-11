@@ -47,8 +47,8 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}", null, ct);
 
-    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/n/{Seg(link)}/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}", null, ct);
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/n/{Seg(link)}/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
 
     /// <summary>The game type filter (T248) as repeated query values.</summary>
     internal static string TypesQuery(IReadOnlyCollection<string>? gameTypes) =>
@@ -103,8 +103,11 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Get, "api/host-call", null, ct);
 
-    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}", null, ct);
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
+
+    /// <summary>The finders' order (GameSorts) as a query parameter; empty when none is chosen.</summary>
+    private static string SortQuery(string? sort) => string.IsNullOrWhiteSpace(sort) ? "" : $"&sort={Uri.EscapeDataString(sort)}";
 
     public Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations", new { bggId, preferred }, ct);

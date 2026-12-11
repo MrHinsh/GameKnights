@@ -55,7 +55,8 @@ public sealed class GameChoiceTools
         IClubApi api,
         [Description("A game name (for example \"Wingspan\") or a boardgamegeek.com link.")] string query,
         [Description("Optional game types; only games of any of them come back: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified.")] string[]? gameTypes = null,
-        CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, ct));
+        [Description("Optional order: wanted (most wanted first), host (by its first owner's name) or name (A to Z); empty keeps BoardGameGeek's order.")] string? sort = null,
+        CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, sort, ct));
 
     [McpServerTool(Name = "get_my_nominations", ReadOnly = true, Idempotent = true)]
     [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host (with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host).")]

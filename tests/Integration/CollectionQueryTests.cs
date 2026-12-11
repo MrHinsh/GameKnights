@@ -118,6 +118,47 @@ public sealed class CollectionQueryTests : IDisposable
         Assert.Equal((5, 5), (second.Total, second.Matching));
     }
 
+    [Fact]
+    public async Task Sorts_run_in_the_database_most_wanted_by_host_or_by_name_then_by_name()
+    {
+        await SeedAsync();
+        CollectionFilter all = new();
+
+        Assert.Equal(["acquire", "Bohnanza", "Catan (details on the way)", "Club-made game", "Tigris & Euphrates"],
+            (await FindSortedAsync(all with { Sort = GameSorts.ByName })).Names);
+        Assert.Equal(["acquire", "Bohnanza", "Catan (details on the way)", "Club-made game", "Tigris & Euphrates"],
+            (await FindSortedAsync(all with { Sort = GameSorts.MostWanted })).Names);
+        Assert.Equal(["Club-made game", "acquire", "Bohnanza", "Catan (details on the way)", "Tigris & Euphrates"],
+            (await FindSortedAsync(all with { Sort = GameSorts.ByHost }, [Daisy, Callum, Bella])).Names);
+        Assert.Equal(["acquire", "Catan (details on the way)", "Tigris & Euphrates", "Bohnanza", "Club-made game"],
+            (await FindSortedAsync(all with { Sort = GameSorts.ByHost }, [Bella, Callum, Daisy])).Names);
+
+        // A sort pages like any other order: the second page of most wanted, after the one game wanted.
+        var (_, page2) = await FindSortedAsync(all with { Sort = GameSorts.MostWanted }, skip: 1, take: 2);
+        Assert.Equal(["Bohnanza", "Catan (details on the way)"], page2);
+    }
+
+    [Fact]
+    public void A_sort_not_offered_falls_back_to_A_to_Z()
+    {
+        Assert.Equal(GameSorts.MostWanted, GameSorts.Parse(" WANTED "));
+        Assert.Equal(GameSorts.ByName, GameSorts.Parse("rating"));
+        Assert.Equal(GameSorts.ByName, CollectionQuery.Filter(null, null, null, null, null, sort: null).Sort);
+    }
+
+    private async Task<(CollectionSlice Slice, List<string> Names)> FindSortedAsync(
+        CollectionFilter filter, IReadOnlyList<PersonId>? hostOrder = null, int skip = 0, int take = 24)
+    {
+        await using var db = NewContext();
+        var slice = await new MemberCollectionRepository(db).FindAsync(
+            ClubCollection.Query(filter, skip, take) with { Sort = GameSorts.Parse(filter.Sort), HostOrder = hostOrder }, Ct);
+        var games = await db.Games.ToListAsync(Ct);
+        var entries = await db.CollectionEntries.ToListAsync(Ct);
+        return (slice, slice.Page.Select(k => k.BggId is { } id
+            ? games.FirstOrDefault(g => g.BggId == id)?.Name ?? entries.First(e => e.BggId == id).Name
+            : games.Single(g => g.Id == k.GameId).Name).ToList());
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

@@ -229,13 +229,21 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
 
         var total = await all.CountAsync(ct);
         var matching = await rows.CountAsync(ct);
-        // By name, case ignored (SQLite compares in binary unless told; SQL Server's collation already ignores case).
-        var ordered = db.Database.IsSqlite() ? rows.OrderBy(r => EF.Functions.Collate(r.Name, "NOCASE")) : rows.OrderBy(r => r.Name);
+        // Most wanted: members wanting to play it, most first; by host: its first owner (or whoever added it) in the
+        // order given, everyone by name; then by name, case ignored (SQLite compares in binary unless told; SQL
+        // Server's collation already ignores case).
+        var wanting = db.CollectionEntries.Where(e => e.WantToPlay);
+        IOrderedQueryable<CollectionRow> ordered = q.Sort switch
+        {
+            GameSorts.MostWanted => rows.OrderByDescending(r => wanting.Count(e => (int?)e.BggId == r.BggId)),
+            GameSorts.ByHost => rows.OrderBy(HostRank(q.HostOrder ?? [], owned)),
+            _ => rows.OrderBy(r => 0),
+        };
+        ordered = db.Database.IsSqlite() ? ordered.ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE")) : ordered.ThenBy(r => r.Name);
         var page = await ordered.ThenBy(r => r.BggId).Skip(q.Skip).Take(q.Take)
             .Select(r => new { r.BggId, r.GameId }).ToListAsync(ct);
 
-        var owners = await owned.Select(e => e.PersonId).Distinct().ToListAsync(ct);
-        var adders = await db.Games.Where(g => g.BggId == null && g.AddedBy != null).Select(g => g.AddedBy!.Value).Distinct().ToListAsync(ct);
+        var owners = await GetCollectionOwnersAsync(ct);
         // The mechanism filter's choices: only that one column of the collection's games is read (SQLite has no APPLY to flatten it).
         var mechanisms = await db.Games
             .Where(g => (g.BggId == null) || owned.Any(e => (int?)e.BggId == g.BggId))
@@ -244,7 +252,50 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
 
         return new CollectionSlice(
             [.. page.Select(p => new CollectionKey(p.BggId, p.GameId))], total, matching,
-            [.. owners.Concat(adders).Distinct()], [.. mechanisms.SelectMany(m => m).Distinct().Order(StringComparer.OrdinalIgnoreCase)]);
+            owners, [.. mechanisms.SelectMany(m => m).Distinct().Order(StringComparer.OrdinalIgnoreCase)]);
+    }
+
+    public async Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct)
+    {
+        var owners = await db.CollectionEntries.Where(e => e.Owned).Select(e => e.PersonId).Distinct().ToListAsync(ct);
+        var adders = await db.Games.Where(g => g.BggId == null && g.AddedBy != null).Select(g => g.AddedBy!.Value).Distinct().ToListAsync(ct);
+        return [.. owners.Concat(adders).Distinct()];
+    }
+
+    /// <summary>
+    /// A row's place in the host order, as SQL: the lowest place among its owners (or of whoever added a game not on
+    /// BGG); a game nobody in the order owns goes last. The order is written into the query as a CASE over the people.
+    /// </summary>
+    private static System.Linq.Expressions.Expression<Func<CollectionRow, int>> HostRank(IReadOnlyList<PersonId> order, IQueryable<CollectionEntry> owned)
+    {
+        System.Linq.Expressions.Expression<Func<CollectionRow, int>> template = r =>
+            r.AddedBy != null ? Place(r.AddedBy.Value) : owned.Where(e => (int?)e.BggId == r.BggId).Min(e => (int?)Place(e.PersonId)) ?? int.MaxValue;
+        return (System.Linq.Expressions.Expression<Func<CollectionRow, int>>)new PlaceInliner(order).Visit(template);
+    }
+
+    /// <summary>Stands in for the CASE <see cref="PlaceInliner"/> writes; never called.</summary>
+    private static int Place(PersonId person) => throw new InvalidOperationException("Inlined into SQL.");
+
+    private sealed class PlaceInliner(IReadOnlyList<PersonId> order) : System.Linq.Expressions.ExpressionVisitor
+    {
+        protected override System.Linq.Expressions.Expression VisitMethodCall(System.Linq.Expressions.MethodCallExpression node)
+        {
+            if (node.Method.Name != nameof(Place) || node.Method.DeclaringType != typeof(MemberCollectionRepository))
+            {
+                return base.VisitMethodCall(node);
+            }
+
+            var person = Visit(node.Arguments[0]);
+            System.Linq.Expressions.Expression place = System.Linq.Expressions.Expression.Constant(int.MaxValue);
+            for (var i = order.Count - 1; i >= 0; i--)
+            {
+                place = System.Linq.Expressions.Expression.Condition(
+                    System.Linq.Expressions.Expression.Equal(person, System.Linq.Expressions.Expression.Constant(order[i], typeof(PersonId))),
+                    System.Linq.Expressions.Expression.Constant(i), place);
+            }
+
+            return place;
+        }
     }
 
     /// <summary>One row of the Collection as SQL sees it, before its details are read.</summary>

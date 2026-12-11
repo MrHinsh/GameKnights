@@ -21,6 +21,8 @@ public interface IMemberCollectionRepository
     /// the store, with the owners and mechanisms the whole collection has for the filters.
     /// </summary>
     Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct);
+    /// <summary>Everyone who owns a game in the collection or added a game not on BGG.</summary>
+    Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct);
     void Add(MemberCollection collection);
     void Remove(MemberCollection collection);
     Task SaveAsync(CancellationToken ct);
@@ -32,7 +34,8 @@ public interface IMemberCollectionRepository
 /// </summary>
 public sealed record CollectionSearch(
     string? Name, decimal? WeightOver, decimal? WeightFrom, decimal? WeightBelow, decimal? WeightAtMost, bool MatchesNothing,
-    PersonId? Owner, string? Mechanism, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take);
+    PersonId? Owner, string? Mechanism, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take,
+    string Sort = GameSorts.ByName, IReadOnlyList<PersonId>? HostOrder = null);
 
 /// <summary>A game in the collection: by BGG id, or (for a game not on BGG) by its game id.</summary>
 public sealed record CollectionKey(int? BggId, GameId? GameId);
@@ -204,7 +207,18 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
     public async Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, CancellationToken ct)
     {
         var page = Math.Max(1, filter.Page);
-        var slice = await collections.FindAsync(Query(filter, (page - 1) * CollectionFilter.PageSize, CollectionFilter.PageSize), ct);
+        var sort = GameSorts.Parse(filter.Sort);
+        IReadOnlyList<PersonId>? hostOrder = null;
+        if (sort == GameSorts.ByHost)
+        {
+            // By host: the store orders by each game's first owner in this order, everyone by name.
+            var everyone = await collections.GetCollectionOwnersAsync(ct);
+            var byName = await NamesAsync(everyone, ct);
+            hostOrder = [.. everyone.OrderBy(p => byName.TryGetValue(p, out var n) ? n : "", StringComparer.OrdinalIgnoreCase)];
+        }
+
+        var slice = await collections.FindAsync(
+            Query(filter, (page - 1) * CollectionFilter.PageSize, CollectionFilter.PageSize) with { Sort = sort, HostOrder = hostOrder }, ct);
 
         var bggIds = slice.Page.Select(k => k.BggId).OfType<int>().ToList();
         var cached = (await games.GetByBggIdsAsync(bggIds, ct)).ToDictionary(g => g.BggId!.Value);

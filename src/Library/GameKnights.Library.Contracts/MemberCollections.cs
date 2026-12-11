@@ -44,11 +44,32 @@ public sealed record ClubInterestDto(IReadOnlyList<PersonSummaryName> Owners, IR
 /// <summary>A member by id and display name.</summary>
 public sealed record PersonSummaryName(PersonId Id, string Name);
 
-/// <summary>The Collection page's filters (board 21; game types, any of them, from board 32, T248). Page counts from 1.</summary>
+/// <summary>
+/// The Collection page's filters (board 21; game types, any of them, from board 32, T248) and its order, one of
+/// <see cref="GameSorts"/> (A to Z when empty). Page counts from 1.
+/// </summary>
 public sealed record CollectionFilter(
-    string? Name = null, string? Complexity = null, PersonId? Owner = null, string? Mechanism = null, int Page = 1, IReadOnlyCollection<string>? GameTypes = null)
+    string? Name = null, string? Complexity = null, PersonId? Owner = null, string? Mechanism = null, int Page = 1, IReadOnlyCollection<string>? GameTypes = null,
+    string? Sort = null)
 {
     public const int PageSize = 24;
+}
+
+/// <summary>
+/// The orders the game finders offer, the same on every page that lists games (the night's games offered, the vote
+/// screen, Find a game and the Collection): most wanted first, by host, or A to Z by name.
+/// </summary>
+public static class GameSorts
+{
+    public const string MostWanted = "wanted";
+    public const string ByHost = "host";
+    public const string ByName = "name";
+
+    public static IReadOnlyList<(string Value, string Label)> All { get; } = [(MostWanted, "Most wanted"), (ByHost, "By host"), (ByName, "A to Z")];
+
+    /// <summary>A sort as given, case ignored; <paramref name="otherwise"/> when it is empty or not one of these.</summary>
+    public static string Parse(string? sort, string otherwise = ByName) =>
+        All.Select(s => s.Value).FirstOrDefault(v => string.Equals(v, sort?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? otherwise;
 }
 
 /// <summary>One game in the club's collection: its details (null while BGG's are on the way), its owners and want-to-play.</summary>

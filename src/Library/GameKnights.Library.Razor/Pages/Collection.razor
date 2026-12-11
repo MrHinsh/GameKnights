@@ -19,57 +19,13 @@
         <p class="lead">Every game in members' collections, and who owns it.@if (View is not null) {<text> @View.Total @(View.Total == 1 ? "game" : "games").</text>}</p>
     </div>
 
-    <form role="search" aria-label="Filter the collection" class="panel hi-filter" @onsubmit="Show" @onsubmit:preventDefault @onreset="Clear" @onreset:preventDefault>
-        <label class="me-field hi-grow" for="co-name">Name
-            <input id="co-name" type="search" placeholder="Search by name" @bind="Name" @bind:event="oninput" />
-        </label>
-        <label class="me-field co-choice" for="co-complexity">Complexity
-            <select id="co-complexity" @bind="Complexity">
-                <option value="">Any</option>
-                @foreach (var c in View?.Complexities ?? [])
-                {
-                    <option value="@c">@c</option>
-                }
-            </select>
-        </label>
-        @* Game type (board 32, T248): choose several; a game matches any type chosen, and every other filter. *@
-        <div class="me-field co-choice">
-            <span id="co-types">Game type</span>
-            <details class="filter">
-                <summary aria-labelledby="co-types co-types-v"><span id="co-types-v">@(Types.Count > 0 ? string.Join(", ", Types.Select(GameTypes.Label)) : "Any")</span></summary>
-                <div class="choices" role="group" aria-label="Game types">
-                    @foreach (var t in GameTypes.Choices)
-                    {
-                        <button type="button" class="choice" aria-pressed="@(Types.Contains(t) ? "true" : "false")" @onclick="() => ToggleType(t)">@GameTypes.Label(t)</button>
-                    }
-                </div>
-            </details>
-        </div>
-        <label class="me-field co-choice" for="co-owner">Host (owner)
-            <select id="co-owner" @bind="Owner">
-                <option value="">Anyone</option>
-                @foreach (var o in View?.Owners ?? [])
-                {
-                    <option value="@o.Id">@o.Name</option>
-                }
-            </select>
-        </label>
-        <label class="me-field co-choice" for="co-mechanism">Mechanism
-            <select id="co-mechanism" @bind="Mechanism">
-                <option value="">Any</option>
-                @foreach (var m in View?.Mechanisms ?? [])
-                {
-                    <option value="@m">@m</option>
-                }
-            </select>
-        </label>
-        <button type="submit" class="primary">Show games</button>
-        <button type="reset" class="me-cancel">Clear</button>
+    <GameFilterBar Id="co" Label="Filter the collection" Search="@Name" SearchChanged="v => Name = v" Fields="Fields" FieldChanged="Change"
+                   Sorts="CollectionSorts" Sort="@Sort" SortChanged="ChangeSort" OnShow="Show" OnClear="Clear">
         @if (View is not null)
         {
             <p class="me-hint hi-full">@Summary Mechanisms are BGG's. Read a page at a time.</p>
         }
-    </form>
+    </GameFilterBar>
 
     @if (Error is not null)
     {
@@ -183,6 +139,43 @@
     [SupplyParameterFromQuery(Name = "mechanism")] private string? MechanismQuery { get; set; }
     [SupplyParameterFromQuery(Name = "gameTypes")] private string[]? TypesQuery { get; set; }
     [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
+
+    // The Collection lists A to Z unless another order is chosen; the same orders as every game finder.
+    private static readonly IReadOnlyList<(string Value, string Label)> CollectionSorts =
+        [.. GameSorts.All.Where(s => s.Value == GameSorts.ByName), .. GameSorts.All.Where(s => s.Value != GameSorts.ByName)];
+
+    private string Sort = GameSorts.ByName;
+
+    private IReadOnlyList<FilterBarField> Fields =>
+    [
+        new("complexity", "Complexity", [.. (View?.Complexities ?? []).Select(c => new FilterBarChoice(c, c))], Chosen(Complexity), false),
+        // Game type (board 32, T248): choose several; a game matches any type chosen, and every other filter.
+        new("types", "Game type", [.. GameTypes.Choices.Select(t => new FilterBarChoice(t, GameTypes.Label(t)))], Types, true),
+        new("owner", "Host (owner)", [.. (View?.Owners ?? []).Select(o => new FilterBarChoice(o.Id.ToString(), o.Name))], Chosen(Owner), false, "Anyone"),
+        new("mechanism", "Mechanism", [.. (View?.Mechanisms ?? []).Select(m => new FilterBarChoice(m, m))], Chosen(Mechanism), false),
+    ];
+
+    private static IReadOnlyCollection<string> Chosen(string? value) => string.IsNullOrEmpty(value) ? [] : [value];
+
+    private void Change(FilterBarChange c)
+    {
+        var one = c.Chosen.Count > 0 ? c.Chosen[^1] : null;
+        switch (c.Key)
+        {
+            case "complexity": Complexity = one; break;
+            case "owner": Owner = one; break;
+            case "mechanism": Mechanism = one; break;
+            default: Types = [.. GameTypes.NormaliseChoices(c.Chosen)]; break;
+        }
+    }
+
+    // A new order applies at once, from the first page.
+    private Task ChangeSort(string sort)
+    {
+        Sort = GameSorts.Parse(sort);
+        return Load(1);
+    }
 
     // The game types ticked, and those the shown games were found with (highlighted on the cards).
     private List<string> Types = [];
@@ -190,8 +183,6 @@
 
     private string TypeClass(string t) => "type-chip" + (t == GameTypes.Unclassified ? " none" : "") + (ShownTypes.Contains(t) ? " on" : "");
 
-    private void ToggleType(string type) =>
-        Types = Types.Contains(type) ? Types.Where(t => t != type).ToList() : [.. GameTypes.NormaliseChoices([.. Types, type])];
 
     private CollectionPageView? View;
     private string? Name;
@@ -233,6 +224,7 @@
         Owner = OwnerQuery?.ToString();
         Mechanism = MechanismQuery;
         Types = [.. GameTypes.NormaliseChoices(TypesQuery)];
+        Sort = GameSorts.Parse(SortQuery);
         await Load(PageQuery ?? 1);
     }
 
@@ -241,7 +233,7 @@
         var name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
         var owner = Guid.TryParse(Owner, out var o) ? o : (Guid?)null;
         var types = Types.ToList();
-        var r = await Api.GetCollectionAsync(name, NullIfEmpty(Complexity), owner, NullIfEmpty(Mechanism), page, types);
+        var r = await Api.GetCollectionAsync(name, NullIfEmpty(Complexity), owner, NullIfEmpty(Mechanism), page, types, Sort);
         Error = r.Ok ? null : r.Message;
         View = r.Ok ? r.Value : View;
         if (r.Ok)
@@ -283,6 +275,7 @@
             ["mechanism"] = NullIfEmpty(Mechanism),
             ["gameTypes"] = Types.Count > 0 ? Types.ToArray() : null,
             ["page"] = page > 1 ? page : null,
+            ["sort"] = Sort == GameSorts.ByName ? null : Sort,
         });
 
     private bool Live;
