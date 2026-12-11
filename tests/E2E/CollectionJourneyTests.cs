@@ -127,10 +127,10 @@ public class CollectionJourneyTests(RunningApp app)
         var suffix = phone ? "phone" : "desk";
         using (var scope = app.Services.CreateScope())
         {
-            // Two hosts' games: by name the first is Dana's, by host Alex's comes first.
+            // Two hosts' games (not Dana's: another test lists exactly her games): by name Blair's is first, by host Alex's.
             var find = scope.ServiceProvider.GetRequiredService<IFindAGame>();
             await find.AddNotOnBggAsync(new OwnGameInput($"Sortgame Zebra {suffix}", 2, 4, 30), await PersonAsync("Alex Organiser"), TestContext.Current.CancellationToken);
-            await find.AddNotOnBggAsync(new OwnGameInput($"Sortgame Aardvark {suffix}", 2, 4, 30), await PersonAsync("Dana Player"), TestContext.Current.CancellationToken);
+            await find.AddNotOnBggAsync(new OwnGameInput($"Sortgame Aardvark {suffix}", 2, 4, 30), await PersonAsync("Blair Organiser"), TestContext.Current.CancellationToken);
         }
 
         var page = await SignInAsync("Dana Player", "/collection", phone);
