@@ -67,5 +67,5 @@ served by the screens and, for anyone with an account, by the MCP server. To add
 A journey that spans capabilities (the club import is one: People, Library, GameNights, Seating and
 Selection at once) is composed in `Hosts/GameKnights.Api/Screens/` from each capability's driving ports,
 never by writing another module's tables. When it brings in records rather than acting live (past nights,
-past tables, imported games), the owning capability offers a port that writes them directly, organisers
-only, with an auditable event on the `Import` channel and without the live events that would tell people.
+past tables, imported games), the owning capability offers a port that writes them directly, system admins
+only (import and export are for system admins only, decided 2026-12-11; as built, organisers), with an auditable event on the `Import` channel and without the live events that would tell people.

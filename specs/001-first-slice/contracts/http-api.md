@@ -160,7 +160,8 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | POST | /club-link/reset | Reset the club link: a new link; the old link and every cookie bound to it stop working; audited ClubLinkReset. Returns the members view |
 | POST | /game-nights/{id}/phases/{kind}/close · /extend · /reopen | Phase control. Close is how a phase ends by default (the organiser decides); extend applies to a scheduled close. Built, with `/open`; `{kind}` is `HostCall` or `Voting` on a Democracy night. `Registration` as a kind is as built and to remove (T197; see Scheduling, as built) |
 | POST | /people/name-only · /people/{id}/merge | Add and merge name-only members |
-| POST | `/api/members/{id}/undo-merge` | Organiser: undo a member's self-merge, the "Undo merge" button on the person's row in Members (board 10); records NameClaimUndone (FR-006a, NM-29, T234) |
+| POST | `/api/members/{id}/undo-merge` | Organiser: undo a member's self-merge, the "Undo merge" button on the person's row in Members (board 10); records NameClaimUndone (FR-006a, NM-29, T234). A full undo (decided by Martin 2026-12-11, "Take recommendations"): each module keeps a MergeRecord, and both people come back whole, with clashing entries kept, so nothing is lost |
+| DELETE | `/api/members/{id}/claim-notice` | Organiser: dismiss the Dashboard line for this member's self-merge, which shows "until dismissed" (FR-006a; decided by Martin 2026-12-11, "Take recommendations"; M119, T234); MCP `dismiss_name_claim`, and `list_name_claims` lists the lines not yet dismissed. Not built |
 | POST | /members/{personId}/make-organiser | Make a member with an account an organiser; a name-only member is refused (`organiser-needs-account`); audited RoleChanged (FR-042). Returns the members view |
 | POST | /members/{personId}/step-down | Step an organiser down to member, the caller included; refused when it would leave no organiser (`organisers-last`) or, with two or more, fewer than two (`organisers-minimum`, 409); audited RoleChanged (FR-042). Returns the members view |
 | PUT | /game-nights/{id}/registrations/{personId} · /ballots/{personId} | Proxy / override |
@@ -281,7 +282,7 @@ Each returns the night control view for that night, as `GET /night-control` does
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| GET | /club/defaults | — | `{ clubName, venue, meetingDay, startTime, closingTime, tables, capacity?, phaseSchedule }`: the club's name, venue, usual weekday, times, table limit, attendee limit (empty means none) and phase schedule |
+| GET | /club/defaults | — | `{ clubName, venue, meetingDay, startTime, closingTime, tables, capacity?, phaseSchedule }`: the club's name, venue, usual weekday, times, table limit, attendee limit (empty means none) and phase schedule. To add (M118, T247; decided by Martin 2026-12-11, "Take recommendations"): optional `cost` (shown on the welcome page as a fact, for example "Free") and `mapLink`, also returned by `GET /club/look` for the welcome page |
 | PUT | /club/defaults | The same | Save them; returns them as saved. Nights already open keep theirs; a series with no venue, attendee limit or phase schedule of its own takes the club's for its next night. `capacity` empty or 0 means no attendee limit |
 
 Here `phaseSchedule` is text, one part per phase separated by `;`, each `Phase=opens/closes` with a
@@ -375,7 +376,8 @@ Import, Export and Backup included (decided 2026-12-10, NM-26); the new pages ar
 Martin has approved their designs. The new operations are named to match their tools
 (`ImportClubHistory`, `ExportClubData`, `ListBackups`, `TakeBackup`, `RestoreBackup`,
 `GetBackupSchedule`, `SetBackupSchedule`); their paths below are as first written and are not yet
-confirmed, except the System admins ones, which are decided.
+confirmed, except the System admins ones, which are decided. Import and export are for system admins
+ only, never organisers (decided by Martin 2026-12-11, "Take recommendations"); the organiser import built as `/organiser/import` moves here (T193).
 
 | Method | Path | Auth | Purpose | State |
 |---|---|---|---|---|
@@ -391,7 +393,7 @@ confirmed, except the System admins ones, which are decided.
 | POST | /backups (path not confirmed) | system admin | `TakeBackup`: take one now, into the blob container (FR-054) | Not built; slice 1, NM-26 (T195) |
 | POST | /backups/{id}/restore (path not confirmed) | system admin | `RestoreBackup`: restore one (FR-054). The body carries the club's name, typed to confirm; a backup is taken automatically first | Not built; slice 1, NM-26 (T195) |
 | GET · PUT | /backups/schedule (path not confirmed) | system admin | `GetBackupSchedule`, `SetBackupSchedule` (decided 2026-12-10, NM-26): how often backups run and how long they are kept, chosen by the system admin on `/admin/backups`. SSBG's values: weekly on Tuesday, kept 30 days; the product default is not decided | Not built (T213) |
-| GET · PUT | not confirmed (was `/admin/welcome`) | organiser | `SetWelcomeContent` (name not confirmed; decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). Edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"; NM-37 closed) | Not built (T244) |
+| GET · PUT | not confirmed (was `/admin/welcome`) | organiser | `SetWelcomeContent` (name not confirmed; decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). Edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"; NM-37 closed) | Not built (T246) |
 
 Backups are also taken by a scheduled worker into the blob container (T213); it has no operation
 of its own; it follows the backup schedule above.

@@ -13,8 +13,11 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   member as actor); only a NameOnly person can be claimed. Whether the account has had the step
   ("linked", or "None of these, I'm new") is kept so the step never shows again; where and in what
   field is not decided. A self-merge records `NameClaimed`; an organiser's undo records `NameClaimUndone`,
-  both in the audit trail like the organiser merge (NM-29). What is kept to make the undo possible is
-  not decided. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
+  both in the audit trail like the organiser merge (NM-29). Undo merge is a full undo (decided by Martin 2026-12-11, "Take recommendations"): each module keeps a
+  **MergeRecord** (the merge, and what it repointed or set aside in that module), and on undo both
+  people come back whole, with any clashing entries kept, so nothing is lost. The organiser's
+  Dashboard line for each self-merge stays until dismissed (`DELETE /api/members/{id}/claim-notice`,
+  MCP `list_name_claims` and `dismiss_name_claim`); where the dismissal is kept is not decided. A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
 - **Test link to a scenario person** (test data only; decided 2026-12-10, FR-038d, T239): seeding a
   test site pre-links a listed scenario person to a tester's email, or to an Auth0 user id given in
   the private test accounts file. The link stores the Auth0 subject (sub) in the person's Identities
@@ -28,7 +31,7 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   confirmed 2026-12-10 with its purpose): a member sets or clears it on `/me` (M110, T237). It is
   used (decided by Martin 2026-12-10) to: (1) fill the Collection page (board 21) with the games
   members own on BGG, read from each member's BGG collection, each game showing who owns it (M112,
-  T236); (2) read each member's BGG "want to play" list: a member sees their own (M114, T240), and a
+  T236); (2) read each member's BGG "want to play" list, stored in Library, not Tastes (decided 2026-12-11): a member sees their own (M114, T240), and a
   host, when hosting (board 7), sees for each game how many members want to play it and which (M115,
   T241). The list of uses is open: more may follow. A member with no username is not counted.
   Reading BGG follows the existing refresh and cache rules (docs/design.md, Sync and BGG's rate
@@ -44,13 +47,14 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 
 **ClubSettings**: Name, DefaultVenue, ClosingTime, TimeZone (default Europe/London), AverageTableSize (4),
 TeachAllowanceMinutes, Theme (neutral | ssbg; each theme's colours are its block in `app.css`, with
-its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelectionMode (a SelectionMode; default the Democracy preset).
+its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelectionMode (a SelectionMode; default the Democracy preset), Cost (optional text, shown on the
+public welcome page as a fact, for example "Free") and MapLink (optional address) (decided by Martin 2026-12-11, "Take recommendations"; M118, T247).
 - Club values are defaults only: each series and game night starts from them and can override them.
 - ClubSettings also holds ClubLinkVersion (default 1; decided 2026-12-09): the club's one link is a
   signed token naming this version. Resetting the link bumps it, so the old link and every attendee
   cookie bound to it stop working; it publishes ClubLinkReset. Version 1's token is the invite token
   already shared, so the migration that added it left a working link at once. There is no closing it.
-**WelcomeContent** (decided 2026-12-10, FR-001e, M117, T244): the public welcome page's (board 23)
+**WelcomeContent** (decided 2026-12-10, FR-001e, M117, T246): the public welcome page's (board 23)
 text and links, edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"). Markdown (the page's text, as markdown) and
 Links (an ordered list, each a Label and an Address). The links drawn on board 23 stand in for the
 configured ones. Which module owns it, and whether a change is audited, are not decided.

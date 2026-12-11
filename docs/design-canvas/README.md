@@ -32,8 +32,8 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 |
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 |
 | 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (decided 2026-12-10; `/me/emails` redirects there), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 |
-| 20 | Past nights (club night history) | History.dc.html | Not routed yet; under Nights in the menu (decided 2026-12-10) | Approved 2026-12-10: "All approved" |
-| 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | Not routed yet (NM-31; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved" |
+| 20 | Past nights (club night history) | History.dc.html | Not routed yet; under Nights in the menu (decided 2026-12-10): a header link on desktop, the Me menu on a phone (decided 2026-12-11) | Approved 2026-12-10: "All approved" |
+| 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved" |
 | 22 | My account | MeProfile.dc.html (v2 copied over it; MeProfile.v2.dc.html kept) | `/me` | Approved 2026-12-10: "All approved"; v2, with the BGA username and "My want to play" (T242, T240), approved 2026-12-10: "all approved" |
 | 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's |
 | 23 | Public welcome (J01) | Welcome.dc.html | `/` for a visitor (P01) | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; its links stand in for the configured welcome content, edited by organisers in Club settings (FR-001e; NM-37 closed 2026-12-10); [TBD]s open (plan NM-38) |
@@ -149,3 +149,15 @@ Decided by Martin 2026-12-10 ("accept recommendations"):
 - **Board 20, Past nights** sits under Nights in the menu (closes NM-31's navigation part for Past nights).
 - **Home** shows an Admin section to system admins, and no Notifications tile.
 - **Board 23, the welcome page**: its text and links are edited by organisers in Club settings (closes NM-37; FR-001e).
+
+Decided by Martin 2026-12-11 ("Take recommendations"), on GameKnights' differences:
+
+- **Board 23, Welcome**: a visitor sees no nights or links ([FR-001c](../../specs/001-first-slice/spec.md) stands). The board's "Coming up" becomes a single line, "Next night: <date>", with no link.
+- **Board 11, Club settings**: two optional fields, "Cost" (shown on the welcome page as a fact, for example "Free") and "Map link" ([T247](../../specs/001-first-slice/tasks.md)).
+- **Board 8, Dashboard**: the self-merge line stays "until dismissed"; it is listed by `list_name_claims` and dismissed by `DELETE /api/members/{id}/claim-notice` and `dismiss_name_claim` ([T234](../../specs/001-first-slice/tasks.md)).
+- **Board 10, Members**: "Undo merge" is a full undo: each module keeps a MergeRecord, and both people come back whole, with clashing entries kept.
+- **Boards 27 and 28, Import and Export**: for system admins only.
+- **Board 21, Collection**: at `/collection`, under Nights in the menu, for signed-in members only. Hiding your own collection and showing the organiser the sync's progress or failures are later (plan NM-38).
+- **Board 20, Past nights**: a header link on desktop, and in the Me menu on a phone.
+- **Board 24, Audit trail**: "What" reads "kind: subject" until the wording of kinds and channels is decided ([TBD], plan NM-38).
+- **Want to play** (boards 7, 21, 22): stored in Library, not Tastes (docs/design.md).

@@ -887,6 +887,25 @@ Martin answered the questions the session above raised, and closed NM-21.
   Test seeding only: it never touches a real club's accounts and no screen
   sets it (FR-038d).
 
+### Session 2026-12-11 (GameKnights' deviations; Martin: "Take recommendations")
+
+- Q: Welcome (board 23): may a visitor see nights? → A: No; FR-001c stands. "Coming up" becomes a
+  single line, "Next night: <date>", with no link.
+- Q: Cost and map? → A: Club settings gains two optional fields, "Cost" (shown on the welcome page
+  as a fact, for example "Free") and "Map link" (FR-001e, M118, T247).
+- Q: Who may import and export? → A: System admins only (FR-052, FR-053), never organisers.
+- Q: The Dashboard's self-merge line "until dismissed"? → A: `DELETE /api/members/{id}/claim-notice`
+  and MCP tools `list_name_claims` and `dismiss_name_claim` (FR-006a, M119).
+- Q: Undo merge? → A: A full undo. A MergeRecord is kept in each module; on undo both people come
+  back whole, with clashing entries kept, so nothing is lost (FR-006a).
+- Q: Collection (board 21)? → A: Route `/collection`, under Nights in the menu, signed-in members
+  only. Hiding your own collection and showing the organiser the sync's progress or failures are
+  later (plan NM-38).
+- Q: Where is want-to-play stored? → A: In Library, not Tastes (docs/design.md).
+- Q: Past nights? → A: A header link on desktop, and in the Me menu on a phone.
+- Q: The audit trail's "What"? → A: It reads "kind: subject" until the wording of kinds and
+  channels (plan NM-38, [TBD]) is decided.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign up by picking games from one link, no account (Priority: P1)
@@ -1251,7 +1270,9 @@ paper.
   first-party cookie, bound to the link's current version, that lets it in from the home page on
   later visits; resetting the link MUST end that. The bare site address, opened with
   neither the cookie nor a link by someone not signed in, MUST show the club and a message to get
-  the link from an organiser, plus "Sign in", and no game nights or actions.
+  the link from an organiser, plus "Sign in", and no game nights or actions. Decided 2026-12-11
+  (Martin, "Take recommendations"): FR-001c stands, so a visitor sees no nights and no night links;
+  board 23's "Coming up" becomes a single line, "Next night: <date>", with no link.
 - **FR-001d** (design: [board 23](../../docs/design-canvas/Welcome.dc.html), phone [board 23b](../../docs/design-canvas/WelcomePhone.dc.html), approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?"; its [TBD]s are open, plan NM-38): (Built 2026-12-09.) That public home page MUST be a centred page in the shared
   layout and the club's theme: the club's logo where its theme has one, the club's name, the line
   "Sign up for game night and pick the games you'd like to play. No account needed.", and three
@@ -1265,7 +1286,9 @@ paper.
   MUST be configurable. An organiser MUST be able to edit, in Club settings, the welcome page's text, saved as
   markdown, and its list of links (each a label and an address); the page shows what was saved. The
   links drawn on board 23 stand in for the configured ones. The editor is in Club settings, edited by organisers (decided by Martin 2026-12-10, "accept recommendations"; closes plan NM-37). The operation and tool that set it are not confirmed
-  (contracts). Parity applies (M117).
+  (contracts). Parity applies (M117, T246). Decided 2026-12-11 (Martin, "Take recommendations"):
+  Club settings also holds two optional fields, "Cost" (shown on the welcome page as a fact, for
+  example "Free") and "Map link" (M118, T247).
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.
@@ -1294,7 +1317,7 @@ paper.
   claimed, never an account. Organisers MUST get a notice of each self-merge, and an organiser MUST
   be able to undo one. A signed-in member MUST NOT be shown the "Join the club" name step, which is
   only for a browser with no name and no account. Operation `POST /api/me/claim-name`
-  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
+  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Decided 2026-12-11 (Martin, "Take recommendations"): the Dashboard line is read with MCP tool `list_name_claims` and dismissed with `DELETE /api/members/{id}/claim-notice` and MCP tool `dismiss_name_claim`. Undo merge MUST be a full undo: each module keeps a MergeRecord, and on undo both people come back whole, with any clashing entries kept, so nothing is lost.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
   holder only name and email.
 
