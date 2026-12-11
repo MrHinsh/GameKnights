@@ -287,7 +287,8 @@ input.num { width: 4.5rem; }
 .field label { margin: 0 0 .3rem; font-weight: 600; }
 .plain { margin: 0; background: var(--surface-2); border-radius: var(--radius); padding: .7rem 1rem; }
 .narrow { max-width: 46rem; margin: 0 auto; }
-.table-wrap { overflow-x: auto; }
+/* Positioned, so a visually hidden header (.sr-only, absolute) stays inside it and can't widen the page. */
+.table-wrap { overflow-x: auto; position: relative; }
 .night-grid { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
 .night-main { flex: 999 1 36rem; min-width: 0; display: flex; flex-direction: column; gap: 1.25rem; }
 .night-list { flex: 1 1 14rem; background: var(--bar); color: var(--bar-ink); border-radius: 16px; padding: 1rem; display: flex; flex-direction: column; gap: .5rem; }
