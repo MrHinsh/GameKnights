@@ -65,6 +65,14 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Dashboard", "Nights and series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
         await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Dashboard") })).ToContainTextAsync("have picked");
 
+        // Build tables works while voting is open, so its tile says so rather than "Opens when voting closes" (UX-0005).
+        var build = organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Build tables") });
+        await Assertions.Expect(build).Not.ToContainTextAsync("Opens when voting closes");
+        if (await page.Locator(".hm-facts").InnerTextAsync() is var facts && facts.Contains("voting open", StringComparison.Ordinal))
+        {
+            await Assertions.Expect(build).ToContainTextAsync("Voting still open: drafts only");
+        }
+
         await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Members") })).ToContainTextAsync(new Regex(@"\d+ members?( · \d+ new)?"));
 
         // Board 6b's Admin section, for system admins (Alex is one): the built Admin pages.
