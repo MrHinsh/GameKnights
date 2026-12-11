@@ -39,8 +39,11 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
 
-    /// <summary>How many game nights, not cancelled, the person is registered for up to and including the date (FR-022b).</summary>
-    Task<int> CountNightsRegisteredAsync(PersonId person, DateOnly upTo, CancellationToken ct);
+    /// <summary>
+    /// How many game nights, not cancelled, each person is registered for up to and including the date (FR-022b),
+    /// in one read of the nights (a read per person made Members wait about 10 seconds).
+    /// </summary>
+    Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
 }
 
 /// <summary>Schedule a night; a series id (and its name) makes it one of that series' nights.</summary>

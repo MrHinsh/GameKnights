@@ -281,13 +281,9 @@ public sealed class ManagePlacementRules(
         var limit = (await membership.GetClubSettingsAsync(ct)).NewcomerNights;
         if (limit > 0)
         {
-            foreach (var r in await nights.GetRegistrationsAsync(n, ct))
-            {
-                if (await nights.CountNightsRegisteredAsync(r.PersonId, details.Date, ct) <= limit)
-                {
-                    result.Add(r.PersonId);
-                }
-            }
+            var registered = (await nights.GetRegistrationsAsync(n, ct)).Select(r => r.PersonId).ToList();
+            var counts = await nights.CountNightsRegisteredAsync(registered, details.Date, ct);
+            result.UnionWith(registered.Where(p => counts.GetValueOrDefault(p) <= limit));
         }
 
         result.ExceptWith(People(all, NotNewKey));

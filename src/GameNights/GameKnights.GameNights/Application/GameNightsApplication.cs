@@ -196,9 +196,20 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
         return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
     }
 
-    public async Task<int> CountNightsRegisteredAsync(PersonId person, DateOnly upTo, CancellationToken ct) =>
-        (await nights.GetWithPersonAsync(person, ct))
-            .Count(n => n.Date <= upTo && n.Status != GameNightStatus.Cancelled && n.Active.Any(r => r.PersonId == person));
+    public async Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
+    {
+        var wanted = people.ToHashSet();
+        var counts = wanted.ToDictionary(p => p, _ => 0);
+        foreach (var night in (await nights.GetBeforeAsync(upTo.AddDays(1), ct)).Where(n => n.Status != GameNightStatus.Cancelled))
+        {
+            foreach (var person in night.Active.Select(r => r.PersonId).Where(wanted.Contains).Distinct())
+            {
+                counts[person]++;
+            }
+        }
+
+        return counts;
+    }
 }
 
 /// <summary>When an organiser merges a name-only member, repoint their registrations, past ones included.</summary>
