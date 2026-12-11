@@ -102,7 +102,7 @@
                     <input id="bk-name" @bind="TypedName" @bind:event="oninput" disabled="@Busy" autocomplete="off" />
                 </div></div>
                 <div class="adm-actions">
-                    <button class="adm-danger" disabled="@(Busy || !NameMatches)" aria-busy="@(Busy ? "true" : null)" @onclick="Restore">Restore</button>
+                    <button class="adm-danger" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="Restore">Restore</button>
                     <button class="pol-ghost" disabled="@Busy" @onclick="Cancel">Cancel</button>
                 </div>
             </section>
@@ -186,13 +186,22 @@
         Error = null;
     }
 
+    private Task Refuse()
+    {
+        Error = $"Type the club's name, {View?.ClubName}, to restore.";
+        Status = Error;
+        return Task.CompletedTask;
+    }
+
     private void Cancel()
     {
         Restoring = null;
         TypedName = "";
     }
 
-    private Task Restore() => Run(async () =>
+    // The name is checked on the click, not by disabling Restore: a disabled button only enabled once the typed name
+    // reached the server, so a click straight from typing was lost (retest of 0.0.357).
+    private Task Restore() => !NameMatches ? Refuse() : Run(async () =>
     {
         var r = await Api.RestoreBackupAsync(Restoring!.Id, TypedName);
         if (!r.Ok)

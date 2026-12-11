@@ -77,8 +77,12 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(offered.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })).ToContainTextAsync($"Hostfirst{width}");
 
         // Expansions are never listed as games to host.
-        await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Cascadia");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        // Typed and searched with Enter straight away, without leaving the field (retest of 0.0.357: Search stayed
+        // disabled and Enter did nothing until the field lost focus).
+        var find = page.GetByLabel("Game name or BoardGameGeek link");
+        await find.PressSequentiallyAsync("Cascadia");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true })).ToBeEnabledAsync();
+        await find.PressAsync("Enter");
         var hits = page.GetByRole(AriaRole.List, new() { Name = "Search results" });
         await Assertions.Expect(hits).ToContainTextAsync("Cascadia");
         await Assertions.Expect(hits).Not.ToContainTextAsync("Landmarks");
@@ -105,6 +109,11 @@ public class NightPageBoardTests(RunningApp app)
         await page.Keyboard.PressAsync("Tab");
         await page.GetByRole(AriaRole.Button, new() { Name = "Save details" }).ClickAsync();
         await Assertions.Expect(mine).ToContainTextAsync("2–6 players");
+
+        // Save players takes a number typed and saved straight away, without leaving the field first.
+        await mine.GetByLabel($"Most players for {name}").FillAsync("5");
+        await mine.GetByRole(AriaRole.Button, new() { Name = "Save players" }).ClickAsync();
+        await Assertions.Expect(mine).ToContainTextAsync("2–5 players");
 
         // Saved in the club's games: the first host finds it by name and can nominate it too.
         await first.GetByLabel("Game name or BoardGameGeek link").FillAsync(name);

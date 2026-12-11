@@ -42,15 +42,20 @@ public class BackupsJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(restore).ToContainTextAsync("A backup of the site as it is now is taken first, so you can undo this.");
         var name = restore.GetByLabel(new Regex("^Type the club's name to confirm: "));
         var club = Regex.Match(await restore.Locator("label[for=bk-name]").InnerTextAsync(), "confirm: (.+)$").Groups[1].Value.Trim();
+        // A wrong name is refused on the click; the button is never left disabled waiting for the field to blur
+        // (retest of 0.0.357).
         await name.FillAsync(club[..^2]);
-        await Assertions.Expect(restore.GetByRole(AriaRole.Button, new() { Name = "Restore", Exact = true })).ToBeDisabledAsync();
+        await restore.GetByRole(AriaRole.Button, new() { Name = "Restore", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("Type the club's name");
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"admin-backups-{width}.png");
 
         var beforeRestore = list.GetByRole(AriaRole.Row).Filter(new() { HasText = "Before a restore by Alex Organiser" });
         var kept = await beforeRestore.CountAsync();
-        await name.FillAsync(club);
+        // Typed key by key and clicked straight away, as a person does, without leaving the field first.
+        await name.FillAsync("");
+        await name.PressSequentiallyAsync(club);
         await restore.GetByRole(AriaRole.Button, new() { Name = "Restore", Exact = true }).ClickAsync();
 
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync($"Restored the backup of {when}.");

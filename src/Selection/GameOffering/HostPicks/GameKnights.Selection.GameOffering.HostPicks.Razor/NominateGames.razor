@@ -38,7 +38,8 @@
                     <input id="@($"min-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Min" aria-label="@($"Fewest players for {n.Game.Name}")" />
                     <span>to</span>
                     <input id="@($"max-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Max" aria-label="@($"Most players for {n.Game.Name}")" />
-                    <button disabled="@(Busy || (edit.Min == n.MinPlayers && edit.Max == n.MaxPlayers))" @onclick="() => SavePlayers(n, edit)">Save players</button>
+                    @* Not disabled while unchanged: the numbers reach the server only on blur, so that swallowed the click. *@
+                    <button disabled="@Busy" @onclick="() => SavePlayers(n, edit)">Save players</button>
                     <span class="meta">@(n.Game.OnBgg ? "BGG says" : "The game says") @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
                 </div>
 
@@ -119,7 +120,7 @@
         <label for="q">Game name or BoardGameGeek link</label>
         <div class="row">
             <input id="q" @bind="Query" @bind:event="oninput" @onkeydown="SearchOnEnter" maxlength="200" />
-            <button class="primary" disabled="@(Busy || (Query?.Trim().Length ?? 0) < 2)" @onclick="Search">Search</button>
+            <button class="primary" disabled="@Busy" @onclick="Search">Search</button>
         </div>
         @* The shared finder's game type filter (board 32, T248): a game found matches any type chosen. *@
         <div class="row" role="group" aria-label="Filter games found">
@@ -214,7 +215,7 @@
 
     private async Task SearchOnEnter(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter")
+        if (e.Key == "Enter" && !Busy)
         {
             await Search();
         }
@@ -222,6 +223,14 @@
 
     private async Task Search()
     {
+        // Checked here, not by disabling Search: a disabled button swallowed the click (and Enter did nothing) until
+        // the field's text reached the server (retest of 0.0.357), the race fixed for the tutorial link.
+        if ((Query?.Trim().Length ?? 0) < 2)
+        {
+            Error = "Type at least two letters of the game's name, or its BoardGameGeek link.";
+            return;
+        }
+
         Busy = true;
         Error = null;
         try
