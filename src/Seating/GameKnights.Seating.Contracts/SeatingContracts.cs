@@ -37,6 +37,8 @@ public interface ISeatingQueries
     /// <summary>The published tables, or null before the first Publish. Drafts are never exposed here.</summary>
     Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct);
 
+    /// <summary>The points per rank the organiser set for this night on Build tables (FR-021a), or null to use the night's snapshot.</summary>
+    Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct);
 }
 
 /// <summary>The organiser's seating use cases. Every change is to the draft until Publish (FR-024).</summary>
