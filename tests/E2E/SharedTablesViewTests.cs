@@ -23,7 +23,9 @@ public class SharedTablesViewTests(RunningApp app) : IClassFixture<RunningApp>
             var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
             var arrange = sp.GetRequiredService<IArrangeSeating>();
             Assert.True((await arrange.BuildAsync(app.CurrentNight, "ByHand", null, organiser, ct)).IsSuccess);
-            var offers = (await arrange.GetVotersAsync(app.CurrentNight, organiser, ct)).Value!.Offers
+            var voters = await arrange.GetVotersAsync(app.CurrentNight, organiser, ct);
+            Assert.True(voters.IsSuccess, voters.Refusal?.Message);
+            var offers = voters.Value!.Offers
                 .GroupBy(o => o.Host).Select(g => g.First()).Take(3).ToList();
             Assert.True(offers.Count >= 2, "The sample club needs two hosts.");
             Assert.True((await arrange.SetGamesThatRunAsync(app.CurrentNight, offers.Select(o => o.OfferId).ToList(), organiser, ct)).IsSuccess);
