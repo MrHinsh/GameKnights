@@ -57,6 +57,7 @@ public class CollectionJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + path);
         await page.GetByRole(AriaRole.Button, new() { Name = who }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
         return page;
     }
 

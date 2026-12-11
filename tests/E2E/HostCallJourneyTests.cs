@@ -13,6 +13,7 @@ public class HostCallJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + "/host-call");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
 
         // Alex already offers Wingspan and Azul; the club allows 3.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your games (2 of 3)" })).ToBeVisibleAsync();
@@ -39,6 +40,7 @@ public class HostCallJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + "/host-call");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
 
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Splendor");
         await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
