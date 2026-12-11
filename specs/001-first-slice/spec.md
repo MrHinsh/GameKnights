@@ -1427,7 +1427,7 @@ paper.
 - **FR-013** (design: [board 1](../../docs/design-canvas/Main.dc.html), [board 2](../../docs/design-canvas/EditPicks.dc.html)): Each offered game MUST show image, player count and best count, playing time, weight
   and BGG rating, and link to its BGG page, from cached BGG data. Its BGG mechanisms and description
   MUST show on hover and on keyboard focus, and on a phone from a tap.
-  (Added 2026-12-11; board pending Martin's approval.) Each game MUST also show its game type(s), BGG's
+  (Added 2026-12-11; board 32 approved by Martin 2026-12-11.) Each game MUST also show its game type(s), BGG's
   subdomains (Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, Children's), read
   from the subdomain ranks in the cached BGG data; a game can have several. A BGG game with none shows
   "Unclassified"; a game not on BGG takes its types from whoever adds or edits it.
