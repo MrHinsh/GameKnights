@@ -929,6 +929,8 @@ Martin answered the questions the session above raised, and closed NM-21.
     - hidden gems: high average points per offer, rarely or never run;
     - "Got their pick": the share seated at their 1st, 2nd or 3rd choice, or none;
     - attendance per night, from sign-ups; the weight trend by month;
+    - the attendance chart (decided 2026-12-11) has a y-axis (0, 30 and 60, a gridline at 30) and no
+      x-axis; the range goes in its heading, and hovering or tapping a bar shows its date and count;
     - games new to the club; top 5 hosts, never a bottom list; play streaks.
   - **Me tab**, for the signed-in member:
     - nights attended, with the longest and current streak;
