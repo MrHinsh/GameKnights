@@ -10,59 +10,153 @@ table below in the same commit.
 
 The navigation layouts are a separate canvas, in [navigation/project](navigation/project/). Layout C ([OptionC.dc.html](navigation/project/OptionC.dc.html)) was approved by Martin on 2026-12-10; layouts A (`Main.dc.html`) and B (`OptionB.dc.html`) there are history only.
 
-| # | Board | File | Built as | Approved by Martin |
-|---|-------|------|----------|--------------------|
-| 1 | Game night (overview) | Main.dc.html | `/n/{link}/nights/{id}`, the night's page | Not recorded |
-| 2 | Edit picks (desktop) | EditPicks.dc.html | The vote screen | Approved 2026-12-10: "1 VOte - Aproved" |
-| 3 | Edit picks (phone) | Phone.dc.html | The vote screen on a phone | Approved 2026-12-10: "1 VOte - Aproved" |
-| 4 | Published tables (phone) | Tables.dc.html | The night's published tables | Approved 2026-12-10: "3 approved - as log as we have a multi column view!"; reuses the board 16 tables view ("5 - approved - love the "tables" view and it shuld be reused for showing people what they are on (so for 3/4 published tables)") |
-| 5 | Your emails (phone) | Emails.dc.html | `/me/emails` (was `/me/channels`) | Not approved 2026-12-10: "emails? Why is this not "notifications" with "email" and/or "push""; replaced by board 19 (approved 2026-12-10) |
-| 6 | Home (signed in) | Home.dc.html | `/` | Approved 2026-12-10: "Home - this is aproved (why is "your pages" so parse?)"; its "Your pages" section is replaced by board 6b's (NM-30, answered) |
-| 7 | Nominate games (host) | Nominate.dc.html (v2 copied over it; Nominate.v2.dc.html kept) | The host's nomination screen | Approved 2026-12-10: "2 Host games - aproved with the games listed as cards with more info... (also no expansions hsould be listed)"; v2, with "Want to play: n" per game (T241), approved 2026-12-10: "all approved" |
-| 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Approved 2026-12-10: "5 - approved - love the "tables" view ..." |
-| 9 | Seating (organiser) | Seating.dc.html | `/organiser/seating`, which redirects to board 16 | Approved 2026-12-10: "5 - approved ..."; replaced by board 16 (accepted 2026-12-10: "accept recommendations") |
-| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
-| 11 | Club defaults (organiser) | ClubDefaults.dc.html | Club defaults | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
-| 12 | Series list and editor (organiser) | Series.dc.html | Series | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
-| 13 | One-off night (organiser) | OneOffNight.dc.html | One-off night | Approved 2026-12-10: "7/6 organaiser sets up is approved" |
-| 14 | Night control (organiser) | NightControl.dc.html | Night control | Approved 2026-12-10: "5 - approved ..." |
-| 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Approved 2026-12-10: "5 - approved ..." |
-| 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Replaced 2026-12-10 by option B, revised: Martin "approve revised B". Two panes: games ranked by points (tick to run) and tables; unseated tray filtered "Voted for this game" (on by default, can be turned off); "Who wants this (n)" on each table, grouped 1st/2nd/3rd/OK with one-tap Seat and "Seat all 1st choices" up to max; pick chips; full names; panes stack on narrow screens. Earlier approval of the first board 16 is superseded. Differences as built, accepted by Martin 2026-12-10 ("accept recommend"): club theme colours; inside the shared layout with the Organise menu (narrower column, tray column-width); a "full" message when seating at a full table; Strategy and drafts, Points and voters, Policies, publish summary and warnings, drag and drop and seat notes kept as closed sections below the panes; the real header and menu. Not accepted: on phone the whole game chip must be tappable. |
-| 16b | Build tables (phone) | BuildTablesPhone.dc.html | `/organiser/build-tables` | Approved 2026-12-10 with revised B: collapsible games picker, table tabs with ‹ ›, unseated tray as a bottom sheet, 44px targets. |
-| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 |
-| 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 |
-| 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (decided 2026-12-10; `/me/emails` redirects there), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 |
-| 20 | Past nights (club night history) | History.dc.html | `/past-nights`, revised by board 20 v2 (approved 2026-12-11); under Nights in the menu (decided 2026-12-10): a header link on desktop, the Me menu on a phone (decided 2026-12-11) | Approved 2026-12-10: "All approved" |
-| 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved" |
-| 22 | My account | MeProfile.dc.html (v2 copied over it; MeProfile.v2.dc.html kept) | `/me` | Approved 2026-12-10: "All approved"; v2, with the BGA username and "My want to play" (T242, T240), approved 2026-12-10: "all approved" |
-| 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's |
-| 23 | Public welcome (J01) | Welcome.dc.html | `/` for a visitor (P01) | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; its links stand in for the configured welcome content, edited by organisers in Club settings (FR-001e; NM-37 closed 2026-12-10); [TBD]s open (plan NM-38) |
-| 23b | Public welcome (phone, J01) | WelcomePhone.dc.html | `/` for a visitor on a phone | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; [TBD]s open (plan NM-38) |
-| 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 25 | Admin: Theme (J19) | AdminTheme.dc.html | `/admin/theme` (P20) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 26 | Admin: Email (J20) | AdminEmail.dc.html | `/admin/email` (P21) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 27 | Admin: Import (J21) | AdminImport.dc.html | `/admin/import` (P27); the anonymised scenario only | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 28 | Admin: Export (J22) | AdminExport.dc.html | `/admin/export` (P28) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 29 | Admin: Backups (J23) | AdminBackups.dc.html | `/admin/backups` (P29) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 30 | Admin: System admins (J24) | AdminSystemAdmins.dc.html | `/admin/people` (P31) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 31 | Use with your AI assistant (J26) | McpPage.dc.html | `/me/ai-assistant` (P30) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
-| 32 | Game type: finder filter and card chips | GameType.dc.html | The shared game finder (night page, vote screen, Collection, Find a game) and the game card (FR-013, FR-018a, T248) | Approved by Martin 2026-12-11 |
-| 32b | Game type (phone) | GameTypePhone.dc.html | The same on a phone | Approved by Martin 2026-12-11 |
-| 20 v2 | Past nights, revised: search and year filter, compact rows | PastNights.v2.dc.html | `/past-nights`; a row opens board 33 | Approved by Martin 2026-12-11 |
-| 33 | Past night | PastNight.dc.html | `/past-nights/{date}`, read only | Approved by Martin 2026-12-11 |
-| 33b | Past night (phone) | PastNightPhone.dc.html | The same on a phone, tables stacked as on board 4 | Approved by Martin 2026-12-11 |
-| 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | `/stats` (decided 2026-12-11); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note | Approved by Martin 2026-12-11 |
-| 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top | Approved by Martin 2026-12-11 |
-| 35 | First steps on the night page | FirstSteps.dc.html | `/n/{link}/nights/{id}`, a newcomer checklist card at the top; visitor and member views | Awaiting approval (redrawn 2026-12-11) |
-| 35b | Home with First steps | FirstStepsHome.dc.html | `/`, the compact card under the next-night hero | Awaiting approval (redrawn 2026-12-11) |
-| 35c | First steps (phone) | FirstStepsPhone.dc.html | The night page on a phone: progress bar and current step, expands on tap | Awaiting approval (redrawn 2026-12-11) |
-| 36 | How this night works | HowItWorks.dc.html | A night's own guide, linked from the night page and First steps; `/how-it-works` uses the same layout for the club default | Awaiting approval (redrawn 2026-12-11) |
-| 36b | How it works (phone) | HowItWorksPhone.dc.html | The same on a phone | Awaiting approval (redrawn 2026-12-11) |
-| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 |
-| C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
+The boards are grouped by user journey, in the order a person meets them, as on the canvas pages. Every board file is kept; superseded boards and options not chosen are on the two Archive pages, and a board whose status is not settled by the records here is on the Unclear page.
+
+### 1. Arrive and join
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 | Current (reference for every page) |
+| 23 | Public welcome (J01) | Welcome.dc.html | `/` for a visitor (P01) | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; its links stand in for the configured welcome content, edited by organisers in Club settings (FR-001e; NM-37 closed 2026-12-10); [TBD]s open (plan NM-38) | Current |
+| 23b | Public welcome (phone, J01) | WelcomePhone.dc.html | `/` for a visitor on a phone | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; [TBD]s open (plan NM-38) | Current |
+| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 | Current |
+| 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's | Current |
+
+### 2. A night: sign up, vote, host
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 1 | Game night (overview) | Main.dc.html | `/n/{link}/nights/{id}`, the night's page | Not recorded | Current (approval of the board itself not recorded; its body is the design by the 2026-12-10 decisions below) |
+| 7 | Nominate games (host) | Nominate.dc.html (v2 copied over it; Nominate.v2.dc.html kept) | The host's nomination screen | Approved 2026-12-10: "2 Host games - aproved with the games listed as cards with more info... (also no expansions hsould be listed)"; v2, with "Want to play: n" per game (T241), approved 2026-12-10: "all approved" | Current (holds v2) |
+| 2 | Edit picks (desktop) | EditPicks.dc.html | The vote screen | Approved 2026-12-10: "1 VOte - Aproved" | Current |
+| 3 | Edit picks (phone) | Phone.dc.html | The vote screen on a phone | Approved 2026-12-10: "1 VOte - Aproved" | Current |
+| 32 | Game type: finder filter and card chips | GameType.dc.html | The shared game finder (night page, vote screen, Collection, Find a game) and the game card (FR-013, FR-018a, T248) | Approved by Martin 2026-12-11 | Current |
+| 32b | Game type (phone) | GameTypePhone.dc.html | The same on a phone | Approved by Martin 2026-12-11 | Current |
+
+### 3. Published tables and past nights
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 4 | Published tables (phone) | Tables.dc.html | The night's published tables | Approved 2026-12-10: "3 approved - as log as we have a multi column view!"; reuses the board 16 tables view ("5 - approved - love the "tables" view and it shuld be reused for showing people what they are on (so for 3/4 published tables)") | Current |
+| 20 v2 | Past nights, revised: search and year filter, compact rows | PastNights.v2.dc.html | `/past-nights`; a row opens board 33 | Approved by Martin 2026-12-11 | Current |
+| 33 | Past night | PastNight.dc.html | `/past-nights/{date}`, read only | Approved by Martin 2026-12-11 | Current |
+| 33b | Past night (phone) | PastNightPhone.dc.html | The same on a phone, tables stacked as on board 4 | Approved by Martin 2026-12-11 | Current |
+
+### 4. Me
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 | Current |
+| 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (decided 2026-12-10; `/me/emails` redirects there), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 | Current |
+| 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved" | Current (holds v2) |
+| 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | `/stats` (decided 2026-12-11); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note | Approved by Martin 2026-12-11 | Current |
+| 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top | Approved by Martin 2026-12-11 | Current |
+
+### 5. Organiser runs a night
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Approved 2026-12-10: "5 - approved - love the "tables" view ..." | Current |
+| 14 | Night control (organiser) | NightControl.dc.html | Night control | Approved 2026-12-10: "5 - approved ..." | Current |
+| 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Approved 2026-12-10: "5 - approved ..." | Current |
+| 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Replaced 2026-12-10 by option B, revised: Martin "approve revised B". Two panes: games ranked by points (tick to run) and tables; unseated tray filtered "Voted for this game" (on by default, can be turned off); "Who wants this (n)" on each table, grouped 1st/2nd/3rd/OK with one-tap Seat and "Seat all 1st choices" up to max; pick chips; full names; panes stack on narrow screens. Earlier approval of the first board 16 is superseded. Differences as built, accepted by Martin 2026-12-10 ("accept recommend"): club theme colours; inside the shared layout with the Organise menu (narrower column, tray column-width); a "full" message when seating at a full table; Strategy and drafts, Points and voters, Policies, publish summary and warnings, drag and drop and seat notes kept as closed sections below the panes; the real header and menu. Not accepted: on phone the whole game chip must be tappable. | Current (holds revised option B) |
+| 16b | Build tables (phone) | BuildTablesPhone.dc.html | `/organiser/build-tables` | Approved 2026-12-10 with revised B: collapsible games picker, table tabs with ‹ ›, unseated tray as a bottom sheet, 44px targets. | Current (holds revised option B, phone) |
+
+### 6. Organiser sets up
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 12 | Series list and editor (organiser) | Series.dc.html | Series | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
+| 13 | One-off night (organiser) | OneOffNight.dc.html | One-off night | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
+| 11 | Club defaults (organiser) | ClubDefaults.dc.html | Club defaults | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
+| 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 | Current |
+| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
+| 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+
+### 7. System admin
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 25 | Admin: Theme (J19) | AdminTheme.dc.html | `/admin/theme` (P20) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+| 26 | Admin: Email (J20) | AdminEmail.dc.html | `/admin/email` (P21) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+| 27 | Admin: Import (J21) | AdminImport.dc.html | `/admin/import` (P27); the anonymised scenario only | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+| 28 | Admin: Export (J22) | AdminExport.dc.html | `/admin/export` (P28) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+| 29 | Admin: Backups (J23) | AdminBackups.dc.html | `/admin/backups` (P29) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+| 30 | Admin: System admins (J24) | AdminSystemAdmins.dc.html | `/admin/people` (P31) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+
+### 8. Help
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 31 | Use with your AI assistant (J26) | McpPage.dc.html | `/me/ai-assistant` (P30) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
+
+### 9. Awaiting approval
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 35 | First steps on the night page | FirstSteps.dc.html | `/n/{link}/nights/{id}`, a newcomer checklist card at the top; visitor and member views | Awaiting approval (redrawn 2026-12-11) | Awaiting approval |
+| 35b | Home with First steps | FirstStepsHome.dc.html | `/`, the compact card under the next-night hero | Awaiting approval (redrawn 2026-12-11) | Awaiting approval |
+| 35c | First steps (phone) | FirstStepsPhone.dc.html | The night page on a phone: progress bar and current step, expands on tap | Awaiting approval (redrawn 2026-12-11) | Awaiting approval |
+| 36 | How this night works | HowItWorks.dc.html | A night's own guide, linked from the night page and First steps; `/how-it-works` uses the same layout for the club default | Awaiting approval (redrawn 2026-12-11) | Awaiting approval |
+| 36b | How it works (phone) | HowItWorksPhone.dc.html | The same on a phone | Awaiting approval (redrawn 2026-12-11) | Awaiting approval |
+
+### 10. Archive: superseded
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 5 | Your emails (phone) | Emails.dc.html | `/me/emails` (was `/me/channels`) | Not approved 2026-12-10: "emails? Why is this not "notifications" with "email" and/or "push""; replaced by board 19 (approved 2026-12-10) | Superseded by 19 (Notifications), 2026-12-10 |
+| 9 | Seating (organiser) | Seating.dc.html | `/organiser/seating`, which redirects to board 16 | Approved 2026-12-10: "5 - approved ..."; replaced by board 16 (accepted 2026-12-10: "accept recommendations") | Superseded by 16 (Build tables), 2026-12-10 |
+| 16 option B | Build tables, two-pane board | [options/build-tables/BuildTablesB.dc.html](options/build-tables/BuildTablesB.dc.html) | Copied over BuildTables.dc.html (same content) | Approved 2026-12-10 as revised B | Superseded by 16 (Build tables), 2026-12-10; identical copy kept |
+| 16b option B | Build tables (phone), option B | [options/build-tables/BuildTablesBPhone.dc.html](options/build-tables/BuildTablesBPhone.dc.html) | Copied over BuildTablesPhone.dc.html (same content) | Approved 2026-12-10 with revised B | Superseded by 16b (Build tables, phone), 2026-12-10; identical copy kept |
+| 7 v2 | Nominate games v2 | Nominate.v2.dc.html | Copied over Nominate.dc.html (same content) | See board 7 | Superseded by 7 (Nominate.dc.html), 2026-12-10; identical copy kept |
+| 21 v2 | Collection v2 | Collection.v2.dc.html | Copied over Collection.dc.html (same content) | See board 21 | Superseded by 21 (Collection.dc.html), 2026-12-10; identical copy kept |
+| 20 | Past nights (club night history) | History.dc.html | `/past-nights`, revised by board 20 v2 (approved 2026-12-11); under Nights in the menu (decided 2026-12-10): a header link on desktop, the Me menu on a phone (decided 2026-12-11) | Approved 2026-12-10: "All approved" | Superseded by 20 v2 (PastNights.v2), 2026-12-11 |
+| 22 | My account | MeProfile.dc.html (v2 copied over it; MeProfile.v2.dc.html kept) | `/me` | Approved 2026-12-10: "All approved"; v2, with the BGA username and "My want to play" (T242, T240), approved 2026-12-10: "all approved" | Superseded by 22 v3 (MeProfile.v3), 2026-12-11 |
+| 22 v2 | My account v2 | MeProfile.v2.dc.html | Same content as MeProfile.dc.html | See board 22 | Superseded by 22 v3 (MeProfile.v3), 2026-12-11 |
+
+### 11. Archive: options not chosen
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 16 option A | Build tables: tables first | [options/build-tables/BuildTablesA.dc.html](options/build-tables/BuildTablesA.dc.html) | Not built | Option B chosen 2026-12-10 | Option not chosen |
+| 16 option C | Build tables: one game at a time | [options/build-tables/BuildTablesC.dc.html](options/build-tables/BuildTablesC.dc.html) | Not built | Option B chosen 2026-12-10 | Option not chosen |
+| Nav A | Navigation: one menu, grouped by role | [navigation/project/Main.dc.html](navigation/project/Main.dc.html) | Not built | Layout C chosen 2026-12-10 | Option not chosen |
+| Nav B | Navigation: switch between Playing, Organising, Admin | [navigation/project/OptionB.dc.html](navigation/project/OptionB.dc.html) | Not built | Layout C chosen 2026-12-10 | Option not chosen |
+
+### 12. Unclear
+
+| # | Board | File | Built as | Approved by Martin | Status |
+|---|-------|------|----------|--------------------|--------|
+| 6 | Home (signed in) | Home.dc.html | `/` | Approved 2026-12-10: "Home - this is aproved (why is "your pages" so parse?)"; its "Your pages" section is replaced by board 6b's (NM-30, answered) | Unclear: approved, and only its "Your pages" section is recorded as replaced by 6b; nothing says 6b replaces the whole board |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled
 in as he confirms each one. Whether each built page matches its board is checked separately.
+
+## Consistency issues
+
+Where a current board contradicts a later decision below. The decision wins; nothing has been
+redrawn.
+
+- **Footer with "Powered by BGG"**: only board 22 v3 (MeProfile.v3) draws it. Every other current
+  board, and navigation layout C itself, has no such footer (boards 1, 20 v2, 33 and 34 have a
+  footer without the BGG logo or the repository link).
+- **Header within the page width**: the page boards draw their own pre-layout-C headers, and layout
+  C's board does not show the rule that the header never wraps or overflows. Not checkable on the
+  boards as drawn; layout C plus the decision is the design.
+- **Past nights in the header (desktop) and under Me (phone)**: layout C (OptionC) has no Past nights
+  link, and no current board other than 20 v2, 33 and 34 shows one in its header; no phone board
+  shows Past nights in the Me menu. Board 6b lists Past nights among "Your pages" only.
+- **Every date with its year**: these current boards show dates without a year: 2 (EditPicks), 6b
+  (HomeFuller), 8 (Dashboard), 10 (Members), 12 (Series), 13 (OneOffNight), 14 and 15
+  (NightControl, NightControlPhone), 17 (NightsList), 23 and 23b (Welcome, WelcomePhone), 24
+  (AuditTrail), 25 (AdminTheme), 27 (AdminImport) and 29 (AdminBackups).
+- **Notifications email**: board 19 (Notifications) shows "Email goes to {address}" with "Change it
+  in My account", but does not call it the Notifications email and has no state for a member with
+  none ("you get no emails"), as board 22 v3 has.
+- **"Host call closed" pill**: board 1 shows it; no contradiction found. Board 17 (Nights list)
+  draws only open phases, which the decision does not cover.
+- **Player count includes the host once**: boards 4, 16, 16b, 33 and 33b count the host once; no
+  contradiction found.
 
 ## Later decisions that override the boards
 
@@ -205,3 +299,4 @@ Decided by Martin 2026-12-11, on later boards and layout:
   (a) confirming a changed email by a link before use when the site can send email (proposed), and
   storing it unconfirmed with no SMTP; (b) organisers not seeing members' notifications emails
   (proposed) ([FR-027b](../../specs/001-first-slice/spec.md), [T251](../../specs/001-first-slice/tasks.md)).
+
