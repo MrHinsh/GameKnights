@@ -66,7 +66,12 @@ else
             {
                 <p class="count">@View.Registered<span> coming</span></p>
             }
-            @if (View.TableCount is { } tables && tables > 0)
+            @if (View.Tables is { } published)
+            {
+                @* Once tables are published the count is what was published, not the estimate. *@
+                <p class="note" data-published-tables>@published.Count @(published.Count == 1 ? "table" : "tables") published.</p>
+            }
+            else if (View.TableCount is { } tables && tables > 0)
             {
                 @* No estimate until there are enough people for tables of two or more ("14 tables of about 1" with nobody coming). *@
                 var perTable = (View.Capacity ?? View.Registered) / tables;

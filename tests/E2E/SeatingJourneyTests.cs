@@ -81,6 +81,14 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         await member.GotoAsync(link);
         // The night's page links to the tables page (board 4) once published.
         await Assertions.Expect(member.Locator("[data-hero-line]")).ToContainTextAsync("Tables are out.");
+        // Once published, the count is the tables published, not the estimate (retest of 0.0.357), at both sizes.
+        foreach (var (w, h) in new[] { (1280, 900), (375, 812) })
+        {
+            await member.SetViewportSizeAsync(w, h);
+            await Assertions.Expect(member.Locator("[data-published-tables]")).ToHaveTextAsync("2 tables published.");
+            await Assertions.Expect(member.GetByText(new Regex("tables of about"))).ToHaveCountAsync(0);
+        }
+        await member.SetViewportSizeAsync(1280, 900);
         await member.GetByRole(AriaRole.Link, new() { Name = "See the tables" }).ClickAsync();
         await Assertions.Expect(member.GetByRole(AriaRole.Heading, new() { Name = "Where you're sitting" })).ToBeVisibleAsync();
         var tables = member.GetByRole(AriaRole.List, new() { Name = "Tables", Exact = true });
