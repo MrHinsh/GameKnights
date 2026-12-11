@@ -300,7 +300,7 @@
       "expand": "fill",
       "h": 1700,
       "is_interactive": true,
-      "title": "32 · Game type: finder filter and card chips (awaiting approval)",
+      "title": "32 · Game type: finder filter and card chips (approved 2026-12-11)",
       "w": 1280,
       "x": 0,
       "y": 20600
@@ -308,7 +308,7 @@
     "GameTypePhone.dc.html": {
       "h": 2600,
       "is_interactive": true,
-      "title": "32b · Game type (phone; awaiting approval)",
+      "title": "32b · Game type (phone; approved 2026-12-11)",
       "w": 390,
       "x": 1360,
       "y": 20600
@@ -362,7 +362,7 @@
     "awaiting20261211": {
       "kind": "title1",
       "maxW": 1750,
-      "text": "Awaiting approval (2026-12-11)",
+      "text": "Approved 2026-12-11",
       "x": 0,
       "y": 20300
     }
