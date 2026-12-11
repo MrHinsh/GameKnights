@@ -938,6 +938,11 @@ Martin answered the questions the session above raised, and closed NM-21.
   - Only stats whose data the app holds are built. Wins, scores, designers, publication year, hours
     played, true attendance and expansions played are listed on the page as "Not possible yet".
   - Nights before the app came into use count only when imported.
+  - Stored, not computed per visit (decided 2026-12-11). Club and per-member stats are computed and
+    stored for each year and for all time. They are recomputed when something they depend on changes:
+    tables are published or republished, a night is imported, people are merged or a merge is undone, or
+    a night is cancelled. A finished year's stats are recomputed only when one of those touches that
+    year. Reads never compute. The page shows when the stats were last updated.
   - Parity: `GET /api/stats/club?year=`, `GET /api/stats/me?year=`, and MCP tools `get_club_stats` and
     `get_my_stats`.
 - Q: Does a table's player count include the host? → A: Always (decided 2026-12-11): the host brings
