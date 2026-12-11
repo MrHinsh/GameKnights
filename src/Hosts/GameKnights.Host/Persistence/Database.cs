@@ -100,6 +100,7 @@ public static class Database
         if (db.Database.GetMigrations().Any() && db.Database.IsSqlite())
         {
             await BaselineAsync(db, ct);
+            await ClearStaleMigrationLockAsync(db, ct);
             await db.Database.MigrateAsync(ct);
             return;
         }
@@ -107,6 +108,32 @@ public static class Database
         if (!await TablesExistAsync(db, ct))
         {
             await creator.CreateTablesAsync(ct);
+        }
+    }
+
+    /// <summary>
+    /// EF Core's SQLite migration lock is a row in __EFMigrationsLock. A start that is killed while migrating
+    /// (App Service stops a container that misses its start-up probe) leaves the row, and every later start then
+    /// waits on it forever, so the site never comes up. The site is one instance and migrates in order, so a
+    /// lock older than a few minutes can only be left over from a start that died.
+    /// </summary>
+    private static async Task ClearStaleMigrationLockAsync(OutboxDbContextBase db, CancellationToken ct)
+    {
+        var exists = await db.Database.SqlQueryRaw<int>(
+            "SELECT COUNT(*) AS \"Value\" FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsLock'").SingleAsync(ct);
+        if (exists == 0)
+        {
+            return;
+        }
+
+        var cleared = await db.Database.ExecuteSqlRawAsync(
+            "DELETE FROM \"__EFMigrationsLock\" WHERE \"Timestamp\" < {0}",
+            [DateTimeOffset.UtcNow.AddMinutes(-5).ToString("yyyy-MM-dd HH:mm:ss.FFFFFFzzz", System.Globalization.CultureInfo.InvariantCulture)],
+            ct);
+        if (cleared > 0)
+        {
+            db.GetInfrastructure().GetService<Microsoft.Extensions.Logging.ILoggerFactory>()?
+                .CreateLogger("GameKnights.Database").LogWarning("Cleared a migration lock left by a start that did not finish.");
         }
     }
 
