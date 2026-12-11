@@ -2,7 +2,6 @@
 
 **Run details:**
 - **Dates:** started and finished 2026-12-11.
-- **Assessor:** Claude, in an independent session.
 - **Browser:** Chrome. Edge was not available.
 - **Live site:** https://ssbg-glasgow.azurewebsites.net, signed in as MrHinsh.
 - **Mode:** read-only.

@@ -16,11 +16,11 @@
 | E-10 | 20 routes: lang, one h1 each, no skipped heading levels, alt text present, no unnamed buttons or unlabelled inputs | DOMParser checks |
 | E-11 | Anonymous HTML of /, the nights list and the night page; the nights list lists all name-only members | fetch with credentials omitted |
 
-Screenshots are saved in Claude's local tool-results folder. They are not committed, because they show the whole scenario member list.
+Screenshots are kept locally, outside the repo. They are not committed, because they show the whole scenario member list.
 
 ## Limitations
 
-- **Browser.** Chrome via Claude in Chrome. Microsoft Edge was not available. The Chrome window couldn't be resized. Tablet and phone widths were tested by loading pages in same-origin frames of 768 and 390 px. That reproduces CSS breakpoints, but not touch input, a mobile user agent, or a real device's speed.
+- **Browser.** Google Chrome. Microsoft Edge was not available. The Chrome window couldn't be resized. Tablet and phone widths were tested by loading pages in same-origin frames of 768 and 390 px. That reproduces CSS breakpoints, but not touch input, a mobile user agent, or a real device's speed.
 - **Read-only.** No sign-ups, picks, nominations, phase changes, table runs or publishes, merges, settings, admin actions or downloads. 8 journeys are blocked and 13 partial (03).
 - **One account.** Only an organiser and system admin was available. The views of a plain member, a host who isn't an organiser, and a first-run organiser weren't seen. Access control (T229) wasn't tested.
 - **The data's state.** Voting is open and no tables have been published, so J13 and J29 couldn't be seen.
