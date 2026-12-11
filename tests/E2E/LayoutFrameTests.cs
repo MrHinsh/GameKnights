@@ -35,6 +35,41 @@ public class LayoutFrameTests(RunningApp app)
         await Shot(page, $"layout-me-{width}.png");
     }
 
+    [Theory]
+    [InlineData(641)]
+    [InlineData(768)]
+    [InlineData(1024)]
+    public async Task Every_header_item_stays_on_one_line_and_every_control_is_at_least_24px(int width)
+    {
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = 900 } })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/organiser");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#me-menu")).ToBeAttachedAsync();
+        await page.GotoAsync(app.BaseUrl + "/");
+        await Assertions.Expect(page.Locator(".topbar .me-toggle")).ToBeVisibleAsync();
+
+        // UX-0012: one line each (a wrapped item has more than one line box); UX-0010: 24 by 24 at least.
+        var problems = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('.topbar-in a, .topbar-in button')]
+            .filter(el => el.offsetParent)
+            .flatMap(el => {
+                const r = el.getBoundingClientRect(), out = [];
+                const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), tops = new Set();
+                for (let n; (n = walker.nextNode());) {
+                    if (!n.textContent.trim() || !n.parentElement.offsetParent || n.parentElement.closest('[aria-hidden=true]')) continue;
+                    const range = document.createRange(); range.selectNodeContents(n);
+                    [...range.getClientRects()].filter(x => x.width > 0).forEach(x => tops.add(Math.round(x.top)));
+                }
+                if (tops.size > 1) out.push(el.textContent.trim() + ' wraps');
+                if (r.width < 24 || r.height < 24) out.push(el.textContent.trim() + ` is ${r.width}x${r.height}`);
+                return out;
+            })");
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+        var tops = await page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.topbar-in > *')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)");
+        Assert.True(tops.Max() - tops.Min() < 12, "The header items sit on more than one row.");
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"layout-header-{width}.png");
+    }
+
     private static async Task HeaderInColumnAsync(IPage page, int width)
     {
         // Edges of main's content box and of the header's content: the brand's left and the Me button's right.

@@ -988,6 +988,18 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
 .topbar { display: block; padding: .6rem 0; }
 .topbar-in { display: flex; gap: 1rem; align-items: center; max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
 .topbar.wide .topbar-in { max-width: 73.5rem; }
+/* UX-0012 and UX-0010: no header item wraps, and every header control is at least 24px square. */
+:where(.topbar-in a, .topbar-in button) { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
+@media (min-width: 40.0625rem) { .topbar-in > *, .topbar-in a, .topbar-in button { white-space: nowrap; flex-shrink: 0; } }
+@media (min-width: 40.0625rem) and (max-width: 64rem) {
+  .topbar-in { gap: .6rem; font-size: .9rem; }
+  .topbar-in .areas { gap: .8rem; }
+  .topbar-in .brand { font-size: 1rem; }
+  .topbar-in .me-toggle { padding: 0 .3rem; }
+  /* Collapsed: Past nights and Collection move from the bar into the Me menu, as on a phone. */
+  .topbar a.areas-sub { display: none; }
+  .me-menu a.me-past { display: flex; }
+}
 .site-foot { border-top: 1px solid var(--line); color: var(--ink-muted); font-size: .875rem; }
 .site-foot-in { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: space-between; max-width: 60rem; margin: 0 auto; padding: 1rem 1.25rem 1.5rem; }
 .site-foot p { margin: 0; }
