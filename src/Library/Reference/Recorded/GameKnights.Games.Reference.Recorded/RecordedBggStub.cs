@@ -82,10 +82,11 @@ public sealed class RecordedBggStub : IGameReference
     public RecordedBggStub(IEnumerable<GameReferenceData> recorded) =>
         games = [.. Catalogue, .. recorded.Where(r => Catalogue.All(g => g.BggId != r.BggId))];
 
+    /// <summary>As BGG answers: its expansions and promos come back as well, marked as add-ons.</summary>
     public Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(games
+        Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(games.Concat(Expansions)
             .Where(g => g.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .Select(g => new ReferenceSearchHit(g.BggId, g.Name, null))
+            .Select(g => new ReferenceSearchHit(g.BggId, g.Name, null, AddOn: Expansions.Contains(g)))
             .ToList());
 
     /// <summary>BGG's mechanisms and a short description for some catalogue games (recorded December 2026, FR-013).</summary>
@@ -130,7 +131,7 @@ public sealed class RecordedBggStub : IGameReference
 
     public Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
     {
-        var found = games.FirstOrDefault(g => g.BggId == bggId) ?? Expansions.FirstOrDefault(g => g.BggId == bggId);
+        var found = games.FirstOrDefault(g => g.BggId == bggId) ?? (Expansions.FirstOrDefault(g => g.BggId == bggId) is { } expansion ? expansion with { AddOn = true } : null);
         if (found is not null && found.ImageUrl is null && Images.TryGetValue(bggId, out var image))
         {
             found = found with { ImageUrl = image };

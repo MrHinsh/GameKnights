@@ -18,6 +18,23 @@ public class BggGameDetailsTests
         """;
 
     [Fact]
+    public void Search_marks_expansions_and_accessories_as_add_ons_even_when_BGG_also_lists_them_as_games()
+    {
+        var hits = BggGameReference.ParseSearch(XDocument.Parse("""
+            <items>
+              <item type="boardgame" id="295947"><name type="primary" value="Cascadia" /></item>
+              <item type="boardgame" id="385318"><name type="primary" value="Cascadia: Landmarks" /></item>
+              <item type="boardgameexpansion" id="385318"><name type="primary" value="Cascadia: Landmarks" /></item>
+              <item type="boardgame" id="343277"><name type="primary" value="Cascadia: Kickstarter Promo Cards" /></item>
+              <item type="boardgameaccessory" id="343277"><name type="primary" value="Cascadia: Kickstarter Promo Cards" /></item>
+            </items>
+            """));
+        Assert.Equal(["Cascadia"], hits.Where(h => !h.AddOn).Select(h => h.Name));
+        Assert.Equal(2, hits.Count(h => h.AddOn));
+        Assert.True(BggGameReference.ParseThing(XDocument.Parse("""<items><item type="boardgameexpansion" id="385318"><name type="primary" value="Cascadia: Landmarks" /></item></items>"""))!.AddOn);
+    }
+
+    [Fact]
     public void BGGs_mechanisms_and_description_are_read_as_plain_text()
     {
         var data = BggGameReference.ParseThing(XDocument.Parse(Thing))!;

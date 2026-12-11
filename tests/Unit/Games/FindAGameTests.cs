@@ -40,6 +40,24 @@ public class FindAGameTests
     private static GameReferenceData Data(int id, string name) => new(id, name, $"https://img/{id}.jpg", 2, 4, 3, 45, 2.1m, 7.5m);
 
     [Fact]
+    public async Task Expansions_and_promos_are_never_offered_as_games_cached_or_not()
+    {
+        var games = new Games();
+        games.Add(Game.FromReference(Data(385318, "Cascadia: Landmarks"), DateTimeOffset.UnixEpoch)); // cached before the fix
+        var bgg = new FakeGameReference
+        {
+            SearchHits = [new(295947, "Cascadia", 2021), new(385318, "Cascadia: Landmarks", 2022, AddOn: true), new(343277, "Cascadia: Kickstarter Promo Cards", 2021)],
+        };
+        bgg.Games[295947] = Data(295947, "Cascadia");
+        bgg.Games[343277] = Data(343277, "Cascadia: Kickstarter Promo Cards") with { AddOn = true }; // only its details say so
+
+        var hits = (await new FindAGame(games, bgg, TimeProvider.System).SearchAsync("cascadia", Ct)).Value!;
+
+        Assert.Equal(["Cascadia"], hits.Select(h => h.Name));
+        Assert.DoesNotContain(games.All, g => g.BggId == 343277);
+    }
+
+    [Fact]
     public async Task Uncached_hits_get_their_details_in_one_batched_call_and_are_cached()
     {
         var games = new Games();

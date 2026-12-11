@@ -1,7 +1,10 @@
 namespace GameKnights.Library.Contracts;
 
-/// <summary>A search hit from a game reference source.</summary>
-public sealed record ReferenceSearchHit(int BggId, string Name, int? Year);
+/// <summary>
+/// A search hit from a game reference source. AddOn: BGG lists it as an expansion or accessory (promos are
+/// either), never a game to host; it is kept so a cached copy of it is left out of the results too.
+/// </summary>
+public sealed record ReferenceSearchHit(int BggId, string Name, int? Year, bool AddOn = false);
 
 /// <summary>Slot: a game reference source (BGG XML API, or the recorded stand-in).</summary>
 public interface IGameReference
@@ -25,7 +28,8 @@ public sealed record GameReferenceData(
     decimal BggRating,
     IReadOnlyList<ExpansionLink>? Expansions = null,
     IReadOnlyList<string>? Mechanisms = null,
-    string? Description = null);
+    string? Description = null,
+    bool AddOn = false);
 
 /// <summary>An expansion BGG links to a game.</summary>
 public sealed record ExpansionLink(int BggId, string Name);

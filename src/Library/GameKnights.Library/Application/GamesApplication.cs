@@ -68,7 +68,10 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
         try
         {
             var remote = await reference.SearchAsync(query, ct);
-            foreach (var r in remote.Where(r => hits.All(h => h.BggId != r.BggId)).Take(GameSearchHitView.MaxHits - hits.Count))
+            // Expansions and accessories are never games to host (FR-012c), cached copies of them included.
+            var addOns = remote.Where(r => r.AddOn).Select(r => r.BggId).ToHashSet();
+            hits.RemoveAll(h => h.BggId is { } id && addOns.Contains(id));
+            foreach (var r in remote.Where(r => !r.AddOn && hits.All(h => h.BggId != r.BggId)).Take(GameSearchHitView.MaxHits - hits.Count))
             {
                 hits.Add(new GameSearchHit(r.BggId, r.Name, r.Year, null));
             }
@@ -107,9 +110,13 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
             return hits; // Names only: the host can still nominate.
         }
 
+        // A hit BGG's details show to be an expansion or accessory is dropped, and not cached as a game.
+        var addOns = fetched.Where(d => d.AddOn).Select(d => d.BggId).ToHashSet();
+        hits.RemoveAll(h => h.BggId is { } id && addOns.Contains(id));
+
         var now = clock.GetUtcNow();
         var added = new Dictionary<int, GameDto>();
-        foreach (var data in fetched.Where(d => missing.Contains(d.BggId)))
+        foreach (var data in fetched.Where(d => !d.AddOn && missing.Contains(d.BggId)))
         {
             if (added.ContainsKey(data.BggId))
             {

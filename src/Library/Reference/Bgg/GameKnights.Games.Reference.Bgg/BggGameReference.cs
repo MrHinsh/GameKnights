@@ -33,9 +33,14 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
 
     public async Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
     {
-        var xml = await GetXmlAsync($"search?type=boardgame&query={Uri.EscapeDataString(query)}", ct);
+        // Expansions and accessories are asked for too: BGG's type=boardgame search also returns expansions
+        // (listed as "boardgame"), and only their own expansion or accessory entries show what they are.
+        var xml = await GetXmlAsync($"search?type=boardgame,boardgameexpansion,boardgameaccessory&query={Uri.EscapeDataString(query)}", ct);
         return ParseSearch(xml);
     }
+
+    /// <summary>BGG's item types that are never a game to host (FR-012c): expansions, and accessories such as promo packs.</summary>
+    private static bool IsAddOn(string? type) => type is "boardgameexpansion" or "boardgameaccessory";
 
     public async Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
     {
@@ -98,18 +103,24 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
     public static IReadOnlyList<GameReferenceData> ParseThings(XDocument xml) =>
         xml.Root?.Elements("item").Select(i => ParseThing(new XDocument(new XElement("items", i)))).OfType<GameReferenceData>().ToList() ?? [];
 
-    public static IReadOnlyList<ReferenceSearchHit> ParseSearch(XDocument xml) =>
-        xml.Root?.Elements("item")
-            // Expansions are never listed as games to host; they are added to a base game (board 7, FR-012c).
-            .Where(i => (string?)i.Attribute("type") != "boardgameexpansion")
+    /// <summary>
+    /// Every hit once, marked AddOn when BGG lists the id as an expansion or accessory under any of its entries:
+    /// expansions are never games to host; they are added to a base game (board 7, FR-012c).
+    /// </summary>
+    public static IReadOnlyList<ReferenceSearchHit> ParseSearch(XDocument xml)
+    {
+        var items = xml.Root?.Elements("item").ToList() ?? [];
+        var addOns = items.Where(i => IsAddOn((string?)i.Attribute("type"))).Select(i => Int(i.Attribute("id")?.Value) ?? 0).ToHashSet();
+        return items
             .Select(i => new ReferenceSearchHit(
                 Int(i.Attribute("id")?.Value) ?? 0,
                 (string?)i.Elements("name").FirstOrDefault(n => (string?)n.Attribute("type") == "primary")?.Attribute("value")
                     ?? (string?)i.Element("name")?.Attribute("value") ?? "",
                 Int(i.Element("yearpublished")?.Attribute("value")?.Value)))
             .Where(h => h.BggId > 0 && h.Name.Length > 0)
-            .GroupBy(h => h.BggId).Select(g => g.First())
-            .ToList() ?? [];
+            .GroupBy(h => h.BggId).Select(g => g.First() with { AddOn = addOns.Contains(g.Key) })
+            .ToList();
+    }
 
     public static GameReferenceData? ParseThing(XDocument xml)
     {
@@ -146,7 +157,8 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
                 .Select(l => WebUtility.HtmlDecode((string?)l.Attribute("value") ?? ""))
                 .Where(m => m.Length > 0)
                 .ToList(),
-            PlainText(item.Element("description")?.Value));
+            PlainText(item.Element("description")?.Value),
+            IsAddOn((string?)item.Attribute("type")));
     }
 
     /// <summary>BGG's description as plain text: entities decoded, line breaks kept, markup dropped.</summary>
