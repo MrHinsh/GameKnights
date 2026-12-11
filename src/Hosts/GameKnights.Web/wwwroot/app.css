@@ -147,7 +147,7 @@ button[aria-busy="true"]::after { content: ""; flex: none; width: .9em; height: 
   .nav-progress.on::before { animation: none; left: 0; width: 100%; }
   .skeleton { animation: none; }
 }
-input, select, textarea { min-height: 44px; font: inherit; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
+input, select, textarea { max-width: 100%; min-height: 44px; font: inherit; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
 textarea { padding: .5rem .6rem; }
 input[type="checkbox"] { min-height: auto; width: 1.3rem; height: 1.3rem; accent-color: var(--accent-2); }
 label { display: inline-block; margin: .6rem 0 .25rem; font-weight: 500; }
@@ -198,7 +198,7 @@ table.picks tbody th { font-weight: 600; white-space: nowrap; }
 .card h3 { margin: 0 0 .3rem; }
 .card p { margin: .3rem 0; }
 .facts { display: flex; flex-wrap: wrap; gap: .3rem; }
-.facts span, .chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .55rem; border-radius: 999px; background: var(--surface-2); font-size: .85rem; }
+.facts span, .chip { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: .25rem; padding: .1rem .55rem; border-radius: 999px; background: var(--surface-2); font-size: .85rem; }
 .chip button.link { padding: 0 .2rem; min-height: 32px; min-width: 32px; }
 .expansions { font-weight: normal; }
 .pickers { display: inline-flex; flex-wrap: wrap; gap: .3rem; vertical-align: middle; }
@@ -276,7 +276,7 @@ input.num { width: 4.5rem; }
 .panel h3 { margin: .4rem 0 0; }
 .panel.editing { box-shadow: inset 0 0 0 2px var(--accent); }
 .fields { display: flex; flex-wrap: wrap; gap: 1rem; }
-.field { display: flex; flex-direction: column; flex: 1 1 12rem; }
+.field { display: flex; flex-direction: column; flex: 1 1 12rem; min-width: 0; }
 /* A field straight inside a panel (a column) keeps its own height; the 12rem basis is for fields side by side. */
 .panel > .field { flex: none; }
 .field label { margin: 0 0 .3rem; font-weight: 600; }
