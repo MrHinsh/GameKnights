@@ -120,7 +120,67 @@ function Get-Auth0Findings([string]$ApplicationName, [string]$SiteUrl) {
     }
 
     Get-Auth0McpApiFinding $SiteUrl
+    Get-Auth0AssistantFindings $SiteUrl $connections
     Get-Auth0BrandingFinding $SiteUrl
+}
+
+<#
+.SYNOPSIS
+    What an AI assistant needs to sign in on its own (MCP, decided 2026-12-11). Assistants such as ChatGPT
+    are third-party clients that identify themselves with a Client ID Metadata Document (CIMD): Auth0 must
+    advertise CIMD, they may use only domain-level connections, and they need a default grant to the
+    MCP API, or Auth0 refuses with "Client tpc_... is not authorized to access resource server".
+    DCR (open registration) stays off.
+#>
+function Get-Auth0AssistantFindings([string]$SiteUrl, $Connections) {
+    # Tenant switches, read from the tenant's public metadata. The Management API names for the CIMD
+    # switches are not documented, so these are checked here and set by hand in Settings > Advanced.
+    $meta = try { Invoke-RestMethod "https://$($script:Auth0.Domain)/.well-known/oauth-authorization-server" } catch { $null }
+    $switches = [ordered]@{
+        'client_id_metadata_document_supported'          = '"Client ID Metadata Document (CIMD) Registration" and "Dynamic CIMD Registration"'
+        'authorization_response_iss_parameter_supported' = '"Include Issuer in Authorization Responses"'
+    }
+    foreach ($key in $switches.Keys) {
+        $on = $meta -and $meta.PSObject.Properties[$key] -and [bool]$meta.$key
+        if ($on) { New-Finding "Assistants: $key" 'ok' 'on' $null }
+        else { New-Finding "Assistants: $key" 'different' "turn on $($switches[$key]) in Settings > Advanced (by hand)" $null }
+    }
+    if ($meta -and $meta.PSObject.Properties['registration_endpoint'] -and $meta.registration_endpoint) {
+        New-Finding 'Assistants: open registration (DCR)' 'different' 'DCR is on; assistants use CIMD, so turn off "Dynamic Client Registration (DCR)" in Settings > Advanced (by hand)' $null
+    }
+    else { New-Finding 'Assistants: open registration (DCR)' 'ok' 'off' $null }
+
+    # Third-party clients may use only domain-level connections: each sign-in method members use.
+    foreach ($spec in $script:Auth0Connections | Where-Object Enabled) {
+        $connection = $Connections | Where-Object name -EQ $spec.Name | Select-Object -First 1
+        if (-not $connection) { continue }
+        $full = Invoke-Auth0 Get "connections/$($connection.id)?fields=id,is_domain_connection&include_fields=true"
+        if ($full.is_domain_connection) {
+            New-Finding "Assistants: $($spec.Label)" 'ok' 'domain level' $null
+        }
+        else {
+            New-Finding "Assistants: $($spec.Label)" 'different' 'not promoted to domain level, so an assistant cannot sign in with it' {
+                param($f)
+                Invoke-Auth0 Patch "connections/$($f.Data.Id)" @{ is_domain_connection = $true } | Out-Null
+            } @{ Id = $connection.id }
+        }
+    }
+
+    # Default permission for third-party apps on the MCP API: user-delegated access, no scopes needed.
+    $identifier = "$SiteUrl/mcp"
+    $grants = @(Invoke-Auth0 Get "client-grants?audience=$([uri]::EscapeDataString($identifier))&per_page=100") | ForEach-Object { $_ }
+    $default = $grants | Where-Object { $_.PSObject.Properties['default_for'] -and $_.default_for -eq 'third_party_clients' } | Select-Object -First 1
+    if ($default) {
+        New-Finding 'Assistants: default permission' 'ok' "third-party apps may call $identifier for the signed-in member" $null
+    }
+    else {
+        New-Finding 'Assistants: default permission' 'missing' "third-party apps have no access to $identifier" {
+            param($f)
+            Invoke-Auth0 Post 'client-grants' @{
+                audience = $f.Data.Identifier; scope = @(); default_for = 'third_party_clients'; subject_type = 'user'
+            } | Out-Null
+        } @{ Identifier = $identifier }
+    }
 }
 
 <#
