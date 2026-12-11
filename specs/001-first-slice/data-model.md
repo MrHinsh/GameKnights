@@ -35,7 +35,7 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   confirmed 2026-12-10 with its purpose): a member sets or clears it on `/me` (M110, T237). It is
   used (decided by Martin 2026-12-10) to: (1) fill the Collection page (board 21) with the games
   members own on BGG, read from each member's BGG collection, each game showing who owns it (M112,
-  T236); (2) read each member's BGG "want to play" list: a member sees their own (M114, T240), and a
+  T236); (2) read each member's BGG "want to play" list, stored in Library, not Tastes (decided 2026-12-11): a member sees their own (M114, T240), and a
   host, when hosting (board 7), sees for each game how many members want to play it and which (M115,
   T241). The list of uses is open: more may follow. A member with no username is not counted.
   Reading BGG follows the existing refresh and cache rules (docs/design.md, Sync and BGG's rate
@@ -51,7 +51,8 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 
 **ClubSettings**: Name, DefaultVenue, ClosingTime, TimeZone (default Europe/London), AverageTableSize (4),
 TeachAllowanceMinutes, Theme (neutral | ssbg; each theme's colours are its block in `app.css`, with
-its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelectionMode (a SelectionMode; default the Democracy preset).
+its `theme.json` and logo in `wwwroot/themes/<theme>/`, not data), DefaultSelectionMode (a SelectionMode; default the Democracy preset), Cost (optional text, shown on the
+public welcome page as a fact, for example "Free") and MapLink (optional address) (decided by Martin 2026-12-11, "Take recommendations"; M118, T247).
 - Club values are defaults only: each series and game night starts from them and can override them.
 - ClubSettings also holds ClubLinkVersion (default 1; decided 2026-12-09): the club's one link is a
   signed token naming this version. Resetting the link bumps it, so the old link and every attendee
@@ -88,13 +89,23 @@ Proxy | System), Action, Subject, Before, After.
 ## Games
 
 **Game**: GameId, BggId (unique when present; a game not on BGG has none, FR-012d, decided 2026-12-10), Name, ImageUrl, MinPlayers, MaxPlayers, BestPlayers,
-PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Link and its host
+PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on BGG also Link and its host
 (the person who added it).
 - Stale after 7 days; refreshed by the worker, never on page load.
 - A game not on BGG (NM-28, answered 2026-12-10, T232): Name, MinPlayers, MaxPlayers and
   PlayingTimeMinutes required; Weight, Link and ImageUrl optional; no BggRating or BestPlayers. It
   is kept in the club's games for anyone to nominate again, only its host edits it, and the
   refresh worker skips it. With no Weight, a placement rule that uses weight does not apply to it.
+- GameTypes (added 2026-12-11, FR-013, FR-018a, T248; boards 32 and 32b approved 2026-12-11): a set of game
+  types, BGG's subdomains. For a BGG game it is read with the rest of the cached data from the BGG
+  thing `stats=1` ranks whose `type="family"`, by subdomain name: strategygames → Strategy,
+  thematic → Thematic, wargames → Wargames, familygames → Family, partygames → Party, abstracts →
+  Abstract, cgs → Customizable, childrensgames → Children's; any other family rank is ignored. An empty
+  set shows as "Unclassified". For a game not on BGG it is optional and set by whoever adds or edits
+  it. It is a filter field of the shared game finder, indexed like the other filter fields. As built
+  (f6f8f32): Library's `Game.GameTypes`, values Strategy, Thematic, Wargames, Family, Party, Abstract,
+  Customizable, ChildrensGames, stored as JSON in one column (migration `20261211115914_GameTypes`, which
+  makes every cached BGG game due for a refresh) and filtered in memory, not indexed (plan.md, open questions).
 
 ## GameNights
 

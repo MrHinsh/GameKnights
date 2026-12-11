@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-theme="ssbg">
+<head>
+<meta charset="utf-8">
+<title>Game type (phone) – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!-- Theme roles only: every colour and font below is a role from the app's stylesheet (data-theme="ssbg" is the club's theme). -->
+<style>/* Theme roles copied from app.css (SSBG theme) so the board renders on its own. */
+:root{color-scheme:dark;--paper:#0b0b0b;--surface:#1a1a1a;--surface-2:#262626;--ink:#ffffff;--ink-muted:#bdbdbd;--line:#333333;--bar:#0b0b0b;--bar-ink:#ffffff;--accent:#fdb515;--accent-ink:#0b0b0b;--accent-2:#2b8fe0;--accent-2-ink:#0b0b0b;--link:#fdb515;--focus:#fdb515;--font-head:Outfit,"Segoe UI",system-ui,sans-serif;--font-body:Inter,"Segoe UI",system-ui,sans-serif;--head-weight:800;--ok:#6fcf86;--warn:#f5b65a;--warn-bg:#2b2112;--no:#ff8a80;--no-bg:#2e1513;--radius:10px}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body)}</style>
+<style>
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body)}
+a{color:var(--link)}
+h1,h2,h3,.lbl{font-family:var(--font-head);font-weight:var(--head-weight)}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:var(--radius);border:0;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pri{background:var(--accent);color:var(--accent-ink)}
+.sec{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.card{background:var(--surface);border-radius:16px;padding:24px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:16px}
+.help{margin:0;font-size:13px;color:var(--ink-muted)}
+.lbl{margin:0;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted)}
+.fact{font-size:13px;color:var(--ink);background:var(--paper);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;position:relative}
+input,select{font:inherit;min-height:44px;border-radius:var(--radius);border:1px solid var(--line);padding:0 12px;box-sizing:border-box;background:var(--surface);color:var(--ink)}
+.ms{justify-content:space-between;background:var(--surface);color:var(--ink);border:1px solid var(--line);width:100%}
+.pop{position:absolute;top:100%;left:0;z-index:5;margin-top:6px;min-width:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px var(--line)}
+.opt{font:inherit;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+.box{width:20px;height:20px;border-radius:5px;border:2px solid var(--ink-muted);display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+.chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.chip.on{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.chip.none{background:transparent;color:var(--ink-muted);font-style:italic}
+.games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(0,1fr));gap:16px}
+.gc{background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--line);overflow:hidden;display:flex;flex-direction:column;height:100%}
+.gc .img{height:120px;background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;justify-content:center;font-size:13px}
+.gc .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.gc h3{margin:0;font-size:20px;line-height:1.15}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.new{outline:2px dashed var(--accent);outline-offset:3px;border-radius:8px}
+.newpill{display:inline-block;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-right:6px}
+</style>
+</helmet>
+<div style="min-height: 100vh">
+  <header style="background: var(--bar); color: var(--bar-ink)">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 48px; height: 48px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1 1 auto"><a href="NightsList.dc.html" style="color: var(--bar-ink); text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a></nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: var(--bar-ink)">Person 07 ▾</button>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; margin: 0 auto; padding: 20px 16px 96px; display: flex; flex-direction: column; gap: 28px">
+    <aside aria-labelledby="whatsnew" class="card new" style="gap: 8px">
+      <h2 id="whatsnew" style="margin: 0; font-size: 20px">What's new on this board <span class="help" style="font-family: var(--font-body)">(awaiting Martin's approval · decided 2026-12-11, FR-013, FR-018a, T248)</span></h2>
+      <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6">
+        <li>The shared game finder gains a "Game type" filter: choose several; a game matches any type chosen, and every other filter used.</li>
+        <li>Each game card shows its type chips, BGG's subdomains: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, Children's. A BGG game with none shows "Unclassified".</li>
+        <li>The same finder is on the night's page, the vote screen, Collection and Find a game. Try it: open "Game type" and tick some.</li>
+      </ul>
+    </aside>
+    <p class="lbl" style="color: var(--link)">Phone · shared game finder (filters stack; the type list opens full width; 44px targets) · draft 2026-12-11</p>
+
+    <form role="search" aria-label="Find a game" class="card" style="flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+      <label class="field" style="flex: 2 1 240px">Game, host or player<input type="search" placeholder="Search"></label>
+      <label class="field" style="flex: 1 1 150px">Complexity<select><option>Any</option><option>Light</option><option>Medium</option><option>Heavy</option></select></label>
+      <div class="field new" style="flex: 1 1 200px">
+        <span id="gtl"><span class="newpill">NEW</span>Game type</span>
+        <button type="button" class="btn ms" aria-haspopup="true" aria-expanded="{{open}}" aria-labelledby="gtl gtv" onClick="{{toggleOpen}}"><span id="gtv">{{label}}</span><span aria-hidden="true">▾</span></button>
+        <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+          <div class="pop" role="group" aria-label="Game types">
+            <sc-for list="{{types}}" as="t" hint-placeholder-count="9">
+              <button type="button" class="opt" role="checkbox" aria-checked="{{t.on}}" onClick="{{t.toggle}}"><span class="box" aria-hidden="true">{{t.mark}}</span>{{t.name}}<span class="help" style="margin-left: auto">{{t.n}}</span></button>
+            </sc-for>
+            <button type="button" class="opt" onClick="{{clear}}" style="color: var(--link)">Clear game type</button>
+          </div>
+        </sc-if>
+      </div>
+      <label class="field" style="flex: 1 1 150px">Host<select><option>Anyone</option><option>Person 04</option><option>Person 12</option></select></label>
+      <label class="field" style="flex: 1 1 170px">Mechanism<select><option>Any</option><option>Hand management</option><option>Worker placement</option></select></label>
+      <p class="help" role="status" style="flex-basis: 100%">{{summary}}</p>
+    </form>
+
+    <ul class="games" aria-label="Games">
+      <sc-for list="{{shown}}" as="g" hint-placeholder-count="6">
+        <li><article class="gc"><div class="img">{{g.img}}</div><div class="body">
+          <h3>{{g.name}}</h3>
+          <div class="row"><span class="fact">{{g.players}}</span><span class="fact">{{g.time}}</span><span class="fact">{{g.weight}}</span></div>
+          <div class="row new" aria-label="Game type">
+            <sc-for list="{{g.chips}}" as="c" hint-placeholder-count="2"><span class="{{c.cls}}">{{c.name}}</span></sc-for>
+          </div>
+          <p class="help" style="margin-top: auto">{{g.note}}</p>
+        </div></article></li>
+      </sc-for>
+    </ul>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p class="card">No games match. <button type="button" class="btn sec" onClick="{{clear}}">Clear game type</button></p></sc-if>
+
+    <section class="card new" aria-labelledby="edit">
+      <h2 id="edit" style="margin: 0; font-size: 20px">A game not on BGG: its host sets the types</h2>
+      <p class="help">In the "Not on BGG? Add it yourself" form and its edit (NM-28): optional, choose any.</p>
+      <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px">
+        <legend class="field" style="margin-bottom: 8px">Game type (optional)</legend>
+        <sc-for list="{{customTypes}}" as="t" hint-placeholder-count="8">
+          <button type="button" class="btn {{t.cls}}" aria-pressed="{{t.on}}" onClick="{{t.toggle}}">{{t.name}}</button>
+        </sc-for>
+      </fieldset>
+    </section>
+
+    <p class="help">Types come from BGG's subdomain ranks, refreshed with the rest of the cached BGG data. Chosen types are highlighted on each card. "Unclassified" can be chosen like any type.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.T = ['Strategy','Thematic','Wargames','Family','Party','Abstract','Customizable',"Children's",'Unclassified'];
+    this.G = [
+      { name: 'Galactic Cruise', types: ['Strategy'], players: '1–4 players', time: '60–120 min', weight: 'Heavy 3.6', note: 'From BGG' },
+      { name: 'Hate', types: ['Wargames','Thematic'], players: '1–4 players', time: '60–90 min', weight: 'Medium 2.7', note: 'From BGG' },
+      { name: 'Cascadia', types: ['Family'], players: '1–4 players', time: '30–45 min', weight: 'Light 1.9', note: 'From BGG' },
+      { name: 'Codenames', types: ['Party'], players: '2–8 players', time: '15 min', weight: 'Light 1.3', note: 'From BGG' },
+      { name: 'Spirit Island', types: ['Strategy','Thematic'], players: '1–4 players', time: '90–120 min', weight: 'Heavy 4.0', note: 'From BGG' },
+      { name: 'Hamlet', types: [], players: '2–4 players', time: '60–90 min', weight: 'Medium 2.8', note: 'From BGG: no subdomain yet' },
+      { name: '[Club-made game]', types: ['Party'], players: '3–6 players', time: '40 min', weight: 'Not rated', note: 'Not on BGG: types set by its host', img: '[no picture]' }
+    ];
+    this.state = { open: false, sel: [], custom: ['Party'] };
+  }
+  typesOf(g) { return g.types.length ? g.types : ['Unclassified']; }
+  renderVals() {
+    const sel = this.state.sel;
+    const match = (g) => !sel.length || this.typesOf(g).some((t) => sel.includes(t));
+    const shown = this.G.filter(match).map((g) => ({
+      name: g.name, players: g.players, time: g.time, weight: g.weight, note: g.note, img: g.img || '[box art]',
+      chips: this.typesOf(g).map((t) => ({ name: t, cls: 'chip' + (t === 'Unclassified' ? ' none' : '') + (sel.includes(t) ? ' on' : '') }))
+    }));
+    const toggle = (t) => () => this.setState({ sel: sel.includes(t) ? sel.filter((x) => x !== t) : sel.concat(t) });
+    const cust = this.state.custom;
+    return {
+      open: this.state.open,
+      toggleOpen: () => this.setState({ open: !this.state.open }),
+      clear: () => this.setState({ sel: [] }),
+      label: sel.length ? sel.join(', ') : 'Any',
+      types: this.T.map((t) => ({ name: t, on: sel.includes(t), mark: sel.includes(t) ? '✓' : '', n: this.G.filter((g) => this.typesOf(g).includes(t)).length, toggle: toggle(t) })),
+      shown, empty: shown.length === 0,
+      summary: shown.length + ' of ' + this.G.length + ' games shown' + (sel.length ? ': game type ' + sel.join(' or ') : ''),
+      customTypes: this.T.filter((t) => t !== 'Unclassified').map((t) => ({ name: t, on: cust.includes(t), cls: cust.includes(t) ? 'pri' : 'sec', toggle: () => this.setState({ custom: cust.includes(t) ? cust.filter((x) => x !== t) : cust.concat(t) }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

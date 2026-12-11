@@ -830,8 +830,11 @@ Martin answered the questions the session above raised, and closed NM-21.
   undo a self-merge. Afterwards the step never shows again and the person lands on the night as
   themselves ("You"). A signed-in member is never shown the "Join the club" name step, which is
   only for a browser with no name and no account. API operation `POST /api/me/claim-name` `{ personId | none }` and MCP tool `claim_name`;
-  an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Visual: a simple list in the existing night-page style; no new
-  board yet.
+  an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Visual (decided 2026-12-11, replacing "a simple list"): a short
+  card over the night page, never above the whole night, with a "Type your name" search first,
+  3 to 5 suggested name-only members closest to the sign-in name before any typing, "None of these,
+  I'm new" always visible, and a confirm on pick naming what becomes theirs ("You're {name}? Your past
+  sign-ups and votes become yours."). Never the full list of names at once.
 
 ### Session 2026-12-10 (design boards 2 to 16)
 
@@ -890,6 +893,25 @@ Martin answered the questions the session above raised, and closed NM-21.
   email never links anyone. An entry may give `sub` instead of `email`; it is linked at seed time.
   Test seeding only: it never touches a real club's accounts and no screen
   sets it (FR-038d).
+
+### Session 2026-12-11 (GameKnights' deviations; Martin: "Take recommendations")
+
+- Q: Welcome (board 23): may a visitor see nights? → A: No; FR-001c stands. "Coming up" becomes a
+  single line, "Next night: <date>", with no link.
+- Q: Cost and map? → A: Club settings gains two optional fields, "Cost" (shown on the welcome page
+  as a fact, for example "Free") and "Map link" (FR-001e, M118, T247).
+- Q: Who may import and export? → A: System admins only (FR-052, FR-053), never organisers.
+- Q: The Dashboard's self-merge line "until dismissed"? → A: `DELETE /api/members/{id}/claim-notice`
+  and MCP tools `list_name_claims` and `dismiss_name_claim` (FR-006a, M119).
+- Q: Undo merge? → A: A full undo. A MergeRecord is kept in each module; on undo both people come
+  back whole, with clashing entries kept, so nothing is lost (FR-006a).
+- Q: Collection (board 21)? → A: Route `/collection`, under Nights in the menu, signed-in members
+  only. Hiding your own collection and showing the organiser the sync's progress or failures are
+  later (plan NM-38).
+- Q: Where is want-to-play stored? → A: In Library, not Tastes (docs/design.md).
+- Q: Past nights? → A: A header link on desktop, and in the Me menu on a phone.
+- Q: The audit trail's "What"? → A: It reads "kind: subject" until the wording of kinds and
+  channels (plan NM-38, [TBD]) is decided.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -1255,7 +1277,9 @@ paper.
   first-party cookie, bound to the link's current version, that lets it in from the home page on
   later visits; resetting the link MUST end that. The bare site address, opened with
   neither the cookie nor a link by someone not signed in, MUST show the club and a message to get
-  the link from an organiser, plus "Sign in", and no game nights or actions.
+  the link from an organiser, plus "Sign in", and no game nights or actions. Decided 2026-12-11
+  (Martin, "Take recommendations"): FR-001c stands, so a visitor sees no nights and no night links;
+  board 23's "Coming up" becomes a single line, "Next night: <date>", with no link.
 - **FR-001d** (design: [board 23](../../docs/design-canvas/Welcome.dc.html), phone [board 23b](../../docs/design-canvas/WelcomePhone.dc.html), approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?"; its [TBD]s are open, plan NM-38): (Built 2026-12-09.) That public home page MUST be a centred page in the shared
   layout and the club's theme: the club's logo where its theme has one, the club's name, the line
   "Sign up for game night and pick the games you'd like to play. No account needed.", and three
@@ -1275,7 +1299,7 @@ paper.
   (2026-12-11, plan NM-38): a visitor sees no nights, only "Next night: <date>", the next scheduled night's
   date, with no link (FR-001c wins over board 23's "Coming up"); Club settings has two optional fields,
   Cost (shown as an About fact, board 23's "Free") and Map link (an `https:` or `http:` address, shown as
-  About's Map link). As built: both are saved with the welcome text through the same operation and tools.
+  About's Map link) (M118, T247). As built: both are saved with the welcome text through the same operation and tools.
 - **FR-001b** (design: no board yet; not built until Martin approves one): A feature that needs an account MUST still be shown to a person without one, locked
   and marked "Login required". Registering, hosting, nominating and voting MUST never need an
   account.
@@ -1304,7 +1328,7 @@ paper.
   claimed, never an account. Organisers MUST get a notice of each self-merge, and an organiser MUST
   be able to undo one. A signed-in member MUST NOT be shown the "Join the club" name step, which is
   only for a browser with no name and no account. Operation `POST /api/me/claim-name`
-  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off); the dashboard's lines are `GET /api/members/claims` and `DELETE /api/members/{id}/claim-notice`, with the MCP tools `list_name_claims` and `dismiss_name_claim`, kept for parity (Martin, 2026-12-10). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
+  `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off); the dashboard's lines are `GET /api/members/claims` and `DELETE /api/members/{id}/claim-notice`, with the MCP tools `list_name_claims` and `dismiss_name_claim`, kept for parity (Martin, 2026-12-10; confirmed by Martin 2026-12-11, "Take recommendations", M119). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33). Undo merge MUST be a full undo (decided by Martin 2026-12-11, "Take recommendations"): each module keeps a MergeRecord, and on undo both people come back whole, with any clashing entries kept, so nothing is lost.
   As built (2026-12-11, live fix): "not linked to a name-only member" means an account that is new to
   the club. An account that already is a club person counts as answered and never gets the step: a
   test account link (a scenario or imported person turned into an account, keeping its id and history)
@@ -1403,6 +1427,10 @@ paper.
 - **FR-013** (design: [board 1](../../docs/design-canvas/Main.dc.html), [board 2](../../docs/design-canvas/EditPicks.dc.html)): Each offered game MUST show image, player count and best count, playing time, weight
   and BGG rating, and link to its BGG page, from cached BGG data. Its BGG mechanisms and description
   MUST show on hover and on keyboard focus, and on a phone from a tap.
+  (Added 2026-12-11; board pending Martin's approval.) Each game MUST also show its game type(s), BGG's
+  subdomains (Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, Children's), read
+  from the subdomain ranks in the cached BGG data; a game can have several. A BGG game with none shows
+  "Unclassified"; a game not on BGG takes its types from whoever adds or edits it.
 - **FR-014** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): The system MUST show a gentle hint, and MUST NOT block, when a game's playing time
   passes the venue's closing time; the teach allowance is added only when the host is "Willing to
   teach" (reworded 2026-12-09: it was a warning, with the allowance always added). No time is
@@ -1447,7 +1475,8 @@ paper.
   updating live. The viewer's own row MUST come first, the list MUST be searchable by name or game,
   and hosts MUST be marked as hosting.
 - **FR-018a** (design: [board 1](../../docs/design-canvas/Main.dc.html), [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): On the game night page and the vote screen, people MUST be able to search the offered
-  games by game, host or player; filter them by complexity band, host and BGG mechanism, choosing
+  games by game, host or player; filter them by complexity band, game type (FR-013; added 2026-12-11, also on Collection and every
+  other game list using the shared game finder), host and BGG mechanism, choosing
   several in each (a game matches any choice within a filter and every filter used); and sort them by
   most wanted, by host or by name. The list MUST say how many games are shown.
 - **FR-019** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): Each night MUST offer one or more table building strategies, with one as its default,
@@ -1755,7 +1784,10 @@ paper.
   **Layout C is approved for build** (decided 2026-12-10;
   `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
   - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the
-    person's name as a Me menu (My account, Sign out);
+    person's name as a Me menu (My account, Sign out); the header stays within the page width and
+    its items never wrap or overflow (decided 2026-12-11);
+  - a footer on every page with the "Powered by BGG" logo and a link to the GameKnights repository
+    (decided 2026-12-11);
   - a side menu inside Organise: Dashboard, Nights and series, Build tables, Members, Policies, Club
     settings, Audit trail; and inside Admin: Theme, Email, Import, Export, Backups, System admins;
   - on a phone, at most three bottom tabs (Nights, Organise, Me), with Admin under Me for system

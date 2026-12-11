@@ -38,7 +38,7 @@ Design boards (each screen is built to its board, with the later decisions in [t
 - Organisers: `get_audit_log`: the audit trail, with the same filters as the screen and the ids to filter by. (`AuditTools`)
 - Organisers: `get_club_defaults`, `set_club_defaults`: the club's defaults for new nights, its selection mode, table building default, points per rank and newcomer nights. (`ClubDefaultsTools`)
 - Anyone: `get_welcome_content`; organisers: `set_welcome_content`: the public welcome page's text (markdown), links, cost and map link, and (read) the next night's date. (`WelcomeTools`)
-- System admins: `import_club_data`: the club import; a dry run unless `confirm` is true; it never applies the file's club settings; `get_last_club_import`: the last run's result. (`ImportTools`)
+- System admins: `import_club_data` (the decision of 2026-12-11, T193, named it `import_club_history`; built under its old name): the club import; a dry run unless `confirm` is true; it never applies the file's club settings; `get_last_club_import`: the last run's result. (`ImportTools`)
 - System admins: `export_club_data`: the whole club's data as one JSON file. (`ClubExportTools`)
 - System admins: `list_system_admins`, `add_system_admin`, `remove_system_admin`. (`SystemAdminTools`)
 - System admins: `get_club_themes`, `set_club_theme` (refused for anyone else).

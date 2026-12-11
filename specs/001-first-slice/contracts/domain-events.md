@@ -5,7 +5,7 @@ Published through each module's outbox, handled idempotently. Every auditable ev
 trail.
 
 | Event | Publisher | Payload | Handlers |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | NameOnlyMemberAdded | People | personId, displayName | Membership |
 | PeopleMerged | People | fromPersonId, toPersonId | all modules holding person ids |
 | NameClaimed, NameClaimUndone (decided 2026-12-10, FR-006a, NM-29, T234) | People | a member's own self-merge (the member as actor), and an organiser's undo of it; both recorded in the audit trail like the organiser merge; NameClaimed gives organisers a dashboard line and an email through Notifications | all modules holding person ids; audit; organisers' notice |

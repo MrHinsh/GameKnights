@@ -17,7 +17,7 @@ sign-in, seeded with a sample club, two organisers and ten members.
 ## Validate
 
 | # | Scenario | Expected |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Open the club link on a phone-sized window and choose the game night; type a new name; Register; rank 3 games | Done in under 60 s; registration and ballot appear for the organiser (Story 1) |
 | 2 | Register again with an existing name | Refused until an initial or nickname is added (FR-001a) |
 | 3 | Through the club link, edit a seeded account holder's votes | Refused (FR-003) |

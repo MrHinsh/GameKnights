@@ -21,7 +21,7 @@ something the spec now rules out. **Deferred** = the spec itself puts it in a la
 Functional requirements (66):
 
 | Status | Count |
-|---|---|
+| --- | --- |
 | Built | 14 |
 | Partial | 24 |
 | Not built | 19 |
@@ -63,7 +63,7 @@ strategies.
 ## Club link and identity
 
 | Req | What it says (short) | Status | Evidence (file:line, test) | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-001 | One club link: full attendee system, every upcoming night, no account | Built | `OpenLinkEndpoints.cs:23-84`, `GameNightPage.razor:1-2`; E2E `The_one_club_link_lists_every_night_and_a_newcomer_registers_for_two_votes_on_one_and_nominates_on_another` | - |
 | FR-001c | Cookie bound to link version; bare address shows "get the link" | Built | `AttendeeCookie.cs:45,96-108`, `Home.razor`; E2E `With_no_cookie_and_no_link_the_home_page_says_to_get_the_link_and_shows_no_nights`, `Resetting_the_club_link_stops_the_old_link_and_the_cookie_it_set` | - |
 | FR-001b | Account-only features shown locked, "Login required" | Partial | `GameNightPage.razor:228-236` (three fixed tiles) | No shared component (T150), not on other screens, no test |
@@ -78,7 +78,7 @@ strategies.
 ## Game night and phases
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-008 | Club defaults, any number of series, one-off nights | Built (a408d79, 94597c4) | Series, one-off nights, club defaults: API, screens /organiser/series, /organiser/nights/new, /organiser/club, MCP `SchedulingTools`, `ClubDefaultsTools`; `SchedulingJourneyTests`, `SeriesJourneyTests` | Series repeat weekly only; board 11 mode, table building, points and placement sections |
 | FR-009 | Next night opens itself; close by organiser (default) or schedule; no coded close time | Built (a408d79) | `PhaseTiming` removed; phases close by hand unless scheduled; next night of a series opens itself; time-travel tests | - |
 | FR-010 | Close, extend, reopen; skip, cancel, move | Built (94597c4; 547651a: a reopened phase is not announced again) | Night control screen, `/api/game-nights/{id}/phases/{kind}/...`, MCP phase tools; `SchedulingJourneyTests`, `PhaseTests.A_reopened_phase_is_not_announced_again` | No notices to people when a night is cancelled or moved (T072); unskip does not restore a cancelled night |
@@ -87,7 +87,7 @@ strategies.
 ## Nominations
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-012 | Up to N, by name or BGG link, preferred; name-only via link; organiser proxy | Partial (208edf6: no game is preferred until the host marks one; `NominationTests.No_game_is_preferred_until_the_host_says_so_and_at_most_one_is`) | `OpenLinkEndpoints.cs:66-84`, `LinkHostCall.razor`, `GamesApplication.cs:41` (BGG link); `NominationTests.A_host_may_nominate_up_to_the_limit_and_no_more`, `The_limit_is_the_clubs_setting`; E2E `A_host_nominates_up_to_the_limit_and_sees_BGG_details` | Organiser nominating for another member, marked as proxy; T149 not ticked though largely built |
 | FR-012a | Tutorial link per game, on page and table | Not built | no `Tutorial` anywhere in `src/` | T151 |
 | FR-012b | Teaching choice per nomination | Not built | no `Willing to teach` in `src/` | T166 |
@@ -98,7 +98,7 @@ strategies.
 ## Voting
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-016 | Rank up to K, OK or no, by drag and buttons | Partial | `EditPicks.razor:26-31`; `BallotTests.No_more_than_the_rank_limit`, `A_game_has_only_one_state` | Screen saves `BallotInput(Picks, Ok, [])`: no "no" marks; no drag ranking (T094) |
 | FR-016d | Optional "Needs a teach" / "Knows the game" per listed game | Not built | none | T169, T170 |
 | FR-016e | Play data offer | Deferred | spec: later releases | - |
@@ -112,7 +112,7 @@ strategies.
 ## Table building
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-019 | Night offers strategies; Democracy default By hand, Borda and STV offered (STV in slice 1, decided) | Built (43eab9c, 1220743) | `src/Seating/TableBuilding/` By hand, Borda, STV; Build tables strategy picker; MCP `choose_table_building_strategy`, `propose_tables`; `TableBuildingTests`, `StvTableBuildingTests`, `SeatingJourneyTests` | Strategy default per club on /organiser/club (board 11) |
 | FR-019a | Every strategy gives an adjustable draft; run several and compare; audited with seed | Not built | no `TablesBuilt`, no drafts | T134 |
 | FR-019b | STV quota = host's max players, whole people, seeded draw | Built (43eab9c) | TableBuilding STV: quota max players, whole-person surplus, seed recorded in TablesBuilt audit; `StvTableBuildingTests` | Old `Selection/VoteScoring/Stv` project still registered, unused |
@@ -123,7 +123,7 @@ strategies.
 ## Seating and publishing
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-022 | Build tables screen: games, unseated, points, Voters by game, number of games, teach, rule warnings | Partial | `Seating.razor:30-73`, `SeatingEndpoints.cs:21-36` | Voters by game, number of games, teaching, rule warnings, unsatisfied list (T140) |
 | FR-022a | Other owners beside oversubscribed game | Deferred | spec: with the library | - |
 | FR-022b | Newcomer flag, automatic and organiser-set | Not built | no `Newcomer` in `src/` | T152 |
@@ -137,7 +137,7 @@ strategies.
 ## Placement rules
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-043 | Placement rules extension point; organiser on/off and order | Not built | no `PlacementRule` in `src/` | T157, T158 |
 | FR-044 | Each rule: kind, check, own data and admin page | Not built | none | T157 |
 | FR-045 | Strategies apply rules; unsatisfied listed | Not built | none | T159 |
@@ -148,7 +148,7 @@ strategies.
 ## Reminders and export
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-028 | Emails per phase with direct link; members turn types off | Built | `Messages.cs:6-116`, `NotificationsApplication.cs:44-144`, `EmailChannel.cs`, `Channels.razor`; `MessageRulesTests.A_member_who_turned_a_message_off_does_not_get_it`, `The_first_publish_tells_people_tables_are_published_and_later_ones_that_their_seat_changed` | "Closes soon" is always sent because every close is scheduled today (see FR-009) |
 | FR-029 | WhatsApp reminder with club link and deadline | Partial | `DashboardScreen.cs:84`, `DashboardEndpoints.cs:15`, `Dashboard.razor:49-53` | No test |
 | FR-030 | CSV and printable export | Built (07a603c; 1a27661: the printed sheet has names and picks only, the CSV keeps sign-up time and channel) | `Csv.cs`, `ExportsScreen.cs`, `/exports/registrations.csv`, `/exports/tables.csv`, `PrintNight.razor`, MCP `export_*_csv`; `CsvExportTests`, `ExportJourneyTests` | - |
@@ -156,7 +156,7 @@ strategies.
 ## Deployment, settings and seams
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | FR-034 | One command creates Azure and deploys; answers saved | Partial | `Setup-Environment.ps1`, `infra/main.bicep`, `Build.ps1` | Not verified; T080, T083, T084 unticked |
 | FR-035 | One-time setup link, first organiser, then dead | Partial | `/setup/{token}` `FirstOrganiserLink.cs:20-45` | Club details step in the app; no test (T086, T088) |
 | FR-036 | All settings in the app; BGG token encrypted | Partial | Theme only, `MembershipApi.cs:25` | Venue, time zone, series, BGG token screens; encryption (T087) |
@@ -170,8 +170,8 @@ strategies.
 ## Audit, privacy, accessibility, help
 
 | Req | What it says (short) | Status | Evidence | Missing |
-|---|---|---|---|---|
-| FR-031 | Every link change, proxy, override, phase and settings change audited | Partial | `IAuditableEvent` on registration, nomination, vote, seat, link, role, settings events; `WriteAuditTrail` `MembershipApplication.cs:210`; `ClubLinkTests...is_audited`, `RoleChangeTests...audited` | No test that link votes, proxies or seat overrides reach the trail | Audit viewer built (25e3582): `/organiser/audit`, `GET /api/audit`, MCP `get_audit_log`; no test yet that club-link votes, proxy changes and seat overrides reach it.
+| --- | --- | --- | --- | --- |
+| FR-031 | Every link change, proxy, override, phase and settings change audited | Partial | `IAuditableEvent` on registration, nomination, vote, seat, link, role, settings events; `WriteAuditTrail` `MembershipApplication.cs:210`; `ClubLinkTests...is_audited`, `RoleChangeTests...audited` | No test that link votes, proxies or seat overrides reach the trail | Audit viewer built (25e3582): `/organiser/audit`, `GET /api/audit`, MCP `get_audit_log`; no test yet that club-link votes, proxy changes and seat overrides reach it. |
 | FR-032 | Votes open; link can change any name-only person's picks, never an account holder's | Built | `GameCard.razor:25`; `OpenLinkTests.An_account_holder_is_refused_on_the_club_link` | - |
 | FR-033 | WCAG 2.2 AA; button for every drag | Partial | `MoveTo.razor` | No accessibility checks (T078) |
 | FR-033a | Plain-language help on every screen | Not built | no help area | T153 |
@@ -179,7 +179,7 @@ strategies.
 ## User story scenarios
 
 | Req | Status | Evidence / missing |
-|---|---|---|
+| --- | --- | --- |
 | US1-1 register by name | Built | E2E `A_newcomer_adds_their_name_and_picks_in_under_60_seconds_and_everyone_sees_them_live` |
 | US1-2 pick name from list | Built | `GameNightPage.razor:438`; E2E `The_one_club_link_lists_every_night...` |
 | US1-3 rank, OK or no | Partial | No "no" marks on screen |
@@ -227,7 +227,7 @@ strategies.
 ## Success criteria
 
 | Req | Status | Evidence / missing |
-|---|---|---|
+| --- | --- | --- |
 | SC-001 register and vote under 60 s on a phone | Partial | Automated stand-in E2E `A_newcomer_adds_their_name_and_picks_in_under_60_seconds...`; no phone timing |
 | SC-002 tables for 50 in under 20 minutes | Not shown | Needs By hand and Borda drafts first |
 | SC-003 80% use the app two weeks running | Not shown | Parallel run not started |
@@ -239,7 +239,7 @@ strategies.
 ## Edge cases
 
 | Case | Status | Evidence / missing |
-|---|---|---|
+| --- | --- | --- |
 | Same name twice | Built | `DisplayNameTests` |
 | Host's game doesn't run, seated by own votes | Partial | Host goes to unseated list; no Borda seating by votes |
 | Two hosts, same game | Built (old model) | `GamesThatRunTests.Two_hosts_of_the_same_game_both_run_when_support_covers_both_tables` |
@@ -298,7 +298,7 @@ From the triage of what was built that the spec does not ask for. Each change ha
 ## Changed 2026-12-10 (Phase 20, part A)
 
 | Item | Status | Where | Tests |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FR-050 system admin role (T212) | Partial: first run gives it; a club set up before gets it for its earliest-joined organiser; `GET /api/me` and `who_am_i` say so. Naming another system admin is not built (NM-24) | `Domain/Membership.cs` (`IsSystemAdmin`), `SetUpTheClub`, migrations `SystemAdminAndOptionalTeachAllowance`, `FirstRunPersonIsSystemAdmin`, `Api/Auth/SignInEndpoints.cs` (`SystemAdmin` role claim) | `tests/Unit/Membership/SystemAdminTests.cs`, `tests/Integration/MembershipMigrationTests.cs`, `tests/E2E/FirstRunTests.cs` |
 | T191, T192 System admin area: Theme and Email setup at `/admin/theme`, `/admin/email`, system admins only; Admin link in the header; Email not in the organiser menu | Built | `Pages/Admin/Theme.razor`, `Notifications.Razor/Pages/Admin/EmailSetup.razor`, `MainLayout.razor`, `MembershipApi.cs`, `EmailSetupScreen.cs` (`not-system-admin`, provisional until NM-24) | `tests/E2E/SystemAdminAreaTests.cs`, `tests/E2E/ThemeJourneyTests.cs`, `tests/Architecture/ParityTests.cs` |
 | T214 no contrast check on the Theme page | Built (the page already showed none) | `Pages/Admin/Theme.razor` | `tests/E2E/ThemeJourneyTests.cs`, `tests/Unit/Membership/ClubThemeContrastTests.cs` |

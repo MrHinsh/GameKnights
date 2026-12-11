@@ -45,13 +45,13 @@ and are designed around journeys rather than one per API operation.
 | `open_phase` | GameNights | Organisers: open a phase that has not opened yet, now | `POST …/phases/{kind}/open` |
 | `reopen_phase` | GameNights | Organisers: reopen a closed phase until a time, or until closed by hand; not after tables are published | `POST …/phases/{kind}/reopen` |
 | `extend_phase` | GameNights | Organisers: give an open phase a new closing time, or keep it open until closed by hand | `POST …/phases/{kind}/extend` |
-| `list_offered_games` | Selection | The games offered on a night, with BGG details and ranked counts | `GET /api/me/nights/{id}` |
+| `list_offered_games` | Selection | The games offered on a night, with BGG details (`gameTypes` among them, and a `gameTypes` filter, T248) and ranked counts | `GET /api/me/nights/{id}` |
 | `get_my_picks` | Selection | Your ranked and OK games for a night | `GET /api/me/nights/{id}/ballot` |
 | `set_my_picks` | Selection | Replace your picks while voting is open | `PUT /api/me/nights/{id}/ballot` |
-| `search_games` | Selection | Find a game by name or BGG link (cache, then BGG); at most 10 hits, each with its card details (`game`), as the API | `GET /api/games/search` |
+| `search_games` | Selection | Find a game by name or BGG link (cache, then BGG); at most 10 hits, each with its card details (`game`, `gameTypes` among them), as the API; an optional `gameTypes` filter (T248) | `GET /api/games/search` |
 | `get_my_nominations` | Selection | The given night's host call and your nominations (people see them on the night's page beside the other hosts' games: FR-012c, T231; `get_night` returns every nomination) | `GET /api/game-nights/{id}/host-call` (`GET /api/host-call` is removed, T204) |
-| `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199. Takes either a BGG game or a game not on BGG given as name, minimum and maximum players and playing time, with weight, link and picture optional, or a club game by `gameId` (FR-012d, T232, NM-28 answered 2026-12-10) | `POST /api/game-nights/{id}/nominations` |
-| `edit_game` | Selection | The host who added a game not on BGG changes its name, players, playing time, weight, link or picture (FR-012d, T232) | `PUT /api/game-nights/{id}/games/{gameId}` |
+| `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199. Takes either a BGG game or a game not on BGG given as name, minimum and maximum players and playing time, with weight, link, picture and game types optional, or a club game by `gameId` (FR-012d, T232, NM-28 answered 2026-12-10; game types T248) | `POST /api/game-nights/{id}/nominations` |
+| `edit_game` | Selection | The host who added a game not on BGG changes its name, players, playing time, weight, link, picture or game types (FR-012d, T232, T248) | `PUT /api/game-nights/{id}/games/{gameId}` |
 | `edit_game` (name not confirmed) | Library | Edit a game not on BGG that you host (FR-012d, T232) | `PUT /api/games/{gameId}` (name not confirmed) |
 | `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
 | `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
@@ -88,7 +88,7 @@ and are designed around journeys rather than one per API operation.
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
 | `claim_name` | People | Members: the one-time "Are you one of these people?" step; with no arguments it gives up to 5 names closest to your sign-in name, with `query` up to 8 matches (never the whole list), then claim your own name-only record, or say none (FR-006a, T234) | `GET`, `POST /api/me/claim-name` |
-| `undo_member_merge` | People | Organisers: undo a member's self-merge (FR-006a, NM-29, T234) | `POST /api/members/{id}/undo-merge` |
+| `undo_member_merge` | People | Organisers: undo a member's self-merge (FR-006a, NM-29, T234); a full undo (decided by Martin 2026-12-11, "Take recommendations"): each module keeps a MergeRecord, and both people come back whole, with clashing entries kept | `POST /api/members/{id}/undo-merge` |
 | `list_name_claims` | People | Organisers: the members' claims not yet dismissed (FR-006a, T234) | `GET /api/members/claims` |
 | `dismiss_name_claim` | People | Organisers: take a claim off the dashboard (FR-006a, T234) | `DELETE /api/members/{id}/claim-notice` |
 
@@ -156,7 +156,7 @@ screens, holding Theme, Email setup, System admins, Import, Export and Backup, f
 whoever ran first run, plus the people a system admin names). Each moment has its screen, its API
 operation and its tool, unless the journey list exempts it with a reason; no exemption is decided.
 The whole area is slice 1, Import, Export and Backup included (NM-26). A caller who is not a system
-admin is refused with `not-system-admin` (NM-24). The tool names below are decided (2026-12-10),
+admin is refused with `not-system-admin` (NM-24). Import and export are for system admins only, never organisers (decided by Martin 2026-12-11, "Take recommendations"). The tool names below are decided (2026-12-10),
 and so are `set_welcome_content` and `get_welcome_content` (built, T246), except the backup schedule ones, which follow the other backup names; the API operations are named
 to match.
 
@@ -189,3 +189,11 @@ Every journey moment is listed in `tests/Architecture/ParityTests.cs` with its A
 and its tool, or the reason a front end cannot serve it (for example, joining by name on the club link
 has no tool: the MCP server needs an account). The test fails when a page or tool exists that no moment
 names.
+
+## Game type (added 2026-12-11, FR-013, FR-018a, T248; boards 32 and 32b approved 2026-12-11; built in f6f8f32)
+
+Every tool that returns games returns each one's `gameTypes` (empty means Unclassified), and every tool
+that filters games through the shared game finder takes `gameTypes` (any of them matches), as the API
+does (http-api.md, Game type). Tool names for Collection and Find a game are not confirmed. As built
+(f6f8f32): `list_offered_games`, `search_games` and `get_collection` return `gameTypes` and take a
+`gameTypes` filter; `nominate_game` and `edit_game` take optional `gameTypes` for a game not on BGG.
