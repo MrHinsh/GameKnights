@@ -23,6 +23,7 @@ namespace GameKnights.Api.Screens;
 public sealed class ClubImport(
     CurrentMember current,
     IMembershipQueries membership,
+    IActAsImporter importer,
     IPeopleQueries people,
     IAddNameOnlyMember addName,
     IJoinTheClub join,
@@ -91,22 +92,23 @@ public sealed class ClubImport(
         }
     }
 
-    /// <summary>The import is on the Admin pages (T193; NM-2, NM-3): the signed-in system admin, who also acts as
-    /// the organiser the imported nights are made by, or null for anyone else.</summary>
-    public async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>
-        await current.GetPersonIdAsync() is { } me && await membership.IsSystemAdminAsync(me, ct) && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;
+    /// <summary>The import is on the Admin pages, for system admins only (T193; NM-2, NM-3, NM-38): the signed-in
+    /// system admin, organiser or not, or null for anyone else.</summary>
+    public async Task<PersonId?> SystemAdminAsync(CancellationToken ct) =>
+        await current.GetPersonIdAsync() is { } me && await membership.IsSystemAdminAsync(me, ct) ? me : null;
 
     public async Task<ApiResult<ImportSummaryView>> ImportAsync(ClubFile? file, bool dryRun, CancellationToken ct) =>
-        await OrganiserAsync(ct) is { } organiser
+        await SystemAdminAsync(ct) is { } organiser
             ? await ImportAsync(organiser, file, dryRun, ct)
-            : ApiResult<ImportSummaryView>.Fail("not-system-admin", "Only system admins who organise the club can import club data.");
+            : ApiResult<ImportSummaryView>.Fail("not-system-admin", "Only system admins can import club data.");
 
     /// <summary>The import run for an organiser named outright: the background run (<see cref="ImportRuns"/>) has no request to read them from.</summary>
     public async Task<ApiResult<ImportSummaryView>> ImportAsync(PersonId organiser, ClubFile? file, bool dryRun, CancellationToken ct)
     {
-        if (await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
+        // The system admin acts with an organiser's rights for this run only, so the modules take what it adds.
+        if (!await importer.BeginAsync(organiser, ct))
         {
-            return ApiResult<ImportSummaryView>.Fail("organisers-only", "Only organisers can import club data.");
+            return ApiResult<ImportSummaryView>.Fail("not-system-admin", "Only system admins can import club data.");
         }
 
         if (file?.Club is null)

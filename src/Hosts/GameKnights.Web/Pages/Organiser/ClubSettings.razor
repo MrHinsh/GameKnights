@@ -136,6 +136,10 @@ else
                 <label for="wtext">Welcome text (markdown)</label>
                 <textarea id="wtext" rows="14" @bind="Welcome.Markdown"></textarea>
             </div>
+            <div class="fields">
+                <div class="field"><label for="wcost">Cost</label><input id="wcost" maxlength="80" @bind="Welcome.Cost" /><span class="note">Optional. Shown with the usual night and venue, for example "Free".</span></div>
+                <div class="field"><label for="wmap">Map link</label><input id="wmap" type="url" @bind="Welcome.MapLink" /><span class="note">Optional. A web address (https://…) for the venue; the welcome shows it as Map.</span></div>
+            </div>
             <fieldset class="wl-edit">
                 <legend>Links</legend>
                 <span class="note">The first link is the How to join button; Find us lists them all. Use a web address (https://…) or an email address (mailto:…).</span>
@@ -301,6 +305,8 @@ else
     private sealed class WelcomeForm
     {
         public string Markdown { get; set; } = "";
+        public string Cost { get; set; } = "";
+        public string MapLink { get; set; } = "";
         public List<LinkForm> Links { get; set; } = [];
     }
 
@@ -309,6 +315,8 @@ else
     private void FillWelcome(WelcomeView w) => Welcome = new WelcomeForm
     {
         Markdown = w.Markdown,
+        Cost = w.Cost,
+        MapLink = w.MapLink,
         Links = w.Links.Select(l => new LinkForm { Label = l.Label, Address = l.Address }).ToList(),
     };
 
@@ -322,7 +330,7 @@ else
     {
         var r = await Api.SaveWelcomeAsync(new WelcomeContentInput(Welcome!.Markdown,
             Welcome.Links.Where(l => !string.IsNullOrWhiteSpace(l.Label) || !string.IsNullOrWhiteSpace(l.Address))
-                .Select(l => new WelcomeLink(l.Label, l.Address)).ToList()));
+                .Select(l => new WelcomeLink(l.Label, l.Address)).ToList(), Welcome.Cost ?? "", Welcome.MapLink ?? ""));
         if (r.Ok)
         {
             FillWelcome(r.Value!);

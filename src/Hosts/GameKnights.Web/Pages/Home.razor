@@ -148,6 +148,11 @@
                 {
                     <div class="wl-lead">@((MarkupString)Intro)</div>
                 }
+                @* Visitors see no nights: only the next scheduled night's date, with no link (T246). *@
+                @if (Welcome?.NextNight is { } next)
+                {
+                    <p class="wl-next">Next night: @next.ToString("dddd d MMMM", En)</p>
+                }
                 @* Back through the club's link if this browser came through it; otherwise "get the link from an organiser". *@
                 <AttendeeReturn />
             </div>
@@ -168,7 +173,7 @@
                     </section>
                 }
                 <div class="wl-pair">
-                    @if (Facts.Count > 0 || About is not null)
+                    @if (Facts.Count > 0 || About is not null || w.MapLink.Length > 0)
                     {
                         <section class="panel" aria-labelledby="wl-about">
                             <h2 id="wl-about">About</h2>
@@ -184,6 +189,10 @@
                                         <span class="fact">@fact</span>
                                     }
                                 </div>
+                            }
+                            @if (w.MapLink.Length > 0)
+                            {
+                                <a href="@w.MapLink">Map</a>
                             }
                         </section>
                     }
@@ -334,6 +343,11 @@
         if (day is not null || times is not null)
         {
             Facts.Add(string.Join(" ", new[] { day, times }.OfType<string>()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(w.Cost))
+        {
+            Facts.Add(w.Cost);
         }
 
         if (!string.IsNullOrWhiteSpace(w.Venue))

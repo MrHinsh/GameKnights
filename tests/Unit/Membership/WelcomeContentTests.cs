@@ -59,6 +59,45 @@ public class WelcomeContentTests
     }
 
     [Fact]
+    public async Task The_cost_and_map_link_are_saved_kept_by_a_later_change_and_cleared_when_empty()
+    {
+        var alex = await OrganiserAsync();
+        var change = new ChangeClubSettings(club, new FakeTimeProvider(Now));
+
+        await change.ChangeAsync(new ClubSettingsChange(Cost: " Free ", MapLink: "https://maps.example.com/hall"), alex, Ct);
+        var later = await change.ChangeAsync(new ClubSettingsChange(Venue: "The Hall"), alex, Ct);
+        Assert.Equal("Free", later.Value!.Cost);
+        Assert.Equal("https://maps.example.com/hall", later.Value.MapLink);
+
+        var cleared = await change.ChangeAsync(new ClubSettingsChange(Cost: "", MapLink: ""), alex, Ct);
+        Assert.Equal("", cleared.Value!.Cost);
+        Assert.Equal("", cleared.Value.MapLink);
+    }
+
+    [Theory]
+    [InlineData("mailto:hello@example.com")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("maps.example.com")]
+    public async Task A_map_link_that_is_not_a_web_address_is_refused(string address)
+    {
+        var alex = await OrganiserAsync();
+
+        var done = await new ChangeClubSettings(club, new FakeTimeProvider(Now))
+            .ChangeAsync(new ClubSettingsChange(MapLink: address), alex, Ct);
+
+        Assert.False(done.IsSuccess);
+        Assert.Equal("welcome-invalid", done.Refusal!.Code);
+    }
+
+    [Fact]
+    public void The_cost_is_one_short_line()
+    {
+        Assert.NotNull(WelcomeContent.FactsProblem(new string('x', WelcomeContent.MaxCost + 1), null));
+        Assert.NotNull(WelcomeContent.FactsProblem("Free\nor not", null));
+        Assert.Null(WelcomeContent.FactsProblem("£3 on the door", "http://maps.example.com"));
+    }
+
+    [Fact]
     public void A_link_needs_a_label()
     {
         Assert.NotNull(WelcomeContent.Problem("", [new WelcomeLink(" ", "https://example.com")]));

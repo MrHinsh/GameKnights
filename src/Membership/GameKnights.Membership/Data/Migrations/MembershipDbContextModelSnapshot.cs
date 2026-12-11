@@ -115,6 +115,20 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<int>("ClubLinkVersion")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Cost")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("MapLink")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
                     b.Property<int>("MaxNominationsPerHost")
                         .HasColumnType("INTEGER");
 

@@ -39,7 +39,9 @@ public sealed record ClubSettingsDto(
     DayOfWeek? MeetingDay = null,
     TimeOnly? StartTime = null,
     string WelcomeMarkdown = "",
-    IReadOnlyList<WelcomeLink>? WelcomeLinks = null);
+    IReadOnlyList<WelcomeLink>? WelcomeLinks = null,
+    string Cost = "",
+    string MapLink = "");
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
 
@@ -89,7 +91,19 @@ public sealed record ClubSettingsChange(
     bool ClearMeetingDay = false,
     bool ClearStartTime = false,
     string? WelcomeMarkdown = null,
-    IReadOnlyList<WelcomeLink>? WelcomeLinks = null);
+    IReadOnlyList<WelcomeLink>? WelcomeLinks = null,
+    string? Cost = null,
+    string? MapLink = null);
+
+/// <summary>
+/// Starts a club import run in the current scope (T193, NM-38): when the person is a system admin, they act
+/// with an organiser's rights for the rest of the scope, so the import can add what it brings in. False when
+/// they are not a system admin.
+/// </summary>
+public interface IActAsImporter
+{
+    Task<bool> BeginAsync(PersonId systemAdmin, CancellationToken ct);
+}
 
 public interface IChangeClubSettings
 {

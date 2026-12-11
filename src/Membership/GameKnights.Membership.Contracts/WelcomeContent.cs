@@ -68,6 +68,29 @@ public static class WelcomeContent
         return null;
     }
 
+    public const int MaxCost = 80;
+
+    /// <summary>Why the club's cost or map link can't be saved, or null when they can. Both are optional.</summary>
+    public static string? FactsProblem(string? cost, string? mapLink)
+    {
+        if (cost is { } c && (c.Trim().Length > MaxCost || c.IndexOfAny(['\t', '\r', '\n']) >= 0))
+        {
+            return $"Cost is up to {MaxCost} characters on one line.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(mapLink) && !IsWebAddress(mapLink.Trim()))
+        {
+            return "The map link needs a web address (https://…).";
+        }
+
+        return null;
+    }
+
+    /// <summary>A web (http, https) address only.</summary>
+    public static bool IsWebAddress(string? address) =>
+        IsSafeAddress(address) && Uri.TryCreate(address, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+
     /// <summary>A web (http, https) or mail (mailto) address; nothing else is ever linked.</summary>
     public static bool IsSafeAddress(string? address) =>
         address is { Length: > 0 and <= MaxAddress }

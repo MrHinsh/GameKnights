@@ -32,7 +32,7 @@ internal static class MembershipMap
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
         s.SelectionMode, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights, s.MeetingDay, s.StartTime,
-        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks));
+        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks), s.Cost, s.MapLink);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
@@ -62,6 +62,14 @@ internal static class MembershipMap
         {
             return Refuse.Invalid("welcome-invalid", welcome);
         }
+
+        if (WelcomeContent.FactsProblem(c.Cost, c.MapLink) is { } facts)
+        {
+            return Refuse.Invalid("welcome-invalid", facts);
+        }
+
+        s.Cost = c.Cost?.Trim() ?? s.Cost;
+        s.MapLink = c.MapLink?.Trim() ?? s.MapLink;
 
         s.WelcomeMarkdown = c.WelcomeMarkdown?.Trim() ?? s.WelcomeMarkdown;
         s.WelcomeLinks = c.WelcomeLinks is { } links ? WelcomeContent.Store(links) : s.WelcomeLinks;
@@ -96,14 +104,35 @@ internal static class MembershipMap
     }
 }
 
-public sealed class MembershipQueries(IMembershipRepository repo) : IMembershipQueries
+/// <summary>
+/// Club import and export are for system admins only (T193, NM-38). The import adds nights, names, games and
+/// ballots through the modules' own commands, which take an organiser; for one import run, in its own scope,
+/// the system admin who started it acts with an organiser's rights, and nowhere else.
+/// </summary>
+public sealed class ImportRun(IMembershipRepository repo) : IActAsImporter
+{
+    public PersonId? Importer { get; private set; }
+
+    public async Task<bool> BeginAsync(PersonId systemAdmin, CancellationToken ct)
+    {
+        if ((await repo.GetMembershipAsync(systemAdmin, ct))?.IsSystemAdmin != true)
+        {
+            return false;
+        }
+
+        Importer = systemAdmin;
+        return true;
+    }
+}
+
+public sealed class MembershipQueries(IMembershipRepository repo, ImportRun? import = null) : IMembershipQueries
 {
     public async Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) => (await repo.GetSettingsAsync(ct)).ToDto();
 
     public async Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct)
     {
         var m = await repo.GetMembershipAsync(person, ct);
-        return m?.Role.ToDto();
+        return m is not null && import?.Importer == person ? RoleDto.Organiser : m?.Role.ToDto();
     }
 
     public async Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) =>

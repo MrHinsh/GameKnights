@@ -18,7 +18,7 @@ namespace GameKnights.Api.Screens;
 /// The club export (FR-053, T194; board 28): the whole club's data as one JSON file in the shape of
 /// contracts/club-import.md, so the import reads what the export writes. The club's settings, everyone by
 /// name, the games its past nights played, each past night with its published tables, its series and its
-/// one-off nights to come. System admins who organise the club only; each download is audited.
+/// one-off nights to come. System admins only, organisers or not (NM-38); each download is audited.
 /// </summary>
 public sealed class ClubExportScreen(
     CurrentMember current,
@@ -42,7 +42,7 @@ public sealed class ClubExportScreen(
     {
         if (await AdminAsync(ct) is not { } me)
         {
-            return ApiResult<ClubExportSummaryView>.Fail("not-system-admin", "Only system admins who organise the club can export its data.");
+            return ApiResult<ClubExportSummaryView>.Fail("not-system-admin", "Only system admins can export the club's data.");
         }
 
         var (file, name) = await BuildAsync(me, ct);
@@ -55,7 +55,7 @@ public sealed class ClubExportScreen(
     {
         if (await AdminAsync(ct) is not { } me)
         {
-            return ApiResult<(string, string)>.Fail("not-system-admin", "Only system admins who organise the club can export its data.");
+            return ApiResult<(string, string)>.Fail("not-system-admin", "Only system admins can export the club's data.");
         }
 
         var (file, name) = await BuildAsync(me, ct);
@@ -66,7 +66,7 @@ public sealed class ClubExportScreen(
     }
 
     private async Task<PersonId?> AdminAsync(CancellationToken ct) =>
-        await current.GetPersonIdAsync() is { } me && await membership.IsSystemAdminAsync(me, ct) && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;
+        await current.GetPersonIdAsync() is { } me && await membership.IsSystemAdminAsync(me, ct) ? me : null;
 
     private async Task<(ClubFile File, string Name)> BuildAsync(PersonId me, CancellationToken ct)
     {

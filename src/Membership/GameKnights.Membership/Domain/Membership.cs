@@ -103,6 +103,10 @@ public sealed class ClubSettings
     public string WelcomeMarkdown { get; set; } = "";
     /// <summary>The public welcome page's links, in order: one per line, the label, a tab, then the address (FR-001e).</summary>
     public string WelcomeLinks { get; set; } = "";
+    /// <summary>What a night costs, shown as a fact on the welcome (board 23's "Free"); empty shows nothing.</summary>
+    public string Cost { get; set; } = "";
+    /// <summary>The venue's map link (http or https), the welcome's Map link; empty shows none.</summary>
+    public string MapLink { get; set; } = "";
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
 

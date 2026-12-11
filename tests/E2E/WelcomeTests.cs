@@ -1,3 +1,5 @@
+using GameKnights.Membership.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
 namespace GameKnights.Tests.E2E;
@@ -57,6 +59,9 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await row.GetByLabel("Address").FillAsync(links[k].Item2);
         }
 
+        await panel.GetByLabel("Cost").FillAsync("Free");
+        await panel.GetByLabel("Map link").FillAsync("https://maps.example/hall");
+
         // The WhatsApp link goes first: it is How to join's button.
         await panel.GetByRole(AriaRole.Button, new() { Name = "Move link 2 up" }).ClickAsync();
         await panel.GetByRole(AriaRole.Button, new() { Name = "Save welcome page" }).ClickAsync();
@@ -66,8 +71,17 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(organiser.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
         await Assertions.Expect(panel.GetByLabel("Label").First).ToHaveValueAsync("Ask to join on WhatsApp");
         await Assertions.Expect(panel.GetByLabel("Welcome text (markdown)")).ToHaveValueAsync(Text);
+        await Assertions.Expect(panel.GetByLabel("Cost")).ToHaveValueAsync("Free");
+        await Assertions.Expect(panel.GetByLabel("Map link")).ToHaveValueAsync("https://maps.example/hall");
         await NoSidewaysScrollAsync(organiser);
         await Shot(organiser, $"welcome-settings-{width}.png");
+
+        // A map link that isn't a web address is refused.
+        await panel.GetByLabel("Map link").FillAsync("mailto:hall@example.com");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Save welcome page" }).ClickAsync();
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Alert)).ToContainTextAsync("map link needs a web address");
+        await organiser.ReloadAsync();
+        await Assertions.Expect(organiser.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
 
         // A link that isn't a web or mail address is refused.
         await panel.GetByLabel("Address").First.FillAsync("javascript:alert(1)");
@@ -87,7 +101,21 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         var about = visitor.GetByRole(AriaRole.Region, new() { Name = "About" });
         await Assertions.Expect(about).ToContainTextAsync("<script>window.injected = true</script>");
-        await Assertions.Expect(about.Locator(".fact")).ToHaveTextAsync(["Mondays 19:00–23:00", "The Community Hall, 1 High Street"]);
+        await Assertions.Expect(about.Locator(".fact")).ToHaveTextAsync(["Mondays 19:00–23:00", "Free", "The Community Hall, 1 High Street"]);
+        await Assertions.Expect(about.GetByRole(AriaRole.Link, new() { Name = "Map" })).ToHaveAttributeAsync("href", "https://maps.example/hall");
+
+        // A visitor sees no nights: only the next night's date, with no link.
+        DateOnly? next;
+        using (var scope = app.Services.CreateScope())
+        {
+            next = await scope.ServiceProvider.GetRequiredService<IClubNextNight>().GetNextNightDateAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.NotNull(next);
+        var nextLine = visitor.Locator(".wl-next");
+        await Assertions.Expect(nextLine).ToHaveTextAsync("Next night: " + next.Value.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB")));
+        await Assertions.Expect(nextLine.GetByRole(AriaRole.Link)).ToHaveCountAsync(0);
+        await Assertions.Expect(visitor.Locator("a[href*='/nights/']")).ToHaveCountAsync(0);
         Assert.False(await visitor.EvaluateAsync<bool>("() => window.injected === true"), "HTML typed in the welcome text ran.");
 
         var how = visitor.GetByRole(AriaRole.Region, new() { Name = "How a night works" });

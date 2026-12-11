@@ -14,13 +14,25 @@ public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<s
 /// The public welcome page (FR-001e, boards 23 and 23b): the club's name, its usual night and times and
 /// venue (from Club defaults), and the welcome text (markdown) and links organisers edit in Club settings.
 /// Markdown is the club's own text, or the starting text when none is saved (IsDefault).
+/// Cost (board 23's "Free" fact) and MapLink (its Map link) are empty when the club hasn't set them.
+/// NextNight is the date of the next scheduled night, the only thing a visitor sees of the nights (T246).
 /// </summary>
 public sealed record WelcomeView(
     string ClubName, string Venue, DayOfWeek? MeetingDay, TimeOnly? StartTime, TimeOnly ClosingTime,
-    string Markdown, IReadOnlyList<WelcomeLink> Links, bool IsDefault = false);
+    string Markdown, IReadOnlyList<WelcomeLink> Links, bool IsDefault = false,
+    string Cost = "", string MapLink = "", DateOnly? NextNight = null);
 
-/// <summary>What an organiser saves for the welcome page: its text, as markdown, and its links in order.</summary>
-public sealed record WelcomeContentInput(string Markdown, IReadOnlyList<WelcomeLink> Links);
+/// <summary>
+/// What an organiser saves for the welcome page: its text, as markdown, its links in order, and the club's
+/// cost and map link. A null Cost or MapLink keeps what is saved; an empty one clears it.
+/// </summary>
+public sealed record WelcomeContentInput(string Markdown, IReadOnlyList<WelcomeLink> Links, string? Cost = null, string? MapLink = null);
+
+/// <summary>The date of the club's next scheduled night, not cancelled, or null when none is scheduled.</summary>
+public interface IClubNextNight
+{
+    Task<DateOnly?> GetNextNightDateAsync(CancellationToken ct);
+}
 
 /// <summary>
 /// The club's defaults for new nights (design board 11). Capacity and Tables empty mean no limit;

@@ -37,6 +37,8 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(s => s.MeetingDay).HasConversion<string>().HasMaxLength(10);
             e.Property(s => s.WelcomeMarkdown).HasMaxLength(WelcomeContent.MaxMarkdown).HasDefaultValue("");
             e.Property(s => s.WelcomeLinks).HasMaxLength(10000).HasDefaultValue("");
+            e.Property(s => s.Cost).HasMaxLength(WelcomeContent.MaxCost).HasDefaultValue("");
+            e.Property(s => s.MapLink).HasMaxLength(WelcomeContent.MaxAddress).HasDefaultValue("");
             e.Property(s => s.Theme).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ClubTheme.Neutral).HasSentinel(ClubTheme.Neutral);
             // Option names per slot; an existing club keeps today's options.
             e.Property(s => s.SelectionMode).HasMaxLength(64).HasDefaultValue("Democracy");
@@ -175,6 +177,8 @@ public static class MembershipModule
     public static IServiceCollection AddMembershipModule(this IServiceCollection services)
     {
         services.AddScoped<IMembershipRepository, MembershipRepository>();
+        services.AddScoped<ImportRun>();
+        services.AddScoped<IActAsImporter>(sp => sp.GetRequiredService<ImportRun>());
         services.AddScoped<IMembershipQueries, MembershipQueries>();
         services.AddScoped<IChangeClubSettings, ChangeClubSettings>();
         services.AddScoped<ISetUpTheClub, SetUpTheClub>();
