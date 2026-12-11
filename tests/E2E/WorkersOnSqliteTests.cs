@@ -19,7 +19,7 @@ public class WorkersOnSqliteTests(RunningApp app)
     [Fact]
     public async Task The_minute_worker_can_run_a_tick()
     {
-        var worker = app.Services.GetServices<IHostedService>().OfType<MinuteWorker>().Single();
+        var worker = app.Services.GetRequiredService<MinuteWorker>();
         await worker.TickAsync(TestContext.Current.CancellationToken);
     }
 }

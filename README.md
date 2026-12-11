@@ -102,7 +102,8 @@ build of `main` has its own, higher version; a short branch gets a pre-release l
 It shows in:
 
 - the footer of every page, e.g. `v0.0.336 (ce8ce9f)`;
-- the `X-App-Version` header on every response, `/health` included (`-Target Smoke` prints it);
+- the `X-App-Version` header on every response, `/health` included (`-Target Smoke` prints it, waiting while a
+  fresh start still answers 503 as it readies the database; see `src/Hosts/README.md`);
 - the MCP server's reported version;
 - the packages: `artifacts/app-image-<semver>.tar.gz` (container tag `<semver>`), `artifacts/app-<semver>.zip`
   for the App Service deploy, and `version.txt` inside the published app.

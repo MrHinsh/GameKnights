@@ -255,7 +255,14 @@ function Invoke-Smoke {
     if ($LASTEXITCODE -ne 0) { throw "$Environment is not set up as it should be." }
     $settings = Get-Content (Join-Path $Root "infra/environments/$Environment.json") -Raw | ConvertFrom-Json
     $site = if ($settings.customDomain) { "https://$($settings.customDomain)" } else { "https://$($settings.name).azurewebsites.net" }
-    $health = Invoke-WebRequest "$site/health" -SkipHttpErrorCheck
+    # /health answers 503 while a fresh start readies the database in the background: wait up to 5 minutes.
+    $deadline = (Get-Date).AddMinutes(5)
+    do {
+        $health = Invoke-WebRequest "$site/health" -SkipHttpErrorCheck
+        if ($health.StatusCode -ne 503 -or (Get-Date) -gt $deadline) { break }
+        Write-Host "  ..  $site/health answered 503 (starting up); waiting"
+        Start-Sleep -Seconds 10
+    } while ($true)
     if ($health.StatusCode -ne 200) { throw "$site/health answered $($health.StatusCode)." }
     Write-Host "  ok  $site/health, version $($health.Headers['X-App-Version'])"
 }

@@ -156,14 +156,24 @@ else
 // Workers: delivery and timers.
 services.AddSingleton(new OutboxContexts(Database.ModuleContexts));
 services.AddSingleton<OutboxDispatcher>();
+// Readying the database; on App Service it runs after the app answers, and the workers wait for it (DatabasePreparation).
+var preparation = new DatabasePreparation();
+services.AddSingleton(preparation);
+services.AddHealthChecks().AddCheck("database", preparation.Health);
 if (config.GetValue("Workers:Enabled", true))
 {
-    services.AddHostedService<OutboxDispatcherService>();
-    services.AddHostedService<MinuteWorker>();
-    services.AddHostedService<MessageWorker>();
-    services.AddHostedService<BackupWorker>();
+    void AddWorker<TWorker>() where TWorker : class, IHostedService
+    {
+        services.AddSingleton<TWorker>();
+        services.AddSingleton<IHostedService>(sp => new AfterPreparation(preparation, sp.GetRequiredService<TWorker>()));
+    }
+
+    AddWorker<OutboxDispatcherService>();
+    AddWorker<MinuteWorker>();
+    AddWorker<MessageWorker>();
+    AddWorker<BackupWorker>();
     // Stats (T249): recomputes the periods changes marked out of date, in the background.
-    services.AddHostedService<StatsWorker>();
+    AddWorker<StatsWorker>();
 }
 
 // The API: sign-in, screens and the API description.
@@ -204,6 +214,8 @@ app.Use((context, next) =>
     context.Response.Headers[GameKnights.SharedKernel.AppVersion.HeaderName] = GameKnights.SharedKernel.AppVersion.Current.Informational;
     return next(context);
 });
+// Until the database is ready: 503 with Retry-After, or a themed "starting up" page for screens.
+app.UseStartingUp();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -225,39 +237,54 @@ app.MapRazorComponents<GameKnights.Web.App>()
     .AddInteractiveServerRenderMode()
     .AddAdditionalAssemblies([.. GameKnights.Web.ScreenAssemblies.All]);
 
-if (useDevSignIn && config.GetValue("Database:ResetOnStart", false))
+// Readying the database: migrations, baselining and, in development, seeding. Safe to run on every start.
+async Task PrepareAsync(CancellationToken ct)
 {
-    // Development only: there are no migrations, so new columns need a fresh database.
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>().Database.EnsureDeletedAsync();
+    if (useDevSignIn && config.GetValue("Database:ResetOnStart", false))
+    {
+        // Development only: there are no migrations, so new columns need a fresh database.
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>().Database.EnsureDeletedAsync(ct);
+    }
+
+    await Database.EnsureCreatedAsync(app.Services, ct);
+    if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
+    {
+        // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
+        if (config.GetValue<string>("Seed:Club") == "Sheet")
+        {
+            // Test seeding only: testers' accounts, from Seed:TestAccounts (a Key Vault setting holding the JSON) or Seed:TestAccountsFile.
+            var testAccounts = config["Seed:TestAccounts"] is { Length: > 0 } accountsJson ? accountsJson
+                : config["Seed:TestAccountsFile"] is { Length: > 0 } accountsFile && File.Exists(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
+                    ? await File.ReadAllTextAsync(Path.Combine(builder.Environment.ContentRootPath, accountsFile), ct)
+                    : null;
+            await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."),
+                testAccounts is null ? null : SheetClub.ParseTestAccounts(testAccounts),
+                // Test seeding only: scenario people's BGG usernames, from the git-ignored file Seed:BggUsernamesFile names; none when it is missing.
+                bggUsernames: SheetClub.ReadBggUsernames(config["Seed:BggUsernamesFile"] is { Length: > 0 } usernamesFile
+                    ? Path.Combine(builder.Environment.ContentRootPath, usernamesFile) : null), ct: ct);
+        }
+
+        await SampleClub.SeedAsync(app.Services, ct);
+        using var scope = app.Services.CreateScope();
+        if (app.Logger.IsEnabled(LogLevel.Warning))
+        {
+            // Every start, so developers can find the link without digging.
+            var link = await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(ct);
+            app.Logger.LogWarning("Development: the club link is /n/{Link}", link);
+        }
+    }
 }
 
-await Database.EnsureCreatedAsync(app.Services);
-if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
+// App Service (Startup:PrepareInBackground, on in Production) answers its start-up probe at once and prepares just
+// after; local runs, Aspire and tests prepare first, as before, so a failure stops the start.
+if (config.GetValue("Startup:PrepareInBackground", app.Environment.IsProduction()))
 {
-    // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
-    if (config.GetValue<string>("Seed:Club") == "Sheet")
-    {
-        // Test seeding only: testers' accounts, from Seed:TestAccounts (a Key Vault setting holding the JSON) or Seed:TestAccountsFile.
-        var testAccounts = config["Seed:TestAccounts"] is { Length: > 0 } accountsJson ? accountsJson
-            : config["Seed:TestAccountsFile"] is { Length: > 0 } accountsFile && File.Exists(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
-                ? await File.ReadAllTextAsync(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
-                : null;
-        await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."),
-            testAccounts is null ? null : SheetClub.ParseTestAccounts(testAccounts),
-            // Test seeding only: scenario people's BGG usernames, from the git-ignored file Seed:BggUsernamesFile names; none when it is missing.
-            bggUsernames: SheetClub.ReadBggUsernames(config["Seed:BggUsernamesFile"] is { Length: > 0 } usernamesFile
-                ? Path.Combine(builder.Environment.ContentRootPath, usernamesFile) : null));
-    }
-
-    await SampleClub.SeedAsync(app.Services);
-    using var scope = app.Services.CreateScope();
-    if (app.Logger.IsEnabled(LogLevel.Warning))
-    {
-        // Every start, so developers can find the link without digging.
-        var link = await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(default);
-        app.Logger.LogWarning("Development: the club link is /n/{Link}", link);
-    }
+    _ = preparation.StartInBackground(PrepareAsync, app.Logger, app.Lifetime.ApplicationStopping);
+}
+else
+{
+    await preparation.RunAsync(PrepareAsync, app.Lifetime.ApplicationStopping);
 }
 
 await app.RunAsync();
