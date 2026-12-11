@@ -317,7 +317,7 @@
       "expand": "fill",
       "h": 1500,
       "is_interactive": true,
-      "title": "20 · Past nights v2 (awaiting approval)",
+      "title": "20 · Past nights v2 (approved 2026-12-11)",
       "w": 1280,
       "x": 0,
       "y": 23700
@@ -325,14 +325,14 @@
     "PastNight.dc.html": {
       "expand": "fill",
       "h": 2300,
-      "title": "33 · Past night (awaiting approval)",
+      "title": "33 · Past night (approved 2026-12-11)",
       "w": 1280,
       "x": 1360,
       "y": 23700
     },
     "PastNightPhone.dc.html": {
       "h": 2600,
-      "title": "33b · Past night (phone; awaiting approval)",
+      "title": "33b · Past night (phone; approved 2026-12-11)",
       "w": 390,
       "x": 2720,
       "y": 23700

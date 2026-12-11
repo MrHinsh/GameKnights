@@ -48,9 +48,9 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 31 | Use with your AI assistant (J26) | McpPage.dc.html | `/me/ai-assistant` (P30) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
 | 32 | Game type: finder filter and card chips | GameType.dc.html | The shared game finder (night page, vote screen, Collection, Find a game) and the game card (FR-013, FR-018a, T248) | Approved by Martin 2026-12-11 |
 | 32b | Game type (phone) | GameTypePhone.dc.html | The same on a phone | Approved by Martin 2026-12-11 |
-| 20 v2 | Past nights, revised: search and year filter, compact rows | PastNights.v2.dc.html | `/past-nights`; a row opens board 33 | Awaiting approval |
-| 33 | Past night | PastNight.dc.html | `/past-nights/{date}`, read only | Awaiting approval |
-| 33b | Past night (phone) | PastNightPhone.dc.html | The same on a phone, tables stacked as on board 4 | Awaiting approval |
+| 20 v2 | Past nights, revised: search and year filter, compact rows | PastNights.v2.dc.html | `/past-nights`; a row opens board 33 | Approved by Martin 2026-12-11 |
+| 33 | Past night | PastNight.dc.html | `/past-nights/{date}`, read only | Approved by Martin 2026-12-11 |
+| 33b | Past night (phone) | PastNightPhone.dc.html | The same on a phone, tables stacked as on board 4 | Approved by Martin 2026-12-11 |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled

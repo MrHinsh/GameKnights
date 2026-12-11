@@ -906,6 +906,21 @@ Martin answered the questions the session above raised, and closed NM-21.
   later (plan NM-38).
 - Q: Where is want-to-play stored? → A: In Library, not Tastes (docs/design.md).
 - Q: Past nights? → A: A header link on desktop, and in the Me menu on a phone.
+- Q: Can a past night be opened? → A: Yes (decided 2026-12-11; boards 20 v2, 33 and 33b approved).
+  Past nights lists each night as a compact row, newest first, showing the date with its year, its
+  tables and its people, with a search by game, host or player, a year filter and paging. A row opens
+  the read-only past night page at `/past-nights/{date}`, which shows:
+  - the date with its year, the venue and the time;
+  - a summary of tables, people seated and games offered;
+  - the published tables, in the shared table view (board 4), each with its host and a player count
+    that includes the host;
+  - the games offered with their hosts, each marked as ran or no table;
+  - who came, by first name, adding a surname initial where two share a name;
+  - previous and next night links that skip cancelled nights.
+
+  Every date on these pages shows its year. Seeded and imported history nights appear with their
+  tables. The pages use the club's theme. Parity: `GET /api/past-nights/{date}` and MCP tool
+  `get_past_night`.
 - Q: The audit trail's "What"? → A: It reads "kind: subject" until the wording of kinds and
   channels (plan NM-38, [TBD]) is decided.
 
