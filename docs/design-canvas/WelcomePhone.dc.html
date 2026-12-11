@@ -34,10 +34,10 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
 .note strong{color:#FDB515}
 </style></helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; width: 390px; min-height: 844px; background: #F5F3EE">
-  <header style="background: #0B0B0B; color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 12px">
+  <header style="background: #0B0B0B; color: #fff; padding: 10px 16px; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; overflow: hidden">
     <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 48px; height: 48px">
-    <span style="flex: 1"></span>
-    <a href="#" class="btn pri">Sign in</a>
+    <span style="flex: 1; min-width: 0"></span>
+    <a href="#" class="btn pri" style="flex: none; white-space: nowrap">Sign in</a>
   </header>
   <div style="background: #0B0B0B; color: #fff; padding: 20px 16px 28px; display: flex; flex-direction: column; gap: 10px">
     <p class="lbl" style="color: #FDB515">Phone · visitor</p>
@@ -46,7 +46,7 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
   </div>
   <main style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
     <section class="card" style="padding: 16px; gap: 10px; box-shadow: 0 0 0 3px #FDB515">
-      <h2 style="margin: 0; font: 800 22px Outfit, sans-serif">How to join</h2>
+      <h2 style="margin: 0; font: 800 22px Outfit, sans-serif">How to join<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
       <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
         <li>Ask to join the club's WhatsApp group; each night's link is posted there.</li>
         <li>Open it, give your name, sign up.</li>
@@ -55,22 +55,28 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
       <a href="#" class="btn pri" style="justify-content: center">Ask to join on WhatsApp</a>
     </section>
     <section class="card" style="padding: 16px; gap: 8px">
-      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Coming up</h2>
-      <strong>Monday 14 December</strong>
-      <span class="pill" style="background: #2B8FE0; color: #fff; align-self: flex-start">Voting open · closes Wed 23:59</span>
+      <strong style="font: 800 18px Outfit, sans-serif">Next night: Monday 14 December 2026<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></strong>
+      <p class="help">One line, with no link: a visitor sees no nights or links (decided 2026-12-11).</p>
     </section>
     <section class="card" style="padding: 16px; gap: 8px">
-      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">About</h2>
+      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">About<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
       <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="fact">Mondays 19:00–23:00</span><span class="fact">Free</span><span class="fact">[Venue name], Glasgow</span></div>
+      <a href="#">Map</a>
+      <p class="help">"Free" and Map are the club's optional Cost and Map link (Club settings, T247).<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
       <a href="#">How a night works</a>
     </section>
     <section class="card" style="padding: 16px; gap: 8px">
-      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Find us</h2>
+      <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">Find us<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
       <a href="#">Facebook group</a><a href="#">BGG guild</a><a href="#">hello@southsideboardgames.example</a>
     </section>
     <p class="help"><span class="tbd">[TBD] whether a visitor sees the bottom tabs</span></p>
   </main>
-</div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
 class Component extends DCLogic {

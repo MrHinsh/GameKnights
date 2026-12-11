@@ -35,14 +35,15 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
 </style></helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
-        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
-        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Organise</a>
-        <a href="AdminTheme.dc.html" aria-current="true" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Admin</a>
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></a>
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Organise</a>
+        <a href="AdminTheme.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Admin</a>
       </nav>
-      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Martin ▾</button>
+      <button aria-haspopup="menu" style="flex: none; font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #fff; white-space: nowrap">Martin ▾</button>
     </div>
   </header>
   <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start">
@@ -58,7 +59,7 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
       <p class="lbl">Desktop · system admin · import</p>
       <div>
         <p style="margin: 0 0 6px; font-size: 13px; color: #555">Admin › Import</p>
-        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Import</h1>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Import<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h1>
       </div>
       <p role="note" style="margin: 0; background: #FDB515; color: #111; border-radius: 12px; padding: 14px 18px; font-size: 15px"><strong>Real names never go on this site.</strong> Only the anonymised scenario file can be imported: every person in it has a made-up name. A file with real members' names in it must not be uploaded.</p>
       <p class="note"><strong>Help:</strong> Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built.</p>
@@ -78,9 +79,9 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
         <table>
           <thead><tr><th>Night</th><th>People</th><th>Tables</th></tr></thead>
           <tbody>
-            <tr><td>Monday 7 December</td><td>22</td><td>5</td></tr>
-            <tr><td>Monday 30 November</td><td>19</td><td>4</td></tr>
-            <tr><td>Monday 23 November</td><td>24</td><td>5</td></tr>
+            <tr><td>Monday 7 December 2026</td><td>22</td><td>5</td></tr>
+            <tr><td>Monday 30 November 2026</td><td>19</td><td>4</td></tr>
+            <tr><td>Monday 23 November 2026</td><td>24</td><td>5</td></tr>
           </tbody>
         </table>
         <p class="help">People in the file: Alex Morgan, Jamie Reid, Priya Shah, Tom Baird and 44 more (all made-up names). No email is sent for an imported night.</p>
@@ -96,6 +97,12 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
       </section>
     </main>
   </div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2000}}'>

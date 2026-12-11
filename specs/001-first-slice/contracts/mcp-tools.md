@@ -52,7 +52,7 @@ and are designed around journeys rather than one per API operation.
 | `get_my_nominations` | Selection | The given night's host call and your nominations (people see them on the night's page beside the other hosts' games: FR-012c, T231; `get_night` returns every nomination) | `GET /api/game-nights/{id}/host-call` (`GET /api/host-call` is removed, T204) |
 | `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199. Takes either a BGG game or a game not on BGG given as name, minimum and maximum players and playing time, with weight, link, picture and game types optional, or a club game by `gameId` (FR-012d, T232, NM-28 answered 2026-12-10; game types T248) | `POST /api/game-nights/{id}/nominations` |
 | `edit_game` | Selection | The host who added a game not on BGG changes its name, players, playing time, weight, link, picture or game types (FR-012d, T232, T248) | `PUT /api/game-nights/{id}/games/{gameId}` |
-| `edit_game` (name not confirmed) | Library | Edit a game not on BGG that you host (FR-012d, T232) | `PUT /api/games/{gameId}` (name not confirmed) |
+| `edit_game` (name not confirmed) | Library | Edit a game not on BGG that you host, its game types among its fields (FR-012d, T232, T248) | `PUT /api/games/{gameId}` (name not confirmed) |
 | `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
 | `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
 | `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |
@@ -65,8 +65,8 @@ and are designed around journeys rather than one per API operation.
 | `get_build_tables` | Seating | Organisers: the current night's Build tables: points and voters by game, strategies, draft tables, not seated yet | `GET /api/seating/current` |
 | `choose_table_building_strategy` | Seating | Organisers: run By hand, Borda or STV, optionally with the number of games | `POST /api/game-nights/{id}/seating/build` |
 | `set_games_that_run` | Seating | Organisers: the offers that run, one table each | `PUT /api/game-nights/{id}/seating/games-that-run` |
-| `propose_tables` | Seating | Organisers: run a strategy and keep its draft as a proposal, to compare | `POST /api/game-nights/{id}/seating/proposals` |
-| `adopt_tables_proposal` | Seating | Organisers: make a kept proposal the draft | `POST …/seating/proposals/{pid}/adopt` |
+| `propose_tables` | Seating | Organisers: run a strategy and keep its draft as a proposal, to compare. This is the preview tool (T254): any built strategy, offered or not, with its name, "How it works" sentence and draft, or why the ballots don't allow it; no separate `preview_tables` | `POST /api/game-nights/{id}/seating/proposals` |
+| `adopt_tables_proposal` | Seating | Organisers: make a kept proposal the draft ("Use this seating" on Build tables, T254); Clear and undo then apply to the draft | `POST …/seating/proposals/{pid}/adopt` |
 | `set_games_to_run` | Seating | Organisers: set or clear how many games run | `PUT …/seating/games-to-run` |
 | `set_night_points` | Seating | Organisers: the points per rank and for OK, for this night (FR-021a) | `PUT …/seating/points` |
 | `add_table`, `remove_table`, `swap_table_game` | Seating | Organisers: add a table for an offered game, drop a table, change a table's game | `POST …/seating/tables`, `DELETE …/seating/tables/{tableNo}`, `PUT …/seating/tables/{tableNo}/game` |
@@ -199,3 +199,14 @@ does (http-api.md, Game type). Tool names for Collection and Find a game are not
 `gameTypes` filter; `get_collection` also takes `complexities`, `owners` and `mechanisms` lists (any
 of them matches, alongside the single `complexity`, `owner` and `mechanism` kept for existing callers);
 `nominate_game` and `edit_game` take optional `gameTypes` for a game not on BGG.
+
+## Added 2026-12-11
+
+| Tool | Module | What it does | API operation |
+|---|---|---|---|
+| `get_past_night` | composed (T175) | A past night, read only, as on `/past-nights/{date}` (T235) | `GET /api/past-nights/{date}` |
+| `get_club_stats`, `get_my_stats` | not decided | The club's and the caller's stored stats, by year or all time; `get_my_stats` includes the weight comparison (the caller's average weight against the club's, the percentile, monthly averages) (T249) | `GET /api/stats/club?year=`, `GET /api/stats/me?year=` |
+| `get_my_collection_stats` | not decided | The caller's own stored My collection stats, by year or all time; only to that member (decided 2026-12-11, T253) | `GET /api/stats/my-collection?year=` |
+| `get_night_guide`, `get_club_guide` | Selection | How a night works, and the club default, built from the extension points (T250) | `GET /api/nights/{id}/guide`, `GET /api/club/guide` |
+| `set_notifications_email` | People | Set, change or clear your notifications email (FR-027b, T251); `who_am_i` returns it with your read-only sign-in. MCP tokens carry no email | `PUT /api/me/notifications-email` |
+| `confirm_notifications_email` | People | Only if plan NM-39 (a) is accepted: confirm a changed notifications email with the link's token | `POST /api/me/notifications-email/confirm` |

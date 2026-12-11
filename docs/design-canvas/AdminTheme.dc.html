@@ -35,14 +35,15 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
 </style></helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
-        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
-        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Organise</a>
-        <a href="AdminTheme.dc.html" aria-current="true" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Admin</a>
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></a>
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Organise</a>
+        <a href="AdminTheme.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Admin</a>
       </nav>
-      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Martin ▾</button>
+      <button aria-haspopup="menu" style="flex: none; font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #fff; white-space: nowrap">Martin ▾</button>
     </div>
   </header>
   <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start">
@@ -67,7 +68,7 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
           <label style="flex: 1 1 300px; border-radius: 14px; box-shadow: 0 0 0 3px #FDB515; padding: 16px; display: flex; flex-direction: column; gap: 12px; cursor: pointer">
             <span class="tog"><input type="radio" name="t" checked> South Side Board Games <span class="pill pri">Current</span></span>
             <div style="background: #0B0B0B; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
-              <div style="display: flex; align-items: center; gap: 10px"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="" style="width: 40px; height: 40px"><span style="color: #fff; font: 800 18px Outfit, sans-serif">Monday 14 December</span></div>
+              <div style="display: flex; align-items: center; gap: 10px"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="" style="width: 40px; height: 40px"><span style="color: #fff; font: 800 18px Outfit, sans-serif">Monday 14 December 2026</span></div>
               <div style="display: flex; gap: 8px"><span class="pill" style="background: #FDB515; color: #111">1st pick</span><span class="pill" style="background: #2B8FE0; color: #111">2nd pick</span><span style="color: #FDB515; font-size: 14px; text-decoration: underline">A link</span></div>
             </div>
             <span class="help">Dark: black page, white text, yellow and blue accents. Outfit and Inter.</span>
@@ -75,7 +76,7 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
           <label style="flex: 1 1 300px; border-radius: 14px; box-shadow: 0 0 0 1px #D8D3C6; padding: 16px; display: flex; flex-direction: column; gap: 12px; cursor: pointer">
             <span class="tog"><input type="radio" name="t"> Neutral</span>
             <div style="background: #F6F6F4; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 1px #D9D9D4">
-              <div style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #2E5AAC; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">SS</span><span style="font: 700 18px system-ui, sans-serif">Monday 14 December</span></div>
+              <div style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #2E5AAC; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">SS</span><span style="font: 700 18px system-ui, sans-serif">Monday 14 December 2026</span></div>
               <div style="display: flex; gap: 8px"><span class="pill" style="background: #2E5AAC; color: #fff">1st pick</span><span class="pill" style="background: #E3E8F3; color: #1B1B1F">2nd pick</span><span style="color: #1D4FAE; font-size: 14px; text-decoration: underline">A link</span></div>
             </div>
             <span class="help">Plain and light, with the club's initials instead of a logo.</span>
@@ -87,6 +88,12 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
       <p class="help"><span class="tbd">[TBD] whether the theme can be previewed across the site before saving</span> <span class="tbd">[TBD] the phone view (Me › Admin › Theme)</span></p>
     </main>
   </div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>

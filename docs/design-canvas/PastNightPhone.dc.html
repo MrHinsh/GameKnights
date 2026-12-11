@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Past night – phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1767B5}
+.help{margin:0;font-size:13px;color:#555}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
+.games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gc{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px;display:flex;flex-direction:column;gap:4px}
+.gc h3{margin:0;font:800 15px/1.15 Outfit,sans-serif}
+.gc.off{opacity:.7}
+.who{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.who li{font-size:13px;background:#fff;border-radius:999px;padding:4px 10px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;display:inline-flex;align-items:center;text-decoration:none;color:#141414;box-shadow:inset 0 0 0 2px #141414}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #141414">
+  <header style="background: #0B0B0B; color: #fff; padding: 14px 16px 22px">
+    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; overflow: hidden">
+      <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 52px; height: 52px">
+      <a href="PastNights.v2.dc.html" style="font: 800 13px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2B8FE0; text-decoration: none; min-height: 44px; display: flex; align-items: center">‹ Past nights</a>
+    </div>
+    <h1 style="margin: 14px 0 4px; font: 900 30px/1.05 Outfit, sans-serif">Monday <span style="color: #FDB515">30 November 2026</span></h1>
+    <p style="margin: 0; font-size: 14px; color: #D9D9D9">19:00–23:00 · [Venue name], Glasgow</p>
+  </header>
+  <div style="padding: 14px 16px 0; display: flex; flex-wrap: wrap; gap: 6px">
+    <span class="fact">{{tableCount}} tables</span><span class="fact">{{peopleCount}} people seated</span><span class="fact">{{gameCount}} games offered</span>
+  </div>
+
+  <div style="padding: 18px 16px 0"><h2 class="sec">Tables</h2></div>
+  <ol aria-label="Tables" style="list-style: none; margin: 0; padding: 10px 16px 0; display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{tables}}" as="t" hint-placeholder-count="10">
+      <li style="background: #fff; border-radius: 14px; padding: 12px; display: flex; gap: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+        <div style="width: 56px; height: 56px; border-radius: 8px; background: #1A1A1A; color: #BDBDBD; flex: none; display: flex; align-items: center; justify-content: center; font-size: 10px">[art]</div>
+        <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <h3 style="margin: 0; font: 800 16px/1.2 Outfit, sans-serif">Table {{t.no}}: {{t.game}}</h3>
+          <p style="margin: 0; font-size: 13px; color: #444">Hosted by {{t.host}} · {{t.count}} players</p>
+          <p style="margin: 0; font-size: 13px">{{t.players}}</p>
+        </div>
+      </li>
+    </sc-for>
+  </ol>
+
+  <section style="padding: 22px 16px 0; display: flex; flex-direction: column; gap: 10px">
+    <h2 class="sec">Games offered</h2>
+    <ul class="games">
+      <sc-for list="{{games}}" as="g" hint-placeholder-count="16">
+        <li class="gc {{g.cls}}"><h3>{{g.name}}</h3><p class="help">Host {{g.host}}</p><span class="pill" style="{{g.pillStyle}}; align-self: flex-start">{{g.status}}</span></li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <section style="padding: 22px 16px 0; display: flex; flex-direction: column; gap: 10px">
+    <h2 class="sec">Who came ({{peopleCount}})</h2>
+    <ul class="who"><sc-for list="{{people}}" as="p" hint-placeholder-count="42"><li>{{p}}</li></sc-for></ul>
+  </section>
+
+  <nav aria-label="Other nights" style="padding: 22px 16px; display: flex; justify-content: space-between; gap: 8px">
+    <a href="#" class="btn">‹ 16 Nov 2026</a>
+    <a href="#" class="btn">7 Dec 2026 ›</a>
+  </nav>
+
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="padding: 18px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
+  <nav aria-label="Tabs" style="position: sticky; bottom: 0; background: #fff; border-top: 1px solid #E7E3D9; height: 56px; display: flex; font-size: 13px">
+    <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Nights</a>
+    <a href="#" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #1767B5; font-weight: 700; text-decoration: none; box-shadow: inset 0 3px 0 #1767B5" title="Me menu: My account, Past nights, Sign out">Me</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = [
+      ['Vantage', 'Willow Carter', ['Jonah', 'Priya', 'Mei', 'Tom']],
+      ['Dinosaur Island', 'Alex Archer', ['Grace', 'Callum', 'Aisha', 'Ben']],
+      ['Keyflower', 'Finn Irving', ['Ruby', 'Ewan', 'Lena', 'Marcus', 'Zoe']],
+      ['Cascadia', 'Hannah Lowe', ['Iona', 'Kit', 'Dev']],
+      ['Azul', 'Omar Price', ['Hugo', 'Tess', 'Sam K']],
+      ['Heat: Pedal to the Metal', 'Ruth Doyle', ['Ollie', 'Fern', 'Rafi']],
+      ['Ark Nova', 'Sam Bell', ['Nell', 'Jude']],
+      ['Wavelength', 'Leah Quinn', ['Ada', 'Rowan', 'Theo']],
+      ['The Crew: Mission Deep Sea', 'Isaac Moss', ['Ivy', 'Cole', 'Maya']],
+      ['Wingspan', 'Nina Ford', ['Esme', 'Luca']]
+    ];
+    const extra = [['Brass: Birmingham', 'Alex Archer'], ['Spirit Island', 'Ruth Doyle'], ['Just One', 'Leah Quinn'], ['Lost Ruins of Arnak', 'Omar Price'], ['Patchwork', 'Nina Ford'], ['Terra Mystica', 'Finn Irving']];
+    const first = (full) => full === 'Sam Bell' ? 'Sam B' : full.split(' ')[0];
+    const tables = T.map((t, i) => ({ no: i + 1, game: t[0], host: t[1], count: t[2].length + 1, players: t[2].join(', ') }));
+    const ran = { status: 'Ran', cls: '', pillStyle: 'background: #FDB515; color: #111' };
+    const not = { status: 'No table', cls: 'off', pillStyle: 'background: #fff; color: #141414; box-shadow: inset 0 0 0 2px #141414' };
+    const games = T.map((t) => ({ name: t[0], host: t[1], ...ran })).concat(extra.map((g) => ({ name: g[0], host: g[1], ...not })))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const people = T.flatMap((t) => [first(t[1])].concat(t[2])).sort();
+    return { tableCount: tables.length, peopleCount: people.length, gameCount: games.length, tables, games, people };
+  }
+}
+</script>
+</body>
+</html>

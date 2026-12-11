@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How this night works – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
+.seg{display:inline-flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden}
+.seg button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:0;background:transparent;cursor:pointer;color:#111}
+.seg button[aria-pressed="true"]{background:#111;color:#fff}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tl li{display:flex;gap:18px;position:relative;padding-bottom:22px}
+.tl li:not(:last-child)::before{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:#E7E3D9}
+.badge{width:44px;height:44px;flex:none;border-radius:999px;background:#111;color:#fff;font:900 20px Outfit,sans-serif;display:flex;align-items:center;justify-content:center}
+.tl li.after .badge{background:#FDB515;color:#111}
+.tl h3{margin:0 0 4px;font:800 20px/1.2 Outfit,sans-serif}
+.tl p{margin:0;font-size:16px;color:#3D3D3D;line-height:1.5;max-width:680px}
+.when{display:inline-block;margin-left:8px;font:600 13px Inter,sans-serif;color:#1767B5}
+.para{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.src{align-self:flex-start;font:600 11px Inter,sans-serif;color:#555;background:#F0EDE5;border-radius:6px;padding:2px 6px}
+.rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.rules li{display:flex;flex-direction:column;gap:4px;font-size:16px;line-height:1.5}
+.kind{font:600 12px Inter,sans-serif;border-radius:999px;padding:2px 8px;margin-right:6px}
+.hard{background:#111;color:#fff}.soft{background:#F0EDE5;color:#111}
+.where{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.where a{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;background:#F0EDE5;color:#141414;text-decoration:none;height:100%;box-sizing:border-box}
+.where strong{font:800 17px Outfit,sans-serif}
+.note{background:#FFF1CC;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh; display: flex; flex-direction: column">
+  <div style="background: #fff; border-bottom: 1px solid #E7E3D9">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+      <p class="lbl" style="color: #1767B5">Board 36 · desktop · How this night works · redrawn 2026-12-11, awaiting approval</p>
+      <span style="margin-left: auto; font-size: 14px; font-weight: 600">Night</span>
+      <div class="seg" role="group" aria-label="Night"><button aria-pressed="{{isHand}}" onClick="{{toHand}}">Monday 14 December · Democracy, By hand</button><button aria-pressed="{{isStv}}" onClick="{{toStv}}">Monday 21 December · Democracy, STV</button><button aria-pressed="{{isSort}}" onClick="{{toSort}}">Monday 28 December · Sortition</button></div>
+    </div>
+    <sc-if value="{{isSort}}" hint-placeholder-val="{{ false }}"><p class="help" style="max-width: 1160px; margin: 0 auto; padding: 0 24px 10px">Sortition isn't built in slice 1 (FR-049): shown to prove the guide follows the selection mode.</p></sc-if>
+  </div>
+
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Person 07 ▾</button>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px; flex: 1">
+    <div>
+      <a href="FirstSteps.dc.html" style="font-weight: 600">← Back to {{date}}</a>
+      <h1 style="margin: 10px 0 0; font: 900 48px/1.05 Outfit, sans-serif">How this night works</h1>
+      <p style="margin: 10px 0 0; font-size: 18px; color: #3D3D3D; max-width: 720px">{{date}} runs as <strong>{{modeName}}</strong>, with tables built <strong>{{tbName}}</strong>. Everything below comes from this night's settings, so another night may read differently.</p>
+    </div>
+
+    <section class="card" aria-labelledby="phases">
+      <h2 id="phases" class="sec">The night, step by step</h2>
+      <ol class="tl">
+        <sc-for list="{{phases}}" as="p" hint-placeholder-count="3">
+          <li class="{{p.cls}}"><span class="badge" aria-hidden="true">{{p.n}}</span>
+            <div><h3>{{p.title}}<span class="when">{{p.when}}</span></h3>
+              <sc-for list="{{p.paras}}" as="x" hint-placeholder-count="2">
+                <div class="para"><p>{{x.text}}</p><span class="src">from: {{x.src}}</span></div>
+              </sc-for>
+            </div>
+          </li>
+        </sc-for>
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="rules">
+      <h2 id="rules" class="sec">Where people sit</h2>
+      <p class="help" style="font-size: 15px">The placement rules switched on for this night, in the organiser's order.</p>
+      <ul class="rules">
+        <sc-for list="{{rules}}" as="r" hint-placeholder-count="3">
+          <li><span><span class="kind {{r.kindCls}}">{{r.kind}}</span><strong>{{r.name}}.</strong> {{r.text}}</span><span class="src">from: Placement rules → {{r.name}}</span></li>
+        </sc-for>
+        <li><span>{{applyText}}</span><span class="src">from: Placement rules, as applied by Table building → {{tbName2}}</span></li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="good">
+      <h2 id="good" class="sec">Good to know</h2>
+      <ul class="rules">
+        <sc-for list="{{good}}" as="g" hint-placeholder-count="5">
+          <li><span>{{g.text}}</span><span class="src">from: {{g.src}}</span></li>
+        </sc-for>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="where">
+      <h2 id="where" class="sec">Where things are</h2>
+      <ul class="where">
+        <sc-for list="{{places}}" as="w" hint-placeholder-count="5">
+          <li><a href="{{w.href}}"><strong>{{w.name}}</strong><span style="font-size: 14px; color: #3D3D3D">{{w.text}}</span></a></li>
+        </sc-for>
+      </ul>
+    </section>
+
+    <a href="FirstSteps.dc.html" class="btn" style="background: #FDB515; color: #111; align-self: flex-start">Go to {{date}}</a>
+
+    <div class="note"><strong>Board note.</strong> This page is per night: each night page links to "How this night works". The club page <code>/how-it-works</code>, linked from the footer, uses the same layout but shows the club's default setup, and says: "A series or one-off night may run differently. Check each night's own page." with links to the active nights. Close times are placeholders ("closes {day} {time}"); a phase the organiser closes by hand, the default, reads "until an organiser closes it". The grey "from:" tags are for review only and are not shown on the built page. Placeholder names only.</div>
+  </main>
+
+  <footer style="background: #0B0B0B; color: #BDBDBD; padding: 28px 24px">
+    <div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; font-size: 14px">
+      <span><span style="color: #FDB515; font-weight: 700">South Side</span> <span style="color: #2B8FE0; font-weight: 700">Board Games</span> · Glasgow</span>
+      <span><a href="HowItWorks.dc.html" style="color: #fff; font-weight: 600">How it works</a> · Share the sign-up: [club link]</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { night: 'hand' }; }
+  renderVals() {
+    const stv = this.state.night === 'stv';
+    const tb = stv ? 'STV' : 'By hand';
+    const phases = [
+      { title: 'Host call', when: 'closes {day} {time}', paras: [
+        { text: 'Anyone can offer to host. A host runs at most one game, and plays at it.', src: 'Host selection → Open host call' },
+        { text: 'Each host offers up to 3 games they can bring and marks one as preferred, which runs if two of theirs could. Hosts can withdraw or swap a game until voting closes.', src: 'Game offering → Host picks' }
+      ] },
+      { title: 'Voting', when: 'closes {day} {time}', paras: [ stv
+        ? { text: 'List the games you want, up to 3, best first. There are no OK or no marks on this night, and you never have to rank every game. You can change your list until voting closes. Voting only collects the lists: no game is chosen yet.', src: 'Participant choice → Ranked choice (STV night)' }
+        : { text: 'Rank your top 3 games, best first, and mark any other game OK or no. You can change your votes until voting closes. Voting only collects the votes: no game is chosen yet.', src: 'Participant choice → Ranked choice' }
+      ] },
+      { title: 'Building tables', when: 'after voting closes · not a phase', paras: [ stv
+        ? { text: 'The lists are counted by single transferable vote. A game that fills its seats is set, and extra votes move to those people\'s next choice. If no game fills, the least-wanted game is dropped and its voters move on. The people left backing a game are its players. An organiser checks the result, can change any seat, and publishes the tables.', src: 'Table building → STV' }
+        : { text: 'An organiser picks the games that run and seats everyone, looking at each game\'s points and who voted for it. Tables stay a draft until the organiser publishes them, and then you see your table here.', src: 'Table building → By hand' }
+      ] }
+    ].map((p, i) => ({ n: i + 1, title: p.title, when: p.when, paras: p.paras, cls: i === 2 ? 'after' : '' }));
+    const rules = [
+      ['Keep-apart pairs', 'Hard', 'Some people are kept at separate tables. Only organisers see who.'],
+      ['Newcomers off heavy games', 'Hard', 'If you\'re new, you won\'t be seated at a heavy game (BGG weight 3.0 or more) unless you ranked it.'],
+      ['Newcomers at teaching tables', 'Soft', 'If you\'re new, we try to seat you where the host is willing to teach, unless you said you know the game.']
+    ].map((r) => ({ name: r[0], kind: r[1], kindCls: r[1].toLowerCase(), text: r[2] }));
+    const good = [
+      { text: 'You can sign up without picking any games.', src: 'Participant choice → Ranked choice' },
+      { text: 'For each game you list you can say "Needs a teach" or "Knows the game". It\'s optional.', src: 'Participant choice → Ranked choice' },
+      { text: 'Each game shows how it\'s learned: "Watch a video", "Willing to teach" or "Must watch a video". It\'s a suggestion, never a rule.', src: 'Game offering → Host picks' },
+      stv
+        ? { text: 'If none of the games you listed runs, an organiser finds you a seat.', src: 'Table building → STV' }
+        : { text: 'If you don\'t vote, an organiser still finds you a seat.', src: 'Table building → By hand' }
+    ];
+    const places = [
+      ['Nights', 'NightsList.dc.html', 'The next night: who is coming, the games and your picks.'],
+      ['Past nights', 'PastNights.v2.dc.html', 'Every past night and who played what.'],
+      ['Collection', 'Collection.dc.html', 'The club\'s games and who owns them.'],
+      ['Stats', 'Stats.dc.html', 'What the club plays most, and what you play.'],
+      ['My account', 'MeProfile.dc.html', 'Your name, email and notifications.']
+    ].map((w) => ({ name: w[0], href: w[1], text: w[2] }));
+    const SORT = this.state.night === 'sort';
+    const sortPhases = [
+      { title: 'Raffle', when: '[when the draw is made]', paras: [
+        { text: 'Hosts are drawn by lottery from the members who switched on "Volunteer as Table Host". Each night you come since you last hosted adds a ticket; being drawn sets you back to 1. You can always see your own tickets, and everyone\'s once the draw is done.', src: 'Host selection → Raffle' }
+      ] },
+      { title: 'Host pick', when: 'within 24 hours of the draw', paras: [
+        { text: 'If you\'re drawn, you\'re told, and you pick exactly one game you can bring: you host one table. If you decline or run out of time, you keep your tickets and the place passes to the next name drawn.', src: 'Game offering → Host picks (Sortition: 1 game)' }
+      ] },
+      { title: 'Claiming', when: 'cut-off [day] [time]', paras: [
+        { text: 'No voting tonight. When claiming opens you\'re told, and you claim a seat at any game up to its player count. You can change your claim until the cut-off. Anyone without a seat at the cut-off goes on the organiser\'s list to be seated by hand.', src: 'Table building → Players claim seats' },
+        { text: 'There is no ballot on this night.', src: 'Participant choice → None' }
+      ] }
+    ].map((p, i) => ({ n: i + 1, title: p.title, when: p.when, paras: p.paras, cls: '' }));
+    const sortGood = [
+      { text: 'You can opt out of hosting for a week and keep your tickets.', src: 'Host selection → Raffle' },
+      { text: 'Each game shows how it\'s learned: "Watch a video", "Willing to teach" or "Must watch a video". It\'s a suggestion, never a rule.', src: 'Game offering → Host picks' },
+      { text: 'If you aren\'t online when claiming opens, you aren\'t forgotten: an organiser seats you.', src: 'Table building → Players claim seats' }
+    ];
+    return {      isHand: !stv && !SORT, isStv: stv, isSort: SORT,
+      toHand: () => this.setState({ night: 'hand' }), toStv: () => this.setState({ night: 'stv' }), toSort: () => this.setState({ night: 'sort' }),
+      date: SORT ? 'Monday 28 December' : stv ? 'Monday 21 December' : 'Monday 14 December',
+      modeName: SORT ? 'Sortition' : 'Democracy',
+      tbName: SORT ? 'by players claiming seats' : stv ? 'by STV' : 'by hand', tbName2: SORT ? 'Players claim seats' : tb,
+      applyText: SORT ? 'A claim that would break a hard rule is refused, with the reason; a soft rule shows as a hint beside the seat.' : stv ? 'If a hard rule rules you out of a game, your vote moves to your next choice. Soft rules settle who stays when a game is full.' : 'The organiser sees a warning on any seat that breaks a hard rule, and a hint for a soft one, and decides.',
+      phases: SORT ? sortPhases : phases, rules, good: SORT ? sortGood : good, places
+    };
+  }
+}
+</script>
+</body>
+</html>

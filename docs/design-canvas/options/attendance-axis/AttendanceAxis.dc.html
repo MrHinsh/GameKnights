@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendance axis options (DRAFT) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1280px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:32px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
+.phone h2.sec{font-size:22px}
+.phone.card{padding:16px}
+.opt{display:flex;flex-direction:column;gap:12px}
+.opt h3{margin:0;font:900 22px Outfit,sans-serif}
+.row{display:flex;gap:24px;align-items:flex-start}
+.desk{width:780px}
+.phone{width:390px}
+.frame{display:flex;flex-direction:column;gap:6px}
+.ach{display:grid;grid-template-columns:20px 1fr;column-gap:6px;row-gap:6px}
+.yax{position:relative;height:140px;font-size:11px;color:#555}
+.yax span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.plot{position:relative;height:140px;border-bottom:1px solid #8C8C8C;background:repeating-linear-gradient(to top,transparent 0 calc(50% - 1px),#E7E3D9 calc(50% - 1px) 50%)}
+.cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:3px}
+.phone .cols{gap:2px}
+.cols div{flex:1;background:#2B8FE0;border-radius:2px 2px 0 0;min-width:2px;cursor:pointer}
+.cols div:hover,.cols div.on{background:#1767B5}
+.band{position:absolute;top:0;bottom:0}
+.band span{position:absolute;top:4px;left:6px;font-size:11px;font-weight:600;color:#555}
+.xax{position:relative;height:14px;font-size:12px;color:#555}
+.xax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tip{position:absolute;z-index:5;pointer-events:none;background:#141414;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);display:none}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl" style="color:#1767B5">Options · Stats · Attendance per night · x-axis <span class="draft">DRAFT</span></p>
+    <h1 style="margin:6px 0 0;font:900 40px/1.05 Outfit,sans-serif">Attendance axis options <span class="draft">DRAFT</span></h1>
+    <p style="margin:8px 0 0;font-size:16px;color:#3D3D3D">The same 2026 sample data as board 34, drawn four ways. Each shows desktop (left) and a 390px phone (right). The y-axis is 0, 30 and 60 in every option. Hover or tap a bar for its date and count.</p>
+  </div>
+  <div id="opts"></div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// Same sample data as Stats.dc.html (2026 = i 50..100), one bar per Monday from 5 Jan 2026.
+const data = [];
+for (let i = 50; i < 101; i++) {
+  const v = 26 + Math.round(10 * Math.sin(i / 7) + (i % 5) * 2 + i / 12);
+  const d = new Date(Date.UTC(2026, 0, 5 + 7 * (i - 50)));
+  data.push({ v, d, m: d.getUTCMonth(), t: 'Mon ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' 2026 · ' + v + ' people' });
+}
+const n = data.length;
+const firstOf = (m) => data.findIndex((a) => a.m === m);
+const pos = (idx) => (idx / n * 100);
+const OPTS = [
+  { k: 'A', name: 'Quarter ticks', desc: 'Only Jan, Apr, Jul and Oct tick labels; no caption.', title: 'Attendance per night',
+    x: [0, 3, 6, 9].map((m) => ({ at: pos(firstOf(m) + .5), t: MON[m] })) },
+  { k: 'B', name: 'First and last only', desc: '"Jan 2026" at the left edge and "Dec 2026" at the right; no caption.', title: 'Attendance per night',
+    x: [{ at: 0, t: 'Jan 2026', a: 'left' }, { at: 100, t: 'Dec 2026', a: 'right' }] },
+  { k: 'C', name: 'Range in the heading', desc: 'No x labels; the range goes in the chart heading.', title: 'Attendance per night · 2026', x: [] },
+  { k: 'D', name: 'Quarter bands', desc: 'Faint alternating Q1–Q4 shading behind the bars, labelled only inside the bands.', title: 'Attendance per night', x: [], bands: true }
+];
+const tip = document.getElementById('tip');
+function chart(o, phone) {
+  const bands = o.bands ? [0, 3, 6, 9].map((m, q) => {
+    const s = firstOf(m), e = q < 3 ? firstOf(m + 3) : n;
+    return '<div class="band" style="left:' + pos(s) + '%;width:' + (pos(e) - pos(s)) + '%;background:' + (q % 2 ? 'transparent' : 'rgba(240,237,229,.9)') + '"><span>Q' + (q + 1) + '</span></div>';
+  }).join('') : '';
+  const bars = data.map((a, i) => '<div data-i="' + i + '" tabindex="0" aria-label="' + a.t + '" style="height:' + Math.round(a.v / 60 * 100) + '%"></div>').join('');
+  const xs = o.x.map((x) => '<span style="left:' + x.at + '%;' + (x.a === 'left' ? 'transform:none' : x.a === 'right' ? 'transform:translateX(-100%)' : '') + '">' + x.t + '</span>').join('');
+  return '<section class="card ' + (phone ? 'phone' : 'desk') + '">' +
+    '<h2 class="sec">' + o.title + '</h2>' +
+    '<div class="ach"><div class="yax" aria-hidden="true"><span style="bottom:100%">60</span><span style="bottom:50%">30</span><span style="bottom:0%">0</span></div>' +
+    '<div class="plot" role="img" aria-label="Attendance per night, 2026, on a scale of 0 to 60 people">' + bands + '<div class="cols">' + bars + '</div></div>' +
+    (xs ? '<span></span><div class="xax" aria-hidden="true">' + xs + '</div>' : '') + '</div></section>';
+}
+document.getElementById('opts').innerHTML = OPTS.map((o) =>
+  '<div class="opt" style="margin-bottom:32px"><h3>Option ' + o.k + ': ' + o.name + ' <span class="draft">DRAFT</span></h3><p class="help" style="font-size:14px">' + o.desc + '</p>' +
+  '<div class="row"><div class="frame"><p class="lbl" style="font-size:12px">Desktop</p>' + chart(o, false) + '</div>' +
+  '<div class="frame"><p class="lbl" style="font-size:12px">Phone · 390px</p>' + chart(o, true) + '</div></div></div>').join('');
+let pinned = null;
+function show(el) {
+  const r = el.getBoundingClientRect();
+  tip.textContent = data[el.dataset.i].t;
+  tip.style.left = (r.left + r.width / 2 + scrollX) + 'px';
+  tip.style.top = (r.top + scrollY - 6) + 'px';
+  tip.style.display = 'block';
+}
+function hide() { if (!pinned) tip.style.display = 'none'; }
+document.querySelectorAll('.cols div').forEach((el) => {
+  el.addEventListener('mouseenter', () => show(el));
+  el.addEventListener('mouseleave', () => { if (pinned) show(pinned); else hide(); });
+  el.addEventListener('focus', () => show(el));
+  el.addEventListener('blur', hide);
+  el.addEventListener('click', () => {
+    if (pinned) pinned.classList.remove('on');
+    pinned = pinned === el ? null : el;
+    if (pinned) { el.classList.add('on'); show(el); } else hide();
+  });
+});
+</script>
+</body>
+</html>

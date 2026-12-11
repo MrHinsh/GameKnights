@@ -159,9 +159,9 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | PUT | /game-nights/{id}/nominations/{nid}/teaching/for/{personId} | `{ teaching }`: set a nomination's teaching choice for its host, proxy, marked and audited (FR-012b) |
 | GET · PUT | /members/{personId}/settings | Withdrawn 2026-12-10 (plan NM-35) and removed in T243 (the path now answers 404): an organiser cannot open or change another member's settings. It read: read and change any member's settings for them, signed-in members included: display name and message choices; audited (FR-027a). Built as a `GET` here with `PUT /members/{personId}/name` and `PUT /members/{personId}/emails` (see Member settings and email setup, as built) |
 | GET | /selection/strategies | Every stage strategy by name, with its settings and whether it is built |
-| POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, their number as set by the organiser or else proposed by the strategy, seats, unseated, and the strategy's own view); the night's placement rules are applied on top of the strategy, and the proposal returns each seat's rule results and the list of what the strategy could not satisfy, each with the rule and its reason (FR-045); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer |
+| POST | /game-nights/{id}/seating/proposals | Build tables: run a named table building strategy on the night's seating snapshot, for a proposal, the strategy's draft (games that run, their number as set by the organiser or else proposed by the strategy, seats, unseated, and the strategy's own view); the night's placement rules are applied on top of the strategy, and the proposal returns each seat's rule results and the list of what the strategy could not satisfy, each with the rule and its reason (FR-045); each run publishes TablesBuilt for the audit trail; warnings returned, such as STV with 3 ranks or fewer. Preview (decided 2026-12-11, T254): this is the preview operation; any built strategy may be named, offered by the night or not; each proposal also returns the strategy's name and its "How it works" sentence (T118), and a strategy the ballots don't allow returns its reason (`ballots-disallow`, for example STV where OK marks were collected) instead of a draft. A proposal changes nothing until adopted; no separate `/tables/preview` operation |
 | GET | /game-nights/{id}/seating/proposals/{pid}/analyses | Table analyses for a proposal, to compare drafts. Not built (T109) |
-| POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft (built, 1220743) |
+| POST | /game-nights/{id}/seating/proposals/{pid}/adopt | Make a proposal the draft (built, 1220743). Any built strategy may be adopted, offered or not, if the ballots allow it; adopting one the night did not offer is audited as a switch (T254). On Build tables this is the "Use this seating" button (boards 16 and 16b); Clear and undo then apply to the draft |
 | POST | /game-nights/{id}/cancel · /move | Calendar exceptions. Built (see Scheduling, as built) |
 | GET | /club-link | The club link, as a path (`/n/{link}`) |
 | POST | /club-link/reset | Reset the club link: a new link; the old link and every cookie bound to it stop working; audited ClubLinkReset. Returns the members view |
@@ -456,3 +456,40 @@ are `GET /api/games/search?q=&gameTypes=…`, `GET /api/n/{link}/games/search?q=
 `GET /api/collection?…&gameTypes=` (with the Collection's other filters); `Unclassified` is offered as a
 filter choice; the parity moments are in `tests/Architecture/ParityTests.cs`. As built the types are stored
 as JSON and filtered in memory, not as an indexed field (plan.md, open questions).
+
+## Past nights (decided 2026-12-11; boards 20 v2, 33 and 33b approved; T235)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /past-nights?q=&year=&page= | Member | Past nights, newest first, compact rows: the date with its year, tables and people; search by game, host or player; year filter; paging. Built (e7250d9): search and year on `/api/past-nights`, see above |
+| GET | /past-nights/{date} | Member | One past night, read only: the date with its year, venue and time; a summary; the published tables, each with its host and a player count that includes the host once; the games offered, each ran or no table; who came, by first name; previous and next nights, skipping cancelled ones. MCP `get_past_night`. Built (e7250d9) |
+
+## Stats (decided 2026-12-11; boards 34 and 34b approved; T249)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /stats/club?year= | Member | The club's stored stats for a year or all time, with when they were last updated. MCP `get_club_stats`. Not built |
+| GET | /stats/me?year= | Member | The caller's own stored stats; "Played with most" only to that member. Includes the weight comparison: the caller's average weight against the club's, the percentile of members they play heavier than, and their monthly averages, for the year (approved 2026-12-11). MCP `get_my_stats`. Not built |
+| GET | /stats/my-collection?year= | Member | The caller's own My collection stats (decided 2026-12-11): Bring next, played from your collection, in demand, and on your shelf never played here; only to that member; empty with a `noBggUsername` flag when the caller has no BGG username. MCP `get_my_collection_stats`. Not built (T253) |
+
+Stats are stored and recomputed when what they depend on changes; reads never compute.
+
+## Night guidance (decided 2026-12-11; boards 35 to 36b awaiting approval; T250)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /nights/{id}/guide | Open (club link) | How this night works and its First steps, built from the night's snapshot and each chosen strategy's guidance. MCP `get_night_guide`. Not built |
+| GET | /club/guide | Open | The same for the club's default setup (`/how-it-works`). MCP `get_club_guide`. Not built |
+
+The night guide's page route is open (plan NM-40; proposed `/n/{link}/nights/{date}/how`).
+
+## Sign-in and notifications email (decided by Martin 2026-12-11; FR-027b, M120, T251; board 22 v3 awaiting approval)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /me | Member | `MeView` gains `signIn` (`{ provider, display }`, read only, for "Signed in with Google as {name or email}") and `notificationsEmail` (`{ address?, confirmed }`). A person is found by their Auth0 identity, never by email |
+| PUT | /me/notifications-email | Member | `{ email \| null }`: set, change or clear where emails go. Defaults to the verified email from first sign-in. With none, no emails are sent. MCP `set_notifications_email`. Not built |
+| POST | /me/notifications-email/confirm | Open (the link's token) | Only if plan NM-39 (a) is accepted: confirms a changed address from the link emailed to it when SMTP is configured; with no SMTP the address is stored unconfirmed. MCP `confirm_notifications_email`. Not built |
+
+There is no operation to change the sign-in. Whether organisers see a member's notifications email is
+open (NM-39 (b), proposed: no).

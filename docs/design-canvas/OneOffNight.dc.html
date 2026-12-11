@@ -21,19 +21,30 @@ a{color:#1767B5}a:hover{color:#0E4B86}
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
-        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
-        <a href="Series.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Nights</a>
-        <a href="BuildTables.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Build tables</a>
-        <a href="Members.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Members</a>
-        <a href="ClubDefaults.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Club settings</a>
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></a>
+        <a href="Dashboard.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Organise</a>
+        <a href="AdminTheme.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Admin</a>
       </nav>
+      <button aria-haspopup="menu" style="flex: none; font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #fff; white-space: nowrap">Martin ▾</button>
     </div>
   </header>
 
-  <main style="max-width: 840px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+  <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start; box-sizing: border-box">
+    <nav aria-label="Organise" style="flex: 0 0 210px; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+      <a href="Dashboard.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Dashboard</a>
+      <a href="Series.dc.html" aria-current="page" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px; font-weight: 700; border-left: 4px solid #FDB515">Nights and series</a>
+      <a href="BuildTables.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Build tables</a>
+      <a href="Members.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Members</a>
+      <a href="Policies.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Policies</a>
+      <a href="ClubDefaults.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Club settings</a>
+      <a href="AuditTrail.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Audit trail</a>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+    <p style="margin: 0; font-size: 13px; color: #555">Organise › Nights and series</p>
     <div>
       <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Nights</p>
       <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">One-off night</h1>
@@ -55,7 +66,7 @@ a{color:#1767B5}a:hover{color:#0E4B86}
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px">
         <label style="display: flex; gap: 10px; align-items: center; min-height: 32px; font-weight: 600"><input type="checkbox" checked style="width: 20px; height: 20px"> Fit the phases around this date</label>
-        <p class="help">Host call opens Tuesday 15 December, voting Wednesday 16, table building Thursday 17. Change them later in Night control.</p>
+        <p class="help">Host call opens Tuesday 15 December 2026, voting Wednesday 16 December 2026, table building Thursday 17 December 2026. Change them later in Night control.</p>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 10px">
         <button class="btn" style="background: #FDB515; color: #111">Create night</button>
@@ -63,6 +74,13 @@ a{color:#1767B5}a:hover{color:#0E4B86}
       </div>
     </section>
   </main>
+  </div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>

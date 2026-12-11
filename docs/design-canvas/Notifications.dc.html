@@ -27,19 +27,20 @@ th{font-size:13px;color:#555;font-weight:600;border-top:0}
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden">
         <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a><span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span>
       </nav>
-      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #FDB515; box-shadow: inset 0 -3px 0 #FDB515">Person 07 ▾</button>
+      <button class="btn" aria-haspopup="menu" style="flex: none; white-space: nowrap; background: transparent; color: #FDB515; box-shadow: inset 0 -3px 0 #FDB515">Person 07 ▾</button>
     </div>
   </header>
 
   <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
     <p class="lbl" style="color: #1767B5">Desktop · member · /me/notifications · draft 2026-12-10, replaces board 5</p>
     <div>
-      <p style="margin: 0 0 6px; font-size: 15px"><a href="MeProfile.dc.html">My account</a> › Notifications</p>
+      <p style="margin: 0 0 6px; font-size: 15px"><a href="MeProfile.v3.dc.html">My account</a> › Notifications</p>
       <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Notifications</h1>
       <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">Choose how we tell you about each step of a game night: by email, by a notification in this browser, or both.</p>
     </div>
@@ -52,9 +53,13 @@ th{font-size:13px;color:#555;font-weight:600;border-top:0}
       <button class="btn" style="background: #FDB515; color: #111">Turn on notifications</button>
     </section>
 
-    <section aria-labelledby="email" class="card" style="flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px">
-      <h2 id="email" style="margin: 0; font: 800 18px Outfit, sans-serif; flex: 1 1 300px">Email goes to person07@example.org</h2>
-      <a href="MeProfile.dc.html">Change it in My account</a>
+    <section aria-labelledby="email" class="card" style="gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <h2 id="email" style="margin: 0; font: 800 18px Outfit, sans-serif; flex: 1 1 300px">Notifications email: p07.games@example.net<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
+        <a href="MeProfile.v3.dc.html">Change it in My account</a>
+      </div>
+      <p class="lbl">States</p>
+      <div role="status" style="background: #F0EEE8; border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #3D3D3D"><strong>No notifications email.</strong> You won't get any emails from the club until you add one in <a href="MeProfile.v3.dc.html">My account</a>. Browser notifications still work.</div>
     </section>
 
     <section aria-labelledby="list" class="card">
@@ -72,7 +77,7 @@ th{font-size:13px;color:#555;font-weight:600;border-top:0}
         </tbody>
       </table>
       <p class="help">Ticks shown are sample choices, not defaults: the reminders' default channels are not decided <span class="tbd">[TBD] NM-25</span>. The reminder times are the club's (organisers can change them); members cannot change them here <span class="tbd">[TBD]</span>.</p>
-      <div style="display: flex; gap: 12px"><button class="btn" style="background: #FDB515; color: #111">Save</button><a href="MeProfile.dc.html" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</a></div>
+      <div style="display: flex; gap: 12px"><button class="btn" style="background: #FDB515; color: #111">Save</button><a href="MeProfile.v3.dc.html" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</a></div>
       <p class="help">Every email has a link back here to turn it off. An organiser can change these for you, and that is recorded.</p>
     </section>
 
@@ -98,15 +103,24 @@ th{font-size:13px;color:#555;font-weight:600;border-top:0}
             <div style="padding: 10px 0; border-top: 1px solid #E7E3D9"><strong>Your seat changed</strong><div style="display: flex; gap: 16px"><label class="chk"><input type="checkbox" checked> Email</label><label class="chk"><input type="checkbox"> Browser</label></div></div>
           </div>
           <button class="btn" style="background: #FDB515; color: #111; justify-content: center">Save</button>
+          <p class="help">Notifications email: p07.games@example.net · <a href="MeProfile.v3.dc.html">change it in My account</a></p>
         </div>
+        <footer style="background: #0B0B0B; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px"><span>Powered by BGG</span><a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a></footer>
         <nav aria-label="Tabs" style="background: #fff; border-top: 1px solid #E7E3D9; height: 64px; display: flex; font-size: 13px">
           <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #555; text-decoration: none">Nights</a>
-          <a href="MeProfile.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; font-weight: 700; text-decoration: none; border-top: 3px solid #FDB515">Me</a>
+          <a href="MeProfile.v3.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; font-weight: 700; text-decoration: none; border-top: 3px solid #FDB515">Me</a>
         </nav>
       </div>
-      <p class="help">The route <code>/me/notifications</code> replaces <code>/me/emails</code> <span class="tbd">[TBD] route to confirm</span>.</p>
+      <p class="help">The route is <code>/me/notifications</code>; <code>/me/emails</code> redirects there (decided 2026-12-10).</p>
     </section>
   </main>
+
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2200}}'>

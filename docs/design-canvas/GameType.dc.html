@@ -44,10 +44,10 @@ input,select{font:inherit;min-height:44px;border-radius:var(--radius);border:1px
 </helmet>
 <div style="min-height: 100vh">
   <header style="background: var(--bar); color: var(--bar-ink)">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1 1 auto"><a href="NightsList.dc.html" style="color: var(--bar-ink); text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a></nav>
-      <button class="btn" aria-haspopup="menu" style="background: transparent; color: var(--bar-ink)">Person 07 ▾</button>
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden"><a href="NightsList.dc.html" style="color: var(--bar-ink); text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a><a href="PastNights.v2.dc.html" style="color: var(--bar-ink); text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a><span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></nav>
+      <button class="btn" aria-haspopup="menu" style="flex: none; white-space: nowrap; background: transparent; color: var(--bar-ink)">Person 07 ▾</button>
     </div>
   </header>
 
@@ -66,7 +66,7 @@ input,select{font:inherit;min-height:44px;border-radius:var(--radius);border:1px
       <label class="field" style="flex: 2 1 240px">Game, host or player<input type="search" placeholder="Search"></label>
       <label class="field" style="flex: 1 1 150px">Complexity<select><option>Any</option><option>Light</option><option>Medium</option><option>Heavy</option></select></label>
       <div class="field new" style="flex: 1 1 200px">
-        <span id="gtl"><span class="newpill">NEW</span>Game type</span>
+        <span id="gtl"><span class="newpill">NEW</span>Game type <span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
         <button type="button" class="btn ms" aria-haspopup="true" aria-expanded="{{open}}" aria-labelledby="gtl gtv" onClick="{{toggleOpen}}"><span id="gtv">{{label}}</span><span aria-hidden="true">▾</span></button>
         <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
           <div class="pop" role="group" aria-label="Game types">
@@ -109,6 +109,13 @@ input,select{font:inherit;min-height:44px;border-radius:var(--radius);border:1px
 
     <p class="help">Types come from BGG's subdomain ranks, refreshed with the rest of the cached BGG data. Chosen types are highlighted on each card. "Unclassified" can be chosen like any type.</p>
   </main>
+
+  <footer style="background: var(--bar); color: var(--bar-ink)">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG <span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: var(--accent)">GameKnights on GitHub</a>
+    </div>
+  </footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>

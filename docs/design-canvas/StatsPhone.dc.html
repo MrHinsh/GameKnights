@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stats – phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+select{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid #8C8C8C;padding:0 12px;box-sizing:border-box;background:#fff;color:#141414}
+h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E7E3D9}
+.tab{all:unset;cursor:pointer;min-height:44px;padding:0 20px;display:flex;align-items:center;font:800 18px Outfit,sans-serif;color:#555}
+.tab[aria-selected="true"]{color:#141414;box-shadow:inset 0 -3px 0 #FDB515}
+.tab:focus-visible{outline:3px solid #FDB515}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.num{background:#fff;border-radius:16px;padding:20px 24px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.num strong{display:block;font:900 40px/1 Outfit,sans-serif}
+.num span{font-size:14px;color:#3D3D3D}
+.bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bars li{display:grid;grid-template-columns:24px 1fr 48px;align-items:center;gap:10px;font-size:14px}
+.bars .rk{color:#555;font-weight:600}
+.bars .nm{display:flex;flex-direction:column;gap:3px}
+.bars .bar{height:8px;border-radius:4px;background:#1767B5}
+.bars .v{text-align:right;font-weight:600}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px}
+.list li+li{border-top:1px solid #E7E3D9}
+.stack{display:flex;height:32px;border-radius:8px;overflow:hidden}
+.stack div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cols{display:flex;align-items:flex-end;gap:3px;height:140px}
+.cols div{flex:1;background:#2B8FE0;border-radius:2px 2px 0 0;min-width:2px}
+.ach{display:grid;grid-template-columns:28px 1fr;column-gap:8px;row-gap:6px}
+.yax{position:relative;height:140px;font-size:12px;color:#555}
+.yax span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.cols.scaled{border-bottom:1px solid #8C8C8C;background:repeating-linear-gradient(to top,transparent 0 calc(50% - 1px),#E7E3D9 calc(50% - 1px) 50%)}
+.cols.scaled div{position:relative;cursor:pointer}
+.cols.scaled div:hover,.cols.scaled div:focus{background:#1767B5;outline:none}
+.cols .tip{display:none;position:absolute;z-index:5;bottom:100%;left:50%;transform:translate(-50%,-6px);pointer-events:none;background:#141414;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap}
+.cols div:hover .tip,.cols div:focus .tip{display:block}
+.xax{display:grid;font-size:12px;color:#555}
+.xax span{text-align:center}
+.ach{grid-template-columns:20px 1fr;column-gap:6px}.yax,.xax{font-size:11px}
+.mo{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:120px}
+.mo div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;height:100%}
+.mo b{display:block;width:100%;background:#FDB515;border-radius:3px 3px 0 0}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{font-size:14px;background:#F0EDE5;border-radius:999px;padding:4px 12px}
+.note{background:#F0EDE5;border-radius:12px;padding:16px 20px;font-size:13px;color:#3D3D3D}
+.note ul{margin:6px 0 0;padding-left:18px}
+/* phone: everything stacked */
+.card{padding:16px;gap:12px}
+h2.sec{font-size:22px}
+.grid2,.grid3{grid-template-columns:1fr;gap:14px}
+.nums{grid-template-columns:1fr 1fr;gap:10px}
+.num{padding:14px 16px}
+.num strong{font-size:30px}
+.tab{flex:1;justify-content:center}
+.cols{height:100px;gap:1px}
+.mo{gap:3px}.mo div{font-size:10px}
+.scale{position:relative;height:44px;margin:8px 10px 0}
+.scale .ln{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:linear-gradient(to right,#9CCB8A,#F2C14E,#D9653B)}
+.scale .mk{position:absolute;top:8px;width:4px;height:28px;margin-left:-2px;border-radius:2px}
+.scale .mk b{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
+.scale .end{position:absolute;top:30px;font-size:11px;color:#555}
+.big{margin:0;font:900 20px Outfit,sans-serif}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #141414; display: flex; flex-direction: column">
+  <header style="background: #0B0B0B; color: #fff; padding: 14px 16px 22px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 52px; height: 52px">
+      <span style="font: 800 13px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2B8FE0">South Side Board Games</span>
+    </div>
+    <h1 style="margin: 14px 0 4px; font: 900 30px/1.05 Outfit, sans-serif"><span style="color: #FDB515">Stats</span></h1>
+    <p style="margin: 0; font-size: 14px; color: #D9D9D9">What the club has played, offered and voted for, and your own nights.</p>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Whose stats" style="background: #fff">
+    <button class="tab" role="tab" aria-selected="{{clubSel}}" onClick="{{toClub}}">Club</button>
+    <button class="tab" role="tab" aria-selected="{{meSel}}" onClick="{{toMe}}">Me</button>
+    <button class="tab" role="tab" aria-selected="{{colSel}}" onClick="{{toCol}}">My collection<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></button>
+  </div>
+
+  <main style="width: 100%; box-sizing: border-box; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; flex: 1">
+    <p class="lbl" style="color: #1767B5; font-size: 11px">Phone · member · /stats · board 34b · approved 2026-12-11<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Year<select value="{{year}}" onChange="{{onYear}}"><option value="2026">2026</option><option value="2025">2025</option><option value="all">All time</option></select></label>
+
+    <sc-if value="{{isClub}}" hint-placeholder-val="{{ true }}">
+      <div class="nums">
+        <div class="num"><strong>{{c.nights}}</strong><span>nights</span></div>
+        <div class="num"><strong>{{c.plays}}</strong><span>plays (tables run)</span></div>
+        <div class="num"><strong>{{c.unique}}</strong><span>unique games</span></div>
+        <div class="num"><strong>{{c.avgTables}}</strong><span>tables a night, on average</span></div>
+      </div>
+
+      <div class="grid2">
+        <section class="card" aria-labelledby="mp">
+          <h2 id="mp" class="sec">Most played</h2>
+          <p class="help">Tables run, {{label}}.</p>
+          <ol class="bars"><sc-for list="{{c.most}}" as="g" hint-placeholder-count="10"><li><span class="rk">{{g.rk}}</span><span class="nm">{{g.name}}<span class="bar" style="width: {{g.w}}%"></span></span><span class="v">{{g.v}}</span></li></sc-for></ol>
+        </section>
+        <section class="card" aria-labelledby="mw">
+          <h2 id="mw" class="sec">Most wanted</h2>
+          <p class="help">Vote points (3 for a 1st choice, 2 for 2nd, 1 for 3rd), {{label}}.</p>
+          <ol class="bars"><sc-for list="{{c.wanted}}" as="g" hint-placeholder-count="8"><li><span class="rk">{{g.rk}}</span><span class="nm">{{g.name}}<span class="bar" style="width: {{g.w}}%; background: #FDB515"></span></span><span class="v">{{g.v}}</span></li></sc-for></ol>
+        </section>
+      </div>
+
+      <div class="grid3">
+        <section class="card" aria-labelledby="mn">
+          <h2 id="mn" class="sec">Most nominated</h2>
+          <p class="help">Times a host offered it.</p>
+          <ol class="list"><sc-for list="{{c.nominated}}" as="g" hint-placeholder-count="5"><li><span>{{g.name}}</span><strong>{{g.v}}</strong></li></sc-for></ol>
+          <p class="lbl" style="font-size: 12px">Offered but never run</p>
+          <ul class="list"><sc-for list="{{c.neverRun}}" as="g" hint-placeholder-count="4"><li><span>{{g.name}}</span><span class="help">offered {{g.v}}×</span></li></sc-for></ul>
+        </section>
+        <section class="card" aria-labelledby="hg">
+          <h2 id="hg" class="sec">Hidden gems</h2>
+          <p class="help">High points each time offered, rarely run. A tip for hosts.</p>
+          <ul class="list"><sc-for list="{{c.gems}}" as="g" hint-placeholder-count="5"><li><span>{{g.name}}</span><span class="help">{{g.pts}} pts an offer · run {{g.run}}×</span></li></sc-for></ul>
+        </section>
+        <section class="card" aria-labelledby="nw">
+          <h2 id="nw" class="sec">New to the club</h2>
+          <p class="help">{{c.newCount}} games had their first table {{label}}. Newest first.</p>
+          <ul class="chips"><sc-for list="{{c.newGames}}" as="g" hint-placeholder-count="8"><li>{{g}}</li></sc-for></ul>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="gp">
+        <h2 id="gp" class="sec">Got their pick</h2>
+        <p class="help">Of everyone seated who voted, {{label}}: which of their choices they sat at.</p>
+        <div class="stack" role="img" aria-label="{{c.pickAria}}">
+          <div style="width: {{c.p1}}%; background: #FDB515; color: #111">{{c.p1}}%</div>
+          <div style="width: {{c.p2}}%; background: #2B8FE0; color: #111">{{c.p2}}%</div>
+          <div style="width: {{c.p3}}%; background: #1767B5; color: #fff">{{c.p3}}%</div>
+          <div style="width: {{c.p0}}%; background: #8C8C8C; color: #fff">{{c.p0}}%</div>
+        </div>
+        <div class="key"><span><i style="background: #FDB515"></i>1st choice</span><span><i style="background: #2B8FE0"></i>2nd choice</span><span><i style="background: #1767B5"></i>3rd choice</span><span><i style="background: #8C8C8C"></i>None of their three</span></div>
+      </section>
+
+      <div class="grid2">
+        <section class="card" aria-labelledby="at">
+          <h2 id="at" class="sec">Attendance per night · {{c.attRange}}<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
+          <p class="help">People signed up and not withdrawn, each night {{label}}. Busiest: {{c.busiest}}.</p>
+          <div class="ach"><div class="yax" aria-hidden="true"><span style="bottom: 100%">60</span><span style="bottom: 50%">30</span><span style="bottom: 0%">0</span></div><div class="cols scaled" role="group" aria-label="Attendance per night, {{c.attRange}}, on a scale of 0 to 60 people. Hover or tap a bar for its date and count."><sc-for list="{{c.att}}" as="a" hint-placeholder-count="50"><div style="height: {{a.h}}%" tabindex="0" aria-label="{{a.t}}"><span class="tip">{{a.t}}</span></div></sc-for></div></div>
+        </section>
+        <section class="card" aria-labelledby="wt">
+          <h2 id="wt" class="sec">Weight trend</h2>
+          <p class="help">Average BGG weight of the games run, by month ({{label}}).</p>
+          <div class="mo" role="img" aria-label="Average weight by month"><sc-for list="{{c.weight}}" as="m" hint-placeholder-count="12"><div><span>{{m.v}}</span><b style="height: {{m.h}}%"></b><span class="help">{{m.m}}</span></div></sc-for></div>
+        </section>
+      </div>
+
+      <div class="grid2">
+        <section class="card" aria-labelledby="th">
+          <h2 id="th" class="sec">Top hosts</h2>
+          <p class="help">Tables hosted, {{label}}. Thank you. Top 5 only.</p>
+          <ol class="list"><sc-for list="{{c.hosts}}" as="h" hint-placeholder-count="5"><li><span>{{h.rk}}. {{h.name}}</span><strong>{{h.v}} tables</strong></li></sc-for></ol>
+        </section>
+        <section class="card" aria-labelledby="ps">
+          <h2 id="ps" class="sec">Play streaks</h2>
+          <p class="help">Games run the most club nights in a row.</p>
+          <ol class="list"><sc-for list="{{c.streaks}}" as="s" hint-placeholder-count="3"><li><span>{{s.name}}</span><span><strong>{{s.v}} nights</strong> <span class="help">{{s.when}}</span></span></li></sc-for></ol>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isMe}}" hint-placeholder-val="{{ false }}">
+      <p class="help">Signed in as Person 07. Only you see this tab.</p>
+      <div class="nums">
+        <div class="num"><strong>{{m.nights}}</strong><span>nights attended</span></div>
+        <div class="num"><strong>{{m.longest}}</strong><span>longest streak (nights in a row)</span></div>
+        <div class="num"><strong>{{m.current}}</strong><span>current streak</span></div>
+        <div class="num"><strong>{{m.plays}}</strong><span>games played</span></div>
+      </div>
+
+      <div class="grid2">
+        <section class="card" aria-labelledby="mg">
+          <h2 id="mg" class="sec">My games</h2>
+          <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 8px"><span class="fact">{{m.unique}} unique games</span><span class="fact">H-index {{m.h}}</span><span class="fact">{{m.fives}} played 5+ times</span><span class="fact">{{m.dimes}} played 10+ times</span></p>
+          <p class="help">H-index {{m.h}}: you have played {{m.h}} games at least {{m.h}} times each.</p>
+          <ol class="bars"><sc-for list="{{m.top}}" as="g" hint-placeholder-count="5"><li><span class="rk">{{g.rk}}</span><span class="nm">{{g.name}}<span class="bar" style="width: {{g.w}}%"></span></span><span class="v">{{g.v}}</span></li></sc-for></ol>
+        </section>
+        <section class="card" aria-labelledby="pk">
+          <h2 id="pk" class="sec">Did I get my pick?</h2>
+          <p class="help">The {{m.voted}} nights you voted and were seated, {{label}}.</p>
+          <div class="stack" role="img" aria-label="{{m.pickAria}}">
+            <div style="width: {{m.p1}}%; background: #FDB515; color: #111">{{m.p1}}%</div>
+            <div style="width: {{m.p2}}%; background: #2B8FE0; color: #111">{{m.p2}}%</div>
+            <div style="width: {{m.p3}}%; background: #1767B5; color: #fff">{{m.p3}}%</div>
+            <div style="width: {{m.p0}}%; background: #8C8C8C; color: #fff">{{m.p0}}%</div>
+          </div>
+          <div class="key"><span><i style="background: #FDB515"></i>1st</span><span><i style="background: #2B8FE0"></i>2nd</span><span><i style="background: #1767B5"></i>3rd</span><span><i style="background: #8C8C8C"></i>None</span></div>
+          <p class="help">The club as a whole: {{c.p1}}% got their 1st choice.</p>
+        </section>
+      </div>
+
+      <div class="grid3">
+        <section class="card" aria-labelledby="mnm">
+          <h2 id="mnm" class="sec">My nominations</h2>
+          <ul class="list"><li><span>Games offered</span><strong>{{m.offered}}</strong></li><li><span>Got a table</span><strong>{{m.run}}</strong></li><li><span>Hit rate</span><strong>{{m.hit}}%</strong></li></ul>
+        </section>
+        <section class="card" aria-labelledby="ht">
+          <h2 id="ht" class="sec">Hosted and taught</h2>
+          <ul class="list"><li><span>Tables hosted</span><strong>{{m.hosted}}</strong></li><li><span>Tables I taught</span><strong>{{m.taught}}</strong></li></ul>
+          <p class="help">Taught counts tables you offered as "Willing to teach".</p>
+        </section>
+        <section class="card" aria-labelledby="pw">
+          <h2 id="pw" class="sec">Played with most</h2>
+          <p class="help">Only you see this list.</p>
+          <ol class="list"><sc-for list="{{m.with}}" as="p" hint-placeholder-count="5"><li><span>{{p.rk}}. {{p.name}}</span><span class="help">{{p.v}} tables</span></li></sc-for></ol>
+        </section>
+      </div>
+
+      <div class="grid2">
+        <section class="card" aria-labelledby="nm">
+          <h2 id="nm" class="sec">New to me</h2>
+          <p class="help">{{m.newCount}} games you first played at the club {{label}}.</p>
+          <ul class="chips"><sc-for list="{{m.newGames}}" as="g" hint-placeholder-count="8"><li>{{g}}</li></sc-for></ul>
+        </section>
+        <section class="card" aria-labelledby="wl">
+          <h2 id="wl" class="sec">My wish list</h2>
+          <p class="help">Games you ranked in a vote but have never played here.</p>
+          <ul class="list"><sc-for list="{{m.wish}}" as="g" hint-placeholder-count="5"><li><span>{{g.name}}</span><span class="help">ranked {{g.v}}×</span></li></sc-for></ul>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="yw">
+        <h2 id="yw" class="sec">Your weight · {{c.attRange}}<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
+        <p class="help">Average BGG weight of the {{m.plays}} tables you played {{label}}, against the club's.</p>
+        <p class="big">You play heavier than {{m.wt.pct}}% of members</p>
+        <div class="scale" role="img" aria-label="{{m.wt.aria}}"><div class="ln"></div>
+          <span class="end" style="left: 0">1 light</span><span class="end" style="right: 0">5 heavy</span>
+          <div class="mk" style="left: {{m.wt.clubX}}%; background: #8C8C8C"><b style="color: #555">Club {{m.wt.club}}</b></div>
+          <div class="mk" style="left: {{m.wt.youX}}%; background: #1767B5"><b style="color: #1767B5; font-weight: 600">You {{m.wt.you}}</b></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px"><span class="help" style="white-space: nowrap">Monthly · 2.5–4</span><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{{m.wt.trendAria}}" style="flex: 1; height: 36px; overflow: visible"><polyline points="{{m.wt.pts}}" fill="none" stroke="#1767B5" stroke-width="2" vector-effect="non-scaling-stroke"></polyline></svg></div>
+        <p class="help">{{m.wt.ends}}</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isCol}}" hint-placeholder-val="{{ false }}">
+      <p class="help">Signed in as Person 07. Only you see this tab.</p>
+      <p class="help" data-review-only>Review: <button class="btn" style="min-height: 36px" onClick="{{toggleBgg}}">{{bggToggle}}</button></p>
+      <sc-if value="{{noBgg}}" hint-placeholder-val="{{ false }}">
+        <section class="card" aria-labelledby="cbe" style="text-align: center; padding: 24px 16px">
+          <h2 id="cbe" class="sec">No BGG collection linked</h2>
+          <p style="margin: 8px 0 16px">Link your BGG username in My account to see this.</p>
+          <a href="#account" style="display: flex; align-items: center; justify-content: center; min-height: 44px; background: #FDB515; color: #111; font-weight: 800; text-decoration: none; border-radius: 8px">Go to My account</a>
+        </section>
+      </sc-if>
+      <sc-if value="{{hasBgg}}" hint-placeholder-val="{{ true }}">
+        <aside aria-labelledby="cbn" style="background: #FFF6DC; border-left: 4px solid #FDB515; padding: 12px 14px; border-radius: 8px; margin: 0 0 12px">
+          <strong id="cbn">Bring next:</strong> {{k.tip}}
+        </aside>
+        <section class="card" aria-labelledby="cpl">
+          <h2 id="cpl" class="sec">Played from your collection</h2>
+          <p class="help">Games you own, by tables run at the club {{label}}.</p>
+          <ol class="list"><sc-for list="{{k.played}}" as="g" hint-placeholder-count="5"><li><span>{{g.rk}}. {{g.name}}<br><span class="help">last {{g.last}}{{g.host}}</span></span><strong>{{g.v}}</strong></li></sc-for></ol>
+        </section>
+        <section class="card" aria-labelledby="cid">
+          <h2 id="cid" class="sec">In demand</h2>
+          <p class="help">Games you own, by demand: vote points while offered, plus members who want to play it, plus requests.</p>
+          <ol class="list"><sc-for list="{{k.demand}}" as="g" hint-placeholder-count="4"><li style="display: block"><span>{{g.rk}}. {{g.name}} <strong>{{g.v}}</strong></span><br><span class="help">Wanted by {{g.who}}</span><a href="#host" style="display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; background: #1767B5; color: #fff; font-weight: 700; text-decoration: none; border-radius: 8px">Offer it next week</a></li></sc-for></ol>
+          <p class="help">"Offer it next week" opens Host games with the game filled in.</p>
+        </section>
+        <section class="card" aria-labelledby="cnp">
+          <h2 id="cnp" class="sec">On your shelf, never played here</h2>
+          <p class="help">Never had a table at the club, by how many members want to play them.</p>
+          <ul class="list"><sc-for list="{{k.never}}" as="g" hint-placeholder-count="5"><li><span>{{g.name}}</span><span class="help">{{g.v}} want to play</span></li></sc-for></ul>
+        </section>
+        <p class="help">Ownership comes from your BGG collection; the club can't tell whose copy was on the table, so "played" means the game was run, not necessarily your copy.</p>
+      </sc-if>
+    </sc-if>
+
+    <aside class="note" aria-labelledby="np">
+      <strong id="np">Not possible yet</strong> — these need data the app does not keep:
+      <ul>
+        <li>Wins, win % and who beats you most: a winner recorded for each play.</li>
+        <li>Scores and personal bests: a score per player per play.</li>
+        <li>Top designers and most played publication year: designers and year on each game (BGG has them).</li>
+        <li>Hours played and longest game: how long each table actually played.</li>
+        <li>True attendance and newcomers coming back: check-in on the night.</li>
+        <li>Expansions played: expansions recorded as games, not free text.</li>
+      </ul>
+    </aside>
+    <p class="help">Placeholder names and numbers. Nights before the app went live count only if the sheet import brings them in.</p>
+  </main>
+
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
+
+  <nav aria-label="Tabs" style="position: sticky; bottom: 0; background: #fff; border-top: 1px solid #E7E3D9; height: 56px; display: flex; font-size: 13px">
+    <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Nights</a>
+    <a href="#" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #1767B5; font-weight: 700; text-decoration: none; box-shadow: inset 0 3px 0 #1767B5">Me</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":5200}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'club', year: '2026' }; }
+  renderVals() {
+    const s = this.state, y = s.year;
+    const pick = (a, b) => y === '2025' ? a : y === '2026' ? b : null;
+    const sum = (a, b) => pick(a, b) ?? a + b;
+    const bars = (rows) => { const max = rows[0][1]; return rows.map((r, i) => ({ rk: i + 1, name: r[0], v: r[1], w: Math.round(r[1] / max * 100) })); };
+    const most = { '2025': [['Cascadia', 21], ['Azul', 19], ['Wingspan', 18], ['Ticket to Ride', 16], ['Codenames', 15], ['Splendor', 14], ['7 Wonders', 13], ['Heat: Pedal to the Metal', 12], ['Lost Ruins of Arnak', 11], ['Brass: Birmingham', 10]],
+      '2026': [['Heat: Pedal to the Metal', 24], ['Cascadia', 20], ['Ark Nova', 18], ['The Crew: Mission Deep Sea', 17], ['Wingspan', 16], ['Azul', 15], ['Dinosaur Island', 13], ['Keyflower', 12], ['Wavelength', 12], ['Brass: Birmingham', 11]],
+      'all': [['Cascadia', 41], ['Heat: Pedal to the Metal', 36], ['Wingspan', 34], ['Azul', 34], ['Ark Nova', 25], ['The Crew: Mission Deep Sea', 23], ['Brass: Birmingham', 21], ['Codenames', 20], ['Lost Ruins of Arnak', 19], ['Ticket to Ride', 18]] }[y];
+    const wanted = { '2025': [['Brass: Birmingham', 312], ['Ark Nova', 288], ['Cascadia', 270], ['Spirit Island', 241], ['Wingspan', 230], ['Terraforming Mars', 214], ['Lost Ruins of Arnak', 198], ['Azul', 176]],
+      '2026': [['Ark Nova', 334], ['Heat: Pedal to the Metal', 318], ['Brass: Birmingham', 296], ['Spirit Island', 262], ['Keyflower', 240], ['Dune: Imperium', 231], ['Cascadia', 212], ['Vantage', 190]],
+      'all': [['Ark Nova', 622], ['Brass: Birmingham', 608], ['Spirit Island', 503], ['Cascadia', 482], ['Heat: Pedal to the Metal', 455], ['Wingspan', 401], ['Keyflower', 377], ['Terraforming Mars', 352]] }[y];
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const att = [];
+    for (let i = 0; i < 101; i++) { const yr = i < 50 ? '2025' : '2026'; if (y !== 'all' && y !== yr) continue; const v = 26 + Math.round(10 * Math.sin(i / 7) + (i % 5) * 2 + i / 12); const d = new Date(Date.UTC(2026, 0, 5 + 7 * (i - 50))); att.push({ v, t: 'Mon ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' · ' + v + ' people' }); }
+    const amax = Math.max(...att.map((a) => a.v));
+    const wv = { '2025': [2.1, 2.2, 2.0, 2.3, 2.2, 2.4, 2.1, 2.3, 2.5, 2.4, 2.6, 2.5], '2026': [2.5, 2.6, 2.4, 2.7, 2.8, 2.6, 2.5, 2.7, 2.9, 2.8, 3.0, 2.8], 'all': [2.3, 2.4, 2.2, 2.5, 2.5, 2.5, 2.3, 2.5, 2.7, 2.6, 2.8, 2.7] }[y];
+    const pc = pick([41, 24, 15, 20], [46, 23, 14, 17]) || [44, 23, 15, 18];
+    const pm = pick([38, 29, 13, 20], [50, 21, 13, 16]) || [44, 25, 13, 18];
+    const nights = sum(50, 51), plays = sum(480, 521);
+    const c = {
+      nights, plays, unique: pick(162, 171) || 248, avgTables: (plays / nights).toFixed(1),
+      most: bars(most), wanted: bars(wanted),
+      nominated: [['Brass: Birmingham', pick(19, 21) || 40], ['Ark Nova', pick(17, 20) || 37], ['Cascadia', pick(18, 16) || 34], ['Spirit Island', pick(14, 15) || 29], ['Heat: Pedal to the Metal', pick(9, 18) || 27]].map((r) => ({ name: r[0], v: r[1] })),
+      neverRun: [['Twilight Imperium: Fourth Edition', 6], ['Mage Knight', 5], ['Gloomhaven', 4], ['Food Chain Magnate', 3]].map((r) => ({ name: r[0], v: r[1] })),
+      gems: [['Spirit Island', 9.4, 3], ['Food Chain Magnate', 8.8, 0], ['Dune: Imperium', 8.1, 2], ['Keyflower', 7.6, 4], ['Root', 7.2, 1]].map((r) => ({ name: r[0], pts: r[1], run: r[2] })),
+      newCount: pick(54, 38) || 92,
+      newGames: y === '2025' ? ['Lost Ruins of Arnak', 'Heat: Pedal to the Metal', 'Cascadia', 'Ark Nova', 'Wavelength', 'Just One', 'Splendor', '7 Wonders'] : ['Vantage', 'The Crew: Mission Deep Sea', 'Dinosaur Island', 'Dune: Imperium', 'Keyflower', 'Patchwork', 'Terra Mystica', 'Root'],
+      p1: pc[0], p2: pc[1], p3: pc[2], p0: pc[3], pickAria: pc[0] + '% 1st, ' + pc[1] + '% 2nd, ' + pc[2] + '% 3rd, ' + pc[3] + '% none',
+      att: att.map((a) => ({ h: Math.round(a.v / 60 * 100), t: a.t })), busiest: amax + ' people',
+      attRange: y === 'all' ? 'All time' : y,
+      appFrom: '6 January 2025',
+      weight: wv.map((v, i) => ({ v: v.toFixed(1), h: Math.round(v / 3.2 * 100), m: MON[i] })),
+      hosts: [['Alex Archer', pick(34, 37) || 71], ['Ruth Doyle', pick(30, 33) || 63], ['Omar Price', pick(28, 29) || 57], ['Willow Carter', pick(25, 30) || 55], ['Nina Ford', pick(26, 24) || 50]].map((r, i) => ({ rk: i + 1, name: r[0], v: r[1] })),
+      streaks: [['Cascadia', 9, 'Mar–May 2025'], ['Heat: Pedal to the Metal', 7, 'Jan–Feb 2026'], ['Azul', 6, 'Sep–Oct 2025']].map((r) => ({ name: r[0], v: r[1], when: r[2] }))
+    };
+    const mp = sum(38, 44);
+    const m = {
+      nights: sum(38, 44), longest: pick(14, 17) || 17, current: 6, plays: mp, unique: pick(29, 31) || 47,
+      h: pick(4, 5) || 6, fives: pick(2, 3) || 7, dimes: y === 'all' ? 2 : 0,
+      top: bars(y === '2025' ? [['Cascadia', 5], ['Azul', 4], ['Wingspan', 4], ['Codenames', 3], ['Splendor', 3]] : y === '2026' ? [['Heat: Pedal to the Metal', 6], ['Ark Nova', 5], ['Cascadia', 5], ['Keyflower', 4], ['Wavelength', 3]] : [['Cascadia', 10], ['Heat: Pedal to the Metal', 9], ['Azul', 7], ['Ark Nova', 7], ['Wingspan', 6]]),
+      voted: sum(35, 42), p1: pm[0], p2: pm[1], p3: pm[2], p0: pm[3], pickAria: pm[0] + '% 1st, ' + pm[1] + '% 2nd, ' + pm[2] + '% 3rd, ' + pm[3] + '% none',
+      offered: sum(14, 17), run: sum(9, 12), hit: Math.round(sum(9, 12) / sum(14, 17) * 100),
+      hosted: sum(9, 12), taught: sum(4, 6),
+      with: [['Willow Carter', pick(11, 13) || 24], ['Jonah', pick(10, 12) || 22], ['Priya', pick(9, 10) || 19], ['Grace', pick(7, 9) || 16], ['Omar Price', pick(8, 7) || 15]].map((r, i) => ({ rk: i + 1, name: r[0], v: r[1] })),
+      newCount: pick(18, 14) || 32,
+      newGames: y === '2025' ? ['Cascadia', 'Lost Ruins of Arnak', 'Wavelength', 'Splendor', '7 Wonders', 'Just One'] : ['Vantage', 'Keyflower', 'Dinosaur Island', 'The Crew: Mission Deep Sea', 'Patchwork', 'Root'],
+      wish: [['Spirit Island', 7], ['Brass: Birmingham', 6], ['Dune: Imperium', 4], ['Food Chain Magnate', 3], ['Terraforming Mars', 2]].map((r) => ({ name: r[0], v: r[1] }))
+    };
+    const ym = { '2025': [2.6, 2.7, 2.5, 2.8, 2.9, 2.7, 2.6, 2.8, 3.0, 2.9, 2.8, 3.0], '2026': [2.8, 2.9, 3.3, 3.0, 3.2, 3.4, 2.9, 3.1, 3.3, 3.2, 3.0, 3.3] };
+    const ws = y === 'all' ? ym['2025'].concat(ym['2026']) : ym[y];
+    const wy = pick([2.8, 2.3, 74], [3.1, 2.6, 80]) || [3.0, 2.5, 78];
+    const sw = 100 / ws.length;
+    m.wt = { you: wy[0].toFixed(1), club: wy[1].toFixed(1), pct: wy[2], youX: (wy[0] - 1) / 4 * 100, clubX: (wy[1] - 1) / 4 * 100,
+      aria: 'Your average ' + wy[0].toFixed(1) + ' against the club average ' + wy[1].toFixed(1) + ' on a 1 to 5 scale',
+      pts: ws.map((v, i) => (i * sw + sw / 2) + ',' + (100 - (v - 2.5) / 1.5 * 100)).join(' '),
+      trendAria: 'Your average weight by month, ' + ws.map((v) => v.toFixed(1)).join(', '),
+      ends: y === '2025' ? 'Heaviest: Lost Ruins of Arnak 2.9 · lightest: Just One 1.0.' : 'Heaviest: Ark Nova 3.8 · lightest: Wavelength 1.2.' };
+    const hostTxt = (h) => h ? ' · you hosted' : '';
+    const k = {
+      played: (y === '2025' ? [['Cascadia', 21, '18 Dec 2025', true], ['Azul', 19, '11 Dec 2025', false], ['Wingspan', 18, '4 Dec 2025', true], ['Splendor', 14, '27 Nov 2025', false], ['Lost Ruins of Arnak', 11, '20 Nov 2025', false]]
+        : y === '2026' ? [['Heat: Pedal to the Metal', 24, '4 Dec 2026', true], ['Cascadia', 20, '27 Nov 2026', false], ['Ark Nova', 18, '4 Dec 2026', true], ['Wingspan', 16, '20 Nov 2026', false], ['Keyflower', 12, '13 Nov 2026', true]]
+        : [['Cascadia', 41, '27 Nov 2026', true], ['Heat: Pedal to the Metal', 36, '4 Dec 2026', true], ['Wingspan', 34, '20 Nov 2026', false], ['Ark Nova', 25, '4 Dec 2026', true], ['Lost Ruins of Arnak', 19, '6 Nov 2026', false]])
+        .map((r, i) => ({ rk: i + 1, name: r[0], v: r[1], last: r[2], host: hostTxt(r[3]) })),
+      demand: [['Ark Nova', pick(288, 334) || 622, 'Willow Carter, Jonah, Priya'], ['Spirit Island', pick(241, 262) || 503, 'Grace, Omar Price'], ['Keyflower', pick(120, 240) || 377, 'Nina Ford, Jonah'], ['Dune: Imperium', pick(90, 231) || 321, 'Ruth Doyle']]
+        .map((r, i) => ({ rk: i + 1, name: r[0], v: r[1] + ' pts', who: r[2] })),
+      never: [['Food Chain Magnate', 5], ['Mage Knight', 4], ['Twilight Imperium: Fourth Edition', 3], ['Gloomhaven', 2], ['Patchwork', 1]].map((r) => ({ name: r[0], v: r[1] })),
+      tip: '3 people want to play Ark Nova and you own it. Food Chain Magnate has never had a table here and 5 people want to play it.'
+    };
+    return {
+      year: y, label: y === 'all' ? 'all time' : 'in ' + y,
+      onYear: (e) => this.setState({ year: e.target.value }),
+      isClub: s.tab === 'club', isMe: s.tab === 'me',
+      clubSel: String(s.tab === 'club'), meSel: String(s.tab === 'me'),
+      toClub: () => this.setState({ tab: 'club' }), toMe: () => this.setState({ tab: 'me' }),
+      isCol: s.tab === 'col', colSel: String(s.tab === 'col'), toCol: () => this.setState({ tab: 'col' }),
+      noBgg: !!s.noBgg, hasBgg: !s.noBgg, bggToggle: s.noBgg ? 'Show with BGG linked' : 'Show without BGG username',
+      toggleBgg: () => this.setState({ noBgg: !s.noBgg }),
+      c, m, k
+    };
+  }
+}
+</script>
+</body>
+</html>

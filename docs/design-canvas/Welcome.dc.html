@@ -35,10 +35,10 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
 </style></helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
       <a href="Welcome.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <span style="flex: 1 1 auto"></span>
-      <a href="#" class="btn pri">Sign in</a>
+      <span style="flex: 1 1 auto; min-width: 0"></span>
+      <a href="#" class="btn pri" style="flex: none; white-space: nowrap">Sign in</a>
     </div>
   </header>
   <div style="background: #0B0B0B; color: #fff">
@@ -51,7 +51,7 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
   </div>
   <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
     <section class="card" aria-labelledby="join" style="box-shadow: 0 0 0 3px #FDB515">
-      <h2 id="join" style="margin: 0; font: 800 28px Outfit, sans-serif">How to join</h2>
+      <h2 id="join" style="margin: 0; font: 800 28px Outfit, sans-serif">How to join<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
       <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px">
         <li>Ask to join the club's WhatsApp group. The link to each night is posted there.</li>
         <li>Open that link, give your name, and sign up for the night.</li>
@@ -61,28 +61,33 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
     </section>
     <div style="display: flex; flex-wrap: wrap; gap: 20px">
       <section class="card" aria-labelledby="about" style="flex: 1 1 480px">
-        <h2 id="about" style="margin: 0; font: 800 24px Outfit, sans-serif">About</h2>
+        <h2 id="about" style="margin: 0; font: 800 24px Outfit, sans-serif">About<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
         <p style="margin: 0">We play mostly modern euros and party games, from quick fillers to a full evening of Brass. Hosts bring the games and teach them.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="fact">Mondays 19:00–23:00</span><span class="fact">Free</span><span class="fact">[Venue name], [address], Glasgow</span></div>
         <a href="#">Map</a>
+        <p class="help">"Free" and the Map link are the club's optional Cost and Map link fields in Club settings (T247).<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
       </section>
       <section class="card" aria-labelledby="how" style="flex: 1 1 480px">
-        <h2 id="how" style="margin: 0; font: 800 24px Outfit, sans-serif">How a night works</h2>
+        <h2 id="how" style="margin: 0; font: 800 24px Outfit, sans-serif">How a night works<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
         <p style="margin: 0">Sign up and say which games you'd like to play, 1st, 2nd and 3rd. The games with the most points get tables, and you're seated at the one you wanted most where there's room.</p>
         <p class="help">Written from the night's strategy; organisers can edit it.</p>
       </section>
     </div>
     <section class="card" aria-labelledby="nights">
-      <h2 id="nights" style="margin: 0; font: 800 24px Outfit, sans-serif">Coming up</h2>
-      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><strong style="font: 800 20px Outfit, sans-serif">Monday 14 December</strong><span class="pill" style="background: #2B8FE0; color: #fff">Voting open · closes Wed 23:59</span></div>
-      <p class="help">Next night: registration opens Thursday 17 December, 09:00. <span class="tbd">[TBD] whether a visitor sees the night's date only or can open it</span></p>
+      <p style="margin: 0; font: 800 20px Outfit, sans-serif">Next night: Monday 14 December 2026<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
+      <p class="help">One line, with no link: a visitor sees no nights or links (decided 2026-12-11; FR-001c).</p>
     </section>
     <section class="card" aria-labelledby="links">
-      <h2 id="links" style="margin: 0; font: 800 24px Outfit, sans-serif">Find us</h2>
+      <h2 id="links" style="margin: 0; font: 800 24px Outfit, sans-serif">Find us<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
       <div style="display: flex; flex-wrap: wrap; gap: 16px"><a href="#">WhatsApp group (by request)</a><a href="#">Facebook group</a><a href="#">BGG guild</a><a href="#">hello@southsideboardgames.example</a></div>
     </section>
   </main>
-</div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
 class Component extends DCLogic {

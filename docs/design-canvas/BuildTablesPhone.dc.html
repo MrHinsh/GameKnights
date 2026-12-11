@@ -28,17 +28,66 @@ a{color:#1767B5}
 </style>
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; width: 390px; min-height: 100vh; margin: 0 auto; display: flex; flex-direction: column">
-  <header style="background: #0B0B0B; color: #fff; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
-    <a href="../../Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 48px; height: 48px; display: block"></a>
-    <a href="../../NightsList.dc.html" aria-current="page" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 8px; border-bottom: 3px solid #FDB515; flex: 1 1 auto">Nights</a>
-    <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Alex ▾</button>
+  <header style="background: #0B0B0B; color: #fff; padding: 8px 12px; display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; overflow: hidden">
+    <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 48px; height: 48px; display: block"></a>
+    <span style="font: 800 18px Outfit, sans-serif; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Build tables</span>
   </header>
   <main style="padding: 16px 12px 12px; display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto">
     <div>
       <p style="margin: 0 0 4px; font: 800 13px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Build tables</p>
-      <h1 style="margin: 0; font: 900 30px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December</span></h1>
+      <h1 style="margin: 0; font: 900 30px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December 2026</span></h1>
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px"><span style="font-size: 13px; color: #444">{{summary}}</span><button class="btn" style="background: #FDB515; color: #111">Publish</button></div>
     </div>
+    <section aria-label="Table building method" style="display: flex; flex-direction: column; gap: 8px">
+      <a href="#p-warnings" aria-label="By hand, 12 of 18 first choices, 2 problems. Show problems" style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; color: #141414; text-decoration: none"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">NEW</span> By hand · 12/18 first choices · 2 problems ▸</a>
+      <a href="#p-method" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: #1767B5; font-weight: 600; box-shadow: inset 0 0 0 1px #1767B5; text-decoration: none">Change method</a>
+      <div id="p-method" style="background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+        <p style="margin: 0; font-size: 12px; color: #555">The phone is the fallback for last-minute changes at the venue: quick moves, warnings and Publish. The method controls open behind "Change method", as a sheet (shown inline here).</p>
+        <label style="display: flex; gap: 10px; align-items: flex-start; border: 1px solid #ddd; border-radius: 12px; padding: 10px; min-height: 44px"><input type="radio" name="pmethod" style="width: 24px; height: 24px; margin: 0"><span><strong>By hand</strong> <span style="font-size: 12px; color: #555">tonight's default</span><br><span style="color: #444">You seat everyone yourself; nothing is placed for you.</span></span></label>
+        <label style="display: flex; gap: 10px; align-items: flex-start; border: 2px solid #1767B5; border-radius: 12px; padding: 9px; min-height: 44px"><input type="radio" name="pmethod" checked style="width: 24px; height: 24px; margin: 0"><span><strong>Points (Borda)</strong><br><span style="color: #444">Each vote scores points by rank, and people are seated round by round, first choices first.</span></span></label>
+        <label aria-disabled="true" style="display: flex; gap: 10px; align-items: flex-start; border: 1px dashed #999; border-radius: 12px; padding: 10px; min-height: 44px; color: #767676; background: #F5F3EE"><input type="radio" name="pmethod" disabled style="width: 24px; height: 24px; margin: 0"><span><strong>Runoff (STV)</strong><br>Games with too few votes drop out and their voters move to their next choice until every table is full.<br><span style="color: #444">Runoff needs ranked votes only. Tonight's votes had OK marks.</span></span></label>
+        <div role="region" aria-label="Preview of Points (Borda)" style="background: #FAF7FD; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
+          <p style="margin: 0; font-weight: 700">Points (Borda): 17/18 first choices · now: 12/18</p>
+          <p style="margin: 0; color: #444">Preview only: Brass (4) · Cascadia (4) · Azul (4) · Codenames (6); 1 not seated.</p>
+          <p style="margin: 0; color: #555">Noted in the club log.</p>
+          <button style="font: 600 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 0; cursor: pointer; background: #1767B5; color: #fff">Use this seating</button>
+          <button style="font: 600 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 0; cursor: pointer; background: #fff; color: #1767B5; box-shadow: inset 0 0 0 1px #1767B5">Clear</button>
+        </div>
+        <div role="alertdialog" aria-label="Replace the board" style="border: 1px solid #ddd; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+          <p style="margin: 0; font-weight: 700">Replace the board with Points (Borda)? Your 3 changes by hand will be lost.</p>
+          <div style="display: flex; gap: 8px"><button style="flex: 1; font: 600 14px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 0; cursor: pointer; background: #1767B5; color: #fff">Replace</button><button style="flex: 1; font: 600 14px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 0; cursor: pointer; background: #F0EDE5; color: #141414">Keep my board</button></div>
+          <p style="margin: 0; font-size: 12px; color: #555">Clear asks the same way. Both can still be undone.</p>
+        </div>
+        <p style="margin: 0; color: #444">Afterwards: "Points (Borda) draft, 3 changes by hand".</p>
+      </div>
+      <div style="background: #fff; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <p style="margin: 0; font-size: 12px; color: #555"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">NEW</span> A seat row: space between "×" and the name, and "Move to…" as well as drag</p>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 44px; background: #F5F3EE; border-radius: 8px; padding: 0 0 0 12px"><span style="flex: 1 1 auto"><strong>Person 07</strong> <span style="font-size: 12px; color: #555">1st</span> <span aria-label="Suggestion: new here" style="font-size: 12px">ⓘ</span></span><button style="font: 600 14px Inter, sans-serif; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 0; cursor: pointer; background: #F0EDE5; color: #141414">Move to…</button><button aria-label="Unseat Person 07" style="background: none; border: 0; color: #A32020; font: 700 18px Inter, sans-serif; cursor: pointer; min-width: 44px; min-height: 44px; margin-left: 4px">×</button></div>
+      </div>
+      <div id="p-warnings" style="background: #fff; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+        <p role="status" aria-live="polite" style="margin: 0; font-weight: 700; font-size: 14px"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">NEW</span> Problems <span aria-label="2 problems" style="display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 999px; background: #A32020; color: #fff; text-align: center; font-size: 12px">2</span></p>
+        <a href="#tables" style="display: flex; gap: 8px; align-items: center; min-height: 44px; color: #141414; text-decoration: none; background: #F5F3EE; border-radius: 8px; padding: 0 10px"><span aria-hidden="true" style="font-weight: 800">⊘</span> Table 2: a keep-apart pair <span style="margin-left: auto; color: #1767B5; font-weight: 600">Move Sam to…</span></a>
+        <a href="#tray" style="display: flex; gap: 8px; align-items: center; min-height: 44px; color: #141414; text-decoration: none; background: #F5F3EE; border-radius: 8px; padding: 0 10px"><span aria-hidden="true" style="font-weight: 800">○</span> 1 person not seated <span style="margin-left: auto; color: #1767B5; font-weight: 600">Seat…</span></a>
+        <details><summary style="cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600">Suggestions (1) <span style="font-weight: 400; color: #555; margin-left: 6px">not counted</span></summary>
+          <a href="#tables" style="display: flex; gap: 8px; align-items: center; min-height: 44px; color: #141414; text-decoration: none; background: #F5F3EE; border-radius: 8px; padding: 0 10px"><span aria-hidden="true" style="font-weight: 800">ⓘ</span> Table 1: new player, no teacher <span style="margin-left: auto; color: #1767B5; font-weight: 600">Move to…</span></a>
+        </details>
+        <p style="margin: 0; font-size: 12px; color: #555">Tap an item to open its table with the fix. Keep-apart names show on tap, to organisers only. Back or swipe-back on this screen undoes the last board change.</p>
+      </div>
+      <div role="status" aria-live="polite" style="display: flex; gap: 10px; align-items: center; background: #1F1F1F; color: #fff; border-radius: 10px; padding: 0 4px 0 12px; font-size: 14px"><span style="flex: 1 1 auto"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">NEW</span> Person 07 moved to Cascadia</span><button style="font: 700 14px Inter, sans-serif; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 0; cursor: pointer; background: transparent; color: #FDB515">Undo</button></div>
+      <div role="dialog" aria-label="Publish with problems" style="border: 2px solid #141414; border-radius: 14px; padding: 12px; background: #fff; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+        <p style="margin: 0; font-weight: 700; font-size: 15px"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">NEW</span> Publish with 2 problems?</p>
+        <p style="margin: 0">Problems: ⊘ Table 2 keep-apart pair · ○ 1 not seated</p>
+        <p style="margin: 0">Suggestions: ⓘ Table 1 new player, no teacher</p>
+        <button style="font: 600 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 0; cursor: pointer; background: #FDB515; color: #111">Publish anyway</button>
+        <button style="font: 600 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 0; cursor: pointer; background: #F0EDE5; color: #141414">Fix first</button>
+        <p style="margin: 0; font-size: 12px; color: #555">"Not seated" only warns; nothing blocks.</p>
+      </div>
+      <div style="position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; align-items: center; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 -4px 14px rgba(0,0,0,.15)">
+        <span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">NEW</span>
+        <a href="#p-warnings" aria-label="2 problems" style="flex: none; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: #141414; font-weight: 700; text-decoration: none">⊘ 2</a>
+        <button style="flex: 1; font: 600 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 0; cursor: pointer; background: #FDB515; color: #111">Publish (2 problems)</button>
+      </div>
+    </section>
     <section aria-labelledby="games" style="background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); padding: 4px 10px 10px">
       <button class="sm" aria-expanded="{{gamesOpen}}" onClick="{{togGames}}" style="width: 100%; background: none; display: flex; justify-content: space-between; align-items: center; padding: 0 2px"><span id="games" style="font: 800 18px Outfit, sans-serif">Games by points</span><span style="color: #555">{{gamesLabel}}</span></button>
       <sc-if value="{{gamesOpen}}" hint-placeholder-val="{{ false }}">
@@ -87,7 +136,12 @@ a{color:#1767B5}
       <sc-if value="{{noTables}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px; background: #fff; border-radius: 12px; color: #555">Open Games and tick some to make tables.</p></sc-if>
     </section>
   </main>
-  <section aria-labelledby="tray" style="position: sticky; bottom: 0; background: #0B0B0B; color: #fff; border-radius: 16px 16px 0 0; padding: 6px 12px 12px; box-shadow: 0 -6px 18px rgba(0,0,0,.25)">
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>  <section aria-labelledby="tray" style="position: sticky; bottom: 0; background: #0B0B0B; color: #fff; border-radius: 16px 16px 0 0; padding: 6px 12px 12px; box-shadow: 0 -6px 18px rgba(0,0,0,.25)">
     <button class="sm" aria-expanded="{{sheet}}" onClick="{{togSheet}}" style="width: 100%; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0">
       <span aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: #555"></span>
       <span id="tray" style="font: 800 18px Outfit, sans-serif">Not seated yet <span style="color: #FDB515">({{unCount}})</span> {{sheetMark}}</span>
@@ -108,7 +162,11 @@ a{color:#1767B5}
       </div>
     </sc-if>
   </section>
-</div>
+  <nav aria-label="Tabs" style="background: #fff; border-top: 1px solid #E7E3D9; height: 56px; display: flex; font-size: 13px">
+    <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Nights</a>
+    <a href="Dashboard.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #1767B5; font-weight: 700; text-decoration: none; box-shadow: inset 0 3px 0 #1767B5">Organise</a>
+    <a href="MeProfile.v3.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Me</a>
+  </nav></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {

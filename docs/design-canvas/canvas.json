@@ -2,169 +2,138 @@
   "v": 3,
   "attachments": {},
   "boards": {
-    "Main.dc.html": {
-      "expand": "fill",
-      "h": 6300,
-      "is_interactive": true,
-      "title": "1 · Game night (overview)",
-      "w": 1280,
+    "navigation/project/OptionC.dc.html": {
+      "h": 1240,
+      "title": "C · Navigation layout (header, side menus, phone tabs)",
+      "w": 1320,
       "x": 0,
       "y": 0
     },
-    "EditPicks.dc.html": {
-      "expand": "fill",
-      "h": 4600,
-      "is_interactive": true,
-      "title": "2 · Edit picks (desktop)",
-      "w": 1280,
-      "x": 1360,
-      "y": 0
-    },
-    "Phone.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "3 · Edit picks (phone)",
-      "w": 390,
-      "x": 2720,
-      "y": 0
-    },
-    "Tables.dc.html": {
-      "h": 1330,
-      "title": "4 · Published tables (phone)",
-      "w": 390,
-      "x": 3190,
-      "y": 0
-    },
-    "Emails.dc.html": {
-      "h": 844,
-      "title": "5 · Your emails (phone)",
-      "w": 390,
-      "x": 3660,
-      "y": 0
-    },
-    "Home.dc.html": {
-      "expand": "fill",
-      "h": 1000,
-      "title": "6 · Home (signed in)",
-      "w": 1280,
-      "x": 0,
-      "y": 6720
-    },
-    "Nominate.dc.html": {
-      "expand": "fill",
-      "h": 1500,
-      "title": "7 · Nominate games (host; v2, approved 2026-12-10)",
-      "w": 1280,
-      "x": 1360,
-      "y": 6720
-    },
-    "Nominate.v2.dc.html": {
-      "expand": "fill",
-      "h": 2100,
-      "title": "7 · Nominate v2 (approved 2026-12-10; now board 7)",
-      "w": 1280,
-      "x": 6800,
-      "y": 13400
-    },
-    "Dashboard.dc.html": {
-      "expand": "fill",
-      "h": 1000,
-      "title": "8 · Organiser dashboard",
-      "w": 1280,
-      "x": 2720,
-      "y": 6720
-    },
-    "Seating.dc.html": {
-      "expand": "fill",
-      "h": 3100,
-      "title": "9 · Seating (organiser)",
-      "w": 1280,
-      "x": 4080,
-      "y": 6720
-    },
-    "Members.dc.html": {
+    "Welcome.dc.html": {
       "expand": "fill",
       "h": 1700,
-      "title": "10 · Members (organiser)",
+      "title": "23 · Public welcome",
       "w": 1280,
-      "x": 5440,
-      "y": 6720
+      "x": 1400,
+      "y": 0
     },
-    "ClubDefaults.dc.html": {
-      "expand": "fill",
-      "h": 1900,
-      "title": "11 · Club defaults (organiser)",
-      "w": 1280,
-      "x": 0,
-      "y": 9940
-    },
-    "Series.dc.html": {
-      "expand": "fill",
-      "h": 1700,
-      "title": "12 · Series list and editor (organiser)",
-      "w": 1280,
-      "x": 1360,
-      "y": 9940
-    },
-    "OneOffNight.dc.html": {
-      "expand": "fill",
+    "WelcomePhone.dc.html": {
       "h": 1100,
-      "title": "13 · One-off night (organiser)",
-      "w": 1280,
-      "x": 2720,
-      "y": 9940
-    },
-    "NightControl.dc.html": {
-      "expand": "fill",
-      "h": 1500,
-      "title": "14 · Night control (organiser)",
-      "w": 1280,
-      "x": 4080,
-      "y": 9940
-    },
-    "NightControlPhone.dc.html": {
-      "h": 844,
-      "title": "15 · Night control (phone)",
+      "title": "23b · Public welcome (phone)",
       "w": 390,
-      "x": 5440,
-      "y": 9940
-    },
-    "BuildTables.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "title": "16 · Build tables (organiser)",
-      "w": 1280,
-      "x": 5910,
-      "y": 9940
+      "x": 2760,
+      "y": 0
     },
     "NightsList.dc.html": {
       "expand": "fill",
       "h": 2400,
       "title": "17 · Nights list",
       "w": 1280,
-      "x": 7270,
-      "y": 9940
+      "x": 3230,
+      "y": 0
     },
-    "Policies.dc.html": {
+    "HomeFuller.dc.html": {
       "expand": "fill",
-      "h": 3000,
-      "title": "18 · Policies",
+      "h": 1800,
+      "title": "6b · Home (signed in)",
       "w": 1280,
-      "x": 8630,
-      "y": 9940
+      "x": 4590,
+      "y": 0
     },
-    "Notifications.dc.html": {
+    "Main.dc.html": {
       "expand": "fill",
-      "h": 2200,
-      "title": "19 · Notifications (draft)",
+      "h": 6300,
+      "is_interactive": true,
+      "title": "1 · Game night",
+      "w": 1280,
+      "x": 0,
+      "y": 3100
+    },
+    "Nominate.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "title": "7 · Host games (nominate)",
+      "w": 1280,
+      "x": 1360,
+      "y": 3100
+    },
+    "EditPicks.dc.html": {
+      "expand": "fill",
+      "h": 4600,
+      "is_interactive": true,
+      "title": "2 · Edit picks",
+      "w": 1280,
+      "x": 2720,
+      "y": 3100
+    },
+    "Phone.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "3 · Edit picks (phone)",
+      "w": 390,
+      "x": 4080,
+      "y": 3100
+    },
+    "GameType.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "is_interactive": true,
+      "title": "32 · Game type: finder filter and card chips",
+      "w": 1280,
+      "x": 4550,
+      "y": 3100
+    },
+    "GameTypePhone.dc.html": {
+      "h": 2600,
+      "is_interactive": true,
+      "title": "32b · Game type (phone)",
+      "w": 390,
+      "x": 5910,
+      "y": 3100
+    },
+    "Tables.dc.html": {
+      "h": 1330,
+      "title": "4 · Published tables (phone)",
+      "w": 390,
+      "x": 0,
+      "y": 10100
+    },
+    "PastNights.v2.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "20 v2 · Past nights",
+      "w": 1280,
+      "x": 470,
+      "y": 10100
+    },
+    "PastNight.dc.html": {
+      "expand": "fill",
+      "h": 2300,
+      "title": "33 · Past night",
+      "w": 1280,
+      "x": 1830,
+      "y": 10100
+    },
+    "PastNightPhone.dc.html": {
+      "h": 2600,
+      "title": "33b · Past night (phone)",
+      "w": 390,
+      "x": 3190,
+      "y": 10100
+    },
+    "MeProfile.v3.dc.html": {
+      "expand": "fill",
+      "h": 1900,
+      "title": "22 v3 · My account",
       "w": 1280,
       "x": 0,
       "y": 13400
     },
-    "History.dc.html": {
+    "Notifications.dc.html": {
       "expand": "fill",
-      "h": 1900,
-      "title": "20 · Past nights (draft)",
+      "h": 2200,
+      "title": "19 · Notifications",
       "w": 1280,
       "x": 1360,
       "y": 13400
@@ -172,146 +141,323 @@
     "Collection.dc.html": {
       "expand": "fill",
       "h": 1500,
-      "title": "21 · Collection (v2, approved 2026-12-10)",
+      "title": "21 · Collection",
       "w": 1280,
       "x": 2720,
       "y": 13400
     },
-    "Collection.v2.dc.html": {
+    "Stats.dc.html": {
       "expand": "fill",
-      "h": 1800,
-      "title": "21 · Collection v2 (approved 2026-12-10; now board 21)",
-      "w": 1280,
-      "x": 2720,
-      "y": 15700
-    },
-    "MeProfile.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "title": "22 · My account (v2, approved 2026-12-10)",
+      "h": 3000,
+      "is_interactive": true,
+      "title": "34 · Stats",
       "w": 1280,
       "x": 4080,
       "y": 13400
     },
-    "MeProfile.v2.dc.html": {
-      "expand": "fill",
-      "h": 1500,
-      "title": "22 · My account v2 (approved 2026-12-10; now board 22)",
-      "w": 1280,
-      "x": 4080,
-      "y": 15700
-    },
-    "HomeFuller.dc.html": {
-      "expand": "fill",
-      "h": 1800,
-      "title": "6b · Home, fuller Your pages (draft)",
-      "w": 1280,
+    "StatsPhone.dc.html": {
+      "h": 5200,
+      "is_interactive": true,
+      "title": "34b · Stats (phone)",
+      "w": 390,
       "x": 5440,
       "y": 13400
     },
-    "BuildTablesPhone.dc.html": {
-      "x": 7270,
-      "y": 9940,
-      "w": 390,
-      "h": 844,
-      "title": "16b · Build tables (phone)",
-      "is_interactive": true
-    },
-    "Welcome.dc.html": {
+    "Dashboard.dc.html": {
       "expand": "fill",
-      "h": 1700,
-      "title": "23 · Public welcome (J01)",
+      "h": 1000,
+      "title": "8 · Organiser dashboard",
       "w": 1280,
       "x": 0,
-      "y": 18200
+      "y": 19300
     },
-    "WelcomePhone.dc.html": {
-      "h": 1100,
-      "title": "23b · Public welcome (phone)",
-      "w": 390,
+    "NightControl.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "title": "14 · Night control",
+      "w": 1280,
       "x": 1360,
-      "y": 18200
+      "y": 19300
+    },
+    "NightControlPhone.dc.html": {
+      "h": 844,
+      "title": "15 · Night control (phone)",
+      "w": 390,
+      "x": 2720,
+      "y": 19300
+    },
+    "BuildTables.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "title": "16 · Build tables (seating)",
+      "w": 1280,
+      "x": 3190,
+      "y": 19300
+    },
+    "BuildTablesPhone.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "16b · Build tables (phone)",
+      "w": 390,
+      "x": 4550,
+      "y": 19300
+    },
+    "Series.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "title": "12 · Series list and editor",
+      "w": 1280,
+      "x": 0,
+      "y": 21500
+    },
+    "OneOffNight.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "title": "13 · One-off night",
+      "w": 1280,
+      "x": 1360,
+      "y": 21500
+    },
+    "ClubDefaults.dc.html": {
+      "expand": "fill",
+      "h": 1900,
+      "title": "11 · Club settings",
+      "w": 1280,
+      "x": 2720,
+      "y": 21500
+    },
+    "Policies.dc.html": {
+      "expand": "fill",
+      "h": 3000,
+      "title": "18 · Policies",
+      "w": 1280,
+      "x": 4080,
+      "y": 21500
+    },
+    "Members.dc.html": {
+      "expand": "fill",
+      "h": 1700,
+      "title": "10 · Members",
+      "w": 1280,
+      "x": 5440,
+      "y": 21500
     },
     "AuditTrail.dc.html": {
       "expand": "fill",
       "h": 2000,
-      "title": "24 · Audit trail (J18)",
+      "title": "24 · Audit trail",
       "w": 1280,
-      "x": 1830,
-      "y": 18200
+      "x": 6800,
+      "y": 21500
     },
     "AdminTheme.dc.html": {
       "expand": "fill",
       "h": 1300,
-      "title": "25 · Admin: Theme (J19)",
+      "title": "25 · Admin: Theme",
       "w": 1280,
-      "x": 3190,
-      "y": 18200
+      "x": 0,
+      "y": 25200
     },
     "AdminEmail.dc.html": {
       "expand": "fill",
       "h": 1400,
-      "title": "26 · Admin: Email (J20)",
+      "title": "26 · Admin: Email",
       "w": 1280,
-      "x": 4550,
-      "y": 18200
+      "x": 1360,
+      "y": 25200
     },
     "AdminImport.dc.html": {
       "expand": "fill",
       "h": 2000,
-      "title": "27 · Admin: Import (J21)",
+      "title": "27 · Admin: Import",
       "w": 1280,
-      "x": 5910,
-      "y": 18200
+      "x": 2720,
+      "y": 25200
     },
     "AdminExport.dc.html": {
       "expand": "fill",
       "h": 1000,
-      "title": "28 · Admin: Export (J22)",
+      "title": "28 · Admin: Export",
       "w": 1280,
-      "x": 7270,
-      "y": 18200
+      "x": 4080,
+      "y": 25200
     },
     "AdminBackups.dc.html": {
       "expand": "fill",
       "h": 2100,
-      "title": "29 · Admin: Backups (J23)",
+      "title": "29 · Admin: Backups",
       "w": 1280,
-      "x": 8630,
-      "y": 18200
+      "x": 5440,
+      "y": 25200
     },
     "AdminSystemAdmins.dc.html": {
       "expand": "fill",
       "h": 1200,
-      "title": "30 · Admin: System admins (J24)",
+      "title": "30 · Admin: System admins",
       "w": 1280,
-      "x": 9990,
-      "y": 18200
+      "x": 6800,
+      "y": 25200
     },
     "McpPage.dc.html": {
       "expand": "fill",
       "h": 1600,
-      "title": "31 · Use with your AI assistant (J26)",
-      "w": 1280,
-      "x": 11350,
-      "y": 18200
-    },
-    "GameType.dc.html": {
-      "expand": "fill",
-      "h": 1700,
-      "is_interactive": true,
-      "title": "32 · Game type: finder filter and card chips (approved 2026-12-11)",
+      "title": "31 · Use with your AI assistant (MCP page)",
       "w": 1280,
       "x": 0,
-      "y": 20600
+      "y": 28000
     },
-    "GameTypePhone.dc.html": {
-      "h": 2600,
+    "FirstSteps.dc.html": {
+      "expand": "fill",
+      "h": 2400,
       "is_interactive": true,
-      "title": "32b · Game type (phone; approved 2026-12-11)",
-      "w": 390,
+      "title": "35 · First steps on the night page — awaiting approval (redrawn 2026-12-11)",
+      "w": 1280,
+      "x": 0,
+      "y": 30300
+    },
+    "FirstStepsHome.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "35b · Home with First steps — awaiting approval (redrawn 2026-12-11)",
+      "w": 1280,
       "x": 1360,
-      "y": 20600
+      "y": 30300
+    },
+    "FirstStepsPhone.dc.html": {
+      "h": 1300,
+      "is_interactive": true,
+      "title": "35c · First steps (phone) — awaiting approval (redrawn 2026-12-11)",
+      "w": 390,
+      "x": 2720,
+      "y": 30300
+    },
+    "HowItWorks.dc.html": {
+      "expand": "fill",
+      "h": 2300,
+      "title": "36 · How this night works — awaiting approval (redrawn 2026-12-11)",
+      "w": 1280,
+      "x": 3190,
+      "y": 30300
+    },
+    "HowItWorksPhone.dc.html": {
+      "h": 2400,
+      "title": "36b · How this night works (phone) — awaiting approval (redrawn 2026-12-11)",
+      "w": 390,
+      "x": 4550,
+      "y": 30300
+    },
+    "Emails.dc.html": {
+      "h": 844,
+      "title": "5 · Your emails (phone) — superseded by 19 · Notifications on 2026-12-10",
+      "w": 390,
+      "x": 0,
+      "y": 33400
+    },
+    "Seating.dc.html": {
+      "expand": "fill",
+      "h": 3100,
+      "title": "9 · Seating — superseded by 16 · Build tables on 2026-12-10",
+      "w": 1280,
+      "x": 470,
+      "y": 33400
+    },
+    "options/build-tables/BuildTablesB.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "16 option B · Two-pane board — superseded by 16 · Build tables on 2026-12-10 (copied over it)",
+      "w": 1280,
+      "x": 1830,
+      "y": 33400
+    },
+    "options/build-tables/BuildTablesBPhone.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "16b option B · Build tables (phone) — superseded by 16b · Build tables (phone) on 2026-12-10 (copied over it)",
+      "w": 390,
+      "x": 3190,
+      "y": 33400
+    },
+    "Nominate.v2.dc.html": {
+      "expand": "fill",
+      "h": 2100,
+      "title": "7 v2 · Host games — superseded by 7 · Host games on 2026-12-10 (copied over it)",
+      "w": 1280,
+      "x": 3660,
+      "y": 33400
+    },
+    "Collection.v2.dc.html": {
+      "expand": "fill",
+      "h": 1800,
+      "title": "21 v2 · Collection — superseded by 21 · Collection on 2026-12-10 (copied over it)",
+      "w": 1280,
+      "x": 5020,
+      "y": 33400
+    },
+    "History.dc.html": {
+      "expand": "fill",
+      "h": 1900,
+      "title": "20 · Past nights — superseded by 20 v2 · Past nights on 2026-12-11",
+      "w": 1280,
+      "x": 6380,
+      "y": 33400
+    },
+    "MeProfile.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "title": "22 · My account — superseded by 22 v3 · My account on 2026-12-11",
+      "w": 1280,
+      "x": 7740,
+      "y": 33400
+    },
+    "MeProfile.v2.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "title": "22 v2 · My account — superseded by 22 v3 · My account on 2026-12-11",
+      "w": 1280,
+      "x": 9100,
+      "y": 33400
+    },
+    "options/build-tables/BuildTablesA.dc.html": {
+      "expand": "fill",
+      "h": 1800,
+      "is_interactive": true,
+      "title": "16 option A · Tables first — not chosen (B chosen 2026-12-10)",
+      "w": 1280,
+      "x": 0,
+      "y": 37200
+    },
+    "options/build-tables/BuildTablesC.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "is_interactive": true,
+      "title": "16 option C · One game at a time — not chosen (B chosen 2026-12-10)",
+      "w": 1280,
+      "x": 1360,
+      "y": 37200
+    },
+    "navigation/project/Main.dc.html": {
+      "h": 1300,
+      "title": "Navigation A · One menu, grouped by role — not chosen (C chosen 2026-12-10)",
+      "w": 1320,
+      "x": 2720,
+      "y": 37200
+    },
+    "navigation/project/OptionB.dc.html": {
+      "h": 1180,
+      "title": "Navigation B · Switch between Playing, Organising, Admin — not chosen (C chosen 2026-12-10)",
+      "w": 1320,
+      "x": 4120,
+      "y": 37200
+    },
+    "Home.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "title": "6 · Home (signed in) — unclear: only its \"Your pages\" section is recorded as replaced by 6b",
+      "w": 1280,
+      "x": 0,
+      "y": 39700
     }
   },
   "createdOnFiles": {
@@ -323,80 +469,122 @@
     "view": "canvas"
   },
   "notes": {
-    "brand": {
+    "arrive": {
       "kind": "title1",
-      "maxW": 4050,
-      "text": "Game night: everyone",
-      "w": 240,
+      "maxW": 5870,
+      "text": "1. Arrive and join",
       "x": 0,
       "y": -300
     },
-    "organisers": {
+    "night": {
       "kind": "title1",
-      "maxW": 6720,
-      "text": "Hosts and organisers",
+      "maxW": 6300,
+      "text": "2. A night: sign up, vote, host",
       "x": 0,
-      "y": 6420
+      "y": 2800
     },
-    "nights": {
+    "tables": {
       "kind": "title1",
-      "maxW": 7190,
-      "text": "Nights, phases and table building (organiser)",
+      "maxW": 3580,
+      "text": "3. Published tables and past nights",
       "x": 0,
-      "y": 9640
+      "y": 9800
     },
-    "drafts20261210": {
+    "me": {
       "kind": "title1",
-      "maxW": 6720,
-      "text": "Boards approved 2026-12-10",
+      "maxW": 5830,
+      "text": "4. Me",
       "x": 0,
       "y": 13100
     },
-    "slice1boards": {
+    "runs": {
       "kind": "title1",
-      "maxW": 12630,
-      "text": "Slice 1 boards, approved 2026-12-10",
+      "maxW": 4940,
+      "text": "5. Organiser runs a night",
       "x": 0,
-      "y": 17900
+      "y": 19000
     },
-    "awaiting20261211": {
+    "setup": {
       "kind": "title1",
-      "maxW": 1750,
-      "text": "Approved 2026-12-11",
+      "maxW": 8080,
+      "text": "6. Organiser sets up",
       "x": 0,
-      "y": 20300
+      "y": 21200
+    },
+    "admin": {
+      "kind": "title1",
+      "maxW": 8080,
+      "text": "7. System admin",
+      "x": 0,
+      "y": 24900
+    },
+    "help": {
+      "kind": "title1",
+      "maxW": 1280,
+      "text": "8. Help",
+      "x": 0,
+      "y": 27700
+    },
+    "awaiting": {
+      "kind": "title1",
+      "maxW": 4940,
+      "text": "9. Awaiting approval",
+      "x": 0,
+      "y": 30000
+    },
+    "superseded": {
+      "kind": "title1",
+      "maxW": 10380,
+      "text": "10. Archive: superseded",
+      "x": 0,
+      "y": 33100
+    },
+    "options": {
+      "kind": "title1",
+      "maxW": 5440,
+      "text": "11. Archive: options not chosen",
+      "x": 0,
+      "y": 36900
+    },
+    "unclear": {
+      "kind": "title1",
+      "maxW": 1280,
+      "text": "12. Unclear: status to decide",
+      "x": 0,
+      "y": 39400
     }
   },
   "order": [
+    "navigation/project/OptionC.dc.html",
+    "Welcome.dc.html",
+    "WelcomePhone.dc.html",
+    "NightsList.dc.html",
+    "HomeFuller.dc.html",
     "Main.dc.html",
+    "Nominate.dc.html",
     "EditPicks.dc.html",
     "Phone.dc.html",
+    "GameType.dc.html",
+    "GameTypePhone.dc.html",
     "Tables.dc.html",
-    "Emails.dc.html",
-    "Home.dc.html",
-    "Nominate.dc.html",
-    "Nominate.v2.dc.html",
+    "PastNights.v2.dc.html",
+    "PastNight.dc.html",
+    "PastNightPhone.dc.html",
+    "MeProfile.v3.dc.html",
+    "Notifications.dc.html",
+    "Collection.dc.html",
+    "Stats.dc.html",
+    "StatsPhone.dc.html",
     "Dashboard.dc.html",
-    "Seating.dc.html",
-    "Members.dc.html",
-    "ClubDefaults.dc.html",
-    "Series.dc.html",
-    "OneOffNight.dc.html",
     "NightControl.dc.html",
     "NightControlPhone.dc.html",
     "BuildTables.dc.html",
-    "NightsList.dc.html",
-    "Policies.dc.html",
-    "Notifications.dc.html",
-    "History.dc.html",
-    "Collection.dc.html",
-    "Collection.v2.dc.html",
-    "MeProfile.dc.html",
-    "MeProfile.v2.dc.html",
-    "HomeFuller.dc.html",
     "BuildTablesPhone.dc.html",
-    "Welcome.dc.html",
-    "WelcomePhone.dc.html",
+    "Series.dc.html",
+    "OneOffNight.dc.html",
+    "ClubDefaults.dc.html",
+    "Policies.dc.html",
+    "Members.dc.html",
     "AuditTrail.dc.html",
     "AdminTheme.dc.html",
     "AdminEmail.dc.html",
@@ -405,9 +593,180 @@
     "AdminBackups.dc.html",
     "AdminSystemAdmins.dc.html",
     "McpPage.dc.html",
-    "GameType.dc.html",
-    "GameTypePhone.dc.html"
+    "FirstSteps.dc.html",
+    "FirstStepsHome.dc.html",
+    "FirstStepsPhone.dc.html",
+    "HowItWorks.dc.html",
+    "HowItWorksPhone.dc.html",
+    "Emails.dc.html",
+    "Seating.dc.html",
+    "options/build-tables/BuildTablesB.dc.html",
+    "options/build-tables/BuildTablesBPhone.dc.html",
+    "Nominate.v2.dc.html",
+    "Collection.v2.dc.html",
+    "History.dc.html",
+    "MeProfile.dc.html",
+    "MeProfile.v2.dc.html",
+    "options/build-tables/BuildTablesA.dc.html",
+    "options/build-tables/BuildTablesC.dc.html",
+    "navigation/project/Main.dc.html",
+    "navigation/project/OptionB.dc.html",
+    "Home.dc.html"
   ],
-  "pages": [],
+  "pages": [
+    {
+      "id": "arrive",
+      "title": "1. Arrive and join",
+      "x": 0,
+      "y": -300,
+      "boards": [
+        "navigation/project/OptionC.dc.html",
+        "Welcome.dc.html",
+        "WelcomePhone.dc.html",
+        "NightsList.dc.html",
+        "HomeFuller.dc.html"
+      ]
+    },
+    {
+      "id": "night",
+      "title": "2. A night: sign up, vote, host",
+      "x": 0,
+      "y": 2800,
+      "boards": [
+        "Main.dc.html",
+        "Nominate.dc.html",
+        "EditPicks.dc.html",
+        "Phone.dc.html",
+        "GameType.dc.html",
+        "GameTypePhone.dc.html"
+      ]
+    },
+    {
+      "id": "tables",
+      "title": "3. Published tables and past nights",
+      "x": 0,
+      "y": 9800,
+      "boards": [
+        "Tables.dc.html",
+        "PastNights.v2.dc.html",
+        "PastNight.dc.html",
+        "PastNightPhone.dc.html"
+      ]
+    },
+    {
+      "id": "me",
+      "title": "4. Me",
+      "x": 0,
+      "y": 13100,
+      "boards": [
+        "MeProfile.v3.dc.html",
+        "Notifications.dc.html",
+        "Collection.dc.html",
+        "Stats.dc.html",
+        "StatsPhone.dc.html"
+      ]
+    },
+    {
+      "id": "runs",
+      "title": "5. Organiser runs a night",
+      "x": 0,
+      "y": 19000,
+      "boards": [
+        "Dashboard.dc.html",
+        "NightControl.dc.html",
+        "NightControlPhone.dc.html",
+        "BuildTables.dc.html",
+        "BuildTablesPhone.dc.html"
+      ]
+    },
+    {
+      "id": "setup",
+      "title": "6. Organiser sets up",
+      "x": 0,
+      "y": 21200,
+      "boards": [
+        "Series.dc.html",
+        "OneOffNight.dc.html",
+        "ClubDefaults.dc.html",
+        "Policies.dc.html",
+        "Members.dc.html",
+        "AuditTrail.dc.html"
+      ]
+    },
+    {
+      "id": "admin",
+      "title": "7. System admin",
+      "x": 0,
+      "y": 24900,
+      "boards": [
+        "AdminTheme.dc.html",
+        "AdminEmail.dc.html",
+        "AdminImport.dc.html",
+        "AdminExport.dc.html",
+        "AdminBackups.dc.html",
+        "AdminSystemAdmins.dc.html"
+      ]
+    },
+    {
+      "id": "help",
+      "title": "8. Help",
+      "x": 0,
+      "y": 27700,
+      "boards": [
+        "McpPage.dc.html"
+      ]
+    },
+    {
+      "id": "awaiting",
+      "title": "9. Awaiting approval",
+      "x": 0,
+      "y": 30000,
+      "boards": [
+        "FirstSteps.dc.html",
+        "FirstStepsHome.dc.html",
+        "FirstStepsPhone.dc.html",
+        "HowItWorks.dc.html",
+        "HowItWorksPhone.dc.html"
+      ]
+    },
+    {
+      "id": "superseded",
+      "title": "10. Archive: superseded",
+      "x": 0,
+      "y": 33100,
+      "boards": [
+        "Emails.dc.html",
+        "Seating.dc.html",
+        "options/build-tables/BuildTablesB.dc.html",
+        "options/build-tables/BuildTablesBPhone.dc.html",
+        "Nominate.v2.dc.html",
+        "Collection.v2.dc.html",
+        "History.dc.html",
+        "MeProfile.dc.html",
+        "MeProfile.v2.dc.html"
+      ]
+    },
+    {
+      "id": "options",
+      "title": "11. Archive: options not chosen",
+      "x": 0,
+      "y": 36900,
+      "boards": [
+        "options/build-tables/BuildTablesA.dc.html",
+        "options/build-tables/BuildTablesC.dc.html",
+        "navigation/project/Main.dc.html",
+        "navigation/project/OptionB.dc.html"
+      ]
+    },
+    {
+      "id": "unclear",
+      "title": "12. Unclear: status to decide",
+      "x": 0,
+      "y": 39400,
+      "boards": [
+        "Home.dc.html"
+      ]
+    }
+  ],
   "title": "South Side Board Games – site design"
 }

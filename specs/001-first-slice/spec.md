@@ -109,6 +109,45 @@ STV quota; the earlier entries stay above as history.
   default. The organiser can run any that the collected ballots allow, run more than one, compare
   the drafts and adopt one. A night can switch to STV once voting has closed; STV then ignores any
   OK marks. Every strategy produces a draft the organiser adjusts and publishes.
+- Q: Can the organiser see table building methods the night does not offer? → A: Yes (decided by
+  Martin 2026-12-11). On Build tables the organiser can preview every table building method built
+  in this slice (By hand, Borda, STV), not only the ones the night offers or its default, "otherwise
+  they will not know they exist or what they are". Each preview shows the method's name, its
+  one-sentence "How it works" (T118) and the draft seating it would produce from this night's
+  ballots. A method the ballots don't allow shows why instead of a draft; for example STV on a night
+  where OK marks were still collected before voting closed. Previewing changes nothing until the
+  organiser uses a draft ("Use this seating"). The organiser may use any built method, offered or not, provided the
+  ballots allow it ("switching at table sort time is their prerogative"); the switch is audited.
+  The night's default is only where it starts. Also decided 2026-12-11: "A table sorter should be
+  able to apply any method, clear it, or apply and then do some manual sifting. It should warn for
+  the non-pairs and other policies." Applying a method fills the board with its draft; Clear
+  returns to an empty board with everyone unseated, asking first if seats were changed by hand;
+  after applying, the organiser moves people between tables and the board notes the method and the
+  number of changes by hand. Warnings update live as people move and never block: a keep-apart
+  pair at one table, a newcomer at a heavy game or a table with no teacher, "needs a teach" at a
+  table without one, over a game's seat limit, and anyone unseated. Each shows on its table and in
+  a summary that lists them and jumps to each; only organisers see keep-apart warnings. Publishing
+  with warnings is allowed after the list is shown. Task T254.
+- Q: How are changes on Build tables undone, and what do the warnings block? → A: (decided by
+  Martin 2026-12-11) An "Undo" snackbar shows for about 10 seconds after every use of a method,
+  Clear and move, with several steps of history; on a phone, back and swipe-back also undo the last
+  board change while on Build tables. Clear keeps its confirmation as well: "both". "Not seated"
+  only warns and never blocks publishing.
+- Q: Which device is Build tables designed for first? → A: Desktop (decided by Martin 2026-12-11):
+  "Most of the time the organiser is going to do it on a computer before the event. But it may be at
+  the event." Desktop board 16 is the primary design, with the method panel and its comparison on
+  screen, drag and drop plus "Move to…", keyboard shortcuts (Ctrl+Z to undo) and hover to reveal
+  keep-apart names; phone board 16b is a capable fallback for last-minute changes at the venue, with
+  the method controls behind "Change method".
+- Q: Are suggestions counted as problems? → A: No (approved by Martin 2026-12-11, with boards 16 and
+  16b as drawn). Suggestions (a
+  newcomer at a heavy game or a table with no teacher, "needs a teach" at a table without one) are
+  shown while building, with a mark on the table and in a collapsed list, but are not counted in the
+  problems badge; problems are a keep-apart pair, over the seat limit and not seated.
+- Q: Do methods the night didn't offer stay visible? → A: Yes (approved by Martin 2026-12-11, with
+  boards 16 and 16b as drawn): the picker shows all three built methods (By hand, Points (Borda), Runoff (STV)) with the
+  night's default marked "tonight's default"; one the votes don't allow is greyed out with the
+  reason.
 - Q: Is STV restricted when voters have few ranks? → A: No. When STV is chosen or run on a night
   whose maximum ranks is 3 or fewer, the organiser is warned that STV will likely leave many people
   unseated and is pointed to raising the limit.
@@ -910,8 +949,129 @@ Martin answered the questions the session above raised, and closed NM-21.
   later (plan NM-38).
 - Q: Where is want-to-play stored? → A: In Library, not Tastes (docs/design.md).
 - Q: Past nights? → A: A header link on desktop, and in the Me menu on a phone.
+- Q: Can a past night be opened? → A: Yes (decided 2026-12-11; boards 20 v2, 33 and 33b approved).
+  Past nights lists each night as a compact row, newest first, showing the date with its year, its
+  tables and its people, with a search by game, host or player, a year filter and paging. A row opens
+  the read-only past night page at `/past-nights/{date}`, which shows:
+  - the date with its year, the venue and the time;
+  - a summary of tables, people seated and games offered;
+  - the published tables, in the shared table view (board 4), each with its host and a player count;
+  - the games offered with their hosts, each marked as ran or no table;
+  - who came, by first name, adding a surname initial where two share a name;
+  - previous and next night links that skip cancelled nights.
+
+  Every date on these pages shows its year. Seeded and imported history nights appear with their
+  tables. The pages use the club's theme. Parity: `GET /api/past-nights/{date}` and MCP tool
+  `get_past_night` (T235).
+- Q: Stats? → A: A Stats page (decided 2026-12-11; boards 34 and 34b approved; research in
+  `docs/research/stats.md`). It's at `/stats`: a header link on desktop, and under Me on a phone. It has
+  Club and Me tabs, a My collection tab (see "Stats: a My collection tab" below), and a year filter (each year, or All time).
+  - **Club tab:**
+    - nights, plays, unique games and average tables a night;
+    - most played; most nominated, and nominated but never run; most wanted, by vote points;
+    - hidden gems: high average points per offer, rarely or never run;
+    - "Got their pick": the share seated at their 1st, 2nd or 3rd choice, or none;
+    - attendance per night, from sign-ups; the weight trend by month;
+    - the attendance chart (decided 2026-12-11) has a y-axis (0, 30 and 60, a gridline at 30) and no
+      x-axis; the range goes in its heading, and hovering or tapping a bar shows its date and count;
+    - games new to the club; top 5 hosts, never a bottom list; play streaks.
+  - **Me tab**, for the signed-in member:
+    - nights attended, with the longest and current streak;
+    - games played, unique games, H-index, and games played 5 and 10 times;
+    - nominations offered and run, and the hit rate; tables hosted and taught ("Willing to teach");
+    - games new to me; how often I got my pick;
+    - played with most (top 5, shown only to that member);
+    - wish list: games ranked but never played;
+    - your weight (approved 2026-12-11, weight options board option 4): your average BGG weight of
+      the tables you played against the club's, as two markers on a 1–5 scale; "You play heavier
+      than N% of members"; and your monthly average as a sparkline; all for the chosen year.
+  - Only stats whose data the app holds are built. Wins, scores, designers, publication year, hours
+    played, true attendance and expansions played are listed on the page as "Not possible yet".
+  - Nights before the app came into use count only when imported.
+  - Stored, not computed per visit (decided 2026-12-11). Club and per-member stats are computed and
+    stored for each year and for all time. They are recomputed when something they depend on changes:
+    tables are published or republished, a night is imported, people are merged or a merge is undone, or
+    a night is cancelled. A finished year's stats are recomputed only when one of those touches that
+    year. Reads never compute. The page shows when the stats were last updated. Each member's
+    My collection stats (decided 2026-12-11) are stored the same way.
+  - Parity: `GET /api/stats/club?year=`, `GET /api/stats/me?year=`, and MCP tools `get_club_stats` and
+    `get_my_stats`.
+- Q: Stats: a My collection tab? → A: (Decided 2026-12-11; approved by Martin 2026-12-11 on boards 34
+  and 34b, where the tab is tagged NEW.) A third tab on `/stats`, "My collection", with the same year
+  filter. Only the signed-in member sees it, and only their own.
+  - **Bring next:** a tip naming a game they own that members want to play, or one never played here.
+  - **Played from your collection:** games they own, by tables run at the club, with when each was
+    last run and whether they hosted it.
+  - **In demand:** games they own, by vote points while offered, plus members who want to play it,
+    plus requests, with who wants it; "Offer it next week" opens Host games with the game filled in.
+  - **On your shelf, never played here:** games they own that have never had a table at the club, by
+    how many members want to play them.
+  - Ownership note, shown on the tab: ownership comes from the member's BGG collection; the club
+    can't tell whose copy was on the table, so "played" means the game was run, not necessarily
+    their copy.
+  - Empty state: a member with no BGG username sees "No BGG collection linked" and a link to My
+    account.
+  - Stored like the other stats, per member, per year and all time; also recomputed when the
+    member's BGG collection or the want-to-play lists are read again.
+  - Parity: `GET /api/stats/my-collection?year=` and MCP tool `get_my_collection_stats` (T253).
+  - Open (data-model.md, Stats): game requests, and Host games opened with a game filled in, are
+    not in the model yet.
+- Q: How does someone new find their way around? → A: (Decided 2026-12-11; boards 35 to 36b, to be
+  redrawn and approved.) Two things help them:
+  - **A First steps checklist,** on the night page and on Home, until done or hidden.
+  - **"How it works" pages,** with every word coming from the extension points. Each strategy
+    MUST supply its own guidance (extending T118's description): a short "How it works" paragraph
+    for its phase, its "Good to know" lines, and, where it asks something of the member, a
+    First steps step (title, line, action). No page holds its own text about how a night runs.
+
+  A night's guidance is built from that night's frozen settings snapshot: its selection mode, the
+  strategy chosen at each extension point (host selection, game offering, participant choice,
+  table building), its enabled placement rules, and its phase schedule. It lists the phases in
+  order, with their real close times or "until an organiser closes it". A strategy that isn't
+  chosen, or a phase that isn't there, adds nothing.
+  - **Per night:** each night page links to "How this night works".
+  - **Club page:** `/how-it-works` shows the club's default setup, and says that a series or
+    one-off night may run differently, with links to the active nights.
+  - **Checklist:** its steps come from the night's strategies, so a night without voting has no
+    "Pick your top 3" step. Returning visitors can pick their name from the list in the "Say
+    you're coming" step.
+  - **Parity:** `GET /api/nights/{id}/guide` and `GET /api/club/guide`; MCP tools
+    `get_night_guide` and `get_club_guide`.
+- Q: Does a table's player count include the host? → A: Always (decided 2026-12-11): the host brings
+  the game and plays. Everywhere a table, seat count or game's player range is shown, the host is one
+  of the players. A table's players include its host once, never counted twice: for example, Vantage on
+  30 November 2026 is Willow Carter (host) and 3 others, which is 4 players.
+- Q: Board 1's phase pill once the host call has closed? → A: It reads "Host call closed" (decided
+  2026-12-11).
+- Q: The claim step for a linked account? → A: A member whose account is already linked to a
+  name-only member never sees "Are you one of these people?" (decided 2026-12-11; FR-006a).
+- Q: Newcomer guidance, what is still open? → A: Boards 35 to 36b are redrawn, with a Sortition
+  example, and await Martin's approval. Open: SSBG's close days and times as drawn; whether "Say
+  you're coming" is always the fixed first step; whether the source tags drawn on each line are
+  hidden on the real page; the night guide's route, proposed as `/n/{link}/nights/{date}/how`
+  (plan NM-40).
+- Q: Is the email a member signs in with the email the club writes to? → A (Martin, 2026-12-11):
+  No; they are separate (FR-027b, replacing board 22's "the email is read-only"). Sign-in is handled
+  by Auth0 and a person is identified by their Auth0 identity (provider and subject), never by email;
+  AI assistant (MCP) tokens carry no email. My account shows the sign-in read-only, for example
+  "Signed in with Google as {name or email}", and it is never changed on the site. A separate
+  notifications email is where emails go; the member sees and changes it on My account. It defaults
+  to the email from sign-in (Martin, 2026-12-11: "Notification email should default to the sign-in
+  email"), that is the verified email Auth0 gives at first sign-in, if any. A member with no
+  notifications email gets no emails, and the page says so. Open for Martin, as proposals (plan
+  NM-39): (a) a changed notifications email is confirmed by a link before use when the site can send
+  email (SMTP configured); with no SMTP there is nothing to send, so it is stored unconfirmed;
+  (b) organisers do not see members' notifications emails. Drawn as board 22 v3, awaiting approval
+  (T251).
 - Q: The audit trail's "What"? → A: It reads "kind: subject" until the wording of kinds and
   channels (plan NM-38, [TBD]) is decided.
+- Q: How many strategies must each extension point offer? → A (Martin, 2026-12-11: "I want to
+  ensure that every extension point has two options"): every extension point MUST offer at least
+  two working strategies. Slice 1 leaves gaps (among them host selection, Open host call only, with
+  Raffle in feature 002; game offering, Host picks only, with Curated in feature 002); feature 002
+  must close every gap. The table of points, what is built and what is planned is in
+  docs/design.md, "Two options at every extension point". Which slice closes the release 2 seams is
+  open for Martin.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -1317,10 +1477,13 @@ paper.
   joins as a name-only member, with "Sign in instead" offered. Organisers MUST be able to share the club link, add a name-only member, register,
   nominate and vote for them by proxy (marked and logged), and merge a name-only member into an
   account.
-- **FR-006a** (decided 2026-12-10; no board yet, a simple list in the night page's style): A
-  signed-in member whose account is not linked to a name-only member MUST get a one-time step the
-  first time they open a night: "Are you one of these people?", listing the club's name-only
-  members, and "None of these, I'm new". Picking a name MUST merge that name-only member into the
+- **FR-006a** (decided 2026-12-10; no board yet; its look decided 2026-12-11, replacing "a simple
+  list"): A signed-in member whose account is not linked to a name-only member MUST get a one-time
+  step the first time they open a night: "Are you one of these people?", a short card over the night
+  page (never above the whole night) with a "Type your name" search first, 3 to 5 suggested name-only
+  members closest to the sign-in name before any typing, "None of these, I'm new" always visible,
+  and a confirm on pick ("You're {name}? Your past sign-ups and votes become yours."). It MUST NOT
+  show the full list of names at once. A member whose account is already linked MUST NOT see it. Picking a name MUST merge that name-only member into the
   account by the organiser merge's rules (past sign-ups, votes and nominations become the
   account's; where both have an entry the account's wins; recorded in the audit trail). Choosing
   "None of these, I'm new" MUST end the step for good; after either choice the step MUST NOT show
@@ -1344,7 +1507,7 @@ paper.
   "None of these, I'm new" is always visible. Picking a name asks first: "You're {name}? Your past sign-ups
   and votes become yours." `GET /api/me/claim-name?q=` and `claim_name`'s `query` carry the search.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
-  holder only name and email.
+  holder only name, their sign-in identity and their notifications email (FR-027b, 2026-12-11).
 
 **Game night and phases**
 
@@ -1568,6 +1731,19 @@ paper.
   Settings link, there is no member settings page, and no API operation or MCP tool changes another
   member's display name or emails. A member changes their own settings, audited with the member as
   actor. Organisers acting for name-only members (proxy sign-up, merge) are unchanged.
+- **FR-027b** (design: [board 22 v3](../../docs/design-canvas/MeProfile.v3.dc.html), awaiting
+  approval; decided by Martin 2026-12-11, replacing board 22's rule that the email is the sign-in
+  email and cannot be edited): A person with an account MUST be identified by their Auth0 identity
+  (provider and subject), never by email; AI assistant (MCP) tokens carry no email. My account MUST
+  show the sign-in read-only (for example "Signed in with Google as {name or email}") and MUST NOT
+  let it be changed. Emails MUST go only to the member's notifications email, separate from the
+  sign-in, which the member sees and changes on My account (`PUT /api/me/notifications-email`, MCP
+  `set_notifications_email`). It MUST default to the verified email Auth0 gives at first sign-in, if
+  any. A member with no notifications email MUST get no emails, and My account MUST say so. Open
+  (plan NM-39): (a) whether a changed email is confirmed by a link before use when SMTP is
+  configured (proposed: yes, with `POST /api/me/notifications-email/confirm` and MCP
+  `confirm_notifications_email`; without SMTP it is stored unconfirmed); (b) whether organisers see
+  it (proposed: no).
 
 **Placement rules** (decided 2026-12-09)
 
@@ -1799,7 +1975,8 @@ paper.
   FR-055b), whether or not the person has used the link before.
 - **FR-055c** (design: [board 1](../../docs/design-canvas/Main.dc.html) with layout C's header): (Decided 2026-12-10.) The night's page MUST
   have layout C's header and the board's body as drawn, with: one phase pill per phase from the
-  night's timeline, showing its close date and time or "until an organiser closes it"; with no
+  night's timeline, showing its close date and time or "until an organiser closes it" (once closed,
+  the host call's pill reads "Host call closed", decided 2026-12-11); with no
   capacity set, "{n} coming" and no bar; the club link with a Copy button in the footer in place of a
   fixed bit.ly link; the games search (complexity band, host, BGG mechanism) beside the people
   search; published tables on the board 4 page, linked from the night once published; "Join the
@@ -1899,7 +2076,7 @@ paper.
   trail.
 - **SC-007**: Members rate the app at least as easy as the sheet in the monthly three-question poll.
 - **SC-008**: Slice 1 is done only when every journey in tasks.md, "Slice 1 done: end-to-end
-  journeys", works on the deployed site, has been used by hand there on a phone and a desktop, and
+  journeys", except J17 (withdrawn), J31 (release 1, after this slice) and J32 (release 2), works on the deployed site, has been used by hand there on a phone and a desktop, and
   its E2E test passes (AGENTS.md: no feature goes to Martin until its automated tests pass and it has
   been used by hand on the deployed site with real data, on a phone as well as a desktop).
 

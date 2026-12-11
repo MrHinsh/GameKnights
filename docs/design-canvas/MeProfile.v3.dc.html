@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My account – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body style="margin: 0; background: #F5F3EE">
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh; background: #F5F3EE">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a><span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span>
+      </nav>
+      <button aria-haspopup="menu" style="font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #FDB515; box-shadow: inset 0 -3px 0 #FDB515; white-space: nowrap">Person 07 ▾</button>
+    </div>
+  </header>
+
+  <main style="max-width: 760px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+    <aside aria-labelledby="whatsnew" style="background: #fff; border-radius: 16px; padding: 18px 22px; border: 2px dashed #FDB515">
+      <h2 id="whatsnew" style="margin: 0 0 8px; font: 800 20px Outfit, sans-serif">What's new on this board <span style="font: 500 13px Inter, sans-serif; color: #555">(v3 · awaiting approval · decided 2026-12-11)</span></h2>
+      <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6">
+        <li>Sign-in is shown read-only: "Signed in with Google as {name or email}". It is never changed on the site.</li>
+        <li>"Notifications email": where the club's emails go. It starts as the email you signed in with, and you can change it here.</li>
+        <li>The confirmation state of a changed notifications email, and what happens with no notifications email.</li>
+        <li>Open for Martin: whether a changed email must be confirmed by a link (proposed: yes when the site can send email), and whether organisers see it (proposed: no).</li>
+      </ul>
+    </aside>
+    <p style="margin: 0; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Desktop · member · /me · draft 2026-12-11</p>
+    <div>
+      <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">My account</h1>
+      <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">Your name, how you sign in, where your emails go, and your usernames.</p>
+    </div>
+
+    <section aria-labelledby="signin" style="background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 10px">
+      <h2 id="signin" style="margin: 0; font: 800 24px Outfit, sans-serif"><span style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-right: 6px; vertical-align: middle">NEW</span>Sign-in</h2>
+      <p style="margin: 0; font-size: 16px; font-weight: 500">Signed in with Google as person07@example.org</p>
+      <p style="margin: 0; font-size: 13px; color: #555">Your sign-in is handled by the club's sign-in service, not by this site, and is not changed here. Your notifications email below can be different.</p>
+    </section>
+
+    <form aria-labelledby="you" style="background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 16px">
+      <h2 id="you" style="margin: 0; font: 800 24px Outfit, sans-serif">You</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Your name<input value="Person 07" maxlength="40" style="font: 500 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 1px solid #8C8C8C; padding: 0 12px; box-sizing: border-box; background: #fff; color: #141414; width: 100%"><span style="font-size: 13px; font-weight: 400; color: #555">How you show on nights and tables. 1 to 40 characters, and no one else in the club may have it.</span></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">BGG username<input value="person07" placeholder="Your BGG username" style="font: 500 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 1px solid #8C8C8C; padding: 0 12px; box-sizing: border-box; background: #fff; color: #141414; width: 100%"><span style="font-size: 13px; font-weight: 400; color: #555">Used for the club Collection and want-to-play.</span></label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Board Game Arena username (optional)<input value="" placeholder="Your Board Game Arena username" style="font: 500 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 1px solid #8C8C8C; padding: 0 12px; box-sizing: border-box; background: #fff; color: #141414; width: 100%"><span style="font-size: 13px; font-weight: 400; color: #555">For planning online games.</span></label>
+      <div style="display: flex; gap: 12px"><button style="font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: #FDB515; color: #111">Save</button><button type="reset" style="font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Cancel</button></div>
+    </form>
+
+    <form aria-labelledby="notifyemail" style="background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 16px; outline: 2px dashed #FDB515; outline-offset: 4px">
+      <h2 id="notifyemail" style="margin: 0; font: 800 24px Outfit, sans-serif"><span style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-right: 6px; vertical-align: middle">NEW</span>Notifications email</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Send the club's emails to<input type="email" value="p07.games@example.net" style="font: 500 15px Inter, sans-serif; min-height: 44px; border-radius: 10px; border: 1px solid #8C8C8C; padding: 0 12px; box-sizing: border-box; background: #fff; color: #141414; width: 100%"><span style="font-size: 13px; font-weight: 400; color: #555">It started as the email you signed in with. Change it to have the club's emails sent somewhere else. Which emails you get is set on Notifications.</span></label>
+      <div style="display: flex; gap: 12px"><button style="font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: #FDB515; color: #111">Save</button></div>
+
+      <p style="margin: 0; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #555">States</p>
+      <div role="status" style="background: #FFF1CC; border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #3D2A00"><strong>Waiting for you to confirm.</strong> We sent a link to p07.games@example.net. Emails keep going to person07@example.org until you open it. <a href="#" style="color: #1767B5">Send it again</a></div>
+      <div role="status" style="background: #E3F1E6; border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #12391C"><strong>Confirmed.</strong> The club's emails go to p07.games@example.net.</div>
+      <div role="status" style="background: #F0EEE8; border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #3D3D3D"><strong>Saved.</strong> This club can't send email yet, so there is nothing to confirm; it will be used once email is turned on.</div>
+      <div role="status" style="background: #F0EEE8; border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #3D3D3D"><strong>No notifications email.</strong> You won't get any emails from the club until you add one.</div>
+      <p style="margin: 0; font-size: 12px; font-weight: 600; color: #7A4B00; background: #FFF1CC; border-radius: 6px; padding: 4px 8px">[Open for Martin] (a) Confirm a changed email by a link before use when the site can send email; with no email set up, store it unconfirmed (proposed). (b) Organisers do not see members' notifications emails (proposed).</p>
+    </form>
+
+    <nav aria-label="Your settings" style="background: #fff; border-radius: 16px; padding: 8px 24px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); display: flex; flex-direction: column">
+      <a href="Notifications.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; text-decoration: none; color: #141414"><span><strong style="display: block; font-size: 17px">Notifications</strong><span style="font-size: 13px; color: #555">Email and browser notifications for each step of a night · 5 of 7 on</span></span><span aria-hidden="true">›</span></a>
+      <a href="McpPage.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid #E7E3D9; text-decoration: none; color: #141414"><span><strong style="display: block; font-size: 17px">Use with your AI assistant</strong><span style="font-size: 13px; color: #555">How to connect an AI assistant to the club through MCP</span></span><span aria-hidden="true">›</span></a>
+    </nav>
+  </main>
+
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
