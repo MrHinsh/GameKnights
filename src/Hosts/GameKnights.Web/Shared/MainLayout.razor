@@ -18,7 +18,7 @@
         <header class="topbar">
             <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
             <nav class="areas" aria-label="Main">
-                <a href="@NightsHref" class="@(Area == "" ? "active" : null)" aria-current="@(Area == "" && !OnPastNights ? "page" : null)">Nights</a>
+                <a href="@NightsHref" class="@(Area == "" ? "active" : null)" aria-current="@(Area == "" && !OnPastNights && !OnCollection ? "page" : null)">Nights</a>
 
                 @if (organiser)
                 {
@@ -31,6 +31,11 @@
             </nav>
             @* Layout C: Past nights sits under Nights (decided 2026-12-10, board 20), beside the main areas. *@
             <a href="/past-nights" class="areas-sub @(OnPastNights ? "active" : null)" aria-current="@(OnPastNights ? "page" : null)">Past nights</a>
+            @* Collection sits under Nights the same way, for club members only (NM-38). *@
+            @if (context.User.IsInRole("Member"))
+            {
+                <a href="/collection" class="areas-sub @(OnCollection ? "active" : null)" aria-current="@(OnCollection ? "page" : null)">Collection</a>
+            }
             <button type="button" class="link me-toggle" popovertarget="me-menu">@context.User.Identity?.Name <span aria-hidden="true">▾</span></button>
         </header>
         <div class="nav-progress" aria-hidden="true"></div>
@@ -39,6 +44,10 @@
             <a href="/me">My account</a>
             @* On a phone Past nights is reached from here and from Home, under Nights on a wide screen. *@
             <a href="/past-nights" class="me-past">Past nights</a>
+            @if (context.User.IsInRole("Member"))
+            {
+                <a href="/collection" class="me-past">Collection</a>
+            }
             @if (admin)
             {
                 @* On a phone Admin sits under Me (on a wide screen it is in the header as well). *@
@@ -142,6 +151,7 @@
     };
 
     private bool OnPastNights => Path == "/past-nights";
+    private bool OnCollection => Path == "/collection";
 
     private bool Under(string href) => href == "/organiser" ? Path == href : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal);
 

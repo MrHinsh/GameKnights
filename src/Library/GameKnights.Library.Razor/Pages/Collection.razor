@@ -1,5 +1,5 @@
 @page "/collection"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Member")]
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav

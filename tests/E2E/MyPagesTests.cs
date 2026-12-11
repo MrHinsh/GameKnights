@@ -77,7 +77,7 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(page.Locator("a[href*='ai-assistant']")).ToHaveCountAsync(0);
 
         // Layout C: Past nights sits under Nights in the header, and in the Me menu on a phone.
-        await Assertions.Expect(page.Locator(phone ? "#me-menu a.me-past" : "header a.areas-sub")).ToHaveAttributeAsync("href", "/past-nights");
+        await Assertions.Expect(page.Locator(phone ? "#me-menu a.me-past" : "header a.areas-sub").First).ToHaveAttributeAsync("href", "/past-nights");
         await NoSideScrollAsync(page);
         await Shot(page, phone ? "home-phone-375.png" : "home-desktop-1280.png");
     }

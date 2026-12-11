@@ -191,6 +191,39 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.Locator("a[href*='ai-assistant']")).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_member_reaches_Collection_under_Nights_and_a_visitor_has_no_link_and_is_sent_to_sign_in(bool phone)
+    {
+        var page = await SignInAsync("Dana Player", "/sign-in", phone);
+        var collection = phone
+            ? page.GetByRole(AriaRole.Navigation, new() { Name = "Me" }).GetByRole(AriaRole.Link, new() { Name = "Collection" })
+            : page.Locator("header.topbar a.areas-sub", new() { HasText = "Collection" });
+        if (phone)
+        {
+            await Tabs(page).GetByRole(AriaRole.Button, new() { Name = "Me" }).TapAsync();
+            await Assertions.Expect(page.Locator("header.topbar a.areas-sub", new() { HasText = "Collection" })).ToBeHiddenAsync();
+        }
+
+        await Assertions.Expect(collection).ToBeVisibleAsync();
+        await Assertions.Expect(collection).ToHaveAttributeAsync("href", "/collection");
+        await collection.ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/collection$"));
+        if (!phone)
+        {
+            await Assertions.Expect(page.Locator("header.topbar a.areas-sub.active")).ToHaveTextAsync("Collection");
+        }
+
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"), "The page scrolls sideways.");
+
+        var visitor = await (await app.Browser.NewContextAsync(new() { ViewportSize = phone ? new() { Width = 375, Height = 812 } : new() { Width = 1280, Height = 900 } })).NewPageAsync();
+        await visitor.GotoAsync(app.BaseUrl + "/");
+        await Assertions.Expect(visitor.Locator("a[href='/collection']")).ToHaveCountAsync(0);
+        await visitor.GotoAsync(app.BaseUrl + "/collection");
+        await Assertions.Expect(visitor).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sign-in"));
+    }
+
     [Fact]
     public async Task An_organiser_who_is_not_a_system_admin_is_refused_on_admin_pages_and_has_no_Admin_link()
     {
