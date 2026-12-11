@@ -22,7 +22,8 @@ public sealed class HostCallScreen(
     INominate nominate,
     GameKnights.People.Contracts.IPeopleQueries people,
     CurrentMember current,
-    GameKnights.Seating.Contracts.IManagePlacementRules policies)
+    GameKnights.Seating.Contracts.IManagePlacementRules policies,
+    GameKnights.Seating.Contracts.ISeatingQueries seating)
 {
     public async Task<ApiResult<HostCallView>> GetAsync(CancellationToken ct)
     {
@@ -59,12 +60,17 @@ public sealed class HostCallScreen(
         // The count of voters who need a teach for each of the host's games, never who (FR-016d, T170).
         IReadOnlyList<BallotDto> ballots = mine.Count == 0 ? [] : await selection.GetBallotsAsync(nightId, ct);
         int NeedsTeach(GameId game) => ballots.Count(b => b.Teach is { } t && t.TryGetValue(game, out var a) && a == TeachAnswer.NeedsTeach);
+        // Each of the host's own games' points so far (FR-016c): FR-022's points, from the ballots with the night's points per rank.
+        var snapshot = await selection.GetNightSettingsAsync(nightId, ct);
+        var points = await seating.GetNightPointsAsync(nightId, ct)
+            ?? new GameKnights.Seating.Contracts.PointsPerRank(snapshot.BordaFirst, snapshot.BordaSecond, snapshot.BordaThird, snapshot.BordaOk);
+        var voterBallots = ballots.Select(b => new GameKnights.Seating.Contracts.VoterBallot(b.PersonId, b.Ranks, b.Ok)).ToList();
 
         return ApiResult<HostCallView>.Success(new HostCallView(
             nightId.Value,
             night.Date,
             hostCall is null ? null : new PhaseView(hostCall.Kind.ToString(), hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString()),
-            (await selection.GetNightSettingsAsync(nightId, ct)).MaxNominationsPerHost,
+            snapshot.MaxNominationsPerHost,
             role == RoleDto.Organiser || hostCall?.State == PhaseStateDto.Open,
             mine.Where(m => details.ContainsKey(m.GameId))
                 .Select(m => new MyNominationView(
@@ -85,7 +91,8 @@ public sealed class HostCallScreen(
                     m.h.TutorialLink,
                     NeedsTeach(m.GameId),
                     m.h.TableTeach,
-                    tableTeachByDefault))
+                    tableTeachByDefault,
+                    points.For(m.GameId, voterBallots)))
                 .OrderByDescending(m => m.Preferred).ThenBy(m => m.Game.Name)
                 .ToList()));
     }

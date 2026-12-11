@@ -534,6 +534,8 @@ public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
     public async Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetAsync(night, ct))?.Published?.Select(t => t.ToDto()).ToList();
 
+    public async Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) =>
+        (await repo.GetAsync(night, ct))?.Points;
 }
 
 /// <summary>A merged name-only member's seats and hosting move to their account, on every game night.</summary>

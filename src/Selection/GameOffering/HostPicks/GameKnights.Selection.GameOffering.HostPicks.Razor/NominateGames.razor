@@ -78,6 +78,8 @@
                         <button aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
                     }
                 </div>
+                @* The game's points so far, for the host's own games only (FR-016c): a view of the ballots that decides nothing. *@
+                <p class="note" data-points="@n.Points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @n.Points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
                 <p class="note" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
                 @* The host's table-teach switch for their own table (FR-046a, T221; boards 1 and 18). *@
                 <div class="row wrap table-teach">

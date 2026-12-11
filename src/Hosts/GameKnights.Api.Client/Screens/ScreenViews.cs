@@ -71,12 +71,13 @@ public sealed record SeatingView(
 /// <summary>
 /// One of the host's nominations: players default to BGG's range (AllowedMax is BGG's suggestion, higher when a chosen BGG expansion
 /// supports more, not a limit); Available is BGG's expansion list less those already added (FR-037). NeedsTeach is how
-/// many voters said they need a teach for the game, with no names (FR-016d, T170).
+/// many voters said they need a teach for the game, with no names (FR-016d, T170). Points are the game's points so far, from the
+/// ballots with the night's points per rank (FR-016c, FR-022): the host sees them for their own games only.
 /// </summary>
 public sealed record MyNominationView(
     Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
     IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax,
-    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0, bool? TableTeach = null, bool TableTeachByDefault = false)
+    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0, bool? TableTeach = null, bool TableTeachByDefault = false, decimal Points = 0)
 {
     /// <summary>Whether this table gets table teach: the host's switch, else the club's policy (FR-046a, T221).</summary>
     public bool TableTeachOn => TableTeach ?? TableTeachByDefault;

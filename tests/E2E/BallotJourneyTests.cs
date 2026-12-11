@@ -99,6 +99,51 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         }
     }
 
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task A_host_sees_the_points_for_their_own_games_and_no_one_elses(int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var page = await NewPageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + "/host-call");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await WaitUntilLive(page);
+        await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
+
+        // Alex offers Wingspan: its points so far show on Alex's own nomination (FR-016c).
+        var wingspan = page.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" });
+        var before = Points(await wingspan.Locator("[data-points]").GetAttributeAsync("data-points"));
+        await Assertions.Expect(wingspan).ToContainTextAsync("Points so far:");
+
+        // Someone ranks Wingspan 1st: the host's view adds the night's points for 1st.
+        using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+        var night = "/api" + app.NightPath;
+        var joined = await http.PostAsJsonAsync(night + "/registrations", new { name = $"Wanda{width}" }, ct);
+        joined.EnsureSuccessStatusCode();
+        var voter = (await joined.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("id").GetGuid();
+        var view = await http.GetFromJsonAsync<JsonElement>(night, ct);
+        var wingspanId = view.GetProperty("offeredGames").EnumerateArray().First(g => g.GetProperty("game").GetProperty("name").GetString() == "Wingspan").GetProperty("game").GetProperty("id").GetGuid();
+        (await http.PutAsJsonAsync($"{night}/ballots/{voter}", new { ranks = new[] { wingspanId }, ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }, ct)).EnsureSuccessStatusCode();
+        decimal first;
+        using (var scope = app.Services.CreateScope())
+        {
+            first = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSettingsAsync(app.CurrentNight, ct)).BordaFirst;
+        }
+
+        await page.ReloadAsync();
+        await WaitUntilLive(page);
+        await Assertions.Expect(wingspan.Locator("[data-points]")).ToHaveAttributeAsync("data-points", (before + first).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        // No one else's points: the night's page shows none, to the host or anyone.
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await WaitUntilLive(page);
+        await Assertions.Expect(page.GetByText("Points so far")).ToHaveCountAsync(0);
+        Assert.DoesNotContain("\"points\"", await http.GetStringAsync(night, ct));
+    }
+
+    private static decimal Points(string? value) => decimal.Parse(value!, System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>A one-off night opened with STV, one game offered by an organiser, voting open.</summary>
     private async Task<(GameNightId Night, string Game)> StvNightAsync(int width, CancellationToken ct)
     {
