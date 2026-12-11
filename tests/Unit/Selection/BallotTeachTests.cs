@@ -50,6 +50,31 @@ public class BallotTeachTests
     }
 
     [Fact]
+    public void Saving_picks_without_answers_keeps_the_answers_for_games_still_listed()
+    {
+        var b = New();
+        Cast(b, [A, B], teach: new() { [A] = TeachAnswer.NeedsTeach, [B] = TeachAnswer.KnowsGame });
+
+        // Picks and teaching are one ballot: a save that sends no answers does not wipe them.
+        Assert.Null(Cast(b, [B, C]));
+
+        Assert.Equal(TeachAnswer.KnowsGame, Assert.Single(b.Teach).Value);
+        Assert.Equal(B, b.Teach.Keys.Single());
+    }
+
+    [Fact]
+    public void Saving_picks_with_answers_replaces_them()
+    {
+        var b = New();
+        Cast(b, [A, B], teach: new() { [A] = TeachAnswer.NeedsTeach, [B] = TeachAnswer.KnowsGame });
+
+        Cast(b, [A, B], teach: new() { [B] = TeachAnswer.NeedsTeach });
+
+        Assert.Equal(TeachAnswer.NeedsTeach, Assert.Single(b.Teach).Value);
+        Assert.Equal(B, b.Teach.Keys.Single());
+    }
+
+    [Fact]
     public void Answers_for_a_withdrawn_game_are_not_effective()
     {
         var b = New();
@@ -83,6 +108,12 @@ public class BallotTeachTests
 
         var parsed = TeachAnswers.Parse(new Dictionary<Guid, string> { [a] = "needsteach", [b] = "maybe" });
 
-        Assert.Equal(TeachAnswer.NeedsTeach, Assert.Single(parsed).Value);
+        Assert.Equal(TeachAnswer.NeedsTeach, Assert.Single(parsed!).Value);
+    }
+
+    [Fact]
+    public void No_answers_sent_parse_as_none_given_so_the_ballot_keeps_its_own()
+    {
+        Assert.Null(TeachAnswers.Parse(null));
     }
 }

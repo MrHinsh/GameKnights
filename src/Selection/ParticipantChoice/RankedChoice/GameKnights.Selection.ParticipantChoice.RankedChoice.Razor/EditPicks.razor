@@ -1,3 +1,5 @@
+@inject IClubApi Api
+@inject NavigationManager Nav
 @* Ranked choice's vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game, OK and
    no marks (hidden where votes are counted by STV, FR-016b), and the ranked list, reordered by buttons (FR-016, FR-033). *@
 
@@ -27,12 +29,12 @@
         }
     </ol>
     <div class="row">
-        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="() => Save.InvokeAsync(new BallotInput(Ranks, View.ShowOkMarks ? Ok : [], View.ShowOkMarks ? No : []))">Save picks</button>
+        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="SaveBallot">Save picks</button>
         <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
         <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.FirstName can't come</button>
     </div>
 
-    <TeachAnswers Games="View.OfferedGames" NightId="View.GameNightId" PersonId="Who.Id" />
+    <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="() => _changed = true" Busy="Busy" />
 </section>
 
 <ul class="games" aria-label="Games to pick from">
@@ -93,18 +95,57 @@
     private List<Guid> Ok = [];
     private List<Guid> No = [];
 
+    /// <summary>The teach answers being edited (FR-016d), saved with the picks as one ballot.</summary>
+    private Dictionary<Guid, string> Teach = [];
+
+    /// <summary>The ballot's answers were read; until then, with none given here, saving keeps the ballot's own.</summary>
+    private bool _teachLoaded;
+
     private IReadOnlyList<OfferedGameView> Shown => Games ?? View.OfferedGames;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
             _changed = false;
             Ranks = Who.Picks.Take(View.MaxRanks).ToList();
-            Ok = Who.Ok.ToList();
-            No = (Who.No ?? []).ToList();
+            Ok = View.ShowOkMarks ? Who.Ok.ToList() : [];
+            No = View.ShowOkMarks ? (Who.No ?? []).ToList() : [];
+            Teach = [];
+            _teachLoaded = false;
+            // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
+            var r = Link is { } link ? await Api.GetBallotAsync(link, View.GameNightId, Who.Id) : await Api.GetMyBallotAsync(View.GameNightId);
+            if (r.Ok && r.Value?.PersonId == Who.Id && _editing?.Id == Who.Id)
+            {
+                Teach = new Dictionary<Guid, string>(r.Value.Teach ?? new Dictionary<Guid, string>());
+                _teachLoaded = true;
+            }
         }
+    }
+
+    /// <summary>The club link when the page is on it (/n/{link}/…); null when signed in.</summary>
+    private string? Link
+    {
+        get
+        {
+            var path = new Uri(Nav.Uri).AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            return path.Length >= 2 && path[0] == "n" ? Uri.UnescapeDataString(path[1]) : null;
+        }
+    }
+
+    /// <summary>The games the teach answers are for: those on the picks being edited, ranked then OK (FR-016d).</summary>
+    private IReadOnlyList<OfferedGameView> Listed =>
+        Ranks.Concat(View.ShowOkMarks ? Ok : []).Distinct()
+            .Select(id => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
+
+    /// <summary>Picks, marks and teach answers are saved together as one ballot.</summary>
+    private Task SaveBallot()
+    {
+        var ok = View.ShowOkMarks ? Ok : [];
+        var listed = Ranks.Concat(ok).ToHashSet();
+        var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+        return Save.InvokeAsync(new BallotInput(Ranks, ok, View.ShowOkMarks ? No : [], _teachLoaded || teach.Count > 0 ? teach : null));
     }
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };

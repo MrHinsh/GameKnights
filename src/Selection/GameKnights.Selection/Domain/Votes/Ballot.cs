@@ -61,7 +61,11 @@ public sealed class Ballot
         return [.. cast, .. defaults];
     }
 
-    /// <summary>Replace the ballot's contents once the night's participant choice option accepts them.</summary>
+    /// <summary>
+    /// Replace the ballot's contents once the night's participant choice option accepts them. Picks and
+    /// teach answers are one ballot (FR-016d): <paramref name="teach"/> replaces the answers when given; when
+    /// not given (null) the answers already on the ballot stay for the games still listed.
+    /// </summary>
     public Refusal? Cast(
         IParticipantChoicePolicy choice, SelectionClubSettings club,
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
@@ -77,7 +81,7 @@ public sealed class Ballot
         _ranks = [.. ranks];
         _ok = [.. ok];
         _no = [.. no];
-        _teach = Listed(teach);
+        _teach = Listed(teach ?? _teach);
         Channel = channel;
         IsProxy = isProxy;
         UpdatedAt = now;
