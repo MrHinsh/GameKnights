@@ -353,6 +353,47 @@
       "w": 390,
       "x": 1360,
       "y": 26500
+    },
+    "FirstSteps.dc.html": {
+      "expand": "fill",
+      "h": 2400,
+      "is_interactive": true,
+      "title": "35 · First steps on the night page (awaiting approval)",
+      "w": 1280,
+      "x": 0,
+      "y": 32000
+    },
+    "FirstStepsHome.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "35b · Home with First steps (awaiting approval)",
+      "w": 1280,
+      "x": 1360,
+      "y": 32000
+    },
+    "FirstStepsPhone.dc.html": {
+      "h": 1300,
+      "is_interactive": true,
+      "title": "35c · First steps (phone; awaiting approval)",
+      "w": 390,
+      "x": 2720,
+      "y": 32000
+    },
+    "HowItWorks.dc.html": {
+      "expand": "fill",
+      "h": 1900,
+      "title": "36 · How it works (awaiting approval)",
+      "w": 1280,
+      "x": 3190,
+      "y": 32000
+    },
+    "HowItWorksPhone.dc.html": {
+      "h": 1800,
+      "title": "36b · How it works (phone; awaiting approval)",
+      "w": 390,
+      "x": 4550,
+      "y": 32000
     }
   },
   "createdOnFiles": {
@@ -459,7 +500,12 @@
     "PastNight.dc.html",
     "PastNightPhone.dc.html",
     "Stats.dc.html",
-    "StatsPhone.dc.html"
+    "StatsPhone.dc.html",
+    "FirstSteps.dc.html",
+    "FirstStepsHome.dc.html",
+    "FirstStepsPhone.dc.html",
+    "HowItWorks.dc.html",
+    "HowItWorksPhone.dc.html"
   ],
   "pages": [],
   "title": "South Side Board Games – site design"

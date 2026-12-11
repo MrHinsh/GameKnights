@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First steps – phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1767B5}
+.help{margin:0;font-size:13px;color:#555}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.p1{background:#FDB515;color:#111}.p2{background:#2B8FE0;color:#fff}.p3{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
+h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.seg{display:flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden}
+.seg button{flex:1;font:600 13px Inter,sans-serif;min-height:40px;border:0;background:transparent;cursor:pointer;color:#111}
+.seg button[aria-pressed="true"]{background:#111;color:#fff}
+.fs{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.fs-head{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:44px;width:100%}
+.bar{height:6px;background:#E7E3D9;border-radius:999px;overflow:hidden}
+.bar>div{height:100%;background:#FDB515}
+.num{width:24px;height:24px;flex:none;border-radius:999px;background:#2B8FE0;color:#fff;font:800 12px Outfit,sans-serif;display:inline-flex;align-items:center;justify-content:center}
+.num.done{background:#FDB515;color:#111}.num.later{background:#111}
+.link{background:none;border:0;font:600 13px Inter,sans-serif;color:#1767B5;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+.who{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.who li{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #141414">
+  <div style="padding: 10px 16px; background: #fff; border-bottom: 1px solid #E7E3D9; display: flex; flex-direction: column; gap: 8px">
+    <p style="margin: 0; font: 800 12px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #1767B5">Board 35c · phone · draft 2026-12-11, awaiting approval</p>
+    <div class="seg" role="group" aria-label="Viewing as"><button aria-pressed="{{isVisitor}}" onClick="{{asVisitor}}">Visitor (name only)</button><button aria-pressed="{{isMember}}" onClick="{{asMember}}">Signed-in member</button></div>
+    <button class="link" onClick="{{reset}}" style="align-self: flex-start; min-height: 32px; padding: 0">Start again</button>
+  </div>
+
+  <header style="background: #0B0B0B; color: #fff; padding: 14px 16px 22px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 52px; height: 52px">
+      <span style="font: 800 13px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2B8FE0">Game night</span>
+      <sc-if value="{{isVisitor}}" hint-placeholder-val="{{ true }}"><a href="#" style="margin-left: auto; background: #FDB515; color: #111; text-decoration: none; font-weight: 600; padding: 0 14px; min-height: 44px; display: flex; align-items: center; border-radius: 10px">Sign in</a></sc-if>
+    </div>
+    <h1 style="margin: 14px 0 4px; font: 900 30px/1.05 Outfit, sans-serif">Monday <span style="color: #FDB515">14 December</span></h1>
+    <p style="margin: 0; font-size: 14px; color: #D9D9D9">[Start]–[Close] · [Venue name], Glasgow</p>
+    <p style="margin: 8px 0 0; font-size: 14px; color: #D9D9D9">28 / 40 places · voting open until Saturday</p>
+  </header>
+
+  <div style="padding: 12px 16px 0">
+    <sc-if value="{{showCard}}" hint-placeholder-val="{{ true }}">
+      <section class="fs" aria-label="First steps">
+        <button class="fs-head" aria-expanded="{{open}}" onClick="{{toggle}}">
+          <span class="num">{{curNo}}</span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 12px; color: #555">First steps · step {{curNo}} of 4</span><strong style="font: 800 16px Outfit, sans-serif">{{step.title}}</strong></span>
+          <span aria-hidden="true" style="font-size: 18px">{{chev}}</span>
+        </button>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="{{doneCount}}" aria-label="Steps done"><div style="width: {{pct}}"></div></div>
+        <sc-if value="{{closed}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 6px">
+            <button class="btn" onClick="{{doCur}}" style="background: #2B8FE0; color: #fff">{{step.btn}}</button>
+            <sc-if value="{{step.skip}}" hint-placeholder-val="{{ false }}"><button class="link" onClick="{{tickCur}}">Skip</button></sc-if>
+            <button class="link" onClick="{{hide}}" style="margin-left: auto; color: #555">Hide</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+          <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+              <li style="display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; {{s.ring}}">
+                <span class="num {{s.cls}}">{{s.mark}}</span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-size: 14px">{{s.title}}</strong><span class="help">{{s.line}}</span></span>
+                <sc-if value="{{s.todo}}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{s.go}}" style="background: #F0EDE5; color: #111; min-height: 40px; padding: 0 10px; font-size: 13px">{{s.btn}}</button></sc-if>
+              </li>
+            </sc-for>
+          </ol>
+          <button class="link" onClick="{{hide}}" style="align-self: flex-end; color: #555">Hide</button>
+        </sc-if>
+      </section>
+    </sc-if>
+    <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+      <section class="fs" aria-live="polite" style="flex-direction: row; align-items: center; gap: 10px">
+        <span class="num done">✓</span>
+        <span style="flex: 1; display: flex; flex-direction: column"><strong style="font: 800 15px Outfit, sans-serif">You're all set for Monday 14 December</strong><a href="HowItWorksPhone.dc.html" style="font-size: 13px; font-weight: 600">How it works</a></span>
+        <button class="link" onClick="{{hide}}" style="color: #555">Hide</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{hidden}}" hint-placeholder-val="{{ false }}"><p class="help">First steps hidden. <button class="link" onClick="{{unhide}}">Show it again</button> (board control)</p></sc-if>
+  </div>
+
+  <section id="p-coming" style="margin: 16px 16px 0; background: #FDB515; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+    <h2 class="sec">Coming along?</h2>
+    <sc-if value="{{isVisitor}}" hint-placeholder-val="{{ true }}">
+      <p style="margin: 0; font-size: 14px">No account needed. Add your name, then pick your top 3.</p>
+      <div style="display: flex; gap: 8px"><input aria-label="Your name" autocomplete="given-name" style="flex: 1; min-width: 0; min-height: 44px; border: 2px solid #111; border-radius: 10px; padding: 0 12px; font: 15px Inter, sans-serif; background: #fff"><button class="btn" onClick="{{tick0}}" style="background: #0B0B0B; color: #fff">Add me</button></div>
+    </sc-if>
+    <sc-if value="{{isMember}}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{tick0}}" style="background: #0B0B0B; color: #fff; align-self: flex-start">I'm coming on Monday</button></sc-if>
+  </section>
+
+  <section id="p-who" style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 10px">
+    <h2 class="sec">Who's coming (28)</h2>
+    <ul class="who">
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+        <li><strong>{{p.name}}</strong><div style="display: flex; flex-wrap: wrap; gap: 4px"><span class="pill p1">1 {{p.a}}</span><span class="pill p2">2 {{p.b}}</span><span class="pill p3">3 {{p.c}}</span></div></li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <section id="p-games" style="padding: 20px 16px; display: flex; flex-direction: column; gap: 10px">
+    <h2 class="sec">Games offered (34)</h2>
+    <p class="help">The game finder and cards are as on board 3.</p>
+    <a id="p-host" href="#" class="btn" style="background: #fff; color: #111; box-shadow: inset 0 0 0 2px #111; align-self: flex-start">Bringing a game? Offer one</a>
+  </section>
+
+  <nav aria-label="Tabs" style="position: sticky; bottom: 0; background: #fff; border-top: 1px solid #E7E3D9; height: 56px; display: flex; font-size: 13px">
+    <a href="NightsList.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #1767B5; font-weight: 700; text-decoration: none; box-shadow: inset 0 3px 0 #1767B5">Nights</a>
+    <a href="#" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Me</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'visitor', done: [false, false, false, false], hidden: false, open: false }; }
+  tick(i) { const d = this.state.done.slice(); d[i] = true; this.setState({ done: d }); }
+  go(i, target) { const el = target && document.getElementById(target); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); this.tick(i); }
+  renderVals() {
+    const s = this.state, vis = s.mode === 'visitor', d = s.done;
+    const cur = d.indexOf(false), all = cur === -1;
+    const S = [
+      { title: "Say you're coming", line: vis ? 'Add your name. No account needed.' : "Tell us you'll be there.", btn: vis ? 'Add my name' : "I'm coming", target: 'p-coming' },
+      { title: 'Pick your top 3', line: 'Choose 3 games, best first.', btn: 'Pick games', target: 'p-games' },
+      { title: 'Offer a game (optional)', line: 'Bring one and host it, until Tuesday.', btn: 'Offer a game', target: 'p-host', skip: true },
+      { title: 'See your table', line: 'Shown here when tables are published.', btn: 'Got it', target: null }
+    ];
+    const ci = all ? 3 : cur;
+    const steps = S.map((x, i) => ({
+      title: x.title, line: x.line, btn: x.btn, todo: !d[i],
+      cls: d[i] ? 'done' : i === cur ? '' : 'later', mark: d[i] ? '✓' : String(i + 1),
+      ring: i === cur ? 'box-shadow: inset 0 0 0 2px #2B8FE0' : '', go: () => this.go(i, x.target)
+    }));
+    const n = d.filter(Boolean).length;
+    const people = [['Alex R', "Santa's Workshop", 'Planet Unknown', 'Codenames'], ['Bea M', 'Greenwood', 'Molly House', 'Cascadia'], ['Callum T', 'Cascadia', 'Salamandra', 'Planet Unknown'], ['Dana W', 'Mechs vs. Minions', 'Flamme Rouge', 'Takenoko']].map((p) => ({ name: p[0], a: p[1], b: p[2], c: p[3] }));
+    return {
+      isVisitor: vis, isMember: !vis,
+      asVisitor: () => this.setState({ mode: 'visitor' }), asMember: () => this.setState({ mode: 'member' }),
+      reset: () => this.setState({ done: [false, false, false, false], hidden: false, open: false }),
+      hide: () => this.setState({ hidden: true }), unhide: () => this.setState({ hidden: false }),
+      toggle: () => this.setState({ open: !s.open }), open: s.open, closed: !s.open, chev: s.open ? '▴' : '▾',
+      step: S[ci], curNo: ci + 1, doneCount: n, pct: (n * 25) + '%', steps,
+      doCur: () => this.go(ci, S[ci].target), tickCur: () => this.tick(ci), tick0: () => this.tick(0),
+      showCard: !s.hidden && !all, showDone: !s.hidden && all, hidden: s.hidden, people
+    };
+  }
+}
+</script>
+</body>
+</html>

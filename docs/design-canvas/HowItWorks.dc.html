@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How it works – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tl li{display:flex;gap:18px;position:relative;padding-bottom:22px}
+.tl li:not(:last-child)::before{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:#E7E3D9}
+.badge{width:44px;height:44px;flex:none;border-radius:999px;background:#111;color:#fff;font:900 20px Outfit,sans-serif;display:flex;align-items:center;justify-content:center}
+.tl li.last .badge{background:#FDB515;color:#111}
+.tl h3{margin:0 0 4px;font:800 20px/1.2 Outfit,sans-serif}
+.tl p{margin:0;font-size:16px;color:#3D3D3D;line-height:1.5;max-width:640px}
+.when{display:inline-block;margin-left:8px;font:600 13px Inter,sans-serif;color:#1767B5}
+.where{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.where a{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;background:#F0EDE5;color:#141414;text-decoration:none;height:100%;box-sizing:border-box}
+.where strong{font:800 17px Outfit,sans-serif}
+.good{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.5}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Person 07 ▾</button>
+    </div>
+  </header>
+
+  <main style="max-width: 1160px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px; flex: 1">
+    <p class="lbl" style="color: #1767B5">Board 36 · desktop · /how-it-works · for everyone, signed in or not · draft 2026-12-11, awaiting approval</p>
+    <div>
+      <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">How it works</h1>
+      <p style="margin: 10px 0 0; font-size: 18px; color: #3D3D3D; max-width: 680px">We meet every Monday to play board games. Here is how a club week runs, from hosts offering games to sitting down at a table.</p>
+    </div>
+
+    <section class="card" aria-labelledby="week">
+      <h2 id="week" class="sec">A club week</h2>
+      <ol class="tl">
+        <sc-for list="{{phases}}" as="p" hint-placeholder-count="5">
+          <li class="{{p.cls}}"><span class="badge" aria-hidden="true">{{p.n}}</span><div><h3>{{p.title}}<span class="when">{{p.when}}</span></h3><p>{{p.text}}</p></div></li>
+        </sc-for>
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="where">
+      <h2 id="where" class="sec">Where things are</h2>
+      <ul class="where">
+        <sc-for list="{{places}}" as="w" hint-placeholder-count="5">
+          <li><a href="{{w.href}}"><strong>{{w.name}}</strong><span style="font-size: 14px; color: #3D3D3D">{{w.text}}</span></a></li>
+        </sc-for>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="good">
+      <h2 id="good" class="sec">Good to know</h2>
+      <ul class="good">
+        <li><strong>You don't need an account.</strong> Add your name on the night's page and you're in.</li>
+        <li><strong>Hosts bring the game and count as players.</strong> A host plays at the table they run.</li>
+        <li><strong>You can change your picks</strong> any time until voting closes.</li>
+        <li><strong>Can't make it? That's fine.</strong> Tap "Can't make it" and your place goes to someone else.</li>
+      </ul>
+    </section>
+
+    <a href="FirstSteps.dc.html" class="btn" style="background: #FDB515; color: #111; align-self: flex-start">Go to Monday's night</a>
+    <p class="help">Linked from the footer of every page and from the welcome page. Placeholder names only.</p>
+  </main>
+
+  <footer style="background: #0B0B0B; color: #BDBDBD; padding: 28px 24px">
+    <div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; font-size: 14px">
+      <span><span style="color: #FDB515; font-weight: 700">South Side</span> <span style="color: #2B8FE0; font-weight: 700">Board Games</span> · Glasgow</span>
+      <span><a href="HowItWorks.dc.html" aria-current="page" style="color: #fff; font-weight: 600">How it works</a> · Share the sign-up: [club link]</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const phases = [
+      ['Host call', 'until Tuesday', 'Hosts offer the games they can bring. You can see what everyone else is offering.'],
+      ['Voting', 'until Saturday', 'Everyone picks their top 3 games. You can also mark other games as OK to play.'],
+      ['Building tables', 'after voting', 'The organisers seat people at tables. They use the points from everyone\'s picks.'],
+      ['Tables published', 'before Monday', 'You see which table you are on, the game and who is playing.'],
+      ['Monday night', '[Start]–[Close]', 'You come along and play. Find your table and say hello.']
+    ].map((p, i, a) => ({ n: i + 1, title: p[0], when: p[1], text: p[2], cls: i === a.length - 1 ? 'last' : '' }));
+    const places = [
+      ['Nights', 'NightsList.dc.html', 'The next night: who is coming, the games and your picks.'],
+      ['Past nights', 'PastNights.v2.dc.html', 'Every past night and who played what.'],
+      ['Collection', 'Collection.dc.html', 'The club\'s games and who owns them.'],
+      ['Stats', 'Stats.dc.html', 'What the club plays most, and what you play.'],
+      ['My account', 'MeProfile.dc.html', 'Your name, email and notifications.']
+    ].map((w) => ({ name: w[0], href: w[1], text: w[2] }));
+    return { phases, places };
+  }
+}
+</script>
+</body>
+</html>

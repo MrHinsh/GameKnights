@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home with First steps – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0B0B}
+.tile{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:150px;padding:22px;border-radius:18px;text-decoration:none;box-sizing:border-box;height:100%}
+.tile:hover{transform:translateY(-2px)}
+.dark{background:#1A1A1A;color:#fff;box-shadow:inset 0 0 0 2px #333}
+.t{font:800 24px Outfit,sans-serif}
+.p{font-size:14px;color:#D9D9D9}
+.s{font-size:14px;font-weight:600;color:#FDB515}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tbd{font-size:12px;font-weight:600;color:#111;background:#FFF1CC;border-radius:6px;padding:2px 6px}
+h2{margin:0 0 6px;font:800 24px Outfit,sans-serif}
+.sub{margin:0 0 14px;font-size:14px;color:#BDBDBD}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.fs{background:#1A1A1A;box-shadow:inset 0 0 0 2px #333;border-radius:18px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.fs h2{margin:0;font:800 20px Outfit,sans-serif}
+.bar{flex:0 0 120px;height:8px;background:#333;border-radius:999px;overflow:hidden}
+.bar>div{height:100%;background:#FDB515}
+.num{width:26px;height:26px;flex:none;border-radius:999px;background:#2B8FE0;color:#fff;font:800 13px Outfit,sans-serif;display:inline-flex;align-items:center;justify-content:center}
+.link{background:none;border:0;font:600 14px Inter,sans-serif;color:#fff;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #fff; min-height: 100vh; background: #0B0B0B">
+  <header style="background: #0B0B0B; color: #fff; border-bottom: 1px solid #262626">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a>
+      </nav>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Person 07 ▾</button>
+    </div>
+  </header>
+  <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+      <p style="margin: 0; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #2B8FE0">Board 35b · Home with First steps (compact) · draft 2026-12-11, awaiting approval</p>
+      <button class="btn" onClick="{{reset}}" style="margin-left: auto; background: #1A1A1A; color: #fff; box-shadow: inset 0 0 0 2px #333; min-height: 40px">Start again</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px">
+        <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 220px; height: 220px; display: block">
+        <div style="flex: 1 1 420px">
+          <p style="margin: 0 0 10px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #2B8FE0">Next game night</p>
+          <h1 style="margin: 0; font: 900 64px/1 Outfit, sans-serif">Monday <span style="color: #FDB515">14 December</span></h1>
+          <p style="margin: 14px 0 0; font-size: 18px; color: #D9D9D9">28 of 40 places taken · voting open until Saturday</p>
+          <a href="FirstSteps.dc.html" style="display: inline-flex; align-items: center; margin-top: 22px; min-height: 52px; padding: 0 26px; border-radius: 12px; background: #FDB515; color: #111; font: 800 18px Outfit, sans-serif; text-decoration: none">See who's coming and pick games</a>
+        </div>
+      </div>
+
+      <sc-if value="{{showCard}}" hint-placeholder-val="{{ true }}">
+        <section class="fs" aria-labelledby="fs-h">
+          <h2 id="fs-h">First steps</h2>
+          <span style="font-size: 14px; font-weight: 600; color: #BDBDBD" aria-live="polite">Step {{curNo}} of 4</span>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="{{doneCount}}" aria-label="Steps done"><div style="width: {{pct}}"></div></div>
+          <span style="display: flex; align-items: center; gap: 10px; flex: 1 1 340px; min-width: 0">
+            <span class="num">{{curNo}}</span>
+            <span style="display: flex; flex-direction: column"><strong style="font: 800 16px Outfit, sans-serif">{{step.title}}</strong><span style="font-size: 13px; color: #D9D9D9">{{step.line}}</span></span>
+          </span>
+          <button class="btn" onClick="{{next}}" style="background: #2B8FE0; color: #fff">{{step.btn}}</button>
+          <sc-if value="{{step.skip}}" hint-placeholder-val="{{ false }}"><button class="link" onClick="{{tick}}">Skip</button></sc-if>
+          <button class="link" onClick="{{hide}}" style="color: #BDBDBD">Hide</button>
+        </section>
+      </sc-if>
+      <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+        <section class="fs" aria-live="polite">
+          <span class="num" style="background: #FDB515; color: #111">✓</span>
+          <h2>You're all set for Monday 14 December</h2>
+          <a href="HowItWorks.dc.html" style="color: #FDB515; font-weight: 600">How it works</a>
+          <button class="link" onClick="{{hide}}" style="margin-left: auto; color: #BDBDBD">Hide</button>
+        </section>
+      </sc-if>
+      <sc-if value="{{hidden}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #BDBDBD">First steps hidden. <button class="link" onClick="{{unhide}}">Show it again</button> (board control)</p></sc-if>
+    </div>
+
+    <section aria-labelledby="yours">
+      <h2 id="yours">Your pages</h2>
+      <p class="sub">For every member.</p>
+      <ul class="grid">
+        <li><a href="NightsList.dc.html" class="tile dark"><span class="t">Nights</span><span class="p">Every scheduled night, the current one first.</span><span class="s">2 open now</span></a></li>
+        <li><a href="EditPicks.dc.html" class="tile" style="background: #2B8FE0; color: #fff"><span class="t">Your picks</span><span style="font-size: 14px">Rank the games you want to play on Monday.</span><span style="font-size: 14px; font-weight: 700">{{picksLine}}</span></a></li>
+        <li><a href="FirstSteps.dc.html" class="tile dark"><span class="t">Host games</span><span class="p">Offer games for Monday, with the other hosts' games in view.</span><span class="s">Open until Tuesday</span></a></li>
+        <li><a href="Tables.dc.html" class="tile dark"><span class="t">Your table</span><span class="p">Which table and game you're on.</span><span class="s">Out when voting closes</span></a></li>
+        <li><a href="PastNights.v2.dc.html" class="tile dark"><span class="t">Past nights</span><span class="p">Every past night with its tables and who played what.</span><span class="s">Last: Mon 7 December, 5 tables</span></a></li>
+        <li><a href="Collection.dc.html" class="tile dark"><span class="t">Collection</span><span class="p">The club's games and who owns them.</span><span class="s">2,730 games</span></a></li>
+        <li><a href="MeProfile.dc.html" class="tile dark"><span class="t">My account</span><span class="p">Your name, email and BGG username.</span><span class="s">BGG username not set</span></a></li>
+        <li><a href="Notifications.dc.html" class="tile dark"><span class="t">Notifications</span><span class="p">Email or browser alerts for each step of a night.</span><span class="s">5 of 7 on</span></a></li>
+      </ul>
+    </section>
+    <p style="margin: 0; font-size: 14px; color: #BDBDBD">The Organise and Admin sections are as on board 6b and are left out here. Home is for members; a visitor sees the welcome page, so this board has no visitor view.</p>
+  </main>
+  <footer style="background: #0B0B0B; color: #BDBDBD; padding: 28px 24px; border-top: 1px solid #262626">
+    <div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; font-size: 14px">
+      <span><span style="color: #FDB515; font-weight: 700">South Side</span> <span style="color: #2B8FE0; font-weight: 700">Board Games</span> · Glasgow</span>
+      <span><a href="HowItWorks.dc.html" style="color: #fff; font-weight: 600">How it works</a> · Share the sign-up: [club link]</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { done: 0, hidden: false }; }
+  renderVals() {
+    const s = this.state, all = s.done >= 4;
+    const S = [
+      { title: "Say you're coming", line: "Tell us you'll be there on Monday.", btn: "I'm coming" },
+      { title: 'Pick your top 3', line: 'Choose 3 games, best first.', btn: 'Pick games' },
+      { title: 'Offer a game (optional)', line: 'Bring one and host it, until Tuesday.', btn: 'Offer a game', skip: true },
+      { title: 'See your table', line: 'Shown on the night page when tables are published.', btn: 'Got it' }
+    ];
+    const tick = () => this.setState({ done: Math.min(4, s.done + 1) });
+    return {
+      step: S[Math.min(s.done, 3)], curNo: Math.min(s.done + 1, 4), doneCount: s.done, pct: (s.done * 25) + '%',
+      next: tick, tick, hide: () => this.setState({ hidden: true }), unhide: () => this.setState({ hidden: false }),
+      reset: () => this.setState({ done: 0, hidden: false }),
+      showCard: !s.hidden && !all, showDone: !s.hidden && all, hidden: s.hidden,
+      picksLine: s.done >= 2 ? '3 of 3 picked · change until Saturday' : 'Not picked yet · open until Saturday'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First steps – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.p1{background:#FDB515;color:#111}.p2{background:#2B8FE0;color:#fff}.p3{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
+.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+td,th{padding:10px 12px;text-align:left;border-top:1px solid #E7E3D9;vertical-align:middle}
+tbody th{font-weight:600;white-space:nowrap}
+.seg{display:inline-flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden}
+.seg button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:0;background:transparent;cursor:pointer;color:#111}
+.seg button[aria-pressed="true"]{background:#111;color:#fff}
+.fs{background:#fff;border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:14px 18px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;max-height:180px}
+.fs-top{display:flex;align-items:center;gap:14px}
+.fs-top h2{margin:0;font:800 20px Outfit,sans-serif}
+.bar{flex:0 0 160px;height:8px;background:#E7E3D9;border-radius:999px;overflow:hidden}
+.bar>div{height:100%;background:#FDB515}
+.hide{margin-left:auto;background:none;border:0;font:600 14px Inter,sans-serif;color:#1767B5;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.st{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:#F5F3EE}
+.st.cur{background:#fff;box-shadow:inset 0 0 0 3px #2B8FE0}
+.st.done{background:#F0EDE5}
+.st.later{opacity:.75}
+.st h3{margin:0;font:800 15px/1.2 Outfit,sans-serif;display:flex;gap:8px;align-items:center}
+.st p{margin:0;font-size:13px;color:#555;line-height:1.3}
+.num{width:22px;height:22px;flex:none;border-radius:999px;background:#111;color:#fff;font:800 12px Outfit,sans-serif;display:inline-flex;align-items:center;justify-content:center}
+.st.done .num{background:#FDB515;color:#111}
+.st.cur .num{background:#2B8FE0}
+.sbtn{align-self:flex-start;margin-top:2px;font:600 13px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:8px;border:0;cursor:pointer;background:#F0EDE5;color:#111}
+.st.cur .sbtn{background:#2B8FE0;color:#fff}
+.skip{background:none;border:0;font:600 13px Inter,sans-serif;color:#1767B5;text-decoration:underline;cursor:pointer;padding:0 4px;min-height:36px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <div style="background: #fff; border-bottom: 1px solid #E7E3D9">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+      <p class="lbl" style="color: #1767B5">Board 35 · desktop · the night page with First steps · draft 2026-12-11, awaiting approval</p>
+      <span style="margin-left: auto; font-size: 14px; font-weight: 600">Viewing as</span>
+      <div class="seg" role="group" aria-label="Viewing as"><button aria-pressed="{{isVisitor}}" onClick="{{asVisitor}}">Visitor (name only)</button><button aria-pressed="{{isMember}}" onClick="{{asMember}}">Signed-in member</button></div>
+      <button class="btn" onClick="{{reset}}" style="background: #F0EDE5; color: #111; min-height: 40px">Start again</button>
+    </div>
+  </div>
+
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+        <a href="NightsList.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Nights</a>
+        <sc-if value="{{isMember}}" hint-placeholder-val="{{ false }}"><a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a></sc-if>
+      </nav>
+      <sc-if value="{{isMember}}" hint-placeholder-val="{{ false }}"><button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Person 07 ▾</button></sc-if>
+      <sc-if value="{{isVisitor}}" hint-placeholder-val="{{ true }}"><a href="#" style="background: #FDB515; color: #111; text-decoration: none; font-weight: 600; padding: 12px 18px; border-radius: 10px">Sign in</a></sc-if>
+    </div>
+  </header>
+
+  <section style="background: #0B0B0B; color: #fff; padding: 32px 24px 48px">
+    <div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end">
+      <div style="flex: 999 1 560px; min-width: 0">
+        <p style="margin: 0 0 8px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #2B8FE0">South Side Board Games · Game night</p>
+        <h1 style="margin: 0; font: 900 60px/1 Outfit, sans-serif">Monday <span style="color: #FDB515">14 December</span></h1>
+        <p style="margin: 14px 0 0; font-size: 18px; color: #D9D9D9">[Start]–[Close] · [Venue name], Glasgow</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px">
+          <span class="pill" style="background: #262626; color: #BDBDBD">Host call until Tuesday</span>
+          <span class="pill p2">Voting open until Saturday</span>
+          <span class="pill" style="background: #262626; color: #BDBDBD">Tables published after voting</span>
+        </div>
+      </div>
+      <div style="flex: 1 1 320px; background: #1A1A1A; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+        <p style="margin: 0; font: 800 44px/1 Outfit, sans-serif">28<span style="color: #8C8C8C; font-size: 26px"> / 40 places</span></p>
+        <div style="height: 12px; background: #333; border-radius: 999px; overflow: hidden"><div style="width: 70%; height: 100%; background: #FDB515"></div></div>
+        <p style="margin: 0; font-size: 14px; color: #D9D9D9">10 tables of about 4. 13 hosts offered games.</p>
+      </div>
+    </div>
+  </section>
+
+  <main style="max-width: 1160px; margin: 0 auto; padding: 24px 24px 72px; display: flex; flex-direction: column; gap: 40px">
+    <sc-if value="{{showCard}}" hint-placeholder-val="{{ true }}">
+      <section class="fs" aria-labelledby="fs-h">
+        <div class="fs-top">
+          <h2 id="fs-h">First steps</h2>
+          <span style="font-size: 14px; font-weight: 600; color: #555" aria-live="polite">Step {{curNo}} of 4</span>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="{{doneCount}}" aria-label="Steps done"><div style="width: {{pct}}"></div></div>
+          <button class="hide" onClick="{{hide}}">Hide</button>
+        </div>
+        <ol class="steps">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+            <li class="st {{s.cls}}" aria-current="{{s.ariaCur}}">
+              <h3><span class="num">{{s.mark}}</span>{{s.title}}</h3>
+              <p>{{s.line}}</p>
+              <div style="display: flex; align-items: center; gap: 4px">
+                <button class="sbtn" onClick="{{s.go}}">{{s.btn}}</button>
+                <sc-if value="{{s.canSkip}}" hint-placeholder-val="{{ false }}"><button class="skip" onClick="{{s.skip}}">Skip</button></sc-if>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+    </sc-if>
+    <sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+      <section class="fs" aria-live="polite" style="flex-direction: row; align-items: center; gap: 14px">
+        <span class="num" style="background: #FDB515; color: #111; width: 28px; height: 28px; font-size: 15px">✓</span>
+        <h2 style="margin: 0; font: 800 20px Outfit, sans-serif">You're all set for Monday 14 December</h2>
+        <a href="HowItWorks.dc.html" style="font-weight: 600">How it works</a>
+        <button class="hide" onClick="{{hide}}">Hide</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{hidden}}" hint-placeholder-val="{{ false }}">
+      <p style="margin: 0; font-size: 13px; color: #555">First steps hidden. It stays hidden on this device. <button class="skip" onClick="{{unhide}}">Show it again</button> (board control)</p>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+      <section aria-labelledby="who" style="flex: 999 1 560px; min-width: 0">
+        <h2 id="who" style="margin: 0 0 6px; font: 800 30px Outfit, sans-serif">Who's coming and their picks <span style="color: #2B8FE0">(28)</span></h2>
+        <p style="margin: 0 0 16px; color: #555">Pick your top 3 from the nominations. You can edit anyone without a lock.</p>
+        <div style="background: #fff; border-radius: 16px; overflow-x: auto; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+          <table style="width: 100%; border-collapse: collapse; font-size: 15px">
+            <thead><tr style="font-size: 13px; color: #555; text-transform: uppercase; letter-spacing: .06em"><th scope="col" style="border-top: 0">Name</th><th scope="col" style="border-top: 0">Picks, in order</th><th style="border-top: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Change</span></th></tr></thead>
+            <tbody>
+              <sc-if value="{{meRow}}" hint-placeholder-val="{{ false }}">
+                <tr style="background: #FFF8E6"><th scope="row">{{meName}} <span class="pill" style="background: #111; color: #fff; margin-left: 6px">You</span></th><td><span style="color: #666; font-size: 14px">{{mePicks}}</span></td><td><a href="EditPicks.dc.html" class="btn" style="background: #F0EDE5; color: #111">Edit</a></td></tr>
+              </sc-if>
+              <sc-for list="{{people}}" as="p" hint-placeholder-count="6">
+                <tr><th scope="row">{{p.name}}</th><td><div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="pill p1">1 {{p.a}}</span><span class="pill p2">2 {{p.b}}</span><span class="pill p3">3 {{p.c}}</span></div></td><td><a href="EditPicks.dc.html" class="btn" style="background: #F0EDE5; color: #111">Edit</a></td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside id="coming" style="flex: 1 1 300px; background: #FDB515; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 16px">
+        <h2 style="margin: 0; font: 800 26px/1.1 Outfit, sans-serif">Coming along?</h2>
+        <sc-if value="{{isVisitor}}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0; font-size: 15px">No account needed. Add your name, then pick your top 3.</p>
+          <label for="newname" style="font-weight: 600; font-size: 14px">Not on the list? Type your name</label>
+          <div style="display: flex; gap: 8px">
+            <input id="newname" autocomplete="given-name" style="flex: 1; min-width: 0; min-height: 44px; border: 2px solid #111; border-radius: 10px; padding: 0 12px; font: 15px Inter, sans-serif; background: #fff">
+            <button class="btn" onClick="{{tick0}}" style="background: #0B0B0B; color: #fff">Add me</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{isMember}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 15px">You're signed in as Person 07.</p>
+          <button class="btn" onClick="{{tick0}}" style="background: #0B0B0B; color: #fff; align-self: flex-start">I'm coming on Monday</button>
+        </sc-if>
+        <p style="margin: 4px 0 0; font-size: 13px">13 hosts are bringing 34 games this week.</p>
+      </aside>
+    </div>
+
+    <section id="games" aria-labelledby="games-h">
+      <h2 id="games-h" style="margin: 0 0 8px; font: 800 30px Outfit, sans-serif">Games offered <span style="color: #2B8FE0">(34)</span></h2>
+      <p style="margin: 0 0 20px; color: #555">Each host runs one game, so a host's first choice is the one most likely to run. The full game finder is as on board 1.</p>
+      <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px">
+        <sc-for list="{{games}}" as="g" hint-placeholder-count="6">
+          <li style="background: #fff; border-radius: 16px; padding: 16px; display: flex; gap: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+            <span aria-hidden="true" style="width: 72px; height: 72px; border-radius: 10px; flex: none; background: #2B8FE0; color: #fff; display: flex; align-items: center; justify-content: center; font: 900 30px Outfit, sans-serif">{{g.i}}</span>
+            <div style="display: flex; flex-direction: column; gap: 4px"><h3 style="margin: 0; font: 800 20px/1.2 Outfit, sans-serif">{{g.name}}</h3><span style="font-size: 14px">Host <strong>{{g.host}}</strong></span><span class="fact" style="align-self: flex-start">{{g.fact}}</span></div>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+
+    <section id="host" style="background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+      <div style="flex: 1 1 400px"><h2 style="margin: 0 0 4px; font: 800 24px Outfit, sans-serif">Bringing a game?</h2><p style="margin: 0; color: #555">Offer up to 3, with the other hosts' games in view. Hosts count as players. Open until Tuesday.</p></div>
+      <button class="btn" onClick="{{tick2}}" style="background: #111; color: #fff">Offer a game</button>
+    </section>
+  </main>
+
+  <footer style="background: #0B0B0B; color: #BDBDBD; padding: 28px 24px">
+    <div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; font-size: 14px">
+      <span><span style="color: #FDB515; font-weight: 700">South Side</span> <span style="color: #2B8FE0; font-weight: 700">Board Games</span> · Glasgow</span>
+      <span><a href="HowItWorks.dc.html" style="color: #fff; font-weight: 600">How it works</a> · Share the sign-up: [club link]</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2400}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'visitor', done: [false, false, false, false], hidden: false }; }
+  tick(i) { const d = this.state.done.slice(); d[i] = true; this.setState({ done: d }); }
+  go(i, target) { const el = target && document.getElementById(target); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); this.tick(i); }
+  renderVals() {
+    const s = this.state, vis = s.mode === 'visitor', d = s.done;
+    const cur = d.indexOf(false), all = cur === -1;
+    const S = [
+      { title: "Say you're coming", line: vis ? 'Add your name. No account needed.' : "Tell us you'll be there on Monday.", btn: vis ? 'Add my name' : "I'm coming", target: 'coming' },
+      { title: 'Pick your top 3', line: 'Choose 3 games, best first.', btn: 'Pick games', target: 'games' },
+      { title: 'Offer a game', line: 'Optional. Bring one and host it, until Tuesday.', btn: 'Offer a game', target: 'host', skip: true },
+      { title: 'See your table', line: 'Shown here when tables are published.', btn: 'Got it', target: null }
+    ];
+    const steps = S.map((x, i) => ({
+      title: x.title + (x.skip ? ' (optional)' : ''), line: x.line, btn: d[i] ? 'Done' : x.btn,
+      cls: d[i] ? 'done' : i === cur ? 'cur' : 'later', ariaCur: i === cur ? 'step' : 'false',
+      mark: d[i] ? '✓' : String(i + 1), canSkip: !!x.skip && !d[i] && i === cur,
+      go: () => this.go(i, x.target), skip: () => this.tick(i)
+    }));
+    const doneCount = d.filter(Boolean).length;
+    const people = [['Alex R', 'Santa\'s Workshop', 'Planet Unknown', 'Codenames'], ['Bea M', 'Greenwood', 'Molly House', 'Cascadia'], ['Callum T', 'Cascadia', 'Salamandra', 'Planet Unknown'], ['Dana W', 'Mechs vs. Minions', 'Flamme Rouge', 'Takenoko'], ['Eilidh S', 'Luthier', 'Smartphone Inc.', 'Greenwood'], ['Finn O', 'Cosmoctopus', 'Looot', 'Amun-Re']].map((p) => ({ name: p[0], a: p[1], b: p[2], c: p[3] }));
+    const games = [['Planet Unknown', 'Alex R', '1–6 players · 80 min'], ['Greenwood', 'Bea M', '1–4 players · 160 min'], ['Cascadia', 'Callum T', '1–4 players · 45 min'], ['Mechs vs. Minions', 'Dana W', '2–4 players · 120 min'], ['Luthier', 'Eilidh S', '1–4 players · 150 min'], ['Cosmoctopus', 'Finn O', '1–4 players · 90 min']].map((g) => ({ name: g[0], host: g[1], fact: g[2], i: g[0][0] }));
+    return {
+      isVisitor: vis, isMember: !vis,
+      asVisitor: () => this.setState({ mode: 'visitor' }), asMember: () => this.setState({ mode: 'member' }),
+      reset: () => this.setState({ done: [false, false, false, false], hidden: false }),
+      hide: () => this.setState({ hidden: true }), unhide: () => this.setState({ hidden: false }),
+      tick0: () => this.tick(0), tick2: () => this.tick(2),
+      showCard: !s.hidden && !all, showDone: !s.hidden && all, hidden: s.hidden,
+      curNo: all ? 4 : cur + 1, doneCount, pct: (doneCount * 25) + '%', steps,
+      meRow: d[0], meName: vis ? 'Sam' : 'Person 07', mePicks: d[1] ? 'Planet Unknown, Greenwood, Cascadia' : 'no picks yet',
+      people, games
+    };
+  }
+}
+</script>
+</body>
+</html>
