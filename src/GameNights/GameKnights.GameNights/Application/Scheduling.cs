@@ -65,12 +65,38 @@ public sealed class ScheduleNights(
             return null;
         }, ct);
 
-    public Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct) =>
-        ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
+    public async Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct)
+    {
+        var result = await ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
         {
             s.End();
             return null;
         }, ct);
+        if (!result.IsSuccess)
+        {
+            return result;
+        }
+
+        // Its nights already created after today are cancelled when nobody has signed up; a night with
+        // sign-ups is kept, so nothing anyone did is lost (NM-38). The organiser can cancel those by hand.
+        var today = await TodayAsync(ct);
+        var cancelled = false;
+        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date > today && n.Status == GameNightStatus.Open && !n.Active.Any()))
+        {
+            night.Cancel();
+            nights.Outbox.Add(new GameNightCancelled(night.Id, organiser) { OccurredAt = Now });
+            cancelled = true;
+        }
+
+        if (!cancelled)
+        {
+            return result;
+        }
+
+        await nights.SaveAsync(ct);
+        var series = await nights.GetSeriesAsync(seriesId, ct);
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, today, ct));
+    }
 
     public async Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, string? reason, PersonId organiser, CancellationToken ct)
     {

@@ -591,7 +591,7 @@ words stay as the record of what was asked then.
   them. A padlock (a themed icon, not an emoji) beside the name of anyone with an account. Signing
   in a new way with the same verified email joins the existing account. The sign-in page takes the
   club's colours and logo. A phase can be opened early by hand. A series has a last night and can
-  be ended; a skipped date can be put back. Each filter choice shows how many games have it. The
+  be ended (ending it cancels its future nights nobody has signed up for and keeps those with sign-ups, NM-38); a skipped date can be put back. Each filter choice shows how many games have it. The
   night's page shows how many are coming, against the limit where one is set. A host sets the
   player range, which defaults to BGG's and is not held inside it, and can raise the maximum when
   expansions allow more; after voting closes the host can still change the tutorial link and the
