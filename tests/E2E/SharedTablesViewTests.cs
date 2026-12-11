@@ -47,8 +47,10 @@ public class SharedTablesViewTests(RunningApp app) : IClassFixture<RunningApp>
         var count = await cards.CountAsync();
         Assert.True(count >= 2, $"{count} tables");
         await Assertions.Expect(cards.First).ToContainTextAsync("Hosted by");
-        var first = (await cards.Nth(0).BoundingBoxAsync())!;
-        var second = (await cards.Nth(1).BoundingBoxAsync())!;
+        // Measured only once both are laid out: a card still rendering has no bounding box.
+        await Assertions.Expect(cards.Nth(1)).ToBeVisibleAsync();
+        var first = await BoxAsync(cards.Nth(0));
+        var second = await BoxAsync(cards.Nth(1));
         Assert.Equal(first.Y, second.Y, 1); // side by side: more than one column
         Assert.True(second.X > first.X + first.Width - 1);
 
@@ -58,8 +60,8 @@ public class SharedTablesViewTests(RunningApp app) : IClassFixture<RunningApp>
             await Assertions.Expect(cards.Nth(i)).ToBeVisibleAsync(); // every table, not one at a time as on Build tables
         }
 
-        first = (await cards.Nth(0).BoundingBoxAsync())!;
-        second = (await cards.Nth(1).BoundingBoxAsync())!;
+        first = await BoxAsync(cards.Nth(0));
+        second = await BoxAsync(cards.Nth(1));
         Assert.Equal(first.X, second.X, 1); // one column
         Assert.True(second.Y >= first.Y + first.Height - 1);
         Assert.True(first.Width <= 375);
@@ -73,5 +75,19 @@ public class SharedTablesViewTests(RunningApp app) : IClassFixture<RunningApp>
         await Assertions.Expect(organiserCards).ToHaveCountAsync(count);
         await organiserPage.SetViewportSizeAsync(375, 812);
         await Assertions.Expect(organiserPage.Locator(".bt-cards:not(.public-tables) > section.bt-card:visible")).ToHaveCountAsync(1);
+    }
+
+    /// <summary>A card's box once it has one: the layout can still be settling after a resize.</summary>
+    private static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator card)
+    {
+        for (var i = 0; i < 50; i++)
+        {
+            if (await card.BoundingBoxAsync() is { } box)
+            {
+                return box;
+            }
+            await Task.Delay(100);
+        }
+        throw new Xunit.Sdk.XunitException("The table card was never laid out.");
     }
 }
