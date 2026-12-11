@@ -42,9 +42,14 @@ public sealed class PastNightsHistory(IRecordPastNights pastNights, IRecordPastT
                     continue;
                 }
 
-                if (await seating.GetPublishedAsync(kept.Id, ct) is { Count: > 0 })
+                if (await seating.GetPublishedAsync(kept.Id, ct) is { Count: > 0 } published)
                 {
                     tablesSkipped += tables.Count;
+                    if (published.Count != tables.Count)
+                    {
+                        warnings.Add($"{night.Date:yyyy-MM-dd} already has {published.Count} published tables, which are kept, so the file's {tables.Count} tables were not added.");
+                    }
+
                     continue;
                 }
 

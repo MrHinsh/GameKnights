@@ -375,12 +375,16 @@ public sealed class ClubImport(
         }
     }
 
+    /// <summary>The dates a kind of table was left out on, each once, with how many when more than one.</summary>
+    private static string OnDates(IEnumerable<DateOnly> dates) =>
+        string.Join(", ", dates.GroupBy(d => d).OrderBy(g => g.Key).Select(g => g.Count() > 1 ? $"{g.Key:yyyy-MM-dd} ({g.Count()})" : $"{g.Key:yyyy-MM-dd}"));
+
     private async Task ImportHistoryAsync(
         ClubFile file, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
         Func<string?, PersonId?> who, Dictionary<int, GameDto> games, Dictionary<DayOfWeek, (Guid Id, string Name)> seriesByDay, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
     {
-        var noGame = 0;
-        var noHost = 0;
+        var noGame = new List<DateOnly>();
+        var noHost = new List<DateOnly>();
         var counted = 0;
         var nights = new List<PastNightsHistory.Night>();
         foreach (var night in (file.History ?? []).OrderBy(n => n.Date))
@@ -395,14 +399,14 @@ public sealed class ClubImport(
             {
                 if (table.BggId is not { } bgg || !games.TryGetValue(bgg, out var game))
                 {
-                    noGame++;
+                    noGame.Add(night.Date);
                     continue;
                 }
 
                 var players = (table.Players ?? []).Select(who).OfType<PersonId>().ToList();
                 if ((who(table.Host) ?? (players.Count > 0 ? players[0] : null)) is not { } host)
                 {
-                    noHost++;
+                    noHost.Add(night.Date);
                     continue;
                 }
 
@@ -434,14 +438,14 @@ public sealed class ClubImport(
 
         warnings.AddRange(outcome.Warnings);
 
-        if (noGame > 0)
+        if (noGame.Count > 0)
         {
-            warnings.Add($"{noGame} past tables have no BGG game (for example \"Random Games\") and were left out.");
+            warnings.Add($"{noGame.Count} past tables have no BGG game (for example \"Random Games\") and were left out, on {OnDates(noGame)}.");
         }
 
-        if (noHost > 0)
+        if (noHost.Count > 0)
         {
-            warnings.Add($"{noHost} past tables name nobody to host or play and were left out.");
+            warnings.Add($"{noHost.Count} past tables name nobody to host or play and were left out, on {OnDates(noHost)}.");
         }
 
         if (counted > 0)
