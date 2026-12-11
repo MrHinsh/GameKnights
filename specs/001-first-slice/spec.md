@@ -118,7 +118,16 @@ STV quota; the earlier entries stay above as history.
   where OK marks were still collected before voting closed. Previewing changes nothing until the
   organiser adopts a draft. The organiser may adopt any built method, offered or not, provided the
   ballots allow it ("switching at table sort time is their prerogative"); the switch is audited.
-  The night's default is only where it starts. Task T254.
+  The night's default is only where it starts. Also decided 2026-12-11: "A table sorter should be
+  able to apply any method, clear it, or apply and then do some manual sifting. It should warn for
+  the non-pairs and other policies." Applying a method fills the board with its draft; Clear
+  returns to an empty board with everyone unseated, asking first if seats were changed by hand;
+  after applying, the organiser moves people between tables and the board notes the method and the
+  number of changes by hand. Warnings update live as people move and never block: a keep-apart
+  pair at one table, a newcomer at a heavy game or a table with no teacher, "needs a teach" at a
+  table without one, over a game's seat limit, and anyone unseated. Each shows on its table and in
+  a summary that lists them and jumps to each; only organisers see keep-apart warnings. Publishing
+  with warnings is allowed after the list is shown. Task T254.
 - Q: Is STV restricted when voters have few ranks? → A: No. When STV is chosen or run on a night
   whose maximum ranks is 3 or fewer, the organiser is warned that STV will likely leave many people
   unseated and is pointed to raising the limit.

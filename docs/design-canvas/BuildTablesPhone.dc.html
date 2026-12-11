@@ -58,6 +58,20 @@ a{color:#1767B5}
         <p style="margin: 0; font-weight: 700"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">DRAFT</span> Compare</p>
         <div style="display: flex; gap: 8px"><div style="flex: 1; border: 1px solid #ddd; border-radius: 12px; padding: 8px"><strong>By hand</strong><br>12 of 18 first choices met</div><div style="flex: 1; border: 1px solid #ddd; border-radius: 12px; padding: 8px"><strong>Borda</strong><br>17 of 18 first choices met</div></div>
       </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px">
+        <span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">DRAFT</span>
+        <button class="btn" style="background: #1767B5; color: #fff">Apply Borda</button>
+        <button class="btn" style="background: #fff; color: #1767B5; box-shadow: inset 0 0 0 1px #1767B5">Clear</button>
+        <span style="color: #444; width: 100%">Borda draft, 3 changes by hand · move people between tables</span>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #555">Clear leaves everyone unseated; with changes by hand it asks first.</p>
+      <details style="background: #fff; border-radius: 12px; padding: 10px 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); position: sticky; bottom: 0"><summary style="font-weight: 600; cursor: pointer; min-height: 28px"><span style="display: inline-block; padding: 2px 7px; border-radius: 999px; background: #7A3FB0; color: #fff; font: 800 10px Inter, sans-serif; letter-spacing: .08em">DRAFT</span> 2 warnings</summary>
+        <ul style="margin: 8px 0 0; padding-left: 18px; font-size: 13px">
+          <li><a href="#tables" style="color: #141414">Table 2: Alex and Sam are a keep-apart pair</a> (organisers only)</li>
+          <li>1 person not seated yet</li>
+        </ul>
+        <p style="margin: 6px 0 0; font-size: 12px; color: #555">Live, never blocking; each also shows on its table. Publish shows this list first.</p>
+      </details>
     </section>
     <section aria-labelledby="games" style="background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); padding: 4px 10px 10px">
       <button class="sm" aria-expanded="{{gamesOpen}}" onClick="{{togGames}}" style="width: 100%; background: none; display: flex; justify-content: space-between; align-items: center; padding: 0 2px"><span id="games" style="font: 800 18px Outfit, sans-serif">Games by points</span><span style="color: #555">{{gamesLabel}}</span></button>
