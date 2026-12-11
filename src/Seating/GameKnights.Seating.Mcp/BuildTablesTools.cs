@@ -32,6 +32,14 @@ public sealed class BuildTablesTools
         return Answer.From(await api.BuildTablesAsync(night.GameNightId, strategy, gamesToRun, ct));
     }
 
+    [McpServerTool(Name = "get_table_analyses", ReadOnly = true, Idempotent = true)]
+    [Description("Organisers only. Analyses of the current night's draft and of each kept proposal, to compare them: 'Demand vs seats' gives, for each offered game, how many ranked it 1st, 2nd, 3rd or ticked OK against the seats the draft gives it; 'Forecast tables' gives the tables the night's strategy would build on the votes so far, beside the draft. Lines marked Warning need a look. Reports only; nothing changes.")]
+    public static async Task<TableAnalysesView> GetTableAnalyses(IClubApi api, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.GetTableAnalysesAsync(night.GameNightId, ct));
+    }
+
     [McpServerTool(Name = "propose_tables", Destructive = false)]
     [Description("Organisers only. Run a table building strategy ('ByHand', 'Borda' or 'Stv') on the current night and keep its draft to compare with others, without changing the draft. Each kept draft (proposalId, in get_build_tables under Build.Proposals) shows its tables, how many are seated, who is left unseated and how many got their 1st choice. Use adopt_tables_proposal to take one.")]
     public static async Task<SeatingView> ProposeTables(

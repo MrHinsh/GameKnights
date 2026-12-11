@@ -100,15 +100,3 @@ public interface ITableBuildingStrategy : IOption
     /// </summary>
     bool UsesOkMarks => true;
 }
-
-/// <summary>One line an analysis shows about a draft.</summary>
-public sealed record TableAnalysisLine(string Label, string Value);
-
-/// <summary>
-/// Slot: an analysis shown beside a draft to compare proposals. No analysis is built yet
-/// (Demand vs seats and Forecast tables are planned, tasks.md T109).
-/// </summary>
-public interface ITableAnalysis : IOption
-{
-    IReadOnlyList<TableAnalysisLine> Analyse(IReadOnlyList<TableDto> draft, IReadOnlyList<PersonId> participants);
-}

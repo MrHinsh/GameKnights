@@ -74,6 +74,8 @@
     <Project Path="src/Seating/GameKnights.Seating.Razor/GameKnights.Seating.Razor.csproj" />
     <Project Path="src/Seating/GameKnights.Seating.Contracts/GameKnights.Seating.Contracts.csproj" />
     <Project Path="src/Seating/GameKnights.Seating/GameKnights.Seating.csproj" />
+    <Project Path="src/Seating/Analyses/DemandVsSeats/GameKnights.Seating.Analyses.DemandVsSeats/GameKnights.Seating.Analyses.DemandVsSeats.csproj" />
+    <Project Path="src/Seating/Analyses/ForecastTables/GameKnights.Seating.Analyses.ForecastTables/GameKnights.Seating.Analyses.ForecastTables.csproj" />
     <Project Path="src/Seating/TableBuilding/Borda/GameKnights.Seating.TableBuilding.Borda/GameKnights.Seating.TableBuilding.Borda.csproj" />
     <Project Path="src/Seating/TableBuilding/ByHand/GameKnights.Seating.TableBuilding.ByHand/GameKnights.Seating.TableBuilding.ByHand.csproj" />
     <Project Path="src/Seating/TableBuilding/Stv/GameKnights.Seating.TableBuilding.Stv/GameKnights.Seating.TableBuilding.Stv.csproj" />

@@ -78,6 +78,9 @@ services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.KeepApa
 services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames.NewcomersOffHeavyGames>();
 services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables.NewcomersAtTeachingTables>();
 services.AddSingleton<IPlacementRule, GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables.NeedsATeachAtTeachingTables>();
+// Table analyses (FR-041, T109): facts beside each draft, served through the API and MCP.
+services.AddSingleton<ITableAnalysis, GameKnights.Seating.Analyses.DemandVsSeats.DemandVsSeats>();
+services.AddSingleton<ITableAnalysis, GameKnights.Seating.Analyses.ForecastTables.ForecastTables>();
 
 services.AddSingleton(TimeProvider.System);
 services.AddDataProtection();

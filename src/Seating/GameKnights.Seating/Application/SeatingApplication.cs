@@ -26,12 +26,12 @@ internal static class SeatingMap
 }
 
 /// <summary>The table building strategies registered (a snapshot per night is T101).</summary>
-public sealed record ChosenSeatingOptions(IReadOnlyCollection<ITableBuildingStrategy> Strategies);
+public sealed record ChosenSeatingOptions(IReadOnlyCollection<ITableBuildingStrategy> Strategies, IReadOnlyCollection<ITableAnalysis>? Analyses = null);
 
-/// <summary>The table building strategies, through their slot's registry. Seating never names or creates an option itself.</summary>
-public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strategies)
+/// <summary>The table building strategies and table analyses, through their slots' registries. Seating never names or creates an option itself.</summary>
+public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strategies, OptionRegistry<ITableAnalysis>? analyses = null)
 {
-    public Task<ChosenSeatingOptions> ChosenAsync(CancellationToken ct) => Task.FromResult(new ChosenSeatingOptions(strategies.All));
+    public Task<ChosenSeatingOptions> ChosenAsync(CancellationToken ct) => Task.FromResult(new ChosenSeatingOptions(strategies.All, analyses?.All ?? []));
 }
 
 /// <summary>
@@ -163,6 +163,39 @@ public sealed class ArrangeSeating(
                 .ThenBy(o => o.GameId.Value)
                 .ToList(),
             input.Ballots));
+    }
+
+    /// <summary>
+    /// The table analyses of the draft and of each kept proposal, to compare them (FR-041, T109). The forecast
+    /// is the night's strategy run on the ballots so far, with the same seed as a build; none by hand.
+    /// </summary>
+    public async Task<Result<TableAnalysesDto>> GetAnalysesAsync(GameNightId night, PersonId organiser, CancellationToken ct)
+    {
+        var chosen = await options.ChosenAsync(ct);
+        var loaded = await LoadAsync(night, organiser, chosen, ct);
+        if (!loaded.IsSuccess)
+        {
+            return loaded.Refusal!;
+        }
+
+        var plan = loaded.Value!;
+        await repo.SaveAsync(ct);
+        var input = await InputAsync(plan, ct);
+        var strategy = await NightStrategyAsync(night, chosen.Strategies, ct);
+        var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
+        var forecast = strategy == DefaultStrategy || chosen.Strategies.FirstOrDefault(s => s.Name == strategy) is not { } runs
+            ? null
+            : runs.Propose(input with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
+        var analyses = chosen.Analyses ?? [];
+
+        DraftAnalysesDto Analyse(Guid? proposal, string by, IReadOnlyList<TableDto> draft) => new(proposal, by,
+            analyses.Select(a => new TableAnalysisDto(a.Name, a.Description.Name, a.Analyse(new TableAnalysisInput(input, draft, forecast)))).ToList());
+
+        return Result<TableAnalysesDto>.Ok(new TableAnalysesDto(night,
+        [
+            Analyse(null, "Draft", plan.DraftView),
+            .. plan.Proposals.Select(p => Analyse(p.Id, p.Strategy, p.Tables)),
+        ]));
     }
 
     /// <summary>The default strategy for slice 1 (FR-019): By hand; Borda is offered.</summary>
@@ -534,8 +567,6 @@ public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
     public async Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetAsync(night, ct))?.Published?.Select(t => t.ToDto()).ToList();
 
-    public async Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetAsync(night, ct))?.Points;
 }
 
 /// <summary>A merged name-only member's seats and hosting move to their account, on every game night.</summary>

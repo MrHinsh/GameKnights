@@ -43,6 +43,9 @@ public static class SeatingEndpoints
             return Http.From(r.Ok ? ApiResult<BuildTablesView>.Success(r.Value!.Build) : ApiResult<BuildTablesView>.Fail(r.Code!, r.Message!));
         });
 
+        g.MapGet("/seating/analyses", async (Guid id, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.AnalysesAsync(new GameNightId(id), ct)));
+
         g.MapPut("/seating/games-that-run", async (Guid id, GamesThatRunBody body, SeatingScreen s, CancellationToken ct) =>
             Http.From(await s.SetGamesThatRunAsync(new GameNightId(id), body.OfferIds, ct)));
 

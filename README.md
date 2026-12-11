@@ -246,7 +246,7 @@ The app is built from **capabilities** (People, Membership, Library, GameNights,
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [TableBuilding](src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](src/Seating/TableBuilding/Borda/README.md), [Stv](src/Seating/TableBuilding/Stv/README.md) |
-| [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | DemandVsSeats (not built), ForecastTables (not built) |
+| [Analyses](src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | [DemandVsSeats](src/Seating/Analyses/DemandVsSeats/README.md), [ForecastTables](src/Seating/Analyses/ForecastTables/README.md) (API and MCP `get_table_analyses`; screen held until its board is approved) |
 | [PlacementRules](src/Seating/PlacementRules/README.md) (shown as Policies since 2026-12-10) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which policies are on, their order, and an override on any seat; club, series and night levels | [KeepApart](src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md), Fairness (not built) |
 
 ### Notifications

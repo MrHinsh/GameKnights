@@ -125,6 +125,8 @@ public class ParityTests
         new("Seating", "Organiser: choose the table building strategy", ["BuildTablesAsync"], BuildTables, ["choose_table_building_strategy"]),
         new("Seating", "Organiser: choose the games that run", ["SetGamesThatRunAsync"], BuildTables, ["set_games_that_run"]),
         new("Seating", "Organiser: keep drafts from strategies to compare", ["ProposeTablesAsync"], BuildTables, ["propose_tables"]),
+        new("Seating", "Organiser: compare drafts by Demand vs seats and Forecast tables", ["GetTableAnalysesAsync"], null, ["get_table_analyses"],
+            NoScreenBecause: "Held: no design board for the analyses on Build tables is approved yet (FR-041, T109); the API and the MCP tool serve them."),
         new("Seating", "Organiser: adopt a kept draft", ["AdoptProposalAsync"], BuildTables, ["adopt_tables_proposal"]),
         new("Seating", "Organiser: set the number of games to run", ["SetGamesToRunAsync"], BuildTables, ["set_games_to_run"]),
         new("Seating", "Organiser: customise the night's points per rank", ["SetNightPointsAsync"], BuildTables, ["set_night_points"]),

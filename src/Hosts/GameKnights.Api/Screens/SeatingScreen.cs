@@ -125,6 +125,35 @@ public sealed class SeatingScreen(
             breaks.SelectMany(b => b.Results.Select(x => $"{Name(b.PersonId)} at {Game(b.TableNo)}: {x.Reason}")).ToList()));
     }
 
+    /// <summary>
+    /// The table analyses of the draft and each kept proposal, names in place of ids (FR-041, T109). No screen
+    /// shows them until their board is approved; the API and the MCP server serve them.
+    /// </summary>
+    public async Task<ApiResult<TableAnalysesView>> AnalysesAsync(GameNightId night, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } organiser)
+        {
+            return SignInFirst<TableAnalysesView>();
+        }
+
+        var result = await seating.GetAnalysesAsync(night, organiser, ct);
+        if (!result.IsSuccess)
+        {
+            return OpenLinkScreen.Fail<TableAnalysesView>(result.Refusal!);
+        }
+
+        var lines = result.Value!.Drafts.SelectMany(d => d.Analyses).SelectMany(a => a.Lines).SelectMany(l => new[] { l.Label, l.Value }).ToList();
+        var named = WarningText.Named(lines);
+        var names = await people.GetManyAsync(named.People, ct);
+        var gameNames = await GameNamesAsync(named.Games, ct);
+        var strategies = (await seating.GetVotersAsync(night, organiser, ct)).Value?.Strategies ?? [];
+        string Words(string text) => WarningText.Resolve(text, p => names.TryGetValue(p, out var x) ? x.DisplayName : "someone", g => gameNames.GetValueOrDefault(g, "a game"));
+        return ApiResult<TableAnalysesView>.Success(new TableAnalysesView(night.Value, result.Value.Drafts.Select(d => new DraftAnalysesView(
+            d.ProposalId,
+            d.ProposalId is null ? "Your draft" : strategies.FirstOrDefault(s => s.Name == d.Strategy)?.DisplayName ?? d.Strategy,
+            d.Analyses.Select(a => new TableAnalysisView(a.Name, a.DisplayName, a.Lines.Select(l => l with { Label = Words(l.Label), Value = Words(l.Value) }).ToList())).ToList())).ToList()));
+    }
+
     /// <summary>A night's published tables as members see them through the club link: first names only, no sign-in; null until published.</summary>
     public async Task<IReadOnlyList<PublicTableView>?> PublishedTablesAsync(GameNightId nightId, CancellationToken ct) =>
         await published.GetPublishedAsync(nightId, ct) is { } tables ? await PublicAsync(nightId, tables, ct) : null;

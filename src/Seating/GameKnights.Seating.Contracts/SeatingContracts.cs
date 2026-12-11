@@ -37,8 +37,6 @@ public interface ISeatingQueries
     /// <summary>The published tables, or null before the first Publish. Drafts are never exposed here.</summary>
     Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct);
 
-    /// <summary>The points per rank the organiser set for this night on Build tables (FR-021a), or null to use the night's snapshot.</summary>
-    Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct);
 }
 
 /// <summary>The organiser's seating use cases. Every change is to the draft until Publish (FR-024).</summary>
@@ -55,6 +53,8 @@ public interface IArrangeSeating
     Task<Result<PublishResultDto>> PublishAsync(GameNightId night, PersonId organiser, CancellationToken ct);
     /// <summary>Each offered game's points and voters by place, under every strategy (FR-022), and the strategies offered.</summary>
     Task<Result<VotersByGameDto>> GetVotersAsync(GameNightId night, PersonId organiser, CancellationToken ct);
+    /// <summary>The table analyses (Demand vs seats, Forecast tables) of the draft and of each kept proposal (FR-041, T109).</summary>
+    Task<Result<TableAnalysesDto>> GetAnalysesAsync(GameNightId night, PersonId organiser, CancellationToken ct);
     /// <summary>The organiser decides which offers run (FR-021): one table each; a set table limit caps the number of games.</summary>
     Task<Result<SeatingDto>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, PersonId organiser, CancellationToken ct);
     /// <summary>Run a table building strategy and take its proposal as the draft (FR-019a); <paramref name="gamesToRun"/> is the organiser's number of games, or null for the strategy to propose one (FR-021).</summary>

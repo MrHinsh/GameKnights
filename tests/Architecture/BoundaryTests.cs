@@ -42,6 +42,8 @@ public class BoundaryTests
         ["GameKnights.Seating.TableBuilding.ByHand"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Borda"] = ["Seating"],
         ["GameKnights.Seating.TableBuilding.Stv"] = ["Seating"],
+        ["GameKnights.Seating.Analyses.DemandVsSeats"] = ["Seating"],
+        ["GameKnights.Seating.Analyses.ForecastTables"] = ["Seating"],
         ["GameKnights.Seating.PlacementRules.KeepApart"] = ["Seating"],
         ["GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames"] = ["Seating"],
         ["GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables"] = ["Seating"],

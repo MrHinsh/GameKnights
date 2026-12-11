@@ -26,6 +26,8 @@ public class OptionTests
         ("Seating", "PlacementRules", "NewcomersOffHeavyGames"),
         ("Seating", "PlacementRules", "NewcomersAtTeachingTables"),
         ("Seating", "PlacementRules", "NeedsATeachAtTeachingTables"),
+        ("Seating", "Analyses", "DemandVsSeats"),
+        ("Seating", "Analyses", "ForecastTables"),
     ];
 
     /// <summary>The capabilities with slots, and the projects that are their own code.</summary>
