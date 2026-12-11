@@ -23,7 +23,7 @@ A club that already runs its nights in a Google Sheet has years of history: who 
 ```powershell
 ./Export-ClubSheets.ps1
 ./Build-ClubData.ps1 -Anonymise -CurrentFrom ../../tests/assets/test-senario-1.json -Out ../../tests/assets/senario-democracy-01.json
-./Rename-ScenarioPeople.ps1 -Path ../../tests/assets/senario-democracy-01.json -Keep @{ 'Person 08' = 'MrHinsh' }
+./Rename-ScenarioPeople.ps1 -Path ../../tests/assets/senario-democracy-01.json -Keep @{ 'Person 08' = 'MrHinsh'; 'Person 51' = 'Jordan' }
 ./Build-ClubData.ps1 -Out ../../private/club-import/club-data.json
 ```
 

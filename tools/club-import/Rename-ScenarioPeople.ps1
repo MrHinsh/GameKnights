@@ -8,7 +8,7 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Path,
-    [hashtable]$Keep = @{}
+    [hashtable]$Keep = @{ 'Person 08' = 'MrHinsh'; 'Person 51' = 'Jordan' }
 )
 $ErrorActionPreference = 'Stop'
 
