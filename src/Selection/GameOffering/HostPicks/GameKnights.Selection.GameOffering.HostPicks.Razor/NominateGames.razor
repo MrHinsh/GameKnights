@@ -119,28 +119,20 @@
 {
     <section aria-labelledby="find">
         <h3 id="find">Find a game</h3>
-        <label for="q">Game name or BoardGameGeek link</label>
-        <div class="row">
-            <input id="q" @bind="Query" @bind:event="oninput" @onkeydown="SearchOnEnter" maxlength="200" />
-            <button class="primary" disabled="@Busy" @onclick="Search">Search</button>
-        </div>
-        @* The shared finder's game type filter (board 32, T248): a game found matches any type chosen. *@
-        <div class="row" role="group" aria-label="Filter games found">
-            <details class="filter">
-                <summary>Game type@(Types.Count > 0 ? $" ({Types.Count})" : "")</summary>
-                <div class="choices" role="group" aria-label="Game type">
-                    @foreach (var t in GameTypes.Choices)
-                    {
-                        <button type="button" class="choice" aria-pressed="@(Types.Contains(t) ? "true" : "false")" disabled="@Busy" @onclick="() => ToggleType(t)">@GameTypes.Label(t)</button>
-                    }
-                </div>
-            </details>
+        @* The shared filter and sort bar (the Collection's): the name or link searched on "Search" or Enter, the game
+           type filter (board 32, T248: a game found matches any type chosen) and the order of the games found. *@
+        <GameFilterBar Id="q" Label="Filter games found" SearchLabel="Game name or BoardGameGeek link" SearchPlaceholder=""
+                       Search="@Query" SearchChanged="v => Query = v" OnShow="Search" ShowLabel="Search" Disabled="@Busy"
+                       Fields="@([new FilterBarField("types", "Game type", [.. GameTypes.Choices.Select(t => new FilterBarChoice(t, GameTypes.Label(t)))], Types, true)])"
+                       FieldChanged="SetTypes" Sorts="FoundSorts" Sort="@FoundSort" SortChanged="SetSort">
             @if (Types.Count > 0)
             {
-                <span class="note">Game type: @string.Join(" or ", Types.Select(GameTypes.Label))</span>
-                <button type="button" class="link" disabled="@Busy" @onclick="ClearTypes">Clear game type</button>
+                <p class="row hi-full">
+                    <span class="note">Game type: @string.Join(" or ", Types.Select(GameTypes.Label))</span>
+                    <button type="button" class="link" disabled="@Busy" @onclick="ClearTypes">Clear game type</button>
+                </p>
             }
-        </div>
+        </GameFilterBar>
         <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
         @if (View.Mine.Count >= View.MaxNominations)
         {
@@ -215,12 +207,15 @@
     private string? Error;
     private bool Busy;
 
-    private async Task SearchOnEnter(KeyboardEventArgs e)
+    /// <summary>The games found in BoardGameGeek's order unless another is chosen; the same orders as every finder.</summary>
+    private static readonly IReadOnlyList<(string Value, string Label)> FoundSorts = [("", "Best match"), .. GameSorts.All];
+
+    private string FoundSort = "";
+
+    private async Task SetSort(string sort)
     {
-        if (e.Key == "Enter" && !Busy)
-        {
-            await Search();
-        }
+        FoundSort = sort;
+        await SearchAgain();
     }
 
     private async Task Search()
@@ -237,7 +232,8 @@
         Error = null;
         try
         {
-            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "", Types) : await Api.SearchGamesAsync(Query ?? "", Types);
+            var sort = string.IsNullOrEmpty(FoundSort) ? null : FoundSort;
+            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "", Types, sort) : await Api.SearchGamesAsync(Query ?? "", Types, sort);
             Hits = r.Value;
             Error = r.Ok ? null : r.Message;
             if (r.Ok)
@@ -255,9 +251,9 @@
     private List<string> Types = [];
 
     /// <summary>A type is ticked or unticked: the games found are searched again with it.</summary>
-    private async Task ToggleType(string type)
+    private async Task SetTypes(FilterBarChange c)
     {
-        Types = Types.Contains(type) ? Types.Where(t => t != type).ToList() : [.. GameTypes.NormaliseChoices([.. Types, type])];
+        Types = [.. GameTypes.NormaliseChoices(c.Chosen)];
         await SearchAgain();
     }
 

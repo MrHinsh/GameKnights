@@ -36,7 +36,11 @@ public class GameTypeJourneyTests(RunningApp app)
         list.GetByRole(AriaRole.Listitem).Filter(new() { Has = list.Page.GetByRole(AriaRole.Heading, new() { Name = name, Exact = true }) });
 
     private static Task ChooseType(IPage page, ILocator scope, string type) =>
-        ChooseIn(scope.Locator("details.filter", new() { Has = page.Locator("summary", new() { HasTextRegex = new Regex("^Game type") }) }), type);
+        ChooseIn(Field(scope, "Game type").Locator("details.filter"), type);
+
+    /// <summary>One of the shared bar's filters, by its label.</summary>
+    internal static ILocator Field(ILocator scope, string label) =>
+        scope.Locator(".co-choice").Filter(new() { Has = scope.Page.Locator("span", new() { HasTextRegex = new Regex($"^{Regex.Escape(label)}$") }) });
 
     private static async Task ChooseIn(ILocator filter, string type)
     {
@@ -49,6 +53,43 @@ public class GameTypeJourneyTests(RunningApp app)
 
         await choice.ClickAsync();
         await filter.Locator("summary").ClickAsync(); // closed again, so it covers nothing
+    }
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task The_night_page_uses_the_Collections_filter_and_sort_bar_and_sorts_the_games_offered(int width, int height)
+    {
+        var page = await PageAsync(width);
+        Assert.Equal(height, page.ViewportSize!.Height);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+
+        // The same bar as the Collection: a search landmark with its search box, filters and sort.
+        var bar = page.GetByRole(AriaRole.Search, new() { Name = "Filter games" }).First;
+        await Assertions.Expect(bar).ToHaveClassAsync(new Regex(@"\bhi-filter\b"));
+        await Assertions.Expect(bar.GetByLabel("Find a game, host or player")).ToBeVisibleAsync();
+        var sort = bar.Locator("select[id$='-sort']");
+        await Assertions.Expect(sort.Locator("option")).ToHaveTextAsync(["Most wanted", "By host", "A to Z"]);
+        foreach (var label in new[] { "Complexity", "Game type", "Host", "BGG mechanisms" })
+        {
+            await Assertions.Expect(Field(bar, label).Locator("details.filter summary")).ToHaveCountAsync(1);
+        }
+
+        // A to Z puts the offered games in name order.
+        var games = page.Locator("ul.games").First;
+        await sort.SelectOptionAsync(new SelectOptionValue { Label = "A to Z" });
+        await Assertions.Expect(games.Locator(":scope > li").Nth(1)).ToBeVisibleAsync();
+        var names = (await games.Locator(":scope > li").GetByRole(AriaRole.Heading).AllTextContentsAsync()).Select(n => n.Trim()).ToList();
+        Assert.True(names.Count > 1, "The sample night offers several games.");
+        Assert.Equal(names.Order(StringComparer.OrdinalIgnoreCase), names);
+
+        // Enter in the search box does not leave the page; the search applies as typed.
+        await bar.GetByLabel("Find a game, host or player").FillAsync("Azul");
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(games.Locator(":scope > li")).ToHaveCountAsync(1);
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(app.NightPath) + "$"));
+        await MyPagesTests.NoSideScrollAsync(page);
+        await Shot(page, $"night-bar-{width}.png");
     }
 
     [Theory]

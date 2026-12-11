@@ -33,14 +33,17 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await Assertions.Expect(games).ToHaveCountAsync(total);
 
         // Filter by BGG mechanism; the chosen filter shows and can be removed.
-        await page.Locator("summary", new() { HasText = "BGG mechanisms" }).ClickAsync();
+        // The shared filter bar (the Collection's): each filter a labelled drop-down, closed again once chosen.
+        var mechanismsSummary = GameTypeJourneyTests.Field(page.Locator(".finder").First, "BGG mechanisms").Locator("summary");
+        await mechanismsSummary.ClickAsync();
         await page.GetByRole(AriaRole.Group, new() { Name = "BGG mechanisms" }).GetByRole(AriaRole.Button).Filter(new() { HasText = "Cooperative Game" }).ClickAsync();
         await Assertions.Expect(games).ToHaveCountAsync(1);
+        await mechanismsSummary.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Remove filter Cooperative Game" }).ClickAsync();
         await Assertions.Expect(games).ToHaveCountAsync(total);
 
         // Escape closes the filter drop-down and gives focus back to it (hand test of 445c13e).
-        var mechanisms = page.Locator("details.filter", new() { Has = page.Locator("summary", new() { HasText = "BGG mechanisms" }) });
+        var mechanisms = GameTypeJourneyTests.Field(page.Locator(".finder").First, "BGG mechanisms").Locator("details.filter");
         if (await mechanisms.GetAttributeAsync("open") is null)
         {
             await mechanisms.Locator("summary").ClickAsync();

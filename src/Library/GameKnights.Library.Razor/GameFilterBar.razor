@@ -12,14 +12,14 @@
         @if (f.Multi)
         {
             <div class="me-field co-choice">
-                <span aria-hidden="true">@f.Label</span>
+                <span id="@($"{Id}-{f.Key}")">@f.Label</span>
                 <details class="filter">
-                    <summary><span class="sr-only">@f.Label: </span>@(f.Chosen.Count > 0 ? string.Join(", ", f.Chosen.Select(c => LabelOf(f, c))) : f.AnyLabel)</summary>
+                    <summary aria-labelledby="@($"{Id}-{f.Key} {Id}-{f.Key}-v")"><span id="@($"{Id}-{f.Key}-v")">@(f.Chosen.Count > 0 ? string.Join(", ", f.Chosen.Select(c => LabelOf(f, c))) : f.AnyLabel)</span></summary>
                     <div class="choices" role="group" aria-label="@f.Label">
                         @foreach (var c in f.Choices)
                         {
                             <button type="button" class="choice" aria-pressed="@(f.Chosen.Contains(c.Value) ? "true" : "false")" disabled="@Disabled"
-                                    @onclick="() => Toggle(f, c.Value)">@c.Label@if (c.Count is { } n) {<text> </text><span class="meta">@n</span>}</button>
+                                    @onclick="() => Toggle(f, c.Value)">@(c.Count is null ? c.Label : $"{c.Label} ")@if (c.Count is { } n) {<span class="meta">@n</span>}</button>
                         }
                     </div>
                 </details>
