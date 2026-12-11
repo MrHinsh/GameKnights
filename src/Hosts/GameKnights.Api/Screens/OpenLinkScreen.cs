@@ -105,7 +105,7 @@ public sealed class OpenLinkScreen(
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, first names only.
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
-        string First(PersonId p) => names.TryGetValue(p, out var x) ? FirstName(x.DisplayName) : "?";
+        var First = ShortNames(names);
         var hosting = hostIds.ToHashSet();
         var participants = registrations
             .Where(r => names.ContainsKey(r.PersonId))
@@ -385,6 +385,29 @@ public sealed class OpenLinkScreen(
     internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r.Code, r.Message);
 
     internal static string FirstName(string displayName) => displayName.Split(' ', 2)[0];
+
+    /// <summary>
+    /// The short name of each person on a page: their first name, with their surname's initial ("Bella K.") when
+    /// someone else on the same page has the same first name (UX-0007). Someone with no surname stays as they are.
+    /// </summary>
+    internal static Func<PersonId, string> ShortNames(IReadOnlyDictionary<PersonId, PersonSummary> names)
+    {
+        var shared = names.Values
+            .GroupBy(p => FirstName(p.DisplayName.Trim()), StringComparer.CurrentCultureIgnoreCase)
+            .Where(g => g.Select(p => p.DisplayName.Trim()).Distinct(StringComparer.CurrentCultureIgnoreCase).Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        return p =>
+        {
+            if (!names.TryGetValue(p, out var x))
+            {
+                return "?";
+            }
+
+            var parts = x.DisplayName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 1 && shared.Contains(parts[0]) ? $"{parts[0]} {char.ToUpperInvariant(parts[^1][0])}." : FirstName(x.DisplayName.Trim());
+        };
+    }
 
     internal static PersonView ToView(PersonSummary p) => new(p.Id.Value, p.DisplayName, p.Kind == PersonKindDto.Account);
 

@@ -151,7 +151,7 @@ public sealed class SeatingScreen(
         var names = await people.GetManyAsync(
             s.Draft.SelectMany(t => t.Seats.Append(t.Host)).Concat(s.Unseated).Concat(voters.Offers.Select(o => o.Host)).Concat(voters.Ballots.Select(b => b.Voter)), ct);
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
-        string First(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.FirstName(x.DisplayName) : "?";
+        var First = OpenLinkScreen.ShortNames(names);
         List<string> Firsts(IEnumerable<PersonId> ps) => ps.Select(First).Order(StringComparer.CurrentCulture).ToList();
         var ballots = voters.Ballots.ToDictionary(b => b.Voter);
         var runningGames = s.Draft.Select(t => t.GameId).ToHashSet();
@@ -254,7 +254,7 @@ public sealed class SeatingScreen(
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var tableName = TableNames(offered, await GameNamesAsync(tables.Select(t => t.GameId), ct));
         var names = await people.GetManyAsync(tables.SelectMany(t => t.Seats.Append(t.Host)), ct);
-        string First(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.FirstName(x.DisplayName) : "?";
+        var First = OpenLinkScreen.ShortNames(names);
         return Public(tables, tableName, Learning(offered), First);
     }
 

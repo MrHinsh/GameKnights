@@ -1,0 +1,64 @@
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// UX-0007: where two people on the night page share a first name, each has their surname's initial ("Bella K.").
+/// Two browsers add Bella Kirk and Bella Stone through the club link, then each takes their name off again.
+/// </summary>
+[Collection(AppCollection.Name)]
+public class SameFirstNameTests(RunningApp app)
+{
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task Two_people_with_the_same_first_name_can_be_told_apart(int width, int height)
+    {
+        var surnames = new[] { $"Kirk{width}", $"Stone{width}" };
+        var pages = new List<IPage>();
+        foreach (var surname in surnames)
+        {
+            var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
+            await OpenTheNightAsync(page);
+            await page.GetByLabel("Not on the list? Type your name").FillAsync($"Bellatrix {surname}");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+            await page.WaitForURLAsync(new Regex("/picks/"));
+            pages.Add(page);
+        }
+
+        try
+        {
+            var viewer = pages[0];
+            await OpenTheNightAsync(viewer);
+            var rows = viewer.GetByRole(AriaRole.Rowheader);
+            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[0][0]}\\.") })).ToHaveCountAsync(1);
+            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[1][0]}\\.") })).ToHaveCountAsync(1);
+            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex("^Bellatrix(?! [KS]\\.)") })).ToHaveCountAsync(0);
+        }
+        finally
+        {
+            foreach (var page in pages)
+            {
+                await OpenTheNightAsync(page);
+                var leave = page.GetByRole(AriaRole.Button, new() { Name = "Can't make it" });
+                if (await leave.CountAsync() > 0)
+                {
+                    await leave.ClickAsync();
+                    await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+                }
+            }
+        }
+    }
+
+    private async Task OpenTheNightAsync(IPage page)
+    {
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        if (!page.Url.Contains("/nights/", StringComparison.Ordinal))
+        {
+            await page.Locator("a[href*='/nights/']").First.ClickAsync();
+            await Assertions.Expect(page.Locator("aside.gn-coming")).ToBeVisibleAsync();
+        }
+    }
+}
