@@ -382,10 +382,10 @@
         {
             PickedStatus = $"{d.Picked} of {d.Registered} have picked";
             // The page works while voting is open, so the tile says what is true then (UX-0005).
-            BuildStatus = d.TablesPublished ? "Tables published" : Next?.VotingOpen == true ? "Voting still open: drafts only" : null;
+            BuildStatus = d.TablesPublished ? "Tables published" : Next?.VotingOpen == true ?"Voting still open: drafts only" : null;
         }
 
-        if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen)
+        if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen && !n.TablesPublished)
         {
             VotingCloses = $"Voting closes {closes}";
         }
@@ -406,6 +406,12 @@
 
     private static string? PhaseLine(AttendeeNightView n)
     {
+        // Published tables close every phase, so they come first, whatever a phase still says.
+        if (n.TablesPublished)
+        {
+            return "tables are out";
+        }
+
         if (n.VotingOpen)
         {
             return n.Phases.First(p => p.Kind == "Voting" && p.State == "Open").ClosesAt is { } c
@@ -420,6 +426,6 @@
                 : "hosts can offer games until an organiser closes it";
         }
 
-        return n.TablesPublished ? "tables are out" : null;
+        return null;
     }
 }

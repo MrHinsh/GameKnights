@@ -44,7 +44,7 @@ else
             <ul class="gn-phases" aria-label="Phases">
                 @foreach (var p in View.Phases)
                 {
-                    <li><span class="pill @(p.State == "Open" ? "p2" : null)">@PhaseText(p)</span></li>
+                    <li><span class="pill @(ShownState(p) == "Open" ? "p2" : null)" data-phase="@p.Kind">@PhaseText(p, View.Tables is not null)</span></li>
                 }
                 @if (View.Tables is not null)
                 {
@@ -344,16 +344,19 @@ else
     }
 
     /// <summary>One pill per phase, with its close date and time or "until an organiser closes it" (FR-055c).</summary>
-    private static string PhaseText(PhaseView p)
+    // Once tables are published no phase shows as open or pending, whatever its state says: publishing closes them.
+    private static string PhaseText(PhaseView p, bool published)
     {
         var name = p.Kind == "Voting" ? "Voting" : "Host call";
-        return p.State switch
+        return (published ? "Closed" : p.State) switch
         {
             "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : "until an organiser closes it"),
             "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "when the step before it closes"),
             _ => $"{name} closed",
         };
     }
+
+    private string ShownState(PhaseView p) => View?.Tables is not null ? "Closed" : p.State;
 
     /// <summary>One hero line for each state (FR-055c): cancelled, not open yet, tables published, voting closed.</summary>
     private string? HeroLine()
