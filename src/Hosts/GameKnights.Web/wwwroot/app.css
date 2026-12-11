@@ -262,6 +262,8 @@ input.num { width: 4.5rem; }
 /* The published tables use Build tables' tables view (TableCard, board 16; FR-026, J29). */
 .public-tables { padding-left: 0; margin: 0; list-style: none; }
 .public-tables > li { display: grid; }
+.public-tables ul { list-style: none; padding: 0; margin: 0; }
+.public-tables li.seat { background: var(--surface-2); }
 .public-tables .bt-rank { margin: 0; }
 .public-tables li.seat { display: flex; align-items: center; }
 

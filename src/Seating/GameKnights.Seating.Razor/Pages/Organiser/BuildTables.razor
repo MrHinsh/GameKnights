@@ -90,7 +90,7 @@ else
                         var n = t.Seats.Count;
                         var countClass = n > t.MaxPlayers ? "no" : n < t.MinPlayers ? "short" : "ok";
                         var open = OpenWants == t.TableNo;
-                        <TableCard @key="t.TableNo" HeadingId="@($"t{t.TableNo}")" Class="@($"{(isFocused ? "focused" : "")} {(t.BelowMinimum ? "short" : "")}")"
+                        <TableCard @key="t.TableNo" HeadingId="@($"t{t.TableNo}")" Class="@($"table {(isFocused ? "focused" : "")} {(t.BelowMinimum ? "short" : "")}")"
                                    DropTarget="true" OnDrop="() => DropOn(t.TableNo)">
                             <Before><button class="bt-step" aria-label="Previous table" @onclick="() => Step(-1)">‹</button></Before>
                             <Heading><span class="sr-only">Table @t.TableNo:</span> @t.GameName</Heading>

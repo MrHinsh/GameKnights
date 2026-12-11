@@ -1,7 +1,7 @@
 @* One table in the tables view of board 16 (docs/design-canvas/BuildTables.dc.html), shared by Build tables
    and the published tables a member sees (board 4, FR-026, J29): a card with the game as its heading and the
    seats below. Build tables fills the slots with its organiser controls; the published tables leave them empty. *@
-<section class="table bt-card @Class" aria-labelledby="@HeadingId"
+<section class="bt-card @Class" aria-labelledby="@HeadingId"
          @ondragover:preventDefault="DropTarget" @ondrop="OnDrop">
     <div class="bt-card-head">
         @Before
@@ -18,7 +18,7 @@
     /// <summary>The table's game, as the heading.</summary>
     [Parameter, EditorRequired] public RenderFragment Heading { get; set; } = default!;
 
-    /// <summary>Extra classes, such as focused or short.</summary>
+    /// <summary>Extra classes: table, focused or short on Build tables.</summary>
     [Parameter] public string? Class { get; set; }
 
     /// <summary>Organiser controls before and after the heading (previous, next, focus); none when read-only.</summary>
