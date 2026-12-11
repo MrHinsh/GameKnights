@@ -71,9 +71,19 @@ public sealed class Borda : ITableBuildingStrategy
             }
         }
 
-        foreach (var p in voters.Where(p => !seated.Contains(p)))
+        // The OK round: the soft rules go first for a contested seat here too (FR-045), and each person
+        // tries the OK game their soft rules prefer most first.
+        int Best(PersonId p, GameId g) =>
+            tables.Where(t => t.Offer.GameId == g).Select(t => rules.Preference(p, g, t.Offer.Host, t.People)).DefaultIfEmpty(0).Max();
+        var okRound = voters.Where(p => !seated.Contains(p)).Select((p, i) => (p, i))
+            .OrderByDescending(x => ballots[x.p].Ok.Select(g => Best(x.p, g)).DefaultIfEmpty(0).Max())
+            .ThenBy(x => x.i)
+            .Select(x => x.p)
+            .ToList();
+        foreach (var p in okRound)
         {
-            if (ballots[p].Ok.Any(g => TrySeat(tables, g, p, rules, blocked)))
+            var oks = ballots[p].Ok.Select((g, i) => (g, i)).OrderByDescending(x => Best(p, x.g)).ThenBy(x => x.i).Select(x => x.g);
+            if (oks.Any(g => TrySeat(tables, g, p, rules, blocked)))
             {
                 seated.Add(p);
             }

@@ -180,6 +180,18 @@ public class TableBuildingTests
     }
 
     [Fact]
+    public void Borda_gives_a_contested_OK_seat_to_the_person_a_soft_rule_prefers()
+    {
+        // Ark seats its host and one more; Ann and Ben only ticked it OK. Ann signed up first, but a soft rule prefers Ben.
+        HostOfferDto[] offers = [new(Guid.NewGuid(), Ark, Rachel, 2, 2, false)];
+        VoterBallot[] ballots = [Ballot(Ann, [], Ark), Ballot(Ben, [], Ark)];
+
+        var p = new Borda().Propose(Input(ballots, offers) with { Rules = new Prefer(Ben) });
+
+        Assert.Equal([Rachel, Ben], Assert.Single(p.Tables).Seats);
+    }
+
+    [Fact]
     public void Borda_names_the_person_and_game_a_hard_rule_kept_apart()
     {
         HostOfferDto[] offers = [new(Guid.NewGuid(), Ark, Rachel, 2, 4, false)];
@@ -197,6 +209,14 @@ public class TableBuildingTests
 
         Assert.Equal("Ann isn't seated at Ark Nova.", WarningText.Resolve(text, p => p == Ann ? "Ann" : "?", g => g == Ark ? "Ark Nova" : "?"));
         Assert.Equal([Ann], WarningText.Named([text]).People);
+    }
+
+    /// <summary>A soft rule that prefers one person everywhere.</summary>
+    private sealed class Prefer(PersonId who) : IPlacementRules
+    {
+        public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => [];
+
+        public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => person == who ? 1 : 0;
     }
 
     /// <summary>A hard rule that blocks one person everywhere.</summary>
