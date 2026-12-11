@@ -1207,6 +1207,32 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
 .st-months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .25rem; font-size: .75rem; height: 100%; }
 .st-months b { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
 .st-note { background: var(--surface-2); border-radius: 12px; padding: 1rem 1.25rem; font-size: .8125rem; color: var(--ink); }
+.st-ach { display: grid; grid-template-columns: 1.75rem 1fr; column-gap: .5rem; }
+.st-yax { position: relative; height: 8.75rem; font-size: .75rem; color: var(--ink-muted); }
+.st-yax span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
+.st-cols.scaled { border-bottom: 1px solid var(--ink-muted); background: repeating-linear-gradient(to top, transparent 0 calc(50% - 1px), var(--line) calc(50% - 1px) 50%); }
+.st-cols.scaled div { position: relative; cursor: pointer; }
+.st-cols.scaled div:hover, .st-cols.scaled div:focus { background: var(--accent); outline: none; }
+.st-cols.scaled div:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+.st-tip { display: none; position: absolute; z-index: 5; bottom: 100%; left: 50%; transform: translate(-50%, -6px); pointer-events: none; background: var(--bar); color: var(--bar-ink); font-size: .75rem; padding: .25rem .5rem; border-radius: 6px; white-space: nowrap; }
+.st-cols div:hover .st-tip, .st-cols div:focus .st-tip { display: block; }
+.st-big { margin: 0; font-family: var(--font-head); font-weight: 900; font-size: 1.25rem; }
+.st-scale { position: relative; height: 2.75rem; margin: .5rem .6rem 0; }
+.st-ln { position: absolute; left: 0; right: 0; top: 1.25rem; height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ok), var(--accent), var(--no)); }
+.st-mk { position: absolute; top: .5rem; width: 4px; height: 1.75rem; margin-left: -2px; border-radius: 2px; }
+.st-mk b { position: absolute; bottom: 1.9rem; left: 50%; transform: translateX(-50%); font-size: .75rem; white-space: nowrap; }
+.st-mk.club { background: var(--ink-muted); }
+.st-mk.club b { color: var(--ink-muted); font-weight: 400; }
+.st-mk.you { background: var(--link); }
+.st-mk.you b { color: var(--link); font-weight: 600; }
+.st-end { position: absolute; top: 1.9rem; font-size: .6875rem; color: var(--ink-muted); }
+.st-spark { display: flex; align-items: center; gap: .75rem; }
+.st-spark span { white-space: nowrap; }
+.st-spark svg { flex: 1; height: 2.25rem; overflow: visible; }
+.st-spark polyline { stroke: var(--link); stroke-width: 2; }
+.st-empty { text-align: center; align-items: center; padding: 2rem; }
+.st-tipbox { background: var(--warn-bg); color: var(--ink); border-left: 4px solid var(--accent); padding: .9rem 1.1rem; border-radius: 8px; }
+.st-list li.st-demand { flex-wrap: wrap; gap: .4rem; align-items: center; }
 .st-note ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 @media (max-width: 40rem) {
   .st-grid2, .st-grid3 { grid-template-columns: 1fr; gap: .9rem; }
@@ -1215,8 +1241,10 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
   .st-num strong { font-size: 1.875rem; }
   .st-panel .panel h2 { font-size: 1.375rem; }
   .st-year { width: 100%; }
-  .st-tabs button { flex: 1; justify-content: center; }
+  .st-tabs button { flex: 1; justify-content: center; padding: 0 .5rem; white-space: nowrap; }
   .st-cols { height: 6.25rem; gap: 1px; }
   .st-months { gap: .2rem; }
+  .st-ach { grid-template-columns: 1.25rem 1fr; column-gap: .4rem; }
+  .st-yax { height: 6.25rem; font-size: .6875rem; }
   .st-months div { font-size: .625rem; }
 }

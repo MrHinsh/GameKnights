@@ -21,6 +21,17 @@ public sealed class StatsSheet
     public Guid? PersonId { get; set; }
     public string Json { get; set; } = "";
     public DateTimeOffset ComputedAt { get; set; }
+    /// <summary>Which sheet: empty for the club's or a member's stats, <see cref="CollectionKind"/> for a member's My collection.</summary>
+    public string Kind { get; set; } = "";
+
+    public const string CollectionKind = "collection";
+}
+
+/// <summary>A stamp of a source the stats were last computed from (the members' collections).</summary>
+public sealed class StatsSource
+{
+    public string Name { get; set; } = "";
+    public string Version { get; set; } = "";
 }
 
 /// <summary>A period a change has made out of date.</summary>
@@ -36,6 +47,7 @@ public sealed class StatsDbContext(DbContextOptions<StatsDbContext> options) : O
 
     public DbSet<StatsSheet> Sheets => Set<StatsSheet>();
     public DbSet<StaleStats> Stale => Set<StaleStats>();
+    public DbSet<StatsSource> Sources => Set<StatsSource>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,7 +58,15 @@ public sealed class StatsDbContext(DbContextOptions<StatsDbContext> options) : O
             e.HasKey(s => s.Id);
             e.Property(s => s.Id).ValueGeneratedNever();
             e.Property(s => s.Period).HasMaxLength(10);
-            e.HasIndex(s => new { s.Period, s.PersonId }).IsUnique();
+            e.Property(s => s.Kind).HasMaxLength(20).HasDefaultValue("");
+            e.HasIndex(s => new { s.Period, s.PersonId, s.Kind }).IsUnique();
+        });
+        modelBuilder.Entity<StatsSource>(e =>
+        {
+            e.ToTable(TableName("StatsSource"));
+            e.HasKey(s => s.Name);
+            e.Property(s => s.Name).HasMaxLength(20);
+            e.Property(s => s.Version).HasMaxLength(100);
         });
         modelBuilder.Entity<StaleStats>(e =>
         {
@@ -62,12 +82,12 @@ public sealed class StatsStore(StatsDbContext db) : IStatsStore
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<ClubStatsView?> GetClubAsync(string period, CancellationToken ct) =>
-        await db.Sheets.AsNoTracking().FirstOrDefaultAsync(s => s.Period == period && s.PersonId == null, ct) is { } s
+        await db.Sheets.AsNoTracking().FirstOrDefaultAsync(s => s.Period == period && s.PersonId == null && s.Kind == "", ct) is { } s
             ? JsonSerializer.Deserialize<ClubStatsView>(s.Json, Json)! with { UpdatedAt = s.ComputedAt }
             : null;
 
     public async Task<MyStatsView?> GetMemberAsync(PersonId person, string period, CancellationToken ct) =>
-        await db.Sheets.AsNoTracking().FirstOrDefaultAsync(s => s.Period == period && s.PersonId == person.Value, ct) is { } s
+        await db.Sheets.AsNoTracking().FirstOrDefaultAsync(s => s.Period == period && s.PersonId == person.Value && s.Kind == "", ct) is { } s
             ? JsonSerializer.Deserialize<MyStatsView>(s.Json, Json)! with { UpdatedAt = s.ComputedAt }
             : null;
 
@@ -82,7 +102,7 @@ public sealed class StatsStore(StatsDbContext db) : IStatsStore
 
     public async Task ReplaceAsync(string period, ClubStatsView club, IReadOnlyDictionary<PersonId, MyStatsView> members, DateTimeOffset at, CancellationToken ct)
     {
-        db.Sheets.RemoveRange(await db.Sheets.Where(s => s.Period == period).ToListAsync(ct));
+        db.Sheets.RemoveRange(await db.Sheets.Where(s => s.Period == period && s.Kind == "").ToListAsync(ct));
         db.Sheets.Add(new StatsSheet { Id = Guid.NewGuid(), Period = period, Json = JsonSerializer.Serialize(club, Json), ComputedAt = at });
         foreach (var (person, mine) in members)
         {
@@ -115,6 +135,41 @@ public sealed class StatsStore(StatsDbContext db) : IStatsStore
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task<MyCollectionStatsView?> GetCollectionAsync(PersonId person, string period, CancellationToken ct) =>
+        await db.Sheets.AsNoTracking().FirstOrDefaultAsync(s => s.Period == period && s.PersonId == person.Value && s.Kind == StatsSheet.CollectionKind, ct) is { } s
+            ? JsonSerializer.Deserialize<MyCollectionStatsView>(s.Json, Json)! with { UpdatedAt = s.ComputedAt }
+            : null;
+
+    public async Task ReplaceCollectionsAsync(string period, IReadOnlyDictionary<PersonId, MyCollectionStatsView> members, DateTimeOffset at, CancellationToken ct)
+    {
+        db.Sheets.RemoveRange(await db.Sheets.Where(s => s.Period == period && s.Kind == StatsSheet.CollectionKind).ToListAsync(ct));
+        foreach (var (person, mine) in members)
+        {
+            db.Sheets.Add(new StatsSheet { Id = Guid.NewGuid(), Period = period, PersonId = person.Value, Kind = StatsSheet.CollectionKind, Json = JsonSerializer.Serialize(mine, Json), ComputedAt = at });
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private const string CollectionsSource = "collections";
+
+    public async Task<string?> GetCollectionsVersionAsync(CancellationToken ct) =>
+        (await db.Sources.AsNoTracking().FirstOrDefaultAsync(s => s.Name == CollectionsSource, ct))?.Version;
+
+    public async Task SetCollectionsVersionAsync(string version, CancellationToken ct)
+    {
+        if (await db.Sources.FindAsync([CollectionsSource], ct) is { } source)
+        {
+            source.Version = version;
+        }
+        else
+        {
+            db.Sources.Add(new StatsSource { Name = CollectionsSource, Version = version });
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<(string Period, DateTimeOffset MarkedAt)>> GetStaleAsync(CancellationToken ct) =>
         [.. (await db.Stale.AsNoTracking().ToListAsync(ct)).Select(s => (s.Period, s.MarkedAt))];
 
@@ -139,6 +194,7 @@ public static class StatsModule
     {
         services.AddScoped<IStatsStore, StatsStore>();
         services.AddScoped<ReadClubHistory>();
+        services.AddScoped<ReadClubCollections>();
         services.AddScoped<IRecomputeStats, RecomputeStats>();
         services.AddScoped<IStatsQueries, StatsQueries>();
         services.AddScoped<MarkStatsStale>();

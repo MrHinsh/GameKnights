@@ -11,6 +11,9 @@ public partial interface IClubApi
 
     /// <summary>My own stats; year is "2026" or "all", null for the newest year with stats.</summary>
     Task<ApiResult<MyStatsView>> GetMyStatsAsync(string? year = null, CancellationToken ct = default);
+
+    /// <summary>My own My collection stats (T253); year is "2026" or "all", null for the newest year with stats.</summary>
+    Task<ApiResult<MyCollectionStatsView>> GetMyCollectionStatsAsync(string? year = null, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -20,4 +23,7 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<MyStatsView>> GetMyStatsAsync(string? year = null, CancellationToken ct = default) =>
         SendAsync<MyStatsView>(HttpMethod.Get, $"api/stats/me?year={Uri.EscapeDataString(year ?? "")}", null, ct);
+
+    public Task<ApiResult<MyCollectionStatsView>> GetMyCollectionStatsAsync(string? year = null, CancellationToken ct = default) =>
+        SendAsync<MyCollectionStatsView>(HttpMethod.Get, $"api/stats/my-collection?year={Uri.EscapeDataString(year ?? "")}", null, ct);
 }

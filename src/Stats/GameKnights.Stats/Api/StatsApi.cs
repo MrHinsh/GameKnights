@@ -24,6 +24,9 @@ public static class StatsApi
         api.MapGet("/me", async (string? year, IStatsQueries stats, ICurrentMember current, IMembershipQueries membership, CancellationToken ct) =>
             Http.From(await GetAsync(year, current, membership, (me, p) => stats.GetMineAsync(me, p, ct), ct)));
 
+        api.MapGet("/my-collection", async (string? year, IStatsQueries stats, ICurrentMember current, IMembershipQueries membership, CancellationToken ct) =>
+            Http.From(await GetAsync(year, current, membership, (me, p) => stats.GetMyCollectionAsync(me, p, ct), ct)));
+
         return app;
     }
 

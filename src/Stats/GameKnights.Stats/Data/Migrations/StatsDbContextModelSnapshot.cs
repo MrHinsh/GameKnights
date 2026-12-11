@@ -89,6 +89,13 @@ namespace GameKnights.Stats.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
                     b.Property<string>("Period")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -99,10 +106,26 @@ namespace GameKnights.Stats.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Period", "PersonId")
+                    b.HasIndex("Period", "PersonId", "Kind")
                         .IsUnique();
 
                     b.ToTable("stats_StatsSheet", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.Stats.Data.StatsSource", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("stats_StatsSource", (string)null);
                 });
 #pragma warning restore 612, 618
         }

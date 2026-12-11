@@ -1,7 +1,8 @@
 # Stats
 
 The club's stats and each member's own (boards 34 and 34b, T249), at `/stats`, `GET /api/stats/club?year=`,
-`GET /api/stats/me?year=` and the MCP tools `get_club_stats` and `get_my_stats`.
+`GET /api/stats/me?year=` and the MCP tools `get_club_stats` and `get_my_stats`; and each member's My collection tab
+(T253), at `GET /api/stats/my-collection?year=` and the MCP tool `get_my_collection_stats`.
 
 - **Stored, never computed per visit.** `GameKnights.Stats` reads the history through the other capabilities'
   Contracts (nights, published tables, sign-ups, offers, ballots, game weights, names), computes the club's and every
@@ -15,3 +16,10 @@ The club's stats and each member's own (boards 34 and 34b, T249), at `/stats`, `
   and its seats.
 - **Privacy:** top hosts lists five only; "Played with most" is only in the member's own sheet and only returned to
   them; no stat lists who sat apart.
+- **Your weight** (Me tab): the average BGG weight of the tables the member played against the club's, the share of
+  other members with a lower average, and the monthly averages; games with no weight are left out. Stored in the
+  member's sheet.
+- **My collection** (T253): from the members' BGG collections in Library (owned and want-to-play), stored per linked
+  member per period as sheets of kind `collection`. They are recomputed with their period, and for every period when
+  the collections' stamp (one row per linked member, `stats_StatsSource`) changes: a member linked, unlinked, or had
+  their collection read again. A member with no BGG username gets the empty state. Game requests are not built.

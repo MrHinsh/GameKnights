@@ -42,6 +42,17 @@ public interface IStatsStore
     /// <summary>The periods marked out of date, with when each was marked.</summary>
     Task<IReadOnlyList<(string Period, DateTimeOffset MarkedAt)>> GetStaleAsync(CancellationToken ct);
 
+    /// <summary>One member's My collection stats for a period (T253).</summary>
+    Task<MyCollectionStatsView?> GetCollectionAsync(PersonId person, string period, CancellationToken ct);
+
+    /// <summary>Replace a period's My collection stats for every linked member.</summary>
+    Task ReplaceCollectionsAsync(string period, IReadOnlyDictionary<PersonId, MyCollectionStatsView> members, DateTimeOffset at, CancellationToken ct);
+
+    /// <summary>The members' collections' stamp the My collection stats were last computed from (null: never).</summary>
+    Task<string?> GetCollectionsVersionAsync(CancellationToken ct);
+
+    Task SetCollectionsVersionAsync(string version, CancellationToken ct);
+
     /// <summary>Clear marks made no later than read: a mark made while recomputing stays for the next run.</summary>
     Task ClearStaleAsync(IReadOnlyList<(string Period, DateTimeOffset MarkedAt)> read, CancellationToken ct);
 }
@@ -82,7 +93,7 @@ public sealed class ReadClubHistory(
 
         var gameIds = held.SelectMany(n => n.Tables.Select(t => t.Game).Concat(n.Offers.Select(o => o.Game)).Concat(n.Votes.SelectMany(v => v.Ranks)))
             .Distinct().ToList();
-        var facts = (await games.GetManyAsync(gameIds, ct)).ToDictionary(g => g.Key, g => new GameFacts(g.Value.Name, g.Value.Weight));
+        var facts = (await games.GetManyAsync(gameIds, ct)).ToDictionary(g => g.Key, g => new GameFacts(g.Value.Name, g.Value.Weight, g.Value.BggId));
         var personIds = held.SelectMany(n => n.SignedUp.Concat(n.Tables.SelectMany(t => t.Players)).Concat(n.Offers.Select(o => o.Host)).Concat(n.Votes.Select(v => v.Person)))
             .Distinct().ToList();
         var names = (await people.GetManyAsync(personIds, ct)).ToDictionary(p => p.Key, p => p.Value.DisplayName);
@@ -91,10 +102,33 @@ public sealed class ReadClubHistory(
 }
 
 /// <summary>
-/// Computes and stores the stats (decided 2026-12-11: stored, never computed per visit). Each period marked out of
-/// date is recomputed once from the whole history; a finished year is recomputed only when a change touched it.
+/// Reads the members' BGG collections from Library (T236, T240) for the My collection tab, with the names of the
+/// people who want each game.
 /// </summary>
-public sealed class RecomputeStats(ReadClubHistory history, IStatsStore store, TimeProvider clock) : IRecomputeStats
+public sealed class ReadClubCollections(IClubCollection collections, IPeopleQueries people)
+{
+    public Task<string> VersionAsync(CancellationToken ct) => collections.GetCollectionsVersionAsync(ct);
+
+    public async Task<ClubCollections> ReadAsync(CancellationToken ct)
+    {
+        var all = await collections.GetMembersCollectionsAsync(ct);
+        var owned = all.Linked.Keys.ToDictionary(
+            p => p,
+            p => (IReadOnlyList<OwnedGame>)[.. all.Entries.Where(e => e.Person == p && e.Owned).Select(e => new OwnedGame(e.BggId, e.Name))]);
+        var wanted = all.Entries.Where(e => e.WantToPlay).GroupBy(e => e.BggId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<PersonId>)[.. g.Select(e => e.Person).Distinct()]);
+        var ids = wanted.Values.SelectMany(p => p).Distinct().ToList();
+        var names = ids.Count == 0 ? new Dictionary<PersonId, string>() : (await people.GetManyAsync(ids, ct)).ToDictionary(p => p.Key, p => p.Value.DisplayName);
+        return new ClubCollections(owned, wanted, names, all.Version);
+    }
+}
+
+/// <summary>
+/// Computes and stores the stats (decided 2026-12-11: stored, never computed per visit). Each period marked out of
+/// date is recomputed once from the whole history; a finished year is recomputed only when a change touched it. The
+/// My collection stats are recomputed with them, and for every period when the members' collections were read again.
+/// </summary>
+public sealed class RecomputeStats(ReadClubHistory history, ReadClubCollections collections, IStatsStore store, TimeProvider clock) : IRecomputeStats
 {
     public async Task<int> RecomputeStaleAsync(CancellationToken ct)
     {
@@ -106,16 +140,32 @@ public sealed class RecomputeStats(ReadClubHistory history, IStatsStore store, T
         }
 
         var stale = await store.GetStaleAsync(ct);
-        if (stale.Count == 0)
+        // A cheap stamp (one row per linked member) says whether any collection was read again.
+        var collectionsChanged = await collections.VersionAsync(ct) != await store.GetCollectionsVersionAsync(ct);
+        if (stale.Count == 0 && !collectionsChanged)
         {
             return 0;
         }
 
         var h = await history.ReadAsync(ct);
-        var periods = stale.Any(s => s.Period == IStatsStore.EveryPeriod)
-            ? Every(h, await store.GetPeriodsAsync(ct))
-            : stale.Select(s => s.Period).Append(StatsPeriod.AllTime).Distinct().ToList();
-        await ComputeAsync(h, periods, ct);
+        var cols = await collections.ReadAsync(ct);
+        var every = Every(h, await store.GetPeriodsAsync(ct));
+        var periods = stale.Count == 0
+            ? []
+            : stale.Any(s => s.Period == IStatsStore.EveryPeriod)
+                ? every
+                : stale.Select(s => s.Period).Append(StatsPeriod.AllTime).Distinct().ToList();
+        await ComputeAsync(h, cols, periods, ct);
+        if (collectionsChanged)
+        {
+            foreach (var period in every.Except(periods))
+            {
+                await ComputeCollectionsAsync(h, cols, period, clock.GetUtcNow(), ct);
+            }
+
+            await store.SetCollectionsVersionAsync(cols.Version, ct);
+        }
+
         await store.ClearStaleAsync(stale, ct);
         return periods.Count;
     }
@@ -123,21 +173,38 @@ public sealed class RecomputeStats(ReadClubHistory history, IStatsStore store, T
     public async Task<int> RecomputeAllAsync(CancellationToken ct)
     {
         var h = await history.ReadAsync(ct);
+        var cols = await collections.ReadAsync(ct);
         var periods = Every(h, await store.GetPeriodsAsync(ct));
-        await ComputeAsync(h, periods, ct);
+        await ComputeAsync(h, cols, periods, ct);
+        await store.SetCollectionsVersionAsync(cols.Version, ct);
         return periods.Count;
+    }
+
+    private static int? YearOf(string period) =>
+        period == StatsPeriod.AllTime ? null : int.Parse(period, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Each linked member's My collection stats for one period, written apart from the club's so no write is long.</summary>
+    private async Task ComputeCollectionsAsync(ClubHistory h, ClubCollections cols, string period, DateTimeOffset at, CancellationToken ct)
+    {
+        var year = YearOf(period);
+        if (year is { } y && !h.Years.Contains(y))
+        {
+            return;
+        }
+
+        await store.ReplaceCollectionsAsync(period, cols.Owned.Keys.ToDictionary(p => p, p => StatsCalculator.Collection(h, cols, p, year)), at, ct);
     }
 
     /// <summary>Every year with nights, all time, and any stored year that has lost its nights.</summary>
     private static List<string> Every(ClubHistory h, IReadOnlyList<string> stored) =>
         [.. h.Years.Select(y => StatsPeriod.Of(y)).Append(StatsPeriod.AllTime).Concat(stored).Distinct()];
 
-    private async Task ComputeAsync(ClubHistory h, IReadOnlyList<string> periods, CancellationToken ct)
+    private async Task ComputeAsync(ClubHistory h, ClubCollections cols, IReadOnlyList<string> periods, CancellationToken ct)
     {
         var at = clock.GetUtcNow();
         foreach (var period in periods)
         {
-            int? year = period == StatsPeriod.AllTime ? null : int.Parse(period, System.Globalization.CultureInfo.InvariantCulture);
+            var year = YearOf(period);
             if (year is { } y && !h.Years.Contains(y))
             {
                 await store.RemoveAsync(period, ct);
@@ -145,16 +212,32 @@ public sealed class RecomputeStats(ReadClubHistory history, IStatsStore store, T
             }
 
             var club = StatsCalculator.Club(h, year);
-            var members = StatsCalculator.PeopleIn(h, year)
-                .ToDictionary(p => p, p => StatsCalculator.Member(h, p, year, club.Picks.FirstPct));
+            var members = StatsCalculator.WithWeightPercentiles(StatsCalculator.PeopleIn(h, year)
+                .ToDictionary(p => p, p => StatsCalculator.Member(h, p, year, club.Picks.FirstPct)));
             await store.ReplaceAsync(period, club, members, at, ct);
+            await ComputeCollectionsAsync(h, cols, period, at, ct);
         }
     }
 }
 
 /// <summary>The stored stats as read: never computed here. When they were updated is given in the club's time zone.</summary>
-public sealed class StatsQueries(IStatsStore store, IMembershipQueries membership) : IStatsQueries
+public sealed class StatsQueries(IStatsStore store, IMembershipQueries membership, ISyncMemberCollections collections) : IStatsQueries
 {
+    public async Task<MyCollectionStatsView> GetMyCollectionAsync(PersonId person, string? period, CancellationToken ct)
+    {
+        var years = await store.GetYearsAsync(ct);
+        var chosen = period ?? Default(years);
+        // No BGG username: nothing to show but the empty state (board 34).
+        if (await collections.GetStatusAsync(person, ct) is null)
+        {
+            return MyCollectionStatsView.Empty(chosen) with { Years = years, Ready = true, NoBggUsername = true };
+        }
+
+        return await store.GetCollectionAsync(person, chosen, ct) is { } mine
+            ? mine with { Years = years, Ready = true, NoBggUsername = false, UpdatedAt = await ClubTimeAsync(mine.UpdatedAt, ct) }
+            : MyCollectionStatsView.Empty(chosen) with { Years = years };
+    }
+
     public async Task<ClubStatsView> GetClubAsync(string? period, CancellationToken ct)
     {
         var years = await store.GetYearsAsync(ct);

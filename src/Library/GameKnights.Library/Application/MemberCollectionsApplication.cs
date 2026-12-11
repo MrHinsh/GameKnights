@@ -23,6 +23,8 @@ public interface IMemberCollectionRepository
     Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct);
     /// <summary>Everyone who owns a game in the collection or added a game not on BGG.</summary>
     Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct);
+    /// <summary>Each member with a BGG username, and when their collection was last read.</summary>
+    Task<IReadOnlyList<(PersonId Person, DateTimeOffset? LastSyncedAt)>> GetLinkedAsync(CancellationToken ct);
     void Add(MemberCollection collection);
     void Remove(MemberCollection collection);
     Task SaveAsync(CancellationToken ct);
@@ -295,6 +297,18 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
 
     public async Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct) =>
         (await collections.GetAsync(person, ct))?.Entries.Where(e => e.WantToPlay).Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+
+    public async Task<MembersCollectionsDto> GetMembersCollectionsAsync(CancellationToken ct)
+    {
+        var linked = await collections.GetLinkedAsync(ct);
+        var entries = await collections.GetEntriesAsync(ct);
+        return new MembersCollectionsDto(
+            linked.ToDictionary(l => l.Person, l => l.LastSyncedAt),
+            [.. entries.Where(e => e.Owned || e.WantToPlay).Select(e => new MemberCollectionEntryDto(e.PersonId, e.BggId, e.Name, e.Owned, e.WantToPlay))]);
+    }
+
+    public async Task<string> GetCollectionsVersionAsync(CancellationToken ct) =>
+        MembersCollectionsDto.VersionOf((await collections.GetLinkedAsync(ct)).ToDictionary(l => l.Person, l => l.LastSyncedAt));
 
     private static ClubInterestDto Interest(IEnumerable<CollectionEntry> owners, IEnumerable<CollectionEntry> wanted, IReadOnlyDictionary<PersonId, string> names) =>
         new(Named(owners, names), Named(wanted, names));

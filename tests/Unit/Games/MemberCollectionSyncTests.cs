@@ -44,6 +44,8 @@ public class MemberCollectionSyncTests
         public Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<int>>(All.SelectMany(c => c.Entries).Select(e => e.BggId).Distinct()
                 .Where(id => Games is null || Games.All.All(g => g.BggId != id)).Take(take).ToList());
+        public Task<IReadOnlyList<(PersonId Person, DateTimeOffset? LastSyncedAt)>> GetLinkedAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<(PersonId Person, DateTimeOffset? LastSyncedAt)>>([.. All.Select(c => (c.PersonId, c.LastSyncedAt))]);
         public void Add(MemberCollection collection) => All.Add(collection);
         public void Remove(MemberCollection collection) => All.Remove(collection);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
@@ -105,9 +107,9 @@ public class MemberCollectionSyncTests
         public Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<PersonSummary>>([]);
         public Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<PersonSummary>>([]);
         public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
+        public Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
         public Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) => Task.FromResult<PersonSummary?>(null);
     }
-        public Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
 
     private sealed class World
     {

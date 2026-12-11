@@ -1,5 +1,8 @@
 using System.Text.Json;
 using GameKnights.GameNights.Contracts;
+using GameKnights.Library.Application;
+using GameKnights.Library.Contracts;
+using GameKnights.Library.Domain;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.People.SignIn.Development;
@@ -36,6 +39,10 @@ public sealed class StatsApp : IAsyncLifetime
     public ClubStatsView Before { get; private set; } = null!;
     public IReadOnlyList<string> StaleAfterPublish { get; private set; } = [];
     public ClubStatsView After { get; private set; } = null!;
+    /// <summary>The organiser's My collection for the year (T253): they own every game published this week and one never run.</summary>
+    public MyCollectionStatsView Collection { get; private set; } = null!;
+    public IReadOnlyList<string> OwnedPlayed { get; private set; } = [];
+    public const string ShelfOnly = "Shelf Only Game";
     public IServiceProvider Services => _factory.Services;
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
@@ -85,6 +92,31 @@ public sealed class StatsApp : IAsyncLifetime
             await Task.Delay(20, ct);
             Assert.True(await sp.GetRequiredService<IRecomputeStats>().RecomputeStaleAsync(ct) > 0);
             After = await sp.GetRequiredService<IStatsQueries>().GetClubAsync(Year, ct);
+        }
+
+        // The organiser links a BGG collection (as the collection sync would store it): this week's games and one never run.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            var tables = (await sp.GetRequiredService<ISeatingQueries>().GetPublishedAsync(Published, ct))!;
+            var games = await sp.GetRequiredService<IGameQueries>().GetManyAsync(tables.Select(t => t.GameId).Distinct(), ct);
+            var items = games.Values.Where(g => g.BggId is not null).Select(g => new CollectionItem(g.BggId!.Value, g.Name, true, false))
+                .Append(new CollectionItem(999_991, ShelfOnly, true, false)).ToList();
+            OwnedPlayed = [.. games.Values.Where(g => g.BggId is not null).Select(g => g.Name)];
+            var repo = sp.GetRequiredService<IMemberCollectionRepository>();
+            var mine = MemberCollection.Start(OrganiserId, "stats-tester", DateTimeOffset.UtcNow);
+            mine.Merge(items, DateTimeOffset.UtcNow);
+            repo.Add(mine);
+            await repo.SaveAsync(ct);
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            // Nothing marked out of date: only the collection read makes the worker recompute the My collection stats.
+            Assert.Empty(await sp.GetRequiredService<IStatsStore>().GetStaleAsync(ct));
+            await sp.GetRequiredService<IRecomputeStats>().RecomputeStaleAsync(ct);
+            Collection = await sp.GetRequiredService<IStatsQueries>().GetMyCollectionAsync(OrganiserId, Year, ct);
         }
 
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
@@ -217,6 +249,78 @@ public class StatsPageTests(StatsApp app)
         Assert.True(bad.IsError);
     }
 
+    [Fact]
+    public async Task Your_weight_is_stored_with_my_stats_and_the_API_and_MCP_give_it()
+    {
+        using var scope = app.Services.CreateScope();
+        var expected = (await scope.ServiceProvider.GetRequiredService<IStatsQueries>().GetMineAsync(app.OrganiserId, app.Year, Ct)).Weight!;
+        Assert.NotNull(expected.You);
+        Assert.NotNull(expected.Club);
+        Assert.InRange(expected.HeavierThanPct, 0, 100);
+        Assert.NotEmpty(expected.Months);
+        Assert.All(expected.Months, m => Assert.Equal(2026, m.Year));
+
+        await using var mcp = await app.ConnectAsync();
+        var mine = await mcp.CallToolAsync("get_my_stats", new Dictionary<string, object?> { ["year"] = app.Year }, cancellationToken: Ct);
+        var w = JsonSerializer.Deserialize<MyStatsView>(Text(mine), Web)!.Weight!;
+        Assert.Equal((expected.You, expected.Club, expected.HeavierThanPct, expected.Months.Count), (w.You, w.Club, w.HeavierThanPct, w.Months.Count));
+    }
+
+    [Fact]
+    public async Task My_collection_is_recomputed_when_a_collection_is_read_and_the_API_and_MCP_give_it_to_its_member_only()
+    {
+        var k = app.Collection;
+        Assert.True(k.Ready);
+        Assert.False(k.NoBggUsername);
+        Assert.All(k.Played, p => Assert.Contains(p.Name, app.OwnedPlayed));
+        Assert.Equal(Math.Min(5, app.OwnedPlayed.Distinct().Count()), k.Played.Count);
+        Assert.Contains(k.NeverPlayed, n => n.Name == StatsApp.ShelfOnly);
+        Assert.NotNull(k.BringNext);
+
+        await using var mcp = await app.ConnectAsync();
+        var r = await mcp.CallToolAsync("get_my_collection_stats", new Dictionary<string, object?> { ["year"] = app.Year }, cancellationToken: Ct);
+        Assert.NotEqual(true, r.IsError);
+        var view = JsonSerializer.Deserialize<MyCollectionStatsView>(Text(r), Web)!;
+        Assert.Equal(k.Played.Select(p => p.Name), view.Played.Select(p => p.Name));
+        Assert.Equal(k.NeverPlayed.Select(p => p.Name), view.NeverPlayed.Select(p => p.Name));
+
+        // Someone with no BGG username sees the empty state.
+        using var scope = app.Services.CreateScope();
+        var other = new PersonId(Guid.NewGuid());
+        Assert.True((await scope.ServiceProvider.GetRequiredService<IStatsQueries>().GetMyCollectionAsync(other, app.Year, Ct)).NoBggUsername);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_My_collection_tab_shows_what_I_own_by_play_demand_and_never_played(bool phone)
+    {
+        var page = await SignInAsync("/stats?tab=col", phone);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Tab, new() { Name = "My collection" })).ToHaveAttributeAsync("aria-selected", "true");
+        await Assertions.Expect(page.GetByText($"Signed in as {app.Organiser}. Only you see this tab.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".st-tipbox")).ToContainTextAsync("Bring next:");
+        foreach (var heading in new[] { "Played from your collection", "In demand", "On your shelf, never played here" })
+        {
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
+        }
+
+        await Assertions.Expect(page.Locator("section[aria-labelledby=st-cpl] li")).ToHaveCountAsync(app.Collection.Played.Count);
+        await Assertions.Expect(page.Locator("section[aria-labelledby=st-cnp]")).ToContainTextAsync(StatsApp.ShelfOnly);
+        if (app.Collection.InDemand.Count > 0)
+        {
+            await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Offer it next week" }).First).ToHaveAttributeAsync("href", "/host-call");
+        }
+
+        await Assertions.Expect(page.GetByText("\"played\" means the game was run, not necessarily your copy")).ToBeVisibleAsync();
+        await MyPagesTests.NoSideScrollAsync(page);
+        await MyPagesTests.Shot(page, phone ? "stats-collection-375.png" : "stats-collection-1280.png");
+
+        // The year selector applies here too.
+        await page.GetByLabel("Year").SelectOptionAsync("all");
+        await Assertions.Expect(page.GetByText("Games you own, by tables run at the club all time.")).ToBeVisibleAsync();
+    }
+
     private static string Text(ModelContextProtocol.Protocol.CallToolResult r) =>
         string.Join("", r.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(c => c.Text));
 
@@ -242,7 +346,7 @@ public class StatsPageTests(StatsApp app)
         var nums = page.Locator(".st-num strong");
         await Assertions.Expect(nums.First).ToHaveTextAsync(app.After.Nights.ToString(System.Globalization.CultureInfo.InvariantCulture));
         await Assertions.Expect(nums.Nth(1)).ToHaveTextAsync(app.After.Plays.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        foreach (var heading in new[] { "Most played", "Most wanted", "Most nominated", "Hidden gems", "New to the club", "Got their pick", "Attendance per night", "Weight trend", "Top hosts", "Play streaks" })
+        foreach (var heading in new[] { "Most played", "Most wanted", "Most nominated", "Hidden gems", "New to the club", "Got their pick", $"Attendance per night · {app.Year}", "Weight trend", "Top hosts", "Play streaks" })
         {
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
         }
@@ -256,10 +360,29 @@ public class StatsPageTests(StatsApp app)
             // Board 34b: the cards stack in one column and the numbers sit two by two.
             var cards = await page.Locator(".st-grid2").First.Locator("> section").EvaluateAllAsync<double[]>("els => els.map(e => e.getBoundingClientRect().left)");
             Assert.Equal(cards[0], cards[1]);
+            // Measured once the tiles have settled (web fonts can still be swapping in).
             var tiles = await nums.EvaluateAllAsync<double[]>("els => els.map(e => e.getBoundingClientRect().top)");
+            for (var i = 0; i < 20 && tiles[0] != tiles[1]; i++)
+            {
+                await Task.Delay(100, Ct);
+                tiles = await nums.EvaluateAllAsync<double[]>("els => els.map(e => e.getBoundingClientRect().top)");
+            }
+
             Assert.Equal(tiles[0], tiles[1]);
             Assert.NotEqual(tiles[1], tiles[2]);
         }
+
+        // Attendance (board 34): a 0, 30, 60 axis and no x-axis; each bar gives its date and count on hover, tap or focus.
+        await Assertions.Expect(page.Locator(".st-yax span")).ToHaveTextAsync(["60", "30", "0"]);
+        var bar = page.Locator(".st-cols.scaled > div").First;
+        var first = app.After.Attendance[0];
+        var tip = $"{first.Date.ToString("ddd d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))} · {first.People} people";
+        await Assertions.Expect(bar).ToHaveAttributeAsync("tabindex", "0");
+        await Assertions.Expect(bar).ToHaveAttributeAsync("aria-label", tip);
+        await bar.FocusAsync();
+        await Assertions.Expect(bar.Locator(".st-tip")).ToBeVisibleAsync();
+        await Assertions.Expect(bar.Locator(".st-tip")).ToHaveTextAsync(tip);
+        await Assertions.Expect(page.GetByText("check-in is not built yet")).ToHaveCountAsync(0);
 
         await MyPagesTests.Shot(page, phone ? "stats-club-375.png" : "stats-club-1280.png");
 
@@ -279,6 +402,11 @@ public class StatsPageTests(StatsApp app)
         }
 
         await Assertions.Expect(page.GetByText("Only you see this list.")).ToBeVisibleAsync();
+        // Your weight, for the year chosen (all time here).
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your weight · All time", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".st-big")).ToContainTextAsync("You play heavier than ");
+        await Assertions.Expect(page.Locator(".st-mk")).ToHaveCountAsync(2);
+        await Assertions.Expect(page.Locator(".st-spark polyline")).ToBeAttachedAsync();
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, phone ? "stats-me-375.png" : "stats-me-1280.png");
     }

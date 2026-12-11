@@ -91,10 +91,63 @@ public sealed record MyStatsView(
     IReadOnlyList<NamedCount> PlayedWith,
     int NewGamesCount,
     IReadOnlyList<string> NewGames,
-    IReadOnlyList<NamedCount> WishList)
+    IReadOnlyList<NamedCount> WishList,
+    WeightComparison? Weight = null)
 {
     public static MyStatsView Empty(string period) => new(
-        period, [], null, false, 0, 0, 0, 0, 0, 0, 0, 0, [], PickShares.Empty, 0, 0, 0, 0, 0, 0, [], 0, [], []);
+        period, [], null, false, 0, 0, 0, 0, 0, 0, 0, 0, [], PickShares.Empty, 0, 0, 0, 0, 0, 0, [], 0, [], [], WeightComparison.Empty);
+}
+
+/// <summary>An average BGG weight for one month of one year.</summary>
+public sealed record MonthlyWeight(int Year, int Month, decimal Weight);
+
+/// <summary>A game and its BGG weight.</summary>
+public sealed record GameWeight(string Name, decimal Weight);
+
+/// <summary>
+/// "Your weight" (board 34, Me tab; approved 2026-12-11): the average BGG weight of the tables the member played against
+/// the club's (every table run), the share of members (with a weight) whose average is lower than theirs, and their
+/// average month by month. Games with no weight are left out; You is null when none of their tables has one.
+/// </summary>
+public sealed record WeightComparison(
+    int Tables, decimal? You, decimal? Club, int HeavierThanPct, IReadOnlyList<MonthlyWeight> Months, GameWeight? Heaviest, GameWeight? Lightest)
+{
+    public static readonly WeightComparison Empty = new(0, null, null, 0, [], null, null);
+}
+
+/// <summary>A game the member owns and how it has run at the club: tables, the last night it ran, and whether they hosted it.</summary>
+public sealed record OwnedGamePlayed(string Name, int Tables, DateOnly LastRun, bool YouHosted);
+
+/// <summary>
+/// A game the member owns, by demand: vote points it drew while offered plus the members (not them) who want to play
+/// it, with who they are.
+/// </summary>
+public sealed record OwnedGameInDemand(string Name, int VotePoints, int WantToPlay, IReadOnlyList<string> WantedBy)
+{
+    public int Demand => VotePoints + WantToPlay;
+}
+
+/// <summary>A game the member owns that has never had a table at the club, and how many members want to play it.</summary>
+public sealed record OwnedGameNeverPlayed(string Name, int WantToPlay);
+
+/// <summary>
+/// The signed-in member's My collection tab (board 34; T253), as stored when last computed, for that member only.
+/// NoBggUsername: they have no BGG username, so there is nothing to show. Ownership comes from their BGG collection;
+/// "played" means the game was run, not necessarily their copy.
+/// </summary>
+public sealed record MyCollectionStatsView(
+    string Period,
+    IReadOnlyList<int> Years,
+    DateTimeOffset? UpdatedAt,
+    bool Ready,
+    bool NoBggUsername,
+    int Owned,
+    string? BringNext,
+    IReadOnlyList<OwnedGamePlayed> Played,
+    IReadOnlyList<OwnedGameInDemand> InDemand,
+    IReadOnlyList<OwnedGameNeverPlayed> NeverPlayed)
+{
+    public static MyCollectionStatsView Empty(string period) => new(period, [], null, false, false, 0, null, [], [], []);
 }
 
 /// <summary>A stats period: one year, or all time.</summary>
@@ -138,6 +191,9 @@ public interface IStatsQueries
 
     /// <summary>One member's own stats for a period, for that member only.</summary>
     Task<MyStatsView> GetMineAsync(PersonId person, string? period, CancellationToken ct);
+
+    /// <summary>One member's own My collection stats for a period, for that member only (T253).</summary>
+    Task<MyCollectionStatsView> GetMyCollectionAsync(PersonId person, string? period, CancellationToken ct);
 }
 
 /// <summary>

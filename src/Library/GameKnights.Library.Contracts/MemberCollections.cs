@@ -90,4 +90,30 @@ public interface IClubCollection
 
     /// <summary>A member's own want-to-play list from BGG, by name (board 22).</summary>
     Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct);
+
+    /// <summary>
+    /// Every linked member's collection as last read (owned and want-to-play entries), with when each was last read: what
+    /// Stats' My collection tab is computed from (T253). Members with no BGG username are not in it.
+    /// </summary>
+    Task<MembersCollectionsDto> GetMembersCollectionsAsync(CancellationToken ct);
+
+    /// <summary>
+    /// A cheap stamp of the members' collections (one row per linked member is read): it changes whenever a member links,
+    /// unlinks, or has their collection read again. Equal to <see cref="MembersCollectionsDto.Version"/>.
+    /// </summary>
+    Task<string> GetCollectionsVersionAsync(CancellationToken ct);
+}
+
+/// <summary>One entry of a member's BGG collection: owned, wanted, or both.</summary>
+public sealed record MemberCollectionEntryDto(PersonId Person, int BggId, string Name, bool Owned, bool WantToPlay);
+
+/// <summary>The members with a BGG username (with when their collection was last read) and every entry they have.</summary>
+public sealed record MembersCollectionsDto(IReadOnlyDictionary<PersonId, DateTimeOffset?> Linked, IReadOnlyList<MemberCollectionEntryDto> Entries)
+{
+    /// <summary>Changes whenever a member links, unlinks, or has their collection read again.</summary>
+    public string Version => VersionOf(Linked);
+
+    public static string VersionOf(IReadOnlyDictionary<PersonId, DateTimeOffset?> linked) =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{linked.Count}:{linked.Values.Select(v => v?.UtcTicks ?? 0).DefaultIfEmpty(0).Max()}:{linked.Keys.Select(k => k.Value.GetHashCode()).DefaultIfEmpty(0).Aggregate((a, b) => a ^ b)}");
 }

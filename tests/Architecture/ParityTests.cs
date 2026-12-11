@@ -185,6 +185,8 @@ public class ParityTests
         // Stats (board 34, T249)
         new("Stats", "See the club's stats for a year or all time, as last computed", ["GetClubStatsAsync"], "/stats", ["get_club_stats"]),
         new("Stats", "See my own stats for a year or all time: only mine, played with most included", ["GetMyStatsAsync"], "/stats", ["get_my_stats"]),
+        // Stats: the My collection tab (board 34, T253, M124)
+        new("Stats", "See my own My collection stats for a year or all time: only mine", ["GetMyCollectionStatsAsync"], "/stats", ["get_my_collection_stats"]),
 
         // The AI front end's own setup (T155)
         new("People", "Set up an AI assistant", [], "/me/ai-assistant", [],

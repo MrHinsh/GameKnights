@@ -138,6 +138,9 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
     public async Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct) =>
         await db.CollectionEntries.AsNoTracking().ToListAsync(ct);
 
+    public async Task<IReadOnlyList<(PersonId Person, DateTimeOffset? LastSyncedAt)>> GetLinkedAsync(CancellationToken ct) =>
+        [.. (await db.MemberCollections.AsNoTracking().Select(c => new { c.PersonId, c.LastSyncedAt }).ToListAsync(ct)).Select(c => (c.PersonId, c.LastSyncedAt))];
+
     public async Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
         await db.CollectionEntries.AsNoTracking().Where(e => bggIds.Contains(e.BggId)).ToListAsync(ct);
 

@@ -23,8 +23,26 @@ public sealed record HeldNight(
     GameNightId Id, DateOnly Date, IReadOnlyList<PlayedTable> Tables, IReadOnlyList<PersonId> SignedUp,
     IReadOnlyList<Offer> Offers, IReadOnlyList<Vote> Votes);
 
-/// <summary>A game's name and its BGG weight (0 when unknown).</summary>
-public sealed record GameFacts(string Name, decimal Weight);
+/// <summary>A game's name, its BGG weight (0 when unknown) and its BGG id (null for a game not on BGG).</summary>
+public sealed record GameFacts(string Name, decimal Weight, int? BggId = null);
+
+/// <summary>A game in a member's BGG collection.</summary>
+public sealed record OwnedGame(int BggId, string Name);
+
+/// <summary>
+/// The members' BGG collections (T253): what each linked member owns, who wants to play each BGG game, and the names
+/// of the people who want them. Members with no BGG username are not in <see cref="Owned"/>.
+/// </summary>
+public sealed record ClubCollections(
+    IReadOnlyDictionary<PersonId, IReadOnlyList<OwnedGame>> Owned,
+    IReadOnlyDictionary<int, IReadOnlyList<PersonId>> WantedBy,
+    IReadOnlyDictionary<PersonId, string> People,
+    string Version)
+{
+    public static readonly ClubCollections None = new(new Dictionary<PersonId, IReadOnlyList<OwnedGame>>(), new Dictionary<int, IReadOnlyList<PersonId>>(), new Dictionary<PersonId, string>(), "");
+
+    public string PersonName(PersonId id) => People.TryGetValue(id, out var n) ? n : "A member";
+}
 
 /// <summary>Everything the stats are computed from: the held nights, the games' names and weights, and people's names.</summary>
 public sealed record ClubHistory(
@@ -33,6 +51,9 @@ public sealed record ClubHistory(
     public string GameName(GameId id) => Games.TryGetValue(id, out var g) ? g.Name : "Unknown game";
 
     public string PersonName(PersonId id) => People.TryGetValue(id, out var n) ? n : "Someone";
+
+    /// <summary>A game's BGG weight; 0 when it has none.</summary>
+    public decimal WeightOf(GameId id) => Games.TryGetValue(id, out var g) ? g.Weight : 0m;
 
     /// <summary>The years with held nights, newest first.</summary>
     public IReadOnlyList<int> Years => [.. Nights.Select(n => n.Date.Year).Distinct().OrderDescending()];

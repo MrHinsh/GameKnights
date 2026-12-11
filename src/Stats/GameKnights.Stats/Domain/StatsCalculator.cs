@@ -129,8 +129,128 @@ public static class StatsCalculator
             Top(Counted(mine.SelectMany(t => t.Table.Players).Where(p => p != me)).Select(c => (h.PersonName(c.Key), c.Count)), 5),
             newToMe.Count,
             [.. newToMe.Take(NewGamesShown)],
-            Top(wish.Select(c => (h.GameName(c.Key), c.Count)), 5));
+            Top(wish.Select(c => (h.GameName(c.Key), c.Count)), 5),
+            YourWeight(h, mine, ClubWeight(h, year)));
     }
+
+    /// <summary>The average BGG weight of every table run in the period; games with no weight are left out.</summary>
+    public static decimal? ClubWeight(ClubHistory h, int? year)
+    {
+        var w = In(h, year).SelectMany(n => n.Tables).Select(t => h.WeightOf(t.Game)).Where(x => x > 0).ToList();
+        return w.Count == 0 ? null : Math.Round(w.Average(), 2, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>The member's side of "Your weight": the percentile among members is set once everyone's is known.</summary>
+    private static WeightComparison YourWeight(ClubHistory h, IReadOnlyList<(HeldNight Night, PlayedTable Table)> mine, decimal? club)
+    {
+        var weighed = mine.Select(t => (t.Night.Date, t.Table.Game, Weight: h.WeightOf(t.Table.Game))).Where(t => t.Weight > 0).ToList();
+        if (weighed.Count == 0)
+        {
+            return WeightComparison.Empty with { Club = club };
+        }
+
+        var months = weighed.GroupBy(t => (t.Date.Year, t.Date.Month)).OrderBy(g => g.Key)
+            .Select(g => new MonthlyWeight(g.Key.Year, g.Key.Month, Math.Round(g.Average(t => t.Weight), 2, MidpointRounding.AwayFromZero)))
+            .ToList();
+        var games = weighed.Select(t => new GameWeight(h.GameName(t.Game), t.Weight)).DistinctBy(g => g.Name).ToList();
+        return new WeightComparison(
+            weighed.Count,
+            Math.Round(weighed.Average(t => t.Weight), 2, MidpointRounding.AwayFromZero),
+            club,
+            0,
+            months,
+            games.OrderByDescending(g => g.Weight).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase).First(),
+            games.OrderBy(g => g.Weight).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase).First());
+    }
+
+    /// <summary>
+    /// "You play heavier than N% of members": of the other members with a weight in the period, the share whose average is
+    /// lower than this member's, as a whole percentage.
+    /// </summary>
+    public static Dictionary<PersonId, MyStatsView> WithWeightPercentiles(IReadOnlyDictionary<PersonId, MyStatsView> members)
+    {
+        var averages = members.Where(m => m.Value.Weight?.You is not null).Select(m => m.Value.Weight!.You!.Value).ToList();
+        return members.ToDictionary(m => m.Key, m =>
+        {
+            if (m.Value.Weight is not { You: { } you } w || averages.Count < 2)
+            {
+                return m.Value;
+            }
+
+            var lower = averages.Count(a => a < you);
+            return m.Value with { Weight = w with { HeavierThanPct = (int)Math.Round(100m * lower / (averages.Count - 1), MidpointRounding.AwayFromZero) } };
+        });
+    }
+
+    /// <summary>How many rows each My collection list shows (board 34).</summary>
+    private const int CollectionRows = 5;
+
+    /// <summary>
+    /// The member's My collection tab (board 34; T253) from what they own on BGG: games they own by tables run in the
+    /// period (a table of the game, whoever's copy), by demand (vote points while offered in the period plus the other
+    /// members who want to play it), and never run at the club at all, by how many want to play them.
+    /// </summary>
+    public static MyCollectionStatsView Collection(ClubHistory h, ClubCollections c, PersonId me, int? year)
+    {
+        if (!c.Owned.TryGetValue(me, out var owned))
+        {
+            return MyCollectionStatsView.Empty(StatsPeriod.Of(year)) with { Ready = true, NoBggUsername = true };
+        }
+
+        var byBgg = h.Games.Where(g => g.Value.BggId is not null).ToLookup(g => g.Value.BggId!.Value, g => g.Key);
+        var nights = In(h, year);
+        var points = VotePoints(nights.SelectMany(n => n.Votes));
+        var everRun = h.Nights.SelectMany(n => n.Tables.Select(t => t.Game)).ToHashSet();
+        var games = owned.DistinctBy(o => o.BggId).Select(o =>
+        {
+            var ids = byBgg[o.BggId].ToHashSet();
+            var name = ids.Count > 0 ? h.GameName(ids.First()) : o.Name;
+            var wanted = (c.WantedBy.TryGetValue(o.BggId, out var w) ? w : []).Where(p => p != me).Distinct().ToList();
+            var tables = nights.SelectMany(n => n.Tables.Where(t => ids.Contains(t.Game)).Select(t => (n.Date, t.Host))).ToList();
+            return (Name: name, Ids: ids, Wanted: wanted, Tables: tables, Points: ids.Sum(id => points.GetValueOrDefault(id)), EverRun: ids.Any(everRun.Contains));
+        }).ToList();
+
+        var played = games.Where(g => g.Tables.Count > 0)
+            .Select(g => new OwnedGamePlayed(g.Name, g.Tables.Count, g.Tables.Max(t => t.Date), g.Tables.Any(t => t.Host == me)))
+            .OrderByDescending(g => g.Tables).ThenByDescending(g => g.LastRun).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(CollectionRows).ToList();
+        var demand = games.Where(g => g.Points + g.Wanted.Count > 0)
+            .Select(g => new OwnedGameInDemand(g.Name, g.Points, g.Wanted.Count, [.. g.Wanted.Select(c.PersonName).Order(StringComparer.OrdinalIgnoreCase)]))
+            .OrderByDescending(g => g.Demand).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(CollectionRows).ToList();
+        var never = games.Where(g => !g.EverRun)
+            .Select(g => new OwnedGameNeverPlayed(g.Name, g.Wanted.Count))
+            .OrderByDescending(g => g.WantToPlay).ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(CollectionRows).ToList();
+
+        return new MyCollectionStatsView(StatsPeriod.Of(year), [], null, true, false, games.Count, BringNext(demand, never), played, demand, never);
+    }
+
+    /// <summary>The Bring next tip: the owned game most in demand, and the one never run here that most members want.</summary>
+    public static string? BringNext(IReadOnlyList<OwnedGameInDemand> demand, IReadOnlyList<OwnedGameNeverPlayed> never)
+    {
+        var parts = new List<string>();
+        var first = demand.Count > 0 ? demand[0] : null;
+        if (first is { WantToPlay: > 0 })
+        {
+            parts.Add($"{People(first.WantToPlay)} {(first.WantToPlay == 1 ? "wants" : "want")} to play {first.Name} and you own it.");
+        }
+        else if (first is not null)
+        {
+            parts.Add($"{first.Name} drew {first.VotePoints} vote {(first.VotePoints == 1 ? "point" : "points")} while offered, and you own it.");
+        }
+
+        if (never.FirstOrDefault(n => n.Name != first?.Name) is { } shelf)
+        {
+            parts.Add(shelf.WantToPlay > 0
+                ? $"{shelf.Name} has never had a table here and {People(shelf.WantToPlay)} {(shelf.WantToPlay == 1 ? "wants" : "want")} to play it."
+                : $"{shelf.Name} is on your shelf and has never had a table here.");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" ", parts);
+    }
+
+    private static string People(int n) => n == 1 ? "1 person" : $"{n} people";
 
     private static Dictionary<GameId, int> VotePoints(IEnumerable<Vote> votes)
     {

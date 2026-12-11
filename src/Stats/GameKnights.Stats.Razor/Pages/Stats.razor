@@ -32,6 +32,7 @@
     <div class="st-tabs" role="tablist" aria-label="Whose stats">
         <button type="button" role="tab" id="tab-club" aria-controls="panel-club" aria-selected="@(Tab == "club" ? "true" : "false")" tabindex="@(Tab == "club" ? 0 : -1)" @onclick="@(() => Show("club"))">Club</button>
         <button type="button" role="tab" id="tab-me" aria-controls="panel-me" aria-selected="@(Tab == "me" ? "true" : "false")" tabindex="@(Tab == "me" ? 0 : -1)" @onclick="@(() => Show("me"))">Me</button>
+        <button type="button" role="tab" id="tab-col" aria-controls="panel-col" aria-selected="@(Tab == "col" ? "true" : "false")" tabindex="@(Tab == "col" ? 0 : -1)" @onclick="@(() => Show("col"))">My collection</button>
     </div>
 
     @if (Error is not null)
@@ -52,7 +53,7 @@
     }
     else
     {
-        <p class="me-hint st-updated">Updated @Updated(Tab == "club" ? Club.UpdatedAt : Me.UpdatedAt)</p>
+        <p class="me-hint st-updated">Updated @Updated(Tab == "club" ? Club.UpdatedAt : Tab == "me" ? Me.UpdatedAt : Collection?.UpdatedAt ?? Club.UpdatedAt)</p>
         @if (Tab == "club")
         {
             var c = Club;
@@ -137,16 +138,19 @@
 
                 <div class="st-grid2">
                     <section class="panel" aria-labelledby="st-at">
-                        <h2 id="st-at">Attendance per night</h2>
+                        <h2 id="st-at">Attendance per night · @Range</h2>
                         <p class="me-hint">People signed up and not withdrawn, each night @Label.@(c.Attendance.Count > 0 ? $" Busiest: {c.Attendance.Max(a => a.People)} people." : "")</p>
-                        @{ var most = Math.Max(1, c.Attendance.Count == 0 ? 1 : c.Attendance.Max(a => a.People)); }
-                        <div class="st-cols" role="img" aria-label="Attendance per night">
-                            @foreach (var a in c.Attendance)
-                            {
-                                <div style="height: @(Pct(a.People, most))%" title="@a.Date.ToString("d MMM yyyy", En): @a.People people"></div>
-                            }
+                        @{ var top = AttendanceTop(c.Attendance); }
+                        <div class="st-ach">
+                            <div class="st-yax" aria-hidden="true"><span style="bottom: 100%">@top</span><span style="bottom: 50%">@(top / 2)</span><span style="bottom: 0%">0</span></div>
+                            <div class="st-cols scaled" role="group" aria-label="Attendance per night, @Range, on a scale of 0 to @top people. Hover or tap a bar for its date and count.">
+                                @foreach (var a in c.Attendance)
+                                {
+                                    var tip = $"{a.Date.ToString("ddd d MMM yyyy", En)} · {a.People} {(a.People == 1 ? "person" : "people")}";
+                                    <div style="height: @(Pct(a.People, top))%" tabindex="0" aria-label="@tip"><span class="st-tip">@tip</span></div>
+                                }
+                            </div>
                         </div>
-                        <p class="me-hint">Counts sign-ups; check-in is not built yet.</p>
                     </section>
                     <section class="panel" aria-labelledby="st-wt">
                         <h2 id="st-wt">Weight trend</h2>
@@ -189,7 +193,7 @@
                 </div>
             </div>
         }
-        else
+        else if (Tab == "me")
         {
             var m = Me;
             <div id="panel-me" role="tabpanel" aria-labelledby="tab-me" class="st-panel">
@@ -260,6 +264,113 @@
                         </ul>
                     </section>
                 </div>
+
+                @{ var w = m.Weight ?? WeightComparison.Empty; }
+                <section class="panel st-weight" aria-labelledby="st-yw">
+                    <h2 id="st-yw">Your weight · @Range</h2>
+                    @if (w.You is not { } you)
+                    {
+                        <p class="me-hint">None of the tables you played @Label has a BGG weight yet.</p>
+                    }
+                    else
+                    {
+                        var club = w.Club ?? you;
+                        <p class="me-hint">Average BGG weight of the @w.Tables @(w.Tables == 1 ? "table" : "tables") you played @Label, against the club's.</p>
+                        <p class="st-big">You play heavier than @w.HeavierThanPct% of members</p>
+                        <div class="st-scale" role="img" aria-label="Your average @you.ToString("0.0", En) against the club average @club.ToString("0.0", En) on a 1 to 5 scale">
+                            <div class="st-ln"></div>
+                            <span class="st-end" style="left: 0">1 light</span><span class="st-end" style="right: 0">5 heavy</span>
+                            <div class="st-mk club" style="left: @OnScale(club)%"><b>Club @club.ToString("0.0", En)</b></div>
+                            <div class="st-mk you" style="left: @OnScale(you)%"><b>You @you.ToString("0.0", En)</b></div>
+                        </div>
+                        @if (w.Months.Count > 0)
+                        {
+                            var (lo, hi) = SparkRange(w.Months);
+                            <div class="st-spark">
+                                <span class="me-hint">Monthly · @lo.ToString("0.#", En)–@hi.ToString("0.#", En)</span>
+                                <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Your average weight by month, @string.Join(", ", w.Months.Select(x => $"{Months[x.Month - 1]} {x.Year} {x.Weight.ToString("0.0", En)}"))">
+                                    <polyline points="@SparkPoints(w.Months, lo, hi)" fill="none" vector-effect="non-scaling-stroke"></polyline>
+                                </svg>
+                            </div>
+                        }
+                        @if (w.Heaviest is { } heavy && w.Lightest is { } light)
+                        {
+                            <p class="me-hint">Heaviest: @heavy.Name @heavy.Weight.ToString("0.0", En) · lightest: @light.Name @light.Weight.ToString("0.0", En).</p>
+                        }
+                    }
+                </section>
+            </div>
+        }
+        else if (Collection is { } k)
+        {
+            <div id="panel-col" role="tabpanel" aria-labelledby="tab-col" class="st-panel">
+                <p class="me-hint">Signed in as @MyName. Only you see this tab.</p>
+                @if (k.NoBggUsername)
+                {
+                    <section class="panel st-empty" aria-labelledby="st-cbe">
+                        <h2 id="st-cbe">No BGG collection linked</h2>
+                        <p>Link your BGG username in My account to see this.</p>
+                        <a class="button primary" href="/me">Go to My account</a>
+                    </section>
+                }
+                else if (!k.Ready)
+                {
+                    <p class="note">Your collection's stats are being worked out. Come back in a minute.</p>
+                }
+                else
+                {
+                    @if (k.BringNext is { } tip)
+                    {
+                        <aside class="st-tipbox" aria-labelledby="st-cbn"><strong id="st-cbn">Bring next:</strong> @tip</aside>
+                    }
+                    <div class="st-grid2">
+                        <section class="panel" aria-labelledby="st-cpl">
+                            <h2 id="st-cpl">Played from your collection</h2>
+                            <p class="me-hint">Games you own, by tables run at the club @Label.</p>
+                            @if (k.Played.Count == 0)
+                            {
+                                <p class="me-hint">None of your games had a table @Label.</p>
+                            }
+                            <ol class="st-list">
+                                @foreach (var (g, i) in k.Played.Select((g, i) => (g, i)))
+                                {
+                                    <li><span>@(i + 1). @g.Name <span class="me-hint">last @g.LastRun.ToString("d MMM yyyy", En)@(g.YouHosted ? " · you hosted" : "")</span></span><strong>@g.Tables @(g.Tables == 1 ? "table" : "tables")</strong></li>
+                                }
+                            </ol>
+                        </section>
+                        <section class="panel" aria-labelledby="st-cid">
+                            <h2 id="st-cid">In demand</h2>
+                            <p class="me-hint">Games you own, by demand: vote points while offered, plus members who want to play it.</p>
+                            @if (k.InDemand.Count == 0)
+                            {
+                                <p class="me-hint">No votes or want-to-play marks for your games @Label.</p>
+                            }
+                            <ol class="st-list">
+                                @foreach (var (g, i) in k.InDemand.Select((g, i) => (g, i)))
+                                {
+                                    <li class="st-demand"><span>@(i + 1). @g.Name <strong>@g.VotePoints pts</strong>@if (g.WantedBy.Count > 0)
+                                        {<br /><span class="me-hint">Wanted by @string.Join(", ", g.WantedBy)</span>}</span><a class="button primary" href="/host-call">Offer it next week</a></li>
+                                }
+                            </ol>
+                            <p class="me-hint">"Offer it next week" opens Host games.</p>
+                        </section>
+                    </div>
+                    <section class="panel" aria-labelledby="st-cnp">
+                        <h2 id="st-cnp">On your shelf, never played here</h2>
+                        <p class="me-hint">Games you own that have never had a table at the club, by how many members want to play them.</p>
+                        @if (k.NeverPlayed.Count == 0)
+                        {
+                            <p class="me-hint">Every game you own has had a table here.</p>
+                        }
+                        <ul class="st-list">
+                            @foreach (var g in k.NeverPlayed)
+                            {
+                                <li><span>@g.Name</span><span class="me-hint">@g.WantToPlay want to play</span></li>
+                            }
+                        </ul>
+                    </section>
+                    <p class="me-hint">Ownership comes from your BGG collection; the club can't tell whose copy was on the table, so "played" means the game was run, not necessarily your copy.</p>
+                }
             </div>
         }
     }
@@ -278,7 +389,7 @@
     <p class="me-hint">Nights before the app went live count only if the sheet import brings them in.</p>
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Members see this page. Club shows what the club has played, offered and voted for; Me shows your own nights, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and "Updated" says when. A table's players are its host and the people seated, the host counted once.</p>
+<p class="help" role="note"><strong>Help:</strong> Members see this page. Club shows what the club has played, offered and voted for; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and "Updated" says when. A table's players are its host and the people seated, the host counted once.</p>
 
 @code {
     private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
@@ -289,6 +400,7 @@
 
     private ClubStatsView? Club;
     private MyStatsView? Me;
+    private MyCollectionStatsView? Collection;
     private string ClubName = "";
     private string MyName = "";
     private string Tab = "club";
@@ -299,6 +411,8 @@
     private bool Live;
 
     private string Label => Period == StatsPeriod.AllTime ? "all time" : $"in {Period}";
+    private string Range => Period == StatsPeriod.AllTime ? "All time" : Period;
+    private string Whose => Tab switch { "club" => "the club's stats", "me" => "your stats", _ => "your collection's stats" };
 
     protected override async Task OnInitializedAsync()
     {
@@ -308,7 +422,7 @@
             MyName = me.Name;
         }
 
-        Tab = TabQuery == "me" ? "me" : "club";
+        Tab = TabQuery is "me" or "col" ? TabQuery : "club";
         await Load(string.IsNullOrWhiteSpace(YearQuery) ? null : YearQuery);
     }
 
@@ -323,12 +437,14 @@
 
         // Me reads the same period the club's stats settled on.
         var me = await Api.GetMyStatsAsync(club.Value!.Period);
-        Error = me.Ok ? null : me.Message;
+        var col = await Api.GetMyCollectionStatsAsync(club.Value!.Period);
+        Error = !me.Ok ? me.Message : !col.Ok ? col.Message : null;
         Club = club.Value;
         Me = me.Ok ? me.Value : Me;
+        Collection = col.Ok ? col.Value : Collection;
         Period = Club.Period;
         Years = Club.Years;
-        Status = $"Showing {(Tab == "club" ? "the club's" : "your")} stats for {Label}.";
+        Status = $"Showing {Whose} for {Label}.";
     }
 
     private Task ChangeYear(ChangeEventArgs e) => Load(e.Value as string);
@@ -336,10 +452,34 @@
     private void Show(string tab)
     {
         Tab = tab;
-        Status = $"Showing {(Tab == "club" ? "the club's" : "your")} stats for {Label}.";
+        Status = $"Showing {Whose} for {Label}.";
     }
 
     private static int Pct(int value, int max) => max <= 0 ? 0 : (int)Math.Round(100.0 * value / max);
+
+    /// <summary>The attendance chart's scale: 0 to 60 (board 34), in steps of 30 above that when a night was busier.</summary>
+    private static int AttendanceTop(IReadOnlyList<NightAttendance> nights)
+    {
+        var most = nights.Count == 0 ? 0 : nights.Max(a => a.People);
+        return Math.Max(60, (int)Math.Ceiling(most / 30.0) * 30);
+    }
+
+    /// <summary>Where a weight sits on the 1 to 5 scale, as a percentage.</summary>
+    private static string OnScale(decimal weight) => (Math.Clamp((weight - 1m) / 4m, 0m, 1m) * 100m).ToString("0.#", En);
+
+    /// <summary>The sparkline's range: the months' weights widened to whole halves.</summary>
+    private static (decimal Lo, decimal Hi) SparkRange(IReadOnlyList<MonthlyWeight> months)
+    {
+        var lo = Math.Floor(months.Min(x => x.Weight) * 2m) / 2m;
+        var hi = Math.Ceiling(months.Max(x => x.Weight) * 2m) / 2m;
+        return hi <= lo ? (lo, lo + 0.5m) : (lo, hi);
+    }
+
+    private static string SparkPoints(IReadOnlyList<MonthlyWeight> months, decimal lo, decimal hi)
+    {
+        var step = 100m / months.Count;
+        return string.Join(" ", months.Select((x, i) => $"{(i * step + step / 2).ToString("0.##", En)},{(100m - (x.Weight - lo) / (hi - lo) * 100m).ToString("0.##", En)}"));
+    }
 
     private static string Updated(DateTimeOffset? at) => at is { } t ? t.ToString("d MMMM yyyy, HH:mm", En) : "not yet";
 
