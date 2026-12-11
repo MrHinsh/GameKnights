@@ -68,7 +68,16 @@ else
             }
             @if (View.TableCount is { } tables && tables > 0)
             {
-                <p class="note">@tables tables of about @Math.Max(1, (View.Capacity ?? View.Registered) / tables).@if (hostCount > tables) {<text> @hostCount hosts offered games, so @(hostCount - tables) won't run a table this week.</text>}</p>
+                @* No estimate until there are enough people for tables of two or more ("14 tables of about 1" with nobody coming). *@
+                var perTable = (View.Capacity ?? View.Registered) / tables;
+                @if (perTable >= 2)
+                {
+                    <p class="note">@tables tables of about @perTable.@if (hostCount > tables) {<text> @hostCount hosts offered games, so @(hostCount - tables) won't run a table this week.</text>}</p>
+                }
+                else if (hostCount > tables)
+                {
+                    <p class="note">@hostCount hosts offered games, so @(hostCount - tables) won't run a table this week.</p>
+                }
             }
         </div>
     </section>
