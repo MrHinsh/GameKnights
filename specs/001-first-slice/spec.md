@@ -918,6 +918,28 @@ Martin answered the questions the session above raised, and closed NM-21.
   - previous and next night links that skip cancelled nights.
 
   Every date on these pages shows its year.
+- Q: Stats? → A: A Stats page (decided 2026-12-11; boards 34 and 34b approved; research in
+  `docs/research/stats.md`). It's at `/stats`: a header link on desktop, and under Me on a phone. It has
+  two tabs and a year filter (each year, or All time).
+  - **Club tab:**
+    - nights, plays, unique games and average tables a night;
+    - most played; most nominated, and nominated but never run; most wanted, by vote points;
+    - hidden gems: high average points per offer, rarely or never run;
+    - "Got their pick": the share seated at their 1st, 2nd or 3rd choice, or none;
+    - attendance per night, from sign-ups; the weight trend by month;
+    - games new to the club; top 5 hosts, never a bottom list; play streaks.
+  - **Me tab**, for the signed-in member:
+    - nights attended, with the longest and current streak;
+    - games played, unique games, H-index, and games played 5 and 10 times;
+    - nominations offered and run, and the hit rate; tables hosted and taught ("Willing to teach");
+    - games new to me; how often I got my pick;
+    - played with most (top 5, shown only to that member);
+    - wish list: games ranked but never played.
+  - Only stats whose data the app holds are built. Wins, scores, designers, publication year, hours
+    played, true attendance and expansions played are listed on the page as "Not possible yet".
+  - Nights before the app came into use count only when imported.
+  - Parity: `GET /api/stats/club?year=`, `GET /api/stats/me?year=`, and MCP tools `get_club_stats` and
+    `get_my_stats`.
 - Q: Does a table's player count include the host? → A: Always (decided 2026-12-11): the host brings
   the game and plays. Everywhere a table, seat count or game's player range is shown, the host is one
   of the players. A table's players include its host once, never counted twice: for example, Vantage on
