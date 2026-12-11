@@ -45,6 +45,13 @@ h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
 .key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .cols{display:flex;align-items:flex-end;gap:3px;height:140px}
 .cols div{flex:1;background:#2B8FE0;border-radius:2px 2px 0 0;min-width:2px}
+.ach{display:grid;grid-template-columns:28px 1fr;column-gap:8px;row-gap:6px}
+.yax{position:relative;height:140px;font-size:12px;color:#555}
+.yax span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.cols.scaled{border-bottom:1px solid #8C8C8C;background:repeating-linear-gradient(to top,transparent 0 calc(33.333% - 1px),#E7E3D9 calc(33.333% - 1px) 33.333%)}
+.xax{display:grid;font-size:12px;color:#555}
+.xax span{text-align:center}
+.ach{grid-template-columns:20px 1fr;column-gap:6px}.yax,.xax{font-size:11px}
 .mo{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:120px}
 .mo div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;height:100%}
 .mo b{display:block;width:100%;background:#FDB515;border-radius:3px 3px 0 0}
@@ -76,7 +83,7 @@ h2.sec{font-size:22px}
   <div class="tabs" role="tablist" aria-label="Whose stats" style="background: #fff">
     <button class="tab" role="tab" aria-selected="{{clubSel}}" onClick="{{toClub}}">Club</button>
     <button class="tab" role="tab" aria-selected="{{meSel}}" onClick="{{toMe}}">Me</button>
-    <button class="tab" role="tab" aria-selected="{{colSel}}" onClick="{{toCol}}">My collection<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">DRAFT</span></button>
+    <button class="tab" role="tab" aria-selected="{{colSel}}" onClick="{{toCol}}">My collection<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></button>
   </div>
 
   <main style="width: 100%; box-sizing: border-box; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; flex: 1">
@@ -99,6 +106,7 @@ h2.sec{font-size:22px}
         </section>
         <section class="card" aria-labelledby="mw">
           <h2 id="mw" class="sec">Most wanted</h2>
+          <p class="help">From nights run in the app (from {{c.appFrom}}); imported past nights have no votes.<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">DRAFT</span></p>
           <p class="help">Vote points (3 for a 1st choice, 2 for 2nd, 1 for 3rd), {{label}}.</p>
           <ol class="bars"><sc-for list="{{c.wanted}}" as="g" hint-placeholder-count="8"><li><span class="rk">{{g.rk}}</span><span class="nm">{{g.name}}<span class="bar" style="width: {{g.w}}%; background: #FDB515"></span></span><span class="v">{{g.v}}</span></li></sc-for></ol>
         </section>
@@ -107,6 +115,7 @@ h2.sec{font-size:22px}
       <div class="grid3">
         <section class="card" aria-labelledby="mn">
           <h2 id="mn" class="sec">Most nominated</h2>
+          <p class="help">From nights run in the app (from {{c.appFrom}}); imported past nights have no votes.<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">DRAFT</span></p>
           <p class="help">Times a host offered it.</p>
           <ol class="list"><sc-for list="{{c.nominated}}" as="g" hint-placeholder-count="5"><li><span>{{g.name}}</span><strong>{{g.v}}</strong></li></sc-for></ol>
           <p class="lbl" style="font-size: 12px">Offered but never run</p>
@@ -114,6 +123,7 @@ h2.sec{font-size:22px}
         </section>
         <section class="card" aria-labelledby="hg">
           <h2 id="hg" class="sec">Hidden gems</h2>
+          <p class="help">From nights run in the app (from {{c.appFrom}}); imported past nights have no votes.<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">DRAFT</span></p>
           <p class="help">High points each time offered, rarely run. A tip for hosts.</p>
           <ul class="list"><sc-for list="{{c.gems}}" as="g" hint-placeholder-count="5"><li><span>{{g.name}}</span><span class="help">{{g.pts}} pts an offer · run {{g.run}}×</span></li></sc-for></ul>
         </section>
@@ -126,6 +136,7 @@ h2.sec{font-size:22px}
 
       <section class="card" aria-labelledby="gp">
         <h2 id="gp" class="sec">Got their pick</h2>
+        <p class="help">From nights run in the app (from {{c.appFrom}}); imported past nights have no votes.<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">DRAFT</span></p>
         <p class="help">Of everyone seated who voted, {{label}}: which of their choices they sat at.</p>
         <div class="stack" role="img" aria-label="{{c.pickAria}}">
           <div style="width: {{c.p1}}%; background: #FDB515; color: #111">{{c.p1}}%</div>
@@ -140,7 +151,8 @@ h2.sec{font-size:22px}
         <section class="card" aria-labelledby="at">
           <h2 id="at" class="sec">Attendance per night</h2>
           <p class="help">People signed up and not withdrawn, each night {{label}}. Busiest: {{c.busiest}}.</p>
-          <div class="cols" role="img" aria-label="Attendance per night"><sc-for list="{{c.att}}" as="a" hint-placeholder-count="50"><div style="height: {{a.h}}%" title="{{a.t}}"></div></sc-for></div>
+          <p class="help">{{c.attRange}}<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">DRAFT</span></p>
+          <div class="ach"><div class="yax" aria-hidden="true"><span style="bottom: 100%">60</span><span style="bottom: 66.667%">40</span><span style="bottom: 33.333%">20</span><span style="bottom: 0%">0</span></div><div class="cols scaled" role="img" aria-label="Attendance per night, {{c.attRange}}, on a scale of 0 to 60 people"><sc-for list="{{c.att}}" as="a" hint-placeholder-count="50"><div style="height: {{a.h}}%" title="{{a.t}}"></div></sc-for></div><span></span><div class="xax" style="grid-template-columns: repeat({{c.xn}}, 1fr)" aria-hidden="true"><sc-for list="{{c.xLabels}}" as="x" hint-placeholder-count="12"><span>{{x}}</span></sc-for></div></div>
           <p class="help">Counts sign-ups; check-in is not built yet.</p>
         </section>
         <section class="card" aria-labelledby="wt">
@@ -317,7 +329,9 @@ class Component extends DCLogic {
       newCount: pick(54, 38) || 92,
       newGames: y === '2025' ? ['Lost Ruins of Arnak', 'Heat: Pedal to the Metal', 'Cascadia', 'Ark Nova', 'Wavelength', 'Just One', 'Splendor', '7 Wonders'] : ['Vantage', 'The Crew: Mission Deep Sea', 'Dinosaur Island', 'Dune: Imperium', 'Keyflower', 'Patchwork', 'Terra Mystica', 'Root'],
       p1: pc[0], p2: pc[1], p3: pc[2], p0: pc[3], pickAria: pc[0] + '% 1st, ' + pc[1] + '% 2nd, ' + pc[2] + '% 3rd, ' + pc[3] + '% none',
-      att: att.map((a) => ({ h: Math.round(a.v / amax * 100), t: a.t })), busiest: amax + ' people',
+      att: att.map((a) => ({ h: Math.round(a.v / 60 * 100), t: a.t })), busiest: amax + ' people',
+      attRange: y === 'all' ? 'Mondays, 2025 to 2026' : 'Mondays, January to December ' + y, xLabels: y === 'all' ? ['2025', '2026'] : MON, xn: y === 'all' ? 2 : 12,
+      appFrom: '6 January 2025',
       weight: wv.map((v, i) => ({ v: v.toFixed(1), h: Math.round(v / 3.2 * 100), m: MON[i] })),
       hosts: [['Alex Archer', pick(34, 37) || 71], ['Ruth Doyle', pick(30, 33) || 63], ['Omar Price', pick(28, 29) || 57], ['Willow Carter', pick(25, 30) || 55], ['Nina Ford', pick(26, 24) || 50]].map((r, i) => ({ rk: i + 1, name: r[0], v: r[1] })),
       streaks: [['Cascadia', 9, 'Mar–May 2025'], ['Heat: Pedal to the Metal', 7, 'Jan–Feb 2026'], ['Azul', 6, 'Sep–Oct 2025']].map((r) => ({ name: r[0], v: r[1], when: r[2] }))

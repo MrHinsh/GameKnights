@@ -922,7 +922,7 @@ Martin answered the questions the session above raised, and closed NM-21.
   `get_past_night` (T235).
 - Q: Stats? → A: A Stats page (decided 2026-12-11; boards 34 and 34b approved; research in
   `docs/research/stats.md`). It's at `/stats`: a header link on desktop, and under Me on a phone. It has
-  two tabs and a year filter (each year, or All time).
+  Club and Me tabs, a My collection tab (see "Stats: a My collection tab" below), and a year filter (each year, or All time).
   - **Club tab:**
     - nights, plays, unique games and average tables a night;
     - most played; most nominated, and nominated but never run; most wanted, by vote points;
@@ -944,9 +944,30 @@ Martin answered the questions the session above raised, and closed NM-21.
     stored for each year and for all time. They are recomputed when something they depend on changes:
     tables are published or republished, a night is imported, people are merged or a merge is undone, or
     a night is cancelled. A finished year's stats are recomputed only when one of those touches that
-    year. Reads never compute. The page shows when the stats were last updated.
+    year. Reads never compute. The page shows when the stats were last updated. Each member's
+    My collection stats (decided 2026-12-11) are stored the same way.
   - Parity: `GET /api/stats/club?year=`, `GET /api/stats/me?year=`, and MCP tools `get_club_stats` and
     `get_my_stats`.
+- Q: Stats: a My collection tab? → A: (Decided 2026-12-11; approved by Martin 2026-12-11 on boards 34
+  and 34b, where the tab is tagged NEW.) A third tab on `/stats`, "My collection", with the same year
+  filter. Only the signed-in member sees it, and only their own.
+  - **Bring next:** a tip naming a game they own that members want to play, or one never played here.
+  - **Played from your collection:** games they own, by tables run at the club, with when each was
+    last run and whether they hosted it.
+  - **In demand:** games they own, by vote points while offered, plus members who want to play it,
+    plus requests, with who wants it; "Offer it next week" opens Host games with the game filled in.
+  - **On your shelf, never played here:** games they own that have never had a table at the club, by
+    how many members want to play them.
+  - Ownership note, shown on the tab: ownership comes from the member's BGG collection; the club
+    can't tell whose copy was on the table, so "played" means the game was run, not necessarily
+    their copy.
+  - Empty state: a member with no BGG username sees "No BGG collection linked" and a link to My
+    account.
+  - Stored like the other stats, per member, per year and all time; also recomputed when the
+    member's BGG collection or the want-to-play lists are read again.
+  - Parity: `GET /api/stats/my-collection?year=` and MCP tool `get_my_collection_stats` (T253).
+  - Open (data-model.md, Stats): game requests, and Host games opened with a game filled in, are
+    not in the model yet.
 - Q: How does someone new find their way around? → A: (Decided 2026-12-11; boards 35 to 36b, to be
   redrawn and approved.) Two things help them:
   - **A First steps checklist,** on the night page and on Home, until done or hidden.

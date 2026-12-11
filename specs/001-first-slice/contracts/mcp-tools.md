@@ -194,6 +194,7 @@ does (http-api.md, Game type). Tool names for Collection and Find a game are not
 |---|---|---|---|
 | `get_past_night` | composed (T175) | A past night, read only, as on `/past-nights/{date}` (T235) | `GET /api/past-nights/{date}` |
 | `get_club_stats`, `get_my_stats` | not decided | The club's and the caller's stored stats, by year or all time (T249) | `GET /api/stats/club?year=`, `GET /api/stats/me?year=` |
+| `get_my_collection_stats` | not decided | The caller's own stored My collection stats, by year or all time; only to that member (decided 2026-12-11, T253) | `GET /api/stats/my-collection?year=` |
 | `get_night_guide`, `get_club_guide` | Selection | How a night works, and the club default, built from the extension points (T250) | `GET /api/nights/{id}/guide`, `GET /api/club/guide` |
 | `set_notifications_email` | People | Set, change or clear your notifications email (FR-027b, T251); `who_am_i` returns it with your read-only sign-in. MCP tokens carry no email | `PUT /api/me/notifications-email` |
 | `confirm_notifications_email` | People | Only if plan NM-39 (a) is accepted: confirm a changed notifications email with the link's token | `POST /api/me/notifications-email/confirm` |

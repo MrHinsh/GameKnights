@@ -71,6 +71,7 @@ no registration phase; where one says "offer to host" in Democracy it means nomi
 | M120 | sign-in read-only and the notifications email on My account (FR-027b; board 22 v3 approved 2026-12-11; NM-39) | T251 |
 | M121 | the past night page, `/past-nights/{date}` (boards 33 and 33b approved 2026-12-11) | T235 |
 | M122 | Stats, stored and recomputed on change (boards 34 and 34b approved 2026-12-11) | T249 |
+| M124 | the My collection tab of Stats, the member's own (boards 34 and 34b approved 2026-12-11) | T253 |
 | M123 | newcomer guidance from the extension points (boards 35 to 36b awaiting approval; NM-40) | T250 |
 | M82 to M84 | organisers no longer see or change another member's settings (NM-35) | T243 |
 | M09 | shared "Login required" component, and the check that no weekly action is locked | T150 |
@@ -793,6 +794,10 @@ adds or changes a screen or moment adds its API operation and MCP tool, and the 
   - **Tests (T251)**: first sign-in with a verified email sets the notifications email; the member changes and clears it; with none no email is sent; changing the sign-in email at Auth0 leaves the person and their notifications email unchanged; API and MCP agree (files not named).
 - [ ] T252 Header and footer (decided 2026-12-11; FR-055, layout C). The header stays within the page width and its items never wrap or overflow, on a phone and a desktop; every page gets a footer with the "Powered by BGG" logo and a link to the GameKnights repository. In the shared layout, using the theme roles. No API operation or MCP tool: layout only, no journey moment.
   - **Tests**: at phone and desktop widths the header is one line within the page width; the footer shows on every page with both links (files not named).
+- [ ] T253 Stats: the My collection tab (decided 2026-12-11; spec Q&A "Stats: a My collection tab"; [board 34](../../docs/design-canvas/Stats.dc.html) and phone [34b](../../docs/design-canvas/StatsPhone.dc.html), the tab approved by Martin 2026-12-11). **Blocked only on two data gaps (data-model.md, Stats): game requests, and Host games opened with a game filled in.** A third tab on `/stats` for the signed-in member, with the year filter: Bring next; played from your collection (tables run, last run, whether they hosted); in demand (vote points while offered, plus members who want to play it, plus requests, with "Offer it next week"); on your shelf, never played here; the ownership note; "No BGG collection linked" with a link to My account when the member has no BGG username. Stored per member, per year and all time, like T249, and also recomputed when a BGG collection or want-to-play list is read again; reads never compute. Ownership from the member's BGG collection (T236); want-to-play from Library (T240, T241); vote points from the GamePoints view over stored ballots. Row M124; page P36.
+  - **Parity**: `GET /api/stats/my-collection?year=`; MCP `get_my_collection_stats`; the moment in `tests/Architecture/ParityTests.cs` in the same commit.
+  - **Privacy**: only the member sees their own tab; the API and MCP return it only to the caller.
+  - **Tests**: each section against a small seeded fixture; the year filter; a member with no BGG username gets the empty state; another member's request is refused; API and MCP agree (files not named).
 
 ## Slice 1 done: end-to-end journeys
 

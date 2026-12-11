@@ -318,6 +318,16 @@ Draft (tables), Published (tables, nullable), PublishedAt.
   night imported, people merged or a merge undone, a night cancelled); a finished year is recomputed
   only when one of those touches it, and reads never compute. Each stored set keeps when it was last
   updated. Which module owns the store is not decided.
+  - My collection stats (decided 2026-12-11, T253): stored per member, per year and all time, from
+    the member's BGG collection, published tables, nominations and ballots, and the want-to-play
+    lists; also recomputed when a BGG collection or want-to-play list is read again. What the model
+    has and lacks for them:
+    - Per-member want-to-play marks: in the model (BggUsername use 2, stored in Library; T240, T241).
+    - Vote points per nomination: in the model as the GamePoints view over each night's stored
+      Ballots; nights imported without ballots have none.
+    - Game requests: open. Nothing in the model records a member asking for a game.
+    - Host games accepting a pre-filled game: open. No route, field or operation opens Host games
+      with a game filled in.
 - The organiser decides how many games run (decided 2026-12-09). GamesToRun is empty until they set
   it on the Build tables screen; a strategy then proposes a number in its proposal. The number
   of hosts does not fix it. Where the night has a table limit (GameNight.Tables), GamesToRun cannot
