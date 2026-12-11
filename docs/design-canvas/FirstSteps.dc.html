@@ -101,6 +101,7 @@ tbody th{font-weight:600;white-space:nowrap}
               <p>{{s.line}}</p>
               <div style="display: flex; align-items: center; gap: 4px">
                 <button class="sbtn" onClick="{{s.go}}">{{s.btn}}</button>
+                <sc-if value="{{s.canPick}}" hint-placeholder-val="{{ false }}"><select aria-label="Been before? Pick your name" onChange="{{s.pickMe}}" style="font: inherit; font-size: 13px; padding: 5px 6px; border-radius: 6px; border: 1px solid #BDBDBD; max-width: 150px"><option>Been before? Pick your name</option><option>Alex Archer</option><option>Bea Morgan</option><option>Callum Thomson</option><option>Dana Wilson</option></select></sc-if>
                 <sc-if value="{{s.canSkip}}" hint-placeholder-val="{{ false }}"><button class="skip" onClick="{{s.skip}}">Skip</button></sc-if>
               </div>
             </li>
@@ -193,7 +194,7 @@ class Component extends DCLogic {
     const s = this.state, vis = s.mode === 'visitor', d = s.done;
     const cur = d.indexOf(false), all = cur === -1;
     const S = [
-      { title: "Say you're coming", line: vis ? 'Add your name. No account needed.' : "Tell us you'll be there on Monday.", btn: vis ? 'Add my name' : "I'm coming", target: 'coming' },
+      { title: "Say you're coming", line: vis ? "Add your name, or if you've been before, pick yourself from the list. No account needed." : "Tell us you'll be there on Monday.", btn: vis ? 'Add my name' : "I'm coming", target: 'coming', pick: vis },
       { title: 'Pick your top 3', line: 'Choose 3 games, best first.', btn: 'Pick games', target: 'games' },
       { title: 'Offer a game', line: 'Optional. Bring one and host it, until Tuesday.', btn: 'Offer a game', target: 'host', skip: true },
       { title: 'See your table', line: 'Shown here when tables are published.', btn: 'Got it', target: null }
@@ -201,7 +202,7 @@ class Component extends DCLogic {
     const steps = S.map((x, i) => ({
       title: x.title + (x.skip ? ' (optional)' : ''), line: x.line, btn: d[i] ? 'Done' : x.btn,
       cls: d[i] ? 'done' : i === cur ? 'cur' : 'later', ariaCur: i === cur ? 'step' : 'false',
-      mark: d[i] ? '✓' : String(i + 1), canSkip: !!x.skip && !d[i] && i === cur,
+      mark: d[i] ? '✓' : String(i + 1), canPick: !!x.pick && !d[i], pickMe: () => this.tick(i), canSkip: !!x.skip && !d[i] && i === cur,
       go: () => this.go(i, x.target), skip: () => this.tick(i)
     }));
     const doneCount = d.filter(Boolean).length;
