@@ -146,4 +146,65 @@ public class TableBuildingTests
 
         Assert.Equal(a.Select(t => (t.GameId, string.Join(",", t.Seats))), b.Select(t => (t.GameId, string.Join(",", t.Seats))));
     }
+
+    [Fact]
+    public void Borda_does_not_run_a_game_whose_shared_supporters_sit_elsewhere_and_says_why()
+    {
+        // Ann and Ben back both games, so each game counts 2 supporters + host = its minimum of 3; but they
+        // sit at Ark (more points), which would leave Cascadia with its host alone.
+        HostOfferDto[] offers = [new(Guid.NewGuid(), Ark, Rachel, 3, 4, false), new(Guid.NewGuid(), Cascadia, Duncan, 3, 4, false)];
+        VoterBallot[] ballots = [Ballot(Ann, [Ark, Cascadia]), Ballot(Ben, [Ark, Cascadia])];
+
+        var p = new Borda().Propose(Input(ballots, offers));
+
+        var only = Assert.Single(p.Tables);
+        Assert.Equal(Ark, only.GameId);
+        Assert.Equal(3, only.Seats.Count);
+        Assert.Contains(p.Warnings!, w => w.Contains(WarningText.Game(Cascadia), StringComparison.Ordinal) && w.Contains("minimum of 3", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Borda_never_proposes_a_table_below_its_minimum_when_supporters_are_shared()
+    {
+        HostOfferDto[] offers =
+        [
+            new(Guid.NewGuid(), Ark, Rachel, 2, 3, false),
+            new(Guid.NewGuid(), Cascadia, Duncan, 3, 4, false),
+            new(Guid.NewGuid(), Azul, Lorna, 3, 4, false),
+        ];
+        VoterBallot[] ballots = [Ballot(Ann, [Ark, Azul, Cascadia]), Ballot(Ben, [Ark, Cascadia, Azul]), Ballot(Cat, [Cascadia, Azul]), Ballot(Dan, [Azul, Cascadia])];
+
+        var p = new Borda().Propose(Input(ballots, offers));
+
+        Assert.All(p.Tables, t => Assert.True(t.Seats.Count >= t.MinPlayers, $"table {t.TableNo} has {t.Seats.Count} of {t.MinPlayers}"));
+    }
+
+    [Fact]
+    public void Borda_names_the_person_and_game_a_hard_rule_kept_apart()
+    {
+        HostOfferDto[] offers = [new(Guid.NewGuid(), Ark, Rachel, 2, 4, false)];
+        VoterBallot[] ballots = [Ballot(Ann, [Ark]), Ballot(Ben, [Ark])];
+
+        var p = new Borda().Propose(Input(ballots, offers) with { Rules = new Block(Ben) });
+
+        Assert.Contains(p.Warnings!, w => w.StartsWith($"{WarningText.Person(Ben)} isn't seated at {WarningText.Game(Ark)}: Test: blocked", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_warning_names_its_people_and_games_for_the_organiser()
+    {
+        var text = $"{WarningText.Person(Ann)} isn't seated at {WarningText.Game(Ark)}.";
+
+        Assert.Equal("Ann isn't seated at Ark Nova.", WarningText.Resolve(text, p => p == Ann ? "Ann" : "?", g => g == Ark ? "Ark Nova" : "?"));
+        Assert.Equal([Ann], WarningText.Named([text]).People);
+    }
+
+    /// <summary>A hard rule that blocks one person everywhere.</summary>
+    private sealed class Block(PersonId who) : IPlacementRules
+    {
+        public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) =>
+            person == who ? [new PlacementResult("Test", PlacementRuleKind.Hard, PlacementVerdict.Block, "blocked", "blocked")] : [];
+
+        public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => 0;
+    }
 }

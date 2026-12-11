@@ -144,13 +144,17 @@ public sealed class SeatingScreen(
         var night = (await nights.GetAsync(s.GameNightId, ct))!;
         var settings = await membership.GetClubSettingsAsync(ct);
         var voters = (await seating.GetVotersAsync(s.GameNightId, organiser, ct)).Value!;
-        var gameNames = await GameNamesAsync(voters.Offers.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)), ct);
+        var named = WarningText.Named((s.Warnings ?? []).Concat((s.Proposals ?? []).SelectMany(p => p.Warnings)));
+        var gameNames = await GameNamesAsync(voters.Offers.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)).Concat(named.Games), ct);
         var offered = await selection.GetOfferedGamesAsync(s.GameNightId, ct);
         var tableName = TableNames(offered, gameNames);
         var learn = Learning(offered);
         var names = await people.GetManyAsync(
-            s.Draft.SelectMany(t => t.Seats.Append(t.Host)).Concat(s.Unseated).Concat(voters.Offers.Select(o => o.Host)).Concat(voters.Ballots.Select(b => b.Voter)), ct);
+            s.Draft.SelectMany(t => t.Seats.Append(t.Host)).Concat(s.Unseated).Concat(voters.Offers.Select(o => o.Host)).Concat(voters.Ballots.Select(b => b.Voter))
+                .Concat(named.People), ct);
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
+        // What a strategy could not satisfy names people and games by id; the organiser reads names (FR-045).
+        string Words(string warning) => WarningText.Resolve(warning, p => Person(p).Name, g => gameNames.GetValueOrDefault(g, "a game"));
         var First = OpenLinkScreen.ShortNames(names);
         List<string> Firsts(IEnumerable<PersonId> ps) => ps.Select(First).Order(StringComparer.CurrentCulture).ToList();
         var ballots = voters.Ballots.ToDictionary(b => b.Voter);
@@ -218,7 +222,7 @@ public sealed class SeatingScreen(
             voters.Offers.Select(o => new OfferPointsView(
                 o.OfferId, tableName(o.GameId, o.Host), Person(o.Host), o.Points, o.Runs, Firsts(o.First), Firsts(o.Second), Firsts(o.Third), Firsts(o.Ok))).ToList(),
             s.Unseated.Select(p => new UnseatedView(Person(p), Picks(p), Ranked(p))).ToList(),
-            s.Warnings ?? [],
+            (s.Warnings ?? []).Select(Words).ToList(),
             (s.Proposals ?? []).Reverse().Select(p => new ProposalView(
                 p.Id,
                 voters.Strategies.FirstOrDefault(x => x.Name == p.Strategy)?.DisplayName ?? p.Strategy,
@@ -227,7 +231,7 @@ public sealed class SeatingScreen(
                 p.Tables.Select(t => new ProposalTableView(t.TableNo, tableName(t.GameId, t.Host), First(t.Host), t.Seats.Select(First).ToList())).ToList(),
                 p.Tables.Sum(t => t.Seats.Count),
                 Firsts(p.Unseated),
-                p.Warnings,
+                p.Warnings.Select(Words).ToList(),
                 p.Tables.Sum(t => t.Seats.Count(x => ballots.TryGetValue(x, out var b) && b.PlaceOf(t.GameId) == 0)))).ToList(),
             s.GamesToRun,
             s.NightPoints is not null);
