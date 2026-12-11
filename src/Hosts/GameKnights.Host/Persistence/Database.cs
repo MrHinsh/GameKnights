@@ -52,7 +52,8 @@ public static class Database
             }
             else
             {
-                o.UseSqlite(sqlite, s => s.MigrationsHistoryTable(typeof(TContext).Name.Replace("DbContext", "", StringComparison.Ordinal).ToLowerInvariant() + "___Migrations"));
+                // Writers wait their turn for the file instead of failing (SqliteWriteWaits).
+                o.UseWaitingSqlite(sqlite, s => s.MigrationsHistoryTable(typeof(TContext).Name.Replace("DbContext", "", StringComparison.Ordinal).ToLowerInvariant() + "___Migrations"));
             }
         });
         lock (ModulesLock)
