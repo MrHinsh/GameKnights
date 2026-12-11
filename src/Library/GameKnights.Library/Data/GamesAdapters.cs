@@ -188,34 +188,27 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
             rows = rows.Where(r => EF.Functions.Like(r.Name, pattern, "\\"));
         }
 
-        if (q.WeightOver is { } over)
+        // Within each filter a row matches any value chosen (OR'd in SQL); across filters, every one.
+        if (q.Weights.Count > 0)
         {
-            rows = rows.Where(r => r.Weight > over);
+            rows = rows.Where(AnyOf(q.Weights, w =>
+            {
+                var (over, from, below, atMost) = (w.Over, w.From, w.Below, w.AtMost);
+                return r => (over == null || r.Weight > over) && (from == null || r.Weight >= from)
+                    && (below == null || r.Weight < below) && (atMost == null || r.Weight <= atMost);
+            }));
         }
 
-        if (q.WeightFrom is { } from)
+        if (q.Owners.Count > 0)
         {
-            rows = rows.Where(r => r.Weight >= from);
+            rows = rows.Where(AnyOf(q.Owners, owner =>
+                r => r.AddedBy == owner || owned.Any(e => e.PersonId == owner && (int?)e.BggId == r.BggId)));
         }
 
-        if (q.WeightBelow is { } below)
+        if (q.Mechanisms.Count > 0)
         {
-            rows = rows.Where(r => r.Weight < below);
-        }
-
-        if (q.WeightAtMost is { } atMost)
-        {
-            rows = rows.Where(r => r.Weight <= atMost);
-        }
-
-        if (q.Owner is { } owner)
-        {
-            rows = rows.Where(r => r.AddedBy == owner || owned.Any(e => e.PersonId == owner && (int?)e.BggId == r.BggId));
-        }
-
-        if (q.Mechanism is { } mechanism)
-        {
-            rows = rows.Where(r => db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_mechanisms").Contains(mechanism)));
+            rows = rows.Where(AnyOf(q.Mechanisms, mechanism =>
+                r => db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_mechanisms").Contains(mechanism))));
         }
 
         if (q.Types.Count > 0 || q.Unclassified)
@@ -271,6 +264,27 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
         System.Linq.Expressions.Expression<Func<CollectionRow, int>> template = r =>
             r.AddedBy != null ? Place(r.AddedBy.Value) : owned.Where(e => (int?)e.BggId == r.BggId).Min(e => (int?)Place(e.PersonId)) ?? int.MaxValue;
         return (System.Linq.Expressions.Expression<Func<CollectionRow, int>>)new PlaceInliner(order).Visit(template);
+    }
+
+    /// <summary>One condition per value, OR'd into a single predicate SQL can run.</summary>
+    private static System.Linq.Expressions.Expression<Func<CollectionRow, bool>> AnyOf<T>(
+        IEnumerable<T> values, Func<T, System.Linq.Expressions.Expression<Func<CollectionRow, bool>>> each)
+    {
+        var row = System.Linq.Expressions.Expression.Parameter(typeof(CollectionRow), "r");
+        System.Linq.Expressions.Expression? body = null;
+        foreach (var value in values)
+        {
+            var one = each(value);
+            var rebound = new RowRebinder(one.Parameters[0], row).Visit(one.Body);
+            body = body is null ? rebound : System.Linq.Expressions.Expression.OrElse(body, rebound);
+        }
+
+        return System.Linq.Expressions.Expression.Lambda<Func<CollectionRow, bool>>(body ?? System.Linq.Expressions.Expression.Constant(true), row);
+    }
+
+    private sealed class RowRebinder(System.Linq.Expressions.ParameterExpression from, System.Linq.Expressions.ParameterExpression to) : System.Linq.Expressions.ExpressionVisitor
+    {
+        protected override System.Linq.Expressions.Expression VisitParameter(System.Linq.Expressions.ParameterExpression node) => node == from ? to : node;
     }
 
     /// <summary>Stands in for the CASE <see cref="PlaceInliner"/> writes; never called.</summary>

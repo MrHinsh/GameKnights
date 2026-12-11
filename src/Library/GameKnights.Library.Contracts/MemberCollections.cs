@@ -45,11 +45,13 @@ public sealed record ClubInterestDto(IReadOnlyList<PersonSummaryName> Owners, IR
 public sealed record PersonSummaryName(PersonId Id, string Name);
 
 /// <summary>
-/// The Collection page's filters (board 21; game types, any of them, from board 32, T248) and its order, one of
-/// <see cref="GameSorts"/> (A to Z when empty). Page counts from 1.
+/// The Collection page's filters (board 21; game types from board 32, T248) and its order, one of
+/// <see cref="GameSorts"/> (A to Z when empty). Complexities, owners, mechanisms and game types each take several: a
+/// game matches any value chosen within a filter, and every filter. Page counts from 1.
 /// </summary>
 public sealed record CollectionFilter(
-    string? Name = null, string? Complexity = null, PersonId? Owner = null, string? Mechanism = null, int Page = 1, IReadOnlyCollection<string>? GameTypes = null,
+    string? Name = null, IReadOnlyCollection<string>? Complexities = null, IReadOnlyCollection<PersonId>? Owners = null,
+    IReadOnlyCollection<string>? Mechanisms = null, int Page = 1, IReadOnlyCollection<string>? GameTypes = null,
     string? Sort = null)
 {
     public const int PageSize = 24;

@@ -7,9 +7,13 @@ namespace GameKnights.Api.Client;
 /// <summary>Library: the club's Collection (board 21) and a member's own BGG want-to-play list (board 22).</summary>
 public partial interface IClubApi
 {
-    /// <summary>A page of the club's collection: members' BGG games and hosts' games not on BGG, filtered.</summary>
+    /// <summary>
+    /// A page of the club's collection: members' BGG games and hosts' games not on BGG, filtered. Complexities, owners,
+    /// mechanisms and game types each take several; a game matches any chosen within a filter, and every filter.
+    /// </summary>
     Task<ApiResult<CollectionPageView>> GetCollectionAsync(
-        string? name = null, string? complexity = null, Guid? owner = null, string? mechanism = null, int page = 1,
+        string? name = null, IReadOnlyCollection<string>? complexities = null, IReadOnlyCollection<Guid>? owners = null,
+        IReadOnlyCollection<string>? mechanisms = null, int page = 1,
         IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default);
 
     /// <summary>The signed-in member's own BGG want-to-play list, and how their collection sync stands.</summary>
@@ -22,7 +26,8 @@ public partial interface IClubApi
 public sealed partial class HttpClubApi
 {
     public Task<ApiResult<CollectionPageView>> GetCollectionAsync(
-        string? name = null, string? complexity = null, Guid? owner = null, string? mechanism = null, int page = 1,
+        string? name = null, IReadOnlyCollection<string>? complexities = null, IReadOnlyCollection<Guid>? owners = null,
+        IReadOnlyCollection<string>? mechanisms = null, int page = 1,
         IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default)
     {
         var query = new List<string> { $"page={page.ToString(CultureInfo.InvariantCulture)}" };
@@ -35,9 +40,21 @@ public sealed partial class HttpClubApi
         }
 
         Add("name", name);
-        Add("complexity", complexity);
-        Add("owner", owner?.ToString());
-        Add("mechanism", mechanism);
+        foreach (var c in complexities ?? [])
+        {
+            Add("complexity", c);
+        }
+
+        foreach (var o in owners ?? [])
+        {
+            Add("owner", o.ToString());
+        }
+
+        foreach (var m in mechanisms ?? [])
+        {
+            Add("mechanism", m);
+        }
+
         Add("sort", sort);
         return SendAsync<CollectionPageView>(HttpMethod.Get, "api/collection?" + string.Join('&', query) + TypesQuery(gameTypes), null, ct);
     }

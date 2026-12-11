@@ -67,6 +67,12 @@ public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string>
 public static class CollectionQuery
 {
     public static CollectionFilter Filter(
-        string? name, string? complexity, Guid? owner, string? mechanism, int? page, IReadOnlyCollection<string>? gameTypes = null, string? sort = null) =>
-        new(name, complexity, owner is { } o ? new PersonId(o) : null, mechanism, page ?? 1, GameTypes.NormaliseChoices(gameTypes), GameSorts.Parse(sort));
+        string? name, IReadOnlyCollection<string>? complexities, IReadOnlyCollection<Guid>? owners, IReadOnlyCollection<string>? mechanisms, int? page,
+        IReadOnlyCollection<string>? gameTypes = null, string? sort = null) =>
+        new(name, Values(complexities), [.. (owners ?? []).Distinct().Select(o => new PersonId(o))], Values(mechanisms), page ?? 1,
+            GameTypes.NormaliseChoices(gameTypes), GameSorts.Parse(sort));
+
+    /// <summary>The values chosen, trimmed, blanks and repeats left out.</summary>
+    public static IReadOnlyList<string> Values(IEnumerable<string?>? values) =>
+        [.. (values ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!.Trim()).Distinct(StringComparer.Ordinal)];
 }

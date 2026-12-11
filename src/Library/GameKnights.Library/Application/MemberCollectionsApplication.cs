@@ -29,13 +29,22 @@ public interface IMemberCollectionRepository
 }
 
 /// <summary>
-/// The Collection's filters as the store runs them (board 21). Weight bounds: Over and Below are exclusive, From inclusive,
-/// AtMost inclusive; a game with no details has weight 0. Types: any of them, or Unclassified for a game with none.
+/// The Collection's filters as the store runs them (board 21). Within each list a game matches any entry (none: no
+/// filter); across them it matches all. Types: any of them, or Unclassified for a game with none.
 /// </summary>
 public sealed record CollectionSearch(
-    string? Name, decimal? WeightOver, decimal? WeightFrom, decimal? WeightBelow, decimal? WeightAtMost, bool MatchesNothing,
-    PersonId? Owner, string? Mechanism, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take,
+    string? Name, IReadOnlyList<WeightRange> Weights, bool MatchesNothing,
+    IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take,
     string Sort = GameSorts.ByName, IReadOnlyList<PersonId>? HostOrder = null);
+
+/// <summary>
+/// One complexity band's weights: Over and Below are exclusive, From and AtMost inclusive; a game with no details has
+/// weight 0.
+/// </summary>
+public sealed record WeightRange(decimal? Over = null, decimal? From = null, decimal? Below = null, decimal? AtMost = null)
+{
+    public bool Holds(decimal w) => (Over is not { } o || w > o) && (From is not { } f || w >= f) && (Below is not { } b || w < b) && (AtMost is not { } m || w <= m);
+}
 
 /// <summary>A game in the collection: by BGG id, or (for a game not on BGG) by its game id.</summary>
 public sealed record CollectionKey(int? BggId, GameId? GameId);
@@ -246,44 +255,30 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
         return new CollectionPageDto(shown, slice.Total, slice.Matching, page, everyOwner, slice.Mechanisms);
     }
 
-    /// <summary>The page's filters as the store runs them; an unknown complexity band matches nothing.</summary>
+    /// <summary>
+    /// The page's filters as the store runs them. A game matches any complexity band chosen; an unknown band matches
+    /// nothing, so complexities chosen with none known match nothing.
+    /// </summary>
     public static CollectionSearch Query(CollectionFilter f, int skip, int take)
     {
-        decimal? over = null, from = null, below = null, atMost = null;
-        var nothing = false;
-        switch (f.Complexity?.Trim())
-        {
-            case null or "":
-                break;
-            case NotRated:
-                atMost = 0m;
-                break;
-            case "Light":
-                over = 0m;
-                below = 2.0m;
-                break;
-            case "Medium":
-                from = 2.0m;
-                below = 3.0m;
-                break;
-            case "Heavy":
-                from = 3.0m;
-                below = 4.0m;
-                break;
-            case "Very heavy":
-                from = 4.0m;
-                break;
-            default:
-                nothing = true;
-                break;
-        }
-
+        var complexities = CollectionQuery.Values(f.Complexities);
+        var weights = complexities.Select(RangeOf).OfType<WeightRange>().Distinct().ToList();
         var choices = GameTypes.NormaliseChoices(f.GameTypes);
         return new CollectionSearch(
-            string.IsNullOrWhiteSpace(f.Name) ? null : f.Name.Trim(), over, from, below, atMost, nothing, f.Owner,
-            string.IsNullOrWhiteSpace(f.Mechanism) ? null : f.Mechanism.Trim(),
+            string.IsNullOrWhiteSpace(f.Name) ? null : f.Name.Trim(), weights, complexities.Count > 0 && weights.Count == 0,
+            [.. (f.Owners ?? []).Distinct()], CollectionQuery.Values(f.Mechanisms),
             [.. choices.Where(c => c != GameTypes.Unclassified)], choices.Contains(GameTypes.Unclassified), skip, take);
     }
+
+    private static WeightRange? RangeOf(string band) => band switch
+    {
+        NotRated => new(AtMost: 0m),
+        "Light" => new(Over: 0m, Below: 2.0m),
+        "Medium" => new(From: 2.0m, Below: 3.0m),
+        "Heavy" => new(From: 3.0m, Below: 4.0m),
+        "Very heavy" => new(From: 4.0m),
+        _ => null,
+    };
 
     public async Task<IReadOnlyDictionary<int, ClubInterestDto>> InterestAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
     {

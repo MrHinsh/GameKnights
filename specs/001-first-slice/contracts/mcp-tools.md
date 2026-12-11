@@ -196,4 +196,6 @@ Every tool that returns games returns each one's `gameTypes` (empty means Unclas
 that filters games through the shared game finder takes `gameTypes` (any of them matches), as the API
 does (http-api.md, Game type). Tool names for Collection and Find a game are not confirmed. As built
 (f6f8f32): `list_offered_games`, `search_games` and `get_collection` return `gameTypes` and take a
-`gameTypes` filter; `nominate_game` and `edit_game` take optional `gameTypes` for a game not on BGG.
+`gameTypes` filter; `get_collection` also takes `complexities`, `owners` and `mechanisms` lists (any
+of them matches, alongside the single `complexity`, `owner` and `mechanism` kept for existing callers);
+`nominate_game` and `edit_game` take optional `gameTypes` for a game not on BGG.

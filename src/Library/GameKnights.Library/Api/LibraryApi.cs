@@ -21,7 +21,8 @@ public static class LibraryApi
         api.MapGet("/games/search", async (string q, string[]? gameTypes, string? sort, IFindAGame find, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
             Http.From(await SearchAsync(find, collection, current, q, gameTypes, sort, ct)));
 
-        api.MapGet("/collection", async (string? name, string? complexity, Guid? owner, string? mechanism, string[]? gameTypes, int? page, string? sort, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
+        // complexity, owner and mechanism repeat for several values (a game matches any); one value works as before.
+        api.MapGet("/collection", async (string? name, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, string? sort, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
             Http.From(await GetCollectionAsync(collection, current, CollectionQuery.Filter(name, complexity, owner, mechanism, page, gameTypes, sort), ct)));
 
         api.MapGet("/me/want-to-play", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, CancellationToken ct) =>

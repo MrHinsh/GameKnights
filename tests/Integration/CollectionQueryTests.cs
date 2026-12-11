@@ -82,14 +82,19 @@ public sealed class CollectionQueryTests : IDisposable
 
         Assert.Equal(["Bohnanza"], (await FindAsync(new CollectionFilter(Name: "BOHN"))).Names);
         Assert.Equal(["Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Name: "& eu"))).Names);
-        Assert.Equal(["Bohnanza"], (await FindAsync(new CollectionFilter(Complexity: "Light"))).Names);
-        Assert.Equal(["acquire"], (await FindAsync(new CollectionFilter(Complexity: "Medium"))).Names);
-        Assert.Equal(["Catan (details on the way)", "Club-made game"], (await FindAsync(new CollectionFilter(Complexity: ClubCollection.NotRated))).Names);
-        Assert.Empty((await FindAsync(new CollectionFilter(Complexity: "Enormous"))).Names);
-        Assert.Equal(["acquire", "Catan (details on the way)", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Owner: Bella))).Names);
-        Assert.Equal(["Club-made game"], (await FindAsync(new CollectionFilter(Owner: Daisy))).Names);
-        Assert.Equal(["acquire", "Bohnanza"], (await FindAsync(new CollectionFilter(Mechanism: "Hand Management"))).Names);
-        Assert.Equal(["Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Mechanism: "Tile Placement"))).Names);
+        Assert.Equal(["Bohnanza"], (await FindAsync(new CollectionFilter(Complexities: ["Light"]))).Names);
+        Assert.Equal(["acquire"], (await FindAsync(new CollectionFilter(Complexities: ["Medium"]))).Names);
+        Assert.Equal(["Catan (details on the way)", "Club-made game"], (await FindAsync(new CollectionFilter(Complexities: [ClubCollection.NotRated]))).Names);
+        Assert.Empty((await FindAsync(new CollectionFilter(Complexities: ["Enormous"]))).Names);
+        Assert.Equal(["acquire", "Catan (details on the way)", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Owners: [Bella]))).Names);
+        Assert.Equal(["Club-made game"], (await FindAsync(new CollectionFilter(Owners: [Daisy]))).Names);
+        Assert.Equal(["acquire", "Bohnanza"], (await FindAsync(new CollectionFilter(Mechanisms: ["Hand Management"]))).Names);
+        Assert.Equal(["Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Mechanisms: ["Tile Placement"]))).Names);
+        // Several in one filter: any of them; across filters: all.
+        Assert.Equal(["acquire", "Bohnanza"], (await FindAsync(new CollectionFilter(Complexities: ["Light", "Medium"]))).Names);
+        Assert.Equal(["acquire", "Bohnanza", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Mechanisms: ["Hand Management", "Tile Placement"]))).Names);
+        Assert.Equal(["acquire", "Catan (details on the way)", "Club-made game", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Owners: [Bella, Daisy]))).Names);
+        Assert.Equal(["acquire"], (await FindAsync(new CollectionFilter(Complexities: ["Light", "Medium"], Owners: [Bella, Daisy]))).Names);
     }
 
     [Fact]
@@ -143,7 +148,7 @@ public sealed class CollectionQueryTests : IDisposable
     {
         Assert.Equal(GameSorts.MostWanted, GameSorts.Parse(" WANTED "));
         Assert.Equal(GameSorts.ByName, GameSorts.Parse("rating"));
-        Assert.Equal(GameSorts.ByName, CollectionQuery.Filter(null, null, null, null, null, sort: null).Sort);
+        Assert.Equal(GameSorts.ByName, CollectionQuery.Filter(null, null, null, null, null, gameTypes: null, sort: null).Sort);
     }
 
     private async Task<(CollectionSlice Slice, List<string> Names)> FindSortedAsync(

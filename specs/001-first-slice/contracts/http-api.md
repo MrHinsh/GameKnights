@@ -438,6 +438,11 @@ A page that needs an account, opened by someone not signed in, shows "Sign in fi
 
 ## Library: Collection and want to play (as built 2026-12-10)
 
+`GET /api/collection?name=&complexity=&owner=&mechanism=&gameTypes=&page=&sort=`: `complexity`, `owner`
+(a personId) and `mechanism` repeat for several values, like `gameTypes` (multi-select, 2026-12-11): a game
+matches any value given within a filter and every filter used; a single value works as before. Filtering
+runs in the database.
+
 SignalR hub `/hubs/votes`: `RankedCounts(gameNightId, [{ gameId, count }])`, a change signal: pages then reload everyone's picks (FR-018).
 
 ## Game type (added 2026-12-11, FR-013, FR-018a, T248; boards 32 and 32b approved 2026-12-11; built in f6f8f32)

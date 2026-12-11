@@ -112,7 +112,7 @@ public class CollectionJourneyTests(RunningApp app)
         await MyPagesTests.NoSideScrollAsync(page);
 
         // Filter by owner: only this member's games.
-        await page.GetByLabel("Host (owner)").SelectOptionAsync(new SelectOptionValue { Label = "Dana Player" });
+        await GameTypeJourneyTests.ChooseIn(GameTypeJourneyTests.Field(page.Locator("body"), "Host (owner)").Locator("details.filter"), "Dana Player");
         await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Dana Player");
         await Assertions.Expect(list.GetByRole(AriaRole.Heading)).ToHaveTextAsync([owned.Name]);

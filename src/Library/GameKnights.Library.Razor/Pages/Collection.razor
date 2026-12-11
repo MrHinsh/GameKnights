@@ -134,9 +134,9 @@
 
 @code {
     [SupplyParameterFromQuery(Name = "name")] private string? NameQuery { get; set; }
-    [SupplyParameterFromQuery(Name = "complexity")] private string? ComplexityQuery { get; set; }
-    [SupplyParameterFromQuery(Name = "owner")] private Guid? OwnerQuery { get; set; }
-    [SupplyParameterFromQuery(Name = "mechanism")] private string? MechanismQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "complexity")] private string[]? ComplexityQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "owner")] private Guid[]? OwnerQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "mechanism")] private string[]? MechanismQuery { get; set; }
     [SupplyParameterFromQuery(Name = "gameTypes")] private string[]? TypesQuery { get; set; }
     [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
     [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
@@ -149,23 +149,21 @@
 
     private IReadOnlyList<FilterBarField> Fields =>
     [
-        new("complexity", "Complexity", [.. (View?.Complexities ?? []).Select(c => new FilterBarChoice(c, c))], Chosen(Complexity), false),
-        // Game type (board 32, T248): choose several; a game matches any type chosen, and every other filter.
+        new("complexity", "Complexity", [.. (View?.Complexities ?? []).Select(c => new FilterBarChoice(c, c))], Complexities, true),
         new("types", "Game type", [.. GameTypes.Choices.Select(t => new FilterBarChoice(t, GameTypes.Label(t)))], Types, true),
-        new("owner", "Host (owner)", [.. (View?.Owners ?? []).Select(o => new FilterBarChoice(o.Id.ToString(), o.Name))], Chosen(Owner), false, "Anyone"),
-        new("mechanism", "Mechanism", [.. (View?.Mechanisms ?? []).Select(m => new FilterBarChoice(m, m))], Chosen(Mechanism), false),
+        new("owner", "Host (owner)", [.. (View?.Owners ?? []).Select(o => new FilterBarChoice(o.Id.ToString(), o.Name))], Owners, true, "Anyone"),
+        new("mechanism", "Mechanism", [.. (View?.Mechanisms ?? []).Select(m => new FilterBarChoice(m, m))], Mechanisms, true),
     ];
 
-    private static IReadOnlyCollection<string> Chosen(string? value) => string.IsNullOrEmpty(value) ? [] : [value];
+    // Every filter takes several (board 32, T248 for game type): a game matches any value chosen, and every other filter.
 
     private void Change(FilterBarChange c)
     {
-        var one = c.Chosen.Count > 0 ? c.Chosen[^1] : null;
         switch (c.Key)
         {
-            case "complexity": Complexity = one; break;
-            case "owner": Owner = one; break;
-            case "mechanism": Mechanism = one; break;
+            case "complexity": Complexities = [.. CollectionQuery.Values(c.Chosen)]; break;
+            case "owner": Owners = [.. CollectionQuery.Values(c.Chosen)]; break;
+            case "mechanism": Mechanisms = [.. CollectionQuery.Values(c.Chosen)]; break;
             default: Types = [.. GameTypes.NormaliseChoices(c.Chosen)]; break;
         }
     }
@@ -186,15 +184,15 @@
 
     private CollectionPageView? View;
     private string? Name;
-    private string? Complexity;
-    private string? Owner;
-    private string? Mechanism;
+    private List<string> Complexities = [];
+    private List<string> Owners = [];
+    private List<string> Mechanisms = [];
     private string ClubName = "";
     private string? MyName;
     private string? Error;
     private string? Status;
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Name) || !string.IsNullOrEmpty(Complexity) || !string.IsNullOrEmpty(Owner) || !string.IsNullOrEmpty(Mechanism) || Types.Count > 0;
+    private bool Filtered => !string.IsNullOrWhiteSpace(Name) || Complexities.Count > 0 || Owners.Count > 0 || Mechanisms.Count > 0 || Types.Count > 0;
 
     private int First => (View!.Page - 1) * View.PageSize + 1;
 
@@ -220,9 +218,9 @@
     protected override async Task OnParametersSetAsync()
     {
         Name = NameQuery;
-        Complexity = ComplexityQuery;
-        Owner = OwnerQuery?.ToString();
-        Mechanism = MechanismQuery;
+        Complexities = [.. CollectionQuery.Values(ComplexityQuery)];
+        Owners = [.. (OwnerQuery ?? []).Distinct().Select(o => o.ToString())];
+        Mechanisms = [.. CollectionQuery.Values(MechanismQuery)];
         Types = [.. GameTypes.NormaliseChoices(TypesQuery)];
         Sort = GameSorts.Parse(SortQuery);
         await Load(PageQuery ?? 1);
@@ -231,9 +229,9 @@
     private async Task Load(int page)
     {
         var name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
-        var owner = Guid.TryParse(Owner, out var o) ? o : (Guid?)null;
+        var owners = Owners.Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
         var types = Types.ToList();
-        var r = await Api.GetCollectionAsync(name, NullIfEmpty(Complexity), owner, NullIfEmpty(Mechanism), page, types, Sort);
+        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort);
         Error = r.Ok ? null : r.Message;
         View = r.Ok ? r.Value : View;
         if (r.Ok)
@@ -241,10 +239,10 @@
             ShownFilters = string.Join(" · ", new[]
             {
                 name is null ? null : $"\"{name}\"",
-                NullIfEmpty(Complexity),
-                owner is { } who ? View!.Owners.FirstOrDefault(x => x.Id == who)?.Name : null,
-                NullIfEmpty(Mechanism),
-                types.Count > 0 ? string.Join(" or ", types.Select(GameTypes.Label)) : null,
+                Either(Complexities),
+                Either([.. owners.Select(who => View!.Owners.FirstOrDefault(x => x.Id == who)?.Name).OfType<string>()]),
+                Either(Mechanisms),
+                Either([.. types.Select(GameTypes.Label)]),
             }.Where(s => s is not null));
             ShownTypes = types;
         }
@@ -254,14 +252,16 @@
 
     private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 
+    // Several choices in one filter read as alternatives: "Light or Medium".
+    private static string? Either(IReadOnlyCollection<string> chosen) => chosen.Count > 0 ? string.Join(" or ", chosen) : null;
     private Task Show() => Load(1);
 
     private Task Clear()
     {
         Name = null;
-        Complexity = null;
-        Owner = null;
-        Mechanism = null;
+        Complexities = [];
+        Owners = [];
+        Mechanisms = [];
         Types = [];
         return Load(1);
     }
@@ -270,9 +270,9 @@
         Nav.GetUriWithQueryParameters("/collection", new Dictionary<string, object?>
         {
             ["name"] = NullIfEmpty(Name)?.Trim(),
-            ["complexity"] = NullIfEmpty(Complexity),
-            ["owner"] = NullIfEmpty(Owner),
-            ["mechanism"] = NullIfEmpty(Mechanism),
+            ["complexity"] = Complexities.Count > 0 ? Complexities.ToArray() : null,
+            ["owner"] = Owners.Count > 0 ? Owners.ToArray() : null,
+            ["mechanism"] = Mechanisms.Count > 0 ? Mechanisms.ToArray() : null,
             ["gameTypes"] = Types.Count > 0 ? Types.ToArray() : null,
             ["page"] = page > 1 ? page : null,
             ["sort"] = Sort == GameSorts.ByName ? null : Sort,

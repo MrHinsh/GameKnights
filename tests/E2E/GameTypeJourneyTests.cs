@@ -42,7 +42,7 @@ public class GameTypeJourneyTests(RunningApp app)
     internal static ILocator Field(ILocator scope, string label) =>
         scope.Locator(".co-choice").Filter(new() { Has = scope.Page.Locator("span", new() { HasTextRegex = new Regex($"^{Regex.Escape(label)}$") }) });
 
-    private static async Task ChooseIn(ILocator filter, string type)
+    internal static async Task ChooseIn(ILocator filter, string type)
     {
         var choice = filter.GetByRole(AriaRole.Button).Filter(new() { HasTextRegex = new Regex($"^\\s*{Regex.Escape(type)}(\\s+\\d+)?\\s*$") });
         for (var i = 0; i < 5 && !await choice.IsVisibleAsync(); i++)
@@ -215,7 +215,7 @@ public class GameTypeJourneyTests(RunningApp app)
         await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
         await page.GotoAsync(app.BaseUrl + "/collection");
         await Live(page);
-        var typeFilter = page.Locator(".co-choice details.filter");
+        var typeFilter = Field(page.Locator("body"), "Game type").Locator("details.filter");
 
         var list = page.GetByRole(AriaRole.List, new() { Name = "Games" });
         await page.Locator("#co-name").FillAsync($"game {width}");

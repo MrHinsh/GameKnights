@@ -69,10 +69,9 @@ public class MemberCollectionSyncTests
             var matching = rows.Where(r =>
                 !q.MatchesNothing
                 && (q.Name is null || r.Name.Contains(q.Name, StringComparison.OrdinalIgnoreCase))
-                && (q.WeightOver is not { } o || w(r.Game) > o) && (q.WeightFrom is not { } f || w(r.Game) >= f)
-                && (q.WeightBelow is not { } b || w(r.Game) < b) && (q.WeightAtMost is not { } m || w(r.Game) <= m)
-                && (q.Owner is not { } owner || r.Owners.Contains(owner))
-                && (q.Mechanism is null || (r.Game?.Mechanisms ?? []).Contains(q.Mechanism))
+                && (q.Weights.Count == 0 || q.Weights.Any(x => x.Holds(w(r.Game))))
+                && (q.Owners.Count == 0 || q.Owners.Any(r.Owners.Contains))
+                && (q.Mechanisms.Count == 0 || q.Mechanisms.Any((r.Game?.Mechanisms ?? []).Contains))
                 && (q.Types.Count == 0 && !q.Unclassified || (r.Game?.GameTypes ?? []).Any(q.Types.Contains) || q.Unclassified && (r.Game?.GameTypes ?? []).Count == 0))
                 .OrderByDescending(r => q.Sort == GameSorts.MostWanted ? entries.Count(e => e.WantToPlay && e.BggId == r.Key.BggId) : 0)
                 .ThenBy(r => q.Sort == GameSorts.ByHost ? r.Owners.Select(o => (q.HostOrder ?? []).ToList().IndexOf(o)).Where(i => i >= 0).DefaultIfEmpty(int.MaxValue).Min() : 0)
@@ -250,11 +249,29 @@ public class MemberCollectionSyncTests
         Assert.Equal("Daisy Dawson", all.Games[2].AddedBy!.Name);
         Assert.Null(all.Games[2].BggId);
 
-        var bellas = await w.Club.GetPageAsync(new CollectionFilter(Owner: Bella), Ct);
+        var bellas = await w.Club.GetPageAsync(new CollectionFilter(Owners: [Bella]), Ct);
         Assert.Equal(["Acquire"], bellas.Games.Select(g => g.Name));
         Assert.Equal(3, bellas.Total);
         Assert.Equal(1, (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn"), Ct)).Matching);
         Assert.Equal(ClubCollection.NotRated, ClubCollection.Band(0m));
+
+        // Several owners: a game any of them owns; with a name too, both must match.
+        Assert.Equal(["Acquire", "Bohnanza", "Club-made game"], (await w.Club.GetPageAsync(new CollectionFilter(Owners: [Bella, Callum, Daisy]), Ct)).Games.Select(g => g.Name));
+        Assert.Equal(["Bohnanza"], (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn", Owners: [Bella, Callum]), Ct)).Games.Select(g => g.Name));
+        Assert.Equal(["Club-made game"], (await w.Club.GetPageAsync(new CollectionFilter(Owners: [Daisy], Complexities: ["Light", ClubCollection.NotRated]), Ct)).Games.Select(g => g.Name));
+    }
+
+    [Fact]
+    public void The_collection_query_ORs_values_within_a_filter_and_keeps_single_values_working()
+    {
+        var q = ClubCollection.Query(CollectionQuery.Filter(null, ["Light", " Heavy ", "Light", ""], [Bella.Value, Bella.Value], ["Trading"], 1), 0, 24);
+        Assert.Equal([new WeightRange(Over: 0m, Below: 2.0m), new WeightRange(From: 3.0m, Below: 4.0m)], q.Weights);
+        Assert.False(q.MatchesNothing);
+        Assert.Equal([Bella], q.Owners);
+        Assert.Equal(["Trading"], q.Mechanisms);
+        Assert.True(ClubCollection.Query(new CollectionFilter(Complexities: ["Enormous"]), 0, 24).MatchesNothing);
+        Assert.False(ClubCollection.Query(new CollectionFilter(Complexities: ["Enormous", "Medium"]), 0, 24).MatchesNothing);
+        Assert.Empty(ClubCollection.Query(new CollectionFilter(), 0, 24).Weights);
     }
 
     private sealed class Records : IMergeRecords<MemberCollection>
