@@ -912,13 +912,16 @@ Martin answered the questions the session above raised, and closed NM-21.
   the read-only past night page at `/past-nights/{date}`, which shows:
   - the date with its year, the venue and the time;
   - a summary of tables, people seated and games offered;
-  - the published tables, in the shared table view (board 4), each with its host and a player count
-    that includes the host;
+  - the published tables, in the shared table view (board 4), each with its host and a player count;
   - the games offered with their hosts, each marked as ran or no table;
   - who came, by first name, adding a surname initial where two share a name;
   - previous and next night links that skip cancelled nights.
 
-  Every date on these pages shows its year. Seeded and imported history nights appear with their
+  Every date on these pages shows its year.
+- Q: Does a table's player count include the host? → A: Always (decided 2026-12-11): the host brings
+  the game and plays. Everywhere a table, seat count or game's player range is shown, the host is one
+  of the players. A table's players include its host once, never counted twice: for example, Vantage on
+  30 November 2026 is Willow Carter (host) and 3 others, which is 4 players. Seeded and imported history nights appear with their
   tables. The pages use the club's theme. Parity: `GET /api/past-nights/{date}` and MCP tool
   `get_past_night`.
 - Q: The audit trail's "What"? → A: It reads "kind: subject" until the wording of kinds and
