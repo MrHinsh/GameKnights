@@ -158,7 +158,7 @@
         _ => null,
     };
 
-    private bool OnPastNights => Path == "/past-nights";
+    private bool OnPastNights => Path == "/past-nights" || Path.StartsWith("/past-nights/", StringComparison.Ordinal);
     private bool OnCollection => Path == "/collection";
 
     private bool Under(string href) => href == "/organiser" ? Path == href : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal);

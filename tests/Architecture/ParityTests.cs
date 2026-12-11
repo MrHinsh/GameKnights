@@ -52,7 +52,8 @@ public class ParityTests
 
         // GameNights
         new("GameNights", "See the upcoming nights", ["GetAttendeeNightsAsync", "GetMyNightsAsync"], LinkPage, ["list_upcoming_nights"]),
-        new("GameNights", "See past nights with their published tables, searched by game or person", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
+        new("GameNights", "See past nights, newest first, searched by game, host or player and by year, older nights a page at a time", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
+        new("GameNights", "Open a past night: its tables, the games offered (ran or no table), who came, and the nights either side", ["GetPastNightAsync"], "/past-nights/{Date}", ["get_past_night"]),
 
         // Library
         new("Library", "Browse the club's Collection, filtered, with each game's owners and want-to-play (board 21 v2)", ["GetCollectionAsync"], "/collection", ["get_collection"]),

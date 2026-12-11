@@ -776,6 +776,35 @@ button.me-cancel, a.button.me-cancel { background: transparent; color: var(--ink
 .hi-table h3 { margin: 0; font-size: 1.125rem; }
 .hi-table ul { margin: 0; padding-left: 1.1rem; font-size: .875rem; color: var(--ink-muted); }
 
+/* Past nights as compact rows (board 20 v2) and one past night opened (boards 33, 33b): the tables in the shared
+   table view, the games offered (ran or no table), who came, and the nights either side. */
+.pn-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.pn-row { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; min-height: 2.75rem; padding: .75rem 1rem; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); text-decoration: none; }
+a.pn-row:hover, a.pn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.pn-row .pn-facts { color: var(--ink-muted); }
+.pn-row .pn-facts::before { content: "· "; }
+.pn-row .pn-go { margin-left: auto; color: var(--accent); font-weight: 700; }
+.pn-back { align-self: flex-start; font-weight: 600; }
+.pn-when { margin: .6rem 0 0; }
+.pn-facts { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 0; }
+.pn-row .pn-facts { display: inline; margin: 0; }
+.pn-page .panel h2 { margin: 0; }
+.pn-players { margin: 0; font-size: .875rem; }
+.pn-games { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+.pn-game { display: flex; flex-direction: column; gap: .3rem; padding: .9rem; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+.pn-game h3 { margin: 0; font-size: 1.05rem; }
+.pn-game.off h3 { color: var(--ink-muted); }
+.pn-game .hi-pill { align-self: flex-start; }
+.hi-pill.pn-ran { background: var(--accent); color: var(--accent-ink); }
+.pn-who { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.pn-who li { padding: .2rem .6rem; border-radius: 999px; background: var(--surface-2); font-size: .9rem; }
+.pn-other { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+.pn-other .pn-short { display: none; }
+@media (max-width: 600px) {
+    .pn-other .pn-long { display: none; }
+    .pn-other .pn-short { display: inline; }
+}
+
 /* The night's page (board 1, FR-055c): hero with the phase pills and the places, who's coming beside "Coming along?",
    hosting in place (board 7, T231), the games offered and the club link to share. */
 h1.display { margin: 0; font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 900; line-height: 1.05; }

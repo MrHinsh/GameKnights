@@ -2,31 +2,36 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @rendermode InteractiveServer
 @inject IClubApi Api
-@inject NavigationManager Nav
 
 <PageTitle>Past nights</PageTitle>
 
-@* Board 20, Past nights (docs/design-canvas/History.dc.html, approved 2026-12-10; M111, T235): every past night,
-   newest first, with its tables as published, searchable by game or person. Members and organisers only. *@
+@* Board 20 v2, Past nights (docs/design-canvas/PastNights.v2.dc.html, approved 2026-12-11; M111, T235): every past
+   night as a compact row, newest first, with its tables and its people; a search by game, host or player, a year
+   filter and "Older nights". A row opens the night (board 33). Members and organisers only. *@
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <div class="me-page wide">
     <div>
         <p class="hi-club">@ClubName</p>
         <h1>Past nights</h1>
-        <p class="lead">Every past game night, newest first, with its tables as they were published: the game, its host and who was seated.</p>
+        <p class="lead">Every past game night, newest first. Open a night to see its tables, the games offered and who came.</p>
     </div>
 
-    <form role="search" aria-label="Filter past nights" class="panel hi-filter" @onsubmit="Show" @onsubmit:preventDefault @onreset="Clear" @onreset:preventDefault>
-        <label class="me-field hi-grow" for="hi-game">Game
-            <input id="hi-game" type="search" placeholder="e.g. Cascadia" @bind="Game" @bind:event="oninput" />
+    <form role="search" aria-label="Filter past nights" class="panel hi-filter" @onsubmit="Show" @onsubmit:preventDefault>
+        <label class="me-field hi-grow" for="pn-search">Game, host or player
+            <input id="pn-search" type="search" placeholder="e.g. Cascadia or Willow" @bind="Search" @bind:event="oninput" />
         </label>
-        <label class="me-field hi-grow" for="hi-person">Person
-            <input id="hi-person" type="search" placeholder="A first name" @bind="Person" @bind:event="oninput" />
+        <label class="me-field" for="pn-year">Year
+            <select id="pn-year" @bind="Year" @bind:after="Show">
+                <option value="">All years</option>
+                @foreach (var y in Years)
+                {
+                    <option value="@y">@y</option>
+                }
+            </select>
         </label>
-        <button type="submit" class="primary">Show nights</button>
-        <button type="reset" class="me-cancel">Clear</button>
-        @if (View is not null)
+        <button type="button" class="me-cancel" @onclick="Clear">Clear</button>
+        @if (Nights is not null)
         {
             <p class="me-hint hi-full">@Summary</p>
         }
@@ -37,7 +42,7 @@
         <p class="problem" role="alert">@Error</p>
     }
 
-    @if (View is null)
+    @if (Nights is null)
     {
         @if (Error is null)
         {
@@ -46,166 +51,121 @@
     }
     else
     {
-        @if (View.Nights.Count == 0)
+        @if (Nights.Count == 0)
         {
-            <p class="note">@(Filtered ? "No past nights match." : "No past nights yet. Each game night shows here once its day has gone.")</p>
+            <div class="panel">
+                <p class="note">@(Filtered ? "No past nights match." : "No past nights yet. Each game night shows here once its day has gone.")</p>
+                @if (Filtered)
+                {
+                    <button type="button" class="me-cancel" @onclick="Clear">Clear</button>
+                }
+            </div>
+        }
+        else
+        {
+            <ul class="pn-rows" aria-label="Past nights">
+                @foreach (var n in Nights)
+                {
+                    <li @key="n.GameNightId">
+                        @if (n.Status == "Cancelled")
+                        {
+                            <span class="pn-row pn-off"><strong>@Long(n.Date)</strong> · <span class="hi-pill hi-cancelled">Cancelled</span></span>
+                        }
+                        else
+                        {
+                            <a class="pn-row" href="@($"/past-nights/{n.Date:yyyy-MM-dd}")"><strong>@Long(n.Date)</strong><span class="pn-facts">@Facts(n)</span><span class="pn-go" aria-hidden="true">›</span></a>
+                        }
+                    </li>
+                }
+            </ul>
         }
 
-        @foreach (var n in View.Nights)
-        {
-            <article class="panel hi-night" aria-labelledby="@($"n-{n.GameNightId}")">
-                <div class="hi-head">
-                    <h2 id="@($"n-{n.GameNightId}")">@n.Date.ToString("dddd d MMMM yyyy", En)</h2>
-                    <span class="hi-when">@(n.Status == "Cancelled" ? n.Venue : $"{n.StartTime:HH\\:mm}–{n.ClosingTime:HH\\:mm} · {n.Venue}")</span>
-                    @if (n.Status == "Cancelled")
-                    {
-                        <span class="hi-pill hi-cancelled">Cancelled</span>
-                    }
-                    else
-                    {
-                        <span class="hi-pill">Closed</span>
-                        @if (n.Tables.Count > 0)
-                        {
-                            <span class="hi-fact">@n.Tables.Count @(n.Tables.Count == 1 ? "table" : "tables") · @n.Seated seated</span>
-                        }
-                    }
-                </div>
-                @if (n.Status == "Cancelled")
-                {
-                    <p class="me-hint">No tables: the night was cancelled.</p>
-                }
-                else if (n.Tables.Count == 0)
-                {
-                    <p class="me-hint">No tables were published for this night.</p>
-                }
-                else
-                {
-                    <div class="hi-tables">
-                        @foreach (var t in n.Tables)
-                        {
-                            var mine = IsMe(t.HostFirstName) || t.FirstNames.Any(IsMe);
-                            <section class="hi-table @(mine ? "mine" : null)" aria-label="@t.GameName">
-                                <h3>@t.GameName</h3>
-                                <p class="me-hint">Host @if (IsMe(t.HostFirstName))
-                                    {
-                                        <strong>@t.HostFirstName</strong>
-                                    }
-                                    else
-                                    {
-                                        @t.HostFirstName
-                                    } · @t.FirstNames.Count @(t.FirstNames.Count == 1 ? "seat" : "seats")</p>
-                                <ul>
-                                    @foreach (var p in t.FirstNames)
-                                    {
-                                        <li>@if (IsMe(p))
-                                            {
-                                                <strong>@p</strong>
-                                            }
-                                            else
-                                            {
-                                                @p
-                                            }</li>
-                                    }
-                                </ul>
-                            </section>
-                        }
-                    </div>
-                }
-            </article>
-        }
-
-        <nav aria-label="Pages of past nights" class="row">
-            @if (View.Page > 1)
+        <nav aria-label="Older past nights" class="row">
+            @if (More)
             {
-                <a class="button me-cancel" href="@PageHref(View.Page - 1)">Newer nights</a>
+                <button type="button" class="me-cancel" @onclick="Older">Older nights</button>
             }
-            @if (View.Older)
-            {
-                <a class="button me-cancel" href="@PageHref(View.Page + 1)">Older nights</a>
-            }
-            <span class="me-hint">Nights before the app show only what the sheet import brought in.</span>
+            <span class="me-hint">Showing @Nights.Count of @Matching. Nights before the app show only what the sheet import brought in.</span>
         </nav>
     }
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Members and organisers see this page; visitors do not. People show by first name as on the published tables. Tables are as published (who was seated), not who played. Search by a game or a first name, or both.</p>
+<p class="help" role="note"><strong>Help:</strong> Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player, and pick a year.</p>
 
 @code {
     private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
 
-    [SupplyParameterFromQuery(Name = "game")] private string? GameQuery { get; set; }
-    [SupplyParameterFromQuery(Name = "person")] private string? PersonQuery { get; set; }
-    [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
-
-    private PastNightsView? View;
-    private string? Game;
-    private string? Person;
+    private List<PastNightView>? Nights;
+    private IReadOnlyList<int> Years = [];
+    private int Matching;
+    private int PageNo = 1;
+    private int Asked;
+    private bool More;
+    private string? Search;
+    private string Year = "";
     private string ClubName = "";
-    private string? MyFirstName;
     private string? Error;
     private string? Status;
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Game) || !string.IsNullOrWhiteSpace(Person);
-
     // What the shown nights were found with: the hint describes the result, not what is being typed.
-    private string? ShownGame;
-    private string? ShownPerson;
+    private string? ShownSearch;
+    private int? ShownYear;
+
+    private bool Filtered => ShownSearch is not null || ShownYear is not null;
+
+    private static string Long(DateOnly d) => d.ToString("dddd d MMMM yyyy", En);
+
+    private static string Facts(PastNightView n) =>
+        n.Tables.Count == 0 ? "No tables" : $"{n.Tables.Count} {(n.Tables.Count == 1 ? "table" : "tables")} · {n.People} {(n.People == 1 ? "person" : "people")}";
 
     private string Summary =>
-        $"Showing {View!.Matching} {(View.Matching == 1 ? "night" : "nights")}"
-        + (ShownGame is null ? "" : $" with {ShownGame}")
-        + (ShownPerson is null ? "" : $" with {ShownPerson}") + ".";
+        $"{Matching} past {(Matching == 1 ? "night" : "nights")}"
+        + (ShownSearch is null ? "" : $" with “{ShownSearch}”")
+        + (ShownYear is null ? "" : $" in {ShownYear}") + ".";
 
     protected override async Task OnInitializedAsync()
     {
         ClubName = (await Api.GetClubLookAsync()).ClubName;
-        if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
+        await Load(1, false);
+    }
+
+    private async Task Load(int page, bool append)
+    {
+        var search = string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+        int? year = int.TryParse(Year, out var y) ? y : null;
+        var ask = ++Asked;
+        var r = await Api.GetPastNightsAsync(null, null, page, search, year);
+        if (ask != Asked)
         {
-            MyFirstName = me.Name.Split(' ', 2)[0];
+            return; // A newer search has been asked for; its answer is the one to show.
         }
-    }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        Game = GameQuery;
-        Person = PersonQuery;
-        await Load(PageQuery ?? 1);
-    }
-
-    private async Task Load(int page)
-    {
-        var game = string.IsNullOrWhiteSpace(Game) ? null : Game.Trim();
-        var person = string.IsNullOrWhiteSpace(Person) ? null : Person.Trim();
-        var r = await Api.GetPastNightsAsync(game, person, page);
         Error = r.Ok ? null : r.Message;
-        View = r.Ok ? r.Value : View;
         if (r.Ok)
         {
-            ShownGame = game;
-            ShownPerson = person;
+            var v = r.Value!;
+            Nights = append && Nights is not null ? [.. Nights, .. v.Nights] : [.. v.Nights];
+            Years = v.Years ?? Years;
+            Matching = v.Matching;
+            More = v.Older;
+            PageNo = v.Page;
+            ShownSearch = search;
+            ShownYear = year;
         }
 
         Status = r.Ok ? Summary : null;
     }
 
-    private Task Show() => Load(1);
+    private Task Show() => Load(1, false);
+
+    private Task Older() => Load(PageNo + 1, true);
 
     private Task Clear()
     {
-        Game = null;
-        Person = null;
-        return Load(1);
+        Search = null;
+        Year = "";
+        return Load(1, false);
     }
-
-    private string PageHref(int page) =>
-        Nav.GetUriWithQueryParameters("/past-nights", new Dictionary<string, object?>
-        {
-            ["game"] = string.IsNullOrWhiteSpace(Game) ? null : Game.Trim(),
-            ["person"] = string.IsNullOrWhiteSpace(Person) ? null : Person.Trim(),
-            ["page"] = page > 1 ? page : null,
-        });
-
-    private bool IsMe(string firstName) => MyFirstName is not null && string.Equals(firstName, MyFirstName, StringComparison.OrdinalIgnoreCase);
 
     private bool Live;
 

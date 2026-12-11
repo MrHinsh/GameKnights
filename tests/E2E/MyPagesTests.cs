@@ -243,7 +243,7 @@ public class MyPagesTests(RunningApp app)
     }
 }
 
-/// <summary>Past nights (board 20, T235) on its own club: the sample night's tables are published, then the night is dated last week.</summary>
+/// <summary>Past nights (board 20 v2, T235) on its own club: the sample night's tables are published, then the night is dated last week.</summary>
 public class PastNightsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -275,29 +275,30 @@ public class PastNightsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await page.WaitForURLAsync(app.BaseUrl + "/past-nights");
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Past nights", Exact = true })).ToBeVisibleAsync();
-            var night = page.Locator("article.hi-night").First;
-            await Assertions.Expect(night).ToContainTextAsync("Closed");
-            // The date shows its year, as in "Monday 12 October 2026" (board 20).
-            await Assertions.Expect(night.Locator("h2")).ToHaveTextAsync(DateTime.Today.AddDays(-7).ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB")));
-            await Assertions.Expect(night.Locator(".hi-fact")).ToContainTextAsync(new Regex(@"\d+ tables? · \d+ seated"));
-            await Assertions.Expect(night.GetByRole(AriaRole.Heading, new() { Name = game })).ToBeVisibleAsync();
+            // Board 20 v2: a compact row, the date with its year, its tables and people.
+            var when = DateTime.Today.AddDays(-7).ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+            var row = page.Locator("a.pn-row").First;
+            await Assertions.Expect(row).ToContainTextAsync(when);
+            await Assertions.Expect(row).ToContainTextAsync(new Regex(@"\d+ tables? · \d+ (people|person)"));
             await MyPagesTests.NoSideScrollAsync(page);
             await MyPagesTests.Shot(page, phone ? "past-nights-phone-375.png" : "past-nights-desktop-1280.png");
 
-            await page.GetByLabel("Game").FillAsync("No such game anywhere");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Show nights" }).ClickAsync();
+            var search = page.GetByLabel("Game, host or player");
+            await search.FillAsync("No such game anywhere");
+            await search.PressAsync("Enter");
             await Assertions.Expect(page.GetByText("No past nights match.")).ToBeVisibleAsync();
-            await page.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
-            // Part of the game's first word, so the search term has no space for the page to trim.
+            await page.Locator(".hi-filter").GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
             var part = game.Split(' ')[0][..Math.Min(4, game.Split(' ')[0].Length)];
-            await page.GetByLabel("Game").FillAsync(part);
-            await page.GetByLabel("Game").PressAsync("Tab");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Show nights" }).ClickAsync();
-            await Assertions.Expect(page.Locator("article.hi-night")).ToHaveCountAsync(1);
-            await Assertions.Expect(page.Locator(".hi-filter .me-hint")).ToHaveTextAsync(new Regex($"^Showing 1 night with {Regex.Escape(part)}"));
-            await Assertions.Expect(page.Locator("article.hi-night h2")).ToHaveTextAsync(new Regex(@"^\w+day \d{1,2} \w+ \d{4}$"));
-        }
+            await search.FillAsync(part);
+            await search.PressAsync("Enter");
+            await Assertions.Expect(page.Locator(".hi-filter .me-hint")).ToHaveTextAsync(new Regex($"^1 past night with \u201c{Regex.Escape(part)}\u201d"));
+            await Assertions.Expect(page.Locator("a.pn-row")).ToHaveCountAsync(1);
 
+            // The row opens the night, with the game at its table.
+            await page.Locator("a.pn-row").ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = when, Level = 1 })).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("ol.pn-tables h3", new() { HasText = game })).ToHaveCountAsync(1);
+        }
         // Visitors don't see it: the page asks them to sign in.
         var visitor = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await visitor.GotoAsync(app.BaseUrl + "/past-nights");

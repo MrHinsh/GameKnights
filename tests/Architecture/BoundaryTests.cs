@@ -69,8 +69,9 @@ public class BoundaryTests
     /// </summary>
     private static readonly Dictionary<string, string[]> FrontEndExceptions = new()
     {
-        // The game night page shows the phase banner (Selection) and game cards (Library).
-        ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor"],
+        // The game night page shows the phase banner (Selection) and game cards (Library); a past night shows its
+        // tables in the shared table view (Seating's TableCard, board 4).
+        ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor", "GameKnights.Seating.Razor"],
         // Host picks lists the host's nominations as game cards (Library).
         ["GameKnights.Selection.GameOffering.HostPicks.Razor"] = ["GameKnights.Library.Razor"],
     };
