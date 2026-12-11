@@ -1,0 +1,94 @@
+@inject IClubApi Api
+@* The one-time claim step (FR-006a, T234, redesigned in UX-0003, NM-29 2026-12-11): a short card over the night
+   page (a bottom sheet on a phone). "Type your name" comes first, with matches as the person types; before any
+   typing, up to 5 name-only members closest to the sign-in name. The whole list is never shown. Picking a name asks
+   to confirm first; "None of these, I'm new" is always there and ends the step for good. *@
+
+@if (Step is { Show: true } step)
+{
+    <div class="cn-backdrop">
+        <div class="cn-sheet" role="dialog" aria-modal="true" aria-labelledby="claim-title" data-test="claim-sheet">
+            @if (Pick is { } pick)
+            {
+                <h2 id="claim-title">You're @pick.Name?</h2>
+                <p>Your past sign-ups and votes become yours. You can only answer once.</p>
+                <div class="row">
+                    <button class="primary" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="() => Answer(pick.Id)">Yes, that's me</button>
+                    <button class="link" disabled="@Busy" @onclick="() => Pick = null">Back</button>
+                </div>
+            }
+            else
+            {
+                <h2 id="claim-title">Are you one of these people?</h2>
+                <p class="note">People who came through the club link without an account. If one is you, pick it so what they did is yours.</p>
+                <label for="claim-search">Type your name</label>
+                <input id="claim-search" type="search" autocomplete="off" value="@Query" @oninput="Search" placeholder="Type your name" />
+                <p class="note cn-hint">@Hint(step)</p>
+                @if (step.Names.Count > 0)
+                {
+                    <ul class="cn-names" aria-label="@(step.Query is null ? "Suggested names" : "Matching names")">
+                        @foreach (var n in step.Names)
+                        {
+                            <li><button disabled="@Busy" @onclick="() => Pick = n">@n.Name</button></li>
+                        }
+                    </ul>
+                }
+                <div class="row cn-new">
+                    <button class="link" disabled="@Busy" @onclick="() => Answer(null)">None of these, I'm new</button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>After an answer: the name claimed, or null for "None of these, I'm new".</summary>
+    [Parameter] public EventCallback<Guid?> OnAnswered { get; set; }
+
+    /// <summary>Says what went wrong, in the page's status line.</summary>
+    [Parameter] public EventCallback<string> OnProblem { get; set; }
+
+    private ClaimStepView? Step;
+    private ClaimNameOption? Pick;
+    private string Query = "";
+    private bool Busy;
+    private int searches;
+
+    protected override async Task OnInitializedAsync() => Step = (await Api.GetClaimStepAsync()).Value;
+
+    private static string Hint(ClaimStepView step) => (step.Query, step.Names.Count) switch
+    {
+        (null, 0) => "Type your name to look for it.",
+        (null, _) => "Is one of these you? If not, type your name.",
+        (_, 0) => "No name on the list matches that.",
+        _ => "Names that match.",
+    };
+
+    private async Task Search(ChangeEventArgs e)
+    {
+        Query = e.Value?.ToString() ?? "";
+        var mine = ++searches;
+        var r = await Api.GetClaimStepAsync(Query);
+        if (mine == searches && r.Value is { } found)
+        {
+            // Only the newest search's answer counts, so a slow earlier one never overwrites it.
+            Step = found;
+        }
+    }
+
+    private async Task Answer(Guid? person)
+    {
+        Busy = true;
+        var r = await Api.ClaimNameAsync(new ClaimNameInput(person, person is null));
+        Busy = false;
+        Pick = null;
+        if (!r.Ok)
+        {
+            await OnProblem.InvokeAsync(r.Message ?? "That didn't work. Try again.");
+            return;
+        }
+
+        Step = r.Value;
+        await OnAnswered.InvokeAsync(person);
+    }
+}

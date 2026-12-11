@@ -71,6 +71,12 @@ public interface IClaimName
     /// <summary>Whether the account still has the step: not yet answered.</summary>
     Task<bool> NeedsStepAsync(PersonId account, CancellationToken ct);
 
+    /// <summary>
+    /// Name-only members to offer (UX-0003): with no <paramref name="query"/>, up to 5 whose names are closest to
+    /// the account's own name; with one, up to 8 that match it. Never the whole list.
+    /// </summary>
+    Task<IReadOnlyList<PersonSummary>> FindNamesAsync(PersonId account, string? query, CancellationToken ct);
+
     /// <summary>Merge <paramref name="nameOnly"/> into the account, or with null, "None of these, I'm new".</summary>
     Task<Result<PersonSummary>> ClaimAsync(PersonId account, PersonId? nameOnly, CancellationToken ct);
 }

@@ -1310,6 +1310,13 @@ paper.
   is worked out when the step is read, not stored, so accounts already in a live database need no data
   change; a claim by such an account is refused like a second answer. The list itself is unchanged:
   name-only members only, never accounts, so a linked test account's own name is never on it.
+  As built (2026-12-11, UX-0003, NM-29 updated): the step is a short card over the night page (a bottom
+  sheet on a phone), not a section above the night. "Type your name" comes first, with matches as the
+  person types (at most 8); before any typing it suggests up to 5 name-only members closest to the account's
+  sign-in name (same first name, then shared words, then a shared start, then edit distance of the first
+  names; names with nothing in common are not suggested). The whole list is never shown or returned.
+  "None of these, I'm new" is always visible. Picking a name asks first: "You're {name}? Your past sign-ups
+  and votes become yours." `GET /api/me/claim-name?q=` and `claim_name`'s `query` carry the search.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
   holder only name and email.
 

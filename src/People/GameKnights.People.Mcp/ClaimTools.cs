@@ -14,14 +14,15 @@ namespace GameKnights.People.Mcp;
 public sealed class ClaimTools
 {
     [McpServerTool(Name = "claim_name", Destructive = true)]
-    [Description("Say which name on the club's list is you, once. Call with no arguments to see whether you still have this step and the names to pick from (people who came through the club link without an account). Then call with personId to claim that name, so its sign-ups, votes and nominations become yours, or with none=true for \"None of these, I'm new\". You answer once only; ask the person to confirm their pick first.")]
+    [Description("Say which name on the club's list is you, once. Call with no arguments to see whether you still have this step and up to 5 suggested names closest to your sign-in name, or with query to search the names (up to 8 matches; the whole list is never returned). Names are people who came through the club link without an account. Then call with personId to claim that name, so its sign-ups, votes and nominations become yours, or with none=true for \"None of these, I'm new\". You answer once only; ask the person to confirm their pick first.")]
     public static async Task<ClaimStepView> ClaimName(
         IClubApi api,
         CancellationToken ct,
         [Description("The personId of your name from the list; leave out to see the list.")] Guid? personId = null,
-        [Description("True for \"None of these, I'm new\".")] bool none = false) =>
+        [Description("True for \"None of these, I'm new\".")] bool none = false,
+        [Description("Part of your name to search for, e.g. \"sam\"; leave out for the suggestions.")] string? query = null) =>
         personId is null && !none
-            ? Answer.From(await api.GetClaimStepAsync(ct))
+            ? Answer.From(await api.GetClaimStepAsync(query, ct))
             : Answer.From(await api.ClaimNameAsync(new ClaimNameInput(personId, none), ct));
 
     [McpServerTool(Name = "list_name_claims", ReadOnly = true, Idempotent = true)]

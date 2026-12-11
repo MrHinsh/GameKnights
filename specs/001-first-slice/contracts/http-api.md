@@ -121,7 +121,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/api/me` | `MeView` (id, name, role). Decided 2026-12-10 (FR-055a, T228): nothing about the club link is stored on the account; the app resolves the one club's current link itself |
-| GET | `/api/me/claim-name` | Whether the signed-in member still has the "Are you one of these people?" step, and the club's name-only members to pick from (never accounts) (FR-006a, T234) |
+| GET | `/api/me/claim-name?q=` | Whether the signed-in member still has the "Are you one of these people?" step, and name-only members to pick from (never accounts, never the whole list): with no `q`, up to 5 closest to the account's sign-in name; with `q`, up to 8 that match it (FR-006a, T234; UX-0003, 2026-12-11) |
 | POST | `/api/me/claim-name` | `{ personId \| none }`: the one-time "Are you one of these people?" step; a name-only member's id merges it into your account (the merge's rules; audited; organisers get a notice), `none` ends the step; an account is refused. Decided 2026-12-10 (FR-006a, NM-29, T234) |
 | GET | `/api/me/nights` | `AttendeeNightsView`: every upcoming night; `SignedInAs` is in a night's `RegisteredIds` when you're coming |
 | GET | `/api/me/nights/{id}` | `OpenLinkView` for that night |

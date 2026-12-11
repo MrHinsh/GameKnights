@@ -24,7 +24,8 @@ public sealed record MyAccountChange(string Name, string? BggUsername, string? B
 /// The one-time claim step (FR-006a, T234): whether the signed-in member still has it, and the club's
 /// name-only members to pick from (never accounts).
 /// </summary>
-public sealed record ClaimStepView(bool Show, IReadOnlyList<ClaimNameOption> Names);
+/// <remarks>Never the whole list (UX-0003): with no <see cref="Query"/>, up to 5 suggested from the sign-in name; with one, up to 8 matches for it.</remarks>
+public sealed record ClaimStepView(bool Show, IReadOnlyList<ClaimNameOption> Names, string? Query = null);
 
 public sealed record ClaimNameOption(Guid Id, string Name);
 

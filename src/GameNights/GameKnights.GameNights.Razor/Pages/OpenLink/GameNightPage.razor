@@ -31,33 +31,10 @@ else
 {
     var hostCount = View.Participants.Count(p => p.Hosting);
     var actions = !View.NotOpenYet && !View.Cancelled;
-    @if (SignedIn is not null && ClaimStep is { Show: true } step)
+    @if (SignedIn is not null)
     {
-        @* The one-time claim step (FR-006a, T234): a signed-in member says which name-only member they are, or that they're new. *@
-        <section class="panel" aria-labelledby="claim-title">
-            <h2 id="claim-title">Are you one of these people?</h2>
-            @if (ClaimPick is { } pick)
-            {
-                <p>You're <strong>@pick.Name</strong>? Their sign-ups, votes and nominations become yours. You can only answer once.</p>
-                <div class="row">
-                    <button class="primary" disabled="@Busy" @onclick="() => Claim(pick.Id)">Yes, that's me</button>
-                    <button class="link" disabled="@Busy" @onclick="() => ClaimPick = null">Back</button>
-                </div>
-            }
-            else
-            {
-                <p class="note">People who came through the club link without an account. If one is you, pick it so what they did is yours.</p>
-                <div class="row" role="list" aria-label="Names on the club's list">
-                    @foreach (var n in step.Names)
-                    {
-                        <span role="listitem"><button disabled="@Busy" @onclick="() => ClaimPick = n">@n.Name</button></span>
-                    }
-                </div>
-                <div class="row">
-                    <button class="link" disabled="@Busy" @onclick="() => Claim(null)">None of these, I'm new</button>
-                </div>
-            }
-        </section>
+        @* The one-time claim step (FR-006a, T234; UX-0003): a card over the night, in its own component. *@
+        <ClaimNameSheet OnAnswered="Claimed" OnProblem="m => Status = m" />
     }
     <section class="gn-hero" aria-labelledby="night-title">
         <div class="gn-hero-main">
@@ -382,23 +359,9 @@ else
     /// <summary>The viewer: the signed-in account, or the name this device remembers.</summary>
     private bool IsViewer(ParticipantView p) => p.Id == (View?.SignedInAs ?? Me);
 
-    /// <summary>The signed-in member's one-time claim step (FR-006a, T234), and the name they picked before confirming.</summary>
-    private ClaimStepView? ClaimStep;
-    private ClaimNameOption? ClaimPick;
-
-    private async Task Claim(Guid? person)
+    /// <summary>The claim step (ClaimNameSheet) was answered: the night shows the person as "You".</summary>
+    private async Task Claimed(Guid? person)
     {
-        Busy = true;
-        var r = await Api.ClaimNameAsync(new ClaimNameInput(person, person is null));
-        Busy = false;
-        ClaimPick = null;
-        if (!r.Ok)
-        {
-            Status = r.Message ?? "That didn't work. Try again.";
-            return;
-        }
-
-        ClaimStep = r.Value;
         Status = person is null ? "Welcome to the club." : "That name is yours now.";
         await Reload();
         // The name's sign-ups move across as each module handles the merge: look again until they show as mine.
@@ -425,7 +388,6 @@ else
         if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
         {
             SignedIn = account;
-            ClaimStep ??= (await Api.GetClaimStepAsync()).Value;
         }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
             && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))

@@ -9,8 +9,8 @@ namespace GameKnights.Api.Client;
 /// </summary>
 public partial interface IClubApi
 {
-    /// <summary>Whether I still have the "Are you one of these people?" step, and the names to pick from.</summary>
-    Task<ApiResult<ClaimStepView>> GetClaimStepAsync(CancellationToken ct = default);
+    /// <summary>Whether I still have the "Are you one of these people?" step, and names to pick from: suggestions, or with <paramref name="query"/> up to 8 matches.</summary>
+    Task<ApiResult<ClaimStepView>> GetClaimStepAsync(string? query = null, CancellationToken ct = default);
     /// <summary>Claim a name as mine, or say "None of these, I'm new". One answer only.</summary>
     Task<ApiResult<ClaimStepView>> ClaimNameAsync(ClaimNameInput input, CancellationToken ct = default);
     /// <summary>Organisers: the claims not yet dismissed from the dashboard.</summary>
@@ -23,8 +23,8 @@ public partial interface IClubApi
 
 public sealed partial class HttpClubApi
 {
-    public Task<ApiResult<ClaimStepView>> GetClaimStepAsync(CancellationToken ct = default) =>
-        SendAsync<ClaimStepView>(HttpMethod.Get, "api/me/claim-name", null, ct);
+    public Task<ApiResult<ClaimStepView>> GetClaimStepAsync(string? query = null, CancellationToken ct = default) =>
+        SendAsync<ClaimStepView>(HttpMethod.Get, string.IsNullOrWhiteSpace(query) ? "api/me/claim-name" : $"api/me/claim-name?q={Uri.EscapeDataString(query.Trim())}", null, ct);
 
     public Task<ApiResult<ClaimStepView>> ClaimNameAsync(ClaimNameInput input, CancellationToken ct = default) =>
         SendAsync<ClaimStepView>(HttpMethod.Post, "api/me/claim-name", input, ct);

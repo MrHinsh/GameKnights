@@ -19,7 +19,7 @@ public sealed class ClaimNameScreen(
     IUndoMerge undo,
     IClaimNotices notices)
 {
-    public async Task<ApiResult<ClaimStepView>> GetStepAsync(CancellationToken ct)
+    public async Task<ApiResult<ClaimStepView>> GetStepAsync(CancellationToken ct, string? query = null)
     {
         if (await AccountAsync(ct) is not { } me)
         {
@@ -31,8 +31,9 @@ public sealed class ClaimNameScreen(
             return ApiResult<ClaimStepView>.Success(new ClaimStepView(false, []));
         }
 
-        var names = (await people.GetNameOnlyMembersAsync(ct)).Select(p => new ClaimNameOption(p.Id.Value, p.DisplayName)).ToList();
-        return ApiResult<ClaimStepView>.Success(new ClaimStepView(true, names));
+        // Never the whole list (UX-0003): suggestions closest to the sign-in name, or at most 8 matches for what was typed.
+        var names = (await claim.FindNamesAsync(me.Id, query, ct)).Select(p => new ClaimNameOption(p.Id.Value, p.DisplayName)).ToList();
+        return ApiResult<ClaimStepView>.Success(new ClaimStepView(true, names, string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
     }
 
     public async Task<ApiResult<ClaimStepView>> ClaimAsync(ClaimNameInput input, CancellationToken ct)

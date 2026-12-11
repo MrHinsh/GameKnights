@@ -312,6 +312,15 @@ public sealed class ClaimName(IPeopleRepository people, TimeProvider clock) : IC
         await people.GetAsync(account, ct) is { Kind: PersonKind.Account, MergedInto: null, ClaimStepDoneAt: null }
         && !await IsAlreadyAClubPersonAsync(account, ct);
 
+    public async Task<IReadOnlyList<PersonSummary>> FindNamesAsync(PersonId account, string? query, CancellationToken ct)
+    {
+        var names = (await people.GetNameOnlyAsync(ct)).Where(p => p.MergedInto is null && p.Id != account).ToList();
+        var found = string.IsNullOrWhiteSpace(query)
+            ? ClaimNameMatching.Suggest(names, p => p.DisplayName, (await people.GetAsync(account, ct))?.DisplayName)
+            : ClaimNameMatching.Search(names, p => p.DisplayName, query);
+        return found.Select(p => p.ToSummary()).ToList();
+    }
+
     private async Task<bool> IsAlreadyAClubPersonAsync(PersonId account, CancellationToken ct) =>
         await people.GetTestLinkAsync(account, ct) is not null || await people.HasMergedIntoAsync(account, ct);
 

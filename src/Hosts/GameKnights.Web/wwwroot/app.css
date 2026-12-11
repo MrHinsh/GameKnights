@@ -1013,3 +1013,17 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
   body:has(.picks-bar) .site-foot-in { padding-bottom: 14rem; }
 }
 @media print { .site-foot { display: none; } }
+
+/* The claim step (FR-006a, UX-0003; ClaimNameSheet): a short card over the night page, a bottom sheet on a phone. */
+.cn-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: color-mix(in srgb, var(--bar) 55%, transparent); }
+.cn-sheet { width: 100%; max-width: 30rem; max-height: calc(100dvh - 2rem); overflow-y: auto; box-sizing: border-box; background: var(--surface); color: var(--ink); border-radius: 16px; padding: 1.25rem; box-shadow: 0 0 0 1px var(--line), 0 12px 32px color-mix(in srgb, var(--bar) 35%, transparent); display: flex; flex-direction: column; gap: .75rem; }
+.cn-sheet h2, .cn-sheet p { margin: 0; }
+.cn-sheet label { font-weight: 600; }
+.cn-sheet input[type="search"] { width: 100%; }
+.cn-names { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.cn-names button { width: 100%; text-align: left; }
+.cn-new { border-top: 1px solid var(--line); padding-top: .5rem; }
+@media (max-width: 40rem) {
+  .cn-backdrop { align-items: flex-end; padding: 0; }
+  .cn-sheet { max-width: none; max-height: 85dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+}
