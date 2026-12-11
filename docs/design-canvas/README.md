@@ -48,7 +48,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 |---|-------|------|----------|--------------------|--------|
 | 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 | Current |
 | 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (decided 2026-12-10; `/me/emails` redirects there), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 | Current |
-| 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved" | Current (holds v2) |
+| 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved"; 21 v3, awaiting approval (2026-12-11): adds the approved Game type filter and chips, and the footer | Current (holds v3, awaiting approval) |
 | 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | `/stats` (decided 2026-12-11); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note | Approved by Martin 2026-12-11 | Current |
 | 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top | Approved by Martin 2026-12-11 | Current |
 
@@ -137,7 +137,7 @@ in as he confirms each one. Whether each built page matches its board is checked
 Where a current board contradicts a later decision below. The decision wins; nothing has been
 redrawn.
 
-- **Footer with "Powered by BGG"**: only board 22 v3 (MeProfile.v3) draws it. Every other current
+- **Footer with "Powered by BGG"**: only boards 22 v3 (MeProfile.v3) and 21 v3 (Collection, awaiting approval) draw it. Every other current
   board, and navigation layout C itself, has no such footer (boards 1, 20 v2, 33 and 34 have a
   footer without the BGG logo or the repository link).
 - **Header within the page width**: the page boards draw their own pre-layout-C headers, and layout

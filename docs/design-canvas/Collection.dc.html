@@ -31,31 +31,45 @@ input,select{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;b
 .who summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px;display:flex;align-items:center}
 .who ul{margin:4px 0 0;padding-left:18px;font-size:14px}
 .cx1{background:#DFF0D8;color:#1E4620}.cx2{background:#FFF1CC;color:#6B4700}.cx3{background:#FBE0D0;color:#7A2E00}.cx4{background:#F3D3D3;color:#7A1414}.cx0{background:#E7E3D9;color:#3D3D3D}
-</style>
-</helmet>
+/* Game type filter and chips: rules copied from board 32 (GameType.dc.html); the roles are set to this board's colours. */
+:root{--paper:#F0EDE5;--surface:#fff;--ink:#141414;--ink-muted:#555;--line:#8C8C8C;--accent:#FDB515;--accent-ink:#111;--link:#1767B5;--radius:10px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;position:relative}
+.ms{justify-content:space-between;background:var(--surface);color:var(--ink);border:1px solid var(--line);width:100%}
+.pop{position:absolute;top:100%;left:0;z-index:5;margin-top:6px;min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px var(--line)}
+.opt{font:inherit;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+.box{width:20px;height:20px;border-radius:5px;border:2px solid var(--ink-muted);display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+.chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.chip.on{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.chip.none{background:transparent;color:var(--ink-muted);font-style:italic}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+</style></helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box">
       <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
-        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; white-space: nowrap">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; white-space: nowrap">Past nights</a>
+        <a href="Collection.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; white-space: nowrap; box-shadow: inset 0 -3px 0 #FDB515">Collection</a>
       </nav>
-      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Person 07 ▾</button>
+      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff; white-space: nowrap">Person 07 ▾</button>
     </div>
   </header>
 
   <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
     <aside aria-labelledby="whatsnew" style="background: #fff; border-radius: 16px; padding: 18px 22px; border: 2px dashed #FDB515">
-      <h2 id="whatsnew" style="margin: 0 0 8px; font: 800 20px Outfit, sans-serif">What's new on this board <span style="font: 500 13px Inter, sans-serif; color: #555">(update to approve · decided 2026-12-10)</span></h2>
+      <h2 id="whatsnew" style="margin: 0 0 8px; font: 800 20px Outfit, sans-serif">What's new on this board <span style="font: 500 13px Inter, sans-serif; color: #555">(v3 · awaiting approval · decided 2026-12-11)</span></h2>
       <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6">
-        <li>Each game shows who owns it, read from members' BGG collections.</li>
-        <li>Each game shows "Want to play: n"; hover or tap lists the members (from their BGG want-to-play lists).</li>
-      </ul>
+        <li>The approved "Game type" filter from board 32: choose several; a game matches any type chosen, and every other filter used. Try it.</li>
+        <li>Each game card shows its type chips (BGG's subdomains); a BGG game with none shows "Unclassified"; chosen types are highlighted.</li>
+        <li>The footer: "Powered by BGG" and a link to the repository. The header holds Past nights and stays within the page width without wrapping.</li>
+        <li>Kept from v2: each game's owners and "Want to play: n" (approved 2026-12-10).</li>
+              </ul>
     </aside>
-    <p class="lbl" style="color: #1767B5">Desktop · member · club library · draft 2026-12-10</p>    <div>
+    <p class="lbl" style="color: #1767B5">Desktop · member · club library · draft v3 2026-12-11</p>    <div>
       <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">South Side Board Games</p>
       <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Collection</h1>
-      <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">Every game in members' collections, and who owns it. 2,730 games.</p>
+      <p style="margin: 10px 0 0; font-size: 17px; color: #3D3D3D">Every game in members' collections, and who owns it. {{total}}</p>
     </div>
 
     <form role="search" aria-label="Filter the collection" class="card" style="flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 16px">
@@ -63,31 +77,94 @@ input,select{font:500 15px Inter,sans-serif;min-height:44px;border-radius:10px;b
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; flex: 1 1 160px">Complexity<select><option>Any</option><option>Light</option><option selected>Medium</option><option>Heavy</option><option>Very heavy</option><option>Not rated</option></select></label>
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; flex: 1 1 160px">Host (owner)<select><option>Anyone</option><option>Person 04</option><option>Person 07</option><option>Person 12</option></select></label>
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; flex: 1 1 200px">Mechanism<select><option>Any</option><option selected>Tile placement</option><option>Hand management</option><option>Worker placement</option><option>Cooperative game</option></select></label>
-      <button class="btn" style="background: #FDB515; color: #111">Show games</button>
-      <button type="reset" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Clear</button>
-      <p class="help" style="flex-basis: 100%">48 games match: Medium · Tile placement. Mechanisms are BGG's. Read a page at a time.</p>
+      <div class="field new" style="flex: 1 1 200px">
+        <span id="gtl"><span class="newpill">NEW</span>Game type</span>
+        <button type="button" class="btn ms" aria-haspopup="true" aria-expanded="{{open}}" aria-labelledby="gtl gtv" onClick="{{toggleOpen}}"><span id="gtv">{{label}}</span><span aria-hidden="true">▾</span></button>
+        <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+          <div class="pop" role="group" aria-label="Game types">
+            <sc-for list="{{types}}" as="t" hint-placeholder-count="9">
+              <button type="button" class="opt" role="checkbox" aria-checked="{{t.on}}" onClick="{{t.toggle}}"><span class="box" aria-hidden="true">{{t.mark}}</span>{{t.name}}<span class="help" style="margin-left: auto">{{t.n}}</span></button>
+            </sc-for>
+            <button type="button" class="opt" onClick="{{clear}}" style="color: var(--link)">Clear game type</button>
+          </div>
+        </sc-if>
+      </div>
+      <button type="button" class="btn" style="background: #FDB515; color: #111">Show games</button>
+      <button type="reset" class="btn" onClick="{{clear}}" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Clear</button>
+      <p class="help" role="status" style="flex-basis: 100%">{{summary}}. Mechanisms and game types are BGG's. Read a page at a time.</p>
     </form>
 
     <ul class="games" aria-label="Games">
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Cascadia</h3><div class="facts"><span class="fact">1–4 players</span><span class="fact">30–45 min</span><span class="pill cx1">Light 1.85</span></div><p class="help">Tile placement · Pattern building · Drafting</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 04, Person 18</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 3</summary><ul><li>Person 05</li><li>Person 11</li><li>Person 23</li></ul></details><a href="#">Cascadia on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Carcassonne</h3><div class="facts"><span class="fact">2–5 players</span><span class="fact">30–45 min</span><span class="pill cx2">Medium 2.27</span></div><p class="help">Tile placement · Area majority</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 09</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 1</summary><ul><li>Person 30</li></ul></details><a href="#">Carcassonne on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Isle of Skye</h3><div class="facts"><span class="fact">2–5 players</span><span class="fact">30–50 min</span><span class="pill cx2">Medium 2.21</span></div><p class="help">Tile placement · Auction</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by <strong>you</strong></p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 2</summary><ul><li>Person 14</li><li>Person 27</li></ul></details><a href="#">Isle of Skye on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Castles of Burgundy</h3><div class="facts"><span class="fact">2–4 players</span><span class="fact">30–90 min</span><span class="pill cx3">Heavy 3.00</span></div><p class="help">Tile placement · Dice</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 12, Person 21, Person 33</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 4</summary><ul><li>Person 03</li><li>Person 08</li><li>Person 19</li><li>Person 26</li></ul></details><a href="#">Castles of Burgundy on BGG</a></div></article></li>
-      <li><article class="gc"><div class="img">[no picture]</div><div class="body"><h3>[Club-made game]</h3><div class="facts"><span class="pill" style="background: #141414; color: #fff">Not on BGG</span><span class="fact">3–6 players</span><span class="fact">40 min</span><span class="pill cx0">Not rated</span></div><p class="help">No mechanisms: not on BGG</p><p style="margin: auto 0 0; font-size: 14px">Added by host Person 04</p><p class="help new"><span class="newpill">NEW</span>Want to play: not on BGG, so no lists</p><a href="#">Rules link</a></div></article></li>
-      <li><article class="gc"><div class="img">[box art]</div><div class="body"><h3>Kingdomino</h3><div class="facts"><span class="fact">2–4 players</span><span class="fact">15 min</span><span class="pill cx1">Light 1.21</span></div><p class="help">Tile placement · Drafting</p><p class="new" style="margin: auto 0 0; font-size: 14px"><span class="newpill" title="Now from members&#39; BGG collections">NEW</span>Owned by Person 02</p><details class="who new"><summary><span class="newpill">NEW</span>Want to play: 0</summary><p class="help" style="margin-top:4px">No one has it on their BGG want-to-play list.</p></details><a href="#">Kingdomino on BGG</a></div></article></li>
+      <sc-for list="{{shown}}" as="g" hint-placeholder-count="6">
+        <li><article class="gc"><div class="img">{{g.img}}</div><div class="body">
+          <h3>{{g.name}}</h3>
+          <div class="facts"><sc-if value="{{g.notBgg}}" hint-placeholder-val="{{ false }}"><span class="pill" style="background: #141414; color: #fff">Not on BGG</span></sc-if><span class="fact">{{g.players}}</span><span class="fact">{{g.time}}</span><span class="pill {{g.cx}}">{{g.weight}}</span></div>
+          <div class="row new" aria-label="Game type">
+            <sc-for list="{{g.chips}}" as="c" hint-placeholder-count="2"><span class="{{c.cls}}">{{c.name}}</span></sc-for>
+          </div>
+          <p class="help">{{g.mech}}</p>
+          <p style="margin: auto 0 0; font-size: 14px">{{g.owners}}</p>
+          <sc-if value="{{g.notBgg}}" hint-placeholder-val="{{ false }}"><p class="help">Want to play: not on BGG, so no lists</p></sc-if>
+          <sc-if value="{{g.onBgg}}" hint-placeholder-val="{{ true }}"><details class="who"><summary>Want to play: {{g.wantN}}</summary><sc-if value="{{g.wantNone}}" hint-placeholder-val="{{ false }}"><p class="help" style="margin-top:4px">No one has it on their BGG want-to-play list.</p></sc-if><ul><sc-for list="{{g.want}}" as="w" hint-placeholder-count="2"><li>{{w}}</li></sc-for></ul></details></sc-if>
+          <a href="#">{{g.link}}</a>
+        </div></article></li>
+      </sc-for>
     </ul>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p class="card">No games match. <button type="button" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414" onClick="{{clear}}">Clear game type</button></p></sc-if>
 
     <nav aria-label="Pages of games" style="display: flex; gap: 12px; align-items: center">
-      <span class="help">1–24 of 48</span>
+      <span class="help">{{pageText}}</span>
       <a href="#" class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Next page</a>
     </nav>
 
-    <p class="help">Built by syncing members' BGG collections; games not on BGG come from hosts (labelled "Not on BGG", with no BGG link). The library is release 2, not slice 1. Open: the card's actions here (request, nominate) <span class="tbd">[TBD]</span>; whether the "Not on BGG" filter by mechanism shows them <span class="tbd">[TBD]</span>; where Collection sits in the navigation <span class="tbd">[TBD] NM-31</span>; expansions are not listed as games (FR-012c).</p>
+    <p class="help">Built by syncing members' BGG collections; games not on BGG come from hosts (labelled "Not on BGG", with no BGG link). The library is release 2, not slice 1. Open: the card's actions here (request, nominate) <span class="tbd">[TBD]</span>; whether the "Not on BGG" filter by mechanism shows them <span class="tbd">[TBD]</span>; Collection sits under Nights, for signed-in members (decided 2026-12-11); game types come from BGG's subdomain ranks, and a host sets them for a game not on BGG (board 32); expansions are not listed as games (FR-012c).</p>
   </main>
-</div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span class="new">Powered by BGG</span>
+      <a href="https://github.com/" class="new" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1800}}'>
-class Component extends DCLogic { renderVals() { return {}; } }
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.T = ['Strategy','Thematic','Wargames','Family','Party','Abstract','Customizable',"Children's",'Unclassified'];
+    this.G = [
+      { name: 'Cascadia', types: ['Family'], players: '1–4 players', time: '30–45 min', weight: 'Light 1.85', cx: 'cx1', mech: 'Tile placement · Pattern building · Drafting', owners: 'Owned by Person 04, Person 18', want: ['Person 05','Person 11','Person 23'] },
+      { name: 'Carcassonne', types: ['Family'], players: '2–5 players', time: '30–45 min', weight: 'Medium 2.27', cx: 'cx2', mech: 'Tile placement · Area majority', owners: 'Owned by Person 09', want: ['Person 30'] },
+      { name: 'Isle of Skye', types: ['Strategy','Family'], players: '2–5 players', time: '30–50 min', weight: 'Medium 2.21', cx: 'cx2', mech: 'Tile placement · Auction', owners: 'Owned by you', want: ['Person 14','Person 27'] },
+      { name: 'Castles of Burgundy', types: ['Strategy'], players: '2–4 players', time: '30–90 min', weight: 'Heavy 3.00', cx: 'cx3', mech: 'Tile placement · Dice', owners: 'Owned by Person 12, Person 21, Person 33', want: ['Person 03','Person 08','Person 19','Person 26'] },
+      { name: '[Club-made game]', types: ['Party'], notBgg: true, players: '3–6 players', time: '40 min', weight: 'Not rated', cx: 'cx0', mech: 'No mechanisms: not on BGG', owners: 'Added by host Person 04', want: [], img: '[no picture]', link: 'Rules link' },
+      { name: 'Kingdomino', types: [], players: '2–4 players', time: '15 min', weight: 'Light 1.21', cx: 'cx1', mech: 'Tile placement · Drafting', owners: 'Owned by Person 02', want: [] }
+    ];
+    this.state = { open: false, sel: [] };
+  }
+  typesOf(g) { return g.types.length ? g.types : ['Unclassified']; }
+  renderVals() {
+    const sel = this.state.sel;
+    const match = (g) => !sel.length || this.typesOf(g).some((t) => sel.includes(t));
+    const shown = this.G.filter(match).map((g) => ({
+      name: g.name, players: g.players, time: g.time, weight: g.weight, cx: g.cx, mech: g.mech, owners: g.owners,
+      img: g.img || '[box art]', link: g.link || (g.name + ' on BGG'), notBgg: !!g.notBgg, onBgg: !g.notBgg,
+      want: g.want, wantN: g.want.length, wantNone: g.want.length === 0,
+      chips: this.typesOf(g).map((t) => ({ name: t, cls: 'chip' + (t === 'Unclassified' ? ' none' : '') + (sel.includes(t) ? ' on' : '') }))
+    }));
+    const toggle = (t) => () => this.setState({ sel: sel.includes(t) ? sel.filter((x) => x !== t) : sel.concat(t) });
+    return {
+      open: this.state.open,
+      toggleOpen: () => this.setState({ open: !this.state.open }),
+      clear: () => this.setState({ sel: [] }),
+      label: sel.length ? sel.join(', ') : 'Any',
+      types: this.T.map((t) => ({ name: t, on: sel.includes(t), mark: sel.includes(t) ? '✓' : '', n: this.G.filter((g) => this.typesOf(g).includes(t)).length, toggle: toggle(t) })),
+      shown, empty: shown.length === 0,
+      total: this.G.length + ' games in this sample.',
+      summary: shown.length + ' of ' + this.G.length + ' games shown' + (sel.length ? ': game type ' + sel.join(' or ') : ''),
+      pageText: (shown.length ? '1–' + shown.length : '0') + ' of ' + shown.length
+    };
+  }
+}
 </script>
 </body>
 </html>
