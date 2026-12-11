@@ -85,13 +85,20 @@ Proxy | System), Action, Subject, Before, After.
 ## Games
 
 **Game**: GameId, BggId (unique when present; a game not on BGG has none, FR-012d, decided 2026-12-10), Name, ImageUrl, MinPlayers, MaxPlayers, BestPlayers,
-PlayingTimeMinutes, Weight, BggRating, FetchedAt; for a game not on BGG also Link and its host
+PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on BGG also Link and its host
 (the person who added it).
 - Stale after 7 days; refreshed by the worker, never on page load.
 - A game not on BGG (NM-28, answered 2026-12-10, T232): Name, MinPlayers, MaxPlayers and
   PlayingTimeMinutes required; Weight, Link and ImageUrl optional; no BggRating or BestPlayers. It
   is kept in the club's games for anyone to nominate again, only its host edits it, and the
   refresh worker skips it. With no Weight, a placement rule that uses weight does not apply to it.
+- GameTypes (added 2026-12-11, FR-013, FR-018a, T248; board 32 awaiting approval): a set of game
+  types, BGG's subdomains. For a BGG game it is read with the rest of the cached data from the BGG
+  thing `stats=1` ranks whose `type="family"`, by subdomain name: strategygames → Strategy,
+  thematic → Thematic, wargames → Wargames, familygames → Family, partygames → Party, abstracts →
+  Abstract, cgs → Customizable, childrensgames → Children's; any other family rank is ignored. An empty
+  set shows as "Unclassified". For a game not on BGG it is optional and set by whoever adds or edits
+  it. It is a filter field of the shared game finder, indexed like the other filter fields.
 
 ## GameNights
 

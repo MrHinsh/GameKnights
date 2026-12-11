@@ -46,6 +46,8 @@ The navigation layouts are a separate canvas, in [navigation/project](navigation
 | 29 | Admin: Backups (J23) | AdminBackups.dc.html | `/admin/backups` (P29) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
 | 30 | Admin: System admins (J24) | AdminSystemAdmins.dc.html | `/admin/people` (P31) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
 | 31 | Use with your AI assistant (J26) | McpPage.dc.html | `/me/ai-assistant` (P30) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) |
+| 32 | Game type: finder filter and card chips | GameType.dc.html | The shared game finder (night page, vote screen, Collection, Find a game) and the game card (FR-013, FR-018a, T248) | Awaiting approval (drawn 2026-12-11) |
+| 32b | Game type (phone) | GameTypePhone.dc.html | The same on a phone | Awaiting approval (drawn 2026-12-11) |
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 |
 
 "Not recorded" means nothing in the repository says whether Martin approved the board; it is filled

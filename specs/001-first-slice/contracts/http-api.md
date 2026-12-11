@@ -51,19 +51,19 @@ is also the invite link and opens the full attendee system (decided 2026-12-09).
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /n/{link} | Open | Game night page: offered games, everyone's ranked picks (first names), name list, and the tables once published (first names only) |
+| GET | /n/{link} | Open | Game night page: offered games (each with `gameTypes`, T248), everyone's ranked picks (first names), name list, and the tables once published (first names only) |
 | POST | /n/{link}/registrations | Open | Register `{ name }` or `{ personId }` (name-only only) |
 | DELETE | /n/{link}/registrations/{personId} | Open | Withdraw a name-only member |
 | GET · PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId], teach?: { gameId: "NeedsTeach" \| "KnowsGame" } }`; `teach` is optional, holds only games in `ranks` or `ok`, and a game left out is unanswered (FR-016d) |
 | GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs), the names to pick from, and whether each night's tables are published. Decided 2026-12-10 (board 17, FR-055d, T230): every scheduled night, each with its phase, its close time and whether you're hosting; `GET /me/nights` gains the same fields |
 | POST | /n/{link}/people | Open | Join as a name-only member `{ name }` (the club link needs no sign-in) |
-| GET | /n/{link}/games/search?q= | Open | Search cached games, then BGG, to nominate without an account |
+| GET | /n/{link}/games/search?q= | Open | Search cached games, then BGG, to nominate without an account; each game carries `gameTypes` (T248) |
 | GET | /n/{link}/nights/{nightId} | Open | One upcoming night's page, as `GET /n/{link}` |
 | POST | /n/{link}/nights/{nightId}/registrations | Open | Sign up for that night `{ name }` or `{ personId }`; the picks screen sends it with the ballot `PUT` below, as one act (M23) |
 | DELETE | /n/{link}/nights/{nightId}/registrations/{personId} | Open | Withdraw from that night |
 | GET · PUT | /n/{link}/nights/{nightId}/ballots/{personId} | Open | That night's ballot |
 | GET | /n/{link}/nights/{nightId}/host-call/{personId} | Open | That night's host call and the person's own nominations |
-| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations | Open | A name-only member nominates a game, which makes them a host: `{ bggId, preferred, minPlayers?, maxPlayers? }`; a game not on BGG is sent in place of `bggId` as `game: { name, minPlayers, maxPlayers, playingTimeMinutes, weight?, link?, imageUrl? }` and saved in the club's games (FR-012d, T232, NM-28 answered 2026-12-10) (decided 2026-12-09: hosts need no account; until 2026-12-09 this row said "offers to host", which is Sortition's wording) |
+| POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations | Open | A name-only member nominates a game, which makes them a host: `{ bggId, preferred, minPlayers?, maxPlayers? }`; a game not on BGG is sent in place of `bggId` as `game: { name, minPlayers, maxPlayers, playingTimeMinutes, weight?, link?, imageUrl?, gameTypes? }` and saved in the club's games (FR-012d, T232, NM-28 answered 2026-12-10) (decided 2026-12-09: hosts need no account; until 2026-12-09 this row said "offers to host", which is Sortition's wording) |
 | DELETE | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid} | Open | Withdraw a name-only host's nomination |
 | POST | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/preferred | Open | Mark it preferred |
 | PUT | /n/{link}/nights/{nightId}/host-call/{personId}/nominations/{nid}/players | Open | `{ minPlayers, maxPlayers }` (FR-037) |
@@ -96,9 +96,9 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 |---|---|---|---|
 | GET | /join/{link} | — | Not under `/api`. The club link's sign-in landing, kept only for "Sign in instead": signed in, joins with the account and goes to the home page; otherwise goes to /n/{link} to join by name, no sign-in; ?signin=1 ("Sign in instead") starts sign-in, then joins. A link that is not the club's current one, or a refused join, redirects to `/notice/{code}` (see Sign-in, notices and pages for what can't go ahead) |
 | GET | /host-call | Member | The current night's host call and the member's own nominations, each with its points (a host sees the points for their own games only) and how many of its likely players said "Needs a teach" (a count, no names; FR-016d). To remove (T204): hosting is on the night's page (FR-012c, T231), whose operation already returns every nomination and who picked it; the host's own view is `GET /game-nights/{id}/host-call`, used by `get_my_nominations` |
-| GET | /games/search?q= | Member | Search cached games, then BGG |
-| POST | /game-nights/{id}/nominations | Member | `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink?, teaching? }`; `teaching` defaults to `WatchVideo`. A game not on BGG is sent in place of `gameId` as `game: { name, minPlayers, maxPlayers, playingTimeMinutes, weight?, link?, imageUrl? }` and saved in the club's games, where anyone can nominate it again by its `gameId` (FR-012d, T232, NM-28 answered 2026-12-10) |
-| PUT | /games/{gameId} (name not confirmed) | Member, the game's host | Edit a game not on BGG: `{ name, minPlayers, maxPlayers, playingTimeMinutes, weight?, link?, imageUrl? }`; refused for a BGG game (FR-012d, T232) |
+| GET | /games/search?q= | Member | Search cached games, then BGG; each game carries `gameTypes` (T248) |
+| POST | /game-nights/{id}/nominations | Member | `{ gameId, preferred, minPlayers?, maxPlayers?, tutorialLink?, teaching? }`; `teaching` defaults to `WatchVideo`. A game not on BGG is sent in place of `gameId` as `game: { name, minPlayers, maxPlayers, playingTimeMinutes, weight?, link?, imageUrl?, gameTypes? }` and saved in the club's games, where anyone can nominate it again by its `gameId` (FR-012d, T232, NM-28 answered 2026-12-10) |
+| PUT | /games/{gameId} (name not confirmed) | Member, the game's host | Edit a game not on BGG: `{ name, minPlayers, maxPlayers, playingTimeMinutes, weight?, link?, imageUrl?, gameTypes? }`; refused for a BGG game (FR-012d, T232) |
 | PUT | /game-nights/{id}/nominations/{nid}/tutorial | Member | `{ tutorialLink }`: the host's tutorial link for the game (FR-012a) |
 | PUT | /game-nights/{id}/nominations/{nid}/teaching | Member | `{ teaching }`: `WatchVideo` ("Watch a video", the default), `WillingToTeach` ("Willing to teach") or `MustWatchVideo` ("Must watch a video"). A suggestion only; nothing is refused because of it (FR-012b) |
 | DELETE | /game-nights/{id}/nominations/{nid} | Member | Withdraw own nomination |
@@ -429,3 +429,12 @@ A page that needs an account, opened by someone not signed in, shows "Sign in fi
 ## Live updates
 
 SignalR hub `/hubs/votes`: `RankedCounts(gameNightId, [{ gameId, count }])`, a change signal: pages then reload everyone's picks (FR-018).
+
+## Game type (added 2026-12-11, FR-013, FR-018a, T248; board 32 awaiting approval)
+
+Every game view (offered games, the vote screen's games, game search results, Collection and Find a
+game) gains `gameTypes`: an array of `Strategy`, `Thematic`, `Wargames`, `Family`, `Party`,
+`Abstract`, `Customizable` or `ChildrensGames`; empty means Unclassified. The shared game finder's
+filter gains `gameTypes` (repeatable, `Unclassified` allowed): a game matches any type given and every
+other filter used. A game not on BGG takes `gameTypes?` when it is added or edited. Routes are not
+confirmed; the parity moment is added with T248.

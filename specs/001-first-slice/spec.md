@@ -1405,6 +1405,10 @@ paper.
 - **FR-013** (design: [board 1](../../docs/design-canvas/Main.dc.html), [board 2](../../docs/design-canvas/EditPicks.dc.html)): Each offered game MUST show image, player count and best count, playing time, weight
   and BGG rating, and link to its BGG page, from cached BGG data. Its BGG mechanisms and description
   MUST show on hover and on keyboard focus, and on a phone from a tap.
+  (Added 2026-12-11; board pending Martin's approval.) Each game MUST also show its game type(s), BGG's
+  subdomains (Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, Children's), read
+  from the subdomain ranks in the cached BGG data; a game can have several. A BGG game with none shows
+  "Unclassified"; a game not on BGG takes its types from whoever adds or edits it.
 - **FR-014** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): The system MUST show a gentle hint, and MUST NOT block, when a game's playing time
   passes the venue's closing time; the teach allowance is added only when the host is "Willing to
   teach" (reworded 2026-12-09: it was a warning, with the allowance always added). No time is
@@ -1449,7 +1453,8 @@ paper.
   updating live. The viewer's own row MUST come first, the list MUST be searchable by name or game,
   and hosts MUST be marked as hosting.
 - **FR-018a** (design: [board 1](../../docs/design-canvas/Main.dc.html), [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): On the game night page and the vote screen, people MUST be able to search the offered
-  games by game, host or player; filter them by complexity band, host and BGG mechanism, choosing
+  games by game, host or player; filter them by complexity band, game type (FR-013; added 2026-12-11, also on Collection and every
+  other game list using the shared game finder), host and BGG mechanism, choosing
   several in each (a game matches any choice within a filter and every filter used); and sort them by
   most wanted, by host or by name. The list MUST say how many games are shown.
 - **FR-019** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): Each night MUST offer one or more table building strategies, with one as its default,

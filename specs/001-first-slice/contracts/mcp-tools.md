@@ -43,13 +43,13 @@ and are designed around journeys rather than one per API operation.
 | `open_phase` | GameNights | Organisers: open a phase that has not opened yet, now | `POST …/phases/{kind}/open` |
 | `reopen_phase` | GameNights | Organisers: reopen a closed phase until a time, or until closed by hand; not after tables are published | `POST …/phases/{kind}/reopen` |
 | `extend_phase` | GameNights | Organisers: give an open phase a new closing time, or keep it open until closed by hand | `POST …/phases/{kind}/extend` |
-| `list_offered_games` | Selection | The games offered on a night, with BGG details and ranked counts | `GET /api/me/nights/{id}` |
+| `list_offered_games` | Selection | The games offered on a night, with BGG details (`gameTypes` among them, T248) and ranked counts | `GET /api/me/nights/{id}` |
 | `get_my_picks` | Selection | Your ranked and OK games for a night | `GET /api/me/nights/{id}/ballot` |
 | `set_my_picks` | Selection | Replace your picks while voting is open | `PUT /api/me/nights/{id}/ballot` |
-| `search_games` | Selection | Find a game by name or BGG link (cache, then BGG) | `GET /api/games/search` |
+| `search_games` | Selection | Find a game by name or BGG link (cache, then BGG); each game carries `gameTypes` (T248) | `GET /api/games/search` |
 | `get_my_nominations` | Selection | The given night's host call and your nominations (people see them on the night's page beside the other hosts' games: FR-012c, T231; `get_night` returns every nomination) | `GET /api/game-nights/{id}/host-call` (`GET /api/host-call` is removed, T204) |
-| `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199. Takes either a BGG game or a game not on BGG given as name, minimum and maximum players and playing time, with weight, link and picture optional (FR-012d, T232, NM-28 answered 2026-12-10) | `POST /api/game-nights/{id}/nominations` |
-| `edit_game` (name not confirmed) | Library | Edit a game not on BGG that you host (FR-012d, T232) | `PUT /api/games/{gameId}` (name not confirmed) |
+| `nominate_game` | Selection | Nominate a game for a night, which makes you a host of it (host call open, within the limit). The tool's description in code still says "offer to host": T199. Takes either a BGG game or a game not on BGG given as name, minimum and maximum players and playing time, with weight, link, picture and game types optional (FR-012d, T232, NM-28 answered 2026-12-10; game types T248) | `POST /api/game-nights/{id}/nominations` |
+| `edit_game` (name not confirmed) | Library | Edit a game not on BGG that you host, its game types among its fields (FR-012d, T232, T248) | `PUT /api/games/{gameId}` (name not confirmed) |
 | `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
 | `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
 | `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |
@@ -181,3 +181,9 @@ Every journey moment is listed in `tests/Architecture/ParityTests.cs` with its A
 and its tool, or the reason a front end cannot serve it (for example, joining by name on the club link
 has no tool: the MCP server needs an account). The test fails when a page or tool exists that no moment
 names.
+
+## Game type (added 2026-12-11, FR-013, FR-018a, T248; board 32 awaiting approval)
+
+Every tool that returns games returns each one's `gameTypes` (empty means Unclassified), and every tool
+that filters games through the shared game finder takes `gameTypes` (any of them matches), as the API
+does (http-api.md, Game type). Tool names for Collection and Find a game are not confirmed.
