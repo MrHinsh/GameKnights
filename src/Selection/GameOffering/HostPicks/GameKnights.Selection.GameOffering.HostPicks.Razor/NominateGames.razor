@@ -94,7 +94,9 @@
                 </div>
                 <div class="row wrap">
                     <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>                    <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />
-                    <button disabled="@(Busy || (edit.Tutorial ?? "") == (n.TutorialLink ?? ""))" @onclick="() => SaveTutorial(n, edit)">Save link</button>
+                    @* Not disabled while the text is unchanged: the field's change reaches the server only on blur, so a
+                       button disabled until then swallowed the click that went straight from typing to Save. *@
+                    <button disabled="@Busy" @onclick="() => SaveTutorial(n, edit)">Save link</button>
                 </div>
                 <p class="note">Shows on the night's page as "@n.Game.Name@string.Concat(n.Expansions.Select(x => $" + {x}")) · @n.MinPlayers–@n.MaxPlayers players".</p>
 

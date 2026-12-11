@@ -147,6 +147,30 @@ public class NightPageBoardTests(RunningApp app)
             .ToHaveValueAsync("https://example.test/splendor-2");
     }
 
+    [Fact]
+    public async Task A_hosts_tutorial_link_is_still_there_after_a_reload_and_shows_on_the_game_card()
+    {
+        var night = (await UpcomingAsync())[1];
+        var path = app.ClubLinkPath + "/nights/" + night.Id.Value;
+        var page = await PageAsync(1280, 900);
+        await JoinAndHost(page, path, "Tutorreload");
+        await NominateAsync(page, "Carcassonne");
+        var item = page.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" });
+        // Straight from typing to Save, as a person does: the button must take the click before the field's change reaches the server.
+        await item.GetByLabel("Tutorial link").FillAsync("https://example.test/carcassonne-howto");
+        await item.GetByRole(AriaRole.Button, new() { Name = "Save link" }).ClickAsync(new() { Timeout = 3000 });
+        await Assertions.Expect(page.GetByText("Tutorial link saved for Carcassonne.")).ToBeAttachedAsync();
+
+        // After a reload the host's field still has it, and the game card on the night's page links to it.
+        await page.GotoAsync(app.BaseUrl + path);
+        await Live(page);
+        await Assertions.Expect(page.Locator(".gn-games").GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })
+            .GetByRole(AriaRole.Link, new() { Name = "Tutorial" })).ToHaveAttributeAsync("href", "https://example.test/carcassonne-howto");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })
+            .GetByLabel("Tutorial link")).ToHaveValueAsync("https://example.test/carcassonne-howto");
+    }
+
     private static async Task NominateAsync(IPage page, string game)
     {
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync(game);
