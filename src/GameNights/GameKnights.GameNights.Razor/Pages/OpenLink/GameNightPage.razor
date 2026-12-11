@@ -105,7 +105,7 @@ else
                         @foreach (var p in People())
                         {
                             <tr class="@(IsViewer(p) ? "me" : null)">
-                                <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")@if (IsViewer(p)) {<span class="pill p1 you">You</span><span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill p3">Hosting</span>}</th>
+                                <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")@if (IsViewer(p)) {<span class="pill p1 you">You</span><span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill dark">Hosting</span>}</th>
                                 <td>
                                     @if (p.Picks.Count == 0)
                                     {
