@@ -43,7 +43,18 @@ public static class Auth0AccessToken
 
             o.Authority = authority.ToString();
             o.Audience = config["Auth0:Audience"];
-            o.Events = new JwtBearerEvents { OnTokenValidated = SignInMemberAsync };
+            o.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = SignInMemberAsync,
+                // Why an assistant's token was refused, without the token itself (an expired, wrong-audience or opaque token).
+                OnAuthenticationFailed = c =>
+                {
+                    c.HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()
+                        .CreateLogger("GameKnights.Mcp.AccessToken")
+                        .LogWarning("MCP access token refused: {Reason}", c.Exception.GetType().Name + ": " + c.Exception.Message);
+                    return Task.CompletedTask;
+                },
+            };
         });
     }
 
@@ -67,6 +78,9 @@ public static class Auth0AccessToken
 
         if (string.IsNullOrEmpty(subject) || email is null)
         {
+            context.HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()
+                .CreateLogger("GameKnights.Mcp.AccessToken")
+                .LogWarning("MCP access token refused: no email from the token or userinfo (scope: {Scope})", token.FindFirstValue("scope"));
             context.Fail("Auth0 did not give an email address.");
             return;
         }
