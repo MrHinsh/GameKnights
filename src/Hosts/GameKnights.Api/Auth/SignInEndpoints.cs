@@ -53,6 +53,10 @@ public static class SignInEndpoints
         app.MapPost("/auth/sign-out", async (HttpContext http, IAuthenticationSchemeProvider schemes) =>
         {
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            // Signing out also forgets the club link on this browser, so the plain home page shows and
+            // nothing sends it on to the club's nights (hand test of 445c13e).
+            AttendeeCookie.Forget(http);
             if (await schemes.GetSchemeAsync(Auth0SignIn.Scheme) is not null)
             {
                 // Also ends the Auth0 session, which returns to the home page.

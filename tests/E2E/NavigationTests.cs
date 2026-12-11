@@ -286,6 +286,38 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(me.GetByRole(AriaRole.Link, new() { Name = "Admin" })).ToBeHiddenAsync();
     }
 
+    /// <summary>
+    /// Signing out lands on the plain home page, even on a browser that came through the club link before:
+    /// it is not sent on to the club's nights (hand test of 445c13e).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Signing_out_lands_on_the_plain_home_page_not_the_club_link(bool phone)
+    {
+        var page = await SignInAsync("Dana Player", "/sign-in", phone);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        if (phone)
+        {
+            await Tabs(page).GetByRole(AriaRole.Button, new() { Name = "Me" }).TapAsync();
+        }
+        else
+        {
+            await page.Locator(".me-toggle").First.ClickAsync();
+        }
+
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Me" }).GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/");
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign in" }).First).ToBeVisibleAsync();
+        await page.WaitForTimeoutAsync(1000);
+        Assert.Equal(app.BaseUrl + "/", page.Url);
+        await page.ReloadAsync();
+        await page.WaitForTimeoutAsync(1000);
+        Assert.Equal(app.BaseUrl + "/", page.Url);
+    }
+
     [Fact]
     public async Task On_a_phone_an_organiser_has_three_tabs_every_Organise_item_can_be_tapped_and_Admin_is_under_Me()
     {
