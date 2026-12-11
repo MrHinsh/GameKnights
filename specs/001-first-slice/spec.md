@@ -945,6 +945,27 @@ Martin answered the questions the session above raised, and closed NM-21.
     year. Reads never compute. The page shows when the stats were last updated.
   - Parity: `GET /api/stats/club?year=`, `GET /api/stats/me?year=`, and MCP tools `get_club_stats` and
     `get_my_stats`.
+- Q: How does someone new find their way around? → A: (Decided 2026-12-11; boards 35 to 36b, to be
+  redrawn and approved.) Two things help them:
+  - **A First steps checklist,** on the night page and on Home, until done or hidden.
+  - **"How it works" pages,** with every word coming from the extension points. Each strategy
+    MUST supply its own guidance (extending T118's description): a short "How it works" paragraph
+    for its phase, its "Good to know" lines, and, where it asks something of the member, a
+    First steps step (title, line, action). No page holds its own text about how a night runs.
+
+  A night's guidance is built from that night's frozen settings snapshot: its selection mode, the
+  strategy chosen at each extension point (host selection, game offering, participant choice,
+  table building), its enabled placement rules, and its phase schedule. It lists the phases in
+  order, with their real close times or "until an organiser closes it". A strategy that isn't
+  chosen, or a phase that isn't there, adds nothing.
+  - **Per night:** each night page links to "How this night works".
+  - **Club page:** `/how-it-works` shows the club's default setup, and says that a series or
+    one-off night may run differently, with links to the active nights.
+  - **Checklist:** its steps come from the night's strategies, so a night without voting has no
+    "Pick your top 3" step. Returning visitors can pick their name from the list in the "Say
+    you're coming" step.
+  - **Parity:** `GET /api/nights/{id}/guide` and `GET /api/club/guide`; MCP tools
+    `get_night_guide` and `get_club_guide`.
 - Q: Does a table's player count include the host? → A: Always (decided 2026-12-11): the host brings
   the game and plays. Everywhere a table, seat count or game's player range is shown, the host is one
   of the players. A table's players include its host once, never counted twice: for example, Vantage on
