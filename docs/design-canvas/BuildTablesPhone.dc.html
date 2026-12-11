@@ -28,15 +28,14 @@ a{color:#1767B5}
 </style>
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; width: 390px; min-height: 100vh; margin: 0 auto; display: flex; flex-direction: column">
-  <header style="background: #0B0B0B; color: #fff; padding: 8px 12px; display: flex; align-items: center; gap: 10px">
-    <a href="../../Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 48px; height: 48px; display: block"></a>
-    <a href="../../NightsList.dc.html" aria-current="page" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 8px; border-bottom: 3px solid #FDB515; flex: 1 1 auto">Nights</a>
-    <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Alex ▾</button>
+  <header style="background: #0B0B0B; color: #fff; padding: 8px 12px; display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; overflow: hidden">
+    <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 48px; height: 48px; display: block"></a>
+    <span style="font: 800 18px Outfit, sans-serif; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Build tables</span>
   </header>
   <main style="padding: 16px 12px 12px; display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto">
     <div>
       <p style="margin: 0 0 4px; font: 800 13px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">Build tables</p>
-      <h1 style="margin: 0; font: 900 30px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December</span></h1>
+      <h1 style="margin: 0; font: 900 30px/1.05 Outfit, sans-serif">Monday <span style="color: #2B8FE0">14 December 2026</span></h1>
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px"><span style="font-size: 13px; color: #444">{{summary}}</span><button class="btn" style="background: #FDB515; color: #111">Publish</button></div>
     </div>
     <section aria-labelledby="games" style="background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); padding: 4px 10px 10px">
@@ -87,7 +86,12 @@ a{color:#1767B5}
       <sc-if value="{{noTables}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px; background: #fff; border-radius: 12px; color: #555">Open Games and tick some to make tables.</p></sc-if>
     </section>
   </main>
-  <section aria-labelledby="tray" style="position: sticky; bottom: 0; background: #0B0B0B; color: #fff; border-radius: 16px 16px 0 0; padding: 6px 12px 12px; box-shadow: 0 -6px 18px rgba(0,0,0,.25)">
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>  <section aria-labelledby="tray" style="position: sticky; bottom: 0; background: #0B0B0B; color: #fff; border-radius: 16px 16px 0 0; padding: 6px 12px 12px; box-shadow: 0 -6px 18px rgba(0,0,0,.25)">
     <button class="sm" aria-expanded="{{sheet}}" onClick="{{togSheet}}" style="width: 100%; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0">
       <span aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: #555"></span>
       <span id="tray" style="font: 800 18px Outfit, sans-serif">Not seated yet <span style="color: #FDB515">({{unCount}})</span> {{sheetMark}}</span>
@@ -108,7 +112,11 @@ a{color:#1767B5}
       </div>
     </sc-if>
   </section>
-</div>
+  <nav aria-label="Tabs" style="background: #fff; border-top: 1px solid #E7E3D9; height: 56px; display: flex; font-size: 13px">
+    <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Nights</a>
+    <a href="Dashboard.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #1767B5; font-weight: 700; text-decoration: none; box-shadow: inset 0 3px 0 #1767B5">Organise</a>
+    <a href="MeProfile.v3.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Me</a>
+  </nav></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {

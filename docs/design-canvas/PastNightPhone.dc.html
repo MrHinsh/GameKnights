@@ -27,7 +27,7 @@ h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
 </helmet>
 <div style="width: 390px; min-height: 844px; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #141414">
   <header style="background: #0B0B0B; color: #fff; padding: 14px 16px 22px">
-    <div style="display: flex; align-items: center; gap: 12px">
+    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; overflow: hidden">
       <img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 52px; height: 52px">
       <a href="PastNights.v2.dc.html" style="font: 800 13px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2B8FE0; text-decoration: none; min-height: 44px; display: flex; align-items: center">‹ Past nights</a>
     </div>
@@ -67,13 +67,19 @@ h2.sec{margin:0;font:900 22px/1.1 Outfit,sans-serif}
   </section>
 
   <nav aria-label="Other nights" style="padding: 22px 16px; display: flex; justify-content: space-between; gap: 8px">
-    <a href="#" class="btn">‹ 16 Nov</a>
-    <a href="#" class="btn">7 Dec ›</a>
+    <a href="#" class="btn">‹ 16 Nov 2026</a>
+    <a href="#" class="btn">7 Dec 2026 ›</a>
   </nav>
 
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="padding: 18px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
   <nav aria-label="Tabs" style="position: sticky; bottom: 0; background: #fff; border-top: 1px solid #E7E3D9; height: 56px; display: flex; font-size: 13px">
     <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Nights</a>
-    <a href="#" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #1767B5; font-weight: 700; text-decoration: none; box-shadow: inset 0 3px 0 #1767B5">Me</a>
+    <a href="#" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #1767B5; font-weight: 700; text-decoration: none; box-shadow: inset 0 3px 0 #1767B5" title="Me menu: My account, Past nights, Sign out">Me</a>
   </nav>
 </div>
 </x-dc>

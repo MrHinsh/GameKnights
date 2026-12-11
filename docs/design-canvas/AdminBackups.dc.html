@@ -35,14 +35,15 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
 </style></helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
-        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nights</a>
-        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Organise</a>
-        <a href="AdminTheme.dc.html" aria-current="true" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Admin</a>
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></a>
+        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Organise</a>
+        <a href="AdminTheme.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Admin</a>
       </nav>
-      <button class="btn" aria-haspopup="menu" style="background: transparent; color: #fff">Martin ▾</button>
+      <button aria-haspopup="menu" style="flex: none; font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #fff; white-space: nowrap">Martin ▾</button>
     </div>
   </header>
   <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start">
@@ -58,7 +59,7 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
       <p class="lbl">Desktop · system admin · backups</p>
       <div>
         <p style="margin: 0 0 6px; font-size: 13px; color: #555">Admin › Backups</p>
-        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Backups</h1>
+        <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Backups<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h1>
       </div>
       <p class="note"><strong>Help:</strong> Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.</p>
       <section class="card" aria-labelledby="sched">
@@ -68,7 +69,7 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
           <label class="fld" style="flex-basis: 200px">On<select class="in"><option selected>Tuesday</option><option>Wednesday</option></select></label>
           <label class="fld" style="flex-basis: 200px">Keep for (days)<input class="in" value="30" inputmode="numeric"></label>
         </div>
-        <p class="help">Next backup: Tuesday 15 December. Backups older than 30 days are removed. <span class="tbd">[TBD] the choices for how often, and the time of day</span> <span class="tbd">[TBD] the default for a new club (NM-26)</span></p>
+        <p class="help">Next backup: Tuesday 15 December 2026. Backups older than 30 days are removed. <span class="tbd">[TBD] the choices for how often, and the time of day</span> <span class="tbd">[TBD] the default for a new club (NM-26)</span></p>
         <div><button class="btn pri">Save schedule</button></div>
       </section>
       <section class="card" aria-labelledby="list">
@@ -97,6 +98,12 @@ td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
       </section>
     </main>
   </div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2100}}'>

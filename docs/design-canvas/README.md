@@ -1,5 +1,7 @@
 # Design canvas
 
+**How the canvas is kept (decided by Martin 2026-12-11).** The approval canvas shows exactly what the site is: what's built, plus what's approved and not built yet (tagged so). It never shows a superseded board or one that doesn't match the current site. Every approved change is applied to every board it touches before it is marked done. Superseded and unchosen boards are kept here in the repo only, never on the canvas. Two tags, in the same small style on every board: **NEW** means approved, not built yet; **DRAFT** means proposed, not approved yet, so not built. Anything untagged is built.
+
 A copy of the page design canvas, "South Side Board Games – site design" (artifact
 `aae06416-37dd-4c0f-a21e-9253c5c248a2`, version `1796836100-1203`, last changed 2026-12-09), saved
 here for task T224. Open `canvas.json` for the layout; each board is one `*.dc.html` file.
@@ -134,26 +136,12 @@ in as he confirms each one. Whether each built page matches its board is checked
 
 ## Consistency issues
 
-Where a current board contradicts a later decision below. The decision wins; nothing has been
-redrawn.
+Where a current board contradicts a later decision below. The decision wins.
 
-- **Footer with "Powered by BGG"**: only boards 22 v3 (MeProfile.v3) and 21 v3 (Collection, awaiting approval) draw it. Every other current
-  board, and navigation layout C itself, has no such footer (boards 1, 20 v2, 33 and 34 have a
-  footer without the BGG logo or the repository link).
-- **Header within the page width**: the page boards draw their own pre-layout-C headers, and layout
-  C's board does not show the rule that the header never wraps or overflows. Not checkable on the
-  boards as drawn; layout C plus the decision is the design.
-- **Past nights in the header (desktop) and under Me (phone)**: layout C (OptionC) has no Past nights
-  link, and no current board other than 20 v2, 33 and 34 shows one in its header; no phone board
-  shows Past nights in the Me menu. Board 6b lists Past nights among "Your pages" only.
-- **Every date with its year**: these current boards show dates without a year: 2 (EditPicks), 6b
-  (HomeFuller), 8 (Dashboard), 10 (Members), 12 (Series), 13 (OneOffNight), 14 and 15
-  (NightControl, NightControlPhone), 17 (NightsList), 23 and 23b (Welcome, WelcomePhone), 24
-  (AuditTrail), 25 (AdminTheme), 27 (AdminImport) and 29 (AdminBackups).
-- **Notifications email**: board 19 (Notifications) shows "Email goes to {address}" with "Change it
-  in My account", but does not call it the Notifications email and has no state for a member with
-  none ("you get no emails"), as board 22 v3 has.
-- **"Host call closed" pill**: board 1 shows it; no contradiction found. Board 17 (Nights list)
+Brought up to approved state 2026-12-11: every Current board except Collection (21, updated separately) now has the footer with "Powered by BGG" and the repository link, layout C's header (never wraps; Past nights in the desktop header and, on layout C's board, in the phone Me menu), every date with its year, board 19's "Notifications email" and its no-email state, the game type filter and chips on boards 1, 2, 3 and 7, and the override notes below (board 1's claim card and "Host call closed" pill, board 8's stages and self-merge notice, boards 14 and 15 as built, board 11's welcome page, Cost and Map link, board 10's Undo merge). The footer, header, Past nights, dates and Notifications email issues are cleared.
+
+- **Board 1's other hero lines** (voting closed, tables published, cancelled), "Not open yet" and the link to board 4 once tables are published are not yet drawn on board 1.
+- **"Host call closed" pill**: board 1 shows it. Board 17 (Nights list)
   draws only open phases, which the decision does not cover.
 - **Player count includes the host once**: boards 4, 16, 16b, 33 and 33b count the host once; no
   contradiction found.

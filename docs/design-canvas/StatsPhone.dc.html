@@ -79,7 +79,7 @@ h2.sec{font-size:22px}
   </div>
 
   <main style="width: 100%; box-sizing: border-box; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; flex: 1">
-    <p class="lbl" style="color: #1767B5; font-size: 11px">Phone · member · /stats · board 34b · draft 2026-12-11, awaiting approval</p>
+    <p class="lbl" style="color: #1767B5; font-size: 11px">Phone · member · /stats · board 34b · approved 2026-12-11<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
     <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Year<select value="{{year}}" onChange="{{onYear}}"><option value="2026">2026</option><option value="2025">2025</option><option value="all">All time</option></select></label>
 
     <sc-if value="{{isClub}}" hint-placeholder-val="{{ true }}">
@@ -237,6 +237,13 @@ h2.sec{font-size:22px}
     </aside>
     <p class="help">Placeholder names and numbers. Nights before the app went live count only if the sheet import brings them in.</p>
   </main>
+
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
 
   <nav aria-label="Tabs" style="position: sticky; bottom: 0; background: #fff; border-top: 1px solid #E7E3D9; height: 56px; display: flex; font-size: 13px">
     <a href="NightsList.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #141414; text-decoration: none">Nights</a>

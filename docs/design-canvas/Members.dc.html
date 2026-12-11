@@ -18,18 +18,30 @@ a{color:#1767B5}a:hover{color:#0E4B86}
 </helmet>
 <div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
   <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
-      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <nav aria-label="Organiser" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
-        <a href="Dashboard.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Dashboard</a>
-        <a href="Seating.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Seating</a>
-        <a href="Members.dc.html" style="color: #FDB515; text-decoration: none; font-weight: 600; padding: 12px 14px; border-bottom: 3px solid #FDB515">Members</a>
-        <a href="Nominate.dc.html" style="color: #fff; text-decoration: none; font-weight: 500; padding: 12px 14px">Nominate games</a>
+    <div style="max-width: 1232px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden">
+        <a href="NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="PastNights.v2.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></a>
+        <a href="Dashboard.dc.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Organise</a>
+        <a href="AdminTheme.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Admin</a>
       </nav>
+      <button aria-haspopup="menu" style="flex: none; font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #fff; white-space: nowrap">Martin ▾</button>
     </div>
   </header>
 
-  <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+  <div style="max-width: 1232px; margin: 0 auto; padding: 36px 24px 72px; display: flex; gap: 32px; align-items: flex-start; box-sizing: border-box">
+    <nav aria-label="Organise" style="flex: 0 0 210px; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06)">
+      <a href="Dashboard.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Dashboard</a>
+      <a href="Series.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Nights and series</a>
+      <a href="BuildTables.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Build tables</a>
+      <a href="Members.dc.html" aria-current="page" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px; font-weight: 700; border-left: 4px solid #FDB515">Members</a>
+      <a href="Policies.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Policies</a>
+      <a href="ClubDefaults.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Club settings</a>
+      <a href="AuditTrail.dc.html" style="display: block; padding: 10px 12px; color: #141414; text-decoration: none; font-size: 15px">Audit trail</a>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+    <p style="margin: 0; font-size: 13px; color: #555">Organise › Members</p>
     <h1 style="margin: 0; font: 900 48px/1.05 Outfit, sans-serif">Members</h1>
 
     <div style="display: flex; flex-wrap: wrap; gap: 20px">
@@ -40,7 +52,7 @@ a{color:#1767B5}a:hover{color:#0E4B86}
         <input id="invitelink" class="link" readonly value="[site]/join/[invite code]">
       </section>
       <section aria-labelledby="open" style="flex: 1 1 360px; background: #FDB515; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
-        <h2 id="open" style="margin: 0; font: 800 22px Outfit, sans-serif">Open link for Monday 14 December</h2>
+        <h2 id="open" style="margin: 0; font: 800 22px Outfit, sans-serif">Open link for Monday 14 December 2026</h2>
         <p style="margin: 0; font-size: 14px">Anyone with this link can register and vote without an account.</p>
         <label for="openlink" style="font-weight: 600; font-size: 14px">Open link (for WhatsApp)</label>
         <input id="openlink" class="link" readonly value="[site]/n/[open link code]">
@@ -71,12 +83,19 @@ a{color:#1767B5}a:hover{color:#0E4B86}
           <li style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #2A2A2A"><span style="font-weight: 600">Robin</span><span style="color: #BDBDBD">Organiser</span></li>
         </ul>
         <div role="group" aria-label="Confirm merge" style="background: #1F1F1F; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
-          <p style="margin: 0">Merge <strong>Bea M</strong> into <strong>[account]</strong>? Their registrations, votes and seats move across. This can't be undone.</p>
+          <p style="margin: 0">Merge <strong>Bea M</strong> into <strong>[account]</strong>? Their registrations, votes and seats move across. You can undo it later with Undo merge on the member's row: both people come back whole.<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
           <div style="display: flex; gap: 8px"><button class="btn" style="background: #FDB515">Yes, merge</button><button class="btn" style="background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #555">Cancel</button></div>
         </div>
       </section>
     </div>
   </main>
+  </div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1232px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
