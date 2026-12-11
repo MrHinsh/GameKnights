@@ -156,7 +156,16 @@
             <button @onclick="() => { Form = null; EditingId = null; }">Cancel</button>
             @if (EditingId is { } endId && !Form.Ended)
             {
-                <button class="danger" disabled="@Busy" @onclick="() => Run(() => End(endId))">End this series</button>
+                @* Ending is confirmed inline, as cancelling a night is. *@
+                @if (ConfirmEnd)
+                {
+                    <button class="danger" disabled="@Busy" @onclick="() => Run(() => End(endId))">Yes, end this series</button>
+                    <button class="link" @onclick="() => ConfirmEnd = false">Keep it</button>
+                }
+                else
+                {
+                    <button class="danger" disabled="@Busy" @onclick="() => ConfirmEnd = true">End this series</button>
+                }
             }
         </div>
     </section>
@@ -210,6 +219,7 @@
     private string? Status;
     private bool Live;
     private bool Busy;
+    private bool ConfirmEnd;
 
     /// <summary>Disables the buttons while a change is with the server, so it is not sent twice.</summary>
     private async Task Run(Func<Task> work)
@@ -292,6 +302,7 @@
     private void Edit(GameNightSeriesDto s)
     {
         EditingId = s.Id;
+        ConfirmEnd = false;
         Form = new SeriesForm
         {
             Name = s.Name, Venue = s.Venue, EveryWeeks = s.EveryWeeks, Monthly = s.WeekOfMonth is not null, WeekOfMonth = s.WeekOfMonth ?? 1, Weekday = s.Weekday, StartTime = s.StartTime, ClosingTime = s.ClosingTime,
@@ -348,7 +359,11 @@
 
     private async Task Unskip(Guid id, DateOnly d) => await Apply(await Api.UnskipDateAsync(id, d), $"{d:dddd d MMMM} is back on.");
 
-    private async Task End(Guid id) => await Apply(await Api.EndSeriesAsync(id), "Series ended. Nights already open stay.");
+    private async Task End(Guid id)
+    {
+        ConfirmEnd = false;
+        await Apply(await Api.EndSeriesAsync(id), "Series ended. Nights already open stay.");
+    }
 
     private async Task Apply(ApiResult<GameNightSeriesDto> r, string done)
     {

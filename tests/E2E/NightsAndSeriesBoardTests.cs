@@ -66,6 +66,14 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         var scrollWidth = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
         Assert.True(scrollWidth <= width, $"/organiser/series is {scrollWidth}px wide at {width}px.");
 
+        // Ending a series is confirmed inline; "Keep it" leaves it running (retest of 0.0.357).
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "End this series", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Yes, end this series" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Keep it" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Yes, end this series" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).Not.ToContainTextAsync("(ended)");
+
         // Put the sample club back: end the series and cancel its open night.
         using var scope = app.Services.CreateScope();
         var ct = TestContext.Current.CancellationToken;
