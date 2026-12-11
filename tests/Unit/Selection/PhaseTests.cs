@@ -267,5 +267,7 @@ public class PhaseTests
         public void RemoveBallot(Ballot ballot) => throw new NotSupportedException();
         public Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public void AddBallot(Ballot ballot) => throw new NotSupportedException();
+        public Task<GameKnights.Selection.Domain.Settings.NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public void AddNightSettings(GameKnights.Selection.Domain.Settings.NightSettings settings) => throw new NotSupportedException();
     }
 }

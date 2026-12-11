@@ -5,6 +5,7 @@ using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.Nominations;
 using GameKnights.Selection.Domain.Phases;
+using GameKnights.Selection.Domain.Settings;
 using GameKnights.Selection.Domain.Votes;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Data;
@@ -24,6 +25,7 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
     public DbSet<Phase> Phases => Set<Phase>();
     public DbSet<Nomination> Nominations => Set<Nomination>();
     public DbSet<Ballot> Ballots => Set<Ballot>();
+    public DbSet<NightSettings> NightSettings => Set<NightSettings>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -103,6 +105,12 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
                     .HasMaxLength(4000);
             }
         });
+        modelBuilder.Entity<NightSettings>(e =>
+        {
+            e.ToTable(TableName("NightSettings"));
+            e.HasKey(s => s.GameNightId);
+            e.Property(s => s.Mode).HasMaxLength(64);
+        });
         MapMergeRecords(modelBuilder);
     }
 }
@@ -132,6 +140,11 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
 
     public void AddBallot(Ballot ballot) => db.Ballots.Add(ballot);
 
+    public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) =>
+        db.NightSettings.FirstOrDefaultAsync(s => s.GameNightId == night, ct);
+
+    public void AddNightSettings(NightSettings settings) => db.NightSettings.Add(settings);
+
     public async Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct) =>
         await db.Ballots.Where(b => b.PersonId == person).ToListAsync(ct);
 
@@ -151,6 +164,7 @@ public static class SelectionModule
         services.AddScoped<SelectionContext>();
         // Each slot's options by name; the hosts register the options themselves.
         services.TryAddSingleton(typeof(OptionRegistry<>));
+        services.AddScoped<NightSettingsSnapshot>();
         services.AddScoped<SelectionOptions>();
         services.AddScoped<ISelectionQueries, SelectionQueries>();
         services.AddScoped<IRankOfferedGames, RankOfferedGames>();
@@ -159,6 +173,7 @@ public static class SelectionModule
         services.AddScoped<ILockPhases, LockPhases>();
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
+        services.AddScoped<IDomainEventHandler<GameNightOpened>, TakeNightSettings>();
         services.AddScoped<IMergeRecords<Ballot>>(sp => new MergeRecords<Ballot>(sp.GetRequiredService<SelectionDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedSelection>();
         services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedSelection>();

@@ -406,9 +406,10 @@ public sealed class ArrangeSeating(
         var ballots = (await selection.GetBallotsAsync(night, ct))
             .Select(b => new VoterBallot(b.PersonId, b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach)))
             .ToList();
-        var settings = await membership.GetClubSettingsAsync(ct);
+        // The points and ranks the night opened with (FR-021a, FR-040; T101), not the club's current settings.
+        var settings = await selection.GetNightSettingsAsync(night, ct);
         var tables = (await nights.GetAsync(night, ct))?.Tables;
-        var club = new PointsPerRank(settings.Borda.First, settings.Borda.Second, settings.Borda.Third, settings.Borda.Ok);
+        var club = new PointsPerRank(settings.BordaFirst, settings.BordaSecond, settings.BordaThird, settings.BordaOk);
         return (new TableBuildingInput(
             offers,
             ballots,

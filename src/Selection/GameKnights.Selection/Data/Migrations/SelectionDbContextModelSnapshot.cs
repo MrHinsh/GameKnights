@@ -118,6 +118,42 @@ namespace GameKnights.Selection.Data.Migrations
                     b.ToTable("selection_Phase", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.Selection.Domain.Settings.NightSettings", b =>
+                {
+                    b.Property<Guid>("GameNightId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MaxNominationsPerHost")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxRanks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsFirst")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsOk")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsSecond")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("PointsThird")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("GameNightId");
+
+                    b.ToTable("selection_NightSettings", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.Selection.Domain.Votes.Ballot", b =>
                 {
                     b.Property<Guid>("Id")

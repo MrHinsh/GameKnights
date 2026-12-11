@@ -78,6 +78,12 @@ public interface ISelectionQueries
     Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct);
     /// <summary>Every ballot. Organisers and Seating only: votes are private to the voter and organisers.</summary>
     Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>
+    /// The night's settings snapshot, taken when it opened (FR-040, FR-021a; T101): how many games each person
+    /// ranks and the points per rank and for OK. Read this for a night, never the club's current settings.
+    /// </summary>
+    Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
 }
 
 public interface IRankOfferedGames

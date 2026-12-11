@@ -64,7 +64,7 @@ public sealed class HostCallScreen(
             nightId.Value,
             night.Date,
             hostCall is null ? null : new PhaseView(hostCall.Kind.ToString(), hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString()),
-            settings.MaxNominationsPerHost,
+            (await selection.GetNightSettingsAsync(nightId, ct)).MaxNominationsPerHost,
             role == RoleDto.Organiser || hostCall?.State == PhaseStateDto.Open,
             mine.Where(m => details.ContainsKey(m.GameId))
                 .Select(m => new MyNominationView(

@@ -164,7 +164,8 @@ public sealed class OpenLinkScreen(
             offeredViews,
             nameOnly.Select(LinkView).ToList(),
             registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => LinkView(names[r.PersonId])).ToList(),
-            settings.MaxRanks,
+            // The ranks the night opened with (FR-040; T101), not the club's current setting.
+            (await selection.GetNightSettingsAsync(nightId, ct)).MaxRanks,
             participants,
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),

@@ -162,6 +162,19 @@ public class BuildTablesUseCaseTests
     }
 
     [Fact]
+    public async Task Points_and_ranks_come_from_the_nights_snapshot_not_the_clubs_current_settings()
+    {
+        // FR-021a, FR-040 (T101, CA-C2): the club's points change after the night opened; the night keeps its own.
+        _selection.NightSettings = new SelectionClubSettings(MaxRanks: 5, BordaFirst: 4, BordaSecond: 2, BordaThird: 1, BordaOk: 1);
+        _membership.Settings = _membership.Settings! with { Borda = new BordaWeights(9, 9, 9, 9), MaxRanks = 2 };
+
+        var voters = (await _seating.GetVotersAsync(_night, _organiser, Ct)).Value!;
+
+        Assert.Equal(new PointsPerRank(4, 2, 1, 1), voters.Points);
+        Assert.Equal(8m, voters.Offers.Single(o => o.GameId == _ark).Points);
+    }
+
+    [Fact]
     public async Task Tables_are_added_dropped_and_given_another_game_by_hand()
     {
         var added = (await _seating.AddTableAsync(_night, _arkOffer, _organiser, Ct)).Value!;
@@ -213,5 +226,7 @@ public class BuildTablesUseCaseTests
         public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Offered);
         public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(Ballots.FirstOrDefault(b => b.PersonId == person));
         public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Ballots);
+        public SelectionClubSettings NightSettings { get; set; } = new();
+        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(NightSettings);
     }
 }
