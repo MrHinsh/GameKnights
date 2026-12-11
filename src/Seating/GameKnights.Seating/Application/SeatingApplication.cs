@@ -580,16 +580,25 @@ public sealed class RecordPastTables(ISeatingRepository repo, IMembershipQueries
             return Refuse.Forbidden("organisers-only", "Only organisers can bring in the club's history.");
         }
 
-        if (await repo.GetAsync(night, ct) is { } existing)
-        {
-            return Refuse.Conflict("tables-exist", "That night already has tables.");
-        }
-
         var dtos = tables.Select((t, i) => new TableDto(i + 1, t.GameId, t.Host, t.MinPlayers, t.MaxPlayers,
             t.Seats.Prepend(t.Host).Distinct().ToList())).ToList();
         var now = clock.GetUtcNow();
-        var plan = SeatingPlan.Record(night, dtos, now);
-        repo.Add(plan);
+
+        // A night with a plan that never published (left unpublished, or opened by its series) takes the record; published tables are kept.
+        var plan = await repo.GetAsync(night, ct);
+        if (plan is not null)
+        {
+            if (plan.RecordAsRan(dtos, now) is { } refused)
+            {
+                return refused;
+            }
+        }
+        else
+        {
+            plan = SeatingPlan.Record(night, dtos, now);
+            repo.Add(plan);
+        }
+
         repo.Outbox.Add(new PastTablesRecorded(night, dtos.Count, dtos.Sum(t => t.Seats.Count), organiser) { OccurredAt = now });
         await repo.SaveAsync(ct);
         return Result<IReadOnlyList<TableDto>>.Ok(plan.PublishedView!);

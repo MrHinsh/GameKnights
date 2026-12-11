@@ -30,7 +30,7 @@ public sealed class ClubImport(
     IRecordGames recordGames,
     IFindAGame findGame,
     IRecordPastNights pastNights,
-    IRecordPastTables pastTables,
+    PastNightsHistory history,
     IGameNightQueries nights,
     IScheduleGameNight schedule,
     IScheduleNights scheduling,
@@ -343,23 +343,12 @@ public sealed class ClubImport(
         var noGame = 0;
         var noHost = 0;
         var counted = 0;
+        var nights = new List<PastNightsHistory.Night>();
         foreach (var night in (file.History ?? []).OrderBy(n => n.Date))
         {
             if (night.Attendees is not null || night.Cancelled is not null)
             {
                 counted++;
-            }
-
-            if (night.Date >= today)
-            {
-                warnings.Add($"{night.Date:yyyy-MM-dd} is not in the past, so it is not history; left out.");
-                continue;
-            }
-
-            if ((await pastNights.GetOnDateAsync(night.Date, ct)).Count > 0)
-            {
-                t("Past nights").Skipped++;
-                continue;
             }
 
             var tables = new List<PastTable>();
@@ -381,39 +370,22 @@ public sealed class ClubImport(
                 tables.Add(new PastTable(game.Id, host, game.MinPlayers, game.MaxPlayers, players.Where(p => p != host).Prepend(host).ToList()));
             }
 
-            var attendees = tables.SelectMany(x => x.Seats).Distinct().ToList();
-            t("Past nights").Added++;
-            if (tables.Count > 0)
-            {
-                t("Past tables").Added += tables.Count;
-            }
-
-            if (dry)
-            {
-                continue;
-            }
-
-            var recorded = await pastNights.RecordAsync(
-                new PastNight(night.Date, file.Club!.Start, settings.ClosingTime, settings.Venue, tables.Count, attendees,
-                    seriesByDay.TryGetValue(night.Date.DayOfWeek, out var series) ? series.Id : null, series.Name), organiser, ct);
-            if (!recorded.IsSuccess)
-            {
-                t("Past nights").Added--;
-                t("Past tables").Added -= tables.Count;
-                warnings.Add($"{night.Date:yyyy-MM-dd} was left out: {recorded.Refusal!.Message}");
-                continue;
-            }
-
-            if (tables.Count > 0)
-            {
-                var seated = await pastTables.RecordAsync(recorded.Value!.Id, tables, organiser, ct);
-                if (!seated.IsSuccess)
-                {
-                    t("Past tables").Added -= tables.Count;
-                    warnings.Add($"The tables of {night.Date:yyyy-MM-dd} were left out: {seated.Refusal!.Message}");
-                }
-            }
+            nights.Add(seriesByDay.TryGetValue(night.Date.DayOfWeek, out var series)
+                ? new PastNightsHistory.Night(night.Date, tables, series.Id, series.Name)
+                : new PastNightsHistory.Night(night.Date, tables));
         }
+
+        // Idempotent: a date that has a night keeps it, and gets the file's tables only when it has none published.
+        var outcome = await history.WriteAsync(nights, file.Club!.Start, settings.ClosingTime, settings.Venue, today, organiser, dry, ct);
+        t("Past nights").Added += outcome.NightsAdded;
+        t("Past nights").Skipped += outcome.NightsSkipped;
+        if (outcome.TablesAdded + outcome.TablesSkipped > 0)
+        {
+            t("Past tables").Added += outcome.TablesAdded;
+            t("Past tables").Skipped += outcome.TablesSkipped;
+        }
+
+        warnings.AddRange(outcome.Warnings);
 
         if (noGame > 0)
         {

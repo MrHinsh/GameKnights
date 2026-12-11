@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GameKnights.Api.Auth;
+using GameKnights.Api.Screens;
 using GameKnights.Workers.Dispatch;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
@@ -135,6 +136,8 @@ public static class SheetClub
         var accounts = sp.GetRequiredService<DevAccounts>();
         if ((await membership.GetClubSettingsAsync(ct)).SetUpComplete)
         {
+            // A club seeded before: its history is topped up, adding only the nights and tables it lacks.
+            await TopUpHistoryAsync(sp, data, ct);
             return null;
         }
 
@@ -192,11 +195,7 @@ public static class SheetClub
             await dispatcher.DispatchPendingAsync(ct);
         }
 
-        foreach (var night in (data.History ?? []).OrderBy(n => n.Date))
-        {
-            await ReplayAsync(sp, club, night, organiser, Member, seriesByDay.GetValueOrDefault(night.Date.DayOfWeek), ct);
-            await dispatcher.DispatchPendingAsync(ct);
-        }
+        await WriteHistoryAsync(sp, data, organiser, Member, seriesByDay, ct);
 
         foreach (var name in current.Hosts.Select(h => h.Name).Concat(votes.Select(v => v.Voter)))
         {
@@ -287,96 +286,104 @@ public static class SheetClub
     }
 
     /// <summary>
-    /// One past night as it happened: each table's host nominates its game, everyone registers, the
-    /// organiser sets the games that ran, seats the players and publishes. Tables whose game has no
-    /// BGG id are left out; a host runs one table, so a second table goes to one of its players.
+    /// The club's history as past nights (FR-052), through the same writer as the club import: each night is a
+    /// closed night with its tables published and its people seated. A table names its game by BGG id; its host
+    /// is the one named, or its first player. Idempotent: a date with a night keeps it and only gets tables it lacks.
     /// </summary>
-    private static async Task ReplayAsync(
-        IServiceProvider sp, ClubData club, NightData night, PersonId organiser, Func<string, Task<PersonId>> member,
-        GameNightSeriesDto? series, CancellationToken ct)
+    private static async Task WriteHistoryAsync(
+        IServiceProvider sp, Data data, PersonId organiser, Func<string, Task<PersonId>> member,
+        IReadOnlyDictionary<DayOfWeek, GameNightSeriesDto> seriesByDay, CancellationToken ct)
     {
-        var tables = new List<(GameId Game, PersonId Host, List<PersonId> Players)>();
+        var club = data.Club;
         var find = sp.GetRequiredService<IFindAGame>();
-        var hosts = new HashSet<PersonId>();
-        foreach (var t in night.Tables.Where(t => t.BggId is not null && (t.Players.Length > 0 || t.Host is not null)))
+        var games = new Dictionary<int, GameDto?>();
+        var nights = new List<PastNightsHistory.Night>();
+        foreach (var night in data.History ?? [])
         {
-            var game = await find.GetOrFetchAsync(t.BggId!.Value, ct);
-            if (!game.IsSuccess || tables.Any(x => x.Game == game.Value!.Id))
+            var tables = new List<PastTable>();
+            foreach (var t in night.Tables.Where(t => t.BggId is not null))
             {
-                continue;
+                if (!games.TryGetValue(t.BggId!.Value, out var game))
+                {
+                    game = games[t.BggId.Value] = (await find.GetOrFetchAsync(t.BggId.Value, ct)).Value;
+                }
+
+                var players = new List<PersonId>();
+                foreach (var p in t.Players.Where(p => p.Trim().Length > 0))
+                {
+                    players.Add(await member(p.Trim()));
+                }
+
+                PersonId? host = t.Host is { Length: > 0 } h ? await member(h.Trim()) : players.Count > 0 ? players[0] : null;
+                if (game is null || host is not { } hostId)
+                {
+                    continue;
+                }
+
+                tables.Add(new PastTable(game.Id, hostId, game.MinPlayers, game.MaxPlayers, players.Where(p => p != hostId).Prepend(hostId).ToList()));
             }
 
-            var players = new List<PersonId>();
-            foreach (var p in t.Players)
-            {
-                players.Add(await member(p));
-            }
-
-            var candidates = t.Host is null ? players : players.Prepend(await member(t.Host)).ToList();
-            var host = candidates.FirstOrDefault(p => !hosts.Contains(p));
-            if (host == default)
-            {
-                continue;
-            }
-
-            hosts.Add(host);
-            tables.Add((game.Value!.Id, host, players.Where(p => p != host).ToList()));
+            var series = seriesByDay.GetValueOrDefault(night.Date.DayOfWeek);
+            nights.Add(new PastNightsHistory.Night(night.Date, tables, series?.Id, series?.Name));
         }
 
-        if (tables.Count == 0)
+        var settings = await sp.GetRequiredService<IMembershipQueries>().GetClubSettingsAsync(ct);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).DateTime);
+        await sp.GetRequiredService<PastNightsHistory>().WriteAsync(nights, club.Start, club.Close, club.Venue, today, organiser, false, ct);
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(ct);
+    }
+
+    /// <summary>
+    /// A club seeded before this seed wrote its history: the history's nights and tables it lacks are added,
+    /// its people matched by name (anyone missing becomes a name-only member). Nothing already there changes.
+    /// </summary>
+    private static async Task TopUpHistoryAsync(IServiceProvider sp, Data data, CancellationToken ct)
+    {
+        if (data.History is not { Length: > 0 })
         {
             return;
         }
 
-        var scheduled = await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
-            new ScheduleGameNight(night.Date, club.Start, club.Close, club.Venue, Math.Max(club.Tables, tables.Count), null,
-                series?.Id, series?.Name), organiser, ct);
-        var id = scheduled.Value?.Id ?? throw new InvalidOperationException($"Could not schedule the past night {night.Date}: {scheduled.Refusal}");
-
-        var nominate = sp.GetRequiredService<INominate>();
-        foreach (var t in tables)
-        {
-            await nominate.NominateAsync(new NominateRequest(id, t.Game, true, null, null), t.Host, ct);
-        }
-
-        var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(id, PhaseKindDto.HostCall, organiser, ct);
-        var register = sp.GetRequiredService<IRegister>();
-        foreach (var p in tables.SelectMany(t => t.Players.Prepend(t.Host)).Distinct())
-        {
-            await register.RegisterAsync(id, p, organiser, Channel.Proxy, ct);
-        }
-
-        await phases.CloseAsync(id, PhaseKindDto.Voting, organiser, ct);
-
-        var offers = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(id, ct))
-            .SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.NominationId)))
-            .ToList();
-        var seating = sp.GetRequiredService<IArrangeSeating>();
-        var offerIds = tables
-            .Select(t => offers.FirstOrDefault(o => o.GameId == t.Game && o.Host == t.Host).NominationId)
-            .Where(o => o != Guid.Empty)
-            .ToList();
-        var draft = await seating.SetGamesThatRunAsync(id, offerIds, organiser, ct);
-        if (!draft.IsSuccess)
+        var organisers = await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct);
+        if (organisers.Count == 0)
         {
             return;
         }
 
-        foreach (var t in tables)
+        var organiser = organisers[0];
+        var peopleQueries = sp.GetRequiredService<IPeopleQueries>();
+        var known = new Dictionary<string, PersonId>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in await peopleQueries.GetAccountsAsync(ct))
         {
-            var table = draft.Value!.Draft.FirstOrDefault(d => d.GameId == t.Game && d.Host == t.Host);
-            if (table is null)
-            {
-                continue;
-            }
-
-            foreach (var p in t.Players)
-            {
-                await seating.SeatAsync(id, p, table.TableNo, organiser, ct);
-            }
+            known.TryAdd(a.DisplayName.Trim(), a.Id);
         }
 
-        await seating.PublishAsync(id, organiser, ct);
+        foreach (var n in await peopleQueries.GetNameOnlyMembersAsync(ct))
+        {
+            known.TryAdd(n.DisplayName.Trim(), n.Id);
+        }
+
+        var dispatcher = sp.GetRequiredService<OutboxDispatcher>();
+        async Task<PersonId> Member(string name)
+        {
+            if (!known.TryGetValue(name, out var id))
+            {
+                var added = await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, organiser, Channel.Proxy, ct);
+                id = added.Value!.Id;
+                await dispatcher.DispatchPendingAsync(ct);
+                known[name] = id;
+            }
+
+            return id;
+        }
+
+        var seriesByDay = new Dictionary<DayOfWeek, GameNightSeriesDto>();
+        foreach (var s in (await sp.GetRequiredService<IScheduleNights>().ListSeriesAsync(organiser, ct)).Value ?? [])
+        {
+            seriesByDay.TryAdd(s.Weekday, s);
+        }
+
+        await WriteHistoryAsync(sp, data, organiser, Member, seriesByDay, ct);
     }
 }

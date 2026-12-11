@@ -27,7 +27,7 @@ A club that already runs its nights in a Google Sheet has years of history: who 
 ./Build-ClubData.ps1 -Out ../../private/club-import/club-data.json
 ```
 
-The file has `club` (settings), `members`, `games` (BGG details), `history` (nights, each with tables: game, BGG id, host, players) and, for a scenario, `current` (this week's hosts, their games and ballots by BGG id). The Sheet seed (`Seed:Club` = Sheet) loads it, with the organiser as the only account and everyone else a name-only member; see `src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`.
+The file has `club` (settings), `members`, `games` (BGG details), `history` (nights, each with tables: game, BGG id, host, players) and, for a scenario, `current` (this week's hosts, their games and ballots by BGG id). The Sheet seed (`Seed:Club` = Sheet) loads it, with the organiser as the only account and everyone else a name-only member; see `src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`. The seed and the club import write `history` the same way (`PastNightsHistory`): each night is a closed past night with its tables published, so Past nights lists them all. Both are safe to run again: a seed on a club already set up, or a second import, adds only the nights and tables still missing, and fills in the tables of a night that has none published.
 
 ## What's left
 

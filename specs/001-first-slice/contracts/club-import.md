@@ -123,6 +123,13 @@ Id rules:
   2025 and 453740 in 2026).
 - One night can have two tables of the same game with different hosts.
 
+How a history night comes in (the club import and the Sheet seed alike, as built): each date before today
+becomes a closed night with its tables published (host first, then everyone seated), through GameNights'
+`IRecordPastNights` and Seating's `IRecordPastTables`. A table's host is `host`, or its first player when
+`host` is null; a table with no `bggId` is left out. Running it again adds nothing twice: a date that already
+has a night keeps it, and that night gets the file's tables only when it has none published (a night its
+series opened, or one left unpublished). Past nights (board 20) then lists every history night.
+
 ## `current`: this week
 
 | Field | Required | Notes |

@@ -39,7 +39,7 @@ else
     <section class="gn-hero" aria-labelledby="night-title">
         <div class="gn-hero-main">
             <p class="eyebrow">@View.ClubName · Game night@(View.Name is { Length: > 0 } title ? $" · {title}" : "")</p>
-            <h1 id="night-title" class="display">@View.Date.ToString("dddd") <span class="date">@View.Date.ToString("d MMMM")</span></h1>
+            <h1 id="night-title" class="display">@View.Date.ToString("dddd") <span class="date">@View.Date.ToString(View.Date < DateOnly.FromDateTime(DateTime.Today) ? "d MMMM yyyy" : "d MMMM")</span></h1>
             <p class="where">@View.StartTime.ToString("HH:mm")–@View.ClosingTime.ToString("HH:mm") · @View.Venue</p>
             <ul class="gn-phases" aria-label="Phases">
                 @foreach (var p in View.Phases)

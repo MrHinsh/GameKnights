@@ -277,6 +277,8 @@ public class PastNightsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Past nights", Exact = true })).ToBeVisibleAsync();
             var night = page.Locator("article.hi-night").First;
             await Assertions.Expect(night).ToContainTextAsync("Closed");
+            // The date shows its year, as in "Monday 12 October 2026" (board 20).
+            await Assertions.Expect(night.Locator("h2")).ToHaveTextAsync(DateTime.Today.AddDays(-7).ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB")));
             await Assertions.Expect(night.Locator(".hi-fact")).ToContainTextAsync(new Regex(@"\d+ tables? · \d+ seated"));
             await Assertions.Expect(night.GetByRole(AriaRole.Heading, new() { Name = game })).ToBeVisibleAsync();
             await MyPagesTests.NoSideScrollAsync(page);
@@ -293,6 +295,7 @@ public class PastNightsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await page.GetByRole(AriaRole.Button, new() { Name = "Show nights" }).ClickAsync();
             await Assertions.Expect(page.Locator("article.hi-night")).ToHaveCountAsync(1);
             await Assertions.Expect(page.Locator(".hi-filter .me-hint")).ToHaveTextAsync(new Regex($"^Showing 1 night with {Regex.Escape(part)}"));
+            await Assertions.Expect(page.Locator("article.hi-night h2")).ToHaveTextAsync(new Regex(@"^\w+day \d{1,2} \w+ \d{4}$"));
         }
 
         // Visitors don't see it: the page asks them to sign in.

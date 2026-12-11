@@ -210,6 +210,23 @@ public sealed class SeatingPlan
         return new() { Id = Guid.NewGuid(), GameNightId = night, _draft = list, _published = list.Select(t => t.Copy()).ToList(), PublishedAt = at };
     }
 
+    /// <summary>
+    /// A past night's tables as they ran, on a plan that never published any (a night run in the app but left
+    /// unpublished, or opened by its series): the draft and the published tables become the record.
+    /// </summary>
+    public Refusal? RecordAsRan(IEnumerable<TableDto> tables, DateTimeOffset at)
+    {
+        if (_published is { Count: > 0 })
+        {
+            return Refuse.Conflict("tables-exist", "That night already has tables.");
+        }
+
+        _draft = FromDtos(tables);
+        _published = _draft.Select(t => t.Copy()).ToList();
+        PublishedAt = at;
+        return null;
+    }
+
     public IReadOnlyList<TableDto> DraftView => _draft.Select(ToDto).ToList();
 
     public IReadOnlyList<TableDto>? PublishedView => _published?.Select(ToDto).ToList();

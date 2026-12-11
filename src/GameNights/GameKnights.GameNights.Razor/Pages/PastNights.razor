@@ -55,7 +55,7 @@
         {
             <article class="panel hi-night" aria-labelledby="@($"n-{n.GameNightId}")">
                 <div class="hi-head">
-                    <h2 id="@($"n-{n.GameNightId}")">@n.Date.ToString("dddd d MMMM", En)</h2>
+                    <h2 id="@($"n-{n.GameNightId}")">@n.Date.ToString("dddd d MMMM yyyy", En)</h2>
                     <span class="hi-when">@(n.Status == "Cancelled" ? n.Venue : $"{n.StartTime:HH\\:mm}–{n.ClosingTime:HH\\:mm} · {n.Venue}")</span>
                     @if (n.Status == "Cancelled")
                     {
