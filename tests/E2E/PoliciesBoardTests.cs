@@ -39,6 +39,33 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     }
 
     [Theory]
+    [InlineData("/organiser/placement-rules")]
+    [InlineData("night")]
+    public async Task A_weight_limit_changed_while_its_policy_is_off_is_saved(string where)
+    {
+        var path = where;
+        if (where is "night" or "series")
+        {
+            using var scope = app.Services.CreateScope();
+            var upcoming = await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct);
+            path = where == "night" ? $"/organiser/nights/{upcoming[1].Id.Value}/policies" : $"/organiser/series/{upcoming.First(n => n.SeriesId is not null).SeriesId}/policies";
+        }
+
+        var page = await app.OrganiserAtAsync(path, path);
+        var heavy = page.GetByLabel("Newcomers off heavy games", new() { Exact = false }).First;
+        await heavy.SetCheckedAsync(false);
+        var limit = page.GetByLabel("Weight limit (BGG)");
+        await limit.FillAsync(where == "night" ? "3.1" : "3.6");
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Save .*policies$") }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Policies saved.");
+
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByLabel("Weight limit (BGG)")).ToHaveValueAsync(where == "night" ? "3.1" : "3.6");
+        await Assertions.Expect(page.GetByLabel("Newcomers off heavy games", new() { Exact = false }).First).Not.ToBeCheckedAsync();
+    }
+
+    [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]
     public async Task A_nights_own_change_applies_after_it_opens_and_a_later_club_change_leaves_it(int width, int height)
