@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weight trend options (DRAFT) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1280px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:32px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+.help{margin:0;font-size:13px;font-weight:400;color:#555}
+h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
+.phone h2.sec{font-size:22px}
+.phone.card{padding:16px}
+.opt{display:flex;flex-direction:column;gap:12px}
+.opt h3{margin:0;font:900 22px Outfit,sans-serif}
+.row{display:flex;gap:24px;align-items:flex-start}
+.desk{width:780px}
+.phone{width:390px}
+.frame{display:flex;flex-direction:column;gap:6px}
+.ach{display:grid;grid-template-columns:20px 1fr;column-gap:6px}
+.yax{position:relative;height:140px;font-size:11px;color:#555}
+.yax span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.plot{position:relative;height:140px;border-bottom:1px solid #8C8C8C;background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),#E7E3D9 calc(25% - 1px) 25%)}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scroll{overflow-x:auto}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.det{margin:0;min-height:38px;font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:8px;padding:8px 10px}
+.hit{cursor:pointer}
+.hit:hover,.hit.on{filter:brightness(.8)}
+.flag{font-size:12px;font-weight:600;color:#8A2B0E}
+.scale{position:relative;height:44px;margin:8px 10px 0}
+.scale .ln{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:linear-gradient(to right,#9CCB8A,#F2C14E,#D9653B)}
+.scale .mk{position:absolute;top:8px;width:4px;height:28px;margin-left:-2px;border-radius:2px;cursor:pointer}
+.scale .mk b{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
+.scale .end{position:absolute;top:30px;font-size:11px;color:#555}
+.big{margin:0;font:900 20px Outfit,sans-serif}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl" style="color:#1767B5">Options · Stats · Weight trend <span class="draft">DRAFT</span></p>
+    <h1 style="margin:6px 0 0;font:900 40px/1.05 Outfit,sans-serif">Weight trend options 1–4 <span class="draft">DRAFT</span></h1>
+    <p style="margin:8px 0 0;font-size:16px;color:#3D3D3D">Four ways to show the BGG weight (1 light – 5 heavy) of what the club plays, with 2026 sample data. Each shows desktop (left) and a 390px phone (right). Charts use a vertical scale only; the range is in the heading. Tap any mark for details.</p>
+  </div>
+  <div id="opts"></div>
+</div>
+<script>
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const GAMES = [['Codenames',1.27],['Sky Team',1.92],['Splendor',1.79],['Azul',1.76],['Ticket to Ride',1.83],['Cascadia',1.85],['Cartographers',1.89],['Carcassonne',1.9],['The Crew',1.98],['Heat',2.19],['Catan',2.29],['7 Wonders',2.32],['Wingspan',2.45],['Everdell',2.8],['Viticulture',2.88],['Lost Ruins of Arnak',2.91],['Concordia',3.0],['Dune: Imperium',3.03],['Terraforming Mars',3.26],['Scythe',3.45],['Great Western Trail',3.71],['Ark Nova',3.77],['Root',3.8],['Brass: Birmingham',3.87],['Gloomhaven',3.91],['Spirit Island',4.08]];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// One night per Monday from 5 Jan 2026 to 7 Dec 2026, 4–7 tables each; heavier games drift in over the year.
+const nights = [];
+for (let k = 0; k < 49; k++) {
+  const d = new Date(Date.UTC(2026, 0, 5 + 7 * k));
+  const n = 4 + Math.floor(rnd() * 4), tables = [], bias = k / 48 * 0.35;
+  const noLight = k % 6 === 4;
+  while (tables.length < n) {
+    let g = GAMES[Math.min(GAMES.length - 1, Math.floor((rnd() * .8 + bias + rnd() * .3) * GAMES.length * .85))];
+    if (noLight && g[1] < 2.5) continue;
+    if (!tables.includes(g)) tables.push(g);
+  }
+  tables.sort((a, b) => a[1] - b[1]);
+  nights.push({ d, m: d.getUTCMonth(), tables, voted: k % 3 !== 2, t: 'Mon ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] });
+}
+const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const f1 = (x) => x.toFixed(1);
+const cls = (w) => w < 2 ? 0 : w <= 3 ? 1 : 2;
+const CL = [['Light', '#9CCB8A', 'under 2'], ['Medium', '#F2C14E', '2–3'], ['Heavy', '#D9653B', 'over 3']];
+const months = MON.map((mn, m) => {
+  const ns = nights.filter((x) => x.m === m), all = ns.flatMap((x) => x.tables);
+  const byC = [0, 1, 2].map((c) => all.filter((g) => cls(g[1]) === c));
+  const vn = ns.filter((x) => x.voted);
+  const run = vn.length ? avg(vn.flatMap((x) => x.tables.map((g) => g[1]))) : null;
+  const wanted = run === null ? null : run - 0.12 - 0.25 * Math.abs(Math.sin(m * 1.3));
+  return { m, mn, all, byC, run, wanted, nv: vn.length };
+}).filter((x) => x.all.length);
+const yScale = (lo, hi) => (v) => 100 - (v - lo) / (hi - lo) * 100;
+const yw = yScale(1, 5);
+function axis(labels) {
+  return '<div class="yax" aria-hidden="true">' + labels.map((l) => '<span style="bottom:' + l[1] + '%">' + l[0] + '</span>').join('') + '</div>';
+}
+const W5 = [[5, 100], [4, 75], [3, 50], [2, 25], [1, 0]];
+const listG = (gs) => gs.map((g) => g[0] + ' ' + f1(g[1])).join(', ');
+
+function opt1() {
+  const max = Math.max(...months.map((x) => x.all.length)), top = Math.ceil(max / 10) * 10;
+  const w = 100 / months.length;
+  let s = '';
+  months.forEach((mo, i) => {
+    let y = 100;
+    mo.byC.forEach((gs, c) => {
+      if (!gs.length) return;
+      const h = gs.length / top * 100; y -= h;
+      const names = [...new Set(gs.map((g) => g[0]))];
+      s += '<rect class="hit" x="' + (i * w + w * .15) + '" y="' + y + '" width="' + w * .7 + '" height="' + h + '" fill="' + CL[c][1] + '" data-d="' + mo.mn + ' · ' + CL[c][0] + ': ' + gs.length + ' tables · ' + names.join(', ') + '"></rect>';
+    });
+  });
+  return { title: 'Weight spread · Jan–Dec 2026', help: 'Tables run each month, by weight band.',
+    body: '<div class="key">' + CL.map((c) => '<span><i style="background:' + c[1] + '"></i>' + c[0] + ' (' + c[2] + ')</span>').join('') + '</div>' +
+      '<div class="ach">' + axis([[top, 100], [top / 2, 50], [0, 0]]) + '<div class="plot" role="img" aria-label="Tables per month by weight band"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + s + '</svg></div></div>',
+    def: 'Tap a segment to see its count and games.' };
+}
+function opt2(phone) {
+  const ns = phone ? nights.slice(-12) : nights, w = 100 / ns.length;
+  let s = '';
+  ns.forEach((nt, i) => {
+    const x = i * w + w / 2, lo = nt.tables[0][1], hi = nt.tables[nt.tables.length - 1][1];
+    const noL = lo >= 2.5, col = noL ? '#8A2B0E' : '#1767B5';
+    const d = nt.t + ' · ' + nt.tables.length + ' tables, ' + f1(lo) + '–' + f1(hi) + (noL ? ' · no light option' : '') + ' · ' + listG(nt.tables);
+    s += '<g class="hit" data-d="' + d + '"><rect x="' + (i * w) + '" y="0" width="' + w + '" height="100" fill="transparent"></rect>' +
+      '<line x1="' + x + '" x2="' + x + '" y1="' + yw(hi) + '" y2="' + yw(lo) + '" stroke="' + col + '" stroke-width="2" vector-effect="non-scaling-stroke"></line>' +
+      nt.tables.map((g) => '<ellipse cx="' + x + '" cy="' + yw(g[1]) + '" rx="' + (phone ? 1.1 : .45) + '" ry="2.2" fill="' + col + '"></ellipse>').join('') +
+      '</g>';
+  });
+  const flagged = ns.filter((nt) => nt.tables[0][1] >= 2.5).length;
+  return { title: 'Night mix · ' + ns[0].t + ' – ' + ns[ns.length - 1].t + ' 2026', help: (phone ? 'Last 12 nights. ' : '') + 'Each line runs from the lightest to the heaviest table; dots are tables. <span class="flag">Red: no light option</span> (no table under 2.5) on ' + flagged + ' nights.',
+    body: '<div class="ach">' + axis(W5) + '<div class="plot" role="img" aria-label="Weight range of tables each night"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + s + '</svg></div></div>',
+    def: 'Tap a night to see its tables.' };
+}
+function opt3() {
+  const ms = months.filter((x) => x.run !== null), w = 100 / ms.length;
+  const y24 = yScale(2, 4);
+  const pt = (k) => ms.map((mo, i) => [i * w + w / 2, y24(mo[k])]);
+  const r = pt('run'), v = pt('wanted');
+  const area = 'M' + r.map((p) => p.join(',')).join(' L') + ' L' + v.slice().reverse().map((p) => p.join(',')).join(' L') + 'Z';
+  const line = (p, c, dash) => '<polyline points="' + p.map((q) => q.join(',')).join(' ') + '" fill="none" stroke="' + c + '" stroke-width="2.5" vector-effect="non-scaling-stroke"' + (dash ? ' stroke-dasharray="5 4"' : '') + '></polyline>';
+  let hits = ms.map((mo, i) => '<rect class="hit" x="' + i * w + '" y="0" width="' + w + '" height="100" fill="transparent" data-d="' + mo.mn + ' · wanted ' + f1(mo.wanted) + ', run ' + f1(mo.run) + ' · gap ' + (mo.run - mo.wanted >= 0 ? '+' : '') + f1(mo.run - mo.wanted) + ' · ' + mo.nv + ' nights with votes"></rect>').join('');
+  return { title: 'Wanted vs run · Jan–Dec 2026', help: 'Average weight of games voted for and of games run, by month. Only counts nights with votes.',
+    body: '<div class="key"><span><i style="background:#1767B5"></i>Run</span><span><i style="background:#8C8C8C"></i>Wanted (voted for)</span><span><i style="background:rgba(217,101,59,.25)"></i>Gap</span></div>' +
+      '<div class="ach">' + axis([[4, 100], [3.5, 75], [3, 50], [2.5, 25], [2, 0]]) + '<div class="plot" role="img" aria-label="Average weight wanted and run by month"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
+      '<path fill="rgba(217,101,59,.25)" d="' + area + '"></path>' +
+      line(r, '#1767B5') + line(v, '#8C8C8C', true) + hits + '</svg></div></div>',
+    def: 'Tap a month to see both averages. Nights without votes are left out.' };
+}
+function opt4() {
+  const you = 3.12, club = 2.58, ym = [2.8, 2.9, 3.3, 3.0, 3.2, 3.4, 2.9, 3.1, 3.3, 3.2, 3.0, 3.3];
+  const px = (v) => (v - 1) / 4 * 100;
+  const sy = (v) => 100 - (v - 2.5) / 1.5 * 100, sw = 100 / ym.length;
+  const pts = ym.map((v, i) => [i * sw + sw / 2, sy(v)]);
+  return { title: 'Your weight · 2026', help: 'On the Me tab. Average BGG weight of the tables you played.',
+    body: '<p class="big">You play heavier than 80% of members</p>' +
+      '<div class="scale" role="img" aria-label="Your average 3.1 against the club average 2.6 on a 1 to 5 scale"><div class="ln"></div>' +
+      '<span class="end" style="left:0">1 light</span><span class="end" style="right:0">5 heavy</span>' +
+      '<div class="mk hit" style="left:' + px(club) + '%;background:#8C8C8C" data-d="Club average ' + f1(club) + ' across 41 members"><b style="color:#555">Club ' + f1(club) + '</b></div>' +
+      '<div class="mk hit" style="left:' + px(you) + '%;background:#1767B5" data-d="Your average ' + f1(you) + ' over 37 tables · heaviest Brass: Birmingham 3.9 · lightest Sky Team 1.9"><b style="color:#1767B5;font-weight:600">You ' + f1(you) + '</b></div></div>' +
+      '<div style="display:flex;align-items:center;gap:12px"><span class="help" style="white-space:nowrap">Monthly · 2.5–4</span><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="flex:1;height:36px;overflow:visible"><polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" fill="none" stroke="#1767B5" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>' +
+      ym.map((v, i) => '<rect class="hit" x="' + i * sw + '" y="0" width="' + sw + '" height="100" fill="transparent" data-d="' + MON[i] + ' · your average ' + f1(v) + '"></rect>').join('') + '</svg></div>',
+    def: 'Tap a marker or the trend for details.' };
+}
+const OPTS = [
+  { k: 1, name: 'Spread', desc: 'Stacked bars of Light, Medium and Heavy tables per month, with a legend.', f: opt1 },
+  { k: 2, name: 'Night mix', desc: 'Per night, a range line from the lightest to the heaviest table with a dot per table. Desktop shows every night; the phone shows the last 12. Nights with no table under 2.5 are flagged.', f: opt2 },
+  { k: 3, name: 'Wanted vs run', desc: 'Average weight voted for and run, by month, with the gap shaded. Only nights with votes count.', f: opt3 },
+  { k: 4, name: 'Your weight (Me tab)', desc: 'Your average against the club’s on a 1–5 scale, a percentile line and a monthly sparkline.', f: opt4 }
+];
+function card(o, phone) {
+  const c = o.f(phone);
+  return '<section class="card ' + (phone ? 'phone' : 'desk') + '"><h2 class="sec">' + c.title + '</h2><p class="help">' + c.help + '</p>' + c.body + '<p class="det" aria-live="polite" data-def="' + c.def + '">' + c.def + '</p></section>';
+}
+document.getElementById('opts').innerHTML = OPTS.map((o) =>
+  '<div class="opt" style="margin-bottom:32px"><h3>Option ' + o.k + ': ' + o.name + ' <span class="draft">DRAFT</span></h3><p class="help" style="font-size:14px">' + o.desc + '</p>' +
+  '<div class="row"><div class="frame"><p class="lbl" style="font-size:12px">Desktop</p>' + card(o, false) + '</div>' +
+  '<div class="frame"><p class="lbl" style="font-size:12px">Phone · 390px</p>' + card(o, true) + '</div></div></div>').join('');
+document.querySelectorAll('.hit').forEach((el) => {
+  el.setAttribute('tabindex', '0');
+  const go = () => {
+    const cd = el.closest('.card'), det = cd.querySelector('.det');
+    const was = el.classList.contains('on');
+    cd.querySelectorAll('.hit.on').forEach((x) => x.classList.remove('on'));
+    if (was) { det.textContent = det.dataset.def; return; }
+    el.classList.add('on'); det.textContent = el.dataset.d;
+  };
+  el.addEventListener('click', go);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+});
+</script>
+</body>
+</html>
