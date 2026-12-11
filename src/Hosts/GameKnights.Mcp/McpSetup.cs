@@ -47,7 +47,7 @@ public static class McpSetup
                 {
                     Resource = $"{request.Scheme}://{request.Host}{request.PathBase}{Path}",
                     AuthorizationServers = authorizationServer is null ? [] : [authorizationServer.ToString()],
-                    ScopesSupported = ["openid", "profile", "email"],
+                    ScopesSupported = ["openid", "profile", "email", "offline_access"], // offline_access: ChatGPT asks for it to get refresh tokens
                     ResourceName = "Game Knights club",
                 };
                 return Task.CompletedTask;
