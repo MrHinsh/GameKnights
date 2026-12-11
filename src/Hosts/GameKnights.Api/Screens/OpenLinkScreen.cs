@@ -269,7 +269,7 @@ public sealed class OpenLinkScreen(
     // The host call through the link: a name-only member nominates as themselves; an account holder's
     // nominations are changed only by them, signed in (FR-003, FR-012).
 
-    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, CancellationToken ct)
+    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes, CancellationToken ct)
     {
         var access = await ResolveLinkAsync(link, ct);
         if (!access.IsSuccess)
@@ -279,7 +279,7 @@ public sealed class OpenLinkScreen(
 
         var hits = await find.SearchAsync(query, ct);
         return hits.IsSuccess
-            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(await ClubInterestView.AddToAsync(collection, hits.Value!.Select(GameSearchHitView.From).ToList(), ct))
+            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct))
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!.Code, hits.Refusal.Message);
     }
 

@@ -32,7 +32,7 @@ internal static class GameMap
 {
     public static GameDto ToDto(this Game g) =>
         new(g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
-            g.Expansions.Select(e => new ExpansionLinkDto(e.BggId, e.Name)).ToList(), g.Mechanisms, g.Description, g.Link, g.AddedBy, g.TutorialLink);
+            g.Expansions.Select(e => new ExpansionLinkDto(e.BggId, e.Name)).ToList(), g.Mechanisms, g.Description, g.Link, g.AddedBy, g.TutorialLink, g.GameTypes);
 }
 
 public sealed partial class FindAGame(IGameRepository games, IGameReference reference, TimeProvider clock) : IFindAGame

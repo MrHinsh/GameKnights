@@ -84,6 +84,13 @@ public class ParityTests
         new("Selection", "Say which games on my picks I need taught or already know", ["GetBallotAsync", "GetMyBallotAsync", "SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_teach_answers"]),
         new("Selection", "Search, filter and sort the games offered", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "Search, filter and sort the games while picking", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        // Game type (T248, boards 32 and 32b): each game's type chips, and the shared finder's "Game type" filter.
+        new("Selection", "See each game's types, or Unclassified (T248)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Filter the games offered by game type (T248)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Filter the games by game type while picking (T248)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        new("Selection", "When hosting, filter the games found by game type (T248)", ["SearchGamesAsync"], HostCall, ["search_games"]),
+        new("Selection", "Give a game not on BGG its game types when adding or changing it (T248)", ["NominateAsync", "EditGameAsync"], HostCall, ["nominate_game", "edit_game"]),
+        new("Library", "Filter the club's Collection by game type (T248)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
         new("GameNights", "Find a person or game in who's coming, me first and hosts marked", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "When hosting, see for each game found how many members want to play it, which, and how many own it (board 7 v2)", ["SearchGamesAsync"], HostCall, ["search_games"]),

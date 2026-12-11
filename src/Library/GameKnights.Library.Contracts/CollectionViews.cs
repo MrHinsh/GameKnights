@@ -66,6 +66,6 @@ public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string>
 /// <summary>Turns a PersonId-carrying owner filter into the query the port takes.</summary>
 public static class CollectionQuery
 {
-    public static CollectionFilter Filter(string? name, string? complexity, Guid? owner, string? mechanism, int? page) =>
-        new(name, complexity, owner is { } o ? new PersonId(o) : null, mechanism, page ?? 1);
+    public static CollectionFilter Filter(string? name, string? complexity, Guid? owner, string? mechanism, int? page, IReadOnlyCollection<string>? gameTypes = null) =>
+        new(name, complexity, owner is { } o ? new PersonId(o) : null, mechanism, page ?? 1, GameTypes.NormaliseChoices(gameTypes));
 }

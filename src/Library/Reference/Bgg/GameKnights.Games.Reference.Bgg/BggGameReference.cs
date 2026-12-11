@@ -158,8 +158,32 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
                 .Where(m => m.Length > 0)
                 .ToList(),
             PlainText(item.Element("description")?.Value),
-            IsAddOn((string?)item.Attribute("type")));
+            IsAddOn((string?)item.Attribute("type")),
+            GameTypesOf(ratings));
     }
+
+    /// <summary>BGG's subdomains, named by their family ranks (T248); any other family rank is ignored.</summary>
+    private static readonly Dictionary<string, string> Subdomains = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["strategygames"] = GameTypes.Strategy,
+        ["thematic"] = GameTypes.Thematic,
+        ["wargames"] = GameTypes.Wargames,
+        ["familygames"] = GameTypes.Family,
+        ["partygames"] = GameTypes.Party,
+        ["abstracts"] = GameTypes.Abstract,
+        ["cgs"] = GameTypes.Customizable,
+        ["childrensgames"] = GameTypes.ChildrensGames,
+    };
+
+    /// <summary>
+    /// A game's types from the thing's <c>stats=1</c> ranks whose <c>type="family"</c> (FR-013, T248), ranked or
+    /// "Not Ranked" alike; none means Unclassified.
+    /// </summary>
+    public static IReadOnlyList<string> GameTypesOf(XElement? ratings) =>
+        GameTypes.Normalise(ratings?.Element("ranks")?.Elements("rank")
+            .Where(r => (string?)r.Attribute("type") == "family")
+            .Select(r => Subdomains.TryGetValue((string?)r.Attribute("name") ?? "", out var t) ? t : null)
+            .OfType<string>());
 
     /// <summary>BGG's description as plain text: entities decoded, line breaks kept, markup dropped.</summary>
     public static string? PlainText(string? description)

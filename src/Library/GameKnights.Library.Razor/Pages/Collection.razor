@@ -32,6 +32,19 @@
                 }
             </select>
         </label>
+        @* Game type (board 32, T248): choose several; a game matches any type chosen, and every other filter. *@
+        <div class="me-field co-choice">
+            <span id="co-types">Game type</span>
+            <details class="filter">
+                <summary aria-labelledby="co-types co-types-v"><span id="co-types-v">@(Types.Count > 0 ? string.Join(", ", Types.Select(GameTypes.Label)) : "Any")</span></summary>
+                <div class="choices" role="group" aria-label="Game types">
+                    @foreach (var t in GameTypes.Choices)
+                    {
+                        <button type="button" class="choice" aria-pressed="@(Types.Contains(t) ? "true" : "false")" @onclick="() => ToggleType(t)">@GameTypes.Label(t)</button>
+                    }
+                </div>
+            </details>
+        </div>
         <label class="me-field co-choice" for="co-owner">Host (owner)
             <select id="co-owner" @bind="Owner">
                 <option value="">Anyone</option>
@@ -109,6 +122,12 @@
                                         <span class="hi-fact">Details on the way</span>
                                     }
                                 </div>
+                                <div class="game-types" role="group" aria-label="Game type">
+                                    @foreach (var t in GameTypes.Shown(g.Game?.GameTypes))
+                                    {
+                                        <span class="@TypeClass(t)">@GameTypes.Label(t)</span>
+                                    }
+                                </div>
                                 @if (g.BggId is null)
                                 {
                                     <p class="me-hint">No mechanisms: not on BGG</p>
@@ -162,7 +181,17 @@
     [SupplyParameterFromQuery(Name = "complexity")] private string? ComplexityQuery { get; set; }
     [SupplyParameterFromQuery(Name = "owner")] private Guid? OwnerQuery { get; set; }
     [SupplyParameterFromQuery(Name = "mechanism")] private string? MechanismQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "gameTypes")] private string[]? TypesQuery { get; set; }
     [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
+
+    // The game types ticked, and those the shown games were found with (highlighted on the cards).
+    private List<string> Types = [];
+    private IReadOnlyList<string> ShownTypes = [];
+
+    private string TypeClass(string t) => "type-chip" + (t == GameTypes.Unclassified ? " none" : "") + (ShownTypes.Contains(t) ? " on" : "");
+
+    private void ToggleType(string type) =>
+        Types = Types.Contains(type) ? Types.Where(t => t != type).ToList() : [.. GameTypes.NormaliseChoices([.. Types, type])];
 
     private CollectionPageView? View;
     private string? Name;
@@ -174,7 +203,7 @@
     private string? Error;
     private string? Status;
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Name) || !string.IsNullOrEmpty(Complexity) || !string.IsNullOrEmpty(Owner) || !string.IsNullOrEmpty(Mechanism);
+    private bool Filtered => !string.IsNullOrWhiteSpace(Name) || !string.IsNullOrEmpty(Complexity) || !string.IsNullOrEmpty(Owner) || !string.IsNullOrEmpty(Mechanism) || Types.Count > 0;
 
     private int First => (View!.Page - 1) * View.PageSize + 1;
 
@@ -203,6 +232,7 @@
         Complexity = ComplexityQuery;
         Owner = OwnerQuery?.ToString();
         Mechanism = MechanismQuery;
+        Types = [.. GameTypes.NormaliseChoices(TypesQuery)];
         await Load(PageQuery ?? 1);
     }
 
@@ -210,7 +240,8 @@
     {
         var name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
         var owner = Guid.TryParse(Owner, out var o) ? o : (Guid?)null;
-        var r = await Api.GetCollectionAsync(name, NullIfEmpty(Complexity), owner, NullIfEmpty(Mechanism), page);
+        var types = Types.ToList();
+        var r = await Api.GetCollectionAsync(name, NullIfEmpty(Complexity), owner, NullIfEmpty(Mechanism), page, types);
         Error = r.Ok ? null : r.Message;
         View = r.Ok ? r.Value : View;
         if (r.Ok)
@@ -221,7 +252,9 @@
                 NullIfEmpty(Complexity),
                 owner is { } who ? View!.Owners.FirstOrDefault(x => x.Id == who)?.Name : null,
                 NullIfEmpty(Mechanism),
+                types.Count > 0 ? string.Join(" or ", types.Select(GameTypes.Label)) : null,
             }.Where(s => s is not null));
+            ShownTypes = types;
         }
 
         Status = r.Ok ? Summary : null;
@@ -237,6 +270,7 @@
         Complexity = null;
         Owner = null;
         Mechanism = null;
+        Types = [];
         return Load(1);
     }
 
@@ -247,6 +281,7 @@
             ["complexity"] = NullIfEmpty(Complexity),
             ["owner"] = NullIfEmpty(Owner),
             ["mechanism"] = NullIfEmpty(Mechanism),
+            ["gameTypes"] = Types.Count > 0 ? Types.ToArray() : null,
             ["page"] = page > 1 ? page : null,
         });
 

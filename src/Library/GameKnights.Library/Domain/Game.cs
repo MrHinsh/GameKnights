@@ -48,6 +48,14 @@ public sealed class Game
     /// <summary>BGG's description, as plain text, cached with the game (FR-013).</summary>
     public string? Description { get; private set; }
 
+    private List<string> _gameTypes = [];
+
+    /// <summary>
+    /// The game's types, BGG's subdomains (FR-013, T248): from BGG's family ranks for a BGG game, from whoever
+    /// adds or edits it for a game not on BGG. Empty shows as "Unclassified".
+    /// </summary>
+    public IReadOnlyList<string> GameTypes => _gameTypes;
+
     /// <summary>The longest description kept: enough for a hover card.</summary>
     public const int DescriptionLength = 4000;
 
@@ -71,6 +79,7 @@ public sealed class Game
         _expansions = (data.Expansions ?? []).Where(e => e.BggId > 0 && e.Name.Length > 0).DistinctBy(e => e.BggId).ToList();
         _mechanisms = (data.Mechanisms ?? []).Where(m => m.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         Description = data.Description is { Length: > 0 } d ? (d.Length > DescriptionLength ? d[..DescriptionLength] : d) : null;
+        _gameTypes = Contracts.GameTypes.Normalise(data.GameTypes).ToList();
         FetchedAt = now;
     }
 
@@ -92,6 +101,7 @@ public sealed class Game
         Weight = input.Weight ?? 0m;
         Link = string.IsNullOrWhiteSpace(input.Link) ? null : input.Link.Trim();
         ImageUrl = string.IsNullOrWhiteSpace(input.ImageUrl) ? null : input.ImageUrl.Trim();
+        _gameTypes = Contracts.GameTypes.Normalise(input.GameTypes).ToList();
         FetchedAt = now;
     }
 

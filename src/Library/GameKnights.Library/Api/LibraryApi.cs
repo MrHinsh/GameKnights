@@ -18,11 +18,11 @@ public static class LibraryApi
     {
         var api = app.MapGroup("/api").WithTags("Members").DisableAntiforgery();
 
-        api.MapGet("/games/search", async (string q, IFindAGame find, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await SearchAsync(find, collection, current, q, ct)));
+        api.MapGet("/games/search", async (string q, string[]? gameTypes, IFindAGame find, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
+            Http.From(await SearchAsync(find, collection, current, q, gameTypes, ct)));
 
-        api.MapGet("/collection", async (string? name, string? complexity, Guid? owner, string? mechanism, int? page, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await GetCollectionAsync(collection, current, CollectionQuery.Filter(name, complexity, owner, mechanism, page), ct)));
+        api.MapGet("/collection", async (string? name, string? complexity, Guid? owner, string? mechanism, string[]? gameTypes, int? page, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
+            Http.From(await GetCollectionAsync(collection, current, CollectionQuery.Filter(name, complexity, owner, mechanism, page, gameTypes), ct)));
 
         api.MapGet("/me/want-to-play", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, CancellationToken ct) =>
             Http.From(await GetMyWantToPlayAsync(collection, sync, current, ct)));
@@ -35,7 +35,7 @@ public static class LibraryApi
 
     private static ApiResult<T> MembersOnly<T>(string message) => ApiResult<T>.Fail("members-only", message);
 
-    private static async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchAsync(IFindAGame find, IClubCollection collection, ICurrentMember current, string query, CancellationToken ct)
+    private static async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchAsync(IFindAGame find, IClubCollection collection, ICurrentMember current, string query, string[]? gameTypes, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is null)
         {
@@ -44,7 +44,7 @@ public static class LibraryApi
 
         var hits = await find.SearchAsync(query, ct);
         return hits.IsSuccess
-            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(await ClubInterestView.AddToAsync(collection, hits.Value!.Select(GameSearchHitView.From).ToList(), ct))
+            ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct))
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!);
     }
 

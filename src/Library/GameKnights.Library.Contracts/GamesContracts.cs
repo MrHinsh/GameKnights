@@ -19,14 +19,16 @@ public sealed record GameDto(
     string? Description = null,
     string? Link = null,
     PersonId? AddedBy = null,
-    string? TutorialLink = null);
+    string? TutorialLink = null,
+    IReadOnlyList<string>? GameTypes = null);
 
 /// <summary>
 /// A game not on BGG, as its host describes it (FR-012d): name, player range and playing time; weight, a
 /// link and a picture are optional. With no weight, a rule that uses weight does not apply to it.
 /// </summary>
 public sealed record OwnGameInput(
-    string Name, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal? Weight = null, string? Link = null, string? ImageUrl = null);
+    string Name, int MinPlayers, int MaxPlayers, int PlayingTimeMinutes, decimal? Weight = null, string? Link = null, string? ImageUrl = null,
+    IReadOnlyList<string>? GameTypes = null);
 
 /// <summary>An expansion BGG lists for a game.</summary>
 public sealed record ExpansionLinkDto(int BggId, string Name);

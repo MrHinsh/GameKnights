@@ -238,7 +238,8 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
         (string.IsNullOrWhiteSpace(f.Name) || g.Name.Contains(f.Name.Trim(), StringComparison.OrdinalIgnoreCase))
         && (string.IsNullOrWhiteSpace(f.Complexity) || Band(g.Game?.Weight ?? 0m) == f.Complexity)
         && (f.Owner is not { } owner || g.Interest.Owners.Any(o => o.Id == owner) || g.AddedBy?.Id == owner)
-        && (string.IsNullOrWhiteSpace(f.Mechanism) || (g.Game?.Mechanisms ?? []).Contains(f.Mechanism, StringComparer.OrdinalIgnoreCase));
+        && (string.IsNullOrWhiteSpace(f.Mechanism) || (g.Game?.Mechanisms ?? []).Contains(f.Mechanism, StringComparer.OrdinalIgnoreCase))
+        && GameTypes.Matches(g.Game?.GameTypes, f.GameTypes);
 }
 
 /// <summary>

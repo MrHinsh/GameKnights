@@ -115,6 +115,32 @@ public sealed class RecordedBggStub : IGameReference
         [295947] = "https://cf.geekdo-images.com/MjeJZfulbsM1DSV3DrGJYA__original/img/B374C04Eip7fmQBGJzgiOTp-jyQ=/0x0/filters:format(jpeg)/pic5100691.jpg",
     };
 
+    /// <summary>
+    /// BGG's subdomains (game types, T248) for catalogue games, as BGG's family ranks name them; a game left out has
+    /// none and shows as Unclassified (Hamlet, as on board 32).
+    /// </summary>
+    public static IReadOnlyDictionary<int, string[]> Types { get; } = new Dictionary<int, string[]>
+    {
+        [13] = [GameTypes.Strategy, GameTypes.Family],
+        [822] = [GameTypes.Family],
+        [9209] = [GameTypes.Family],
+        [30549] = [GameTypes.Strategy],
+        [68448] = [GameTypes.Strategy, GameTypes.Family],
+        [148228] = [GameTypes.Strategy],
+        [167791] = [GameTypes.Strategy],
+        [174430] = [GameTypes.Strategy, GameTypes.Thematic],
+        [178900] = [GameTypes.Party],
+        [230802] = [GameTypes.Family, GameTypes.Abstract],
+        [266192] = [GameTypes.Strategy],
+        [224517] = [GameTypes.Strategy],
+        [173346] = [GameTypes.Strategy],
+        [342942] = [GameTypes.Strategy],
+        [295947] = [GameTypes.Family],
+        [284083] = [GameTypes.Family],
+        [209010] = [GameTypes.Thematic],
+        [391137] = [GameTypes.Strategy],
+    };
+
     public async Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
     {
         var found = new List<GameReferenceData>();
@@ -135,6 +161,11 @@ public sealed class RecordedBggStub : IGameReference
         if (found is not null && found.ImageUrl is null && Images.TryGetValue(bggId, out var image))
         {
             found = found with { ImageUrl = image };
+        }
+
+        if (found is not null && found.GameTypes is null && Types.TryGetValue(bggId, out var types))
+        {
+            found = found with { GameTypes = types };
         }
 
         return Task.FromResult(found is not null && found.Mechanisms is null && Details.TryGetValue(bggId, out var d)

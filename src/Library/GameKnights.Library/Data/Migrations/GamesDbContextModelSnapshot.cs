@@ -120,6 +120,12 @@ namespace GameKnights.Library.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Expansions");
 
+                    b.Property<string>("_gameTypes")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("GameTypes");
+
                     b.Property<string>("_mechanisms")
                         .IsRequired()
                         .HasColumnType("TEXT")

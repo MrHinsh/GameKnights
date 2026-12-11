@@ -1030,3 +1030,13 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
   .cn-backdrop { align-items: flex-end; padding: 0; }
   .cn-sheet { max-width: none; max-height: 85dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
 }
+
+/* Game type (boards 32 and 32b, T248): a card's type chips, the chosen ones highlighted, "Unclassified" muted. */
+.game-types { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.type-chip { display: inline-flex; align-items: center; padding: .2rem .65rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.type-chip.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.type-chip.none { background: transparent; color: var(--ink-muted); font-style: italic; }
+.own-types { border: 0; padding: 0; margin: 0; }
+.own-types legend { font-weight: 600; margin-bottom: .5rem; }
+/* On a phone a filter's choices open across the screen, so a filter further along the row (Game type) never runs off its edge. */
+@media (max-width: 40rem) { :has(> .filter) { position: relative; } .filter { position: static; } .filter .choices { left: 0; right: 0; width: auto; max-width: none; } }

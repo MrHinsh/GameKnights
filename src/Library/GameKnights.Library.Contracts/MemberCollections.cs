@@ -44,8 +44,9 @@ public sealed record ClubInterestDto(IReadOnlyList<PersonSummaryName> Owners, IR
 /// <summary>A member by id and display name.</summary>
 public sealed record PersonSummaryName(PersonId Id, string Name);
 
-/// <summary>The Collection page's filters (board 21). Page counts from 1.</summary>
-public sealed record CollectionFilter(string? Name = null, string? Complexity = null, PersonId? Owner = null, string? Mechanism = null, int Page = 1)
+/// <summary>The Collection page's filters (board 21; game types, any of them, from board 32, T248). Page counts from 1.</summary>
+public sealed record CollectionFilter(
+    string? Name = null, string? Complexity = null, PersonId? Owner = null, string? Mechanism = null, int Page = 1, IReadOnlyCollection<string>? GameTypes = null)
 {
     public const int PageSize = 24;
 }

@@ -85,7 +85,7 @@ else
         ["View"] = View,
         ["Who"] = Who,
         ["Games"] = Shown,
-        ["Card"] = (RenderFragment<OfferedGameView>)(g => @<GameCard Offered="g" />),
+        ["Card"] = (RenderFragment<OfferedGameView>)(g => @<GameCard Offered="g" ChosenTypes="Finder.GameTypes" />),
         ["Busy"] = Busy,
         ["Save"] = EventCallback.Factory.Create<BallotInput>(this, Save),
         ["Cancel"] = EventCallback.Factory.Create(this, () => Nav.NavigateTo(NightHref, forceLoad: true)),

@@ -29,7 +29,8 @@ public sealed record GameReferenceData(
     IReadOnlyList<ExpansionLink>? Expansions = null,
     IReadOnlyList<string>? Mechanisms = null,
     string? Description = null,
-    bool AddOn = false);
+    bool AddOn = false,
+    IReadOnlyList<string>? GameTypes = null);
 
 /// <summary>An expansion BGG links to a game.</summary>
 public sealed record ExpansionLink(int BggId, string Name);

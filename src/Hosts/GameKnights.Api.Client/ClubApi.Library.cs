@@ -9,7 +9,8 @@ public partial interface IClubApi
 {
     /// <summary>A page of the club's collection: members' BGG games and hosts' games not on BGG, filtered.</summary>
     Task<ApiResult<CollectionPageView>> GetCollectionAsync(
-        string? name = null, string? complexity = null, Guid? owner = null, string? mechanism = null, int page = 1, CancellationToken ct = default);
+        string? name = null, string? complexity = null, Guid? owner = null, string? mechanism = null, int page = 1,
+        IReadOnlyCollection<string>? gameTypes = null, CancellationToken ct = default);
 
     /// <summary>The signed-in member's own BGG want-to-play list, and how their collection sync stands.</summary>
     Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(CancellationToken ct = default);
@@ -21,7 +22,8 @@ public partial interface IClubApi
 public sealed partial class HttpClubApi
 {
     public Task<ApiResult<CollectionPageView>> GetCollectionAsync(
-        string? name = null, string? complexity = null, Guid? owner = null, string? mechanism = null, int page = 1, CancellationToken ct = default)
+        string? name = null, string? complexity = null, Guid? owner = null, string? mechanism = null, int page = 1,
+        IReadOnlyCollection<string>? gameTypes = null, CancellationToken ct = default)
     {
         var query = new List<string> { $"page={page.ToString(CultureInfo.InvariantCulture)}" };
         void Add(string key, string? value)
@@ -36,7 +38,7 @@ public sealed partial class HttpClubApi
         Add("complexity", complexity);
         Add("owner", owner?.ToString());
         Add("mechanism", mechanism);
-        return SendAsync<CollectionPageView>(HttpMethod.Get, "api/collection?" + string.Join('&', query), null, ct);
+        return SendAsync<CollectionPageView>(HttpMethod.Get, "api/collection?" + string.Join('&', query) + TypesQuery(gameTypes), null, ct);
     }
 
     public Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(CancellationToken ct = default) =>

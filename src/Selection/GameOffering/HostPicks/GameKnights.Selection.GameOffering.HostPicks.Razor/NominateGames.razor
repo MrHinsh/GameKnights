@@ -121,6 +121,23 @@
             <input id="q" @bind="Query" @bind:event="oninput" @onkeydown="SearchOnEnter" maxlength="200" />
             <button class="primary" disabled="@(Busy || (Query?.Trim().Length ?? 0) < 2)" @onclick="Search">Search</button>
         </div>
+        @* The shared finder's game type filter (board 32, T248): a game found matches any type chosen. *@
+        <div class="row" role="group" aria-label="Filter games found">
+            <details class="filter">
+                <summary>Game type@(Types.Count > 0 ? $" ({Types.Count})" : "")</summary>
+                <div class="choices" role="group" aria-label="Game type">
+                    @foreach (var t in GameTypes.Choices)
+                    {
+                        <button type="button" class="choice" aria-pressed="@(Types.Contains(t) ? "true" : "false")" disabled="@Busy" @onclick="() => ToggleType(t)">@GameTypes.Label(t)</button>
+                    }
+                </div>
+            </details>
+            @if (Types.Count > 0)
+            {
+                <span class="note">Game type: @string.Join(" or ", Types.Select(GameTypes.Label))</span>
+                <button type="button" class="link" disabled="@Busy" @onclick="ClearTypes">Clear game type</button>
+            }
+        </div>
         <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
         @if (View.Mine.Count >= View.MaxNominations)
         {
@@ -140,7 +157,7 @@
                     @if (h.Game is { } game)
                     {
                         <li>
-                            <GameCard Offered="@(new OfferedGameView(game, [], 0, true, []))" ShowVotes="false">
+                            <GameCard Offered="@(new OfferedGameView(game, [], 0, true, []))" ShowVotes="false" ChosenTypes="Types">
                                 @if (h.BggId is not null)
                                 {
                                     @* Board 7 v2: who wants to play it and how many own it, from members' BGG collections (T241). *@
@@ -164,7 +181,7 @@
                 }
                 @if (Hits.Count == 0)
                 {
-                    <li class="empty">No games found.</li>
+                    <li class="empty">@(Types.Count > 0 ? "No games of that type found. Clear the game type to see more." : "No games found.")</li>
                 }
             </ul>
         }
@@ -209,7 +226,7 @@
         Error = null;
         try
         {
-            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "") : await Api.SearchGamesAsync(Query ?? "");
+            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "", Types) : await Api.SearchGamesAsync(Query ?? "", Types);
             Hits = r.Value;
             Error = r.Ok ? null : r.Message;
             if (r.Ok)
@@ -220,6 +237,30 @@
         finally
         {
             Busy = false;
+        }
+    }
+
+    /// <summary>The game types chosen for the search (T248); any of them matches.</summary>
+    private List<string> Types = [];
+
+    /// <summary>A type is ticked or unticked: the games found are searched again with it.</summary>
+    private async Task ToggleType(string type)
+    {
+        Types = Types.Contains(type) ? Types.Where(t => t != type).ToList() : [.. GameTypes.NormaliseChoices([.. Types, type])];
+        await SearchAgain();
+    }
+
+    private async Task ClearTypes()
+    {
+        Types = [];
+        await SearchAgain();
+    }
+
+    private async Task SearchAgain()
+    {
+        if (Hits is not null && (Query?.Trim().Length ?? 0) >= 2)
+        {
+            await Search();
         }
     }
 
@@ -240,8 +281,9 @@
         public decimal? Weight { get; set; }
         public string? Link { get; set; }
         public string? Image { get; set; }
+        public List<string> Types { get; set; } = [];
 
-        public OwnGameInput Input => new(Name.Trim(), Min, Max, Minutes, Weight, Link, Image);
+        public OwnGameInput Input => new(Name.Trim(), Min, Max, Minutes, Weight, Link, Image, Types);
     }
 
     private OwnGame? Own;
@@ -260,6 +302,7 @@
         {
             Name = n.Game.Name, Min = n.Game.MinPlayers, Max = n.Game.MaxPlayers, Minutes = n.Game.PlayingTimeMinutes,
             Weight = n.Game.Weight > 0 ? n.Game.Weight : null, Link = n.Game.Link, Image = n.Game.ImageUrl,
+            Types = [.. n.Game.GameTypes ?? []],
         };
     }
 
@@ -297,6 +340,17 @@
             </div>
             <div class="field"><label for="own-link">Link (optional)</label><input id="own-link" type="url" maxlength="500" placeholder="https://" @bind="own.Link" /></div>
             <div class="field"><label for="own-image">Picture address (optional)</label><input id="own-image" type="url" maxlength="500" placeholder="https://" @bind="own.Image" /></div>
+            @* Its game types (board 32, T248): optional, choose any; none shows as Unclassified. *@
+            <fieldset class="own-types">
+                <legend>Game type (optional)</legend>
+                <div class="row wrap">
+                    @foreach (var t in GameTypes.All)
+                    {
+                        <button type="button" class="@(own.Types.Contains(t) ? "primary" : null)" aria-pressed="@(own.Types.Contains(t) ? "true" : "false")"
+                                @onclick="() => own.Types = own.Types.Contains(t) ? own.Types.Where(x => x != t).ToList() : [.. GameTypes.Normalise([.. own.Types, t])]">@GameTypes.Label(t)</button>
+                    }
+                </div>
+            </fieldset>
             <p class="note">It's saved in the club's games, so anyone can nominate it again. Without a weight, rules that use weight don't apply to it.</p>
             <div class="row">
                 <button type="submit" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(own.Name) || (EditingId is null && View.Mine.Count >= View.MaxNominations))">@(EditingId is null ? "Add and nominate" : "Save details")</button>

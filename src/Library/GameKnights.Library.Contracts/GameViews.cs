@@ -16,7 +16,8 @@ public sealed record GameView(
     string? Description = null,
     string? Link = null,
     Guid? AddedBy = null,
-    string? TutorialLink = null)
+    string? TutorialLink = null,
+    IReadOnlyList<string>? GameTypes = null)
 {
     /// <summary>The game's page on BoardGameGeek; null for a game not on BGG (FR-012d).</summary>
     public string? BggUrl => BggId is { } id ? $"https://boardgamegeek.com/boardgame/{id}" : null;
@@ -31,11 +32,18 @@ public sealed record GameSearchHitView(int? BggId, string Name, int? Year, GameV
     /// <summary>At most this many hits come back; type more of the name to narrow it.</summary>
     public const int MaxHits = 10;
 
+    /// <summary>
+    /// The hits of any chosen game type (T248), Unclassified matching a game with none; with no choice, every hit.
+    /// A hit without its details has no known types, so it is left out once a type is chosen.
+    /// </summary>
+    public static IReadOnlyList<GameSearchHitView> OfTypes(IReadOnlyList<GameSearchHitView> hits, IReadOnlyCollection<string>? gameTypes) =>
+        GameTypes.NormaliseChoices(gameTypes).Count == 0 ? hits : hits.Where(h => h.Game is { } g && GameTypes.Matches(g.GameTypes, gameTypes)).ToList();
+
     public static GameSearchHitView From(GameSearchHit h) => new(h.BggId, h.Name, h.Year, h.Game is { } g ? ToView(g) : null);
 
     public static GameView ToView(GameDto g) =>
         new(g.Id.Value, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
-            g.Mechanisms ?? [], g.Description, g.Link, g.AddedBy?.Value, g.TutorialLink);
+            g.Mechanisms ?? [], g.Description, g.Link, g.AddedBy?.Value, g.TutorialLink, g.GameTypes ?? []);
 }
 
 /// <summary>An expansion BGG lists for a game.</summary>

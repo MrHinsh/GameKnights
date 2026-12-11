@@ -14,6 +14,7 @@
     <div class="row" role="group" aria-label="Filter games">
         <span>Filter</span>
         @Filter("complexity", "Complexity", Finder.Complexity)
+        @Filter("gametype", "Game type", Finder.GameTypes)
         @Filter("host", "Host", Finder.Hosts)
         @Filter("mechanism", "BGG mechanisms", Finder.Mechanisms)
         <span class="note" aria-live="polite">@OfferedGameFinder.Shown(Shown, Games.Count)</span>
@@ -23,9 +24,9 @@
         <div class="row">
             @foreach (var (filter, choice) in Active())
             {
-                <span class="chip">@choice <button class="link" aria-label="@($"Remove filter {choice}")" @onclick="() => Toggle(filter, choice)">×</button></span>
+                <span class="chip">@Words(filter, choice) <button class="link" aria-label="@($"Remove filter {Words(filter, choice)}")" @onclick="() => Toggle(filter, choice)">×</button></span>
             }
-            <button class="link" @onclick="() => Change(Finder with { Complexity = null, Hosts = null, Mechanisms = null })">Clear all</button>
+            <button class="link" @onclick="() => Change(Finder with { Complexity = null, GameTypes = null, Hosts = null, Mechanisms = null })">Clear all</button>
         </div>
     }
 </div>
@@ -49,13 +50,14 @@
         <div class="choices" role="group" aria-label="@label">
             @foreach (var (choice, count) in OfferedGameFinder.Choices(Games, filter))
             {
-                <button class="choice" aria-pressed="@((chosen?.Contains(choice) ?? false) ? "true" : "false")" @onclick="() => Toggle(filter, choice)">@choice <span class="meta">@count</span></button>
+                <button class="choice" aria-pressed="@((chosen?.Contains(choice) ?? false) ? "true" : "false")" @onclick="() => Toggle(filter, choice)">@Words(filter, choice) <span class="meta">@count</span></button>
             }
         </div>
     </details>;
 
     private IEnumerable<(string Filter, string Choice)> Active() =>
         (Finder.Complexity ?? []).Select(c => ("complexity", c))
+            .Concat((Finder.GameTypes ?? []).Select(t => ("gametype", t)))
             .Concat((Finder.Hosts ?? []).Select(h => ("host", h)))
             .Concat((Finder.Mechanisms ?? []).Select(m => ("mechanism", m)));
 
@@ -65,9 +67,13 @@
     private Task Toggle(string filter, string choice) => Change(filter switch
     {
         "complexity" => Finder with { Complexity = Flip(Finder.Complexity, choice) },
+        "gametype" => Finder with { GameTypes = Flip(Finder.GameTypes, choice) },
         "host" => Finder with { Hosts = Flip(Finder.Hosts, choice) },
         _ => Finder with { Mechanisms = Flip(Finder.Mechanisms, choice) },
     });
+
+    /// <summary>A choice as people read it: "Children's" for the ChildrensGames type (T248).</summary>
+    private static string Words(string filter, string choice) => filter == "gametype" ? GameTypes.Label(choice) : choice;
 
     private Task Change(OfferedGameFinder finder) => FinderChanged.InvokeAsync(finder);
 }

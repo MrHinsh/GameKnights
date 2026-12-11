@@ -46,6 +46,13 @@
                 <span class="not-on-bgg">Not on BGG</span>
             }
         </p>
+        @* The game's types (boards 32 and 32b, T248): "Unclassified" when it has none; a type chosen in the finder is highlighted. *@
+        <div class="game-types" role="group" aria-label="Game type">
+            @foreach (var t in GameTypes.Shown(Offered.Game.GameTypes))
+            {
+                <span class="@TypeClass(t)">@GameTypes.Label(t)</span>
+            }
+        </div>
         @if (!Offered.FitsTheNight)
         {
             <p class="note">May run past closing time</p>
@@ -87,6 +94,12 @@
 
     /// <summary>Anything under the card, such as the vote screen's pick buttons.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The game types chosen in the finder, highlighted on the card (board 32).</summary>
+    [Parameter] public IReadOnlyCollection<string>? ChosenTypes { get; set; }
+
+    private string TypeClass(string type) =>
+        "type-chip" + (type == GameTypes.Unclassified ? " none" : "") + (ChosenTypes?.Contains(type) == true ? " on" : "");
 
     private string AboutId => $"about-{Offered.Game.Id:N}";
 
