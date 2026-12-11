@@ -39,6 +39,18 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Remove filter Cooperative Game" }).ClickAsync();
         await Assertions.Expect(games).ToHaveCountAsync(total);
 
+        // Escape closes the filter drop-down and gives focus back to it (hand test of 445c13e).
+        var mechanisms = page.Locator("details.filter", new() { Has = page.Locator("summary", new() { HasText = "BGG mechanisms" }) });
+        if (await mechanisms.GetAttributeAsync("open") is null)
+        {
+            await mechanisms.Locator("summary").ClickAsync();
+        }
+
+        await mechanisms.GetByRole(AriaRole.Button).First.FocusAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(mechanisms).Not.ToHaveAttributeAsync("open", "");
+        await Assertions.Expect(mechanisms.Locator("summary")).ToBeFocusedAsync();
+
         // BGG's mechanisms and description on keyboard focus (FR-013).
         var wingspan = games.Filter(new() { HasText = "Wingspan" });
         await wingspan.Locator(".about").FocusAsync();
