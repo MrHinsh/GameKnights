@@ -181,6 +181,10 @@ public class ParityTests
         new("Notifications", "Turn browser notifications on or off in this browser", ["GetMyBrowserPushAsync", "SubscribeMyBrowserAsync", "UnsubscribeMyBrowserAsync"], "/me/notifications", [],
             NoToolBecause: "A push subscription belongs to a browser, which only the browser can make; an AI assistant has none to give."),
 
+        // Stats (board 34, T249)
+        new("Stats", "See the club's stats for a year or all time, as last computed", ["GetClubStatsAsync"], "/stats", ["get_club_stats"]),
+        new("Stats", "See my own stats for a year or all time: only mine, played with most included", ["GetMyStatsAsync"], "/stats", ["get_my_stats"]),
+
         // The AI front end's own setup (T155)
         new("People", "Set up an AI assistant", [], "/me/ai-assistant", [],
             NoToolBecause: "MCP setup instructions are only meaningful on the web: an assistant needs them before it can connect."),

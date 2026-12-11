@@ -12,7 +12,7 @@ namespace GameKnights.Tests.Architecture;
 public class BoundaryTests
 {
     /// <summary>Query order: a capability may read only the capabilities before it.</summary>
-    internal static readonly string[] Capabilities = ["People", "Membership", "Library", "GameNights", "Selection", "Seating", "Notifications"];
+    internal static readonly string[] Capabilities = ["People", "Membership", "Library", "GameNights", "Selection", "Seating", "Notifications", "Stats"];
 
     /// <summary>
     /// Every option project and the capabilities whose Contracts it may reference. The rule is one: its
@@ -261,12 +261,12 @@ public class BoundaryTests
     [Fact]
     public void Every_capability_with_screens_has_its_Razor_project()
     {
-        foreach (var capability in new[] { "GameNights", "Selection", "Library", "Seating", "Membership", "Notifications" })
+        foreach (var capability in new[] { "GameNights", "Selection", "Library", "Seating", "Membership", "Notifications", "Stats" })
         {
             Assert.Contains($"GameKnights.{capability}.Razor", FrontEnds());
         }
 
-        foreach (var capability in new[] { "People", "GameNights", "Selection", "Seating", "Membership" })
+        foreach (var capability in new[] { "People", "GameNights", "Selection", "Seating", "Membership", "Stats" })
         {
             Assert.Contains($"GameKnights.{capability}.Mcp", FrontEnds());
         }

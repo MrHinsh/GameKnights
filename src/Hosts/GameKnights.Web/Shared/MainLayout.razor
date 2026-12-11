@@ -18,7 +18,7 @@
         <header class="topbar @(Area == "" ? "" : "wide")"><div class="topbar-in">
             <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
             <nav class="areas" aria-label="Main">
-                <a href="@NightsHref" class="@(Area == "" ? "active" : null)" aria-current="@(Area == "" && !OnPastNights && !OnCollection ? "page" : null)">Nights</a>
+                <a href="@NightsHref" class="@(Area == "" ? "active" : null)" aria-current="@(Area == "" && !OnPastNights && !OnCollection && Path != "/stats" ? "page" : null)">Nights</a>
 
                 @if (organiser)
                 {
@@ -35,6 +35,8 @@
             @if (context.User.IsInRole("Member"))
             {
                 <a href="/collection" class="areas-sub @(OnCollection ? "active" : null)" aria-current="@(OnCollection ? "page" : null)">Collection</a>
+                @* Stats (board 34): a header link on a wide screen, under Me on a phone. *@
+                <a href="/stats" class="areas-sub @(Path == "/stats" ? "active" : null)" aria-current="@(Path == "/stats" ? "page" : null)">Stats</a>
             }
             <button type="button" class="link me-toggle" popovertarget="me-menu">@context.User.Identity?.Name <span aria-hidden="true">▾</span></button>
         </div></header>
@@ -47,6 +49,7 @@
             @if (context.User.IsInRole("Member"))
             {
                 <a href="/collection" class="me-past">Collection</a>
+                <a href="/stats" class="me-past">Stats</a>
             }
             @if (admin)
             {

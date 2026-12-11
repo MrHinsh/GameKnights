@@ -18,5 +18,6 @@ public static class McpAssemblies
         typeof(GameKnights.Membership.Mcp.OrganiserTools).Assembly,
         typeof(GameKnights.Notifications.Mcp.EmailTools).Assembly,
         typeof(GameKnights.Library.Mcp.CollectionTools).Assembly,
+        typeof(GameKnights.Stats.Mcp.StatsTools).Assembly,
     ];
 }

@@ -17,6 +17,7 @@ using GameKnights.Games.Reference.Recorded;
 using GameKnights.Membership.Data;
 using GameKnights.Notifications.Data;
 using GameKnights.Notifications.Channels.Email;
+using GameKnights.Stats.Data;
 using GameKnights.People.Data;
 using GameKnights.SharedKernel.LiveUpdates.SignalR;
 using GameKnights.Seating.Data;
@@ -55,7 +56,8 @@ services
     .AddModuleDbContext<GameNightsDbContext>(config)
     .AddModuleDbContext<SelectionDbContext>(config)
     .AddModuleDbContext<SeatingDbContext>(config)
-    .AddModuleDbContext<NotificationsDbContext>(config);
+    .AddModuleDbContext<NotificationsDbContext>(config)
+    .AddModuleDbContext<GameKnights.Stats.Data.StatsDbContext>(config);
 services
     .AddPeopleModule()
     .AddMembershipModule()
@@ -63,7 +65,8 @@ services
     .AddGameNightsModule()
     .AddSelectionModule()
     .AddSeatingModule()
-    .AddNotificationsModule();
+    .AddNotificationsModule()
+    .AddStatsModule();
 
 // Options, one per slot today; the club's settings choose among them by name (docs/design.md, Extension points).
 services.AddSingleton<ISelectionMode, Democracy>();
@@ -159,6 +162,8 @@ if (config.GetValue("Workers:Enabled", true))
     services.AddHostedService<MinuteWorker>();
     services.AddHostedService<MessageWorker>();
     services.AddHostedService<BackupWorker>();
+    // Stats (T249): recomputes the periods changes marked out of date, in the background.
+    services.AddHostedService<StatsWorker>();
 }
 
 // The API: sign-in, screens and the API description.

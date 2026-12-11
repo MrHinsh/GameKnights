@@ -88,6 +88,12 @@
     <Project Path="src/Notifications/GameKnights.Notifications.Contracts/GameKnights.Notifications.Contracts.csproj" />
     <Project Path="src/Notifications/GameKnights.Notifications/GameKnights.Notifications.csproj" />
   </Folder>
+  <Folder Name="/src/Stats/">
+    <Project Path="src/Stats/GameKnights.Stats.Contracts/GameKnights.Stats.Contracts.csproj" />
+    <Project Path="src/Stats/GameKnights.Stats.Mcp/GameKnights.Stats.Mcp.csproj" />
+    <Project Path="src/Stats/GameKnights.Stats.Razor/GameKnights.Stats.Razor.csproj" />
+    <Project Path="src/Stats/GameKnights.Stats/GameKnights.Stats.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Architecture/Architecture.csproj" />
     <Project Path="tests/E2E/E2E.csproj" />

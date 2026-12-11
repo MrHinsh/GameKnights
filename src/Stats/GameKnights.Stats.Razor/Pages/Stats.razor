@@ -1,0 +1,359 @@
+@page "/stats"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@rendermode InteractiveServer
+@inject IClubApi Api
+
+<PageTitle>Stats</PageTitle>
+
+@* Board 34, Stats (docs/design-canvas/Stats.dc.html) and phone 34b (StatsPhone.dc.html), approved 2026-12-11 (T249):
+   the club's stats and your own, for a year or all time, as last computed. Reads never compute; the stats are
+   stored and recomputed in the background when tables are published, a night is imported or cancelled, or people
+   are merged. *@
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+<div class="me-page wide st-page">
+    <div class="st-top">
+        <div class="st-title">
+            <p class="hi-club">@ClubName</p>
+            <h1>Stats</h1>
+            <p class="lead">What the club has played, offered and voted for, and how your own nights have gone.</p>
+        </div>
+        <label class="me-field st-year" for="st-year">Year
+            <select id="st-year" value="@Period" @onchange="ChangeYear">
+                @foreach (var y in Years)
+                {
+                    <option value="@y">@y</option>
+                }
+                <option value="all">All time</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="st-tabs" role="tablist" aria-label="Whose stats">
+        <button type="button" role="tab" id="tab-club" aria-controls="panel-club" aria-selected="@(Tab == "club" ? "true" : "false")" tabindex="@(Tab == "club" ? 0 : -1)" @onclick="@(() => Show("club"))">Club</button>
+        <button type="button" role="tab" id="tab-me" aria-controls="panel-me" aria-selected="@(Tab == "me" ? "true" : "false")" tabindex="@(Tab == "me" ? 0 : -1)" @onclick="@(() => Show("me"))">Me</button>
+    </div>
+
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+
+    @if (Club is null || Me is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else if (!Club.Ready)
+    {
+        <p class="note">The stats are being worked out for the first time. Come back in a minute.</p>
+    }
+    else
+    {
+        <p class="me-hint st-updated">Updated @Updated(Tab == "club" ? Club.UpdatedAt : Me.UpdatedAt)</p>
+        @if (Tab == "club")
+        {
+            var c = Club;
+            <div id="panel-club" role="tabpanel" aria-labelledby="tab-club" class="st-panel">
+                <div class="st-nums">
+                    <div class="st-num"><strong>@c.Nights</strong><span>nights</span></div>
+                    <div class="st-num"><strong>@c.Plays</strong><span>plays (tables run)</span></div>
+                    <div class="st-num"><strong>@c.UniqueGames</strong><span>unique games</span></div>
+                    <div class="st-num"><strong>@c.TablesPerNight.ToString("0.0", En)</strong><span>tables a night, on average</span></div>
+                </div>
+
+                <div class="st-grid2">
+                    <section class="panel" aria-labelledby="st-mp">
+                        <h2 id="st-mp">Most played</h2>
+                        <p class="me-hint">Tables run, @Label.</p>
+                        <Bars Rows="c.MostPlayed" />
+                    </section>
+                    <section class="panel" aria-labelledby="st-mw">
+                        <h2 id="st-mw">Most wanted</h2>
+                        <p class="me-hint">Vote points (3 for a 1st choice, 2 for 2nd, 1 for 3rd), @Label.</p>
+                        <Bars Rows="c.MostWanted" Second="true" />
+                    </section>
+                </div>
+
+                <div class="st-grid3">
+                    <section class="panel" aria-labelledby="st-mn">
+                        <h2 id="st-mn">Most nominated</h2>
+                        <p class="me-hint">Times a host offered it.</p>
+                        @if (c.MostNominated.Count == 0)
+                        {
+                            <p class="me-hint">No nominations @Label.</p>
+                        }
+                        <ol class="st-list">
+                            @foreach (var g in c.MostNominated)
+                            {
+                                <li><span>@g.Name</span><strong>@g.Value</strong></li>
+                            }
+                        </ol>
+                        <p class="st-lbl">Offered but never run</p>
+                        @if (c.NeverRun.Count == 0)
+                        {
+                            <p class="me-hint">Every game offered got a table.</p>
+                        }
+                        <ul class="st-list">
+                            @foreach (var g in c.NeverRun)
+                            {
+                                <li><span>@g.Name</span><span class="me-hint">offered @(g.Value)×</span></li>
+                            }
+                        </ul>
+                    </section>
+                    <section class="panel" aria-labelledby="st-hg">
+                        <h2 id="st-hg">Hidden gems</h2>
+                        <p class="me-hint">High points each time offered, rarely run. A tip for hosts.</p>
+                        @if (c.HiddenGems.Count == 0)
+                        {
+                            <p class="me-hint">None yet.</p>
+                        }
+                        <ul class="st-list">
+                            @foreach (var g in c.HiddenGems)
+                            {
+                                <li><span>@g.Name</span><span class="me-hint">@g.PointsPerOffer.ToString("0.#", En) pts an offer · run @(g.Run)×</span></li>
+                            }
+                        </ul>
+                    </section>
+                    <section class="panel" aria-labelledby="st-nw">
+                        <h2 id="st-nw">New to the club</h2>
+                        <p class="me-hint">@c.NewGamesCount @(c.NewGamesCount == 1 ? "game" : "games") had their first table @Label. Newest first.</p>
+                        <ul class="st-chips">
+                            @foreach (var g in c.NewGames)
+                            {
+                                <li>@g</li>
+                            }
+                        </ul>
+                    </section>
+                </div>
+
+                <section class="panel" aria-labelledby="st-gp">
+                    <h2 id="st-gp">Got their pick</h2>
+                    <p class="me-hint">Of everyone seated who voted, @Label: which of their choices they sat at.</p>
+                    <Picks Shares="c.Picks" Long="true" />
+                </section>
+
+                <div class="st-grid2">
+                    <section class="panel" aria-labelledby="st-at">
+                        <h2 id="st-at">Attendance per night</h2>
+                        <p class="me-hint">People signed up and not withdrawn, each night @Label.@(c.Attendance.Count > 0 ? $" Busiest: {c.Attendance.Max(a => a.People)} people." : "")</p>
+                        @{ var most = Math.Max(1, c.Attendance.Count == 0 ? 1 : c.Attendance.Max(a => a.People)); }
+                        <div class="st-cols" role="img" aria-label="Attendance per night">
+                            @foreach (var a in c.Attendance)
+                            {
+                                <div style="height: @(Pct(a.People, most))%" title="@a.Date.ToString("d MMM yyyy", En): @a.People people"></div>
+                            }
+                        </div>
+                        <p class="me-hint">Counts sign-ups; check-in is not built yet.</p>
+                    </section>
+                    <section class="panel" aria-labelledby="st-wt">
+                        <h2 id="st-wt">Weight trend</h2>
+                        <p class="me-hint">Average BGG weight of the games run, by month (@Label).</p>
+                        @{ var heaviest = Math.Max(1m, c.WeightByMonth.Select(m => m.Weight ?? 0).DefaultIfEmpty(0).Max()); }
+                        <div class="st-months" role="img" aria-label="Average weight by month">
+                            @foreach (var m in c.WeightByMonth)
+                            {
+                                <div><span>@(m.Weight is { } w ? w.ToString("0.0", En) : "–")</span><b style="height: @(m.Weight is { } x ? (int)Math.Round(x / heaviest * 100) : 0)%"></b><span class="me-hint">@Months[m.Month - 1]</span></div>
+                            }
+                        </div>
+                    </section>
+                </div>
+
+                <div class="st-grid2">
+                    <section class="panel" aria-labelledby="st-th">
+                        <h2 id="st-th">Top hosts</h2>
+                        <p class="me-hint">Tables hosted, @Label. Thank you. Top 5 only.</p>
+                        <ol class="st-list">
+                            @foreach (var (h, i) in c.TopHosts.Select((h, i) => (h, i)))
+                            {
+                                <li><span>@(i + 1). @h.Name</span><strong>@h.Value @(h.Value == 1 ? "table" : "tables")</strong></li>
+                            }
+                        </ol>
+                    </section>
+                    <section class="panel" aria-labelledby="st-ps">
+                        <h2 id="st-ps">Play streaks</h2>
+                        <p class="me-hint">Games run the most club nights in a row.</p>
+                        @if (c.Streaks.Count == 0)
+                        {
+                            <p class="me-hint">No game has run two nights in a row @Label.</p>
+                        }
+                        <ol class="st-list">
+                            @foreach (var s in c.Streaks)
+                            {
+                                <li><span>@s.Name</span><span><strong>@s.Nights nights</strong> <span class="me-hint">@Span(s.From, s.To)</span></span></li>
+                            }
+                        </ol>
+                    </section>
+                </div>
+            </div>
+        }
+        else
+        {
+            var m = Me;
+            <div id="panel-me" role="tabpanel" aria-labelledby="tab-me" class="st-panel">
+                <p class="me-hint">Signed in as @MyName. Only you see this tab.</p>
+                <div class="st-nums">
+                    <div class="st-num"><strong>@m.NightsAttended</strong><span>nights attended</span></div>
+                    <div class="st-num"><strong>@m.LongestStreak</strong><span>longest streak (nights in a row)</span></div>
+                    <div class="st-num"><strong>@m.CurrentStreak</strong><span>current streak</span></div>
+                    <div class="st-num"><strong>@m.GamesPlayed</strong><span>games played</span></div>
+                </div>
+
+                <div class="st-grid2">
+                    <section class="panel" aria-labelledby="st-mg">
+                        <h2 id="st-mg">My games</h2>
+                        <p class="st-facts"><span class="hi-fact">@m.UniqueGames unique games</span><span class="hi-fact">H-index @m.HIndex</span><span class="hi-fact">@m.PlayedFivePlus played 5+ times</span><span class="hi-fact">@m.PlayedTenPlus played 10+ times</span></p>
+                        <p class="me-hint">H-index @m.HIndex: you have played @m.HIndex @(m.HIndex == 1 ? "game" : "games") at least @m.HIndex @(m.HIndex == 1 ? "time" : "times") each.</p>
+                        <Bars Rows="m.MostPlayed" />
+                    </section>
+                    <section class="panel" aria-labelledby="st-pk">
+                        <h2 id="st-pk">Did I get my pick?</h2>
+                        <p class="me-hint">The @m.Picks.Seated @(m.Picks.Seated == 1 ? "night" : "nights") you voted and were seated, @Label.</p>
+                        <Picks Shares="m.Picks" Long="false" />
+                        <p class="me-hint">The club as a whole: @m.ClubFirstChoicePct% got their 1st choice.</p>
+                    </section>
+                </div>
+
+                <div class="st-grid3">
+                    <section class="panel" aria-labelledby="st-mnm">
+                        <h2 id="st-mnm">My nominations</h2>
+                        <ul class="st-list"><li><span>Games offered</span><strong>@m.Offered</strong></li><li><span>Got a table</span><strong>@m.OfferedRun</strong></li><li><span>Hit rate</span><strong>@m.HitRatePct%</strong></li></ul>
+                    </section>
+                    <section class="panel" aria-labelledby="st-ht">
+                        <h2 id="st-ht">Hosted and taught</h2>
+                        <ul class="st-list"><li><span>Tables hosted</span><strong>@m.Hosted</strong></li><li><span>Tables I taught</span><strong>@m.Taught</strong></li></ul>
+                        <p class="me-hint">Taught counts tables you offered as "Willing to teach".</p>
+                    </section>
+                    <section class="panel" aria-labelledby="st-pw">
+                        <h2 id="st-pw">Played with most</h2>
+                        <p class="me-hint">Only you see this list.</p>
+                        <ol class="st-list">
+                            @foreach (var (p, i) in m.PlayedWith.Select((p, i) => (p, i)))
+                            {
+                                <li><span>@(i + 1). @p.Name</span><span class="me-hint">@p.Value @(p.Value == 1 ? "table" : "tables")</span></li>
+                            }
+                        </ol>
+                    </section>
+                </div>
+
+                <div class="st-grid2">
+                    <section class="panel" aria-labelledby="st-nm">
+                        <h2 id="st-nm">New to me</h2>
+                        <p class="me-hint">@m.NewGamesCount @(m.NewGamesCount == 1 ? "game" : "games") you first played at the club @Label.</p>
+                        <ul class="st-chips">
+                            @foreach (var g in m.NewGames)
+                            {
+                                <li>@g</li>
+                            }
+                        </ul>
+                    </section>
+                    <section class="panel" aria-labelledby="st-wl">
+                        <h2 id="st-wl">My wish list</h2>
+                        <p class="me-hint">Games you ranked in a vote but have never played here.</p>
+                        <ul class="st-list">
+                            @foreach (var g in m.WishList)
+                            {
+                                <li><span>@g.Name</span><span class="me-hint">ranked @(g.Value)×</span></li>
+                            }
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        }
+    }
+
+    <aside class="st-note" aria-labelledby="st-np">
+        <strong id="st-np">Not possible yet</strong> — these need data the app does not keep:
+        <ul>
+            <li>Wins, win % and who beats you most: a winner recorded for each play.</li>
+            <li>Scores and personal bests: a score per player per play.</li>
+            <li>Top designers and most played publication year: designers and year on each game (BGG has them).</li>
+            <li>Hours played and longest game: how long each table actually played.</li>
+            <li>True attendance and newcomers coming back: check-in on the night.</li>
+            <li>Expansions played: expansions recorded as games, not free text.</li>
+        </ul>
+    </aside>
+    <p class="me-hint">Nights before the app went live count only if the sheet import brings them in.</p>
+</div>
+
+<p class="help" role="note"><strong>Help:</strong> Members see this page. Club shows what the club has played, offered and voted for; Me shows your own nights, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and "Updated" says when. A table's players are its host and the people seated, the host counted once.</p>
+
+@code {
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+    private static readonly string[] Months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    [SupplyParameterFromQuery(Name = "year")] private string? YearQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] private string? TabQuery { get; set; }
+
+    private ClubStatsView? Club;
+    private MyStatsView? Me;
+    private string ClubName = "";
+    private string MyName = "";
+    private string Tab = "club";
+    private string Period = "all";
+    private IReadOnlyList<int> Years = [];
+    private string? Error;
+    private string? Status;
+    private bool Live;
+
+    private string Label => Period == StatsPeriod.AllTime ? "all time" : $"in {Period}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClubName = (await Api.GetClubLookAsync()).ClubName;
+        if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
+        {
+            MyName = me.Name;
+        }
+
+        Tab = TabQuery == "me" ? "me" : "club";
+        await Load(string.IsNullOrWhiteSpace(YearQuery) ? null : YearQuery);
+    }
+
+    private async Task Load(string? year)
+    {
+        var club = await Api.GetClubStatsAsync(year);
+        if (!club.Ok)
+        {
+            Error = club.Message;
+            return;
+        }
+
+        // Me reads the same period the club's stats settled on.
+        var me = await Api.GetMyStatsAsync(club.Value!.Period);
+        Error = me.Ok ? null : me.Message;
+        Club = club.Value;
+        Me = me.Ok ? me.Value : Me;
+        Period = Club.Period;
+        Years = Club.Years;
+        Status = $"Showing {(Tab == "club" ? "the club's" : "your")} stats for {Label}.";
+    }
+
+    private Task ChangeYear(ChangeEventArgs e) => Load(e.Value as string);
+
+    private void Show(string tab)
+    {
+        Tab = tab;
+        Status = $"Showing {(Tab == "club" ? "the club's" : "your")} stats for {Label}.";
+    }
+
+    private static int Pct(int value, int max) => max <= 0 ? 0 : (int)Math.Round(100.0 * value / max);
+
+    private static string Updated(DateTimeOffset? at) => at is { } t ? t.ToString("d MMMM yyyy, HH:mm", En) : "not yet";
+
+    private static string Span(DateOnly from, DateOnly to) =>
+        from.Year == to.Year
+            ? (from.Month == to.Month ? $"{from.ToString("MMM", En)} {to.Year}" : $"{from.ToString("MMM", En)}–{to.ToString("MMM", En)} {to.Year}")
+            : $"{from.ToString("MMM yyyy", En)}–{to.ToString("MMM yyyy", En)}";
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Live = true;
+            StateHasChanged();
+        }
+    }
+}

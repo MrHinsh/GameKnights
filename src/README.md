@@ -12,6 +12,7 @@ The app's code, one folder per capability. Folders use the club's words; every p
 - [Selection](Selection/README.md): phases, the host call, nominations and ballots. It scores nothing.
 - [Seating](Seating/README.md): table building (the games that run and who sits where), placement rules (who may or should sit where), the draft plan and the published tables. A night's registrations and tables can be exported as CSV or printed, so it can run on paper (the registrations export is GameNights', the tables export and print view are Seating's).
 - [Notifications](Notifications/README.md): messages to members through their chosen channels.
+- [Stats](Stats/README.md): the club's stats and each member's own (`/stats`), stored and recomputed in the background when tables are published, a night imported or cancelled, or people merged.
 - [SharedKernel](SharedKernel/README.md): ids, results, domain events, the outbox and the live-updates port.
 - [Hosts](Hosts/README.md): the API, the screens, the MCP server, the workers and the one deployable that runs them.
 

@@ -20,6 +20,7 @@ public static class ScreenAssemblies
         typeof(GameKnights.Seating.Razor.Pages.Organiser.Seating).Assembly,
         typeof(GameKnights.Membership.Razor.Pages.Organiser.Members).Assembly,
         typeof(GameKnights.Notifications.Razor.Pages.Me.Channels).Assembly,
+        typeof(GameKnights.Stats.Razor.Pages.Stats).Assembly,
     ];
 
     /// <summary>The components options bring to shared screens' areas: one option per slot today.</summary>

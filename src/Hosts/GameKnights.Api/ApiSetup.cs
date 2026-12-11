@@ -1,3 +1,4 @@
+using GameKnights.Stats.Api;
 using GameKnights.Api.Auth;
 using GameKnights.Api.Endpoints;
 using GameKnights.GameNights.Api;
@@ -129,6 +130,7 @@ public static class ApiSetup
         app.MapMembershipApi();
         app.MapGameNightsApi();
         app.MapNotificationsApi();
+        app.MapStatsApi();
         app.MapOpenLinkEndpoints();
         app.MapAttendeeCookieEndpoints();
         app.MapSeatingEndpoints();
