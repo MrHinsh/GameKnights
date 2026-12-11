@@ -106,7 +106,8 @@ public static class SheetClub
                 g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating))];
 
     public static async Task<SampleClub.Seeded?> SeedAsync(
-        IServiceProvider services, string file, IReadOnlyList<TestAccount>? testAccounts = null, CancellationToken ct = default)
+        IServiceProvider services, string file, IReadOnlyList<TestAccount>? testAccounts = null,
+        IReadOnlyDictionary<string, string>? bggUsernames = null, CancellationToken ct = default)
     {
         var data = Read(file);
         var current = data.Current ?? new CurrentData(data.Organiser!, data.Hosts!, data.Ballot, data.Ballots);
@@ -138,6 +139,7 @@ public static class SheetClub
         {
             // A club seeded before: its history is topped up, adding only the nights and tables it lacks.
             await TopUpHistoryAsync(sp, data, ct);
+            await SetBggUsernamesAsync(sp, bggUsernames, ct);
             return null;
         }
 
@@ -281,8 +283,61 @@ public static class SheetClub
             await dispatcher.DispatchPendingAsync(ct);
         }
 
+        await SetBggUsernamesAsync(sp, bggUsernames, ct);
+
         var link = await sp.GetRequiredService<IClubLink>().GetTokenAsync(ct);
         return new SampleClub.Seeded(thisWeek.Id, link, organiser, organiser, thisWeeksPeople, []);
+    }
+
+    /// <summary>
+    /// The private BGG usernames source (private/test-bgg-usernames.json): { "scenario person": "BGG username" }.
+    /// A missing file is no usernames, not an error.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ReadBggUsernames(string? file)
+    {
+        if (file is null || !File.Exists(file))
+        {
+            return new Dictionary<string, string>();
+        }
+
+        var map = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file)) ?? [];
+        return map.Where(e => !string.IsNullOrWhiteSpace(e.Key) && !string.IsNullOrWhiteSpace(e.Value))
+            .ToDictionary(e => e.Key.Trim(), e => e.Value.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Each listed scenario person gets their BGG username and a queued collection sync, as if set on My account (J30).
+    /// Unlisted people get none; a name that is not in the club is skipped. Runs on every seed, so a re-seed keeps it.
+    /// </summary>
+    private static async Task SetBggUsernamesAsync(IServiceProvider sp, IReadOnlyDictionary<string, string>? usernames, CancellationToken ct)
+    {
+        if (usernames is not { Count: > 0 })
+        {
+            return;
+        }
+
+        var peopleQueries = sp.GetRequiredService<IPeopleQueries>();
+        var byName = new Dictionary<string, PersonId>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in await peopleQueries.GetAccountsAsync(ct))
+        {
+            byName.TryAdd(a.DisplayName.Trim(), a.Id);
+        }
+
+        foreach (var n in await peopleQueries.GetNameOnlyMembersAsync(ct))
+        {
+            byName.TryAdd(n.DisplayName.Trim(), n.Id);
+        }
+
+        var links = sp.GetRequiredService<ITestAccountLinks>();
+        foreach (var (name, username) in usernames)
+        {
+            if (byName.TryGetValue(name, out var person))
+            {
+                await links.SetBggUsernameAsync(person, username, ct);
+            }
+        }
+
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(ct);
     }
 
     /// <summary>

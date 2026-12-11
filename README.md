@@ -73,6 +73,12 @@ the test site's app the setting `Seed__TestAccounts` as a Key Vault reference to
 (`infra/main.bicep` does not add it yet). No emails or subjects go in the repository. With neither
 setting, nothing is linked; it never runs for a real club, and there is no screen for it.
 
+Scenario people's BGG usernames live in the git-ignored `private/test-bgg-usernames.json`, a map from the
+scenario person's name to a BGG username: `{ "Person name": "bgg-username" }`. On every Sheet seed (a re-seed
+included) each listed person gets that username and a queued collection sync, as if they had set it on My
+account (J30); unlisted people get none, and a missing file gives nobody one without an error. The AppHost
+passes the file as `Seed:BggUsernamesFile`. Usernames never go in `tests/assets` or anywhere tracked.
+
 **Host your club's own copy**
 
 You need an Azure subscription and a free Auth0 tenant. Then:

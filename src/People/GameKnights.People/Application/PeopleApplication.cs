@@ -146,6 +146,29 @@ public sealed class TestAccountLinks(IPeopleRepository people, TimeProvider cloc
         await people.SaveAsync(ct);
         return Result<PersonSummary>.Ok(scenario.ToSummary());
     }
+
+    public async Task<Result<PersonSummary>> SetBggUsernameAsync(PersonId person, string bggUsername, CancellationToken ct)
+    {
+        var scenario = await people.GetAsync(person, ct);
+        if (scenario is null || scenario.MergedInto is not null)
+        {
+            return Refuse.NotFound("person-not-found", "That person is not in the scenario.");
+        }
+
+        var from = scenario.BggUsername;
+        if (scenario.SetBggUsername(bggUsername) is { } refused)
+        {
+            return refused;
+        }
+
+        if (scenario.BggUsername != from)
+        {
+            people.Outbox.Add(new BggUsernameChanged(scenario.Id, from, scenario.BggUsername, null, Channel.Proxy) { OccurredAt = clock.GetUtcNow() });
+            await people.SaveAsync(ct);
+        }
+
+        return Result<PersonSummary>.Ok(scenario.ToSummary());
+    }
 }
 
 public sealed class MergePeople(IPeopleRepository people, TimeProvider clock) : IMergePeople

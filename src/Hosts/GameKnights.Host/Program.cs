@@ -235,7 +235,10 @@ if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
                 ? await File.ReadAllTextAsync(Path.Combine(builder.Environment.ContentRootPath, accountsFile))
                 : null;
         await SheetClub.SeedAsync(app.Services, sheetFile ?? throw new InvalidOperationException("Seed:SheetFile is not set."),
-            testAccounts is null ? null : SheetClub.ParseTestAccounts(testAccounts));
+            testAccounts is null ? null : SheetClub.ParseTestAccounts(testAccounts),
+            // Test seeding only: scenario people's BGG usernames, from the git-ignored file Seed:BggUsernamesFile names; none when it is missing.
+            bggUsernames: SheetClub.ReadBggUsernames(config["Seed:BggUsernamesFile"] is { Length: > 0 } usernamesFile
+                ? Path.Combine(builder.Environment.ContentRootPath, usernamesFile) : null));
     }
 
     await SampleClub.SeedAsync(app.Services);

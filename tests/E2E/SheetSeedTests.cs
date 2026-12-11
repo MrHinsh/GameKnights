@@ -33,6 +33,61 @@ public class SheetSeedTests
         Assert.Equal(organisers.OrderBy(p => p.Value), accounts.OrderBy(p => p.Value));
     }
 
+    private static WebApplicationFactory<Program> Seeded(string db, string usernamesFile) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+            .UseEnvironment("Development")
+            .UseSetting("Database:Sqlite", $"Data Source={db}")
+            .UseSetting("Workers:Enabled", "false")
+            .UseSetting("Bgg:UseRecordedStub", "true")
+            .UseSetting("Seed:Club", "Sheet")
+            .UseSetting("Seed:SheetFile", Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json"))
+            .UseSetting("Seed:BggUsernamesFile", usernamesFile));
+
+    private static async Task<(GameKnights.Library.Contracts.CollectionSyncDto? Listed, GameKnights.Library.Contracts.CollectionSyncDto? Unlisted)> SyncsAsync(IServiceProvider services)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var people = await sp.GetRequiredService<IPeopleQueries>().GetNameOnlyMembersAsync(ct);
+        var sync = sp.GetRequiredService<GameKnights.Library.Contracts.ISyncMemberCollections>();
+        return (await sync.GetStatusAsync(people.Single(p => p.DisplayName == "Willow Carter").Id, ct),
+            await sync.GetStatusAsync(people.Single(p => p.DisplayName == "Alex Archer").Id, ct));
+    }
+
+    [Fact]
+    public async Task A_listed_person_gets_their_BGG_username_and_a_queued_sync_and_nobody_else_does_even_after_a_reseed()
+    {
+        // A temporary file stands in for private/test-bgg-usernames.json; the username is made up and the BGG stub is the recorded one.
+        var file = Path.Combine(Path.GetTempPath(), $"bgc-bgg-usernames-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(file, """{ "Willow Carter": "seed-test-user" }""", TestContext.Current.CancellationToken);
+        var db = Path.Combine(Path.GetTempPath(), $"bgc-sheet-{Guid.NewGuid():N}.db");
+        try
+        {
+            foreach (var _ in new[] { "first seed", "re-seed" })
+            {
+                await using var factory = Seeded(db, file);
+                var (listed, unlisted) = await SyncsAsync(factory.Services);
+                Assert.Equal("seed-test-user", listed?.BggUsername);
+                Assert.NotNull(listed!.State);
+                Assert.Null(unlisted?.BggUsername);
+            }
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public async Task A_missing_BGG_usernames_file_seeds_without_error_and_gives_nobody_a_username()
+    {
+        var db = Path.Combine(Path.GetTempPath(), $"bgc-sheet-{Guid.NewGuid():N}.db");
+        await using var factory = Seeded(db, Path.Combine(Path.GetTempPath(), $"no-such-{Guid.NewGuid():N}.json"));
+        var (listed, unlisted) = await SyncsAsync(factory.Services);
+        Assert.Null(listed?.BggUsername);
+        Assert.Null(unlisted?.BggUsername);
+    }
+
     [Fact]
     public async Task The_scenario_makes_one_Monday_series_owning_its_nights_and_a_one_off_outside_it()
     {

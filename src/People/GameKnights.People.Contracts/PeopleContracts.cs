@@ -73,6 +73,13 @@ public interface ITestAccountLinks
 {
     /// <summary>Set aside a name-only person; a person already linked keeps their link.</summary>
     Task<Result<PersonSummary>> PreLinkAsync(PersonId person, string? email, string? provider, string? subject, IReadOnlyList<string> roles, CancellationToken ct);
+
+    /// <summary>
+    /// Give a scenario person a BoardGameGeek username, as if they had set it on My account (J30): the same
+    /// BggUsernameChanged event, so their collection sync is queued. Any person, name-only included; the same
+    /// username again changes nothing.
+    /// </summary>
+    Task<Result<PersonSummary>> SetBggUsernameAsync(PersonId person, string bggUsername, CancellationToken ct);
 }
 
 /// <summary>A scenario person became a tester's account; Membership gives the roles ("organiser", "member", "systemAdmin").</summary>
