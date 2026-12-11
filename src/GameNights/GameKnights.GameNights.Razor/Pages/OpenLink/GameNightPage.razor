@@ -213,7 +213,7 @@ else
                     <button class="gn-host" aria-expanded="@(Hosting ? "true" : "false")" aria-controls="hosting" disabled="@Busy" @onclick="ToggleHosting">@(Hosting ? "Done hosting" : "Host games")</button>
                 }
             }
-            <p class="note">@hostCount hosts are bringing @View.OfferedGames.Count games this week.</p>
+            <p class="note">@hostCount @(hostCount == 1 ? "host has" : "hosts have") nominated @View.OfferedGames.Count @(View.OfferedGames.Count == 1 ? "game" : "games") this week.</p>
         </aside>
     </div>
 
