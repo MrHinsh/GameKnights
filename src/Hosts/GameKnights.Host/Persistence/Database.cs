@@ -45,6 +45,7 @@ public static class Database
 
         services.AddDbContext<TContext>(o =>
         {
+            o.AddInterceptors(GameKnights.Host.Diagnostics.ServerTiming.Db);
             if (!string.IsNullOrWhiteSpace(sql))
             {
                 o.UseSqlServer(sql, s => s.EnableRetryOnFailure().MigrationsHistoryTable("__Migrations", typeof(TContext).Name.Replace("DbContext", "", StringComparison.Ordinal).ToLowerInvariant()));

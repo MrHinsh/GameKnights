@@ -174,7 +174,7 @@ services.AddScoped<IApiIdentity>(McpSetup.IdentityFor<ForwardSignIn>);
 // write is never sent twice; not from the client factory, whose defaults add a retrying handler.
 services.AddSingleton(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
 services.AddScoped<IClubApi>(sp => new HttpClubApi(
-    new HttpClient(sp.GetRequiredService<SocketsHttpHandler>(), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
+    new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
     sp.GetRequiredService<IApiIdentity>(),
     sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
 services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
@@ -187,6 +187,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Every response says how long the server took before answering, and how much was database and own-API calls (UX-0001).
+GameKnights.Host.Diagnostics.ServerTiming.UseServerTiming(app);
 // Every response, /health included, says which build answered it (Build.ps1 stamps it from GitVersion).
 app.Use((context, next) =>
 {
