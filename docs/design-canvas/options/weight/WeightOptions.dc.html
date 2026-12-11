@@ -153,17 +153,17 @@ function opt4() {
     def: 'Tap a marker or the trend for details.' };
 }
 const OPTS = [
-  { k: 1, name: 'Spread', desc: 'Stacked bars of Light, Medium and Heavy tables per month, with a legend.', f: opt1 },
+  { k: 1, name: 'Spread', desc: 'Stacked bars of Light, Medium and Heavy tables per month, with a legend.', f: opt1, tag: 'Rejected' },
   { k: 2, name: 'Night mix', desc: 'Per night, a range line from the lightest to the heaviest table with a dot per table. Desktop shows every night; the phone shows the last 12. Nights with no table under 2.5 are flagged.', f: opt2 },
   { k: 3, name: 'Wanted vs run', desc: 'Average weight voted for and run, by month, with the gap shaded. Only nights with votes count.', f: opt3 },
-  { k: 4, name: 'Your weight (Me tab)', desc: 'Your average against the club’s on a 1–5 scale, a percentile line and a monthly sparkline.', f: opt4 }
+  { k: 4, name: 'Your weight (Me tab)', desc: 'Your average against the club’s on a 1–5 scale, a percentile line and a monthly sparkline.', f: opt4, tag: 'Approved 2026-12-11' }
 ];
 function card(o, phone) {
   const c = o.f(phone);
   return '<section class="card ' + (phone ? 'phone' : 'desk') + '"><h2 class="sec">' + c.title + '</h2><p class="help">' + c.help + '</p>' + c.body + '<p class="det" aria-live="polite" data-def="' + c.def + '">' + c.def + '</p></section>';
 }
 document.getElementById('opts').innerHTML = OPTS.map((o) =>
-  '<div class="opt" style="margin-bottom:32px"><h3>Option ' + o.k + ': ' + o.name + ' <span class="draft">DRAFT</span></h3><p class="help" style="font-size:14px">' + o.desc + '</p>' +
+  '<div class="opt" style="margin-bottom:32px"><h3>Option ' + o.k + ': ' + o.name + ' <span class="draft">' + (o.tag || 'DRAFT') + '</span></h3><p class="help" style="font-size:14px">' + o.desc + '</p>' +
   '<div class="row"><div class="frame"><p class="lbl" style="font-size:12px">Desktop</p>' + card(o, false) + '</div>' +
   '<div class="frame"><p class="lbl" style="font-size:12px">Phone · 390px</p>' + card(o, true) + '</div></div></div>').join('');
 document.querySelectorAll('.hit').forEach((el) => {

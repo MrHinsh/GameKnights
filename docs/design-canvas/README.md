@@ -102,7 +102,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | 36 | How this night works | HowItWorks.dc.html | A night's own guide, linked from the night page and First steps; `/how-it-works` uses the same layout for the club default | Awaiting approval (redrawn 2026-12-11) | Awaiting approval |
 | 36b | How it works (phone) | HowItWorksPhone.dc.html | The same on a phone | Awaiting approval (redrawn 2026-12-11) | Awaiting approval |
 | 34 options | Attendance axis options (DRAFT, 2026-12-11) | [options/attendance-axis/AttendanceAxis.dc.html](options/attendance-axis/AttendanceAxis.dc.html) | Not built; four x-axis treatments (A–D) for board 34's "Attendance per night", desktop and 390px phone | Chosen: vertical scale only (C with y-axis), 2026-12-11 | Chosen |
-| 34 options | Weight trend options 1–4 (DRAFT, 2026-12-11) | [options/weight/WeightOptions.dc.html](options/weight/WeightOptions.dc.html) | Not built; four designs for board 34's "Weight trend" (1 Spread, 2 Night mix, 3 Wanted vs run, 4 Your weight on the Me tab), desktop and 390px phone | Awaiting approval | Awaiting approval |
+| 34 options | Weight trend options 1–4 (2026-12-11: 4 approved, 1 rejected, 2 and 3 DRAFT) | [options/weight/WeightOptions.dc.html](options/weight/WeightOptions.dc.html) | Not built; four designs for board 34's "Weight trend" (1 Spread, 2 Night mix, 3 Wanted vs run, 4 Your weight on the Me tab), desktop and 390px phone. Option 4 is now on board 34's Me tab (NEW) | 4 approved 2026-12-11; 1 rejected; 2 and 3 awaiting approval | 4 approved 2026-12-11; 1 rejected; 2 and 3 awaiting approval |
 
 ### 10. Archive: superseded
 

@@ -318,6 +318,10 @@ Draft (tables), Published (tables, nullable), PublishedAt.
   night imported, people merged or a merge undone, a night cancelled); a finished year is recomputed
   only when one of those touches it, and reads never compute. Each stored set keeps when it was last
   updated. Which module owns the store is not decided.
+  - Your weight (approved 2026-12-11, T249): needs the weight (Game.Weight) of every game run and
+    each member's tables (published seats), per year and all time; stored per member are the
+    average weight, the monthly averages and the percentile among members, with the club's average.
+    A game with no weight is left out.
   - My collection stats (decided 2026-12-11, T253): stored per member, per year and all time, from
     the member's BGG collection, published tables, nominations and ballots, and the want-to-play
     lists; also recomputed when a BGG collection or want-to-play list is read again. What the model

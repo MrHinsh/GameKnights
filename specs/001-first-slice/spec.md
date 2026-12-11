@@ -938,7 +938,10 @@ Martin answered the questions the session above raised, and closed NM-21.
     - nominations offered and run, and the hit rate; tables hosted and taught ("Willing to teach");
     - games new to me; how often I got my pick;
     - played with most (top 5, shown only to that member);
-    - wish list: games ranked but never played.
+    - wish list: games ranked but never played;
+    - your weight (approved 2026-12-11, weight options board option 4): your average BGG weight of
+      the tables you played against the club's, as two markers on a 1–5 scale; "You play heavier
+      than N% of members"; and your monthly average as a sparkline; all for the chosen year.
   - Only stats whose data the app holds are built. Wins, scores, designers, publication year, hours
     played, true attendance and expansions played are listed on the page as "Not possible yet".
   - Nights before the app came into use count only when imported.
