@@ -341,12 +341,12 @@ else
     /// <summary>One pill per phase, with its close date and time or "until an organiser closes it" (FR-055c).</summary>
     private static string PhaseText(PhaseView p)
     {
-        var name = p.Kind == "Voting" ? "Sign-up & voting" : "Host nominations";
+        var name = p.Kind == "Voting" ? "Voting" : "Host call";
         return p.State switch
         {
             "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : "until an organiser closes it"),
             "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "when the step before it closes"),
-            _ => $"{name} closed" + (p.ClosesAt is { } closed ? $" ({closed.ToLocalTime():ddd})" : ""),
+            _ => $"{name} closed",
         };
     }
 

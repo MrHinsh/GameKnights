@@ -40,8 +40,9 @@ public class NightPageBoardTests(RunningApp app)
         // One pill per phase, each with its close time or "until an organiser closes it".
         var phases = page.GetByRole(AriaRole.List, new() { Name = "Phases" }).GetByRole(AriaRole.Listitem);
         await Assertions.Expect(phases).ToHaveCountAsync(2);
-        await Assertions.Expect(phases.First).ToContainTextAsync("Host nominations");
-        await Assertions.Expect(phases.Nth(1)).ToContainTextAsync(new Regex("Sign-up & voting open · (closes|until an organiser closes it)"));
+        await Assertions.Expect(phases.First).ToHaveTextAsync(new Regex(@"^\s*Host call (closed|open ·|opens)"));
+        await Assertions.Expect(phases.First).Not.ToContainTextAsync("(");
+        await Assertions.Expect(phases.Nth(1)).ToContainTextAsync(new Regex("^\\s*Voting open · (closes|until an organiser closes it)"));
         await Assertions.Expect(page.Locator(".gn-count .count")).ToContainTextAsync(new Regex(@"\d+ (/ \d+ places|coming)"));
 
         // Who's coming beside "Coming along?", then the games offered; the footer has the club link to copy; help at the end.
