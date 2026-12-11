@@ -42,6 +42,7 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
     public Task<TestAccountLink?> FindWaitingTestLinkAsync(string email, CancellationToken ct) =>
         Task.FromResult(TestLinks.FirstOrDefault(l => l.Email == email && l.Subject == null));
     public void AddTestLink(TestAccountLink link) => TestLinks.Add(link);
+    public Task<bool> HasMergedIntoAsync(PersonId account, CancellationToken ct) => Task.FromResult(All.Any(p => p.MergedInto == account));
     public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 
     Task<IReadOnlyList<PersonSummary>> IPeopleQueries.GetAccountsAsync(CancellationToken ct) =>

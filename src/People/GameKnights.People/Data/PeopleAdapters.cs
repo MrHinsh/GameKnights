@@ -99,6 +99,9 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
 
     public void AddTestLink(TestAccountLink link) => db.TestAccountLinks.Add(link);
 
+    public Task<bool> HasMergedIntoAsync(PersonId account, CancellationToken ct) =>
+        db.People.AnyAsync(p => p.MergedInto == account, ct);
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 

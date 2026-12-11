@@ -1303,6 +1303,13 @@ paper.
   be able to undo one. A signed-in member MUST NOT be shown the "Join the club" name step, which is
   only for a browser with no name and no account. Operation `POST /api/me/claim-name`
   `{ personId | none }`, tool `claim_name`; an organiser undoes it with "Undo merge" on that person's row in Members (board 10), `POST /api/members/{id}/undo-merge` and MCP tool `undo_member_merge`; events `NameClaimed` and `NameClaimUndone`, in the audit trail like the organiser merge; organisers get a line on the organiser dashboard until dismissed and an email through Notifications (each can turn it off); the dashboard's lines are `GET /api/members/claims` and `DELETE /api/members/{id}/claim-notice`, with the MCP tools `list_name_claims` and `dismiss_name_claim`, kept for parity (Martin, 2026-12-10). Decided 2026-12-10 (NM-29). A person claims one name only; any other name-only entries of theirs are merged by an organiser from Members (decided 2026-12-10, NM-33).
+  As built (2026-12-11, live fix): "not linked to a name-only member" means an account that is new to
+  the club. An account that already is a club person counts as answered and never gets the step: a
+  test account link (a scenario or imported person turned into an account, keeping its id and history)
+  and an account that any name-only member was merged into (an organiser merge or a self-merge). This
+  is worked out when the step is read, not stored, so accounts already in a live database need no data
+  change; a claim by such an account is refused like a second answer. The list itself is unchanged:
+  name-only members only, never accounts, so a linked test account's own name is never on it.
 - **FR-007**: The system MUST store for a name-only member only their name, and for an account
   holder only name and email.
 

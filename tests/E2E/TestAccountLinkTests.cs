@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using System.Text.Json;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
@@ -119,6 +121,29 @@ public class TestAccountLinkTests(TestAccountsClub club) : IClassFixture<TestAcc
         Assert.Equal(RoleDto.Organiser, await membership.GetRoleAsync(ethan, ct));
         Assert.True(await membership.IsSystemAdminAsync(ethan, ct));
         Assert.Equal(ethan, (await SignInAsync(scope.ServiceProvider, "auth0|made-up-subject-0001", "any@example.test", false, ct)).Id);
+    }
+
+    [Fact]
+    public async Task A_seeded_test_account_signed_in_never_gets_the_claim_step()
+    {
+        // FR-006a: the step is for a new account only; a test account already is its scenario person, history and all.
+        var ct = TestContext.Current.CancellationToken;
+        PersonId ethan;
+        using (var scope = club.Factory.Services.CreateScope())
+        {
+            ethan = await ScenarioPersonAsync(scope.ServiceProvider, "Ethan Ellis", ct);
+        }
+
+        using var client = club.Factory.CreateClient();
+        (await client.PostAsync($"/dev/sign-in/{ethan.Value}", null, ct)).EnsureSuccessStatusCode();
+
+        var step = await client.GetAsync("/api/me/claim-name", ct);
+        step.EnsureSuccessStatusCode();
+        Assert.False((await step.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("show").GetBoolean());
+
+        // It counts as answered: a claim is refused, and nothing is merged into the account.
+        var claim = await client.PostAsJsonAsync("/api/me/claim-name", new { none = true }, ct);
+        Assert.False(claim.IsSuccessStatusCode);
     }
 
     [Fact]

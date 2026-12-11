@@ -1,4 +1,8 @@
+using GameKnights.People.Application;
 using GameKnights.People.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.Tests.Fakes;
+using Microsoft.Extensions.Time.Testing;
 
 namespace GameKnights.Tests.Unit.People;
 
@@ -64,5 +68,44 @@ public class ClaimNameTests
         Assert.Null(me.ClaimedPersonId);
         Assert.True(me.ClaimNoticeDismissed);
         Assert.Equal("no-claim", me.UndoClaim(sam)!.Code);
+    }
+
+    [Fact]
+    public async Task A_new_account_with_no_club_history_gets_the_step()
+    {
+        var people = new InMemoryPeople();
+        var me = Account("Sam B");
+        people.Add(me);
+
+        Assert.True(await new ClaimName(people, new FakeTimeProvider(Now)).NeedsStepAsync(me.Id, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_linked_test_account_is_already_a_club_person_and_never_gets_the_step()
+    {
+        var people = new InMemoryPeople();
+        var clock = new FakeTimeProvider(Now);
+        var scenario = NameOnly("MrHinsh");
+        people.Add(scenario);
+        Assert.True((await new TestAccountLinks(people, clock).PreLinkAsync(scenario.Id, null, "auth0", "google-oauth2|1", ["Organiser"], TestContext.Current.CancellationToken)).IsSuccess);
+        var claim = new ClaimName(people, clock);
+
+        Assert.Equal(PersonKind.Account, scenario.Kind);
+        Assert.False(await claim.NeedsStepAsync(scenario.Id, TestContext.Current.CancellationToken));
+        Assert.Equal("already-claimed", (await claim.ClaimAsync(scenario.Id, NameOnly("Sam").Id, TestContext.Current.CancellationToken)).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task An_account_an_organiser_merged_club_history_into_never_gets_the_step()
+    {
+        var people = new InMemoryPeople();
+        var clock = new FakeTimeProvider(Now);
+        var sam = NameOnly("Sam");
+        var me = Account("Sam B");
+        people.Add(sam);
+        people.Add(me);
+        Assert.True((await new MergePeople(people, clock).MergeAsync(sam.Id, me.Id, PersonId.New(), TestContext.Current.CancellationToken)).IsSuccess);
+
+        Assert.False(await new ClaimName(people, clock).NeedsStepAsync(me.Id, TestContext.Current.CancellationToken));
     }
 }

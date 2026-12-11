@@ -20,6 +20,8 @@ public interface IPeopleRepository
     /// <summary>The unlinked test account link waiting for this (normalised) email.</summary>
     Task<TestAccountLink?> FindWaitingTestLinkAsync(string email, CancellationToken ct);
     void AddTestLink(TestAccountLink link);
+    /// <summary>True when any other person (a name-only member, by an organiser's or the member's own merge) was merged into this one.</summary>
+    Task<bool> HasMergedIntoAsync(PersonId account, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -300,14 +302,29 @@ public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
 /// </summary>
 public sealed class ClaimName(IPeopleRepository people, TimeProvider clock) : IClaimName, IUndoMerge, IClaimNotices
 {
+    /// <summary>
+    /// The step is only for a new account not yet tied to any club person (FR-006a): an account that was a club
+    /// person already (a test account link turns a scenario or imported person into an account, keeping its id
+    /// and history) or that a name-only member was merged into counts as answered. Worked out when read, so
+    /// accounts already in a live database need no data change.
+    /// </summary>
     public async Task<bool> NeedsStepAsync(PersonId account, CancellationToken ct) =>
-        await people.GetAsync(account, ct) is { Kind: PersonKind.Account, MergedInto: null, ClaimStepDoneAt: null };
+        await people.GetAsync(account, ct) is { Kind: PersonKind.Account, MergedInto: null, ClaimStepDoneAt: null }
+        && !await IsAlreadyAClubPersonAsync(account, ct);
+
+    private async Task<bool> IsAlreadyAClubPersonAsync(PersonId account, CancellationToken ct) =>
+        await people.GetTestLinkAsync(account, ct) is not null || await people.HasMergedIntoAsync(account, ct);
 
     public async Task<Result<PersonSummary>> ClaimAsync(PersonId account, PersonId? nameOnly, CancellationToken ct)
     {
         if (await people.GetAsync(account, ct) is not { } me)
         {
             return Refuse.NotFound("person-not-found", "Sign in again; your account wasn't found.");
+        }
+
+        if (me is { Kind: PersonKind.Account, ClaimStepDoneAt: null } && await IsAlreadyAClubPersonAsync(account, ct))
+        {
+            return Refuse.Conflict("already-claimed", "Your account is already linked to your club name. Ask an organiser to merge any other name of yours.");
         }
 
         Person? claimed = null;
