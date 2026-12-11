@@ -509,6 +509,8 @@ button.bt-pc:disabled { opacity: 1; }
   .admin-side a { border-left: 0; border-bottom: 3px solid transparent; }
   .admin-side a.active { border-bottom-color: var(--accent); }
   main { padding-bottom: 5.5rem; }
+  /* Scrolling to a control (keyboard focus, find, a test's click) keeps it above the fixed tab bar. */
+  html { scroll-padding-bottom: 5.5rem; }
   /* A wide table scrolls on its own, so the page never widens and the tab bar stays on screen. */
   main table { display: block; max-width: 100%; overflow-x: auto; }
   .tabbar { display: flex; position: fixed; inset: auto 0 0 0; z-index: 50; background: var(--surface); border-top: 1px solid var(--line); }
