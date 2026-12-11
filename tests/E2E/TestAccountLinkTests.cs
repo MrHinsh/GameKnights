@@ -134,8 +134,10 @@ public class TestAccountLinkTests(TestAccountsClub club) : IClassFixture<TestAcc
             ethan = await ScenarioPersonAsync(scope.ServiceProvider, "Ethan Ellis", ct);
         }
 
-        using var client = club.Factory.CreateClient();
-        (await client.PostAsync($"/dev/sign-in/{ethan.Value}", null, ct)).EnsureSuccessStatusCode();
+        // The development sign-in as that account; its redirect home is not followed (only the cookie is wanted).
+        using var client = club.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var signedIn = await client.PostAsync($"/dev/sign-in/{ethan.Value}", null, ct);
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, signedIn.StatusCode);
 
         var step = await client.GetAsync("/api/me/claim-name", ct);
         step.EnsureSuccessStatusCode();
