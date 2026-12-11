@@ -468,9 +468,9 @@ as JSON and filtered in memory, not as an indexed field (plan.md, open questions
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /stats/club?year= | Member | The club's stored stats for a year or all time, with when they were last updated. MCP `get_club_stats`. Not built |
-| GET | /stats/me?year= | Member | The caller's own stored stats; "Played with most" only to that member. Includes the weight comparison: the caller's average weight against the club's, the percentile of members they play heavier than, and their monthly averages, for the year (approved 2026-12-11). MCP `get_my_stats`. Not built |
-| GET | /stats/my-collection?year= | Member | The caller's own My collection stats (decided 2026-12-11): Bring next, played from your collection, in demand, and on your shelf never played here; only to that member; empty with a `noBggUsername` flag when the caller has no BGG username. MCP `get_my_collection_stats`. Not built (T253) |
+| GET | /stats/club?year= | Member | The club's stored stats for a year or all time, with when they were last updated. MCP `get_club_stats`. Built |
+| GET | /stats/me?year= | Member | The caller's own stored stats; "Played with most" only to that member. Includes the weight comparison: the caller's average weight against the club's, the percentile of members they play heavier than, and their monthly averages, for the year (approved 2026-12-11). MCP `get_my_stats`. Built |
+| GET | /stats/my-collection?year= | Member | The caller's own My collection stats (decided 2026-12-11): Bring next, played from your collection, in demand, and on your shelf never played here; only to that member; empty with a `noBggUsername` flag when the caller has no BGG username. MCP `get_my_collection_stats`. Built (T253) |
 
 Stats are stored and recomputed when what they depend on changes; reads never compute.
 
