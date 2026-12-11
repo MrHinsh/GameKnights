@@ -119,6 +119,21 @@ internal static class HandSeating
 
     private static Refusal HostStays => Refuse.Conflict("host-stays", "A host sits at their own table. Change the table's host first.");
 
+    /// <summary>
+    /// The changes by hand since a method's draft was used (T254): each person seated at a different game and host,
+    /// seated who was not, or unseated who was. Hosts count only when they move to another table.
+    /// </summary>
+    public static int ChangesFrom(IReadOnlyList<TableDto> used, IReadOnlyList<TableDto> now)
+    {
+        static Dictionary<PersonId, (GameId, PersonId)> Where(IReadOnlyList<TableDto> tables) =>
+            tables.SelectMany(t => t.Seats.Distinct().Select(p => (p, Key: (t.GameId, t.Host)))).GroupBy(x => x.p).ToDictionary(g => g.Key, g => g.First().Key);
+
+        var before = Where(used);
+        var after = Where(now);
+        return before.Keys.Union(after.Keys).Count(p =>
+            !before.TryGetValue(p, out var b) || !after.TryGetValue(p, out var a) || a != b);
+    }
+
     public static SeatingReview Review(IReadOnlyList<TableDto> draft, IReadOnlyList<PersonId> participants)
     {
         var seated = draft.SelectMany(t => t.Seats).ToHashSet();

@@ -21,7 +21,21 @@ public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOn
 public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView> Tables);
 
 /// <summary>A table building strategy offered on the Build tables screen.</summary>
-public sealed record StrategyView(string Name, string DisplayName, string HowItWorks);
+public sealed record StrategyView(string Name, string DisplayName, string HowItWorks, string? PlainName = null, string? Plainly = null, string? Disallowed = null);
+
+/// <summary>
+/// The board as it stands (T254): the method its draft came from ("ByHand" when none), the changes by hand since,
+/// first choices met out of the voters with a 1st choice, and the live problems (counted) and suggestions (not).
+/// </summary>
+public sealed record BoardView(
+    string Method, Guid? FromProposal, int HandChanges, int FirstChoices, int WithFirstChoice,
+    IReadOnlyList<BoardItemView> Problems, IReadOnlyList<BoardItemView> Suggestions);
+
+/// <summary>
+/// One problem or suggestion: an icon and words (never colour alone), its table, the person a fix would move and
+/// the fix's words ("Move Sam to…"). <see cref="Names"/> are the people it is about; for a keep-apart pair, organisers only.
+/// </summary>
+public sealed record BoardItemView(string Kind, string Icon, string Text, int? TableNo, Guid? FixPerson, string? Fix, IReadOnlyList<string> Names);
 
 /// <summary>One offered game on Points and voters by game: its points, whether it runs, and first names by place.</summary>
 public sealed record OfferPointsView(

@@ -72,7 +72,7 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
         MapMergeRecords(modelBuilder);
     }
 
-    private sealed record ProposalRow(Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, List<TableRow> Tables, List<string> Warnings);
+    private sealed record ProposalRow(Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, List<TableRow> Tables, List<string> Warnings, bool Adopted = false);
 
     private static TableRow Row(TableDto t) => new(t.TableNo, t.GameId.Value, t.Host.Value, t.MinPlayers, t.MaxPlayers, t.Seats.Select(p => p.Value).ToList());
 
@@ -80,11 +80,11 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
         new(r.TableNo, new GameId(r.GameId), new PersonId(r.Host), r.MinPlayers, r.MaxPlayers, r.Seats.Select(p => new PersonId(p)).ToList());
 
     internal static string ProposalsToJson(List<Proposal> v) =>
-        JsonSerializer.Serialize(v.Select(p => new ProposalRow(p.Id, p.Strategy, p.GamesToRun, p.Seed, p.At, p.Tables.Select(Row).ToList(), p.Warnings.ToList())));
+        JsonSerializer.Serialize(v.Select(p => new ProposalRow(p.Id, p.Strategy, p.GamesToRun, p.Seed, p.At, p.Tables.Select(Row).ToList(), p.Warnings.ToList(), p.Adopted)));
 
     internal static List<Proposal> ProposalsFromJson(string json) =>
         (string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<List<ProposalRow>>(json))?
-            .Select(r => new Proposal(r.Id, r.Strategy, r.GamesToRun, r.Seed, r.At, r.Tables.Select(Dto).ToList(), r.Warnings))
+            .Select(r => new Proposal(r.Id, r.Strategy, r.GamesToRun, r.Seed, r.At, r.Tables.Select(Dto).ToList(), r.Warnings, r.Adopted))
             .ToList() ?? [];
 
     private static readonly ValueComparer<List<Proposal>> ProposalsComparer = new(

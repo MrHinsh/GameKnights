@@ -69,7 +69,7 @@ public sealed class Table
 /// </summary>
 /// <summary>A strategy's draft kept to compare with others before one is adopted (FR-019a, T134).</summary>
 public sealed record Proposal(
-    Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, IReadOnlyList<TableDto> Tables, IReadOnlyList<string> Warnings);
+    Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, IReadOnlyList<TableDto> Tables, IReadOnlyList<string> Warnings, bool Adopted = false);
 
 public sealed class SeatingPlan
 {
@@ -115,6 +115,7 @@ public sealed class SeatingPlan
         }
 
         Adopt(p.Tables);
+        _proposals = _proposals.Select(x => x with { Adopted = x.Id == proposalId }).ToList();
         return null;
     }
 
@@ -242,8 +243,21 @@ public sealed class SeatingPlan
     public IReadOnlyList<TableDto>? PublishedView => _published?.Select(ToDto).ToList();
 
     /// <summary>Lay out one table per game that runs, keeping what it can of the draft.</summary>
-    public void SetGames(IReadOnlyList<TableGame> games) =>
+    public void SetGames(IReadOnlyList<TableGame> games)
+    {
         _draft = FromDtos(HandSeating.LayOut(games.Select(g => new TableGameDto(g.GameId, g.Host, g.MinPlayers, g.MaxPlayers)).ToList(), DraftView));
+        if (_draft.Count == 0)
+        {
+            // Cleared: the board is by hand again, from nothing (T254).
+            _proposals = _proposals.Select(x => x with { Adopted = false }).ToList();
+        }
+    }
+
+    /// <summary>The kept proposal the draft was last taken from, while the draft has tables; null when built by hand (T254).</summary>
+    public Proposal? AdoptedProposal => _draft.Count == 0 ? null : _proposals.LastOrDefault(p => p.Adopted);
+
+    /// <summary>How many people sit somewhere other than where the adopted proposal put them: the changes by hand (T254).</summary>
+    public int HandChanges => AdoptedProposal is { } p ? HandSeating.ChangesFrom(p.Tables, DraftView) : 0;
 
     /// <summary>Take a strategy's proposal as the draft.</summary>
     public void Adopt(IReadOnlyList<TableDto> tables) => _draft = FromDtos(tables);

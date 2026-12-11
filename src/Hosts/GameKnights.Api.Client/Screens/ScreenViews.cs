@@ -66,7 +66,8 @@ public sealed record SeatingView(
     bool Published,
     bool HasUnpublishedChanges,
     DateTimeOffset? PublishedAt,
-    string TablesLink);
+    string TablesLink,
+    BoardView? Board = null);
 
 /// <summary>
 /// One of the host's nominations: players default to BGG's range (AllowedMax is BGG's suggestion, higher when a chosen BGG expansion

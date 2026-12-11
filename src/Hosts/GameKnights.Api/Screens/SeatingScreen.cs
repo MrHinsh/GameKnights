@@ -251,7 +251,7 @@ public sealed class SeatingScreen(
         var build = new BuildTablesView(
             voters.Points,
             voters.TableLimit,
-            voters.Strategies.Select(x => new StrategyView(x.Name, x.DisplayName, x.HowItWorks)).ToList(),
+            voters.Strategies.Select(x => new StrategyView(x.Name, x.DisplayName, x.HowItWorks, x.PlainName, x.Plainly, x.Disallowed)).ToList(),
             voters.DefaultStrategy,
             voters.Offers.Select(o => new OfferPointsView(
                 o.OfferId, tableName(o.GameId, o.Host), Person(o.Host), o.Points, o.Runs, Firsts(o.First), Firsts(o.Second), Firsts(o.Third), Firsts(o.Ok))).ToList(),
@@ -285,7 +285,41 @@ public sealed class SeatingScreen(
             s.Published is not null,
             s.HasUnpublishedChanges,
             s.PublishedAt,
-            await TablesLinkAsync(night, ct));
+            await TablesLinkAsync(night, ct),
+            Board(s, voters, offered, tableName, Person));
+    }
+
+    /// <summary>The board's method, changes by hand, first choices met and live problems and suggestions (T254).</summary>
+    private static BoardView Board(
+        SeatingDto s, VotersByGameDto voters, IReadOnlyList<OfferedGameDto> offered, Func<GameId, PersonId, string> tableName, Func<PersonId, PersonView> person)
+    {
+        bool Teaches(GameId g, PersonId host) =>
+            offered.FirstOrDefault(o => o.GameId == g)?.Hosts.FirstOrDefault(h => h.Host == host)?.Teaching == TeachingChoice.WillingToTeach;
+        var items = BoardCheck.Check(
+            s.Draft.Select(t => new BoardTable(t.TableNo, t.GameId, t.Host, t.MaxPlayers, t.Seats, Teaches(t.GameId, t.Host))).ToList(),
+            s.Unseated, s.SeatRules ?? [], s.Newcomers ?? [], voters.Ballots);
+        string Name(PersonId p) => person(p).Name;
+        string Where(int? no) => s.Draft.FirstOrDefault(t => t.TableNo == no) is { } t ? $"Table {t.TableNo}, {tableName(t.GameId, t.Host)}" : "";
+        BoardItemView View(BoardItem i)
+        {
+            var last = i.People.Count > 0 ? i.People[^1] : (PersonId?)null;
+            var who = last is { } p ? Name(p) : "";
+            return i.Kind switch
+            {
+                BoardItemKind.KeepApart => new("KeepApart", "⊘", $"{Where(i.TableNo)}: a keep-apart pair", i.TableNo, last?.Value, $"Move {who} to…", i.People.Select(Name).ToList()),
+                BoardItemKind.OverSeatLimit => new("OverSeatLimit", "▲", $"{Where(i.TableNo)}: over the seat limit", i.TableNo, last?.Value, $"Move {who} to…", i.People.Select(Name).ToList()),
+                BoardItemKind.NotSeated => new("NotSeated", "○", $"{i.People.Count} {(i.People.Count == 1 ? "person" : "people")} not seated", null, i.People[0].Value, $"Seat {Name(i.People[0])} at…", i.People.Select(Name).ToList()),
+                BoardItemKind.NewcomerAtHeavyGame => new("NewcomerAtHeavyGame", "ⓘ", $"{Where(i.TableNo)}: {who} is new and this is a heavy game", i.TableNo, last?.Value, $"Move {who} to…", [who]),
+                BoardItemKind.NewcomerWithNoTeacher => new("NewcomerWithNoTeacher", "ⓘ", $"{Where(i.TableNo)}: {who} is new and nobody here teaches it", i.TableNo, last?.Value, $"Move {who} to…", [who]),
+                _ => new("NeedsATeachWithNoTeacher", "ⓘ", $"{Where(i.TableNo)}: {who} needs a teach and nobody here teaches it", i.TableNo, last?.Value, $"Move {who} to…", [who]),
+            };
+        }
+
+        var firsts = voters.Ballots.Where(b => b.Ranks.Count > 0).ToDictionary(b => b.Voter, b => b.Ranks[0]);
+        var met = s.Draft.Sum(t => t.Seats.Count(p => firsts.TryGetValue(p, out var g) && g == t.GameId));
+        return new BoardView(
+            s.AdoptedStrategy ?? "ByHand", s.AdoptedProposal, s.HandChanges, met, firsts.Count,
+            items.Where(i => i.IsProblem).Select(View).ToList(), items.Where(i => !i.IsProblem).Select(View).ToList());
     }
     private async Task<IReadOnlyList<PublicTableView>> PublicAsync(GameNightId nightId, IReadOnlyList<TableDto> tables, CancellationToken ct)
     {

@@ -21,5 +21,9 @@ public sealed class ByHand : ITableBuildingStrategy
 
     public Type SettingsType => typeof(ByHandSettings);
 
+    public string PlainName => "By hand";
+
+    public string Plainly => "You seat everyone yourself; nothing is placed for you.";
+
     public TableProposal Propose(TableBuildingInput input) => new(input.Draft);
 }

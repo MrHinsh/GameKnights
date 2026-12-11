@@ -19,7 +19,10 @@ public sealed record SeatingDto(
     int? GamesToRun = null,
     PointsPerRank? NightPoints = null,
     IReadOnlyList<SeatRulesDto>? SeatRules = null,
-    IReadOnlyList<PersonId>? Newcomers = null);
+    IReadOnlyList<PersonId>? Newcomers = null,
+    Guid? AdoptedProposal = null,
+    string? AdoptedStrategy = null,
+    int HandChanges = 0);
 
 /// <summary>What the night's placement rules say about one seated person at their table (FR-045).</summary>
 public sealed record SeatRulesDto(int TableNo, PersonId PersonId, IReadOnlyList<PlacementResult> Results);
@@ -80,13 +83,14 @@ public interface IArrangeSeating
 }
 
 /// <summary>The organiser adopted a kept proposal as the draft.</summary>
-public sealed record ProposalAdopted(GameNightId GameNightId, string Strategy, Guid ProposalId, PersonId? Actor) : DomainEvent, IAuditableEvent
+/// <remarks><see cref="TonightsMethod"/> is false when the organiser used a method other than the night's own (T254); the club log says so.</remarks>
+public sealed record ProposalAdopted(GameNightId GameNightId, string Strategy, Guid ProposalId, PersonId? Actor, bool TonightsMethod = true) : DomainEvent, IAuditableEvent
 {
     public Channel Channel => Channel.SignedIn;
     public string Action => nameof(ProposalAdopted);
     public string Subject => GameNightId.ToString();
     public string? Before => null;
-    public string? After => $"{Strategy} draft {ProposalId}";
+    public string? After => $"{Strategy} draft {ProposalId}" + (TonightsMethod ? "" : ", not tonight's method");
 }
 
 /// <summary>The organiser changed the night's table building settings: games to run or points per rank.</summary>
@@ -110,7 +114,8 @@ public sealed record DraftTableChanged(GameNightId GameNightId, int TableNo, str
 }
 
 /// <summary>A table building strategy the club offers.</summary>
-public sealed record StrategyDto(string Name, string DisplayName, string HowItWorks);
+/// <summary>A table building strategy: its plain name and sentence for the method picker, and why tonight's ballots don't allow it (null when they do; T254).</summary>
+public sealed record StrategyDto(string Name, string DisplayName, string HowItWorks, string? PlainName = null, string? Plainly = null, string? Disallowed = null);
 
 /// <summary>One host's offer with its game's points and voters by place (1st, 2nd, 3rd, OK).</summary>
 public sealed record OfferPointsDto(

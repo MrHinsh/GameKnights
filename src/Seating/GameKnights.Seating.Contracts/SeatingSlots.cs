@@ -99,4 +99,17 @@ public interface ITableBuildingStrategy : IOption
     /// them, so its ballot is the ranked list of wanted games only (FR-016b).
     /// </summary>
     bool UsesOkMarks => true;
+
+    /// <summary>The method's plain name on Build tables' method picker (board 16), such as "Points (Borda)".</summary>
+    string PlainName => Description.Name;
+
+    /// <summary>One plain sentence on what the method does, under its name on the method picker (board 16).</summary>
+    string Plainly => Description.HowItWorks;
+
+    /// <summary>
+    /// Why tonight's ballots don't allow the method, or null when they do (T254): a method that reads only ranks
+    /// can't run on ballots with OK marks.
+    /// </summary>
+    string? Disallowed(IReadOnlyList<VoterBallot> ballots) =>
+        !UsesOkMarks && ballots.Any(b => b.Ok.Count > 0) ? $"{PlainName.Split(' ')[0]} needs ranked votes only. Tonight's votes had OK marks." : null;
 }

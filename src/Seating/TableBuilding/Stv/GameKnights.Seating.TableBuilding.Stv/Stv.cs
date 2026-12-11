@@ -29,6 +29,10 @@ public sealed class Stv : ITableBuildingStrategy
 
     public Type SettingsType => typeof(StvSettings);
 
+    public string PlainName => "Runoff (STV)";
+
+    public string Plainly => "Games with too few votes drop out and their voters move to their next choice until every table is full.";
+
     /// <summary>STV reads only the ranks, so a night that starts as STV hides OK and no (FR-016b).</summary>
     public bool UsesOkMarks => false;
 

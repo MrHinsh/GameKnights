@@ -150,7 +150,7 @@ public sealed class ArrangeSeating(
         return Result<VotersByGameDto>.Ok(new VotersByGameDto(
             input.Points,
             input.TableLimit,
-            chosen.Strategies.Select(s => new StrategyDto(s.Name, s.Description.Name, s.Description.HowItWorks)).ToList(),
+            chosen.Strategies.Select(s => new StrategyDto(s.Name, s.Description.Name, s.Description.HowItWorks, s.PlainName, s.Plainly, s.Disallowed(input.Ballots))).ToList(),
             await NightStrategyAsync(night, chosen.Strategies, ct),
             input.Offers
                 .Select(o => new OfferPointsDto(
@@ -259,16 +259,18 @@ public sealed class ArrangeSeating(
         RunAsync(night, strategy, gamesToRun, organiser, adopt: false, ct);
 
     public Task<Result<SeatingDto>> AdoptAsync(GameNightId night, Guid proposalId, PersonId organiser, CancellationToken ct) =>
-        ChangeAsync(night, organiser, (plan, _) =>
+        ChangeAsync(night, organiser, async (plan, chosen) =>
         {
             var refused = plan.AdoptProposal(proposalId);
             if (refused is null)
             {
+                // Any built method can be used; one the night doesn't offer is noted in the club log (T254).
                 var strategy = plan.Proposals.First(p => p.Id == proposalId).Strategy;
-                repo.Outbox.Add(new ProposalAdopted(night, strategy, proposalId, organiser) { OccurredAt = clock.GetUtcNow() });
+                var tonights = string.Equals(strategy, await NightStrategyAsync(night, chosen.Strategies, ct), StringComparison.OrdinalIgnoreCase);
+                repo.Outbox.Add(new ProposalAdopted(night, strategy, proposalId, organiser, tonights) { OccurredAt = clock.GetUtcNow() });
             }
 
-            return Task.FromResult(refused);
+            return refused;
         }, ct);
 
     public Task<Result<SeatingDto>> SetGamesToRunAsync(GameNightId night, int? count, PersonId organiser, CancellationToken ct) =>
@@ -392,6 +394,12 @@ public sealed class ArrangeSeating(
             if (gamesToRun is < 1)
             {
                 return Refuse.Invalid("games-to-run-invalid", "The number of games to run must be at least 1.");
+            }
+
+            // A method that reads only ranks can't run on ballots with OK marks: the reason, not a draft (T254).
+            if (option.Disallowed((await InputAsync(plan, ct)).Ballots) is { } why)
+            {
+                return Refuse.Conflict("ballots-disallow", why);
             }
 
             // The organiser's stored number of games counts when none is given (T145).
@@ -558,7 +566,10 @@ public sealed class ArrangeSeating(
             GamesToRun: plan.GamesToRun,
             NightPoints: plan.Points,
             SeatRules: await SeatRulesAsync(plan, ct),
-            Newcomers: placement is null ? null : await placement.GetNewcomersAsync(plan.GameNightId, ct)));
+            Newcomers: placement is null ? null : await placement.GetNewcomersAsync(plan.GameNightId, ct),
+            AdoptedProposal: plan.AdoptedProposal?.Id,
+            AdoptedStrategy: plan.AdoptedProposal?.Strategy,
+            HandChanges: plan.HandChanges));
     }
 }
 

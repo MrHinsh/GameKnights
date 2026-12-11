@@ -27,6 +27,10 @@ public sealed class Borda : ITableBuildingStrategy
 
     public Type SettingsType => typeof(BordaSettings);
 
+    public string PlainName => "Points (Borda)";
+
+    public string Plainly => "Each vote scores points by rank, and people are seated round by round, first choices first.";
+
     public TableProposal Propose(TableBuildingInput input)
     {
         // Supporters can be shared: someone who backs two games sits at one. A game that ends up below its
