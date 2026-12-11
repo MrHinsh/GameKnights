@@ -11,14 +11,15 @@ namespace GameKnights.Api.Screens;
 /// </summary>
 public sealed class PastNightsHistory(IRecordPastNights pastNights, IRecordPastTables pastTables, ISeatingQueries seating)
 {
-    /// <summary>One night of the history: its date, its tables as they ran, and the series it belongs to, if any.</summary>
-    public sealed record Night(DateOnly Date, IReadOnlyList<PastTable> Tables, Guid? SeriesId = null, string? SeriesName = null);
+    /// <summary>One night of the history: its date, its start, its tables as they ran, the series it belongs to, if any, and its own close and venue when they differ from the club's.</summary>
+    public sealed record Night(
+        DateOnly Date, IReadOnlyList<PastTable> Tables, Guid? SeriesId, string? SeriesName, TimeOnly Start, TimeOnly? Close = null, string? Venue = null);
 
     /// <summary>What a run added and kept; a dry run counts the same and changes nothing.</summary>
     public sealed record Outcome(int NightsAdded, int NightsSkipped, int TablesAdded, int TablesSkipped, IReadOnlyList<string> Warnings);
 
     public async Task<Outcome> WriteAsync(
-        IEnumerable<Night> history, TimeOnly start, TimeOnly close, string venue, DateOnly today, PersonId organiser, bool dry, CancellationToken ct)
+        IEnumerable<Night> history, TimeOnly close, string venue, DateOnly today, PersonId organiser, bool dry, CancellationToken ct)
     {
         int nightsAdded = 0, nightsSkipped = 0, tablesAdded = 0, tablesSkipped = 0;
         var warnings = new List<string>();
@@ -70,7 +71,7 @@ public sealed class PastNightsHistory(IRecordPastNights pastNights, IRecordPastT
 
             var attendees = tables.SelectMany(x => x.Seats.Prepend(x.Host)).Distinct().ToList();
             var recorded = await pastNights.RecordAsync(
-                new PastNight(night.Date, start, close, venue, tables.Count, attendees, night.SeriesId, night.SeriesName), organiser, ct);
+                new PastNight(night.Date, night.Start, night.Close ?? close, night.Venue ?? venue, tables.Count, attendees, night.SeriesId, night.SeriesName), organiser, ct);
             if (!recorded.IsSuccess)
             {
                 warnings.Add($"{night.Date:yyyy-MM-dd} was left out: {recorded.Refusal!.Message}");

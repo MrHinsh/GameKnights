@@ -120,6 +120,9 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
     public async Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct) =>
         await db.Games.Where(g => g.BggId == null).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct) =>
+        await db.Games.AsNoTracking().ToListAsync(ct);
+
     public void Add(Game game) => db.Games.Add(game);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
@@ -200,6 +203,7 @@ public static class GamesModule
         services.AddScoped<IGameQueries, GameQueries>();
         services.AddScoped<IFindAGame, FindAGame>();
         services.AddScoped<IRecordGames, RecordGames>();
+        services.AddScoped<IListClubGames, ListClubGames>();
         services.AddScoped<ILease, SqlLease>();
         services.AddScoped<RefreshGames>();
         services.AddScoped<IMemberCollectionRepository, MemberCollectionRepository>();

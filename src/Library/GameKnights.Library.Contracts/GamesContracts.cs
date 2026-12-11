@@ -47,6 +47,12 @@ public interface IGameQueries
     bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing);
 }
 
+/// <summary>Driving port: every game in the club's library, played or not, by name (the club export, FR-053).</summary>
+public interface IListClubGames
+{
+    Task<IReadOnlyList<GameDto>> GetAllAsync(CancellationToken ct);
+}
+
 /// <summary>Driving port: find a game by name or BGG link; cache first, then BGG.</summary>
 public interface IFindAGame
 {

@@ -23,6 +23,8 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>Hosts' games not on BGG (FR-012d), for the Collection.</summary>
     Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct);
+    /// <summary>Every game the club has, played or not (the club export, FR-053).</summary>
+    Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct);
     void Add(Game game);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -296,6 +298,13 @@ public sealed class GameQueries(IGameRepository games) : IGameQueries
 
     public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) =>
         PlayingTimeFit.Fits(game.PlayingTimeMinutes, teachAllowanceMinutes, willingToTeach, start, closing);
+}
+
+/// <summary>Every game in the club's library, played or not, for the club export (FR-053).</summary>
+public sealed class ListClubGames(IGameRepository games) : IListClubGames
+{
+    public async Task<IReadOnlyList<GameDto>> GetAllAsync(CancellationToken ct) =>
+        [.. (await games.GetAllAsync(ct)).Select(g => g.ToDto()).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)];
 }
 
 /// <summary>Adds games from the details a club's records carry, without calling BGG (the club import).</summary>

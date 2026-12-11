@@ -17,8 +17,8 @@ namespace GameKnights.Api.Screens;
 /// <summary>
 /// The club export (FR-053, T194; board 28): the whole club's data as one JSON file in the shape of
 /// contracts/club-import.md, so the import reads what the export writes. The club's settings, everyone by
-/// name, the games its past nights played, each past night with its published tables, its series and its
-/// one-off nights to come. System admins only, organisers or not (NM-38); each download is audited.
+/// name, every game in its library, each past night with its published tables, its series, its one-off nights
+/// to come and the active night's nominations, registrations and ballots. System admins only, organisers or not (NM-38); each download is audited.
 /// </summary>
 public sealed class ClubExportScreen(
     CurrentMember current,
@@ -29,6 +29,8 @@ public sealed class ClubExportScreen(
     IScheduleNights scheduling,
     ISeatingQueries seating,
     IGameQueries games,
+    IListClubGames library,
+    GameKnights.Selection.Contracts.ISelectionQueries selection,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(FileJson)
@@ -61,53 +63,104 @@ public sealed class ClubExportScreen(
         var (file, name) = await BuildAsync(me, ct);
         var recorded = await record.RecordAsync(me, name, ct);
         return recorded.IsSuccess
-            ? ApiResult<(string, string)>.Success((name, JsonSerializer.Serialize(file, Json)))
+            ? ApiResult<(string, string)>.Success((name, ToJson(file)))
             : ApiResult<(string, string)>.Fail(recorded.Refusal!);
     }
+
+    /// <summary>The file as it is downloaded: indented JSON, times as HH:mm, empty values left out.</summary>
+    public static string ToJson(ClubFile file) => JsonSerializer.Serialize(file, Json);
 
     private async Task<PersonId?> AdminAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await membership.IsSystemAdminAsync(me, ct) ? me : null;
 
-    private async Task<(ClubFile File, string Name)> BuildAsync(PersonId me, CancellationToken ct)
+    /// <summary>
+    /// The whole club as the import reads it (FR-053): settings as they are (an unset meeting day or start time stays
+    /// unset), everyone, every game in the library whether played or not, each past night with its own times and
+    /// published tables, the series, the one-off nights to come, and the active night's nominations, registrations
+    /// and ballots.
+    /// </summary>
+    public async Task<(ClubFile File, string Name)> BuildAsync(PersonId me, CancellationToken ct)
     {
         var s = await membership.GetClubSettingsAsync(ct);
         var club = new ClubData(
-            s.Name, s.Venue, s.MeetingDay ?? DayOfWeek.Monday, s.StartTime ?? new TimeOnly(19, 0), s.ClosingTime, s.TimeZone, s.Tables ?? 0,
+            s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.Tables ?? 0,
             s.AverageTableSize, s.SelectionMode, new BordaData(s.Borda.First, s.Borda.Second, s.Borda.Third, s.Borda.Ok),
             s.MaxNominationsPerHost, s.MaxRanks);
 
         var everyone = (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct)).ToList();
         var names = everyone.ToDictionary(p => p.Id, p => p.DisplayName);
+        string? Name(PersonId id) => names.TryGetValue(id, out var name) ? name : null;
 
-        var played = new Dictionary<GameId, GameDto>();
-        var history = new List<(DateOnly Date, IReadOnlyList<TableDto> Tables)>();
+        var known = (await library.GetAllAsync(ct)).ToDictionary(g => g.Id);
+        var history = new List<(GameNightDto Night, IReadOnlyList<TableDto> Tables)>();
         foreach (var n in (await nights.GetPastAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled).OrderBy(n => n.Date))
         {
-            var tables = await seating.GetPublishedAsync(n.Id, ct) ?? [];
-            history.Add((n.Date, tables));
+            history.Add((n, await seating.GetPublishedAsync(n.Id, ct) ?? []));
         }
 
-        foreach (var (id, game) in await games.GetManyAsync(history.SelectMany(h => h.Tables).Select(t => t.GameId).Distinct().ToList(), ct))
+        var current = await CurrentAsync(Name, known, ct);
+
+        // Games a night used that the library list missed (none expected) are read one by one.
+        var used = history.SelectMany(h => h.Tables).Select(t => t.GameId).Concat(current.Games).Where(id => !known.ContainsKey(id)).Distinct().ToList();
+        foreach (var (id, game) in await games.GetManyAsync(used, ct))
         {
-            played[id] = game;
+            known[id] = game;
         }
 
-        string? Name(PersonId id) => names.TryGetValue(id, out var name) ? name : null;
-        var nightData = history.Select(h => new NightData(h.Date, null, null, [.. h.Tables.OrderBy(t => t.TableNo).Select(t => new TableData(
-            played.TryGetValue(t.GameId, out var g) ? g.Name : null, played.TryGetValue(t.GameId, out var bg) ? bg.BggId : null,
-            Name(t.Host), [.. t.Seats.Select(Name).OfType<string>()]))])).ToArray();
+        int? Bgg(GameId id) => known.TryGetValue(id, out var g) ? g.BggId : null;
+        var nightData = history.Select(h => new NightData(h.Night.Date, null, null, [.. h.Tables.OrderBy(t => t.TableNo).Select(t => new TableData(
+            known.TryGetValue(t.GameId, out var g) ? g.Name : null, Bgg(t.GameId),
+            Name(t.Host), [.. t.Seats.Select(Name).OfType<string>()]))],
+            h.Night.StartTime, h.Night.ClosingTime, h.Night.Venue)).ToArray();
 
         var series = await scheduling.ListSeriesAsync(me, ct);
         var seriesData = (series.Value ?? []).Select(x => new SeriesData(x.Name, x.Weekday, x.StartTime, x.ClosingTime, x.Venue)).ToArray();
         var oneOffs = (await nights.GetUpcomingAsync(ct)).Where(n => n.SeriesId is null && n.Status != GameNightStatusDto.Cancelled)
             .Select(n => new OneOffData(n.Date, n.Name, n.StartTime, n.ClosingTime, n.Venue)).ToArray();
 
-        var gameData = played.Values.Where(g => g.BggId is not null).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+        var gameData = known.Values.Where(g => g.BggId is not null).DistinctBy(g => g.BggId).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
             .Select(g => new GameData(g.BggId!.Value, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating))
             .ToArray();
 
-        var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData, null, seriesData, oneOffs);
+        var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData,
+            current.Data, seriesData, oneOffs);
         return (file, $"{Slug(s.Name)}-{DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime):yyyy-MM-dd}.json");
+    }
+
+    /// <summary>
+    /// The active night (the next not closed or cancelled): who nominated what (the preferred game first), everyone
+    /// registered, and each ballot by BGG id. Null when there is none.
+    /// </summary>
+    private async Task<(CurrentData? Data, IReadOnlyList<GameId> Games)> CurrentAsync(
+        Func<PersonId, string?> name, Dictionary<GameId, GameDto> known, CancellationToken ct)
+    {
+        if (await nights.GetCurrentAsync(ct) is not { } night)
+        {
+            return (null, []);
+        }
+
+        var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
+        var ballots = await selection.GetBallotsAsync(night.Id, ct);
+        var ids = offered.Select(o => o.GameId).Concat(ballots.SelectMany(b => b.Ranks.Concat(b.Ok))).Distinct().ToList();
+        foreach (var (id, game) in await games.GetManyAsync(ids.Where(id => !known.ContainsKey(id)).ToList(), ct))
+        {
+            known[id] = game;
+        }
+
+        int[] Bgg(IEnumerable<GameId> games) => [.. games.Select(g => known.TryGetValue(g, out var d) ? d.BggId : null).OfType<int>()];
+        var hosts = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h)))
+            .GroupBy(x => x.h.Host)
+            .Select(g => (Name: name(g.Key), Games: Bgg(g.OrderByDescending(x => x.h.Preferred).Select(x => x.GameId))))
+            .Where(h => h.Name is not null)
+            .OrderBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(h => new HostData(h.Name!, h.Games)).ToArray();
+        var cast = ballots.Where(b => !b.IsDefault).Select(b => (Name: name(b.PersonId), b))
+            .Where(b => b.Name is not null)
+            .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(b => new BallotData(b.Name!, Bgg(b.b.Ranks), Bgg(b.b.Ok))).ToArray();
+        var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Select(r => name(r.PersonId)).OfType<string>()
+            .Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        return (new CurrentData(null, hosts, cast, night.Date, night.StartTime, registered), ids);
     }
 
     private static string Slug(string name)

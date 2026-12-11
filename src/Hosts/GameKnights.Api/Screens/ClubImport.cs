@@ -73,7 +73,7 @@ public sealed class ClubImport(
     public sealed record OneOffData(DateOnly Date, string? Name, TimeOnly Start, TimeOnly? Close, string? Venue);
 
     public sealed record ClubData(
-        string Name, string Venue, DayOfWeek MeetingDay, TimeOnly Start, TimeOnly Close, string TimeZone, int Tables,
+        string Name, string Venue, DayOfWeek? MeetingDay, TimeOnly? Start, TimeOnly Close, string TimeZone, int Tables,
         int? AverageTableSize = null, string? SelectionMode = null, BordaData? Borda = null,
         int? MaxNominationsPerHost = null, int? MaxRanks = null);
 
@@ -82,11 +82,18 @@ public sealed class ClubImport(
     public sealed record GameData(
         int BggId, string Name, string? ImageUrl, int MinPlayers, int MaxPlayers, int? BestPlayers, int PlayingTimeMinutes, decimal Weight, decimal BggRating);
 
-    public sealed record NightData(DateOnly Date, int? Attendees, int? Cancelled, TableData[]? Tables);
+    /// <summary>A past night; its start, close and venue, when given, are the night's own (the club's otherwise).</summary>
+    public sealed record NightData(
+        DateOnly Date, int? Attendees, int? Cancelled, TableData[]? Tables, TimeOnly? Start = null, TimeOnly? Close = null, string? Venue = null);
 
     public sealed record TableData(string? Game, int? BggId, string? Host, string[]? Players);
 
-    public sealed record CurrentData(string? Organiser, HostData[]? Hosts, BallotData[]? Ballots);
+    /// <summary>
+    /// The active night: its hosts' nominations, ballots and everyone registered. Date and Start, when given, say which
+    /// night it is; otherwise it is the next on the club's meeting day, at the club's start time.
+    /// </summary>
+    public sealed record CurrentData(
+        string? Organiser, HostData[]? Hosts, BallotData[]? Ballots, DateOnly? Date = null, TimeOnly? Start = null, string[]? Registered = null);
 
     public sealed record HostData(string Name, int[]? Games);
 
@@ -170,6 +177,7 @@ public sealed class ClubImport(
             .Concat((file.History ?? []).SelectMany(h => (h.Tables ?? []).SelectMany(t => (t.Players ?? []).Prepend(t.Host ?? ""))))
             .Concat((file.Current?.Hosts ?? []).Select(h => h.Name))
             .Concat((file.Current?.Ballots ?? []).Select(b => b.Voter))
+            .Concat(file.Current?.Registered ?? [])
             .Append(file.Current?.Organiser ?? "")
             .Select(n => n.Trim())
             .Where(n => n.Length > 0)
@@ -401,13 +409,21 @@ public sealed class ClubImport(
                 tables.Add(new PastTable(game.Id, host, game.MinPlayers, game.MaxPlayers, players.Where(p => p != host).Prepend(host).ToList()));
             }
 
-            nights.Add(seriesByDay.TryGetValue(night.Date.DayOfWeek, out var series)
-                ? new PastNightsHistory.Night(night.Date, tables, series.Id, series.Name)
-                : new PastNightsHistory.Night(night.Date, tables));
+            var inSeries = seriesByDay.TryGetValue(night.Date.DayOfWeek, out var series);
+            var start = night.Start ?? file.Club!.Start ?? settings.StartTime
+                ?? (file.Series ?? []).FirstOrDefault(s => s.Weekday == night.Date.DayOfWeek)?.Start;
+            if (start is not { } nightStart)
+            {
+                warnings.Add($"{night.Date:yyyy-MM-dd} has no start time (not in the file, the club or a series on its weekday); left out.");
+                continue;
+            }
+
+            nights.Add(new PastNightsHistory.Night(night.Date, tables, inSeries ? series.Id : null, inSeries ? series.Name : null,
+                nightStart, night.Close, night.Venue));
         }
 
         // Idempotent: a date that has a night keeps it, and gets the file's tables only when it has none published.
-        var outcome = await history.WriteAsync(nights, file.Club!.Start, settings.ClosingTime, settings.Venue, today, organiser, dry, ct);
+        var outcome = await history.WriteAsync(nights, settings.ClosingTime, settings.Venue, today, organiser, dry, ct);
         t("Past nights").Added += outcome.NightsAdded;
         t("Past nights").Skipped += outcome.NightsSkipped;
         if (outcome.TablesAdded + outcome.TablesSkipped > 0)
@@ -440,11 +456,24 @@ public sealed class ClubImport(
         Dictionary<DayOfWeek, (Guid Id, string Name)> seriesByDay, Func<string, Tally> t,
         List<string> warnings, CancellationToken ct)
     {
-        // The club has no usual weekday or start time: this week's night is on the file's.
-        var date = today;
-        while (date.DayOfWeek != club.MeetingDay)
+        // The night the file names (an export does), or else the next on the file's meeting day.
+        DateOnly date;
+        if (week.Date is { } named)
         {
-            date = date.AddDays(1);
+            date = named;
+        }
+        else if (club.MeetingDay is { } day)
+        {
+            date = today;
+            while (date.DayOfWeek != day)
+            {
+                date = date.AddDays(1);
+            }
+        }
+        else
+        {
+            warnings.Add("The file's active night has no date and the club no meeting day, so its nominations, registrations and ballots were left out.");
+            return (null, null);
         }
 
         var existing = (await pastNights.GetOnDateAsync(date, ct)).FirstOrDefault(n => n.Status != GameNightStatusDto.Cancelled);
@@ -453,13 +482,18 @@ public sealed class ClubImport(
         {
             t("This week's night").Skipped++;
         }
+        else if ((week.Start ?? club.Start ?? settings.StartTime) is not { } start)
+        {
+            warnings.Add($"This week's night ({date:yyyy-MM-dd}) has no start time in the file or the club, so it was not created.");
+            return (null, date);
+        }
         else
         {
             t("This week's night").Added++;
             if (!dry)
             {
                 var scheduled = await schedule.ScheduleAsync(
-                    new ScheduleGameNight(date, club.Start, settings.ClosingTime, settings.Venue, settings.Tables, null,
+                    new ScheduleGameNight(date, start, settings.ClosingTime, settings.Venue, settings.Tables, null,
                         seriesByDay.TryGetValue(date.DayOfWeek, out var series) ? series.Id : null, series.Name), organiser, ct);
                 if (!scheduled.IsSuccess)
                 {
@@ -553,7 +587,7 @@ public sealed class ClubImport(
         }
 
         // Registrations: hosts and everyone with a ballot, an empty ballot included.
-        var comers = (week.Hosts ?? []).Select(h => h.Name).Concat((week.Ballots ?? []).Select(b => b.Voter))
+        var comers = (week.Hosts ?? []).Select(h => h.Name).Concat((week.Ballots ?? []).Select(b => b.Voter)).Concat(week.Registered ?? [])
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var name in comers)
         {
