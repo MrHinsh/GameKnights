@@ -43,6 +43,7 @@ public sealed class Stv : ITableBuildingStrategy
         var ballots = input.Ballots.GroupBy(b => b.Voter).ToDictionary(g => g.Key, g => g.First());
         var participants = input.Participants.Distinct().Where(ballots.ContainsKey).ToList();
         var backers = new Dictionary<HostOfferDto, List<PersonId>>();
+        var blocked = new Dictionary<(PersonId Person, GameId Game), List<string>>();
 
         for (var guard = 0; guard < 10_000; guard++)
         {
@@ -52,9 +53,25 @@ public sealed class Stv : ITableBuildingStrategy
             foreach (var p in participants.Where(p => !hosting.Contains(p) && !seated.Contains(p)))
             {
                 var table = ballots[p].Ranks
-                    .Select(g => open.Where(o => o.GameId == g && !input.PlacementRules.Blocks(p, o.GameId, o.Host, backers[o])).OrderBy(o => backers[o].Count).ThenBy(o => o.OfferId).FirstOrDefault())
+                    .Select(g => Open(p, g))
                     .FirstOrDefault(o => o is not null);
                 table.AddTo(backers, p);
+            }
+
+            // The game's least backed table that no hard rule blocks for the person; a block is kept to explain an unseated person (FR-019b).
+            HostOfferDto? Open(PersonId p, GameId g)
+            {
+                var tables = open.Where(o => o.GameId == g).ToList();
+                var allowed = tables.Where(o => !input.PlacementRules.Blocks(p, o.GameId, o.Host, backers[o])).OrderBy(o => backers[o].Count).ThenBy(o => o.OfferId).FirstOrDefault();
+                if (allowed is null && tables.Count > 0)
+                {
+                    blocked[(p, g)] = input.PlacementRules.Check(p, g, tables[0].Host, backers[tables[0]])
+                        .Where(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block })
+                        .Select(r => $"{r.Rule}: {r.Reason}")
+                        .ToList();
+                }
+
+                return allowed;
             }
 
             // Full tables are elected; their surplus moves on next round.
@@ -111,6 +128,15 @@ public sealed class Stv : ITableBuildingStrategy
             .Take(input.MostGames ?? int.MaxValue)
             .Select((t, i) => new TableDto(i + 1, t.Offer.GameId, t.Offer.Host, t.Offer.MinPlayers, t.Offer.MaxPlayers, [t.Offer.Host, .. t.People]))
             .ToList();
+
+        // For each person left unseated, the hard rule that kept them from a game they ranked, and its reason (FR-019b, FR-045).
+        var sat = tables.SelectMany(t => t.Seats).ToHashSet();
+        notes.AddRange(blocked
+            .Where(b => !sat.Contains(b.Key.Person))
+            .OrderBy(b => participants.IndexOf(b.Key.Person))
+            .ThenBy(b => ballots[b.Key.Person].PlaceOf(b.Key.Game))
+            .SelectMany(b => b.Value.Select(rule => $"{WarningText.Person(b.Key.Person)} isn't seated at {WarningText.Game(b.Key.Game)}: {rule}"))
+            .Distinct());
         return new TableProposal(tables, notes);
     }
 

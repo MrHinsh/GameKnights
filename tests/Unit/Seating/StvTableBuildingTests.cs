@@ -148,6 +148,28 @@ public class StvTableBuildingTests
         Assert.Equal(new[] { Rachel, Ann, Ben, Cat }.Select(x => x.Value).Order(), only.Seats.Select(x => x.Value).Order());
     }
 
+    [Fact]
+    public void Each_person_left_unseated_is_listed_with_the_hard_rule_that_blocked_them_and_its_reason()
+    {
+        HostOfferDto[] offers = [new(Guid.Parse("00000000-0000-0000-0000-000000000001"), Ark, Rachel, 2, 4, false)];
+        VoterBallot[] ballots = [Ballot(Ann, Ark), Ballot(Ben, Ark)];
+
+        var p = new Stv().Propose(With(offers, ballots, new Block(Ben)));
+
+        Assert.DoesNotContain(Ben, Table(p, Ark).Seats);
+        Assert.Contains($"{WarningText.Person(Ben)} isn't seated at {WarningText.Game(Ark)}: Test: blocked", p.Warnings!);
+        Assert.DoesNotContain(p.Warnings!, w => w.Contains(WarningText.Person(Ann), StringComparison.Ordinal));
+    }
+
+    /// <summary>A hard rule that blocks one person everywhere.</summary>
+    private sealed class Block(PersonId who) : IPlacementRules
+    {
+        public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) =>
+            person == who ? [new PlacementResult("Test", PlacementRuleKind.Hard, PlacementVerdict.Block, "blocked", "blocked")] : [];
+
+        public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => 0;
+    }
+
     /// <summary>A soft policy that prefers one person everywhere.</summary>
     private sealed class Prefer(PersonId who) : IPlacementRules
     {
