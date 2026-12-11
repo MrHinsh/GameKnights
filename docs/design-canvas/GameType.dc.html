@@ -9,7 +9,9 @@
 <x-dc>
 <helmet>
 <!-- Theme roles only: every colour and font below is a role from the app's stylesheet (data-theme="ssbg" is the club's theme). -->
-<link rel="stylesheet" href="../../src/Hosts/GameKnights.Web/wwwroot/app.css">
+<style>/* Theme roles copied from app.css (SSBG theme) so the board renders on its own. */
+:root{color-scheme:dark;--paper:#0b0b0b;--surface:#1a1a1a;--surface-2:#262626;--ink:#ffffff;--ink-muted:#bdbdbd;--line:#333333;--bar:#0b0b0b;--bar-ink:#ffffff;--accent:#fdb515;--accent-ink:#0b0b0b;--accent-2:#2b8fe0;--accent-2-ink:#0b0b0b;--link:#fdb515;--focus:#fdb515;--font-head:Outfit,"Segoe UI",system-ui,sans-serif;--font-body:Inter,"Segoe UI",system-ui,sans-serif;--head-weight:800;--ok:#6fcf86;--warn:#f5b65a;--warn-bg:#2b2112;--no:#ff8a80;--no-bg:#2e1513;--radius:10px}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body)}</style>
 <style>
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body)}
 a{color:var(--link)}
