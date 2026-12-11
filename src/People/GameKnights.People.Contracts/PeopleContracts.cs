@@ -32,14 +32,36 @@ public interface IAddNameOnlyMember
     Task<Result<PersonSummary>> AddAsync(string name, PersonId? actor, Channel channel, CancellationToken ct);
 }
 
+/// <summary>
+/// The email a sign-in provider gave, and whether the provider verified it. There is no default: every
+/// sign-in adapter says which it is. Only a verified email joins an existing account, claims a test account
+/// link (<see cref="ITestAccountLinks"/>) or is kept on a new account.
+/// </summary>
+public sealed record SignInEmail
+{
+    private SignInEmail(string address, bool isVerified)
+    {
+        Address = address;
+        IsVerified = isVerified;
+    }
+
+    public string Address { get; }
+    public bool IsVerified { get; }
+
+    public static SignInEmail Verified(string address) => new(address, true);
+    public static SignInEmail Unverified(string address) => new(address, false);
+    public static SignInEmail FromProvider(string address, bool verified) => new(address, verified);
+}
+
 /// <summary>Driving port: sign in with an outside identity, creating the account on first sign-in.</summary>
 public interface ISignIn
 {
     /// <summary>
-    /// Sign in. <paramref name="emailVerified"/> is whether the provider verified the email; only a verified
-    /// email claims a test account link (<see cref="ITestAccountLinks"/>).
+    /// Sign in. A verified <paramref name="email"/> joins the account that already has it (spec: "Signing in a
+    /// new way with the same verified email joins the existing account"); an unverified one never does, and
+    /// makes a separate account that keeps no email.
     /// </summary>
-    Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct, bool emailVerified = false);
+    Task<Result<PersonSummary>> SignInAsync(string provider, string subject, SignInEmail email, string name, CancellationToken ct);
 }
 
 /// <summary>

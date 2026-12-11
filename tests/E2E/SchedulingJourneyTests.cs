@@ -41,7 +41,7 @@ public sealed class FreshApp : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var sp = scope.ServiceProvider;
-            var person = await sp.GetRequiredService<ISignIn>().SignInAsync(DevelopmentSignIn.Provider, "olive@example.test", "olive@example.test", "Olive Organiser", default);
+            var person = await sp.GetRequiredService<ISignIn>().SignInAsync(DevelopmentSignIn.Provider, "olive@example.test", SignInEmail.Verified("olive@example.test"), "Olive Organiser", default);
             Organiser = person.Value!.Id;
             sp.GetRequiredService<DevAccounts>().All.Add(Organiser);
             await sp.GetRequiredService<ISetUpTheClub>().SetUpAsync(Organiser, new ClubSettingsChange(Name: "Fresh Club", Venue: "The Fresh Hall"), default);

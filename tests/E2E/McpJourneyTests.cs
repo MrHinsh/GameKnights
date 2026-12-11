@@ -186,7 +186,7 @@ public class McpJourneyTests(RunningApp app)
         {
             var ct = TestContext.Current.CancellationToken;
             nameOnly = (await scope.ServiceProvider.GetRequiredService<IAddNameOnlyMember>().AddAsync("Mcpclaimed", null, GameKnights.SharedKernel.Events.Channel.OpenLink, ct)).Value!;
-            Assert.True((await scope.ServiceProvider.GetRequiredService<ISignIn>().SignInAsync("development", "mcp-claimer", "mcp-claimer@example.com", "Mcp Claimer", ct)).IsSuccess);
+            Assert.True((await scope.ServiceProvider.GetRequiredService<ISignIn>().SignInAsync("development", "mcp-claimer", SignInEmail.Verified("mcp-claimer@example.com"), "Mcp Claimer", ct)).IsSuccess);
         }
 
         await using var member = await ConnectAsync("Mcp Claimer");

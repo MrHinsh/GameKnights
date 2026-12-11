@@ -589,7 +589,9 @@ words stay as the record of what was asked then.
   bar shows the person's name and Sign out. "Welcome, you've joined the club." after joining. A
   person signed in who is not a member is told to open the club's link, which an organiser gives
   them. A padlock (a themed icon, not an emoji) beside the name of anyone with an account. Signing
-  in a new way with the same verified email joins the existing account. The sign-in page takes the
+  in a new way with the same verified email joins the existing account (as built, 2026-12-11, CA-C1: only
+  an email the provider reports as verified joins; an unverified one makes a separate account that keeps
+  no email, so it is never matched later either). The sign-in page takes the
   club's colours and logo. A phase can be opened early by hand. A series has a last night and can
   be ended (ending it cancels its future nights nobody has signed up for and keeps those with sign-ups, NM-38); a skipped date can be put back. Each filter choice shows how many games have it. The
   night's page shows how many are coming, against the limit where one is set. A host sets the

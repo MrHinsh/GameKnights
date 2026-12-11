@@ -77,8 +77,8 @@ public static class Auth0SignIn
     {
         var token = context.Principal!;
         var subject = token.FindFirstValue("sub");
-        var email = token.FindFirstValue("email");
-        if (string.IsNullOrEmpty(subject) || string.IsNullOrEmpty(email))
+        var email = Auth0Email.From(token);
+        if (string.IsNullOrEmpty(subject) || email is null)
         {
             context.Fail("Auth0 did not give an email address.");
             return;
@@ -87,8 +87,7 @@ public static class Auth0SignIn
         var services = context.HttpContext.RequestServices;
         var ct = context.HttpContext.RequestAborted;
         var signedIn = await services.GetRequiredService<ISignIn>()
-            .SignInAsync(Provider, subject, email, token.FindFirstValue("name") ?? "", ct,
-                emailVerified: string.Equals(token.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase));
+            .SignInAsync(Provider, subject, email, token.FindFirstValue("name") ?? "", ct);
         if (!signedIn.IsSuccess)
         {
             context.Fail(signedIn.Refusal!.Message);

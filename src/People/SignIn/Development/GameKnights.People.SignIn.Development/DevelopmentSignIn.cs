@@ -57,7 +57,7 @@ public static class DevelopmentSignIn
         {
             var form = await http.Request.ReadFormAsync(ct);
             var email = form["email"].ToString().Trim();
-            var signedIn = await signIn.SignInAsync(Provider, email.ToLowerInvariant(), email, form["name"].ToString(), ct);
+            var signedIn = await signIn.SignInAsync(Provider, email.ToLowerInvariant(), SignInEmail.Verified(email), form["name"].ToString(), ct);
             if (!signedIn.IsSuccess)
             {
                 return Results.BadRequest(signedIn.Refusal!.Message);

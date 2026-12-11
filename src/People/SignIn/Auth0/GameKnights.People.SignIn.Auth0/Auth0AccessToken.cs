@@ -52,16 +52,20 @@ public static class Auth0AccessToken
     {
         var token = context.Principal!;
         var subject = token.FindFirstValue("sub");
-        var email = token.FindFirstValue("email");
+        var email = Auth0Email.From(token);
         var name = token.FindFirstValue("name");
         var ct = context.HttpContext.RequestAborted;
-        if (string.IsNullOrEmpty(email))
+        if (email is null || string.IsNullOrEmpty(token.FindFirstValue("email_verified")))
         {
-            // Access tokens often leave the profile out; the tenant's userinfo endpoint gives it for this token.
-            (email, name) = await ProfileAsync(context, ct);
+            // Access tokens often leave the profile out; the tenant's userinfo endpoint gives it, with email_verified, for this token.
+            var (profileEmail, profileName) = await ProfileAsync(context, ct);
+            if (profileEmail is not null)
+            {
+                (email, name) = (profileEmail, profileName ?? name);
+            }
         }
 
-        if (string.IsNullOrEmpty(subject) || string.IsNullOrEmpty(email))
+        if (string.IsNullOrEmpty(subject) || email is null)
         {
             context.Fail("Auth0 did not give an email address.");
             return;
@@ -78,7 +82,7 @@ public static class Auth0AccessToken
         context.Principal = await services.GetRequiredService<IClubPrincipals>().ForAsync(signedIn.Value!, ct);
     }
 
-    private static async Task<(string? Email, string? Name)> ProfileAsync(TokenValidatedContext context, CancellationToken ct)
+    private static async Task<(SignInEmail? Email, string? Name)> ProfileAsync(TokenValidatedContext context, CancellationToken ct)
     {
         var raw = context.HttpContext.Request.Headers.Authorization.ToString();
         if (!raw.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
@@ -95,7 +99,7 @@ public static class Auth0AccessToken
         }
 
         using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        string? Read(string p) => json.RootElement.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-        return (Read("email"), Read("name"));
+        var name = json.RootElement.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+        return (Auth0Email.From(json.RootElement), name);
     }
 }

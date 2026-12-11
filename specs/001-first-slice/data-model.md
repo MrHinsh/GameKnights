@@ -5,7 +5,7 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
 ## People
 
 **Person**: PersonId, DisplayName (unique, case-insensitive, trimmed, 1–40 chars), Kind
-(NameOnly | Account), Email (Account only, verified), Identities (provider + subject), CreatedAt.
+(NameOnly | Account), Email (Account only, verified; empty for an account whose provider didn't verify it, CA-C1), Identities (provider + subject), CreatedAt.
 - A NameOnly person has only DisplayName. Merge (organiser): NameOnly → Account keeps the Account's
   PersonId and publishes PeopleMerged so every module repoints its rows.
 - **Self-merge** (decided 2026-12-10, FR-006a, T234): a signed-in member may merge one NameOnly

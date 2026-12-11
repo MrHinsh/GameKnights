@@ -59,7 +59,7 @@ public class TestAccountLinkTests(TestAccountsClub club) : IClassFixture<TestAcc
 
     private static async Task<PersonSummary> SignInAsync(IServiceProvider sp, string subject, string email, bool verified, CancellationToken ct)
     {
-        var signedIn = await sp.GetRequiredService<ISignIn>().SignInAsync("auth0", subject, email, "Tester", ct, emailVerified: verified);
+        var signedIn = await sp.GetRequiredService<ISignIn>().SignInAsync("auth0", subject, SignInEmail.FromProvider(email, verified), "Tester", ct);
         await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(ct);
         return signedIn.Value!;
     }

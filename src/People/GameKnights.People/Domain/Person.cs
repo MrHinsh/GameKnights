@@ -1,3 +1,4 @@
+using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.People.Domain;
@@ -53,7 +54,15 @@ public sealed class Person
         });
     }
 
-    public static Result<Person> CreateAccount(string name, string email, SignInIdentity identity, DateTimeOffset now)
+    /// <summary>A new account with an email already known to be verified (tests and seeding).</summary>
+    public static Result<Person> CreateAccount(string name, string verifiedEmail, SignInIdentity identity, DateTimeOffset now) =>
+        CreateAccount(name, SignInEmail.Verified(verifiedEmail), identity, now);
+
+    /// <summary>
+    /// A new account. Only a verified email is kept on it, so an address nobody proved they own can never
+    /// later be matched to join another sign-in to this account.
+    /// </summary>
+    public static Result<Person> CreateAccount(string name, SignInEmail signInEmail, SignInIdentity identity, DateTimeOffset now)
     {
         var check = DisplayNames.Validate(name);
         if (check is not null)
@@ -61,6 +70,7 @@ public sealed class Person
             return check;
         }
 
+        var email = signInEmail.Address;
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal))
         {
             return Refuse.Invalid("email-invalid", "A verified email address is needed for an account.");
@@ -73,7 +83,7 @@ public sealed class Person
             DisplayName = display,
             NormalizedName = DisplayNames.Normalize(display),
             Kind = PersonKind.Account,
-            Email = email.Trim(),
+            Email = signInEmail.IsVerified ? email.Trim() : null,
             CreatedAt = now,
         };
         person._identities.Add(identity);
@@ -158,6 +168,28 @@ public sealed class Person
 
     /// <summary>An organiser has seen the dashboard line about this claim.</summary>
     public void DismissClaimNotice() => ClaimNoticeDismissed = true;
+
+    /// <summary>
+    /// Identities merge by verified email (spec: "Signing in a new way with the same verified email joins the
+    /// existing account"): the new sign-in joins this account only when its provider verified the email and
+    /// it is this account's own. Anything else is refused, and the caller makes a separate account.
+    /// </summary>
+    public Refusal? JoinByEmail(SignInIdentity identity, SignInEmail email)
+    {
+        if (!email.IsVerified)
+        {
+            return Refuse.Invalid("email-not-verified", "An email the sign-in provider hasn't verified never joins an existing account.");
+        }
+
+        if (Kind != PersonKind.Account || MergedInto is not null || Email is null
+            || !string.Equals(Email, email.Address.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return Refuse.Invalid("email-not-this-account", "That email isn't this account's.");
+        }
+
+        AddIdentity(identity);
+        return null;
+    }
 
     public void AddIdentity(SignInIdentity identity)
     {

@@ -59,7 +59,7 @@ public sealed class AddNameOnlyMember(IPeopleRepository people, TimeProvider clo
 
 public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISignIn
 {
-    public async Task<Result<PersonSummary>> SignInAsync(string provider, string subject, string email, string name, CancellationToken ct, bool emailVerified = false)
+    public async Task<Result<PersonSummary>> SignInAsync(string provider, string subject, SignInEmail email, string name, CancellationToken ct)
     {
         var existing = await people.FindByIdentityAsync(provider, subject, ct);
         if (existing is not null)
@@ -67,33 +67,34 @@ public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISign
             return Result<PersonSummary>.Ok(existing.ToSummary());
         }
 
+        var identity = new SignInIdentity(provider, subject);
+
         // Test seeding: a scenario person set aside for this email becomes this account, only when the email is verified.
-        if (emailVerified && TestAccountLink.NormalizeEmail(email) is { } verified && await people.FindWaitingTestLinkAsync(verified, ct) is { } link
+        if (email.IsVerified && TestAccountLink.NormalizeEmail(email.Address) is { } verified && await people.FindWaitingTestLinkAsync(verified, ct) is { } link
             && await people.GetAsync(link.PersonId, ct) is { MergedInto: null } scenario)
         {
-            scenario.BecomeAccount(email, new SignInIdentity(provider, subject));
+            scenario.BecomeAccount(email.Address, identity);
             link.LinkTo(provider, subject);
             people.Outbox.Add(new TestAccountLinked(scenario.Id, link.RoleList) { OccurredAt = clock.GetUtcNow() });
             await people.SaveAsync(ct);
             return Result<PersonSummary>.Ok(scenario.ToSummary());
         }
 
-        // Identities merge by verified email.
-        var byEmail = await people.FindByEmailAsync(email, ct);
-        if (byEmail is not null)
+        // Identities merge by verified email only (Person.JoinByEmail); an unverified one makes a separate account.
+        if (email.IsVerified && await people.FindByEmailAsync(email.Address, ct) is { } byEmail && byEmail.JoinByEmail(identity, email) is null)
         {
-            byEmail.AddIdentity(new SignInIdentity(provider, subject));
             await people.SaveAsync(ct);
             return Result<PersonSummary>.Ok(byEmail.ToSummary());
         }
 
-        var display = string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name;
+        var local = email.Address.Split('@')[0];
+        var display = string.IsNullOrWhiteSpace(name) ? local : name;
         if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(display), ct) is not null)
         {
-            display = $"{display} ({email.Split('@')[0]})";
+            display = $"{display} ({local})";
         }
 
-        var created = Person.CreateAccount(display, email, new SignInIdentity(provider, subject), clock.GetUtcNow());
+        var created = Person.CreateAccount(display, email, identity, clock.GetUtcNow());
         if (!created.IsSuccess)
         {
             return created.Refusal!;

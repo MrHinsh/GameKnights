@@ -145,7 +145,7 @@ public static class SheetClub
         async Task<PersonId> Account(string name)
         {
             var email = $"{name.Replace(" ", ".").ToLowerInvariant()}@example.test";
-            var p = await signIn.SignInAsync(DevelopmentSignIn.Provider, email, email, name, ct);
+            var p = await signIn.SignInAsync(DevelopmentSignIn.Provider, email, SignInEmail.Verified(email), name, ct);
             accounts.All.Add(p.Value!.Id);
             return p.Value.Id;
         }
