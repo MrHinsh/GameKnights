@@ -73,6 +73,8 @@ Your deployment's settings stay out of this public repository, and secrets go to
 
 An **extension point** is a place where the app can work in more than one way. A **strategy** is one named way of doing it, chosen in settings. Items marked *(later)* are planned but not built.
 
+Every extension point offers at least two working strategies (decided 2026-12-11). Where the first slice has only one, such as host selection (Open host call; Raffle is later) and game offering (Host picks; Curated is later), feature 002 closes the gap; [docs/design.md](docs/design.md#two-options-at-every-extension-point-decided-by-martin-2026-12-11) lists each point and what is built.
+
 1. **Selection mode**: the whole recipe for a night, made from points 2 to 5.
    - Democracy: hosts volunteer, each offers up to X games, players vote, and the organiser builds the tables (By hand by default).
    - Sortition *(later)*: hosts are drawn by raffle, each brings 1 game, there's no vote, and players claim seats.

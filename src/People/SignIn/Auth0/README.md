@@ -18,6 +18,8 @@ Members who want an account should not need a new password. Auth0 lets them sign
 4. Auth0 returns them to `/signin-oidc`. They are found or created by verified email, and the club's own `club` cookie is issued.
 5. Signing out also ends the Auth0 session.
 
+Decided by Martin 2026-12-11, not built (FR-027b, T251): once linked, a person is found by their Auth0 identity (provider and subject), never by email, so a changed email at Auth0 leaves them the same person. The verified email Auth0 gives at first sign-in becomes their notifications email by default; they change it on My account, and the sign-in itself is never changed on the site.
+
 On a test site only, a first sign-in with an email Auth0 reports as verified also links the tester to the scenario person pre-linked to that email, and stores their Auth0 user id (sub) on the link (FR-038d; see [SignIn](../README.md)). Not built.
 
 The Auth0 sign-in page wears the club's theme: `Setup-Environment.ps1` sets its colours and logo from the theme's `theme.json` (docs/environment-setup.md).

@@ -8,6 +8,8 @@ Members need to be told when to act and where they sit, without checking the app
 
 Messages, each member's channel choices, and the club's email setup: the club's own mail account, which an organiser enters in the app. Its password is stored encrypted (Data Protection), never shown again and never in the deployment's configuration.
 
+Decided by Martin 2026-12-11, not built (FR-027b, T251): emails go only to the member's notifications email, held by People and separate from their sign-in; it defaults to the email from sign-in and the member changes it on My account. A member with none gets no emails.
+
 Besides the messages for each step of a night, it tells a person when another organiser makes them an organiser or steps them down ("You're now an organiser of …", "You're no longer an organiser of …"), unless they turned that email off. Nobody is told about a change they made themselves.
 
 Projects: `GameKnights.Notifications` (Domain/, Application/, Data/ and Api/), `GameKnights.Notifications.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Notifications.Razor` (screens).
