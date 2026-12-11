@@ -275,7 +275,7 @@ public class PlacementOverrideTests
 
         // The newcomers group shows when the club counts newcomer nights (FR-044a), not because someone is marked new.
         await _rules.ChooseAsync([new("NewcomersOffHeavyGames", false)], _organiser, Ct);
-        await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        await _membership.SetAsync(_ann, true, _organiser, Ct);
         Assert.DoesNotContain((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
         _membership.Settings = _membership.Settings! with { NewcomerNights = 1 };
         Assert.Contains((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
@@ -300,13 +300,15 @@ public class PlacementOverrideTests
     }
 
     [Fact]
-    public async Task Newcomer_marks_are_organisers_only_and_audited()
+    public async Task An_organiser_in_their_first_nights_is_not_flagged_new_but_can_be_marked_by_hand()
     {
-        Assert.Equal("organisers-only", (await _rules.SetNewcomerAsync(_ann, true, _ben, Ct)).Refusal!.Code);
+        _membership.Roles[_ann] = RoleDto.Organiser;
 
-        Assert.Equal([_ann], (await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct)).Value!);
-        Assert.Empty((await _rules.SetNewcomerAsync(_ann, false, _organiser, Ct)).Value!);
-        Assert.Equal(2, _settings.Events.Events.OfType<NewcomerMarkChanged>().Count());
+        Assert.DoesNotContain(_ann, await _rules.GetNewcomersAsync(_night, Ct));
+        Assert.Contains(_ben, await _rules.GetNewcomersAsync(_night, Ct));
+
+        await _membership.SetAsync(_ann, true, _organiser, Ct);
+        Assert.Contains(_ann, await _rules.GetNewcomersAsync(_night, Ct));
     }
 
     private sealed class Settings : IPlacementSettingsRepository
@@ -372,20 +374,20 @@ public class PlacementOverrideTests
         Assert.Contains(_ann, newcomers);
 
         // A false positive (say, a returning member on a new device): the organiser unmarks them, and it sticks.
-        await _rules.SetNewcomerAsync(_ann, false, _organiser, Ct);
+        await _membership.SetAsync(_ann, false, _organiser, Ct);
         Assert.DoesNotContain(_ann, await _rules.GetNewcomersAsync(_night, Ct));
         Assert.Contains(_ben, await _rules.GetNewcomersAsync(_night, Ct));
 
-        await _rules.SetNewcomerAsync(_ann, true, _organiser, Ct);
+        await _membership.SetAsync(_ann, true, _organiser, Ct);
         Assert.Contains(_ann, await _rules.GetNewcomersAsync(_night, Ct));
-        Assert.Equal(2, _settings.Events.Events.OfType<NewcomerMarkChanged>().Count());
+        Assert.Equal(2, _membership.MarkEvents.Count);
     }
 
     [Fact]
     public async Task With_no_newcomer_nights_only_people_marked_new_are_new()
     {
         _membership.Settings = _membership.Settings! with { NewcomerNights = 0 };
-        await _rules.SetNewcomerAsync(_ben, true, _organiser, Ct);
+        await _membership.SetAsync(_ben, true, _organiser, Ct);
 
         Assert.Equal([_ben], await _rules.GetNewcomersAsync(_night, Ct));
     }

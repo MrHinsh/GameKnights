@@ -6,7 +6,7 @@ A club has members, organisers and its own look. Membership holds who belongs an
 
 ## What it owns
 
-The club's details, settings and look (name, theme); the club's defaults for new nights (venue, usual weekday, start and end time, an optional table limit (none by default), an optional attendee limit and an optional phase schedule; with none, every phase closes by hand; the selection mode, table building default, points per rank and newcomer nights); members and roles; the club link; the audit trail. The club's usual weekday and start time are optional (none by default) and are only the starting values for a new series or one-off night, which each keep their own (Martin, 2026-12-10, overriding T206).
+The club's details, settings and look (name, theme); the club's defaults for new nights (venue, usual weekday, start and end time, an optional table limit (none by default), an optional attendee limit and an optional phase schedule; with none, every phase closes by hand; the selection mode, table building default, points per rank and newcomer nights); members and roles; the organisers' newcomer marks (marked new or not new, FR-022b; Seating works out the automatic flag from them, and never flags an organiser automatically); the club link; the audit trail. The club's usual weekday and start time are optional (none by default) and are only the starting values for a new series or one-off night, which each keep their own (Martin, 2026-12-10, overriding T206).
 
 Projects: `GameKnights.Membership` (Domain/, Application/, Data/ and Api/), `GameKnights.Membership.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Membership.Razor` (screens).
 

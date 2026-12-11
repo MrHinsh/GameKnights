@@ -90,6 +90,9 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
     public async Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.Role == Role.Organiser).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct) =>
+        await db.Memberships.Where(m => m.NewcomerMark != null).ToListAsync(ct);
+
     public void Add(ClubMembership membership) => db.Memberships.Add(membership);
 
     public void Remove(ClubMembership membership) => db.Memberships.Remove(membership);
@@ -184,6 +187,7 @@ public static class MembershipModule
         services.AddScoped<ISetUpTheClub, SetUpTheClub>();
         services.AddScoped<IJoinTheClub, JoinTheClub>();
         services.AddScoped<IChangeRole, ChangeRole>();
+        services.AddScoped<IMarkNewcomers, MarkNewcomers>();
         services.AddSystemAdmins();
         services.AddScoped<IClubLink, Membership.Application.Joining.ClubLink>();
         services.AddScoped<IDomainEventHandler<IAuditableEvent>, WriteAuditTrail>();

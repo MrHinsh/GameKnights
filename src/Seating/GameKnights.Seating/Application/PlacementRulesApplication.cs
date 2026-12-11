@@ -13,7 +13,7 @@ namespace GameKnights.Seating.Application;
 
 /// <summary>
 /// One stored value of Seating's placement rule data (FR-043): the organiser's standing list of rules,
-/// a night's own list, each rule's settings and data, and the newcomer marks, each under its key.
+/// a night's own list, and each rule's settings and data, each under its key. (The newcomer marks were kept here until 2026-12-11; they are Membership's now.)
 /// </summary>
 public sealed class PlacementSetting
 {
@@ -41,7 +41,7 @@ public interface IPlacementSettingsRepository
 
 /// <summary>
 /// The organiser chooses the placement rules (FR-043): which are on and in what order, for the club and
-/// for one night, each rule's settings, Keep-apart pairs and newcomer marks. Organisers only; every change audited.
+/// for one night, each rule's settings and Keep-apart pairs. Organisers only; every change audited.
 /// </summary>
 public sealed class ManagePlacementRules(
     IPlacementSettingsRepository repo,
@@ -52,8 +52,6 @@ public sealed class ManagePlacementRules(
     OptionRegistry<IPlacementRule> registry,
     TimeProvider clock) : IManagePlacementRules
 {
-    private const string NewcomersKey = "newcomers";
-    private const string NotNewKey = "not-newcomers";
     private const string KeepApart = "KeepApart";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -243,36 +241,17 @@ public sealed class ManagePlacementRules(
         return Result<IReadOnlyList<KeepApartPairDto>>.Ok(pairs);
     }
 
-    public async Task<Result<IReadOnlyList<PersonId>>> SetNewcomerAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct)
-    {
-        if (!await IsOrganiserAsync(organiser, ct))
-        {
-            return NotOrganiser<IReadOnlyList<PersonId>>();
-        }
-
-        var all = await repo.GetAllAsync(ct);
-        var marked = Newcomers(all).ToHashSet();
-        var notNew = People(all, NotNewKey).ToHashSet();
-        // The organiser's mark is over the automatic flag: marking new or not new sets one and clears the other.
-        var changed = isNew ? marked.Add(person) | notNew.Remove(person) : marked.Remove(person) | notNew.Add(person);
-        if (changed)
-        {
-            await repo.SetAsync(NewcomersKey, JsonSerializer.Serialize(marked.Select(p => p.Value), Json), ct);
-            await repo.SetAsync(NotNewKey, JsonSerializer.Serialize(notNew.Select(p => p.Value), Json), ct);
-            repo.Outbox.Add(new NewcomerMarkChanged(person, isNew, organiser) { OccurredAt = clock.GetUtcNow() });
-            await repo.SaveAsync(ct);
-        }
-
-        return Result<IReadOnlyList<PersonId>>.Ok(marked.ToList());
-    }
-
     public async Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct) =>
-        (await NewcomersAsync(await repo.GetAllAsync(ct), night, ct)).ToList();
+        (await NewcomersAsync(night, ct)).ToList();
 
-    /// <summary>Marked new, plus (for a night) those registered within their first NewcomerNights nights, less those marked not new.</summary>
-    private async Task<HashSet<PersonId>> NewcomersAsync(IReadOnlyDictionary<string, string> all, GameNightId? night, CancellationToken ct)
+    /// <summary>
+    /// Marked new (Membership's marks), plus (for a night) those registered within their first NewcomerNights
+    /// nights who aren't organisers, less those marked not new (FR-022b).
+    /// </summary>
+    private async Task<HashSet<PersonId>> NewcomersAsync(GameNightId? night, CancellationToken ct)
     {
-        var result = Newcomers(all).ToHashSet();
+        var marks = await membership.GetNewcomerMarksAsync(ct);
+        var result = marks.Where(m => m.Value).Select(m => m.Key).ToHashSet();
         if (night is not { } n || await nights.GetAsync(n, ct) is not { } details)
         {
             return result;
@@ -283,10 +262,12 @@ public sealed class ManagePlacementRules(
         {
             var registered = (await nights.GetRegistrationsAsync(n, ct)).Select(r => r.PersonId).ToList();
             var counts = await nights.CountNightsRegisteredAsync(registered, details.Date, ct);
-            result.UnionWith(registered.Where(p => counts.GetValueOrDefault(p) <= limit));
+            // Organisers are never flagged automatically (decided 2026-12-10); one can still be marked by hand.
+            var organisers = (await membership.GetOrganisersAsync(ct)).ToHashSet();
+            result.UnionWith(registered.Where(p => counts.GetValueOrDefault(p) <= limit && !organisers.Contains(p)));
         }
 
-        result.ExceptWith(People(all, NotNewKey));
+        result.ExceptWith(marks.Where(m => !m.Value).Select(m => m.Key));
         return result;
     }
 
@@ -314,7 +295,7 @@ public sealed class ManagePlacementRules(
         var weights = (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Weight);
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
-            await NewcomersAsync(all, night, ct),
+            await NewcomersAsync(night, ct),
             ballots.GroupBy(b => b.Voter).ToDictionary(g => g.Key, g => g.First()),
             on.ToDictionary(r => r.Name, r => nightChoices.First(c => c.Name == r.Name).Settings ?? all.GetValueOrDefault(SettingsKey(r.Name))),
             on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(DataKey(r.Name))));
@@ -443,14 +424,6 @@ public sealed class ManagePlacementRules(
     private Task SavePairsAsync(IEnumerable<KeepApartPairDto> pairs, CancellationToken ct) =>
         repo.SetAsync(DataKey(KeepApart), JsonSerializer.Serialize(new PairsData { Pairs = pairs.Select(p => new PairRow(p.Id, p.PersonA.Value, p.PersonB.Value)).ToList() }, Json), ct);
 
-    private static List<PersonId> Newcomers(IReadOnlyDictionary<string, string> all) => People(all, NewcomersKey);
-
-    private static List<PersonId> People(IReadOnlyDictionary<string, string> all, string key)
-    {
-        var text = all.GetValueOrDefault(key);
-        return string.IsNullOrWhiteSpace(text) ? [] : (JsonSerializer.Deserialize<List<Guid>>(text, Json) ?? []).Select(g => new PersonId(g)).ToList();
-    }
-
     private void Audit(string scope, string change, PersonId organiser) =>
         repo.Outbox.Add(new PlacementRulesChanged(scope, change, organiser) { OccurredAt = clock.GetUtcNow() });
 
@@ -502,7 +475,7 @@ public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDoma
     }
 }
 
-/// <summary>When people are merged or deleted, their Keep-apart pairs and newcomer mark follow or go.</summary>
+/// <summary>When people are merged or deleted, their Keep-apart pairs follow or go (Membership moves the newcomer mark).</summary>
 /// <remarks>The merge record keeps each changed value as it was, so <see cref="UndoMergedPlacementData"/> puts it back (FR-006a).</remarks>
 public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
     : IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>
@@ -512,7 +485,7 @@ public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMer
         var all = await repo.GetAllAsync(cancellationToken);
         var (from, to) = (domainEvent.From.Value.ToString(), domainEvent.To.Value.ToString());
         var kept = new Dictionary<string, string>();
-        foreach (var key in new[] { "rule:KeepApart:data", "newcomers", "not-newcomers" })
+        foreach (var key in new[] { "rule:KeepApart:data" })
         {
             if (all.TryGetValue(key, out var text) && text.Contains(from, StringComparison.OrdinalIgnoreCase))
             {
@@ -526,7 +499,7 @@ public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMer
     }
 }
 
-/// <summary>An organiser undid a claim: Keep-apart pairs and newcomer marks go back as the merge record kept them.</summary>
+/// <summary>An organiser undid a claim: Keep-apart pairs go back as the merge record kept them.</summary>
 public sealed class UndoMergedPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
     : IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>
 {

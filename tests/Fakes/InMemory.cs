@@ -91,9 +91,31 @@ public sealed class InMemoryGameNights : IGameNightRepository
 }
 
 /// <summary>Roles only; tests that need club settings set them.</summary>
-public sealed class FakeMembership : IMembershipQueries
+public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
 {
     public Dictionary<PersonId, RoleDto> Roles { get; } = [];
+    /// <summary>Newcomer marks: true marked new, false marked not new (FR-022b).</summary>
+    public Dictionary<PersonId, bool> Marks { get; } = [];
+    public List<NewcomerMarkChanged> MarkEvents { get; } = [];
+
+    public Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, bool>>(new Dictionary<PersonId, bool>(Marks));
+
+    public Task<Result<IReadOnlyList<PersonId>>> SetAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct)
+    {
+        if (!Roles.TryGetValue(organiser, out var r) || r != RoleDto.Organiser)
+        {
+            return Task.FromResult<Result<IReadOnlyList<PersonId>>>(Refuse.Forbidden("organisers-only", "Only organisers can mark someone as new."));
+        }
+
+        if (!Marks.TryGetValue(person, out var was) || was != isNew)
+        {
+            Marks[person] = isNew;
+            MarkEvents.Add(new NewcomerMarkChanged(person, isNew, organiser));
+        }
+
+        return Task.FromResult(Result<IReadOnlyList<PersonId>>.Ok(Marks.Where(m => m.Value).Select(m => m.Key).ToList()));
+    }
     public ClubSettingsDto? Settings { get; set; }
 
     public Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) =>

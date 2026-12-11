@@ -150,16 +150,6 @@ public sealed record PlacementRulesChanged(string Scope, string Change, PersonId
     public string? After => Change;
 }
 
-/// <summary>An organiser marked or unmarked someone as new to the club (FR-022b).</summary>
-public sealed record NewcomerMarkChanged(PersonId PersonId, bool IsNew, PersonId? Actor) : DomainEvent, IAuditableEvent
-{
-    public Channel Channel => Channel.SignedIn;
-    public string Action => nameof(NewcomerMarkChanged);
-    public string Subject => PersonId.ToString();
-    public string? Before => null;
-    public string? After => IsNew ? "new" : "not new";
-}
-
 /// <summary>The organiser's placement rules (FR-043 to FR-046a): organisers only, every change audited.</summary>
 public interface IManagePlacementRules
 {
@@ -183,11 +173,10 @@ public interface IManagePlacementRules
     Task<Result<IReadOnlyList<KeepApartPairDto>>> GetPairsAsync(PersonId organiser, CancellationToken ct);
     Task<Result<IReadOnlyList<KeepApartPairDto>>> AddPairAsync(PersonId a, PersonId b, PersonId organiser, CancellationToken ct);
     Task<Result<IReadOnlyList<KeepApartPairDto>>> RemovePairAsync(Guid pairId, PersonId organiser, CancellationToken ct);
-    /// <summary>Mark or unmark someone as new (FR-022b); returns everyone marked.</summary>
-    Task<Result<IReadOnlyList<PersonId>>> SetNewcomerAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct);
     /// <summary>
-    /// Who is new: with no night, the people an organiser marked new; with a night, also everyone registered
-    /// for it within their first NewcomerNights game nights, less anyone an organiser marked not new (FR-022b).
+    /// Who is new: with no night, the people an organiser marked new (Membership keeps the marks); with a
+    /// night, also everyone registered for it within their first NewcomerNights game nights, organisers
+    /// excepted, less anyone an organiser marked not new (FR-022b).
     /// </summary>
     Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct);
     /// <summary>The night's rules that are on, in order, ready to check seats.</summary>

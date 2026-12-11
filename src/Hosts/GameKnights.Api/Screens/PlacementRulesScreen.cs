@@ -1,4 +1,5 @@
 using GameKnights.Api.Auth;
+using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
 using GameKnights.SharedKernel;
@@ -7,9 +8,9 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// The Placement rules page (FR-043 to FR-046a): the club's rules and one night's, each rule's settings,
-/// Keep-apart pairs and newcomer marks. Organisers only; Seating checks the role and audits every change.
+/// Keep-apart pairs and newcomer marks (Membership's). Organisers only; Seating and Membership check the role and audit every change.
 /// </summary>
-public sealed class PlacementRulesScreen(IManagePlacementRules rules, IPeopleQueries people, CurrentMember current)
+public sealed class PlacementRulesScreen(IManagePlacementRules rules, IMarkNewcomers newcomers, IPeopleQueries people, CurrentMember current)
 {
     public Task<ApiResult<PlacementRulesView>> GetAsync(Guid? night, CancellationToken ct) =>
         Run(night, (me, c) => night is { } n ? rules.GetNightAsync(new GameNightId(n), me, c) : rules.GetAsync(me, c), ct);
@@ -31,7 +32,7 @@ public sealed class PlacementRulesScreen(IManagePlacementRules rules, IPeopleQue
         Run(null, async (me, c) => Wrap(await rules.RemovePairAsync(pairId, me, c)), ct);
 
     public Task<ApiResult<PlacementRulesView>> SetNewcomerAsync(Guid personId, bool isNew, CancellationToken ct) =>
-        Run(null, async (me, c) => Wrap(await rules.SetNewcomerAsync(new PersonId(personId), isNew, me, c)), ct);
+        Run(null, async (me, c) => Wrap(await newcomers.SetAsync(new PersonId(personId), isNew, me, c)), ct);
 
     /// <summary>The policies at one scope (T222): club, series (with its id) or night (with its id).</summary>
     public Task<ApiResult<PlacementRulesView>> GetPoliciesAsync(string scope, Guid? id, CancellationToken ct) => scope switch

@@ -72,6 +72,9 @@ namespace GameKnights.Membership.Data.Migrations
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool?>("NewcomerMark")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(16)

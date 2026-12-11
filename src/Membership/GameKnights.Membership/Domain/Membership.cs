@@ -26,6 +26,8 @@ public sealed class ClubMembership
     public DateTimeOffset JoinedAt { get; private set; }
     /// <summary>A system admin runs the System admin area (FR-050): whoever ran first run. A system admin may also be an organiser and a member who takes part.</summary>
     public bool IsSystemAdmin { get; private set; }
+    /// <summary>An organiser's newcomer mark (FR-022b): true marked new, false marked not new, null for the automatic flag.</summary>
+    public bool? NewcomerMark { get; private set; }
 
     public static ClubMembership Join(PersonId person, Role role, DateTimeOffset now) =>
         new() { PersonId = person, Role = role, JoinedAt = now };
@@ -36,9 +38,12 @@ public sealed class ClubMembership
 
     public void StopBeingSystemAdmin() => IsSystemAdmin = false;
 
+    /// <summary>Mark new (true) or not new (false); null goes back to the automatic flag.</summary>
+    public void MarkNewcomer(bool? isNew) => NewcomerMark = isNew;
+
     /// <summary>A membership as a merge record kept it (FR-006a), put back when the merge is undone.</summary>
-    public static ClubMembership Restore(PersonId person, Role role, DateTimeOffset joinedAt, bool isSystemAdmin) =>
-        new() { PersonId = person, Role = role, JoinedAt = joinedAt, IsSystemAdmin = isSystemAdmin };
+    public static ClubMembership Restore(PersonId person, Role role, DateTimeOffset joinedAt, bool isSystemAdmin, bool? newcomerMark = null) =>
+        new() { PersonId = person, Role = role, JoinedAt = joinedAt, IsSystemAdmin = isSystemAdmin, NewcomerMark = newcomerMark };
 
 }
 
