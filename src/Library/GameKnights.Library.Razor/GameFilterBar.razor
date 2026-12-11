@@ -4,8 +4,7 @@
    filters on "Show games" (the Collection reads a page from the server); without it every change applies at once. *@
 <form role="search" aria-label="@Label" class="panel hi-filter @Class" @onsubmit="Show" @onsubmit:preventDefault @onreset="Clear" @onreset:preventDefault>
     <label class="me-field hi-grow" for="@($"{Id}-name")">@SearchLabel
-        <input id="@($"{Id}-name")" type="search" placeholder="@SearchPlaceholder" value="@Search" maxlength="200"
-               @oninput="e => SearchChanged.InvokeAsync(e.Value as string)" />
+        <input id="@($"{Id}-name")" type="search" placeholder="@SearchPlaceholder" @bind="Typed" @bind:event="oninput" @bind:after="SearchTyped" maxlength="200" />
     </label>
     @foreach (var f in Fields)
     {
@@ -100,6 +99,26 @@
 
     /// <summary>Anything a page adds: the chosen filters as chips, a count, a hint.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // The box keeps what was typed: pushing the page's copy back while typing fast dropped letters (a render with the
+    // older text overwrote newer keystrokes), so the page's value is taken only when it changes from outside.
+    private string? Typed;
+    private string? _lastSearch;
+
+    protected override void OnParametersSet()
+    {
+        if (Search != _lastSearch)
+        {
+            _lastSearch = Search;
+            Typed = Search;
+        }
+    }
+
+    private Task SearchTyped()
+    {
+        _lastSearch = Typed;
+        return SearchChanged.InvokeAsync(Typed);
+    }
 
     private static string LabelOf(FilterBarField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
 
