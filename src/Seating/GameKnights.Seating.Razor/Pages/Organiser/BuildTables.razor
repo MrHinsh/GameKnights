@@ -90,14 +90,16 @@ else
                         var n = t.Seats.Count;
                         var countClass = n > t.MaxPlayers ? "no" : n < t.MinPlayers ? "short" : "ok";
                         var open = OpenWants == t.TableNo;
-                        <section @key="t.TableNo" class="table bt-card @(isFocused ? "focused" : "") @(t.BelowMinimum ? "short" : "")" aria-labelledby="@($"t{t.TableNo}")"
-                                 @ondragover:preventDefault @ondrop="() => DropOn(t.TableNo)">
-                            <div class="bt-card-head">
-                                <button class="bt-step" aria-label="Previous table" @onclick="() => Step(-1)">‹</button>
-                                <div class="bt-title"><h3 id="@($"t{t.TableNo}")"><span class="sr-only">Table @t.TableNo:</span> @t.GameName</h3><span class="bt-pos">@(View.Tables.ToList().IndexOf(t) + 1) of @View.Tables.Count</span></div>
+                        <TableCard @key="t.TableNo" HeadingId="@($"t{t.TableNo}")" Class="@($"{(isFocused ? "focused" : "")} {(t.BelowMinimum ? "short" : "")}")"
+                                   DropTarget="true" OnDrop="() => DropOn(t.TableNo)">
+                            <Before><button class="bt-step" aria-label="Previous table" @onclick="() => Step(-1)">‹</button></Before>
+                            <Heading><span class="sr-only">Table @t.TableNo:</span> @t.GameName</Heading>
+                            <Position><span class="bt-pos">@(View.Tables.ToList().IndexOf(t) + 1) of @View.Tables.Count</span></Position>
+                            <After>
                                 <button class="bt-step" aria-label="Next table" @onclick="() => Step(1)">›</button>
                                 <button class="bt-focus" aria-pressed="@(isFocused ? "true" : "false")" aria-label="@($"Focus {t.GameName}")" @onclick="() => FocusOn(t.TableNo)">@(isFocused ? "Focused" : "Focus")</button>
-                            </div>
+                            </After>
+                            <ChildContent>
                             <span class="bt-count @countClass">@n seated · min @t.MinPlayers · max @t.MaxPlayers</span>
                             <button class="bt-wants-toggle" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleWants(t.TableNo)">@(open ? "▾" : "▸") Who wants this (@wants.Count)</button>
                             @if (open)
@@ -136,7 +138,8 @@ else
                                     </li>
                                 }
                             </ul>
-                        </section>
+                            </ChildContent>
+                        </TableCard>
                     }
                 </div>
                 @if (View.Tables.Count == 0)
@@ -193,7 +196,7 @@ else
 
             <details>
                 <summary>Preview what members see</summary>
-                <PublicTables Tables="View.Preview" />
+                <PublicTables Tables="View.Preview" IdPrefix="preview-" />
             </details>
 
             @if (View.Published)

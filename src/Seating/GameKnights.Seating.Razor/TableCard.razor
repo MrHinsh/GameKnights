@@ -1,0 +1,39 @@
+@* One table in the tables view of board 16 (docs/design-canvas/BuildTables.dc.html), shared by Build tables
+   and the published tables a member sees (board 4, FR-026, J29): a card with the game as its heading and the
+   seats below. Build tables fills the slots with its organiser controls; the published tables leave them empty. *@
+<section class="table bt-card @Class" aria-labelledby="@HeadingId"
+         @ondragover:preventDefault="DropTarget" @ondrop="OnDrop">
+    <div class="bt-card-head">
+        @Before
+        <div class="bt-title"><h3 id="@HeadingId">@Heading</h3>@Position</div>
+        @After
+    </div>
+    @ChildContent
+</section>
+
+@code {
+    /// <summary>The heading's id; unique on the page.</summary>
+    [Parameter, EditorRequired] public string HeadingId { get; set; } = "";
+
+    /// <summary>The table's game, as the heading.</summary>
+    [Parameter, EditorRequired] public RenderFragment Heading { get; set; } = default!;
+
+    /// <summary>Extra classes, such as focused or short.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Organiser controls before and after the heading (previous, next, focus); none when read-only.</summary>
+    [Parameter] public RenderFragment? Before { get; set; }
+
+    [Parameter] public RenderFragment? After { get; set; }
+
+    /// <summary>A line under the heading, such as "2 of 5" on a phone.</summary>
+    [Parameter] public RenderFragment? Position { get; set; }
+
+    /// <summary>What the card holds: the host, the count and the seats.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Whether people can be dropped on the card (Build tables only).</summary>
+    [Parameter] public bool DropTarget { get; set; }
+
+    [Parameter] public EventCallback OnDrop { get; set; }
+}

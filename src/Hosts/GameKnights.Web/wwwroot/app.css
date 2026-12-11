@@ -259,12 +259,11 @@ input.num { width: 4.5rem; }
 .unseated h2, .publish h2 { margin-top: .2rem; }
 
 /* Published tables, as members see them. */
-.public-tables { padding-left: 0; list-style: none; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
-.public-tables > li { border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: .6rem .8rem; background: var(--surface); }
-.public-tables h3 { margin: 0 0 .2rem; }
-.public-tables p { margin: 0 0 .4rem; color: var(--ink-muted); }
-.public-tables ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
-.public-tables ul li { padding: .1rem .55rem; border-radius: 999px; background: var(--surface-2); font-size: .9rem; }
+/* The published tables use Build tables' tables view (TableCard, board 16; FR-026, J29). */
+.public-tables { padding-left: 0; margin: 0; list-style: none; }
+.public-tables > li { display: grid; }
+.public-tables .bt-rank { margin: 0; }
+.public-tables li.seat { display: flex; align-items: center; }
 
 @media (max-width: 40rem) {
   main { padding: 1rem .8rem 3rem; }
@@ -441,7 +440,7 @@ button.bt-pc:disabled { opacity: 1; }
   .bt .bt-tabs { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: 2px; }
   .bt-tabs button { flex: none; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); font-weight: 600; }
   .bt-tabs button[aria-selected="true"] { background: var(--accent-2); color: var(--accent-2-ink); }
-  .bt-card:not(.focused) { display: none; }
+  .bt-cards:not(.public-tables) > .bt-card:not(.focused) { display: none; }
   .bt .bt-step { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
   .bt .bt-pos { display: block; font-family: var(--font-body); font-weight: 500; font-size: .75rem; color: var(--ink-muted); }
   .bt-card h3 { text-align: center; font-size: 1.15rem; }
