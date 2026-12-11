@@ -586,7 +586,7 @@ table.audit .fact { font-size: .82rem; color: var(--ink); background: var(--surf
 .about .more .mechanisms { font-weight: 700; color: var(--accent); margin-top: 0; }
 .about .more a { color: var(--bar-ink); }
 .finder { display: flex; flex-direction: column; gap: .5rem; margin: .5rem 0 1rem; }
-.finder input[type="search"] { flex: 1 1 16rem; min-width: 0; }
+.finder > input[type="search"] { flex: 1 1 16rem; min-width: 0; } /* a direct child only: in the filter bar's column field it would set the height */
 .filter { position: relative; }
 .filter > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
 .filter[open] > summary { background: var(--bar); color: var(--bar-ink); }
