@@ -149,7 +149,10 @@ button[aria-busy="true"]::after { content: ""; flex: none; width: .9em; height: 
 }
 input, select, textarea { max-width: 100%; min-height: 44px; font: inherit; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
 textarea { padding: .5rem .6rem; }
-input[type="checkbox"] { min-height: auto; width: 1.3rem; height: 1.3rem; accent-color: var(--accent-2); }
+/* At least 24px, the WCAG 2.2 minimum target (UX-0010, FR-033). */
+input[type="checkbox"], input[type="radio"] { min-height: auto; width: 1.5rem; height: 1.5rem; accent-color: var(--accent-2); }
+/* A plain link beside buttons in a row is a target too: at least 24px tall (UX-0010). */
+.row > a:not(.button) { display: inline-flex; align-items: center; min-height: 1.5rem; }
 label { display: inline-block; margin: .6rem 0 .25rem; font-weight: 500; }
 .row > label { margin: 0; }
 input[readonly] { width: 100%; background: var(--surface-2); }
