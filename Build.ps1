@@ -171,7 +171,20 @@ function Invoke-Test {
     }
 }
 
-function Invoke-IntegrationTest { Write-Step 'IntegrationTest'; Invoke-TestProject 'Integration' }
+function Invoke-IntegrationTest {
+    Write-Step 'IntegrationTest'
+    Remove-LeftoverSqlContainers
+    Invoke-TestProject 'Integration'
+}
+
+# A test run that is killed (timed out, cancelled) never removes its SQL Server container, and a few of
+# those fill the memory so the next one can't start. Each run starts clean. Runs must not overlap.
+function Remove-LeftoverSqlContainers {
+    if (-not (Get-Command wslc -ErrorAction SilentlyContinue)) { return }
+    $names = wslc ps -a | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[-1] } | Where-Object { $_ -like 'sql-*' }
+    foreach ($name in $names) { wslc rm -f $name | Out-Null }
+    if ($names) { Write-Host "Removed $(@($names).Count) leftover SQL Server test container(s)." }
+}
 
 function Invoke-E2E {
     Write-Step 'E2E'
