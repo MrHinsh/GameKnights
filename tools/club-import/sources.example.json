@@ -6,10 +6,18 @@
     "selectionMode": "Democracy", "scoringMethod": "Borda", "borda": { "first": 3, "second": 2, "third": 1, "ok": 0.5 },
     "maxNominationsPerHost": 3, "maxRanks": 3
   },
+  "series": [
+    { "name": "Monday Game Night", "weekday": "Monday", "start": "18:30", "close": "22:30", "venue": "<venue>" }
+  ],
+  "oneOffs": [
+    { "name": "<one-off night>", "date": "2026-12-19", "start": "12:00", "close": "22:30", "venue": "<venue>" }
+  ],
+  "bggCache": "bgg-cache.json",
   "signUp": {
     "sheetId": "<sign-up sheet id>",
     "year": 2026,
-    "tabs": { "signUp": "Sign Up Here", "seats": "Stat Data", "hosts": "SSBG Stats", "check": "Stat Check" }
+    "organiser": "<this week's organiser, as the sheet names them>",
+    "tabs": { "signUp": "Sign Up Here", "seats": "Stat Data", "hosts": "SSBG Stats", "check": "Stat Check", "bggLists": "Members' BGG Lists" }
   },
   "yearly": [
     { "year": 2025, "sheetId": "<yearly stats sheet id>", "tabs": { "hosts": "Game Stats", "games": "Game Details" } }

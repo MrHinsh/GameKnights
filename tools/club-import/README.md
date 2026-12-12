@@ -2,34 +2,46 @@
 
 ## Why it exists
 
-A club that already runs its nights in a Google Sheet has years of history: who hosted, which games ran and who played them. These scripts turn those sheets into one club data file. The anonymised file is the test and demo scenario; the file with real names is what a club imports when it goes live.
+A club that already runs its nights in a Google Sheet has years of history: who hosted, which games ran and who played them. These scripts turn those sheets into one club data file. The file with real names is what a club imports when it goes live; the anonymised file made from it is the test and demo scenario.
 
 ## What it allows
 
-- Developers and testers get a realistic club, with its full history, that names nobody.
-- A club brings its history with it when it moves to the app.
+- Developers and testers get a realistic club, with its full history, that names nobody, and whose people keep the same made-up names from one refresh to the next.
+- A club brings its history, its members' BGG usernames, its series and its one-off nights with it when it moves to the app.
 
 ## How it works
 
-1. `Export-ClubSheets.ps1` downloads each sheet tab as CSV into `private/club-import/raw/`. Which sheets and tabs come from `private/club-import/sources.json` (copy [sources.example.json](sources.example.json)). The sheets must be readable by anyone with the link.
-2. `Build-ClubData.ps1` reads the CSVs and writes the club data file:
-   - People are matched ignoring case, punctuation and spacing; the sheet's own merges (Stat Check, "Combine with?") join two spellings of one person.
-   - Each game gets a BGG id from the club's own sheets (that year's first), then from `Resolve-BggGames.ps1`, which searches BGG and fetches each game's details. Its cache (`private/club-import/bgg-cache.json`) means only new games go to BGG. Needs `$env:BGG_API_KEY`.
-   - Without `-Anonymise`, this week comes from the "Sign Up Here" tab (`raw/signup.csv`, read by [ClubSignUp.ps1](ClubSignUp.ps1)): each host and their games, and a ballot for everyone signed up (their 1st to 3rd choices as `top`, the games in their comment as `happy`, empty if they didn't vote). `-Organiser` names the organiser (the first host if left out) and `-CurrentDate` dates the night. Reserves, and any game or vote that has no BGG id or matches no game offered, have no place in the file: the run lists them instead. `-BggCache` writes BGG lookups to another cache file.
-   - `Set-ScenarioCurrent.ps1` puts that week into an existing scenario under its own Person NN names, pairing people by their place in history (both files must come from the same sheets); anyone new gets the next number. It refuses to write if any name is not a placeholder.
-   - With `-Anonymise`, people become "Person NN", the club becomes "Test Club" at "Test Venue", and this week comes from an existing scenario (`-CurrentFrom`), keeping its numbering. Without it, the file keeps real names and refuses to be written outside `private/`.
-3. `Rename-ScenarioPeople.ps1` runs last on a scenario: each Person NN gets a fixed made-up name, and nobody keeps a real name (no real names go in the repository). The other scripts need the Person NN placeholders, so rebuild from them before renaming again.
+One command refreshes everything:
 
 ```powershell
-./Export-ClubSheets.ps1
-./Build-ClubData.ps1 -Anonymise -CurrentFrom ../../tests/assets/test-senario-1.json -Out ../../tests/assets/senario-democracy-01.json
-./Rename-ScenarioPeople.ps1 -Path ../../tests/assets/senario-democracy-01.json
-./Build-ClubData.ps1 -Out ../../private/club-import/club-data.json
+./Update-ClubData.ps1                 # export the sheets, rebuild both files
+./Update-ClubData.ps1 -SkipExport     # rebuild from the CSVs already exported
+./Test-GoLive.ps1                     # rehearse going live: import the real file into a fresh local database
 ```
 
-The file has `club` (settings), `members`, `games` (BGG details), `history` (nights, each with tables: game, BGG id, host, players) and, for a scenario, `current` (this week's hosts, their games and ballots by BGG id). The Sheet seed (`Seed:Club` = Sheet) loads it, with the organiser as the only account and everyone else a name-only member; see `src/Hosts/GameKnights.Host/Persistence/SheetClub.cs`. The seed and the club import write `history` the same way (`PastNightsHistory`): each night is a closed past night with its tables published, so Past nights lists them all. Both are safe to run again: a seed on a club already set up, or a second import, adds only the nights and tables still missing, and fills in the tables of a night that has none published.
+1. `Export-ClubSheets.ps1` downloads each sheet tab as CSV into `private/club-import/raw/`, the "Members' BGG Lists" tab (`bgg-lists.csv`) included. Which sheets and tabs come from `private/club-import/sources.json` (copy [sources.example.json](sources.example.json)). It uses the sheet's gviz CSV export by tab name, because a tab's gid in the sheet's own links can point at another tab. The sheets must be readable by anyone with the link.
+2. `Build-ClubData.ps1` reads the CSVs and writes the real-names file, `private/ssbg-import-current.json` (it refuses to write outside `private/`):
+   - People are matched ignoring case, punctuation and spacing; the sheet's own merges (Stat Check, "Combine with?") join two spellings of one person.
+   - Each game gets a BGG id from the club's own sheets (that year's first), then from `Resolve-BggGames.ps1`, which searches BGG and fetches each game's details. Its cache (`bggCache` in sources.json) means only new games go to BGG. Needs `$env:BGG_API_KEY`. A name in `private/club-import/game-ids.json` (`"name": id`, or `null` for none) has its id fixed by hand, so a later BGG search can't change a game the file already has.
+   - This week comes from the "Sign Up Here" tab (`raw/signup.csv`, read by [ClubSignUp.ps1](ClubSignUp.ps1)): each host and their games, and a ballot for everyone signed up (their 1st to 3rd choices as `top`, the games in their comment as `happy`, empty if they didn't vote). The organiser is `signUp.organiser` in sources.json (or `-Organiser`), and the night is the next meeting day (or `-CurrentDate`). Reserves, and any game or vote that has no BGG id or matches no game offered, have no place in the file: the run counts them.
+   - `series` and `oneOffs` come from sources.json, since the sheets don't hold them.
+   - `bggUsernames` maps members to the username in their BGG Lists link (a collection or profile link; a geeklist or another site gives none). A list two people share goes to the first named; a row naming nobody in the club is counted and left out.
+   - The run prints counts, never a person's name.
+3. `ConvertTo-ClubScenario.ps1` writes `tests/assets/senario-democracy-01.json` from the real-names file through the people map, `private/club-import/people-map.json`: each real person has a fixed number and the made-up name it gives ([ClubPeople.ps1](ClubPeople.ps1)). The map only ever grows: someone new gets the next number, and someone the sheets no longer name keeps theirs. The scenario holds every person in the map, the previous scenario's games (new ones after), and the real file's club, series, one-offs, history and this week, with the club as "Test Club" at "Test Venue" and no BGG usernames. It refuses to write if a real name would reach it. The test accounts and BGG usernames files (`private/test-accounts.json`, `private/test-bgg-usernames.json`) are keyed by made-up name, so they keep working.
+
+Before a private file is replaced, a copy goes to `private/backups/club-import/` with the time in its name (raw CSVs under `raw/`).
+
+With no new sheet data, a refresh leaves the scenario exactly as it was. The map was first seeded from the scenario as it stood on 2026-12-12 (`-SeedFrom`, pairing people by their place in history and this week), so everyone kept their name; two members of that scenario that no table or sign-up names (Person 16 and Person 33, from an earlier week's sign-ups) are kept with no real person.
+
+`Rename-ScenarioPeople.ps1` gives a scenario that still holds "Person NN" placeholders the same made-up names; `Build-ClubData.ps1 -Anonymise` and `Set-ScenarioCurrent.ps1` are the older way of building a scenario and are no longer needed.
+
+The file has `club` (settings), `series`, `oneOffs`, `members`, `games` (BGG details), `history` (nights, each with tables: game, BGG id, host, players), `current` (this week's hosts, their games and ballots by BGG id) and, in the real file, `bggUsernames`; see [specs/001-first-slice/contracts/club-import.md](../../specs/001-first-slice/contracts/club-import.md). Admin → Import (its API operation and MCP tool) and the Sheet seed read it the same way. Both are safe to run again: they add only the nights, tables and people still missing, and a member who already has a BGG username keeps it.
+
+`Test-GoLive.ps1` runs the go-live rehearsal test (`tests/E2E/GoLiveImportTests.cs`) with `GK_GOLIVE_FILE` set: a fresh SQLite database with no seed, its first account sets the club up, and the real file goes through the import tool, a dry run first. It prints the counts (people, nights, tables, nominations, usernames) and keeps them in `private/club-import/golive-report.json`.
+
+Tests: `Invoke-Pester tools/club-import/tests` (made-up data only).
 
 ## What's left
 
-- Importing the real-names file into a live club. The seed only runs with development sign-in, so go-live needs an "Import club history" use case (with its API operation and MCP tool) that adds people as name-only members.
 - Tables whose game has no BGG id ("Random Games", "Party Night") are left out.
+- Organiser roles are not in the file: organisers give them in the app after the import.

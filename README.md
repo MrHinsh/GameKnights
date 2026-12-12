@@ -101,6 +101,27 @@ developer's machine and uploaded:
 
 This replaces everything on the site since the last load; the backup is the way back.
 
+The scenario itself comes from the club's sheets: `tools/club-import/Update-ClubData.ps1` exports them,
+rebuilds the real-names file `private/ssbg-import-current.json` and then the scenario from it, and everyone
+keeps their made-up name (see [tools/club-import/README.md](tools/club-import/README.md)).
+
+**Going live**
+
+1. Refresh the club's file: `./tools/club-import/Update-ClubData.ps1`. Rehearse first with
+   `./tools/club-import/Test-GoLive.ps1`, which imports it into a fresh local database and prints counts only.
+2. Back up the site's database, then clear it: stop the site, remove `/home/data/club.db`, start it. The first
+   person to open the setup link (`Organiser:SetupToken`) signs in, sets the club up, and is its organiser and
+   system admin.
+3. Import the real file on Admin → Import: preview, then import. It brings in the members (as name-only
+   members), their BGG usernames (each queuing a collection sync; never shown back), the games, the weekly
+   series, past nights with their tables, one-off nights and this week's nominations, registrations and
+   ballots. The file never goes in the repository.
+4. Organisers give the other organisers and hosts their roles on the Members page.
+5. Members sign in and answer "Is this you?" with their name from the list, which joins their history and
+   BGG username to their account.
+6. Sign out and check what an anonymous visitor sees: the club link's pages, and no names or usernames where
+   none should show.
+
 **Host your club's own copy**
 
 You need an Azure subscription and a free Auth0 tenant. Then:

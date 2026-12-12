@@ -2,25 +2,15 @@
 .SYNOPSIS
     Gives a scenario's "Person NN" placeholders made-up names, so demos read like a real club.
 .DESCRIPTION
-    Each Person NN gets a fixed made-up name (same number, same name on every run). Nobody keeps a
-    real name: the scenario never holds one. Run it last: the other scripts work on Person NN placeholders.
+    Each Person NN gets a fixed made-up name (same number, same name on every run; see ClubPeople.ps1). Nobody
+    keeps a real name: the scenario never holds one. Update-ClubData.ps1 writes made-up names straight from the
+    people map, so this is only for a scenario still holding Person NN placeholders.
 #>
 param(
     [Parameter(Mandatory)][string]$Path
 )
 $ErrorActionPreference = 'Stop'
-
-$first = 'Alex','Bella','Callum','Daisy','Ethan','Freya','George','Hannah','Isaac','Jasmine','Kieran','Lily',
-         'Mason','Nina','Oscar','Poppy','Quinn','Rosie','Samuel','Tara','Umar','Violet','William','Yasmin',
-         'Zach','Amber','Ben','Chloe','Dylan','Eve','Finn','Grace','Harvey','Isla','Jack','Katie','Leo',
-         'Maya','Noah','Olivia','Priya','Rory','Sophie','Theo','Una','Vince','Willow','Xander','Zara'
-$last  = 'Archer','Baker','Carter','Dawson','Ellis','Fletcher','Grant','Hughes','Irving','Jennings',
-         'Kemp','Lawson','Marsh','Norris','Owens','Palmer','Reid','Shaw','Turner','Vaughan','Walsh','Young'
-
-function Get-FakeName([int]$n) {
-    $i = $n - 1
-    '{0} {1}' -f $first[$i % $first.Count], $last[([math]::Floor($i / $first.Count) * 7 + $i) % $last.Count]
-}
+. (Join-Path $PSScriptRoot 'ClubPeople.ps1')
 
 $text = Get-Content $Path -Raw
 $used = @{}
