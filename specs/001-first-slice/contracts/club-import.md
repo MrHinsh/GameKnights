@@ -113,6 +113,8 @@ matches an existing member is reused; any other name is added as a name-only mem
 | `date` | yes | One entry per date. |
 | `attendees`, `cancelled` | no | Counts from the sheet; null when not recorded (2025). |
 | `tables[]` | yes | The tables that ran. |
+| `nominations[]` | no | `{ host, games: [bggId…] }`: what each host offered that night, the first game their preferred one. Added 2026-12-12. |
+| `ballots[]` | no | `{ voter, top: [bggId…], happy: [bggId…] }`, as in `current`: how each person voted that night. Only ballots with votes are written; an empty one is ignored. Added 2026-12-12. |
 
 `tables[]`:
 
@@ -136,6 +138,15 @@ becomes a closed night with its tables published (host first, then everyone seat
 `host` is null; a table with no `bggId` is left out. Running it again adds nothing twice: a date that already
 has a night keeps it, and that night gets the file's tables only when it has none published (a night its
 series opened, or one left unpublished). Past nights (board 20) then lists every history night.
+
+A history night's `nominations` and `ballots` (added 2026-12-12) are written to that night through Selection's
+`IRecordPastSelection`, straight as they stood: no phase, policy or notification is involved, and the import
+report counts them as "Past nominations" and "Past ballots". Only what is missing is added: a host's nomination of a
+game already there, or a ballot for someone who already has one that night, is kept as it is. A ballot keeps only
+the games nominated that night (`top` as its ranks, `happy` as its OK marks). The stats then count them as any
+night's offers and votes (most wanted, most nominated, never run, hidden gems, got their pick). The export writes
+each past night's nominations and cast ballots (a host's untouched default ballot is not one), so a round trip keeps
+them. `tools/club-import` fills them from the weekly sign-up snapshots (`private/club-import/weekly/`).
 
 ## `current`: this week
 

@@ -39,6 +39,7 @@ public sealed class ClubImport(
     INominate nominate,
     IRankOfferedGames rank,
     IImportBggUsernames bggUsernames,
+    IRecordPastSelection pastSelection,
     TimeProvider clock)
 {
     public static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -83,9 +84,16 @@ public sealed class ClubImport(
     public sealed record GameData(
         int BggId, string Name, string? ImageUrl, int MinPlayers, int MaxPlayers, int? BestPlayers, int PlayingTimeMinutes, decimal Weight, decimal BggRating);
 
-    /// <summary>A past night; its start, close and venue, when given, are the night's own (the club's otherwise).</summary>
+    /// <summary>
+    /// A past night; its start, close and venue, when given, are the night's own (the club's otherwise). Its nominations
+    /// and ballots, when given, are what was offered and how people voted that night.
+    /// </summary>
     public sealed record NightData(
-        DateOnly Date, int? Attendees, int? Cancelled, TableData[]? Tables, TimeOnly? Start = null, TimeOnly? Close = null, string? Venue = null);
+        DateOnly Date, int? Attendees, int? Cancelled, TableData[]? Tables, TimeOnly? Start = null, TimeOnly? Close = null, string? Venue = null,
+        PastNominationData[]? Nominations = null, BallotData[]? Ballots = null);
+
+    /// <summary>A host's nominations on a past night, by BGG id; the first game is their preferred one.</summary>
+    public sealed record PastNominationData(string Host, int[]? Games);
 
     public sealed record TableData(string? Game, int? BggId, string? Host, string[]? Players);
 
@@ -176,6 +184,7 @@ public sealed class ClubImport(
 
         var names = (file.Members ?? [])
             .Concat((file.History ?? []).SelectMany(h => (h.Tables ?? []).SelectMany(t => (t.Players ?? []).Prepend(t.Host ?? ""))))
+            .Concat((file.History ?? []).SelectMany(h => (h.Nominations ?? []).Select(n => n.Host).Concat((h.Ballots ?? []).Select(b => b.Voter))))
             .Concat((file.Current?.Hosts ?? []).Select(h => h.Name))
             .Concat((file.Current?.Ballots ?? []).Select(b => b.Voter))
             .Concat(file.Current?.Registered ?? [])
@@ -238,6 +247,7 @@ public sealed class ClubImport(
 
         var used = (file.History ?? []).SelectMany(h => h.Tables ?? []).Select(t => t.BggId).OfType<int>()
             .Concat((file.Current?.Hosts ?? []).SelectMany(h => h.Games ?? []))
+            .Concat((file.History ?? []).SelectMany(h => (h.Nominations ?? []).SelectMany(n => n.Games ?? [])))
             .Distinct()
             .Where(id => !games.ContainsKey(id))
             .ToList();
@@ -271,6 +281,8 @@ public sealed class ClubImport(
         await SettleAsync(dry, ct);
         await ImportHistoryAsync(file, settings, today, organiser, dry, Who, games, seriesByDay, T, warnings, ct);
         await SettleAsync(dry, ct);
+        await ImportPastSelectionAsync(file, today, organiser, dry, Who, games, T, warnings, ct);
+        await SettleAsync(dry, ct);
 
         Guid? currentId = null;
         DateOnly? currentDate = null;
@@ -282,7 +294,7 @@ public sealed class ClubImport(
         await ImportOneOffsAsync(file, today, organiser, dry, T, warnings, ct);
         await SettleAsync(dry, ct);
 
-        var order = new[] { "Members", "BGG usernames", "Games", "Series", "Past nights", "Past tables", "This week's night", "One-off nights", "Nominations", "Registrations", "Ballots" };
+        var order = new[] { "Members", "BGG usernames", "Games", "Series", "Past nights", "Past tables", "Past nominations", "Past ballots", "This week's night", "One-off nights", "Nominations", "Registrations", "Ballots" };
         var counts = order.Where(tallies.ContainsKey).Select(k => new ImportCountView(k, tallies[k].Added, tallies[k].Skipped)).ToList();
         return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, counts, warnings, currentId, currentDate));
     }
@@ -514,6 +526,99 @@ public sealed class ClubImport(
         if (counted > 0)
         {
             warnings.Add($"{counted} past nights carry attendee and cancellation counts; the app has nowhere to keep those counts, so only who sat at each table is recorded.");
+        }
+    }
+
+    /// <summary>
+    /// Each past night's nominations and ballots, written to the night the history step recorded or kept, so the stats
+    /// count them as they count any night's offers and votes. Only what is missing is added; a dry run counts a night
+    /// not there yet as all new. A ballot keeps only the games nominated that night.
+    /// </summary>
+    private async Task ImportPastSelectionAsync(
+        ClubFile file, DateOnly today, PersonId organiser, bool dry,
+        Func<string?, PersonId?> who, Dictionary<int, GameDto> games, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
+    {
+        var unknownGames = 0;
+        var nobody = 0;
+        foreach (var night in (file.History ?? []).Where(n => n.Date < today && (n.Nominations is { Length: > 0 } || n.Ballots is { Length: > 0 })).OrderBy(n => n.Date))
+        {
+            var nominations = new List<PastNomination>();
+            foreach (var n in night.Nominations ?? [])
+            {
+                if (who(n.Host) is not { } host)
+                {
+                    nobody++;
+                    continue;
+                }
+
+                foreach (var bgg in n.Games ?? [])
+                {
+                    if (games.TryGetValue(bgg, out var g))
+                    {
+                        nominations.Add(new PastNomination(host, g.Id, g.MinPlayers, g.MaxPlayers));
+                    }
+                    else
+                    {
+                        unknownGames++;
+                    }
+                }
+            }
+
+            List<GameId> Ids(int[]? bgg) => [.. (bgg ?? []).Where(games.ContainsKey).Select(b => games[b].Id).Distinct()];
+            var ballots = new List<PastBallot>();
+            foreach (var b in night.Ballots ?? [])
+            {
+                if ((b.Top ?? []).Length + (b.Happy ?? []).Length == 0)
+                {
+                    continue;
+                }
+
+                if (who(b.Voter) is not { } voter)
+                {
+                    nobody++;
+                    continue;
+                }
+
+                ballots.Add(new PastBallot(voter, Ids(b.Top), Ids(b.Happy)));
+            }
+
+            var kept = (await pastNights.GetOnDateAsync(night.Date, ct)).FirstOrDefault(n => n.Status != GameNightStatusDto.Cancelled);
+            if (kept is null)
+            {
+                if (dry)
+                {
+                    t("Past nominations").Added += nominations.DistinctBy(n => (n.Host, n.GameId)).Count();
+                    t("Past ballots").Added += ballots.DistinctBy(b => b.Voter).Count(b => b.Top.Count + b.Happy.Count > 0);
+                }
+                else
+                {
+                    warnings.Add($"{night.Date:yyyy-MM-dd} has no night to hold its nominations and ballots; left out.");
+                }
+
+                continue;
+            }
+
+            var recorded = await pastSelection.RecordAsync(kept.Id, nominations, ballots, organiser, dry, ct);
+            if (!recorded.IsSuccess)
+            {
+                warnings.Add($"The nominations and ballots of {night.Date:yyyy-MM-dd} were left out: {recorded.Refusal!.Message}");
+                continue;
+            }
+
+            t("Past nominations").Added += recorded.Value!.NominationsAdded;
+            t("Past nominations").Skipped += recorded.Value.NominationsSkipped;
+            t("Past ballots").Added += recorded.Value.BallotsAdded;
+            t("Past ballots").Skipped += recorded.Value.BallotsSkipped;
+        }
+
+        if (unknownGames > 0)
+        {
+            warnings.Add($"{unknownGames} past nominations name a BGG id with no game; left out.");
+        }
+
+        if (nobody > 0)
+        {
+            warnings.Add($"{nobody} past nominations or ballots name nobody who could be added to the club; left out.");
         }
     }
 

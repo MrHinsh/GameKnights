@@ -1,5 +1,8 @@
 using GameKnights.Api.Screens;
+using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
 using GameKnights.Membership.Contracts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -34,7 +37,18 @@ public class ClubExportRoundTripTests
         var cleared = await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(new ClubSettingsChange(ClearMeetingDay: true, ClearStartTime: true), organiser, ct);
         Assert.True(cleared.IsSuccess);
 
+        // A past night with a nomination and a ballot, as an import of past weeks leaves it.
+        var past = (await sp.GetRequiredService<IGameNightQueries>().GetPastAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled).OrderBy(n => n.Date).Last();
+        var table = (await sp.GetRequiredService<ISeatingQueries>().GetPublishedAsync(past.Id, ct))![0];
+        var voter = table.Seats[^1];
+        var recorded = await sp.GetRequiredService<IRecordPastSelection>().RecordAsync(past.Id,
+            [new PastNomination(table.Host, table.GameId, table.MinPlayers, table.MaxPlayers)], [new PastBallot(voter, [table.GameId], [])], organiser, false, ct);
+        Assert.True(recorded.IsSuccess);
+
         var (file, _) = await sp.GetRequiredService<ClubExportScreen>().BuildAsync(organiser, ct);
+        var night = file.History!.Single(n => n.Date == past.Date);
+        Assert.NotEmpty(night.Nominations!);
+        Assert.NotEmpty(night.Ballots!);
         Assert.Null(file.Club!.MeetingDay);
         Assert.Null(file.Club.Start);
 
@@ -55,7 +69,7 @@ public class ClubExportRoundTripTests
         var check = await sp.GetRequiredService<ClubImport>().ImportAsync(organiser, back, true, ct);
         Assert.True(check.Ok, check.Message);
         Assert.All(check.Value!.Counts, c => Assert.True(c.Added == 0, $"{c.Kind}: {c.Added} would be added"));
-        foreach (var kind in new[] { "Members", "Games", "Series", "Past nights", "Past tables", "This week's night", "Ballots" })
+        foreach (var kind in new[] { "Members", "Games", "Series", "Past nights", "Past tables", "Past nominations", "Past ballots", "This week's night", "Ballots" })
         {
             Assert.True(check.Value.Counts.Single(c => c.Kind == kind).Skipped > 0, $"{kind}: nothing found");
         }

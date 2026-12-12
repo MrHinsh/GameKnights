@@ -563,6 +563,85 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     }
 }
 
+/// <summary>
+/// A past night's nominations and ballots, written straight as they stood (the club import): no phase, policy or
+/// notification is involved, and nothing already there changes. Each host's first game is their preferred one unless
+/// they already have one.
+/// </summary>
+public sealed class RecordPastSelection(ISelectionRepository repo, SelectionContext context) : IRecordPastSelection
+{
+    public async Task<Result<PastSelectionOutcome>> RecordAsync(
+        GameNightId night, IReadOnlyList<PastNomination> nominations, IReadOnlyList<PastBallot> ballots, PersonId organiser, bool dry, CancellationToken ct)
+    {
+        if (!await context.IsOrganiserAsync(organiser, ct))
+        {
+            return Refuse.Forbidden("organisers-only", "Only organisers can bring in the club's history.");
+        }
+
+        int nAdded = 0, nSkipped = 0, bAdded = 0, bSkipped = 0;
+        var all = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
+        foreach (var host in nominations.GroupBy(n => n.Host))
+        {
+            var hasPreferred = all.Any(n => n.HostPersonId == host.Key && n.Preferred);
+            foreach (var p in host.DistinctBy(p => p.GameId))
+            {
+                if (all.Any(n => n.HostPersonId == host.Key && n.GameId == p.GameId))
+                {
+                    nSkipped++;
+                    continue;
+                }
+
+                var nomination = Nomination.Create(night, host.Key, p.GameId, p.MinPlayers, p.MaxPlayers, host.Key);
+                if (!hasPreferred)
+                {
+                    nomination.SetPreferred(true);
+                    hasPreferred = true;
+                }
+
+                all.Add(nomination);
+                if (!dry)
+                {
+                    repo.AddNomination(nomination);
+                }
+
+                nAdded++;
+            }
+        }
+
+        var offered = SelectionContext.Offered(all);
+        var cast = (await repo.GetBallotsAsync(night, ct)).Select(b => b.PersonId).ToHashSet();
+        foreach (var b in ballots.DistinctBy(b => b.Voter))
+        {
+            if (cast.Contains(b.Voter))
+            {
+                bSkipped++;
+                continue;
+            }
+
+            var ballot = Ballot.Record(night, b.Voter, b.Top, b.Happy, offered, context.Now);
+            if (ballot.Ranks.Count + ballot.Ok.Count == 0)
+            {
+                continue;
+            }
+
+            if (!dry)
+            {
+                repo.AddBallot(ballot);
+            }
+
+            bAdded++;
+        }
+
+        if (!dry && nAdded + bAdded > 0)
+        {
+            repo.Outbox.Add(new PastSelectionRecorded(night, nAdded, bAdded, organiser) { OccurredAt = context.Now });
+            await repo.SaveAsync(ct);
+        }
+
+        return Result<PastSelectionOutcome>.Ok(new PastSelectionOutcome(nAdded, nSkipped, bAdded, bSkipped));
+    }
+}
+
 /// <summary>Repoint a merged member's ballots and nominations, on every game night, to their account.</summary>
 /// <remarks>
 /// The account's own ballot wins a clash; the merge record keeps the losing ballot whole, and which ballots and

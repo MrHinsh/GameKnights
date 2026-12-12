@@ -293,6 +293,7 @@ public sealed class MarkStatsStale(IStatsStore store, IGameNightQueries nights, 
     : IDomainEventHandler<TablesPublished>,
       IDomainEventHandler<PastNightRecorded>,
       IDomainEventHandler<PastTablesRecorded>,
+      IDomainEventHandler<PastSelectionRecorded>,
       IDomainEventHandler<GameNightCancelled>,
       IDomainEventHandler<GameNightRestored>,
       IDomainEventHandler<GameNightMoved>,
@@ -306,7 +307,9 @@ public sealed class MarkStatsStale(IStatsStore store, IGameNightQueries nights, 
 
     public Task HandleAsync(PastTablesRecorded domainEvent, CancellationToken cancellationToken) => NightAsync(domainEvent.GameNightId, cancellationToken);
 
-    public Task HandleAsync(GameNightCancelled domainEvent, CancellationToken cancellationToken) => NightAsync(domainEvent.GameNightId, cancellationToken);
+    public Task HandleAsync(PastSelectionRecorded domainEvent, CancellationToken cancellationToken) => NightAsync(domainEvent.GameNightId, cancellationToken);
+
+    public Task HandleAsync(GameNightCancelled domainEvent,CancellationToken cancellationToken) => NightAsync(domainEvent.GameNightId, cancellationToken);
 
     public Task HandleAsync(GameNightRestored domainEvent, CancellationToken cancellationToken) => NightAsync(domainEvent.GameNightId, cancellationToken);
 

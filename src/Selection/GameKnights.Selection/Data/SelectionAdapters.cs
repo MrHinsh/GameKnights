@@ -188,6 +188,7 @@ public static class SelectionModule
         services.AddScoped<ISelectionQueries, SelectionQueries>();
         services.AddScoped<IRankOfferedGames, RankOfferedGames>();
         services.AddScoped<INominate, Nominate>();
+        services.AddScoped<IRecordPastSelection, RecordPastSelection>();
         services.AddScoped<IControlPhases, ControlPhases>();
         services.AddScoped<ILockPhases, LockPhases>();
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();

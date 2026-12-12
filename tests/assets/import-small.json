@@ -133,6 +133,47 @@
             "Alex Organiser"
           ]
         }
+      ],
+      "nominations": [
+        {
+          "host": "Imp One",
+          "games": [
+            266192,
+            5
+          ]
+        },
+        {
+          "host": "Imp Three",
+          "games": [
+            266192
+          ]
+        }
+      ],
+      "ballots": [
+        {
+          "voter": "Imp Two",
+          "top": [
+            5,
+            266192
+          ],
+          "happy": []
+        },
+        {
+          "voter": "Frankie",
+          "top": [
+            266192
+          ],
+          "happy": [
+            5
+          ]
+        },
+        {
+          "voter": "Imp Four",
+          "top": [
+            999999
+          ],
+          "happy": []
+        }
       ]
     }
   ],

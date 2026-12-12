@@ -92,16 +92,19 @@ public sealed class ClubExportScreen(
         string? Name(PersonId id) => names.TryGetValue(id, out var name) ? name : null;
 
         var known = (await library.GetAllAsync(ct)).ToDictionary(g => g.Id);
-        var history = new List<(GameNightDto Night, IReadOnlyList<TableDto> Tables)>();
+        var history = new List<(GameNightDto Night, IReadOnlyList<TableDto> Tables, IReadOnlyList<GameKnights.Selection.Contracts.OfferedGameDto> Offered, IReadOnlyList<GameKnights.Selection.Contracts.BallotDto> Ballots)>();
         foreach (var n in (await nights.GetPastAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled).OrderBy(n => n.Date))
         {
-            history.Add((n, await seating.GetPublishedAsync(n.Id, ct) ?? []));
+            // A host's untouched default ballot is not a vote (FR-016a), so only cast ballots go in the file.
+            history.Add((n, await seating.GetPublishedAsync(n.Id, ct) ?? [], await selection.GetOfferedGamesAsync(n.Id, ct),
+                [.. (await selection.GetBallotsAsync(n.Id, ct)).Where(b => !b.IsDefault)]));
         }
 
         var current = await CurrentAsync(Name, known, ct);
 
         // Games a night used that the library list missed (none expected) are read one by one.
-        var used = history.SelectMany(h => h.Tables).Select(t => t.GameId).Concat(current.Games).Where(id => !known.ContainsKey(id)).Distinct().ToList();
+        var used = history.SelectMany(h => h.Tables.Select(t => t.GameId).Concat(h.Offered.Select(o => o.GameId)).Concat(h.Ballots.SelectMany(b => b.Ranks.Concat(b.Ok))))
+            .Concat(current.Games).Where(id => !known.ContainsKey(id)).Distinct().ToList();
         foreach (var (id, game) in await games.GetManyAsync(used, ct))
         {
             known[id] = game;
@@ -111,7 +114,8 @@ public sealed class ClubExportScreen(
         var nightData = history.Select(h => new NightData(h.Night.Date, null, null, [.. h.Tables.OrderBy(t => t.TableNo).Select(t => new TableData(
             known.TryGetValue(t.GameId, out var g) ? g.Name : null, Bgg(t.GameId),
             Name(t.Host), [.. t.Seats.Select(Name).OfType<string>()]))],
-            h.Night.StartTime, h.Night.ClosingTime, h.Night.Venue)).ToArray();
+            h.Night.StartTime, h.Night.ClosingTime, h.Night.Venue,
+            PastNominations(h.Offered, Name, Bgg), PastBallots(h.Ballots, Name, Bgg))).ToArray();
 
         var series = await scheduling.ListSeriesAsync(me, ct);
         var seriesData = (series.Value ?? []).Select(x => new SeriesData(x.Name, x.Weekday, x.StartTime, x.ClosingTime, x.Venue)).ToArray();
@@ -161,6 +165,30 @@ public sealed class ClubExportScreen(
         var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Select(r => name(r.PersonId)).OfType<string>()
             .Order(StringComparer.OrdinalIgnoreCase).ToArray();
         return (new CurrentData(null, hosts, cast, night.Date, night.StartTime, registered), ids);
+    }
+
+    /// <summary>A past night's nominations by host, preferred game first; null when it has none, so the file leaves it out.</summary>
+    private static PastNominationData[]? PastNominations(
+        IReadOnlyList<GameKnights.Selection.Contracts.OfferedGameDto> offered, Func<PersonId, string?> name, Func<GameId, int?> bgg)
+    {
+        var hosts = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h)))
+            .GroupBy(x => x.h.Host)
+            .Select(g => (Name: name(g.Key), Games: g.OrderByDescending(x => x.h.Preferred).Select(x => bgg(x.GameId)).OfType<int>().ToArray()))
+            .Where(h => h.Name is not null && h.Games.Length > 0)
+            .OrderBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(h => new PastNominationData(h.Name!, h.Games)).ToArray();
+        return hosts.Length == 0 ? null : hosts;
+    }
+
+    /// <summary>A past night's cast ballots by voter; null when it has none.</summary>
+    private static BallotData[]? PastBallots(
+        IReadOnlyList<GameKnights.Selection.Contracts.BallotDto> ballots, Func<PersonId, string?> name, Func<GameId, int?> bgg)
+    {
+        var cast = ballots.Select(b => (Name: name(b.PersonId), b))
+            .Where(b => b.Name is not null && b.b.Ranks.Count + b.b.Ok.Count > 0)
+            .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(b => new BallotData(b.Name!, [.. b.b.Ranks.Select(bgg).OfType<int>()], [.. b.b.Ok.Select(bgg).OfType<int>()])).ToArray();
+        return cast.Length == 0 ? null : cast;
     }
 
     private static string Slug(string name)

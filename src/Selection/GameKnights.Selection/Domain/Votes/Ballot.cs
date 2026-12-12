@@ -42,6 +42,26 @@ public sealed class Ballot
     public static Ballot Start(GameNightId night, PersonId person) =>
         new() { Id = Guid.NewGuid(), GameNightId = night, PersonId = person };
 
+    /// <summary>
+    /// A ballot as it was cast on a past night (the club import): its ranks and OK marks as given, kept to the games
+    /// offered that night, with no policy to check because voting is long closed.
+    /// </summary>
+    public static Ballot Record(GameNightId night, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlySet<GameId> offered, DateTimeOffset now)
+    {
+        var top = ranks.Where(offered.Contains).Distinct().ToList();
+        return new()
+        {
+            Id = Guid.NewGuid(),
+            GameNightId = night,
+            PersonId = person,
+            _ranks = top,
+            _ok = [.. ok.Where(g => offered.Contains(g) && !top.Contains(g)).Distinct()],
+            Channel = Channel.Import,
+            IsProxy = true,
+            UpdatedAt = now,
+        };
+    }
+
     /// <summary>A host's default ballot: their nominations, preferred game first (FR-016a).</summary>
     public static Ballot HostDefault(GameNightId night, PersonId host, IReadOnlyList<GameId> nominations) =>
         new() { Id = Guid.Empty, GameNightId = night, PersonId = host, _ranks = [.. nominations], IsDefault = true };

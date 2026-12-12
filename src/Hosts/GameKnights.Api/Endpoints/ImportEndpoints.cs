@@ -3,7 +3,7 @@ using GameKnights.Api.Screens;
 
 namespace GameKnights.Api.Endpoints;
 
-/// <summary>contracts/club-import.md: bring a club data file in (members, BGG usernames, games, series, past nights, one-offs and this week), adding only what is missing; system admins only (T193).</summary>
+/// <summary>contracts/club-import.md: bring a club data file in (members, BGG usernames, games, series, past nights with their tables, nominations and ballots, one-offs and this week), adding only what is missing; system admins only (T193).</summary>
 public static class ImportEndpoints
 {
     public static IEndpointRouteBuilder MapImportEndpoints(this IEndpointRouteBuilder app)

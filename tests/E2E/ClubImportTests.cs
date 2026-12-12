@@ -6,6 +6,9 @@ using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using GameKnights.Stats.Application;
+using GameKnights.Stats.Contracts;
+using GameKnights.Stats.Domain;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -95,6 +98,9 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
         Assert.Equal((6, 2), Count(preview, "Members"));
         Assert.Equal((2, 0), Count(preview, "Past nights"));
         Assert.Equal((4, 0), Count(preview, "Past tables"));
+        // 2 March: Imp One offered two games and Imp Three one; Imp Two and Frankie voted; Imp Four's only choice has no game.
+        Assert.Equal((3, 0), Count(preview, "Past nominations"));
+        Assert.Equal((2, 0), Count(preview, "Past ballots"));
         // This week: Imp One's two games; Imp One, Two and Three come (Three with an empty ballot: registered, no ballot);
         // the account holder Alex Organiser's nomination and ballot are theirs to make; an id not offered is ignored.
         Assert.Equal((2, 0), Count(preview, "Nominations"));
@@ -106,7 +112,7 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
 
         var result = await ImportAsync(http, dryRun: false);
         Assert.False(result.GetProperty("dryRun").GetBoolean());
-        foreach (var kind in new[] { "Members", "Games", "Past nights", "Past tables", "Nominations", "Registrations", "Ballots" })
+        foreach (var kind in new[] { "Members", "Games", "Past nights", "Past tables", "Past nominations", "Past ballots", "Nominations", "Registrations", "Ballots" })
         {
             Assert.Equal(Count(preview, kind), Count(result, kind));
         }
@@ -140,6 +146,16 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
             var y2025 = Assert.Single(await sp.GetRequiredService<IRecordPastNights>().GetOnDateAsync(new DateOnly(2025, 3, 3), TestContext.Current.CancellationToken));
             var only = Assert.Single((await sp.GetRequiredService<ISeatingQueries>().GetPublishedAsync(y2025.Id, TestContext.Current.CancellationToken))!);
             Assert.Single(only.Seats);
+
+            // The past night's offers and votes count in the stats as any night's do.
+            var stats = StatsCalculator.Club(await sp.GetRequiredService<ReadClubHistory>().ReadAsync(TestContext.Current.CancellationToken), 2026);
+            Assert.Equal(new NamedCount("Wingspan", 5), stats.MostWanted[0]);
+            Assert.Equal(new NamedCount("Acquire", 3), stats.MostWanted[1]);
+            Assert.Contains(stats.MostNominated, c => c.Name == "Wingspan" && c.Value == 2);
+            Assert.Contains(stats.NeverRun, c => c.Name == "Acquire");
+            Assert.Contains(stats.HiddenGems, g => g.Name == "Acquire" && g.Run == 0);
+            // Both voters sat at Wingspan: Frankie's first choice, Imp Two's second.
+            Assert.Equal(new PickShares(2, 1, 1, 0, 0), stats.Picks);
         }
 
         // The same file again adds nothing.
@@ -161,6 +177,7 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
         Assert.Equal(6, imported.Count(a => a.Action == "NameOnlyMemberAdded"));
         Assert.Equal(2, imported.Count(a => a.Action == "PastNightRecorded"));
         Assert.Equal(2, imported.Count(a => a.Action == "PastTablesRecorded"));
+        Assert.Equal(1, imported.Count(a => a.Action == "PastSelectionRecorded"));
         Assert.All(imported, a => Assert.Equal(organiser, a.Actor));
     }
 

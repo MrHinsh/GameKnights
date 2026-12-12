@@ -201,6 +201,7 @@ public static class StatsModule
         services.AddScoped<IDomainEventHandler<TablesPublished>>(sp => sp.GetRequiredService<MarkStatsStale>());
         services.AddScoped<IDomainEventHandler<PastNightRecorded>>(sp => sp.GetRequiredService<MarkStatsStale>());
         services.AddScoped<IDomainEventHandler<PastTablesRecorded>>(sp => sp.GetRequiredService<MarkStatsStale>());
+        services.AddScoped<IDomainEventHandler<GameKnights.Selection.Contracts.PastSelectionRecorded>>(sp => sp.GetRequiredService<MarkStatsStale>());
         services.AddScoped<IDomainEventHandler<GameNightCancelled>>(sp => sp.GetRequiredService<MarkStatsStale>());
         services.AddScoped<IDomainEventHandler<GameNightRestored>>(sp => sp.GetRequiredService<MarkStatsStale>());
         services.AddScoped<IDomainEventHandler<GameNightMoved>>(sp => sp.GetRequiredService<MarkStatsStale>());
