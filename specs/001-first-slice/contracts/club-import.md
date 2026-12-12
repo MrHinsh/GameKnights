@@ -51,6 +51,7 @@ Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM
 | `current` | no | This week, with its `date` (the night's date, yyyy-MM-dd): hosts, their games and ballots. Present in test scenarios, and in a real-names export whenever the sheet's "Sign Up Here" tab has entries: the export builds it from that tab (hosts, their games, sign-ups and votes). Corrected 2026-12-10: it read "absent in a real-names export", and the 14 December 2026 entries were left out. |
 | `series` | no | Weekly series (below). A file without it loads as before. |
 | `oneOffs` | no | One-off nights outside any series (below). |
+| `bggUsernames` | no | `{ "member name": "BGG username" }`, real-names files only (a scenario never carries one). Each named member gets the username as if set on My account (J30): the same `BggUsernameChanged` event, so their collection sync is queued. A member who already has a username keeps it; a name nobody in the club has, or a username BoardGameGeek would not accept, is left out with a warning that gives a count. The import report counts them ("BGG usernames") and never shows a username. Added 2026-12-12. |
 
 ## `series[]`: a weekly series
 

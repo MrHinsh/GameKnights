@@ -84,6 +84,23 @@ public interface ITestAccountLinks
     Task<Result<PersonSummary>> SetBggUsernameAsync(PersonId person, string bggUsername, CancellationToken ct);
 }
 
+/// <summary>
+/// Driving port (club import): a member's BoardGameGeek username from the club's file, set as on My account (J30):
+/// the same BggUsernameChanged event, so their collection sync is queued. The import changes nothing already there,
+/// so a member who has a username keeps it.
+/// </summary>
+public interface IImportBggUsernames
+{
+    /// <summary>True when the person has a BoardGameGeek username already.</summary>
+    Task<bool> HasBggUsernameAsync(PersonId person, CancellationToken ct);
+
+    /// <summary>
+    /// Give the person the username unless they have one; true when it was set (or, on a dry run, would be), false
+    /// when they keep their own. Refused when BoardGameGeek would not accept it. A dry run changes nothing.
+    /// </summary>
+    Task<Result<bool>> ImportAsync(PersonId person, string bggUsername, PersonId organiser, bool dryRun, CancellationToken ct);
+}
+
 /// <summary>A scenario person became a tester's account; Membership gives the roles ("organiser", "member", "systemAdmin").</summary>
 public sealed record TestAccountLinked(PersonId PersonId, IReadOnlyList<string> Roles) : DomainEvent;
 

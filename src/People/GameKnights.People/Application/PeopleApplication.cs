@@ -171,6 +171,47 @@ public sealed class TestAccountLinks(IPeopleRepository people, TimeProvider cloc
     }
 }
 
+public sealed class ImportBggUsernames(IPeopleRepository people, TimeProvider clock) : IImportBggUsernames
+{
+    public async Task<bool> HasBggUsernameAsync(PersonId person, CancellationToken ct) =>
+        (await people.GetAsync(person, ct))?.BggUsername is not null;
+
+    public async Task<Result<bool>> ImportAsync(PersonId person, string bggUsername, PersonId organiser, bool dryRun, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(bggUsername))
+        {
+            return Result<bool>.Ok(false);
+        }
+
+        if (Person.ValidateBggUsername(bggUsername) is { } invalid)
+        {
+            return invalid;
+        }
+
+        if (dryRun)
+        {
+            return Result<bool>.Ok(!await HasBggUsernameAsync(person, ct));
+        }
+
+        var member = await people.GetAsync(person, ct);
+        if (member is null || member.MergedInto is not null)
+        {
+            return Refuse.NotFound("person-not-found", "That person is not in the club.");
+        }
+
+        if (member.BggUsername is not null)
+        {
+            return Result<bool>.Ok(false);
+        }
+
+        member.SetBggUsername(bggUsername);
+
+        people.Outbox.Add(new BggUsernameChanged(member.Id, null, member.BggUsername, organiser, Channel.Import) { OccurredAt = clock.GetUtcNow() });
+        await people.SaveAsync(ct);
+        return Result<bool>.Ok(true);
+    }
+}
+
 public sealed class MergePeople(IPeopleRepository people, TimeProvider clock) : IMergePeople
 {
     public async Task<Result<PersonSummary>> MergeAsync(PersonId nameOnly, PersonId account, PersonId organiser, CancellationToken ct)

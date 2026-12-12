@@ -38,6 +38,7 @@ public sealed class ClubImport(
     ISelectionQueries selection,
     INominate nominate,
     IRankOfferedGames rank,
+    IImportBggUsernames bggUsernames,
     TimeProvider clock)
 {
     public static readonly JsonSerializerOptions FileJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -64,7 +65,7 @@ public sealed class ClubImport(
     // The file's shape (contracts/club-import.md); unknown properties are ignored.
     public sealed record ClubFile(
         ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current,
-        SeriesData[]? Series = null, OneOffData[]? OneOffs = null);
+        SeriesData[]? Series = null, OneOffData[]? OneOffs = null, Dictionary<string, string>? BggUsernames = null);
 
     /// <summary>A weekly series; the file's past nights and this week's night on its weekday are its nights.</summary>
     public sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
@@ -215,6 +216,8 @@ public sealed class ClubImport(
         PersonId? Who(string? name) => name is not null && known.TryGetValue(name.Trim(), out var p) ? p.Id : null;
         bool IsNameOnly(PersonId id) => known.Values.Any(v => v.Id == id && v.NameOnly);
 
+        await ImportBggUsernamesAsync(file, organiser, dry, Who, T, warnings, ct);
+
         // Games: from the details the file carries, without calling BGG; any other id the file uses is looked up.
         var games = new Dictionary<int, GameDto>();
         foreach (var g in (file.Games ?? []).DistinctBy(g => g.BggId))
@@ -279,7 +282,7 @@ public sealed class ClubImport(
         await ImportOneOffsAsync(file, today, organiser, dry, T, warnings, ct);
         await SettleAsync(dry, ct);
 
-        var order = new[] { "Members", "Games", "Series", "Past nights", "Past tables", "This week's night", "One-off nights", "Nominations", "Registrations", "Ballots" };
+        var order = new[] { "Members", "BGG usernames", "Games", "Series", "Past nights", "Past tables", "This week's night", "One-off nights", "Nominations", "Registrations", "Ballots" };
         var counts = order.Where(tallies.ContainsKey).Select(k => new ImportCountView(k, tallies[k].Added, tallies[k].Skipped)).ToList();
         return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, counts, warnings, currentId, currentDate));
     }
@@ -289,6 +292,54 @@ public sealed class ClubImport(
         if (!dry && Settle is not null)
         {
             await Settle(ct);
+        }
+    }
+
+    /// <summary>
+    /// The file's BoardGameGeek usernames, by member name: each is set as on My account, queuing the member's collection
+    /// sync. A member who already has one keeps it. No username is ever shown back: warnings give counts only.
+    /// </summary>
+    private async Task ImportBggUsernamesAsync(
+        ClubFile file, PersonId organiser, bool dry, Func<string?, PersonId?> who, Func<string, Tally> t, List<string> warnings, CancellationToken ct)
+    {
+        var nobody = 0;
+        var refused = 0;
+        foreach (var (name, username) in file.BggUsernames ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                continue;
+            }
+
+            if (who(name) is not { } person)
+            {
+                nobody++;
+                continue;
+            }
+
+            var set = await bggUsernames.ImportAsync(person, username, organiser, dry, ct);
+            if (!set.IsSuccess)
+            {
+                refused++;
+            }
+            else if (set.Value)
+            {
+                t("BGG usernames").Added++;
+            }
+            else
+            {
+                t("BGG usernames").Skipped++;
+            }
+        }
+
+        if (nobody > 0)
+        {
+            warnings.Add($"{nobody} BGG usernames name nobody in the club; left out.");
+        }
+
+        if (refused > 0)
+        {
+            warnings.Add($"{refused} BGG usernames are not valid BoardGameGeek usernames; left out.");
         }
     }
 

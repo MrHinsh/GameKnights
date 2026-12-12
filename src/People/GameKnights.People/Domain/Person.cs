@@ -271,6 +271,18 @@ public sealed class Person
     /// <summary>Set or clear (empty) the BoardGameGeek username.</summary>
     public Refusal? SetBggUsername(string? username)
     {
+        if (ValidateBggUsername(username) is { } refused)
+        {
+            return refused;
+        }
+
+        BggUsername = string.IsNullOrWhiteSpace(username) ? null : username.Trim();
+        return null;
+    }
+
+    /// <summary>Why a BoardGameGeek username can't be used, or null when it can (empty clears it).</summary>
+    public static Refusal? ValidateBggUsername(string? username)
+    {
         var clean = string.IsNullOrWhiteSpace(username) ? null : username.Trim();
         if (clean is { Length: > MaxBggUsernameLength })
         {
@@ -282,7 +294,6 @@ public sealed class Person
             return Refuse.Invalid("bgg-username-invalid", "A BoardGameGeek username has only letters, digits, spaces, dots, dashes and underscores.");
         }
 
-        BggUsername = clean;
         return null;
     }
 

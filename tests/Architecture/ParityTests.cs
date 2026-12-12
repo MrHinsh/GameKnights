@@ -159,7 +159,7 @@ public class ParityTests
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
         new("Membership", "System admin: choose the club's theme", ["GetThemeSettingsAsync", "SetThemeAsync"], "/admin/theme", ["get_club_themes", "set_club_theme"]),
         new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
-        new("Membership", "System admin: import club data (a dry run first), adding only what is missing", ["ImportClubDataAsync", "GetLastImportAsync"], "/admin/import", ["import_club_data", "get_last_club_import"]),
+        new("Membership", "System admin: import club data (a dry run first), adding only what is missing: members and their BGG usernames, games, series, past nights, one-off nights and this week", ["ImportClubDataAsync", "GetLastImportAsync"], "/admin/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "System admin: see, add and remove system admins (the last one stays)", ["GetSystemAdminsAsync", "AddSystemAdminAsync", "RemoveSystemAdminAsync"], "/admin/people", ["list_system_admins", "add_system_admin", "remove_system_admin"]),
         new("Membership", "System admin: export the whole club's data as one JSON file", ["GetClubExportSummaryAsync", "ExportClubDataAsync"], "/admin/export", ["export_club_data"]),
         new("Membership", "System admin: see the backups, take one now, and restore one (the club's name typed; a backup taken first)", ["ListBackupsAsync", "TakeBackupAsync", "RestoreBackupAsync"], "/admin/backups", ["list_backups", "take_backup", "restore_backup"]),

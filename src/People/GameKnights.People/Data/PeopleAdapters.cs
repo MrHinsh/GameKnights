@@ -115,6 +115,7 @@ public static class PeopleModule
         services.AddScoped<IAddNameOnlyMember, AddNameOnlyMember>();
         services.AddScoped<ISignIn, SignIn>();
         services.AddScoped<ITestAccountLinks, TestAccountLinks>();
+        services.AddScoped<IImportBggUsernames, ImportBggUsernames>();
         services.AddScoped<IMergePeople, MergePeople>();
         services.AddScoped<IRenameMember, RenameMember>();
         services.AddScoped<ClaimName>();
