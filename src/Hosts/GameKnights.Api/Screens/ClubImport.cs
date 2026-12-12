@@ -436,6 +436,7 @@ public sealed class ClubImport(
     {
         var noGame = new List<DateOnly>();
         var noHost = new List<DateOnly>();
+        var empty = new List<DateOnly>();
         var counted = 0;
         var nights = new List<PastNightsHistory.Night>();
         foreach (var night in (file.History ?? []).OrderBy(n => n.Date))
@@ -451,6 +452,12 @@ public sealed class ClubImport(
                 if (table.BggId is not { } bgg || !games.TryGetValue(bgg, out var game))
                 {
                     noGame.Add(night.Date);
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(table.Host) && (table.Players ?? []).All(string.IsNullOrWhiteSpace))
+                {
+                    empty.Add(night.Date);
                     continue;
                 }
 
@@ -494,9 +501,14 @@ public sealed class ClubImport(
             warnings.Add($"{noGame.Count} past tables have no BGG game (for example \"Random Games\") and were left out, on {OnDates(noGame)}.");
         }
 
+        if (empty.Count > 0)
+        {
+            warnings.Add($"{empty.Count} past tables in the file have a game but no host and no players, so there is nobody to record; left out, on {OnDates(empty)}.");
+        }
+
         if (noHost.Count > 0)
         {
-            warnings.Add($"{noHost.Count} past tables name nobody to host or play and were left out, on {OnDates(noHost)}.");
+            warnings.Add($"{noHost.Count} past tables name a host and players none of whom could be added to the club; left out, on {OnDates(noHost)}.");
         }
 
         if (counted > 0)
@@ -679,7 +691,8 @@ public sealed class ClubImport(
                 continue;
             }
 
-            if (nightId is { } n3 && await selection.GetBallotAsync(n3, id, ct) is not null)
+            // A host's default of their own nominations (FR-016a) is not a cast ballot: the file's ballot replaces it.
+            if (nightId is { } n3 && await selection.GetBallotAsync(n3, id, ct) is { IsDefault: false })
             {
                 t("Ballots").Skipped++;
                 continue;

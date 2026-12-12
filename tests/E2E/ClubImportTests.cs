@@ -99,7 +99,8 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
         // the account holder Alex Organiser's nomination and ballot are theirs to make; an id not offered is ignored.
         Assert.Equal((2, 0), Count(preview, "Nominations"));
         Assert.Equal((3, 0), Count(preview, "Registrations"));
-        Assert.Equal((1, 0), Count(preview, "Ballots"));
+        // Imp One hosts and also cast a ballot: the host's default of their own nominations must not stop it landing.
+        Assert.Equal((2, 0), Count(preview, "Ballots"));
         Assert.Equal(4, Count(preview, "Games").Added + Count(preview, "Games").Skipped);
         Assert.Equal(before, await SnapshotAsync());
 
@@ -112,6 +113,7 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
 
         var warnings = string.Join("\n", result.GetProperty("warnings").EnumerateArray().Select(w => w.GetString()));
         Assert.Contains("1 past tables have no BGG game", warnings);
+        Assert.Contains("1 past tables in the file have a game but no host and no players", warnings);
         Assert.Contains("Borda weights", warnings);
         Assert.Contains("Alex Organiser", warnings);
 

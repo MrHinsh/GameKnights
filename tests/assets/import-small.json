@@ -90,6 +90,12 @@
           "bggId": null,
           "host": "Imp Two",
           "players": []
+        },
+        {
+          "game": "Wingspan",
+          "bggId": 266192,
+          "host": null,
+          "players": []
         }
       ]
     },
@@ -148,6 +154,14 @@
       }
     ],
     "ballots": [
+      {
+        "voter": "Imp One",
+        "top": [
+          465849,
+          258779
+        ],
+        "happy": []
+      },
       {
         "voter": "Imp Two",
         "top": [
