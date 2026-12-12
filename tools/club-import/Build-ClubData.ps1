@@ -28,7 +28,9 @@ param(
     [string]$BggCache = (Join-Path $PSScriptRoot '../../private/club-import/bgg-cache.json'),
     [string]$GameIds = (Join-Path $PSScriptRoot '../../private/club-import/game-ids.json'),
     [string]$Sources = (Join-Path $PSScriptRoot '../../private/club-import/sources.json'),
-    [string]$RawDir = (Join-Path $PSScriptRoot '../../private/club-import/raw')
+    [string]$RawDir = (Join-Path $PSScriptRoot '../../private/club-import/raw'),
+    # Weekly sign-up snapshots (Save-WeeklySignUp.ps1): each past night's nominations and ballots.
+    [string]$WeeklyDir = (Join-Path $PSScriptRoot '../../private/club-import/weekly')
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ClubSignUp.ps1')
@@ -48,9 +50,7 @@ if ($GameIds -and (Test-Path $GameIds)) { (Get-Content $GameIds -Raw | ConvertFr
 if (-not $Organiser -and $src.signUp.PSObject.Properties['organiser']) { $Organiser = $src.signUp.organiser }
 if (-not $CurrentDate -and -not $Anonymise) {
     # This week's night: the next meeting day, today included.
-    $d = (Get-Date).Date
-    while ($d.DayOfWeek.ToString() -ne $src.club.meetingDay) { $d = $d.AddDays(1) }
-    $CurrentDate = $d.ToString('yyyy-MM-dd')
+    $CurrentDate = Get-ClubNightDate $src.club.meetingDay
 }
 function Read-Raw([string]$File, [int]$Cols) { Import-Csv (Join-Path $RawDir $File) -Header (1..$Cols | ForEach-Object { "c$_" }) }
 function Get-Key([string]$s) { ($s -replace '[^\p{L}\p{N} ]', '' -replace '\s+', ' ').Trim().ToLowerInvariant() }
@@ -138,11 +138,27 @@ foreach ($y in $src.yearly) {
     }
 }
 
+# Past weeks' sign-ups: one snapshot per night before this week's, as the sheet's CSV (signup.csv) or already in the
+# file's shape (signup.json: { nominations: [{ host, games }], ballots: [{ voter, top, happy }] }, BGG ids).
+$snapshots = @()
+if (-not $Anonymise -and $WeeklyDir -and (Test-Path $WeeklyDir)) {
+    $snapshots = @(Get-ChildItem $WeeklyDir -Directory | Where-Object { $_.Name -match '^\d{4}-\d\d-\d\d$' -and (-not $CurrentDate -or $_.Name -lt $CurrentDate) } | Sort-Object Name | ForEach-Object {
+        $csv = Join-Path $_.FullName 'signup.csv'; $json = Join-Path $_.FullName 'signup.json'
+        if ((Test-Path $csv) -and (Test-Path $json)) { throw "The snapshot of $($_.Name) has both signup.csv and signup.json: one per week." }
+        if (Test-Path $csv) { [pscustomobject]@{ Date = $_.Name; Sheet = (Read-SignUpSheet @(Import-Csv $csv -Header (1..16 | ForEach-Object { "c$_" }))); Json = $null } }
+        elseif (Test-Path $json) { [pscustomobject]@{ Date = $_.Name; Sheet = $null; Json = (Get-Content $json -Raw | ConvertFrom-Json) } }
+    })
+}
+
 # Games: the club's ids, then BGG for the rest, and BGG details for all.
 $unknown = @($tables | Where-Object { -not $pins.ContainsKey($_.Game) -and -not (Get-ClubId $_.Game ([int]$_.Date.Substring(0, 4))) } | ForEach-Object Game | Sort-Object -Unique)
 $known = @($tables | ForEach-Object { Get-ClubId $_.Game ([int]$_.Date.Substring(0, 4)) } | Where-Object { $_ })
 if ($current) { $known += @($current.hosts.games) }
 if ($sheet) { $unknown = @($unknown) + @($currentNames | Where-Object { -not (Get-ClubId $_ ([int]$src.signUp.year)) }) | Sort-Object -Unique }
+foreach ($snap in $snapshots | Where-Object Sheet) {
+    $names = @($snap.Sheet.Hosts | ForEach-Object Games) + @($snap.Sheet.Attendees | ForEach-Object Choices)
+    $unknown = @($unknown) + @($names | Where-Object { -not $pins.ContainsKey($_) -and -not (Get-ClubId $_ ([int]$snap.Date.Substring(0, 4))) }) | Sort-Object -Unique
+}
 $bgg = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names $unknown -Ids $known -Cache $BggCache
 if ($sheet -and ($sheet.Hosts.Count -or $sheet.Attendees.Count)) {
     $week = ConvertTo-CurrentWeek $sheet $Organiser -Person { param($n) Get-Person $n } -ResolveGame {
@@ -188,6 +204,41 @@ $history = foreach ($night in $tables | Sort-Object Date | Group-Object Date) {
             }
         })
     }
+}
+
+# Each past night's nominations and ballots from its snapshot, parsed as this week is; people after history's, so
+# the members keep their order.
+if ($snapshots) {
+    $byDate = @{}
+    foreach ($n in $history) { $byDate[$n.date] = $n }
+    $pastNoms = 0; $pastBallots = 0; $pastSkipped = 0
+    foreach ($snap in $snapshots) {
+        $year = [int]$snap.Date.Substring(0, 4)
+        $week = ConvertTo-PastWeek $snap -Person { param($n) Get-Person $n } -ResolveGame {
+            param($g)
+            if ($pins.ContainsKey($g)) { return $pins[$g] }
+            $id = Get-ClubId $g $year
+            if (-not $id) { $id = @($bgg.ids.Keys | Where-Object { $_ -eq $g -and $bgg.ids[$_] } | ForEach-Object { [int]$bgg.ids[$_] })[0] }
+            $id
+        }
+        $pastSkipped += $week.Skipped
+        $noms = $week.Nominations; $ballots = $week.Ballots
+        if (-not $noms.Count -and -not $ballots.Count) { continue }
+        $n = $byDate[$snap.Date]
+        if (-not $n) {
+            $n = [ordered]@{ date = $snap.Date; attendees = $null; cancelled = $null; tables = @() }
+            $history = @(@($history) + $n | Sort-Object { $_.date })
+            $byDate[$snap.Date] = $n
+        }
+        $n.nominations = $noms
+        $n.ballots = $ballots
+        $known += @($noms.games) + @($ballots.top) + @($ballots.happy)
+        $pastNoms += @($noms.games).Count; $pastBallots += $ballots.Count
+        Write-Host "  past week $($snap.Date): $(@($noms.games).Count) nominations by $($noms.Count) hosts, $($ballots.Count) ballots"
+    }
+    if ($pastSkipped) { Write-Host "  past weeks: $pastSkipped entries match no game offered or have no BGG id" }
+    $missing = @($known | Where-Object { $_ -and -not $bgg.games.ContainsKey("$_") } | Sort-Object -Unique)
+    if ($missing) { $more = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names @() -Ids $missing -Cache $BggCache; foreach ($k in $more.games.Keys) { $bgg.games[$k] = $more.games[$k] } }
 }
 
 $usedIds = @($history.tables.bggId) + @($known) | Where-Object { $_ } | Sort-Object -Unique

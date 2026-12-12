@@ -76,6 +76,7 @@ if (-not $people.Count -and $SeedFrom) {
 # Everyone the real file names gets their map entry (a new number if new).
 $before = $people.Count
 $names = @($r.members) + @($r.history.tables.host) + @($r.history.tables.players) +
+    @($r.history | ForEach-Object { if ($_.PSObject.Properties['nominations']) { $_.nominations.host }; if ($_.PSObject.Properties['ballots']) { $_.ballots.voter } }) +
     @($r.current.organiser) + @($r.current.hosts.name) + @($r.current.ballots.voter) + @($r.current.registered)
 foreach ($n in $names | Where-Object { $_ }) { [void](Get-PeopleMapEntry $people $n) }
 $added = $people.Count - $before
@@ -110,6 +111,9 @@ $doc.history = @($r.history | ForEach-Object {
     $n.tables = @($_.tables | ForEach-Object {
         [ordered]@{ game = $_.game; bggId = $_.bggId; host = (Get-Made $_.host); players = @($_.players | ForEach-Object { Get-Made $_ }) }
     })
+    # A past night's nominations and ballots (from the weekly snapshots), when it has them.
+    if ($_.PSObject.Properties['nominations']) { $n.nominations = @($_.nominations | ForEach-Object { [ordered]@{ host = (Get-Made $_.host); games = @($_.games) } }) }
+    if ($_.PSObject.Properties['ballots']) { $n.ballots = @($_.ballots | ForEach-Object { [ordered]@{ voter = (Get-Made $_.voter); top = @($_.top); happy = @($_.happy) } }) }
     $n
 })
 if ($r.current) {
@@ -129,7 +133,8 @@ $json = $doc | ConvertTo-Json -Depth 8
 $o = $json | ConvertFrom-Json
 $madeNames = @{}
 foreach ($p in $people) { $madeNames[$p.name] = $true }
-$persons = @($o.members) + @($o.history.tables.host) + @($o.history.tables.players) + @($o.current.organiser) + @($o.current.hosts.name) + @($o.current.ballots.voter)
+$persons = @($o.members) + @($o.history.tables.host) + @($o.history.tables.players) +
+    @($o.history | ForEach-Object { if ($_.PSObject.Properties['nominations']) { $_.nominations.host }; if ($_.PSObject.Properties['ballots']) { $_.ballots.voter } }) +@($o.current.organiser) + @($o.current.hosts.name) + @($o.current.ballots.voter)
 if (@($persons | Where-Object { $_ -and -not $madeNames.ContainsKey($_) }).Count) { throw 'A person in the scenario has no made-up name.' }
 $realNames = @{}
 foreach ($p in $people | Where-Object real) { if (-not $madeNames.ContainsKey($p.real)) { $realNames[$p.real] = $true } }

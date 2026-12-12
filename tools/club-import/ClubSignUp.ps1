@@ -5,6 +5,42 @@
 #   Attendee NN: <name> / 1st..3rd Choice: <game> / Comments: / <other games they'd play, comma separated>
 #   Reserves List / Reserve N: <name>
 
+# The night the "Sign Up Here" tab is for: the next meeting day, today included (as Build-ClubData.ps1 takes it).
+function Get-ClubNightDate([string]$MeetingDay, [datetime]$From = (Get-Date)) {
+    $d = $From.Date
+    while ($d.DayOfWeek.ToString() -ne $MeetingDay) { $d = $d.AddDays(1) }
+    $d.ToString('yyyy-MM-dd')
+}
+
+# A past week's snapshot as its history night carries it: nominations ({ host, games }) and the ballots that have
+# votes ({ voter, top, happy }). $Snapshot has .Sheet (the tab as read by Read-SignUpSheet, parsed as this week is)
+# or .Json (already in the file's shape, BGG ids). Returns Nominations, Ballots and Skipped (entries left out).
+function ConvertTo-PastWeek($Snapshot, [scriptblock]$ResolveGame, [scriptblock]$Person = { param($n) $n.Trim() }) {
+    if ($Snapshot.Sheet) {
+        $week = ConvertTo-CurrentWeek $Snapshot.Sheet '' $ResolveGame -Person $Person
+        $skipped = $week.Skipped.Count
+        $hosts = @($week.Current.hosts | ForEach-Object { [pscustomobject]@{ host = $_.name; games = @($_.games) } })
+        $votes = @($week.Current.ballots | ForEach-Object { [pscustomobject]@{ voter = $_.voter; top = @($_.top); happy = @($_.happy) } })
+    } else {
+        $skipped = 0
+        $hosts = @($Snapshot.Json.nominations | ForEach-Object { [pscustomobject]@{ host = $(if ($_.host) { & $Person $_.host }); games = @($_.games | ForEach-Object { [int]$_ }) } })
+        $votes = @($Snapshot.Json.ballots | ForEach-Object { [pscustomobject]@{ voter = $(if ($_.voter) { & $Person $_.voter }); top = @($_.top | ForEach-Object { [int]$_ }); happy = @($_.happy | ForEach-Object { [int]$_ }) } })
+    }
+    [pscustomobject]@{
+        Nominations = @($hosts | Where-Object { $_.host -and $_.games.Count } | ForEach-Object { [ordered]@{ host = $_.host; games = @($_.games) } })
+        Ballots = @($votes | Where-Object { $_.voter -and ($_.top.Count -or $_.happy.Count) } | ForEach-Object { [ordered]@{ voter = $_.voter; top = @($_.top); happy = @($_.happy) } })
+        Skipped = $skipped
+    }
+}
+
+# How full a sign-up snapshot is: sign-ups (attendees named) and ballots (sign-ups with any vote).
+function Measure-SignUpSheet($Sheet) {
+    [pscustomobject]@{
+        SignUps = @($Sheet.Attendees).Count
+        Ballots = @($Sheet.Attendees | Where-Object { $_.Choices.Count -or $_.Comment }).Count
+    }
+}
+
 function Get-SignUpKey([string]$s) { ($s -replace '[^\p{L}\p{N} ]', ' ' -replace '\s+', ' ').Trim().ToLowerInvariant() }
 
 # The sheet as written: names and game names, no ids.

@@ -15,15 +15,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ClubPeople.ps1')
+. (Join-Path $PSScriptRoot 'ClubSheets.ps1')
 $src = Get-Content $Sources -Raw | ConvertFrom-Json
 New-Item -ItemType Directory -Force $RawDir | Out-Null
 
 function Save-Tab([string]$SheetId, [string]$Tab, [string]$File) {
-    # The gviz CSV export, by tab name (a tab's gid in the sheet's own links can point at another tab).
-    $url = "https://docs.google.com/spreadsheets/d/$SheetId/gviz/tq?tqx=out:csv&headers=0&sheet=" + [uri]::EscapeDataString($Tab)
     $path = Join-Path $RawDir $File
     $tmp = "$path.download"
-    Invoke-WebRequest $url -OutFile $tmp
+    [void](Save-SheetTabCsv $SheetId $Tab $tmp)
     Backup-PrivateFile $path $BackupDir
     Move-Item $tmp $path -Force
     Write-Host "  $File  ($Tab)"

@@ -103,7 +103,9 @@ This replaces everything on the site since the last load; the backup is the way 
 
 The scenario itself comes from the club's sheets: `tools/club-import/Update-ClubData.ps1` exports them,
 rebuilds the real-names file `private/ssbg-import-current.json` and then the scenario from it, and everyone
-keeps their made-up name (see [tools/club-import/README.md](tools/club-import/README.md)).
+keeps their made-up name (see [tools/club-import/README.md](tools/club-import/README.md)). Past nights also carry
+their nominations and ballots from the weekly sign-up snapshots (`tools/club-import/Save-WeeklySignUp.ps1`,
+one per club night under `private/club-import/weekly/`), which the rebuild merges into history.
 
 **Going live**
 
@@ -114,7 +116,8 @@ keeps their made-up name (see [tools/club-import/README.md](tools/club-import/RE
    system admin.
 3. Import the real file on Admin → Import: preview, then import. It brings in the members (as name-only
    members), their BGG usernames (each queuing a collection sync; never shown back), the games, the weekly
-   series, past nights with their tables, one-off nights and this week's nominations, registrations and
+   series, past nights with their tables (and, where a weekly snapshot was kept, their nominations and ballots,
+   which the stats count), one-off nights and this week's nominations, registrations and
    ballots. The file never goes in the repository.
 4. Organisers give the other organisers and hosts their roles on the Members page.
 5. Members sign in and answer "Is this you?" with their name from the list, which joins their history and
