@@ -172,28 +172,6 @@ public sealed class Person
     /// <summary>An organiser has seen the dashboard line about this claim.</summary>
     public void DismissClaimNotice() => ClaimNoticeDismissed = true;
 
-    /// <summary>
-    /// Identities merge by verified email (spec: "Signing in a new way with the same verified email joins the
-    /// existing account"): the new sign-in joins this account only when its provider verified the email and
-    /// it is this account's own. Anything else is refused, and the caller makes a separate account.
-    /// </summary>
-    public Refusal? JoinByEmail(SignInIdentity identity, SignInEmail email)
-    {
-        if (!email.IsVerified)
-        {
-            return Refuse.Invalid("email-not-verified", "An email the sign-in provider hasn't verified never joins an existing account.");
-        }
-
-        if (Kind != PersonKind.Account || MergedInto is not null || Email is null
-            || !string.Equals(Email, email.Address.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            return Refuse.Invalid("email-not-this-account", "That email isn't this account's.");
-        }
-
-        AddIdentity(identity);
-        return null;
-    }
-
     public void AddIdentity(SignInIdentity identity)
     {
         if (!_identities.Contains(identity))

@@ -15,7 +15,7 @@ Members who want an account should not need a new password. Auth0 lets them sign
 - Members sign in with an emailed code, Google or Microsoft.
 - Organisers use screens that need an account; hosting and nominating remain available by club link.
 - Accounts are identified by Auth0 provider and subject. The earlier automatic same-email joining
-  rule is superseded by FR-027b (approved 2026-12-11); remaining email-join code is a delivery gap.
+  rule is superseded by FR-027b (approved 2026-12-11) and its code was removed (T256, 2026-12-14).
 
 ## How it works
 

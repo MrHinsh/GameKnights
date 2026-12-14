@@ -80,13 +80,9 @@ public sealed class SignIn(IPeopleRepository people, TimeProvider clock) : ISign
             return Result<PersonSummary>.Ok(scenario.ToSummary());
         }
 
-        // Identities merge by verified email only (Person.JoinByEmail); an unverified one makes a separate account.
-        if (email.IsVerified && await people.FindByEmailAsync(email.Address, ct) is { } byEmail && byEmail.JoinByEmail(identity, email) is null)
-        {
-            await people.SaveAsync(ct);
-            return Result<PersonSummary>.Ok(byEmail.ToSummary());
-        }
-
+        // An account is its provider and subject only (FR-027b, T256): a new sign-in never joins another account by
+        // email, verified or not, so nobody's account, history or roles can be taken over by an email match. Joining
+        // two accounts is the manual merge.
         var local = email.Address.Split('@')[0];
         var display = string.IsNullOrWhiteSpace(name) ? local : name;
         if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(display), ct) is not null)
