@@ -91,33 +91,63 @@ public static class Database
         }
 
         // Every module has migrations; they only add, so existing rows are kept (MigrationKeepsDataTests).
-        await ClearStaleMigrationLockAsync(db, ct);
-        await db.Database.MigrateAsync(ct);
+        // A module with nothing to apply takes no lock: an old and a new container that overlap on one file during a
+        // deploy then never wait on each other's lock.
+        var pending = (await db.Database.GetPendingMigrationsAsync(ct)).Any();
+        await ReleaseStaleMigrationLockAsync(db, TimeProvider.System, MigrationLockStaleAfter, wait: pending, ct);
+        if (pending)
+        {
+            await db.Database.MigrateAsync(ct);
+        }
     }
 
-    /// <summary>
-    /// EF Core's SQLite migration lock is a row in __EFMigrationsLock. A start that is killed while migrating
-    /// (App Service stops a container that misses its start-up probe) leaves the row, and every later start then
-    /// waits on it forever, so the site never comes up. The site is one instance and migrates in order, so a
-    /// lock older than a few minutes can only be left over from a start that died.
-    /// </summary>
-    private static async Task ClearStaleMigrationLockAsync(OutboxDbContextBase db, CancellationToken ct)
-    {
-        var exists = await db.Database.SqlQueryRaw<int>(
-            "SELECT COUNT(*) AS \"Value\" FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsLock'").SingleAsync(ct);
-        if (exists == 0)
-        {
-            return;
-        }
+    /// <summary>How old a migration lock must be before it is taken to be left over: migrations here take seconds.</summary>
+    public static readonly TimeSpan MigrationLockStaleAfter = TimeSpan.FromMinutes(2);
 
-        var cleared = await db.Database.ExecuteSqlRawAsync(
-            "DELETE FROM \"__EFMigrationsLock\" WHERE \"Timestamp\" < {0}",
-            [DateTimeOffset.UtcNow.AddMinutes(-5).ToString("yyyy-MM-dd HH:mm:ss.FFFFFFzzz", System.Globalization.CultureInfo.InvariantCulture)],
-            ct);
-        if (cleared > 0)
+    /// <summary>
+    /// EF Core's SQLite migration lock is a row in __EFMigrationsLock, and EF waits for it without end. A start that
+    /// is killed while migrating, or two containers opening the same file while a deploy swaps them, can leave the
+    /// row behind, and every later start then waits on it forever ("Preparing the database"). The site is one
+    /// instance and migrates in seconds, so a lock older than <paramref name="staleAfter"/> can only be left over:
+    /// it is released. With <paramref name="wait"/> (this start has migrations to apply) a younger lock is waited on
+    /// until it is released by its holder or grows stale, so the wait always ends; without, a younger lock is left
+    /// to its holder.
+    /// </summary>
+    public static async Task ReleaseStaleMigrationLockAsync(
+        DbContext db, TimeProvider clock, TimeSpan staleAfter, bool wait, CancellationToken ct)
+    {
+        while (true)
         {
-            db.GetInfrastructure().GetService<Microsoft.Extensions.Logging.ILoggerFactory>()?
-                .CreateLogger("GameKnights.Database").LogWarning("Cleared a migration lock left by a start that did not finish.");
+            var exists = await db.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS \"Value\" FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsLock'").SingleAsync(ct);
+            if (exists == 0)
+            {
+                return;
+            }
+
+            var stamps = await db.Database.SqlQueryRaw<string>("SELECT CAST(\"Timestamp\" AS TEXT) AS \"Value\" FROM \"__EFMigrationsLock\"").ToListAsync(ct);
+            if (stamps.Count == 0)
+            {
+                return;
+            }
+
+            var now = clock.GetUtcNow();
+            var stale = stamps.All(s => !DateTimeOffset.TryParse(s, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var at) || now - at >= staleAfter);
+            if (stale)
+            {
+                await db.Database.ExecuteSqlRawAsync("DELETE FROM \"__EFMigrationsLock\"", ct);
+                db.GetInfrastructure().GetService<Microsoft.Extensions.Logging.ILoggerFactory>()?
+                    .CreateLogger("GameKnights.Database").LogWarning("Released a migration lock left by a start that did not finish.");
+                return;
+            }
+
+            if (!wait)
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2), clock, ct);
         }
     }
 }
