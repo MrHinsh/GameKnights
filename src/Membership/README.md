@@ -41,7 +41,7 @@ Design boards (each screen is built to its board, with the later decisions in [t
 `GameKnights.Membership.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
 
 - Organisers: `get_club_link`, `reset_club_link`, `list_members`, `add_name_only_member`, `merge_name_only_member`, `make_organiser`, `step_down_organiser`. Tools that change things for someone else need `confirm=true`. (`OrganiserTools`)
-- Organisers: `get_audit_log`: the audit trail, with the same filters as the screen and the ids to filter by. (`AuditTools`)
+- Organisers: `get_audit_log`: the audit trail, with the same filters as the screen and the ids to filter by, each entry's origin, and Keep-apart details only with `expand` (T263). (`AuditTools`)
 - Organisers: `get_club_defaults`, `set_club_defaults`: the club's defaults for new nights, its selection mode, table building default, points per rank and newcomer nights. (`ClubDefaultsTools`)
 - Anyone: `get_welcome_content`; organisers: `set_welcome_content`: the public welcome page's text (markdown), links, cost and map link, and (read) the next night's date. (`WelcomeTools`)
 - System admins: `import_club_data` (the decision of 2026-12-11, T193, named it `import_club_history`; built under its old name): the club import, past nights' nominations and ballots included; a dry run unless `confirm` is true; it never applies the file's club settings; `get_last_club_import`: the last run's result. (`ImportTools`)
@@ -49,3 +49,4 @@ Design boards (each screen is built to its board, with the later decisions in [t
 - System admins: `list_system_admins`, `add_system_admin`, `remove_system_admin`. (`SystemAdminTools`)
 - System admins: `get_club_themes`, `set_club_theme` (refused for anyone else).
 - System admins: `list_backups`, `take_backup`, `restore_backup` (the club's name, typed by the person), `get_restore_status`, `get_backup_schedule`, `set_backup_schedule`. (`BackupTools`)
+- Audit origin and visibility (T263): every domain event is saved with where the change came from (`OriginContext`: the screens and the MCP server mark their API calls with `X-GameKnights-Origin`; other API calls are "The API"; workers "The app"), and `AuditEntry` keeps `Origin` (null for older entries) and `Visibility` (Keep-apart entries restricted; migration `AuditOriginAndVisibility` restricts existing ones and keeps every row). Email addresses are hidden when an entry is made. Removing a system admin is checked in the same write, so the club always keeps one. The Audit page shows origin once its design is approved.

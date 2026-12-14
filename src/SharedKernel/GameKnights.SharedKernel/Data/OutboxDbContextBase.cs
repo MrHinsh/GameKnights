@@ -74,6 +74,25 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
     /// <summary>Table name, prefixed with the module's schema: every module shares one SQLite file.</summary>
     protected string TableName(string name) => $"{Schema}_{name}";
 
+    /// <summary>The name of the payload property that carries where the change came from (T263); events ignore it.</summary>
+    public const string OriginProperty = "$origin";
+
+    /// <summary>The event as JSON, with where the change came from: the current origin, or the app itself outside a request.</summary>
+    private static string PayloadOf(IDomainEvent e)
+    {
+        var node = JsonSerializer.SerializeToNode(e, e.GetType(), JsonOptions)!.AsObject();
+        node[OriginProperty] = (OriginContext.Current ?? Origin.System).ToString();
+        return node.ToJsonString(JsonOptions);
+    }
+
+    /// <summary>Where the change that raised the event in <paramref name="payload"/> came from; null for an event saved before origins were kept.</summary>
+    public static Origin? OriginOf(string payload)
+    {
+        using var doc = JsonDocument.Parse(payload);
+        return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(OriginProperty, out var o)
+            && Enum.TryParse<Origin>(o.GetString(), out var origin) ? origin : null;
+    }
+
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         foreach (var e in _pending)
@@ -82,7 +101,7 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
             {
                 EventId = e.EventId,
                 Type = e.GetType().AssemblyQualifiedName!,
-                Payload = JsonSerializer.Serialize(e, e.GetType(), JsonOptions),
+                Payload = PayloadOf(e),
                 OccurredAt = e.OccurredAt,
             });
         }

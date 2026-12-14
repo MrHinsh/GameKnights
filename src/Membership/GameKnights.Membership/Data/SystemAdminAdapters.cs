@@ -21,6 +21,24 @@ public sealed class SystemAdminStore(MembershipDbContext db) : ISystemAdminStore
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 
     public void ForgetLoaded() => db.ChangeTracker.Clear();
+
+    /// <summary>One write transaction (SQLite takes the write lock at its start): a second removal waits, then sees the first.</summary>
+    public Task<bool> SaveKeepingASystemAdminAsync(CancellationToken ct) =>
+        // Through the execution strategy, which may retry a busy file, so the whole check is retried together.
+        db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.SaveChangesAsync(ct);
+            if (await db.Memberships.CountAsync(m => m.IsSystemAdmin, ct) == 0)
+            {
+                await tx.RollbackAsync(ct);
+                db.ChangeTracker.Clear();
+                return false;
+            }
+
+            await tx.CommitAsync(ct);
+            return true;
+        });
 }
 
 public static class SystemAdminsModule

@@ -64,6 +64,9 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, OutboxContexts
             }
 
             var domainEvent = (IDomainEvent)JsonSerializer.Deserialize(message.Payload, type, OutboxDbContextBase.JsonOptions)!;
+            // Handlers see where the change came from (T263): the audit trail records it.
+            var origin = OriginContext.Current;
+            OriginContext.Current = OutboxDbContextBase.OriginOf(message.Payload);
             try
             {
                 await DeliverAsync(domainEvent, type, ct);
@@ -73,6 +76,10 @@ public sealed class OutboxDispatcher(IServiceScopeFactory scopes, OutboxContexts
                 // Keep commit order: stop this module and retry on the next pass.
                 log.LogError(e, "Handling {Event} {EventId} failed; will retry.", type.Name, message.EventId);
                 break;
+            }
+            finally
+            {
+                OriginContext.Current = origin;
             }
 
             message.DispatchedAt = DateTimeOffset.UtcNow;

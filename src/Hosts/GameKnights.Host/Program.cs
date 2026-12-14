@@ -193,7 +193,8 @@ services.AddScoped<IApiIdentity>(McpSetup.IdentityFor<ForwardSignIn>);
 // write is never sent twice; not from the client factory, whose defaults add a retrying handler.
 services.AddSingleton(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
 services.AddScoped<IClubApi>(sp => new HttpClubApi(
-    new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
+    // Says whether a screen or the MCP server is calling, for the audit trail (T263).
+    RequestOrigin.Mark(new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) }, sp),
     sp.GetRequiredService<IApiIdentity>(),
     sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
 services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
@@ -217,6 +218,8 @@ app.Use((context, next) =>
 // Until the database is ready: 503 with Retry-After, or a themed "starting up" page for screens.
 app.UseStartingUp();
 app.UseMaintenanceAnswers();
+// Where each change comes from, for the audit trail (T263): a screen, an AI assistant (MCP) or the API called directly.
+app.UseRequestOrigin();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
