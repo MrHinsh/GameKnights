@@ -321,7 +321,7 @@ Current planned field contracts (not implementation claims; migrations preserve 
 | Entity.field | Owner / invariant | Implementing task |
 |---|---|---|
 | NightPlacementRules.Order / Settings | Seating; freeze enabled list/order/settings at opening, not live club-settings fallback. Explicit night overrides/reset behaviour audited; Q01 protects order from parent reordering. | T258 |
-| PreferTableSizeSettings.TargetPlayers / On / Order | Seating soft policy; default target four including host once, configurable/snapshotted. Supported/recommended game counts, host ranges and stronger policies outrank it; organiser may override. Existing ClubSettings.AverageTableSize alone is not this policy. | T268 |
+| PreferTableSizeSettings.TargetPlayers / On / Order | Later release, not slice 1 (2026-12-14): the optional "prefer tables of at least N" soft policy; TargetPlayers is the minimum N set by the club, host counted once, configurable/snapshotted. Supported/recommended game counts, host ranges and stronger policies outrank it; organiser may override. Existing ClubSettings.AverageTableSize alone is not this policy. | T268 |
 
 
 **TableBuildingSettings** (snapshot per night): Offered (strategy names) and Default, both read from

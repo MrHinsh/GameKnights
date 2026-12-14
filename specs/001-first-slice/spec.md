@@ -786,7 +786,7 @@ paper.
   priority; setting: weeks to look back) is feature 002 and shows as unavailable; Sit-with and
   Mixing come later. (Which rules are in this slice was decided on 2026-12-09.)
 
-- **FR-046b**: Seating MUST offer a configurable soft preference with target player count four (including the host once). It MUST inform estimates and automatic seating without overriding supported/recommended game counts, host ranges or stronger policies. Freeze enabled state/target/order for the night. By hand shows hints and organisers retain final say. A header estimate MUST be labelled and omitted until attendance supports a meaningful calculation. This is a new approved requirement, not proof the existing AverageTableSize estimate implements the policy.
+- **FR-046b**: (Not in slice 1; decided by Martin 2026-12-14: "this is an optional policy and can move to the design and doe not need to be in slice 1. And its \"prefer tables of min XX\" policy".) The optional "prefer tables of at least N" policy is described in docs/design.md and is built in a later release. In slice 1, a header estimate MUST be labelled and omitted until attendance supports a meaningful calculation.
 
 **Reminders and export**
 

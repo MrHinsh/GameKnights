@@ -170,7 +170,7 @@ Required contract (planned implementation; current authorisation and module boun
 | POST `/api/organiser/messages/preview` | Organiser; Notifications with authorised recipient queries | `{subject, bodyMarkdown, audience:{kind:AllMembers\|NightAttendees\|Individuals, nightId?, personIds?}}`; return rendered safe preview, recipient/reachable/unreachable counts, selected channels and opaque preview/version. Never addresses; no attachments. |
 | POST `/api/organiser/messages` | Organiser; Notifications | Explicit reviewed preview/version plus idempotency key; validate actor, content and current eligible audience server-side. Stale/changed preview requires re-preview, not silently expanded recipients. Queue durable recipient/channel/device deliveries; return messageId/status. |
 | GET `/api/organiser/messages/{id}` | Organiser; Notifications | Authorised delivery summary/status with no contact addresses; distinguish queued/sent/failed/unreachable, not claim “delivered” from queuing. |
-| Existing policy/settings operations | Organiser; Seating | Prefer-four soft policy target/on/order plus snapshot; game-supported/recommended counts, host ranges and stronger policies win. Open-night order/settings do not follow live parent silently. Explicit night changes/reset audited. |
+| Existing policy/settings operations | Organiser; Seating | (Later release, not slice 1) the optional "prefer tables of at least N" soft policy minimum/on/order plus snapshot; game-supported/recommended counts, host ranges and stronger policies win. Open-night order/settings do not follow live parent silently. Explicit night changes/reset audited. |
 
 
 | Method | Path | Purpose |

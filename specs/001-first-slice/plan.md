@@ -446,7 +446,7 @@ These moments extend the parity inventory; no code registration is claimed yet. 
 | M132 | Owner / People | Resend pending confirmation, P32/R06 | POST `/api/me/notifications-email/resend`; `resend_notifications_email_confirmation` | FR-027c / T261 |
 | M133 | System admin / host safe read | P39 `/admin/sign-in`, R16 | GET `/api/admin/sign-in/readiness`; `get_sign_in_readiness` | FR-050a / T266 |
 | M134 | Account / authorised registration read | Existing P30 assistant page, R17 | GET `/api/me/assistant-tools`; `list_my_assistant_tools` | FR-050a / T266 |
-| M135 | Organiser / Seating | Existing policy pages R09 | Existing scoped policy APIs and `get_policies`/`set_policies` carry target-four settings | FR-046b / T268 |
+| M135 | Organiser / Seating | Existing policy pages R09 | Existing scoped policy APIs and `get_policies`/`set_policies` carry target-four settings | FR-046b / T268 (later release, not slice 1) |
 | M136 | System admin / presentation | Existing Theme page R14, unsaved current-page preview | No shared write until existing Save; unsaved browser preview has presentation-only exemption | FR-051b / T266 |
 | M137 | System admin / Membership recovery | Existing Backup R11 maintenance/admin readiness/status | Existing restore APIs/tools amended; new GET `/api/admin/backups/restores/{restoreId}` and `get_restore_status`; maintenance rendering has operational-display exemption | FR-054b / T264 |
 
