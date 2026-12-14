@@ -26,4 +26,4 @@ public sealed record RegistrationRowView(
     IReadOnlyList<string> No);
 
 /// <summary>A published table: its game (with the host's expansions), host and players, host first.</summary>
-public sealed record SheetTableView(int TableNo, string Game, string Host, IReadOnlyList<string> Players);
+public sealed record SheetTableView(int TableNo, string Game, string Host, IReadOnlyList<string> Players, string Teaching = "Watch a video", string TutorialLink = "");

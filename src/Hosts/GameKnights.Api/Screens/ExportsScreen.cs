@@ -27,7 +27,7 @@ public sealed class ExportsScreen(
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
     private static readonly string[] RegistrationColumns = ["Name", "Registered at", "Through"];
-    private static readonly string[] TableColumns = ["Table", "Game", "Host", "Player", "Role"];
+    private static readonly string[] TableColumns = ["Table", "Game", "Host", "Player", "Role", "Teaching", "Tutorial link"];
 
     public async Task<ApiResult<NightSheetView>> GetAsync(Guid nightId, CancellationToken ct)
     {
@@ -59,9 +59,11 @@ public sealed class ExportsScreen(
         string Game(GameId g) => gameNames.GetValueOrDefault(g, "Unknown game");
         List<string> Games(IEnumerable<GameId> ids) => ids.Select(Game).ToList();
 
+        OfferedHostDto? Offer(TableDto t) => offered.FirstOrDefault(o => o.GameId == t.GameId)?.Hosts.FirstOrDefault(h => h.Host == t.Host);
+
         string TableGame(TableDto t)
         {
-            var expansions = offered.FirstOrDefault(o => o.GameId == t.GameId)?.Hosts.FirstOrDefault(h => h.Host == t.Host)?.Expansions ?? [];
+            var expansions = Offer(t)?.Expansions ?? [];
             return expansions.Count == 0 ? Game(t.GameId) : $"{Game(t.GameId)} + {string.Join(" + ", expansions.Select(e => e.Name))}";
         }
 
@@ -81,7 +83,8 @@ public sealed class ExportsScreen(
             .ToList();
 
         var sheetTables = (tables ?? []).OrderBy(t => t.TableNo)
-            .Select(t => new SheetTableView(t.TableNo, TableGame(t), Name(t.Host), t.Seats.Where(s => s != t.Host).Prepend(t.Host).Select(Name).ToList()))
+            .Select(t => new SheetTableView(t.TableNo, TableGame(t), Name(t.Host), t.Seats.Where(s => s != t.Host).Prepend(t.Host).Select(Name).ToList(),
+                (Offer(t)?.Teaching ?? TeachingChoice.WatchVideo).Words(), Offer(t)?.TutorialLink ?? ""))
             .ToList();
 
         return ApiResult<NightSheetView>.Success(new NightSheetView(
@@ -108,7 +111,7 @@ public sealed class ExportsScreen(
         return ApiResult<CsvFile>.Success(new CsvFile($"registrations-{s.Date:yyyy-MM-dd}.csv", Csv.Write(rows.Prepend(header))));
     }
 
-    /// <summary>The published tables: one row per player, the host first at each table.</summary>
+    /// <summary>The published tables: one row per player, the host first at each table, with the game's teaching choice and tutorial link (T151, T166).</summary>
     public async Task<ApiResult<CsvFile>> TablesCsvAsync(Guid nightId, CancellationToken ct)
     {
         var sheet = await GetAsync(nightId, ct);
@@ -118,7 +121,7 @@ public sealed class ExportsScreen(
         }
 
         var s = sheet.Value!;
-        var rows = s.Tables.SelectMany(t => t.Players.Select(p => new[] { t.TableNo.ToString(En), t.Game, t.Host, p, p == t.Host ? "Host" : "" }));
+        var rows = s.Tables.SelectMany(t => t.Players.Select(p => new[] { t.TableNo.ToString(En), t.Game, t.Host, p, p == t.Host ? "Host" : "", t.Teaching, t.TutorialLink }));
         return ApiResult<CsvFile>.Success(new CsvFile($"tables-{s.Date:yyyy-MM-dd}.csv",
             Csv.Write(rows.Prepend(TableColumns))));
     }

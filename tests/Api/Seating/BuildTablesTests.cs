@@ -271,6 +271,33 @@ public sealed class PublishTablesTests(ApiApp app) : IClassFixture<ApiApp>
     }
 }
 
+/// <summary>The tables export (FR-030, T075) with each game's teaching choice and tutorial link (T151, T166).</summary>
+public sealed class TablesExportTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string N => $"/api/game-nights/{app.Night.Value}";
+
+    [Fact]
+    [Covers("GET", "/api/game-nights/{id:guid}/exports/tables.csv")]
+    public async Task The_tables_export_gives_each_games_teaching_choice_and_tutorial_link()
+    {
+        // The host sets CATAN's teaching choice and tutorial link (FR-012a, FR-012b), then the tables are published.
+        var mine = (await app.Host.Get($"{N}/host-call").Ok<HostCallView>()).Mine.Single(m => m.Game.Name.StartsWith("CATAN", StringComparison.OrdinalIgnoreCase));
+        await app.Host.Put($"{N}/nominations/{mine.NominationId}/teaching", new { teaching = "WillingToTeach" }).Ok<HostCallView>();
+        await app.Host.Put($"{N}/nominations/{mine.NominationId}/tutorial", new { tutorialLink = "https://example.test/catan" }).Ok<HostCallView>();
+        await app.Organiser.Post($"{N}/seating/build", new { strategy = "Borda" }).Ok<SeatingView>();
+        await app.Organiser.Post($"{N}/seating/publish").Ok<PublishView>();
+
+        using var csv = await app.Organiser.Get($"/api/game-nights/{app.Night.Value}/exports/tables.csv");
+        Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
+        var lines = (await csv.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("Table,Game,Host,Player,Role,Teaching,Tutorial link", lines[0]);
+        var catanHost = Assert.Single(lines, l => l.Contains(",CATAN", StringComparison.OrdinalIgnoreCase) && l.Contains(",Host,", StringComparison.Ordinal));
+        Assert.EndsWith(",Willing to teach,https://example.test/catan", catanHost, StringComparison.Ordinal);
+        Assert.All(lines.Skip(1).Where(l => !l.Contains("CATAN", StringComparison.OrdinalIgnoreCase)),
+            l => Assert.Matches(",(Watch a video|Willing to teach|Must watch a video),[^,]*$", l));
+    }
+}
+
 /// <summary>Organiser overrides (contracts "Proxy / override"): sign someone up or out, and set their ballot.</summary>
 public sealed class OrganiserOverrideTests(ApiApp app) : IClassFixture<ApiApp>
 {
