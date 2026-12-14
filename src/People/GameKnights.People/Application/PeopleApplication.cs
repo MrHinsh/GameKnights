@@ -167,6 +167,114 @@ public sealed class TestAccountLinks(IPeopleRepository people, TimeProvider cloc
     }
 }
 
+/// <summary>Test sites only: see <see cref="IApplyTestSiteData"/>. Adds only; never overwrites what a person set.</summary>
+public sealed class ApplyTestSiteData(IPeopleRepository people, ITestAccountLinks links, TimeProvider clock) : IApplyTestSiteData
+{
+    public async Task<TestSiteDataApplied> ApplyAsync(string? testAccountsJson, string? bggUsernamesJson, string provider, CancellationToken ct)
+    {
+        var warnings = new List<string>();
+        var prelinked = 0;
+        var usernamesSet = 0;
+
+        foreach (var (name, entry) in Entries(testAccountsJson))
+        {
+            var person = await FindAsync(name, ct);
+            if (person is null)
+            {
+                warnings.Add($"Test account \"{name}\" skipped: no such person in the club.");
+                continue;
+            }
+
+            if (await people.GetTestLinkAsync(person.Id, ct) is not null)
+            {
+                continue;
+            }
+
+            if (person.Kind == PersonKind.Account)
+            {
+                warnings.Add($"Test account \"{name}\" skipped: that person already has an account.");
+                continue;
+            }
+
+            string? Text(string key) => entry.TryGetProperty(key, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+            var roles = new List<string>();
+            foreach (var key in new[] { "role", "roles" })
+            {
+                if (entry.TryGetProperty(key, out var r))
+                {
+                    if (r.ValueKind == System.Text.Json.JsonValueKind.String)
+                    {
+                        roles.Add(r.GetString()!);
+                    }
+                    else if (r.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        roles.AddRange(r.EnumerateArray().Where(x => x.ValueKind == System.Text.Json.JsonValueKind.String).Select(x => x.GetString()!));
+                    }
+                }
+            }
+
+            var linked = await links.PreLinkAsync(person.Id, Text("email"), provider, Text("sub"), roles, ct);
+            if (linked.IsSuccess)
+            {
+                prelinked++;
+            }
+            else
+            {
+                warnings.Add($"Test account \"{name}\" skipped: {linked.Refusal!.Message}");
+            }
+        }
+
+        foreach (var (name, value) in Entries(bggUsernamesJson))
+        {
+            var username = value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString()?.Trim() : null;
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                continue;
+            }
+
+            var person = await FindAsync(name, ct);
+            if (person is null)
+            {
+                warnings.Add($"BGG username for \"{name}\" skipped: no such person in the club.");
+                continue;
+            }
+
+            if (person.BggUsername is not null)
+            {
+                continue;
+            }
+
+            if (person.SetBggUsername(username) is { } refused)
+            {
+                warnings.Add($"BGG username for \"{name}\" skipped: {refused.Message}");
+                continue;
+            }
+
+            people.Outbox.Add(new BggUsernameChanged(person.Id, null, person.BggUsername, null, Channel.Proxy) { OccurredAt = clock.GetUtcNow() });
+            await people.SaveAsync(ct);
+            usernamesSet++;
+        }
+
+        return new TestSiteDataApplied(prelinked, usernamesSet, warnings);
+    }
+
+    private async Task<Person?> FindAsync(string name, CancellationToken ct) =>
+        await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is { MergedInto: null } p ? p : null;
+
+    private static List<(string Name, System.Text.Json.JsonElement Value)> Entries(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+            ? [.. doc.RootElement.EnumerateObject().Where(e => e.Name.Trim().Length > 0).Select(e => (e.Name.Trim(), e.Value.Clone()))]
+            : [];
+    }
+}
+
 public sealed class ImportBggUsernames(IPeopleRepository people, TimeProvider clock) : IImportBggUsernames
 {
     public async Task<bool> HasBggUsernameAsync(PersonId person, CancellationToken ct) =>

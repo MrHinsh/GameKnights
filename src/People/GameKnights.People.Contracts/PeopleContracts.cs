@@ -109,6 +109,23 @@ public interface ITestAccountLinks
 }
 
 /// <summary>
+/// Test sites only (no screen; FR-038d's test-only exception): the testers' account links and the scenario people's
+/// BoardGameGeek usernames applied to a club that already has its people (from the import), at start-up when the
+/// site's test settings are configured. It only adds: a person already linked keeps their link, a person who is
+/// already an account is left alone, and a username someone set is kept. Running it again changes nothing.
+/// </summary>
+public interface IApplyTestSiteData
+{
+    /// <param name="testAccountsJson">{ "scenario person": { "email": "...", "sub": "...", "role": ... } }, or null.</param>
+    /// <param name="bggUsernamesJson">{ "scenario person": "BGG username" }, or null.</param>
+    /// <param name="provider">The sign-in provider a test account's sub belongs to.</param>
+    Task<TestSiteDataApplied> ApplyAsync(string? testAccountsJson, string? bggUsernamesJson, string provider, CancellationToken ct);
+}
+
+/// <summary>What one run added; the warnings name scenario people only, never an email, sub or username.</summary>
+public sealed record TestSiteDataApplied(int Prelinked, int BggUsernamesSet, IReadOnlyList<string> Warnings);
+
+/// <summary>
 /// Driving port (club import): a member's BoardGameGeek username from the club's file, set as on My account (J30):
 /// the same BggUsernameChanged event, so their collection sync is queued. The import changes nothing already there,
 /// so a member who has a username keeps it.

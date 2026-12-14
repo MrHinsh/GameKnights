@@ -252,6 +252,24 @@ async Task PrepareAsync(CancellationToken ct)
     }
 
     await Database.EnsureCreatedAsync(app.Services, ct);
+    if (!useDevSignIn && (config["Seed:TestAccounts"] is { Length: > 0 } || config["Seed:BggUsernames"] is { Length: > 0 }))
+    {
+        // Test sites only (FR-038d): the testers' links and scenario people's BGG usernames, from Key Vault settings,
+        // added to the club the import gave the site. Adds only, so every start is safe.
+        using var scope = app.Services.CreateScope();
+        var applied = await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IApplyTestSiteData>()
+            .ApplyAsync(config["Seed:TestAccounts"], config["Seed:BggUsernames"], Auth0SignIn.Provider, ct);
+        foreach (var warning in applied.Warnings.Where(_ => app.Logger.IsEnabled(LogLevel.Warning)))
+        {
+            app.Logger.LogWarning("Test site data: {Warning}", warning);
+        }
+
+        if (app.Logger.IsEnabled(LogLevel.Information))
+        {
+            app.Logger.LogInformation("Test site data: {Prelinked} test account(s) linked, {Usernames} BGG username(s) set.", applied.Prelinked, applied.BggUsernamesSet);
+        }
+    }
+
     if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
     {
         // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.
