@@ -126,9 +126,12 @@ public sealed class ClubExportScreen(
             .Select(g => new GameData(g.BggId!.Value, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating))
             .ToArray();
 
+        // Versioned and stamped in UTC (T257): the name says when, to the second, so two exports a day never share one.
+        var now = clock.GetUtcNow().UtcDateTime;
+        var at = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
         var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData,
-            current.Data, seriesData, oneOffs);
-        return (file, $"{Slug(s.Name)}-{DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime):yyyy-MM-dd}.json");
+            current.Data, seriesData, oneOffs, FormatVersion: CurrentFormatVersion, ExportedAt: at);
+        return (file, $"{Slug(s.Name)}-{at.UtcDateTime.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}Z.json");
     }
 
     /// <summary>

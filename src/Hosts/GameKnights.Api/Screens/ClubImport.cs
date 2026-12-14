@@ -63,10 +63,18 @@ public sealed class ClubImport(
         }
     }
 
-    // The file's shape (contracts/club-import.md); unknown properties are ignored.
+    /// <summary>
+    /// The newest file format this app writes and reads (T257). A file without one is format 1, from before formats
+    /// were written, and is read as before; a newer file than this is refused rather than half read.
+    /// </summary>
+    public const int CurrentFormatVersion = 2;
+
+    // The file's shape (contracts/club-import.md); unknown properties are ignored. FormatVersion and ExportedAt (UTC)
+    // are written by the export (T257).
     public sealed record ClubFile(
         ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current,
-        SeriesData[]? Series = null, OneOffData[]? OneOffs = null, Dictionary<string, string>? BggUsernames = null);
+        SeriesData[]? Series = null, OneOffData[]? OneOffs = null, Dictionary<string, string>? BggUsernames = null,
+        int? FormatVersion = null, DateTimeOffset? ExportedAt = null);
 
     /// <summary>A weekly series; the file's past nights and this week's night on its weekday are its nights.</summary>
     public sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
@@ -149,6 +157,12 @@ public sealed class ClubImport(
         if (file?.Club is null)
         {
             return ApiResult<ImportSummaryView>.Fail("file-invalid", "That is not a club data file: it has no club.");
+        }
+
+        if (file.FormatVersion is > CurrentFormatVersion or < 1)
+        {
+            return ApiResult<ImportSummaryView>.Fail("file-format-unsupported",
+                $"That file is format {file.FormatVersion}; this site reads formats 1 to {CurrentFormatVersion}. Update the site, or export the file again from a site of this version.");
         }
 
         var tallies = new Dictionary<string, Tally>();

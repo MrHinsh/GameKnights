@@ -1,7 +1,6 @@
 # Mapped endpoints with no API test yet, one "METHOD /route" per line, exactly as mapped.
 # This list may only shrink: EndpointCoverageTests fails for a new endpoint without a test, and for a line here that is covered now.
 POST /api/club/email/test
-POST /api/import
 POST /api/me/bgg-collection/sync
 PUT /api/club/email/
 PUT /api/me/notifications-email
