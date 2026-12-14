@@ -126,6 +126,22 @@ public sealed class ApiApp : IAsyncLifetime
         return client;
     }
 
+    /// <summary>Someone new signing in for the first time, as the identity provider would let them (development sign-in).</summary>
+    public async Task<(HttpClient Client, Guid Id)> NewAccountAsync(string email, string name)
+    {
+        var client = NewClient();
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["email"] = email, ["name"] = name });
+        using var signedIn = await client.PostAsync(new Uri("/dev/sign-in/new", UriKind.Relative), form);
+        if (signedIn.StatusCode != HttpStatusCode.Redirect)
+        {
+            throw new InvalidOperationException($"Could not sign in as {email}: {signedIn.StatusCode}.");
+        }
+
+        using var me = await client.GetAsync(new Uri("/api/me", UriKind.Relative));
+        using var doc = System.Text.Json.JsonDocument.Parse(await me.Content.ReadAsStringAsync());
+        return (client, doc.RootElement.GetProperty("id").GetGuid());
+    }
+
     /// <summary>A browser that came through the club link: no account, the attendee cookie only.</summary>
     public async Task<HttpClient> AttendeeAsync()
     {
