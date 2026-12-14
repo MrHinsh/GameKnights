@@ -1063,7 +1063,7 @@ Appended 2026-12-14 from GameKnights' /speckit-converge of main (a4bc192) agains
 - [ ] T295 Add the full strategy description (How it works, phases, needs and provides, settings, messages) to each capability's .Contracts per T118 (partial)
 - [ ] T296 Remove the 23:00 and Europe/London defaults and MeetingDay/Starts from club defaults per T206 (partial)
 - [x] T297 OK marks show on STV nights (decided by Martin 2026-12-14, "Show OK marks"): align EditPicks per T281 and T142; the no mark stays hidden there
-- [ ] T298 Remove SQL Server, SQLite only (decided by Martin 2026-12-14, "Remove it, SQLite only"): apply T211(1) to Database.cs and AppHost (constitution clause reworded, approved by Martin 2026-12-14)
+- [x] T298 Remove SQL Server, SQLite only (decided by Martin 2026-12-14, "Remove it, SQLite only"): apply T211(1) to Database.cs and AppHost (constitution clause reworded, approved by Martin 2026-12-14). Done 2026-12-14: SQL Server, its packages, `BaselineAsync` and the model-created path are gone from `Database.cs`, `OutboxDbContextBase`, the AppHost (a SQLite file), `tests/Integration` (`SqliteApp`, no Testcontainers or Aspire.Hosting.Testing) and `Build.ps1` (IntegrationTest needs no containers); `./Build.ps1 -Target Test` and `dotnet test tests/Integration` (47) pass
 - [ ] T299 Add axe accessibility checks on every page per T078 (missing)
 - [ ] T300 Add the vote-close spike test in tests/Perf per T081 (missing)
 - [ ] T301 Add tests/E2E/PublicPagesTests.cs for the pages that have no journey per T198 (partial)

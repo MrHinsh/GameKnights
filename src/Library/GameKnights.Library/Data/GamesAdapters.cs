@@ -235,7 +235,7 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
             GameSorts.ByHost => rows.OrderBy(HostRank(q.HostOrder ?? [], owned)),
             _ => rows.OrderBy(r => 0),
         };
-        ordered = db.Database.IsSqlite() ? ordered.ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE")) : ordered.ThenBy(r => r.Name);
+        ordered = ordered.ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE"));
         var page = await ordered.ThenBy(r => r.BggId).Skip(q.Skip).Take(q.Take)
             .Select(r => new { r.BggId, r.GameId }).ToListAsync(ct);
 

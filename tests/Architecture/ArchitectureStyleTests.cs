@@ -17,7 +17,7 @@ public class ArchitectureStyleTests
     /// <summary>Infrastructure: what an adapter may use and a core may not.</summary>
     private static readonly string[] Infrastructure =
     [
-        "Microsoft.EntityFrameworkCore", "Microsoft.Data.Sqlite", "Microsoft.Data.SqlClient", "Microsoft.AspNetCore",
+        "Microsoft.EntityFrameworkCore", "Microsoft.Data.Sqlite", "Microsoft.AspNetCore",
         "System.Net.Http", "System.Net.Mail", "MailKit", "MimeKit", "Azure", "ModelContextProtocol", "Microsoft.Extensions.Hosting",
     ];
 

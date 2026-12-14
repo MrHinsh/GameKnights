@@ -45,11 +45,6 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        if (Database.IsSqlServer())
-        {
-            modelBuilder.HasDefaultSchema(Schema);
-        }
-
         modelBuilder.Entity<OutboxMessage>(e =>
         {
             e.ToTable(TableName("Outbox"));
@@ -76,8 +71,8 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
             e.HasIndex(x => new { x.From, x.To });
         });
 
-    /// <summary>Table name: plain under SQL Server (schemas separate modules), prefixed elsewhere.</summary>
-    protected string TableName(string name) => Database.IsSqlServer() ? name : $"{Schema}_{name}";
+    /// <summary>Table name, prefixed with the module's schema: every module shares one SQLite file.</summary>
+    protected string TableName(string name) => $"{Schema}_{name}";
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -97,8 +92,3 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
     }
 }
 
-internal static class DatabaseFacadeExtensions
-{
-    public static bool IsSqlServer(this Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade database) =>
-        database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
-}

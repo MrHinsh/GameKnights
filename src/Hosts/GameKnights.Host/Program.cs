@@ -139,9 +139,7 @@ else
 // Backups (T195, T213): Azure Blob Storage when Storage:BlobEndpoint and Database:BackupContainer are set (a
 // deployment, through the site's managed identity); otherwise a folder next to the SQLite file, or Backups:Folder.
 var sqliteForBackups = config["Database:Sqlite"] ?? "Data Source=club.db";
-services.AddSingleton<GameKnights.Membership.Contracts.IClubDatabase>(string.IsNullOrWhiteSpace(config.GetConnectionString("club"))
-    ? new SqliteClubDatabase(sqliteForBackups)
-    : new UncopiedClubDatabase());
+services.AddSingleton<GameKnights.Membership.Contracts.IClubDatabase>(new SqliteClubDatabase(sqliteForBackups));
 if (config["Storage:BlobEndpoint"] is { Length: > 0 } blobEndpoint && config["Database:BackupContainer"] is { Length: > 0 } backupContainer)
 {
     services.AddSingleton<GameKnights.Membership.Contracts.IBackupStore>(new GameKnights.Membership.Backups.AzureBlob.AzureBlobBackupStore(new Uri(blobEndpoint), backupContainer));
@@ -237,12 +235,12 @@ app.MapRazorComponents<GameKnights.Web.App>()
     .AddInteractiveServerRenderMode()
     .AddAdditionalAssemblies([.. GameKnights.Web.ScreenAssemblies.All]);
 
-// Readying the database: migrations, baselining and, in development, seeding. Safe to run on every start.
+// Readying the database: migrations and, in development, seeding. Safe to run on every start.
 async Task PrepareAsync(CancellationToken ct)
 {
     if (useDevSignIn && config.GetValue("Database:ResetOnStart", false))
     {
-        // Development only: there are no migrations, so new columns need a fresh database.
+        // Development only: start again from an empty club.
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>().Database.EnsureDeletedAsync(ct);
     }
