@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build tables v2 (DRAFT: one step at a time) – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer}
+.pri{background:#FDB515;color:#111}
+.sec{background:#fff;color:#1767B5;box-shadow:inset 0 0 0 1px #1767B5}
+.lnk{background:none;border:0;color:#1767B5;font:600 14px Inter,sans-serif;min-height:44px;cursor:pointer;padding:0 8px}
+.draft{display:inline-block;padding:2px 8px;border-radius:999px;background:#555;color:#fff;font:800 11px Outfit,sans-serif;letter-spacing:.08em;vertical-align:middle}
+.frame{background:#fff;border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.steps{display:flex;gap:8px;font:600 14px Inter,sans-serif;color:#767676;list-style:none;margin:0;padding:0}
+.steps li{padding:6px 12px;border-radius:999px;background:#F5F3EE}
+.steps li[aria-current]{background:#1767B5;color:#fff}
+.steps li.done{color:#141414}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid #ddd;border-radius:12px;padding:14px;cursor:pointer}
+.opt.off{border-style:dashed;background:#F5F3EE;color:#555;cursor:default}
+.why{display:block;margin-top:6px;font-size:14px;color:#8A4B00;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.t{border:1px solid #E7E3D9;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.t h3{margin:0 0 4px;font:800 16px Outfit,sans-serif}
+.p{display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.mv{background:none;border:0;color:#1767B5;font:600 13px Inter,sans-serif;cursor:pointer;min-height:32px}
+.warn{color:#8A4B00;font-size:13px;font-weight:600}
+.note{font-size:12px;color:#555;margin:0}
+</style>
+</helmet>
+<div style="font-family:Inter,system-ui,sans-serif;color:#141414;max-width:1160px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:28px">
+
+<div>
+<p style="margin:0 0 6px;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1767B5">Build tables <span class="draft">DRAFT</span></p>
+<h1 style="margin:0;font:900 36px/1.05 Outfit,sans-serif">Monday <span style="color:#2B8FE0">14 December 2026</span></h1>
+<p class="note" style="margin-top:8px">Replaces boards 16 and 16b once approved. One step at a time, one Publish button, and every switched-off option says why. The shared header and Organise menu are unchanged and left out here.</p>
+</div>
+
+<!-- STEP 1 -->
+<section class="frame" aria-label="Step 1, pick a method">
+<ol class="steps"><li aria-current="step">1 Pick a method</li><li>2 Check the tables</li><li>3 Publish</li></ol>
+<p style="margin:0;font-size:15px">43 people are coming. How should they be seated?</p>
+<div role="radiogroup" style="display:flex;flex-direction:column;gap:10px">
+<label class="opt"><input type="radio" name="m" style="width:22px;height:22px"><span><strong>Points</strong>: everyone's ranked picks score points, and the best-scoring games are filled first.</span></label>
+<label class="opt off" aria-disabled="true"><input type="radio" name="m" disabled style="width:22px;height:22px"><span><strong>Runoff</strong>: the least-wanted games drop out until every table is full.<span class="why">Not available tonight: some votes were "OK" marks, and Runoff needs everyone to have ranked their picks.</span></span></label>
+<label class="opt"><input type="radio" name="m" style="width:22px;height:22px"><span><strong>By hand</strong>: start with empty tables and seat everyone yourself.</span></label>
+</div>
+<div style="display:flex;justify-content:flex-end"><button class="btn pri">Build tables</button></div>
+</section>
+
+<!-- STEP 2 -->
+<section class="frame" aria-label="Step 2, check the tables">
+<ol class="steps"><li class="done">1 Points ✓</li><li aria-current="step">2 Check the tables</li><li>3 Publish</li></ol>
+<div role="status" style="background:#EAF3FC;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+<strong style="font-size:17px">Points built 13 tables. 40 of 43 seated, 38 got their first choice.</strong>
+<button class="lnk">Change method</button><button class="lnk">Undo</button>
+</div>
+<p class="warn" style="margin:0">1 problem: Azul has 2 players; it needs 3. <button class="mv">Show</button></p>
+
+<div class="grid">
+<div class="t"><h3>Brass</h3><div class="p"><span>Host · Person 08</span></div><div class="p"><span>Person 12</span><button class="mv">Move</button></div><div class="p"><span>Person 21</span><button class="mv">Move</button></div><div class="p"><span>Person 30</span><button class="mv">Move</button></div></div>
+<div class="t"><h3>Cascadia</h3><div class="p"><span>Host · Person 03</span></div><div class="p"><span>Person 15</span><button class="mv">Move</button></div><div class="p"><span>Person 27</span><button class="mv">Move</button></div><div class="p"><span>Person 33</span><button class="mv">Move</button></div></div>
+<div class="t" style="border-color:#8A4B00"><h3>Azul</h3><span class="warn">Needs 1 more</span><div class="p"><span>Host · Person 05</span></div><div class="p"><span>Person 19</span><button class="mv">Move</button></div></div>
+<div class="t"><h3>Codenames</h3><div class="p"><span>Host · Person 11</span></div><div class="p"><span>Person 02</span><button class="mv">Move</button></div><div class="p"><span>+ 4 more</span><button class="mv">Show</button></div></div>
+</div>
+<p class="note">… 9 more tables in the same grid: always three across on a desktop, beside the Organise menu, because nothing else shares the row (method, problems and not-seated are slim bars above and below). Each table shows only its game, host and players. "Move" opens a short list of tables to move that person to; dragging also works.</p>
+
+<div style="border-top:1px solid #E7E3D9;padding-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<strong>Not seated (3):</strong><span>Person 07</span><span>Person 24</span><span>Person 40</span><span class="note">Drag onto a table, or tap a name to pick one.</span>
+</div>
+
+<div style="display:flex;justify-content:flex-end;gap:12px"><button class="btn sec">Back</button><button class="btn pri">Next: publish</button></div>
+</section>
+
+<!-- STEP 3 -->
+<section class="frame" aria-label="Step 3, publish">
+<ol class="steps"><li class="done">1 Points ✓</li><li class="done">2 Tables ✓</li><li aria-current="step">3 Publish</li></ol>
+<p style="margin:0;font-size:17px"><strong>13 tables, 40 seated, 3 not seated, 1 problem.</strong></p>
+<p class="warn" style="margin:0">Azul still has 2 players. You can publish anyway, or go back and fix it.</p>
+<p style="margin:0;font-size:14px">Everyone coming gets an email telling them where they're sitting.</p>
+<div style="display:flex;justify-content:flex-end;gap:12px"><button class="btn sec">Back to tables</button><button class="btn pri">Publish tables</button></div>
+</section>
+
+<p class="note">Removed from the page: the "Games by points" column, the "Who wants this" lists on each card, the second and third Publish buttons, the keyboard help paragraph (it moves to a "?" button), and the side-by-side comparison box. Ctrl+Z still undoes.</p>
+</div>
+</x-dc>
+</body>
+</html>
