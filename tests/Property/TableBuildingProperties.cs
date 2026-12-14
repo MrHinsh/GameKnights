@@ -55,4 +55,31 @@ public class TableBuildingProperties
 
         return true;
     }
+
+    /// <summary>The same night with its ballots and participants in another order.</summary>
+    private static TableBuildingInput Shuffled(TableBuildingInput night, int seed)
+    {
+        var random = new Random(~seed);
+        return night with
+        {
+            Ballots = night.Ballots.OrderBy(_ => random.Next()).ToList(),
+            Participants = night.Participants.OrderBy(_ => random.Next()).ToList(),
+        };
+    }
+
+    [Property]
+    public bool Stv_with_OK_marks_gives_the_same_tables_whatever_the_ballot_order(int seed) =>
+        Text(new Stv().Propose(Night(seed))) == Text(new Stv().Propose(Shuffled(Night(seed), seed)));
+
+    [Property]
+    public bool Stv_never_seats_more_than_a_table_takes(int seed) =>
+        new Stv().Propose(Night(seed)).Tables.All(t => t.Seats.Count <= t.MaxPlayers);
+
+    [Property]
+    public bool Stv_seats_a_voter_only_at_a_game_they_ranked_or_ticked_OK(int seed)
+    {
+        var night = Night(seed);
+        var ballots = night.Ballots.ToDictionary(b => b.Voter);
+        return new Stv().Propose(night).Tables.All(t => t.Seats.All(p => p == t.Host || ballots[p].Supports(t.GameId)));
+    }
 }

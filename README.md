@@ -198,14 +198,14 @@ Every extension point offers at least two working strategies (decided 2026-12-11
    - Curated: the organiser sets the list.
    - From requests *(later)*: the games come from members' requests.
 4. **Participant choice**: how players vote. Voting only collects ballots; they are assessed at table building.
-   - Ranked choice: players list the games they want, in order. OK marks are available except on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional).
+   - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional).
    - None: no vote.
    - Approval *(later)*: players tick every game they'd play.
    - Points bidding *(later)*: players spend points on games.
 5. **Table building**: decides the games that run and who sits where, together. The organiser always has the final say and publishes.
    - By hand: the organiser picks the games and seats everyone. Works with any ballot.
    - Borda: points by rank decide the games, then players are seated 1st choices first, then 2nd, and so on. Stack-ranked ballots only.
-   - STV: fills the most-wanted games first and passes their surplus on; when no game is full, drops the weakest. Stack-ranked ballots only; warns when players can rank 3 or fewer games.
+   - STV: fills the most-wanted games first and passes their surplus on; when no game is full, drops the weakest. OK marks count as an equal last choice, a vote split equally across the OK games still running once all ranked games are out; warns when players can rank 3 or fewer games.
    - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.

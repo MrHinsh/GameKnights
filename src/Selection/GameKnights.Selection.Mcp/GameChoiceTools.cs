@@ -21,7 +21,7 @@ public sealed class GameChoiceTools
         string Complexity, IReadOnlyList<string> Mechanisms, string? Description, string? BggUrl, IReadOnlyList<string> GameTypes);
 
     public sealed record OfferedGames(
-        Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool OkAndNoMarks, string Shown, IReadOnlyList<OfferedGame> Games);
+        Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool OkMarks, string Shown, IReadOnlyList<OfferedGame> Games, bool NoMarks = true);
 
     public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot);
 
@@ -46,7 +46,7 @@ public sealed class GameChoiceTools
             OfferedGameFinder.Shown(shown.Count, night.OfferedGames.Count), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
             o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
-            OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList());
+            OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks);
     }
 
     [McpServerTool(Name = "search_games", ReadOnly = true, Idempotent = true)]

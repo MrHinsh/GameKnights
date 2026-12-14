@@ -396,12 +396,6 @@ public sealed class ArrangeSeating(
                 return Refuse.Invalid("games-to-run-invalid", "The number of games to run must be at least 1.");
             }
 
-            // A method that reads only ranks can't run on ballots with OK marks: the reason, not a draft (T254).
-            if (option.Disallowed((await InputAsync(plan, ct)).Ballots) is { } why)
-            {
-                return Refuse.Conflict("ballots-disallow", why);
-            }
-
             // The organiser's stored number of games counts when none is given (T145).
             var games = gamesToRun ?? plan.GamesToRun;
             // The seed comes from the night, so the same ballots give the same tables; it is in the audit trail.

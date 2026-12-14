@@ -95,10 +95,15 @@ public interface ITableBuildingStrategy : IOption
     TableProposal Propose(TableBuildingInput input);
 
     /// <summary>
-    /// Whether the strategy reads OK and no marks. A night that starts with one that does not (STV) hides
-    /// them, so its ballot is the ranked list of wanted games only (FR-016b).
+    /// Whether the strategy reads OK marks. A night that starts with one that does not hides them (FR-016b).
     /// </summary>
     bool UsesOkMarks => true;
+
+    /// <summary>
+    /// Whether the strategy reads no ("Not for me") marks. A night that starts with one that does not (STV)
+    /// hides the no mark (FR-016b, T297).
+    /// </summary>
+    bool UsesNoMarks => true;
 
     /// <summary>The method's plain name on Build tables' method picker (board 16), such as "Points (Borda)".</summary>
     string PlainName => Description.Name;
@@ -107,9 +112,8 @@ public interface ITableBuildingStrategy : IOption
     string Plainly => Description.HowItWorks;
 
     /// <summary>
-    /// Why tonight's ballots don't allow the method, or null when they do (T254): a method that reads only ranks
-    /// can't run on ballots with OK marks.
+    /// Why tonight's ballots don't allow the method, or null when they do (T254). Every built method runs on
+    /// any ballots: STV counts OK marks as an equal last choice (FR-019b, T281).
     /// </summary>
-    string? Disallowed(IReadOnlyList<VoterBallot> ballots) =>
-        !UsesOkMarks && ballots.Any(b => b.Ok.Count > 0) ? $"{PlainName.Split(' ')[0]} needs ranked votes only. Tonight's votes had OK marks." : null;
+    string? Disallowed(IReadOnlyList<VoterBallot> ballots) => null;
 }

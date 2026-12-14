@@ -195,22 +195,20 @@ public class BuildTablesUseCaseTests
     }
 
     [Fact]
-    public async Task Every_built_method_is_listed_and_one_the_ballots_dont_allow_says_why_and_cannot_run()
+    public async Task Every_built_method_is_listed_and_Runoff_runs_on_ballots_with_OK_marks()
     {
-        // T254: Ben ticked Azul OK, so Runoff (STV), which reads ranks only, can't run tonight.
+        // T281 (decided 2026-12-14): Ben ticked Azul OK; Runoff (STV) counts it as an equal last choice, so it is not refused.
         var seating = WithStv();
 
         var voters = (await seating.GetVotersAsync(_night, _organiser, Ct)).Value!;
         Assert.Equal(["ByHand", "Borda", "Stv"], voters.Strategies.Select(s => s.Name));
         Assert.Equal(["By hand", "Points (Borda)", "Runoff (STV)"], voters.Strategies.Select(s => s.PlainName));
         Assert.Equal("ByHand", voters.DefaultStrategy);
-        Assert.Null(voters.Strategies.Single(s => s.Name == "Borda").Disallowed);
-        Assert.Equal("Runoff needs ranked votes only. Tonight's votes had OK marks.", voters.Strategies.Single(s => s.Name == "Stv").Disallowed);
+        Assert.All(voters.Strategies, s => Assert.Null(s.Disallowed));
 
-        var refused = await seating.ProposeAsync(_night, "Stv", null, _organiser, Ct);
-        Assert.Equal("ballots-disallow", refused.Refusal!.Code);
-        Assert.Equal("ballots-disallow", (await seating.BuildAsync(_night, "Stv", null, _organiser, Ct)).Refusal!.Code);
-        Assert.Empty(_plans.Events.Events.OfType<TablesBuilt>());
+        var proposed = await seating.ProposeAsync(_night, "Stv", null, _organiser, Ct);
+        Assert.True(proposed.IsSuccess, proposed.Refusal?.Message);
+        Assert.True((await seating.BuildAsync(_night, "Stv", null, _organiser, Ct)).IsSuccess);
     }
 
     [Fact]

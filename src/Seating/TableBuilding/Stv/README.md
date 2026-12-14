@@ -2,7 +2,7 @@
 
 ## Scope and acceptance
 
-The shared prefer-four policy is a lower-priority snapshotted seating preference, not an STV ballot/quota change. Supported/recommended ranges and stronger policies win. Preserve the approved OK-mark incompatibility refusal and ranked-only switching behaviour; no new tally rule is authorised.
+The shared prefer-four policy is a lower-priority snapshotted seating preference, not an STV ballot/quota change. Supported/recommended ranges and stronger policies win. OK marks count as an equal last choice (decided 2026-12-14, T281); STV is never refused for them.
 
 [Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
@@ -18,8 +18,8 @@ Borda runs the most popular games but can leave a popular game oversubscribed. S
 ## How it works
 
 1. Each host's offer is its own table. Its quota is its seat limit: the host's maximum players (the host takes one seat).
-2. Each person backs their highest-ranked game still running. Ballots with OK marks are incompatible and refused before preview or use (T254).
-3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice.
+2. Each person backs their highest-ranked game still running. Their OK marks are an equal last choice: once all their ranked games are out, their vote is split equally across their OK games still running (T281). The split is for counting only: seats go to whole people, nobody is seated twice, and the count is exact and the same whatever order the ballots come in.
+3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher (OK backers come after everyone who ranked it), then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice. A split backer seated at one table no longer counts for another; a table that falls short without them waits for the next round, and a split backer still waiting at the end takes one seat at the emptiest of their OK tables with room.
 4. A host runs one game: once one of their tables is elected, their other offers drop out.
 5. When no table fills, the weakest (fewest backers) drops out; a tie goes to the seeded draw.
 6. It stops when the games left all reach their minimum players and are no more than the number of games to run (the organiser's number and the table limit, where set).
@@ -39,9 +39,10 @@ From StvSettings:
 
 ## Compatibility
 
-The approved 2026-12-11 T254 decision supersedes the earlier ignore-OK rule. STV is shown with
-a reason and cannot be previewed or used when collected ballots contain OK marks. Ranked-only
-ballots may use it after voting closes; the low-rank warning remains nonblocking.
+Martin's 2026-12-14 decision (T281) replaces the 2026-12-11 T254 refusal: STV runs on ballots with OK
+marks, counting them as an equal last choice, and is never shown as not available for them. A night that
+starts as STV shows the OK mark on the vote screen and hides the no mark (T297); the low-rank warning
+remains nonblocking.
 
 ## Journeys
 

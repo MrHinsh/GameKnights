@@ -44,7 +44,8 @@ public sealed record OpenLinkView(
     bool ShowOkMarks = true,
     string? Name = null,
     int? TableCount = null,
-    bool Cancelled = false)
+    bool Cancelled = false,
+    bool ShowNoMarks = true)
 {
     /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>
     public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");

@@ -23,6 +23,9 @@ public class BuildTablesMethodsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(methods).ToBeVisibleAsync();
         await Assertions.Expect(methods.Locator("label strong")).ToHaveTextAsync(["By hand", "Points (Borda)", "Runoff (STV)"]);
         await Assertions.Expect(methods.Locator("label").Filter(new() { HasText = "By hand" })).ToContainTextAsync("tonight's default");
+        // T281: Runoff (STV) counts OK marks as an equal last choice, so no method is shown as not available for them.
+        await Assertions.Expect(methods.Locator("[data-why]")).ToHaveCountAsync(0);
+        await Assertions.Expect(methods).Not.ToContainTextAsync("Not available");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Tables") })).ToBeInViewportAsync();
 
         // By hand: CATAN runs and Dana is seated.

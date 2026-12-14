@@ -66,6 +66,10 @@
                 @if (View.ShowOkMarks)
                 {
                     <button class="pick" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK</button>
+                }
+                @* A night that starts as STV shows OK but hides the no mark (FR-016b, T297). *@
+                @if (View.ShowOkMarks && View.ShowNoMarks)
+                {
                     <button class="pick" aria-pressed="@(No.Contains(id) ? "true" : "false")" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => Mark(id, No, Ok)">Not for me</button>
                 }
             </div>
@@ -116,7 +120,7 @@
             _changed = false;
             Ranks = Who.Picks.Take(View.MaxRanks).ToList();
             Ok = View.ShowOkMarks ? Who.Ok.ToList() : [];
-            No = View.ShowOkMarks ? (Who.No ?? []).ToList() : [];
+            No = View.ShowOkMarks && View.ShowNoMarks ? (Who.No ?? []).ToList() : [];
             Teach = [];
             _teachLoaded = false;
             // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
@@ -150,7 +154,7 @@
         var ok = View.ShowOkMarks ? Ok : [];
         var listed = Ranks.Concat(ok).ToHashSet();
         var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-        return Save.InvokeAsync(new BallotInput(Ranks, ok, View.ShowOkMarks ? No : [], _teachLoaded || teach.Count > 0 ? teach : null));
+        return Save.InvokeAsync(new BallotInput(Ranks, ok, View.ShowOkMarks && View.ShowNoMarks ? No : [], _teachLoaded || teach.Count > 0 ? teach : null));
     }
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };

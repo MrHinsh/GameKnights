@@ -62,7 +62,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]
-    public async Task A_night_that_starts_as_STV_has_no_OK_or_Not_for_me(int width, int height)
+    public async Task A_night_that_starts_as_STV_shows_OK_but_not_Not_for_me(int width, int height)
     {
         var ct = TestContext.Current.CancellationToken;
         var (night, game) = await StvNightAsync(width, ct);
@@ -77,11 +77,12 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
             await WaitUntilLive(page);
 
-            // The ballot is the ranked list only (FR-016b).
+            // The ballot is the ranked list with OK as an equal last choice; the no mark stays hidden (FR-016b, T297).
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"1st: {game}" })).ToBeVisibleAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {game}" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {game}" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {game}" })).ToHaveCountAsync(0);
             await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).Not.ToContainTextAsync("OK or Not for me");
+            await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToContainTextAsync("and OK on others");
 
             // The night that doesn't start as STV keeps them (a new browser: this one now remembers a name).
             page = await NewPageAsync(width, height);

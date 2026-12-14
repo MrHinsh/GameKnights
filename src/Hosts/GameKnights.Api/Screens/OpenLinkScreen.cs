@@ -169,16 +169,17 @@ public sealed class OpenLinkScreen(
             participants,
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
-            // OK and no marks are hidden on a night that starts as STV, the strategy it was opened with (FR-016b).
-            ShowOkMarks: UsesOkMarks(details.TableBuilding),
+            // A night that starts as STV, the strategy it was opened with, shows the OK mark and hides the no mark (FR-016b, T297).
+            ShowOkMarks: Uses(details.TableBuilding, s => s.UsesOkMarks),
             Name: details.Name,
             TableCount: details.Tables,
-            Cancelled: details.Status == GameNightStatusDto.Cancelled));
+            Cancelled: details.Status == GameNightStatusDto.Cancelled,
+            ShowNoMarks: Uses(details.TableBuilding, s => s.UsesNoMarks)));
     }
 
-    /// <summary>Whether the night's table building strategy reads OK and no marks; an unknown or unset one does.</summary>
-    private bool UsesOkMarks(string? strategy) =>
-        tableBuilding.All.FirstOrDefault(s => string.Equals(s.Name, strategy, StringComparison.OrdinalIgnoreCase))?.UsesOkMarks ?? true;
+    /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>
+    private bool Uses(string? strategy, Func<ITableBuildingStrategy, bool> reads) =>
+        tableBuilding.All.FirstOrDefault(s => string.Equals(s.Name, strategy, StringComparison.OrdinalIgnoreCase)) is { } s ? reads(s) : true;
 
     public async Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid night, string name, CancellationToken ct)
     {

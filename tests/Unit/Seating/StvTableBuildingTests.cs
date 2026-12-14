@@ -14,12 +14,75 @@ public class StvTableBuildingTests
     private static VoterBallot Ballot(PersonId who, params GameId[] ranks) => new(who, ranks, []);
 
     [Fact]
-    public void A_night_that_starts_as_STV_has_no_OK_or_no_marks_and_the_other_strategies_keep_them()
+    public void A_night_that_starts_as_STV_shows_OK_but_not_the_no_mark_and_the_other_strategies_keep_both()
     {
-        // FR-016b: the vote screen hides OK and Not for me when the night's strategy doesn't read them.
-        Assert.False(((ITableBuildingStrategy)new Stv()).UsesOkMarks);
-        Assert.True(((ITableBuildingStrategy)new GameKnights.Seating.TableBuilding.Borda.Borda()).UsesOkMarks);
-        Assert.True(((ITableBuildingStrategy)new GameKnights.Seating.TableBuilding.ByHand.ByHand()).UsesOkMarks);
+        // FR-016b, T297: the vote screen shows OK on an STV night and hides Not for me.
+        ITableBuildingStrategy stv = new Stv(), borda = new GameKnights.Seating.TableBuilding.Borda.Borda(), byHand = new GameKnights.Seating.TableBuilding.ByHand.ByHand();
+        Assert.True(stv.UsesOkMarks);
+        Assert.False(stv.UsesNoMarks);
+        Assert.True(borda.UsesOkMarks && borda.UsesNoMarks);
+        Assert.True(byHand.UsesOkMarks && byHand.UsesNoMarks);
+    }
+
+    private static VoterBallot WithOk(PersonId who, GameId[] ranks, params GameId[] ok) => new(who, ranks, ok);
+
+    [Fact]
+    public void OK_marks_are_ignored_while_a_ranked_game_is_running()
+    {
+        // T281: Ann's OK on Cascadia is her equal last choice, so she backs Ark, her ranked game, wholly.
+        VoterBallot[] ballots = [WithOk(Ann, [Ark], Cascadia), Ballot(Ben, Ark)];
+
+        var p = new Stv().Propose(Input(ballots));
+
+        Assert.Contains(Ann, Table(p, Ark).Seats);
+        Assert.DoesNotContain(p.Tables, t => t.GameId == Cascadia && t.Seats.Contains(Ann));
+    }
+
+    [Fact]
+    public void Once_all_ranked_games_are_out_the_vote_is_split_equally_across_OK_games_still_running()
+    {
+        // Ann ranked only a game nobody offers; her OKs are Cascadia and Azul, half a vote each. Ben, Cat and Dan back Cascadia
+        // (3 of its 3 seats), Eve backs Azul. With Ann's half, Cascadia is full on its whole backers; Ann is seated once, at Azul.
+        var gone = GameId.New();
+        VoterBallot[] ballots = [WithOk(Ann, [gone], Cascadia, Azul), Ballot(Ben, Cascadia), Ballot(Cat, Cascadia), Ballot(Dan, Cascadia), Ballot(Eve, Azul)];
+
+        var p = new Stv().Propose(Input(ballots));
+
+        Assert.Equal(1, p.Tables.SelectMany(t => t.Seats).Count(s => s == Ann));
+        Assert.Contains(Ann, Table(p, Azul).Seats);
+        Assert.All(p.Tables, t => Assert.True(t.Seats.Count <= t.MaxPlayers));
+    }
+
+    [Fact]
+    public void A_split_vote_moves_on_whole_when_one_of_its_OK_games_drops()
+    {
+        // Two games to run, three offered. Azul has Eve and Dan; Ark (3 seats) has Ben. Ann and Cat each ranked a game nobody
+        // offers and ticked Ark and Cascadia OK: half a vote each to both, so Ark counts 2, Azul 2 and Cascadia 1. Cascadia,
+        // the weakest, drops; Ann's and Cat's votes go wholly to Ark, which fills.
+        var gone = GameId.New();
+        VoterBallot[] ballots = [Ballot(Ben, Ark), Ballot(Eve, Azul), Ballot(Dan, Azul), WithOk(Ann, [gone], Ark, Cascadia), WithOk(Cat, [gone], Ark, Cascadia)];
+
+        var p = new Stv().Propose(Input(ballots, arkMax: 4, gamesToRun: 2));
+
+        Assert.Equal(new[] { Rachel, Ben, Ann, Cat }.Select(x => x.Value).Order(), Table(p, Ark).Seats.Select(x => x.Value).Order());
+
+        Assert.Equal(2, p.Tables.Count);
+        Assert.Contains(p.Tables, t => t.GameId == Ark);
+        var seats = p.Tables.SelectMany(t => t.Seats).ToList();
+        Assert.Equal(seats.Count, seats.Distinct().Count());
+        Assert.Contains(Ann, seats);
+        Assert.Contains(Cat, seats);
+    }
+
+    [Fact]
+    public void A_voter_whose_ranked_and_OK_games_are_all_out_stays_unseated()
+    {
+        var gone = GameId.New();
+        VoterBallot[] ballots = [WithOk(Ann, [gone], GameId.New()), Ballot(Ben, Ark)];
+
+        var p = new Stv().Propose(Input(ballots));
+
+        Assert.DoesNotContain(p.Tables, t => t.Seats.Contains(Ann));
     }
 
     private static TableBuildingInput Input(IReadOnlyList<VoterBallot> ballots, int arkMax = 3, int? gamesToRun = null, int seed = 1, int? maxRanks = null) =>
