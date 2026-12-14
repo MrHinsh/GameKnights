@@ -42,8 +42,8 @@ fact has exactly one owning module.
 
 - C# on .NET (current LTS), a modular monolith: one deployable with strict module boundaries.
 - One Blazor Web App, responsive and installable as a PWA; ASP.NET Core minimal APIs.
-- SQLite with EF Core everywhere, one database file per deployment; one DbContext and migrations
-  per module. SQL Server as a second engine was removed by the approved 2026-12-09 decision.
+- SQLite with EF Core, one database file per deployment, everywhere: local development, tests and Azure;
+  one DbContext and migrations per module. No other database engine is supported.
 - Sign-in through Auth0 (Google, Microsoft or an email code); no password storage. Accounts are
   identified by provider and subject, never by email (approved 2026-12-11, FR-027b). The separate
   optional notifications email is not an account-matching key; test-only scenario prelinks remain
