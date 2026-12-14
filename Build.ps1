@@ -9,7 +9,7 @@
 
       Setup            Check prerequisites (.NET SDK, WSL Containers, Azure CLI and sign-in)
       Restore, Build   Restore and build the solution
-      Test             Unit, property and architecture tests; Bicep lint (no containers)
+      Test             Unit, property, architecture and API tests; Bicep lint (no containers)
       IntegrationTest  Module tests against SQL Server in a container
       E2E              Playwright journeys against the app
       Package          Container image
@@ -159,10 +159,12 @@ function Invoke-TestProject([string]$Project, [switch]$AllowNoTests) {
 }
 
 function Invoke-Test {
-    Write-Step 'Test: unit, property, architecture'
+    Write-Step 'Test: unit, property, architecture, API'
     Invoke-TestProject 'Unit'
     Invoke-TestProject 'Property'
     Invoke-TestProject 'Architecture'
+    # The main test layer: every endpoint over HTTP against the real host in process, a SQLite club per test class.
+    Invoke-TestProject 'Api'
     # Deploy refuses to run unless the architecture checks (Screaming, Hexagonal, Modular Monolith) passed in this run.
     $script:ArchitecturePassed = $true
     if ((Test-Command 'az') -and (Test-Path (Join-Path $Root 'infra/main.bicep'))) {
