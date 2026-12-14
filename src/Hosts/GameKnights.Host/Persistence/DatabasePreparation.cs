@@ -90,6 +90,7 @@ public sealed class AfterPreparation(DatabasePreparation preparation, IHostedSer
     private readonly CancellationTokenSource _stopping = new();
     private Task _starting = Task.CompletedTask;
     private bool _started;
+    private int _disposed;
 
     /// <summary>The worker this waits to start.</summary>
     public IHostedService Worker => worker;
@@ -102,15 +103,16 @@ public sealed class AfterPreparation(DatabasePreparation preparation, IHostedSer
             return worker.StartAsync(cancellationToken);
         }
 
+        var stopping = _stopping.Token;
         _starting = Task.Run(async () =>
         {
             try
             {
-                await preparation.Ready.WaitAsync(_stopping.Token);
+                await preparation.Ready.WaitAsync(stopping);
                 _started = true;
-                await worker.StartAsync(_stopping.Token);
+                await worker.StartAsync(stopping);
             }
-            catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
             {
                 // Stopped before the database was ready: the worker never ran.
             }
@@ -118,11 +120,25 @@ public sealed class AfterPreparation(DatabasePreparation preparation, IHostedSer
         return Task.CompletedTask;
     }
 
-    public void Dispose() => _stopping.Dispose();
+    /// <summary>Cancels a start still waiting, then frees the token; a stop that comes after this finds nothing to cancel.</summary>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return;
+        }
+
+        _stopping.Cancel();
+        _stopping.Dispose();
+    }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        await _stopping.CancelAsync();
+        if (Volatile.Read(ref _disposed) == 0)
+        {
+            await _stopping.CancelAsync();
+        }
+
         await _starting;
         if (_started)
         {

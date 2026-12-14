@@ -15,6 +15,11 @@ public interface ISeatingRepository
     /// <summary>Every game night's plan (one per night; a club has a few hundred at most).</summary>
     Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct);
     void Add(SeatingPlan plan);
+    /// <summary>
+    /// The night's plan, started and saved if it has none yet. Two requests that open a night's first plan at once
+    /// both get the one plan that was saved.
+    /// </summary>
+    Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct);
     /// <summary>The night's History entries, oldest first.</summary>
     Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct);
     void AddBuild(TablesBuild build);
@@ -586,12 +591,7 @@ public sealed class ArrangeSeating(
             return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
         }
 
-        var plan = await repo.GetAsync(night, ct);
-        if (plan is null)
-        {
-            plan = SeatingPlan.Start(night);
-            repo.Add(plan);
-        }
+        var plan = await repo.GetOrStartAsync(night, ct);
 
         // Seating keeps its own tables: the organiser (or a strategy) decides the games that run (T130).
         return Result<SeatingPlan>.Ok(plan);

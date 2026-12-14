@@ -96,11 +96,15 @@ public class BuildTablesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await remove.GetByRole(AriaRole.Button, new() { Name = "Remove table" }).ClickAsync();
         await Assertions.Expect(Card(page, "Azul")).ToHaveCountAsync(0);
 
-        // Keys: 1 focuses the first table, Esc clears it.
+        // Keys: 1 focuses the first table (whichever it is: the phone test may have left tables in another order), Esc
+        // clears it.
+        var first = Cards(page).First;
+        await Assertions.Expect(first.Locator(".bw-no")).ToHaveTextAsync("1");
         await page.Keyboard.PressAsync("1");
-        await Assertions.Expect(catan).ToHaveClassAsync(new Regex("\\bfocus\\b"));
+        await Assertions.Expect(first).ToHaveClassAsync(new Regex("\\bfocus\\b"));
+        await Assertions.Expect(page.Locator("section.bw-card.focus")).ToHaveCountAsync(1);
         await page.Keyboard.PressAsync("Escape");
-        await Assertions.Expect(catan).Not.ToHaveClassAsync(new Regex("\\bfocus\\b"));
+        await Assertions.Expect(page.Locator("section.bw-card.focus")).ToHaveCountAsync(0);
     }
 
     [Fact]
