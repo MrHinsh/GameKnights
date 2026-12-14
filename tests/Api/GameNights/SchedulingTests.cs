@@ -112,6 +112,37 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
         await app.Organiser.Post($"/api/game-nights/{Guid.NewGuid()}/cancel").Refused(HttpStatusCode.NotFound, "night-not-found");
     }
+
+    [Fact]
+    [Covers("PUT", "/api/game-nights/{id:guid}/settings")]
+    public async Task An_organiser_changes_an_open_nights_venue_closing_time_and_limits()
+    {
+        var date = NextWeekday(DayOfWeek.Sunday, 6);
+        var night = await app.Organiser.Post("/api/game-nights", new { date, startTime = "13:00", name = "Sunday Session" }).Ok<JsonElement>();
+        var id = night.GetProperty("id").ValueKind == JsonValueKind.Object ? night.GetProperty("id").GetProperty("value").GetString()! : night.GetProperty("id").GetString()!;
+        var s = $"/api/game-nights/{id}/settings";
+
+        // M50 (change_night): what is given changes, what is left out stays; 0 clears a limit.
+        var changed = await app.Organiser.Put(s, new { venue = "The Back Room", closingTime = "18:30", capacity = 12, tables = 3 }).Ok<JsonElement>();
+        Assert.Equal("The Back Room", changed.GetProperty("venue").GetString());
+        Assert.StartsWith("18:30", changed.GetProperty("closingTime").GetString(), StringComparison.Ordinal);
+        Assert.Equal(12, changed.GetProperty("capacity").GetInt32());
+        Assert.Equal(3, changed.GetProperty("tables").GetInt32());
+        var cleared = await app.Organiser.Put(s, new { capacity = 0 }).Ok<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, cleared.GetProperty("capacity").ValueKind);
+        Assert.Equal("The Back Room", cleared.GetProperty("venue").GetString());
+        Assert.Equal(3, cleared.GetProperty("tables").GetInt32());
+
+        await app.Organiser.Put(s, new { tables = -1 }).Refused(HttpStatusCode.BadRequest, "night-invalid");
+        await app.Organiser.Put(s, new { venue = " " }).Refused(HttpStatusCode.BadRequest, "night-invalid");
+        await app.Organiser.Put($"/api/game-nights/{Guid.NewGuid()}/settings", new { capacity = 5 }).Refused(HttpStatusCode.NotFound, "night-not-found");
+        await app.Member.Put(s, new { capacity = 5 }).Forbidden();
+        await app.Anonymous.Put(s, new { capacity = 5 }).Forbidden();
+
+        // Only an open night changes.
+        await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
+        await app.Organiser.Put(s, new { capacity = 5 }).Refused(HttpStatusCode.Conflict, "night-not-open");
+    }
 }
 
 /// <summary>

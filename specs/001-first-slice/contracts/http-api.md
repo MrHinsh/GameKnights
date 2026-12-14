@@ -29,8 +29,7 @@ this file holds each operation's body and refusals. Decided 2026-12-09 and appli
   club defaults and the series (T102 moves it).
 - **Nominating makes a host.** In Democracy there is no "offer to host" operation: a person who
   nominates a game for a night is a host of that night. Offer to host is Sortition's (feature 002).
-- **State of each operation** is in `plan.md` section 4. Not built: `PUT /game-nights/{id}/settings`
-  (M50), `/game-nights/{id}/nominations/for/{personId}` and `…/teaching/for/{personId}` (M21),
+- **State of each operation** is in `plan.md` section 4. Not built: `/game-nights/{id}/nominations/for/{personId}` and `…/teaching/for/{personId}` (M21),
   `GET /selection/strategies` (M49), `GET …/seating/proposals/{pid}/analyses` (T109),
   `GET …/seating/check` (the rule results come back on each seat of the draft instead), `PUT
   /club/settings` (built as `/club/defaults`) and the new System admin operations.
@@ -181,7 +180,7 @@ Required contract (planned implementation; current authorisation and module boun
 | GET · POST | /series | List series; create one (recurrence, venue, times, table limit, selection mode with how each of its phases closes). Built without the table limit and the selection mode (see Scheduling, as built) |
 | PUT · DELETE | /series/{id} | Change or end a series (applies from its next unopened night). Built as `PUT /series/{id}` to change and `POST /series/{id}/end` to end; there is no `DELETE` (see Scheduling, as built) |
 | POST | /game-nights | Create a one-off game night (date, venue, selection mode and table building strategy; see Scheduling, as built) |
-| PUT | /game-nights/{id}/settings | Change a night's venue, closing time, table limit or capacity limit, and its selection mode before it opens (M50). Not built: an open night's phases are changed through Night control |
+| PUT | /game-nights/{id}/settings | Change an open night's venue, closing time, table limit or capacity limit (M50, `change_night`): `{ venue?, closingTime?, capacity?, tables? }`, what is left out stays and 0 clears a limit; answers the night; audited (GameNightChanged). 400 `night-invalid` (a limit below 0, an empty venue), 404 `night-not-found`, 409 `night-not-open`. The selection mode is not changed here: a night takes its settings when it opens. An open night's phases are changed through Night control. Built (T223); no screen until a design is approved |
 | PUT | /game-nights/{id}/seating/games-to-run | `{ count }`: the organiser sets or changes how many games run, up to the night's table limit where one is set; cleared, the strategy proposes the number |
 | PUT | /game-nights/{id}/seating/points | `{ perRank: [3, 2, 1], ok: 0.5 }`: customise the points for this night; the club's values are the defaults (FR-021a) |
 | POST | /game-nights/{id}/registration/close · /reopen | **To remove (T197)**: there is no registration phase (decided 2026-12-09). As built: close or reopen registration by hand, with `/extend` (see Scheduling, as built) |

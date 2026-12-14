@@ -17,6 +17,8 @@ public partial interface IClubApi
     Task<ApiResult<GameNightDto>> CreateOneOffNightAsync(OneOffNightRequest night, CancellationToken ct = default);
     Task<ApiResult<GameNightDto>> CancelNightAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<GameNightDto>> MoveNightAsync(Guid nightId, DateOnly to, CancellationToken ct = default);
+    /// <summary>Change an open night's venue, closing time, attendee limit or table limit (M50).</summary>
+    Task<ApiResult<GameNightDto>> ChangeNightAsync(Guid nightId, NightChange change, CancellationToken ct = default);
 
     /// <summary>The upcoming nights and, for one (the next when null), its phases.</summary>
     Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, CancellationToken ct = default);
@@ -63,6 +65,9 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<GameNightDto>> MoveNightAsync(Guid nightId, DateOnly to, CancellationToken ct = default) =>
         SendAsync<GameNightDto>(HttpMethod.Post, $"api/game-nights/{nightId}/move", new { date = to }, ct);
+
+    public Task<ApiResult<GameNightDto>> ChangeNightAsync(Guid nightId, NightChange change, CancellationToken ct = default) =>
+        SendAsync<GameNightDto>(HttpMethod.Put, $"api/game-nights/{nightId}/settings", change, ct);
 
     public Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, CancellationToken ct = default) =>
         SendAsync<NightControlView>(HttpMethod.Get, nightId is { } id ? $"api/night-control?night={id}" : "api/night-control", null, ct);

@@ -77,6 +77,8 @@ public class ParityTests
         new("GameNights", "Organiser: reopen a phase", ["ReopenPhaseAsync"], "/organiser/nights", ["reopen_phase"]),
         new("GameNights", "Organiser: extend a phase", ["ExtendPhaseAsync"], "/organiser/nights", ["extend_phase"]),
         new("GameNights", "Organiser: move a night", ["MoveNightAsync"], "/organiser/nights", ["move_night"]),
+        new("GameNights", "Organiser: change an open night's venue, closing time, attendee limit or table limit (M50)", ["ChangeNightAsync"], null, ["change_night"],
+            NoScreenBecause: "Changing one night on /organiser/nights needs a design board Martin has approved (no board shows it); the operation and tool come first (NM-17, T223)."),
         new("GameNights", "Organiser: cancel a night", ["CancelNightAsync"], "/organiser/nights", ["cancel_night"]),
 
         // Selection

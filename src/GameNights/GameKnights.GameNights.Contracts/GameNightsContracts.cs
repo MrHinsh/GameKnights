@@ -110,4 +110,14 @@ public sealed record GameNightMoved(GameNightId GameNightId, DateOnly From, Date
     public string? After => To.ToString("yyyy-MM-dd");
 }
 
+/// <summary>An open night's venue, closing time, attendee limit or table limit changed (M50).</summary>
+public sealed record GameNightChanged(GameNightId GameNightId, string BeforeText, string AfterText, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(GameNightChanged);
+    public string Subject => GameNightId.ToString();
+    public string? Before => BeforeText;
+    public string? After => AfterText;
+}
+
 public sealed record GameNightClosed(GameNightId GameNightId) : DomainEvent;
