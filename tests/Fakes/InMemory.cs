@@ -26,7 +26,7 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
 
     public Task<Person?> GetAsync(PersonId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Id == id));
     public Task<Person?> FindByNormalizedNameAsync(string normalizedName, CancellationToken ct) =>
-        Task.FromResult(All.FirstOrDefault(p => p.NormalizedName == normalizedName && p.MergedInto is null));
+        Task.FromResult(All.FirstOrDefault(p => p.NormalizedName == normalizedName));
     public Task<Person?> FindByIdentityAsync(string provider, string subject, CancellationToken ct) =>
         Task.FromResult(All.FirstOrDefault(p => p.Identities.Any(i => i.Provider == provider && i.Subject == subject)));
     public Task<Person?> FindByEmailAsync(string email, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Email == email));
@@ -59,6 +59,8 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
 
     public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
         await FindByIdentityAsync(provider, subject, ct) is { } p ? Summary(p) : null;
+    public Task<IReadOnlyList<MergedName>> GetMergedNamesAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<MergedName>>(All.Where(p => p.MergedInto is not null).Select(p => new MergedName(p.DisplayName, p.MergedInto!.Value)).ToList());
 
     private static PersonSummary Summary(Person p) =>
         new(p.Id, p.DisplayName, p.Kind == PersonKind.Account ? PersonKindDto.Account : PersonKindDto.NameOnly);

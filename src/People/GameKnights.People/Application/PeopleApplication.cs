@@ -383,6 +383,9 @@ public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
 
     public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
         (await people.FindByIdentityAsync(provider, subject, ct))?.ToSummary();
+
+    public async Task<IReadOnlyList<MergedName>> GetMergedNamesAsync(CancellationToken ct) =>
+        (await people.GetNameOnlyAsync(ct)).Where(p => p.MergedInto is not null).Select(p => new MergedName(p.DisplayName, p.MergedInto!.Value)).ToList();
 }
 
 /// <summary>

@@ -352,9 +352,9 @@ public static class SignInProviders
 /// <summary>The display-name rules: 1–40 characters after trimming, unique ignoring case.</summary>
 public static class DisplayNames
 {
-    public static string Clean(string name) => string.Join(' ', (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    public static string Clean(string name) => GameKnights.People.Contracts.PersonNames.Clean(name);
 
-    public static string Normalize(string name) => Clean(name).ToLowerInvariant();
+    public static string Normalize(string name) => GameKnights.People.Contracts.PersonNames.Normalize(name);
 
     public static Refusal? Validate(string name)
     {
