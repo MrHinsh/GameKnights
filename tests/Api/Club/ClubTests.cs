@@ -262,3 +262,23 @@ public sealed class SettingsTests(ApiApp app) : IClassFixture<ApiApp>
         }
     }
 }
+
+/// <summary>The club's time zone (T206, FR-036): no built-in value; an organiser sets it with the club's defaults.</summary>
+public sealed class ClubTimeZoneTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    [Fact]
+    [Covers("PUT", "/api/club/defaults")]
+    public async Task An_organiser_sets_the_clubs_time_zone_and_an_unknown_one_is_refused()
+    {
+        var defaults = await app.Organiser.Get("/api/club/defaults").Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+        Assert.Equal("Europe/London", defaults.TimeZone); // the sample club sets its own
+
+        var dublin = await app.Organiser.Put("/api/club/defaults", defaults with { TimeZone = "Europe/Dublin" }).Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+        Assert.Equal("Europe/Dublin", dublin.TimeZone);
+
+        // Left out, it stays; a name that isn't a time zone is refused.
+        var kept = await app.Organiser.Put("/api/club/defaults", dublin with { TimeZone = null }).Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+        Assert.Equal("Europe/Dublin", kept.TimeZone);
+        await app.Organiser.Put("/api/club/defaults", dublin with { TimeZone = "Middle/Earth" }).Refused(HttpStatusCode.BadRequest, "time-zone");
+    }
+}

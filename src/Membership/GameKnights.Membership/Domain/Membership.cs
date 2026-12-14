@@ -136,7 +136,15 @@ public sealed class AuditEntry
     public string? Before { get; private set; }
     public string? After { get; private set; }
 
-    public static AuditEntry From(IAuditableEvent e) => new()
+    /// <summary>Where the change came from (T263); null for entries made before origins were kept, never guessed.</summary>
+    public Origin? Origin { get; private set; }
+
+    /// <summary>Restricted entries (Keep-apart pairs) show a plain label; their details only when an organiser expands them.</summary>
+    public AuditVisibility Visibility { get; private set; }
+
+    /// <param name="e">The change.</param>
+    /// <param name="origin">Where the change came from: the origin it was delivered with.</param>
+    public static AuditEntry From(IAuditableEvent e, Origin? origin = null) => new()
     {
         EventId = e.EventId,
         At = e.OccurredAt,
@@ -144,7 +152,26 @@ public sealed class AuditEntry
         Channel = e.Channel,
         Action = e.Action,
         Subject = e.Subject,
-        Before = e.Before,
-        After = e.After,
+        Before = AuditRedaction.Redact(e.Before),
+        After = AuditRedaction.Redact(e.After),
+        Origin = origin,
+        Visibility = AuditRedaction.IsRestricted(e) ? AuditVisibility.Restricted : AuditVisibility.Standard,
     };
+}
+
+/// <summary>
+/// What the audit trail never keeps in the clear (FR-031a, T263): email addresses are hidden when the entry is made,
+/// and Keep-apart entries are restricted, so the list never names a pair.
+/// </summary>
+public static partial class AuditRedaction
+{
+    public const string Hidden = "[email hidden]";
+
+    public static string? Redact(string? text) => text is null ? null : Email().Replace(text, Hidden);
+
+    public static bool IsRestricted(IAuditableEvent e) =>
+        e.Subject.Contains("KeepApart", StringComparison.OrdinalIgnoreCase) || e.Action.Contains("KeepApart", StringComparison.OrdinalIgnoreCase);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"[^\s@/,;()<>""']+@[^\s@/,;()<>""']+\.[A-Za-z]{2,}")]
+    private static partial System.Text.RegularExpressions.Regex Email();
 }

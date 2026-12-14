@@ -43,13 +43,14 @@ public interface IClubNextNight
 /// SelectionModes and TableBuildingStrategies list what can be chosen, and MaxRanks is how many games each person ranks (read only).
 /// MeetingDay (the usual night) and StartTime are the starting day and time for a new series or one-off night;
 /// unlike the rest they are saved as given, so empty means the club has none.
+/// TimeZone is the club's IANA time zone ("Europe/Dublin"); the club has none built in and is read as UTC until it sets one (T206).
 /// </summary>
 public sealed record ClubDefaultsView(
     string ClubName, string Venue, TimeOnly ClosingTime, int? Tables, int? Capacity, string PhaseSchedule,
     string? SelectionMode = null, string? TableBuilding = null, BordaWeights? Points = null,
     int? NewcomerNights = null,
     IReadOnlyList<OptionChoiceView>? SelectionModes = null, IReadOnlyList<OptionChoiceView>? TableBuildingStrategies = null,
-    DayOfWeek? MeetingDay = null, TimeOnly? StartTime = null, int? MaxRanks = null);
+    DayOfWeek? MeetingDay = null, TimeOnly? StartTime = null, int? MaxRanks = null, string? TimeZone = null);
 
 /// <summary>One option a club can choose: its stored name, the name people read, and how it works.</summary>
 public sealed record OptionChoiceView(string Name, string DisplayName, string HowItWorks);

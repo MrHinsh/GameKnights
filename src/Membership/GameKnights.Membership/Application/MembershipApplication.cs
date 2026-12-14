@@ -155,7 +155,7 @@ public sealed class MembershipQueries(IMembershipRepository repo, ImportRun? imp
     public async Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct) =>
         (await repo.GetNewcomerMarkedAsync(ct)).ToDictionary(m => m.PersonId, m => m.NewcomerMark!.Value);
 
-    private static AuditEntryDto ToDto(AuditEntry a) => new(a.At, a.Actor, a.Channel, a.Action, a.Subject, a.Before, a.After);
+    private static AuditEntryDto ToDto(AuditEntry a) => new(a.At, a.Actor, a.Channel, a.Action, a.Subject, a.Before, a.After, a.Origin, a.Visibility);
 }
 
 /// <summary>
@@ -316,7 +316,7 @@ public sealed class WriteAuditTrail(IMembershipRepository repo) : IDomainEventHa
             return;
         }
 
-        repo.AddAudit(AuditEntry.From(domainEvent));
+        repo.AddAudit(AuditEntry.From(domainEvent, OriginContext.Current));
         await repo.SaveAsync(cancellationToken);
     }
 }
