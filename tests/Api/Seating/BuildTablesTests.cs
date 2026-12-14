@@ -194,6 +194,12 @@ public sealed class BuildTablesJourneyTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Put($"{N}/seating/draft/tables/{catanTable}", new { hostId = app.Casey.Value, minPlayers = 5, maxPlayers = 2 })
             .Refused(HttpStatusCode.BadRequest, "players-invalid");
     }
+}
+
+/// <summary>Running strategies on a night with no tables yet: the first build is taken, later ones are proposals (T208, T254, T280).</summary>
+public sealed class BuildTablesStrategiesTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string N => $"/api/game-nights/{app.Night.Value}";
 
     [Fact]
     [Covers("POST", "/api/game-nights/{id:guid}/seating/build")]
@@ -241,6 +247,25 @@ public sealed class BuildTablesJourneyTests(ApiApp app) : IClassFixture<ApiApp>
         var restored = await app.Organiser.Post($"{N}/seating/builds/{borda.Id}/restore").Ok<SeatingView>();
         Assert.Equal(borda.Tables, restored.Tables.Count);
         await app.Organiser.Post($"{N}/seating/builds/{Guid.NewGuid()}/restore").Refused(HttpStatusCode.NotFound, "build-not-found");
+    }
+}
+
+/// <summary>A second build never replaces the night's tables; it is kept as a proposal to compare (T208, row M55).</summary>
+public sealed class RebuildTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string N => $"/api/game-nights/{app.Night.Value}";
+
+    [Fact]
+    [Covers("POST", "/api/game-nights/{id:guid}/seating/build")]
+    public async Task A_second_build_is_kept_as_a_proposal()
+    {
+        var first = await app.Organiser.Post($"{N}/seating/build", new { strategy = "Borda" }).Ok<SeatingView>();
+        Assert.Equal("Borda", first.Board!.Method);
+        var tables = first.Tables.Select(t => (t.TableNo, t.GameName, Seats: string.Join(",", t.Seats.Select(s => s.Id)))).ToList();
+
+        var second = await app.Organiser.Post($"{N}/seating/build", new { strategy = "Stv", gamesToRun = 2 }).Ok<SeatingView>();
+        Assert.Equal(tables, second.Tables.Select(t => (t.TableNo, t.GameName, Seats: string.Join(",", t.Seats.Select(s => s.Id)))).ToList());
+        Assert.Single(second.Build.Proposals!, p => p.Strategy == "STV");
     }
 }
 
