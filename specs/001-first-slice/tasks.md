@@ -718,7 +718,7 @@ adds or changes a screen or moment adds its API operation and MCP tool, and the 
   tool already return every nomination. E2E test in `tests/E2E/OpenLinkJourneyTests.cs`: a second
   host sees the first host's games while nominating, from the night's page. Design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place and the later decisions in [docs/design-canvas/README.md](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
   - **Build (2026-12-10; board 1)**: the "Host games" button is in the "Coming along?" card; it opens the BGG search and the host's nominations in place, above "Games offered".
-- [ ] T232 [US3] A host can nominate a game that isn't on BGG (FR-012d, decided by Martin
+- [X] T232 [US3] A host can nominate a game that isn't on BGG (FR-012d, decided by Martin
   2026-12-10; NM-28 answered 2026-12-10): the host enters a name, minimum and maximum players and
   playing time, and may give weight, a link and a picture; it shows on the same game card with a
   "Not on BGG" label in place of the BGG link and rating, and a plain placeholder without a

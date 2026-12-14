@@ -346,7 +346,7 @@ public sealed class SeatingScreen(
             offered.FirstOrDefault(o => o.GameId == g)?.Hosts.FirstOrDefault(h => h.Host == host)?.Teaching == TeachingChoice.WillingToTeach;
         var items = BoardCheck.Check(
             s.Draft.Select(t => new BoardTable(t.TableNo, t.GameId, t.Host, t.MaxPlayers, t.Seats, Teaches(t.GameId, t.Host))).ToList(),
-            s.Unseated, s.SeatRules ?? [], s.Newcomers ?? [], voters.Ballots);
+            s.Unseated, s.SeatRules ?? [], s.Newcomers ?? [], voters.Ballots, s.NoWeight);
         string Name(PersonId p) => person(p).Name;
         string Where(int? no) => s.Draft.FirstOrDefault(t => t.TableNo == no) is { } t ? $"Table {t.TableNo}, {tableName(t.GameId, t.Host)}" : "";
         BoardItemView View(BoardItem i)
@@ -360,6 +360,7 @@ public sealed class SeatingScreen(
                 BoardItemKind.NotSeated => new("NotSeated", "○", $"{i.People.Count} {(i.People.Count == 1 ? "person" : "people")} not seated", null, i.People[0].Value, $"Seat {Name(i.People[0])} at…", i.People.Select(Name).ToList()),
                 BoardItemKind.NewcomerAtHeavyGame => new("NewcomerAtHeavyGame", "ⓘ", $"{Where(i.TableNo)}: {who} is new and this is a heavy game", i.TableNo, last?.Value, $"Move {who} to…", [who]),
                 BoardItemKind.NewcomerWithNoTeacher => new("NewcomerWithNoTeacher", "ⓘ", $"{Where(i.TableNo)}: {who} is new and nobody here teaches it", i.TableNo, last?.Value, $"Move {who} to…", [who]),
+                BoardItemKind.NoWeight => new("NoWeight", "ⓘ", $"{Where(i.TableNo)}: no weight, so Newcomers off heavy games doesn't apply here", i.TableNo, null, "", []),
                 _ => new("NeedsATeachWithNoTeacher", "ⓘ", $"{Where(i.TableNo)}: {who} needs a teach and nobody here teaches it", i.TableNo, last?.Value, $"Move {who} to…", [who]),
             };
         }

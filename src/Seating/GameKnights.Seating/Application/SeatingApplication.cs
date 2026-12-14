@@ -623,7 +623,8 @@ public sealed class ArrangeSeating(
             Newcomers: placement is null ? null : await placement.GetNewcomersAsync(plan.GameNightId, ct),
             AdoptedProposal: plan.AdoptedProposal?.Id,
             AdoptedStrategy: plan.AdoptedProposal?.Strategy,
-            HandChanges: plan.HandChanges));
+            HandChanges: plan.HandChanges,
+            NoWeight: placement is null ? null : await placement.GamesWithNoWeightAsync(plan.GameNightId, ct)));
     }
 }
 

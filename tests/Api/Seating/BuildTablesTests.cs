@@ -269,6 +269,38 @@ public sealed class RebuildTests(ApiApp app) : IClassFixture<ApiApp>
     }
 }
 
+/// <summary>A game with no weight on Build tables (FR-012d, T232): the weight policy doesn't apply to it, and Checks says so.</summary>
+public sealed class NoWeightHintTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string N => $"/api/game-nights/{app.Night.Value}";
+
+    [Fact]
+    [Covers("GET", "/api/game-nights/{id:guid}/seating/draft")]
+    public async Task A_table_whose_game_has_no_weight_gets_a_no_weight_hint_while_the_weight_policy_is_on()
+    {
+        // A game not on BGG, given no weight, nominated for a member and run at a table.
+        var frankie = app.NameOnly["Frankie"].Value;
+        await app.Organiser.Post($"{N}/nominations/for/{frankie}", new { preferred = false, notOnBgg = new { name = "Kitchen Table Quest", minPlayers = 2, maxPlayers = 5, playingTimeMinutes = 60 } }).Ok();
+        var offer = (await app.Organiser.Get($"{N}/seating/voters").Ok<BuildTablesView>()).Games.Single(g => g.GameName == "Kitchen Table Quest");
+        await app.Organiser.Put($"{N}/seating/games-that-run", new { offerIds = new[] { offer.OfferId } }).Ok<SeatingView>();
+
+        // No weight policy on: no hint.
+        await app.Organiser.Put($"{N}/seating/placement-rules", new PlacementRulesInput([new("NewcomersOffHeavyGames", false)])).Ok();
+        var off = await app.Organiser.Get($"{N}/seating/draft").Ok<SeatingView>();
+        Assert.DoesNotContain(off.Board!.Suggestions, s => s.Kind == "NoWeight");
+
+        // Newcomers off heavy games on for the night: the table is hinted, as a suggestion, not a problem.
+        await app.Organiser.Put($"{N}/seating/placement-rules", new PlacementRulesInput([new("NewcomersOffHeavyGames", true)])).Ok();
+        var on = await app.Organiser.Get($"{N}/seating/draft").Ok<SeatingView>();
+        var table = on.Tables.Single(t => t.GameName.StartsWith("Kitchen Table Quest", StringComparison.Ordinal)).TableNo;
+        var hint = Assert.Single(on.Board!.Suggestions, s => s.Kind == "NoWeight");
+        Assert.Equal(table, hint.TableNo);
+        Assert.Contains("no weight", hint.Text, StringComparison.Ordinal);
+        Assert.Null(hint.FixPerson);
+        Assert.DoesNotContain(on.Board.Problems, p => p.Kind == "NoWeight");
+    }
+}
+
 /// <summary>Publishing a night's tables (FR-025): the review, then members see first names only.</summary>
 public sealed class PublishTablesTests(ApiApp app) : IClassFixture<ApiApp>
 {
