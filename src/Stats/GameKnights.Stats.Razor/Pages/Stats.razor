@@ -92,15 +92,15 @@
                                 <li><span>@g.Name</span><strong>@g.Value</strong></li>
                             }
                         </ol>
-                        <p class="st-lbl">Offered but never run</p>
+                        <p class="st-lbl">Offered but never run, by votes</p>
                         @if (c.NeverRun.Count == 0)
                         {
-                            <p class="me-hint">Every game offered got a table.</p>
+                            <p class="me-hint">Every game voted for got a table.</p>
                         }
                         <ul class="st-list">
                             @foreach (var g in c.NeverRun)
                             {
-                                <li><span>@g.Name</span><span class="me-hint">offered @(g.Value)×</span></li>
+                                <li><span>@g.Name</span><span class="me-hint">@(g.Value) pts</span></li>
                             }
                         </ul>
                     </section>

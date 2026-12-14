@@ -12,7 +12,7 @@ namespace GameKnights.Stats.Mcp;
 public sealed class StatsTools
 {
     [McpServerTool(Name = "get_club_stats", ReadOnly = true, Idempotent = true)]
-    [Description("The club's stats for a year or all time, as last computed (UpdatedAt): nights, plays, unique games, tables a night, most played, most wanted by vote points (3, 2, 1), most nominated and offered but never run, hidden gems, games new to the club, how many seated voters got their 1st, 2nd or 3rd choice, attendance per night from sign-ups, average BGG weight by month, the top 5 hosts and play streaks. Years lists the years with stats. Members only.")]
+    [Description("The club's stats for a year or all time, as last computed (UpdatedAt): nights, plays, unique games, tables a night, most played, most wanted by vote points (3, 2, 1), most nominated, offered but never run (ranked and valued by vote points, then times nominated), hidden gems, games new to the club, how many seated voters got their 1st, 2nd or 3rd choice, attendance per night from sign-ups, average BGG weight by month, the top 5 hosts and play streaks. Years lists the years with stats. Members only.")]
     public static async Task<ClubStatsView> GetClubStats(
         IClubApi api,
         [Description("A year such as 2026, or \"all\" for all time; leave empty for the newest year with stats.")] string? year,

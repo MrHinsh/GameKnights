@@ -147,7 +147,7 @@ A history night's `nominations` and `ballots` (added 2026-12-12) are written to 
 report counts them as "Past nominations" and "Past ballots". Only what is missing is added: a host's nomination of a
 game already there, or a ballot for someone who already has one that night, is kept as it is. A ballot keeps only
 the games nominated that night (`top` as its ranks, `happy` as its OK marks). The stats then count them as any
-night's offers and votes (most wanted, most nominated, never run, hidden gems, got their pick). The export writes
+night's offers and votes (most wanted, most nominated, never run by vote points, hidden gems, got their pick). The export writes
 each past night's nominations and cast ballots (a host's untouched default ballot is not one), so a round trip keeps
 them. `tools/club-import` fills them from the weekly sign-up snapshots (`private/club-import/weekly/`).
 

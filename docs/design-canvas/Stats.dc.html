@@ -126,8 +126,8 @@ h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
           <h2 id="mn" class="sec">Most nominated</h2>
           <p class="help">Times a host offered it.</p>
           <ol class="list"><sc-for list="{{c.nominated}}" as="g" hint-placeholder-count="5"><li><span>{{g.name}}</span><strong>{{g.v}}</strong></li></sc-for></ol>
-          <p class="lbl" style="font-size: 12px">Offered but never run</p>
-          <ul class="list"><sc-for list="{{c.neverRun}}" as="g" hint-placeholder-count="4"><li><span>{{g.name}}</span><span class="help">offered {{g.v}}×</span></li></sc-for></ul>
+          <p class="lbl" style="font-size: 12px">Offered but never run, by votes</p>
+          <ul class="list"><sc-for list="{{c.neverRun}}" as="g" hint-placeholder-count="4"><li><span>{{g.name}}</span><span class="help">{{g.v}} pts</span></li></sc-for></ul>
         </section>
         <section class="card" aria-labelledby="hg">
           <h2 id="hg" class="sec">Hidden gems</h2>
@@ -339,7 +339,7 @@ class Component extends DCLogic {
       nights, plays, unique: pick(162, 171) || 248, avgTables: (plays / nights).toFixed(1),
       most: bars(most), wanted: bars(wanted),
       nominated: [['Brass: Birmingham', pick(19, 21) || 40], ['Ark Nova', pick(17, 20) || 37], ['Cascadia', pick(18, 16) || 34], ['Spirit Island', pick(14, 15) || 29], ['Heat: Pedal to the Metal', pick(9, 18) || 27]].map((r) => ({ name: r[0], v: r[1] })),
-      neverRun: [['Twilight Imperium: Fourth Edition', 6], ['Mage Knight', 5], ['Gloomhaven', 4], ['Food Chain Magnate', 3]].map((r) => ({ name: r[0], v: r[1] })),
+      neverRun: [['Twilight Imperium: Fourth Edition', 14], ['Mage Knight', 11], ['Gloomhaven', 9], ['Food Chain Magnate', 6]].map((r) => ({ name: r[0], v: r[1] })),
       gems: [['Spirit Island', 9.4, 3], ['Food Chain Magnate', 8.8, 0], ['Dune: Imperium', 8.1, 2], ['Keyflower', 7.6, 4], ['Root', 7.2, 1]].map((r) => ({ name: r[0], pts: r[1], run: r[2] })),
       newCount: pick(54, 38) || 92,
       newGames: y === '2025' ? ['Lost Ruins of Arnak', 'Heat: Pedal to the Metal', 'Cascadia', 'Ark Nova', 'Wavelength', 'Just One', 'Splendor', '7 Wonders'] : ['Vantage', 'The Crew: Mission Deep Sea', 'Dinosaur Island', 'Dune: Imperium', 'Keyflower', 'Patchwork', 'Terra Mystica', 'Root'],
