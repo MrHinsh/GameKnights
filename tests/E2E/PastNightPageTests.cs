@@ -185,7 +185,7 @@ public class PastNightPageTests(ScenarioApp app)
         await Assertions.Expect(page.Locator(".pn-when")).ToHaveTextAsync("18:30–22:30 · Test Venue");
         await Assertions.Expect(page.Locator(".pn-facts")).ToContainTextAsync("10 tables");
         await Assertions.Expect(page.Locator(".pn-facts")).ToContainTextAsync("42 people seated");
-        await Assertions.Expect(page.Locator(".pn-facts")).ToContainTextAsync("10 games offered");
+        await Assertions.Expect(page.Locator(".pn-facts")).ToContainTextAsync("34 games offered");
 
         var tables = page.Locator("ol.pn-tables > li");
         await Assertions.Expect(tables).ToHaveCountAsync(10);
@@ -199,8 +199,10 @@ public class PastNightPageTests(ScenarioApp app)
 
         await Assertions.Expect(tables.Filter(new() { HasText = "Vantage" }).Locator(".pn-players")).ToHaveTextAsync(new Regex("^Nina( P\\.)?, Oscar( R\\.)?, Violet( Y\\.)?$"));
         var games = page.Locator("ul.pn-games > li");
-        await Assertions.Expect(games).ToHaveCountAsync(10);
-        Assert.All(await games.AllInnerTextsAsync(), g => Assert.Contains("Ran", g, StringComparison.Ordinal));
+        // The night's sign-up sheet gives it its 13 hosts' nominations, so the page lists 34 games offered:
+        // the 10 that ran say so, the rest got no table.
+        await Assertions.Expect(games).ToHaveCountAsync(34);
+        Assert.Equal(10, (await games.AllInnerTextsAsync()).Count(g => g.Contains("Ran", StringComparison.Ordinal)));
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who came (42)" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("ul.pn-who > li")).ToHaveCountAsync(42);
         // Two people share a first name: the surname initial tells them apart.

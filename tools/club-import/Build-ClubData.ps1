@@ -30,7 +30,12 @@ param(
     [string]$Sources = (Join-Path $PSScriptRoot '../../private/club-import/sources.json'),
     [string]$RawDir = (Join-Path $PSScriptRoot '../../private/club-import/raw'),
     # Weekly sign-up snapshots (Save-WeeklySignUp.ps1): each past night's nominations and ballots.
-    [string]$WeeklyDir = (Join-Path $PSScriptRoot '../../private/club-import/weekly')
+    [string]$WeeklyDir = (Join-Path $PSScriptRoot '../../private/club-import/weekly'),
+    # What the past weeks left out (votes matching no game offered, games with no BGG id), with real names.
+    [string]$UnmatchedOut = (Join-Path $PSScriptRoot '../../private/club-import/weekly-unmatched.json'),
+    # Every game text typed in the sign-up sheet, matched once and kept (ClubSignUp.ps1, Read-GameMap). Only grows.
+    [string]$GameMap = (Join-Path $PSScriptRoot '../../private/club-import/game-map.json'),
+    [string]$BackupDir = (Join-Path $PSScriptRoot '../../private/backups/club-import')
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ClubSignUp.ps1')
@@ -47,6 +52,8 @@ $src = Get-Content $Sources -Raw | ConvertFrom-Json
 # can't change a game the file already has.
 $pins = @{}
 if ($GameIds -and (Test-Path $GameIds)) { (Get-Content $GameIds -Raw | ConvertFrom-Json -AsHashtable).GetEnumerator() | ForEach-Object { $pins[$_.Key] = $_.Value } }
+$sheetGames = Read-GameMap $GameMap
+$gameMapBefore = $sheetGames.Count
 if (-not $Organiser -and $src.signUp.PSObject.Properties['organiser']) { $Organiser = $src.signUp.organiser }
 if (-not $CurrentDate -and -not $Anonymise) {
     # This week's night: the next meeting day, today included.
@@ -88,6 +95,35 @@ function Get-ClubId([string]$Game, [int]$Year) {
         if (-not $clubIds.ContainsKey($y)) { continue }
         if ($clubIds[$y].ContainsKey($k)) { return $clubIds[$y][$k] }
         if ($clubIds[$y].ContainsKey($b)) { return $clubIds[$y][$b] }
+    }
+    $null
+}
+
+# Names already known locally, so a spelling of a known game isn't searched on BGG: the BGG cache's names (searched and
+# primary) by key. Returns @{ id; exact } (exact: the whole text's key matched), or $null.
+# A name the cache matched by a loose search (it has candidates) counts only if the game's name is the text's
+# (Get-GameMatchKey, subtitle allowed): an older run took the first hit, which was often another game.
+function Test-CachedMatch([string]$Name, $Cache) {
+    if (-not $Cache.candidates -or -not $Cache.candidates.ContainsKey($Name)) { return $true }
+    $g = $Cache.games["$($Cache.ids[$Name])"]
+    if (-not $g -or -not $g.name) { return $false }
+    $want = Get-GameMatchKey ((($Name -split '\s+\+\s+')[0]) -replace '\(.*?\)', '')
+    (Get-GameMatchKey $g.name) -eq $want -or (Get-GameMatchKey (($g.name -split ':')[0])) -eq $want
+}
+$localIds = @{}
+if ($BggCache -and (Test-Path $BggCache)) {
+    $cached = Get-Content $BggCache -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($g in $cached.games.Values) { if ($g.name) { $localIds[(Get-Key $g.name)] = [int]$g.bggId } }
+    foreach ($n in $cached.ids.Keys) { if ($cached.ids[$n] -and (Test-CachedMatch $n $cached)) { $localIds[(Get-Key $n)] = [int]$cached.ids[$n] } }
+}
+foreach ($y in $clubIds.Keys) { foreach ($k in $clubIds[$y].Keys) { if (-not $localIds.ContainsKey($k)) { $localIds[$k] = $clubIds[$y][$k] } } }
+function Get-LocalId([string]$Game) {
+    $k = Get-Key $Game
+    if (-not $k) { return $null }
+    if ($localIds.ContainsKey($k)) { return @{ id = $localIds[$k]; exact = $true } }
+    $b = Get-Key (((($Game -split '\s+\+\s+|\s+w/\s+|\s+with\s+')[0]) -replace '\(.*?\)', ''))
+    foreach ($c in @($b, ($b -replace '^the ', ''), ($b -replace '\s*(\d+(st|nd|rd|th) edition|edition|deluxe|big box|board ?game)$', ''))) {
+        if ($c -and $localIds.ContainsKey($c)) { return @{ id = $localIds[$c]; exact = $false } }
     }
     $null
 }
@@ -143,9 +179,11 @@ foreach ($y in $src.yearly) {
 $snapshots = @()
 if (-not $Anonymise -and $WeeklyDir -and (Test-Path $WeeklyDir)) {
     $snapshots = @(Get-ChildItem $WeeklyDir -Directory | Where-Object { $_.Name -match '^\d{4}-\d\d-\d\d$' -and (-not $CurrentDate -or $_.Name -lt $CurrentDate) } | Sort-Object Name | ForEach-Object {
-        $csv = Join-Path $_.FullName 'signup.csv'; $json = Join-Path $_.FullName 'signup.json'
+        $csv = Join-Path $_.FullName 'signup.csv'; $json = Join-Path $_.FullName 'signup.json'; $wk = Join-Path $_.FullName 'week.json'
         if ((Test-Path $csv) -and (Test-Path $json)) { throw "The snapshot of $($_.Name) has both signup.csv and signup.json: one per week." }
-        if (Test-Path $csv) { [pscustomobject]@{ Date = $_.Name; Sheet = (Read-SignUpSheet @(Import-Csv $csv -Header (1..16 | ForEach-Object { "c$_" }))); Json = $null } }
+        # week.json (the tab already read into hosts, attendees and votes) wins over the raw signup.csv beside it.
+        if (Test-Path $wk) { [pscustomobject]@{ Date = $_.Name; Sheet = (ConvertFrom-WeekJson (Get-Content $wk -Raw | ConvertFrom-Json)); Json = $null } }
+        elseif (Test-Path $csv) { [pscustomobject]@{ Date = $_.Name; Sheet = (Read-SignUpSheet @(Import-Csv $csv -Header (1..16 | ForEach-Object { "c$_" }))); Json = $null } }
         elseif (Test-Path $json) { [pscustomobject]@{ Date = $_.Name; Sheet = $null; Json = (Get-Content $json -Raw | ConvertFrom-Json) } }
     })
 }
@@ -156,10 +194,22 @@ $known = @($tables | ForEach-Object { Get-ClubId $_.Game ([int]$_.Date.Substring
 if ($current) { $known += @($current.hosts.games) }
 if ($sheet) { $unknown = @($unknown) + @($currentNames | Where-Object { -not (Get-ClubId $_ ([int]$src.signUp.year)) }) | Sort-Object -Unique }
 foreach ($snap in $snapshots | Where-Object Sheet) {
-    $names = @($snap.Sheet.Hosts | ForEach-Object Games) + @($snap.Sheet.Attendees | ForEach-Object Choices)
-    $unknown = @($unknown) + @($names | Where-Object { -not $pins.ContainsKey($_) -and -not (Get-ClubId $_ ([int]$snap.Date.Substring(0, 4))) }) | Sort-Object -Unique
+    # Only the hosts' games are searched on BGG: a vote is matched to a game offered that week by its name first,
+    # so searching every free-typed vote (thousands over the weeks) would only slow the build.
+    $names = @($snap.Sheet.Hosts | ForEach-Object Games)
+    $unknown = @($unknown) + @($names | Where-Object { -not $sheetGames.Contains($_.Trim()) -and -not $pins.ContainsKey($_) -and -not (Get-ClubId $_ ([int]$snap.Date.Substring(0, 4))) }) | Sort-Object -Unique
 }
-$bgg = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names $unknown -Ids $known -Cache $BggCache
+# A text the game map already holds is never searched again (an unresolved one waits for a hand answer).
+$unknown = @($unknown | Where-Object { -not $sheetGames.Contains("$_".Trim()) -and -not (Get-LocalId $_) })
+$searched = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+foreach ($u in $unknown) { [void]$searched.Add("$u".Trim()) }
+# Loose matches an older rule took (another game, often): searched again under the strict rule, once (then in the map).
+$refresh = @()
+if ($cached -and $cached.candidates) {
+    $refresh = @($cached.candidates.Keys | Where-Object { $cached.ids[$_] -and -not $sheetGames.Contains($_.Trim()) -and -not (Test-CachedMatch $_ $cached) })
+}
+foreach ($u in $refresh) { [void]$searched.Add("$u".Trim()) }
+$bgg = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names $unknown -Ids $known -Cache $BggCache -Refresh $refresh
 if ($sheet -and ($sheet.Hosts.Count -or $sheet.Attendees.Count)) {
     $week = ConvertTo-CurrentWeek $sheet $Organiser -Person { param($n) Get-Person $n } -ResolveGame {
         param($g)
@@ -182,12 +232,43 @@ if ($sheet -and ($sheet.Hosts.Count -or $sheet.Attendees.Count)) {
         Write-Host "  skipped: $($g.Count) $($g.Name) entries match no game offered or have no BGG id"
     }
 }
+# A game text from the sign-up sheet: the game map first; a text new to it is matched automatically (pins, the club's
+# ids, the BGG cache) and added, matched or unresolved, so the next run reuses it and a wrong match is fixed once.
+function Resolve-SheetGame([string]$Game, [int]$Year) {
+    $t = $Game.Trim()
+    if (-not $t) { return $null }
+    if ($sheetGames.Contains($t)) { return $sheetGames[$t].bggId }
+    if ($pins.ContainsKey($Game)) { return $pins[$Game] }
+    # Sent to BGG this run but the search failed (no answer): leave it out of the map so the next run tries again.
+    $cachedName = @($bgg.ids.Keys | Where-Object { $_ -eq $t }) | Select-Object -First 1
+    if ($searched.Contains($t) -and -not $cachedName -and -not (Get-ClubId $t $Year) -and -not (Get-LocalId $t)) { return $null }
+    $sheetGames[$t] = New-GameMapEntry $t {
+        param($n)
+        $id = Get-ClubId $n $Year
+        if (-not $id) {
+            $hit = @($bgg.ids.Keys | Where-Object { $_ -eq $n -and $bgg.ids[$_] }) | Select-Object -First 1
+            if ($hit -and (Test-CachedMatch $hit $bgg)) { $id = [int]$bgg.ids[$hit] }
+        }
+        if (-not $id) { $l = Get-LocalId $n; if ($l) { $id = $l.id; if (-not $l.exact) { $script:loose = $true } } }
+        $id
+    }
+    # A match by a shortened or partial name: Martin confirms it once.
+    if ($script:loose -and $sheetGames[$t].bggId) { $sheetGames[$t].check = $true }
+    $script:loose = $false
+    # What BGG's loose search offered, for Martin to pick from (a later answer by hand replaces the entry).
+    $cand = if ($bgg.candidates) { @($bgg.candidates.Keys | Where-Object { $_ -eq $t } | ForEach-Object { , $bgg.candidates[$_] } | Select-Object -First 1) }
+    if ($cand -and ($sheetGames[$t].unresolved -or $sheetGames[$t].check)) { $sheetGames[$t].candidates = @($cand[0]) }
+    $sheetGames[$t].bggId
+}
+$keepMatch = { param($text, $id) $t = "$text".Trim(); if ($t -and -not $sheetGames.Contains($t)) { $sheetGames[$t] = [ordered]@{ bggId = [int]$id; expansions = @(); auto = $true } } }
 function Get-GameId([string]$Game, [string]$Date) {
     if ($pins.ContainsKey($Game)) { return $pins[$Game] }
+    $t = $Game.Trim()
+    # A hand answer in the game map wins; then the club's own id for that year; then the map (matching new texts).
+    if ($sheetGames.Contains($t) -and -not $sheetGames[$t].auto) { return $sheetGames[$t].bggId }
     $id = Get-ClubId $Game ([int]$Date.Substring(0, 4))
     if ($id) { return $id }
-    if ($bgg.ids.ContainsKey($Game) -and $bgg.ids[$Game]) { return [int]$bgg.ids[$Game] }
-    $null
+    Resolve-SheetGame $Game ([int]$Date.Substring(0, 4))
 }
 
 $history = foreach ($night in $tables | Sort-Object Date | Group-Object Date) {
@@ -212,16 +293,12 @@ if ($snapshots) {
     $byDate = @{}
     foreach ($n in $history) { $byDate[$n.date] = $n }
     $pastNoms = 0; $pastBallots = 0; $pastSkipped = 0
+    $unmatched = [System.Collections.Generic.List[string]]::new()
     foreach ($snap in $snapshots) {
         $year = [int]$snap.Date.Substring(0, 4)
-        $week = ConvertTo-PastWeek $snap -Person { param($n) Get-Person $n } -ResolveGame {
-            param($g)
-            if ($pins.ContainsKey($g)) { return $pins[$g] }
-            $id = Get-ClubId $g $year
-            if (-not $id) { $id = @($bgg.ids.Keys | Where-Object { $_ -eq $g -and $bgg.ids[$_] } | ForEach-Object { [int]$bgg.ids[$_] })[0] }
-            $id
-        }
+        $week = ConvertTo-PastWeek $snap -Person { param($n) Get-Person $n } -OnMatch $keepMatch -ResolveGame { param($g) Resolve-SheetGame $g $year }
         $pastSkipped += $week.Skipped
+        foreach ($s in $week.SkippedList) { $unmatched.Add("$($snap.Date) $s") }
         $noms = $week.Nominations; $ballots = $week.Ballots
         if (-not $noms.Count -and -not $ballots.Count) { continue }
         $n = $byDate[$snap.Date]
@@ -236,7 +313,13 @@ if ($snapshots) {
         $pastNoms += @($noms.games).Count; $pastBallots += $ballots.Count
         Write-Host "  past week $($snap.Date): $(@($noms.games).Count) nominations by $($noms.Count) hosts, $($ballots.Count) ballots"
     }
-    if ($pastSkipped) { Write-Host "  past weeks: $pastSkipped entries match no game offered or have no BGG id" }
+    if ($pastSkipped) {
+        Write-Host "  past weeks: $pastSkipped entries match no game offered or have no BGG id (listed, with real names, in $(Split-Path $UnmatchedOut -Leaf))"
+        foreach ($g in $unmatched | Group-Object { if ($_ -match '^\S+ (\w+) .*?: (\w+) ') { "$($Matches[1]) $($Matches[2])" } }) { Write-Host "    $($g.Count) $($g.Name)" }
+    }
+    # Every entry left out, so none is dropped silently. It names real people: private/ only.
+    if ($UnmatchedOut) { @($unmatched) | ConvertTo-Json | Set-Content $UnmatchedOut -Encoding utf8 }
+    Write-Host "  past weeks in all: $pastNoms nominations, $pastBallots ballots"
     $missing = @($known | Where-Object { $_ -and -not $bgg.games.ContainsKey("$_") } | Sort-Object -Unique)
     if ($missing) { $more = & (Join-Path $PSScriptRoot 'Resolve-BggGames.ps1') -Names @() -Ids $missing -Cache $BggCache; foreach ($k in $more.games.Keys) { $bgg.games[$k] = $more.games[$k] } }
 }
@@ -286,6 +369,13 @@ if (-not $Anonymise -and (Test-Path $listsFile)) {
     $doc.bggUsernames = $usernames
     Write-Host "  BGG usernames: $($usernames.Count) members ($notMember rows name nobody in the club, $notUser links are not a BGG user, $shared shared lists given to the first named)"
 }
+if ($GameMap -and $sheetGames.Count -ne $gameMapBefore) {
+    . (Join-Path $PSScriptRoot 'ClubPeople.ps1')
+    Backup-PrivateFile $GameMap $BackupDir
+    Save-GameMap $sheetGames $GameMap
+}
+$gm = @($sheetGames.Values)
+Write-Host "  game map: $($gm.Count) texts ($($sheetGames.Count - $gameMapBefore) new): $(@($gm | Where-Object { $_.bggId -and -not $_.auto }).Count) matched by hand, $(@($gm | Where-Object { $_.bggId -and $_.auto }).Count) automatically, $(@($gm | Where-Object { $_.unresolved }).Count) unresolved, $(@($gm | Where-Object { $_.notOnBgg }).Count) club games not on BGG, $(@($gm | Where-Object { -not $_.bggId -and -not $_.unresolved -and -not $_.notOnBgg }).Count) no game"
 $doc | ConvertTo-Json -Depth 8 | Set-Content $Out -Encoding utf8
 $t = @($history.tables)
 Write-Host "  ${Out}: $($people.Count) people, $(@($history).Count) nights, $($t.Count) tables ($(@($t | Where-Object { -not $_.bggId }).Count) without a game id), $($doc.games.Count) games"

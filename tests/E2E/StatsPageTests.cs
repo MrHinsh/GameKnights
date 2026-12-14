@@ -206,10 +206,10 @@ public class StatsPageTests(StatsApp app)
             }
         }
 
-        // The scenario's history has no ballots, so this night is the year's only one with votes.
+        // The scenario's past nights carry their ballots too, so publishing this night adds its picks to theirs.
         Assert.True(seated > 0);
-        Assert.Equal(new PickShares(seated, first, second, third, none), app.After.Picks);
-        Assert.Equal(PickShares.Empty, app.Before.Picks);
+        var b4 = app.Before.Picks;
+        Assert.Equal(new PickShares(b4.Seated + seated, b4.First + first, b4.Second + second, b4.Third + third, b4.None + none), app.After.Picks);
     }
 
     [Fact]
