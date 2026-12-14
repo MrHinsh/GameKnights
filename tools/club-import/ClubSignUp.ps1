@@ -78,17 +78,39 @@ function Read-GameMap([string]$Path) {
 }
 
 # The map entry for a text not yet in it. $Resolve: { param($name) bggId or $null } (the automatic match). A
-# "base + expansion" text is the base's id with each matched expansion's id.
-function New-GameMapEntry([string]$Text, [scriptblock]$Resolve) {
+# text naming more than one ("A + B", "A & B", "A / B", "A plus B expansion") is split when the whole text is no game:
+# a part whose BGG name starts with the first game's name ("Scythe: The Wind Gambit" after "Scythe") is its expansion,
+# any other matched part is a separate game (`games`, the first game first). $GameName: { param($bggId) BGG name }.
+# A part that matches nothing marks the entry `check` for a person to confirm.
+function New-GameMapEntry([string]$Text, [scriptblock]$Resolve, [scriptblock]$GameName = { param($i) $null }) {
     $id = & $Resolve $Text
-    $parts = @($Text -split '\s+\+\s+' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    $expansions = @()
+    $parts = @($Text -split '\s+\+\s+|\s+&\s+|\s*/\s*|\s*\|\s*|\s+plus\s+' | ForEach-Object { ($_ -replace '(?i)\s*\bexpansion\b\s*', ' ').Trim() } | Where-Object { $_ })
+    # The whole text is one game ("Oranges & Lemons"), unless its first part alone is that same game ("A + B").
+    if ($id -and ($parts.Count -lt 2 -or [int](& $Resolve $parts[0]) -ne [int]$id)) { return [ordered]@{ bggId = [int]$id; expansions = @(); auto = $true } }
     if ($parts.Count -gt 1) {
-        if (-not $id) { $id = & $Resolve $parts[0] }
-        $expansions = @($parts | Select-Object -Skip 1 | ForEach-Object { & $Resolve $_ } | Where-Object { $_ -and $_ -ne $id } | ForEach-Object { [int]$_ } | Select-Object -Unique)
+        $first = & $Resolve $parts[0]
+        if ($first) {
+            $base = Get-GameMatchKey (& $GameName $first)
+            $expansions = [System.Collections.Generic.List[int]]::new(); $games = [System.Collections.Generic.List[int]]::new(); $games.Add([int]$first)
+            $missed = $false
+            foreach ($p in $parts | Select-Object -Skip 1) {
+                $pid2 = & $Resolve $p
+                if (-not $pid2) {
+                    # "Scythe & Wind Gambit": the expansion named without its base.
+                    $pid2 = & $Resolve "$(& $GameName $first): $p"
+                    if ($pid2) { $expansions.Add([int]$pid2); continue }
+                    $missed = $true; continue
+                }
+                if ($base -and (Get-GameMatchKey (& $GameName $pid2)).StartsWith($base) -and [int]$pid2 -ne [int]$first) { $expansions.Add([int]$pid2) }
+                elseif ([int]$pid2 -notin $games) { $games.Add([int]$pid2) }
+            }
+            $e = [ordered]@{ bggId = [int]$first; expansions = @($expansions); auto = $true }
+            if ($games.Count -gt 1) { $e.games = @($games) }
+            if ($missed) { $e.check = $true }
+            return $e
+        }
     }
-    if ($id) { [ordered]@{ bggId = [int]$id; expansions = $expansions; auto = $true } }
-    else { [ordered]@{ bggId = $null; expansions = @(); unresolved = $true } }
+    [ordered]@{ bggId = $null; expansions = @(); unresolved = $true }
 }
 
 # Writes the map with the entries added this run after the ones it had, each kept as it was.
@@ -157,6 +179,8 @@ function ConvertTo-CurrentWeek($Sheet, [string]$Organiser, [scriptblock]$Resolve
         if ($offered.Contains($k)) { return $offered[$k] }
         $hits = @($offered.Keys | Where-Object { $_.StartsWith("$k ") -or $k.StartsWith("$_ ") -or ($Loose -and " $_ " -like "* $k *") } | ForEach-Object { $offered[$_] } | Select-Object -Unique)
         if ($hits.Count -eq 1) { return $hits[0] }
+        # A comment is free text: only a game offered that week is read from it, and it never becomes a game name.
+        if ($Loose) { return $null }
         $id = & $ResolveGame $Name
         if ($id -and [int]$id -in $offeredIds) { return [int]$id }
         $null

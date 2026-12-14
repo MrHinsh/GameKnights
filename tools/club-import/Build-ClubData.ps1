@@ -251,7 +251,7 @@ function Resolve-SheetGame([string]$Game, [int]$Year) {
         }
         if (-not $id) { $l = Get-LocalId $n; if ($l) { $id = $l.id; if (-not $l.exact) { $script:loose = $true } } }
         $id
-    }
+    } { param($i) if ($i -and $bgg.games.ContainsKey("$i")) { $bgg.games["$i"].name } }
     # A match by a shortened or partial name: Martin confirms it once.
     if ($script:loose -and $sheetGames[$t].bggId) { $sheetGames[$t].check = $true }
     $script:loose = $false

@@ -166,12 +166,18 @@ Describe 'A week.json snapshot' {
 
 Describe 'The game map' {
     It 'matches a base and its expansions, marks automatic matches, keeps an unresolved text, and keeps entries as they were' {
-        $ids = @{ 'Game Eleven' = 11; 'Expansion Twelve' = 12 }
+        $ids = @{ 'Game Eleven' = 11; 'Game Eleven: Twelve' = 12; 'Game Ninety' = 90 }
+        $names = @{ 11 = 'Game Eleven'; 12 = 'Game Eleven: Twelve'; 90 = 'Game Ninety' }
         $resolve = { param($n) $ids[$n] }
-        $e = New-GameMapEntry 'Game Eleven + Expansion Twelve' $resolve
+        $name = { param($i) $names[[int]$i] }
+        $e = New-GameMapEntry 'Game Eleven + Twelve Expansion' $resolve $name
         $e.bggId | Should -Be 11
         @($e.expansions) | Should -Be @(12)
         $e.auto | Should -BeTrue
+        $two = New-GameMapEntry 'Game Eleven & Game Ninety' $resolve $name
+        @($two.games) | Should -Be @(11, 90)
+        @($two.expansions).Count | Should -Be 0
+        (New-GameMapEntry 'Game Eleven & Nothing Known' $resolve $name).check | Should -BeTrue
         $u = New-GameMapEntry 'Nothing Like Any Game' $resolve
         $u.bggId | Should -BeNullOrEmpty
         $u.unresolved | Should -BeTrue
