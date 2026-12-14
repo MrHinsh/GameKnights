@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build tables v3 (APPROVED, phone first): one workspace – South Side Board Games</title>
+<style>
+:root{--paper:#0b0b0b;--surface:#1a1a1a;--ink:#ffffff;--ink-muted:#bdbdbd;--line:#333333;--bar:#0b0b0b;--bar-ink:#ffffff;--accent:#fdb515;--accent-ink:#0b0b0b;--link:#fdb515;--focus:#fdb515;--ok:#6fcf86;--warn:#f5b65a;--warn-bg:#2b2112;--no:#ff8a80;--no-bg:#2e1513;--radius:10px;--font-head:Outfit,"Segoe UI",system-ui,sans-serif;--font-body:Inter,"Segoe UI",system-ui,sans-serif}
+:root{--bg:var(--paper);--panel:var(--surface);--card:var(--surface);--muted:var(--ink-muted);--blue:var(--link);--bad:var(--no);--r:var(--radius);font-family:var(--font-body)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:14px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:32px}
+button:hover{border-color:var(--ink-muted)}button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.ghost{background:transparent;border-color:transparent}button[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 20px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.grow{flex:1}
+h1{margin:0;font-size:22px}h1 span{color:var(--blue)}.crumb{color:var(--muted);font-size:12px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--line);box-shadow:inset 0 -2px 0 var(--accent)}.seg button.na{color:var(--ink-muted)}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px}
+.stat b{font-size:14px}
+.layout{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0;min-height:calc(100vh - 120px)}
+.drawer{width:0;overflow:hidden;transition:width .15s;background:var(--panel);border-right:1px solid var(--line)}
+.drawer.open{width:340px}.drawer.right{border-right:0;border-left:1px solid var(--line)}.drawer .in{width:340px;padding:12px;height:calc(100vh - 120px);overflow:auto}
+.main{padding:14px 20px 140px}
+.banner{border-radius:var(--r);padding:10px 12px;margin-bottom:12px;display:none}
+.banner.show{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.preview{background:color-mix(in srgb,var(--link) 15%,var(--surface));border:1px solid var(--blue)}.banner.why{background:var(--warn-bg);border:1px solid var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.grid{grid-template-columns:1fr}.drawer.open{width:100%}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-height:150px;position:relative}
+.card.drop{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--link) 35%,transparent)}.card.bad{border-color:var(--bad)}.card.low{border-color:var(--warn)}
+.card.focus{outline:2px solid var(--accent);outline-offset:1px}
+.ct{display:flex;gap:6px;align-items:flex-start}.ct .n{font-weight:650;font-size:15px;flex:1}
+.no{color:var(--muted);font-size:12px;min-width:22px}
+.cap{height:5px;background:var(--line);border-radius:3px;margin:6px 0}.cap i{display:block;height:5px;border-radius:3px;background:var(--ok)}
+.meta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--line);border:1px solid transparent;border-radius:16px;padding:3px 9px;font-size:13px;cursor:grab;user-select:none}
+.chip:hover{border-color:var(--ink-muted)}.chip.sel{border-color:var(--accent);background:var(--warn-bg)}
+.chip .b{font-size:10px;border-radius:8px;padding:0 5px;background:var(--line);color:var(--ink)}
+.b.r1{background:color-mix(in srgb,var(--ok) 25%,var(--surface));color:var(--ok)}.b.r2{background:color-mix(in srgb,var(--link) 25%,var(--surface));color:var(--link)}.b.r3{background:var(--warn-bg);color:var(--warn)}.b.ok{background:var(--line);color:var(--ink-muted)}.b.no{background:var(--no-bg);color:var(--no)}.b.h{background:var(--accent);color:var(--accent-ink)}
+.chip .x{opacity:0;font-size:12px;color:var(--muted);cursor:pointer}.chip:hover .x{opacity:1}
+.cmenu{display:none;gap:4px;margin-top:8px;flex-wrap:wrap}.card:hover .cmenu,.card.focus .cmenu{display:flex}.cmenu button{font-size:12px;min-height:26px;padding:2px 8px}
+.flag{font-size:12px;margin-top:6px}.flag.bad{color:var(--bad)}.flag.sug{color:var(--link)}
+.tray{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px 20px;z-index:6}
+.tray.drop{background:color-mix(in srgb,var(--link) 10%,var(--surface))}
+.gitem{border-bottom:1px solid var(--line);padding:8px 0}.gitem .gt{display:flex;gap:8px;align-items:center}
+.gitem .gn{flex:1;font-weight:600}.pts{font-weight:700;color:var(--accent)}
+.voters{font-size:12px;color:var(--muted);margin:4px 0 0 28px;display:none}.gitem.exp .voters{display:block}
+.prob{background:var(--card);border-radius:8px;padding:8px;margin:6px 0;font-size:13px}.prob.p{border-left:3px solid var(--bad)}.prob.s{border-left:3px solid var(--blue)}
+.pop{position:fixed;z-index:20;background:var(--line);border:1px solid var(--ink-muted);border-radius:8px;padding:6px;min-width:220px;max-height:60vh;overflow:auto;display:none;box-shadow:0 8px 24px color-mix(in srgb,var(--paper) 55%,transparent)}
+.pop button{display:flex;width:100%;justify-content:space-between;border:0;background:transparent;text-align:left}.pop button:hover{background:var(--line)}
+.modal{position:fixed;inset:0;background:color-mix(in srgb,var(--paper) 65%,transparent);z-index:30;display:none;align-items:center;justify-content:center}.modal.show{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(520px,92vw)}
+.hist{font-size:12px;padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--line);border:1px solid var(--ink-muted);padding:8px 14px;border-radius:8px;display:none;z-index:40}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.ph{display:none}
+@media(max-width:700px){
+.top{padding:8px 12px}.crumb,#stFirst,#sState,#sLimit{display:none}
+h1{font-size:18px}.top>.row:first-child{gap:6px}.stat{padding:3px 8px}
+.ph{display:inline-flex}
+.toolrow{display:none!important}
+.toolrow.sheet{display:flex!important;position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:14px 12px 24px;flex-direction:column;align-items:stretch;gap:8px;max-height:80vh;overflow:auto}
+.toolrow.sheet .grow{display:none}.toolrow.sheet button{min-height:44px;text-align:left}.toolrow.sheet .seg{display:flex}.toolrow.sheet .seg button{flex:1;text-align:center}
+.layout{display:block}.drawer{position:fixed;inset:0;z-index:28;width:100%!important;display:none}.drawer.open{display:block}.drawer .in{width:100%;height:100vh}
+.main{padding:10px 12px 90px}.card{min-height:0}.cmenu{display:none!important}.card.focus .cmenu{display:flex!important}
+.cmenu button{min-height:40px}.chip{padding:6px 10px}
+.tray{padding:8px 12px}.tray:not(.exp) .small,.tray:not(.exp) .chips,.tray:not(.exp) label{display:none}
+.tray .row b{cursor:pointer}
+.scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--paper) 55%,transparent);z-index:24}
+}
+.kbd{border:1px solid var(--ink-muted);border-radius:4px;padding:0 4px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="row">
+    <div>
+      <div class="crumb">Organise › Build tables · prototype with tonight's data (anonymised names)</div>
+      <h1>Monday <span>14 December</span></h1>
+    </div>
+    <span class="grow"></span>
+    <span class="stat"><b id="sSeated"></b> seated</span>
+    <span class="stat"><b id="sTables"></b> tables <span class="muted" id="sLimit"></span></span>
+    <span class="stat" id="stFirst"><b id="sFirst"></b> got their 1st choice</span>
+    <span class="stat" id="sState">Draft · not published</span>
+    <button class="ph" id="tools">☰ Tools</button>
+    <button class="primary" id="publish">Publish</button>
+  </div>
+  <div class="row toolrow" id="toolrow" style="margin-top:8px">
+    <button id="tGames">☰ Games by points <span class="muted" id="gCount"></span></button>
+    <span class="muted small" style="margin-left:6px">Auto build</span>
+    <div class="seg" id="seg"></div>
+    <button id="rebuild" title="Run the selected method again">↻ Rebuild</button>
+    <span class="muted small" id="methodLine"></span>
+    <span class="grow"></span>
+    <button class="ghost" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+    <button class="ghost" id="redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+    <button class="ghost" id="addTable">＋ Table</button>
+    <button class="ghost" id="clear">Clear all</button>
+    <button id="tProb">⚠ Checks <span id="pCount"></span></button>
+    <button class="ghost" id="tHist">History</button>
+    <button class="ghost" id="help" aria-label="Keyboard help">?</button>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="drawer" id="games"><div class="in">
+    <div class="row"><b class="grow">Games by points</b><button class="ghost" data-close="games">✕</button></div>
+    <div class="muted small" style="margin:4px 0 8px">1st 3 · 2nd 2 · 3rd 1 · OK 0.5. Tick a game to run it; untick to drop its table. Click a row to see who voted.</div>
+    <div class="row small" style="margin-bottom:6px"><label><input type="checkbox" id="onlyRun"> Running only</label><span class="grow"></span><span class="muted" id="limitNote"></span></div>
+    <div id="gList"></div>
+  </div></aside>
+
+  <main class="main">
+    <div class="banner why" id="why"></div>
+    <div class="banner preview" id="preview"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <aside class="drawer right" id="probs"><div class="in">
+    <div class="row"><b class="grow">Checks</b><button class="ghost" data-close="probs">✕</button></div>
+    <div class="muted small" style="margin:4px 0">Problems are counted when you publish. Suggestions are hints. Nothing blocks publishing.</div>
+    <div id="pList"></div>
+    <div class="row" style="margin-top:14px"><b class="grow">History</b></div>
+    <div id="hList"></div>
+  </div></aside>
+</div>
+
+<div class="tray" id="tray">
+  <div class="row"><b>Not seated (<span id="uCount"></span>)</b><span class="muted small">Drag a name onto a table, or click it and pick a table. Drop a seated name here to unseat.</span>
+  <span class="grow"></span><label class="small"><input type="checkbox" id="fitFocus"> Only those who voted for the focused table</label></div>
+  <div class="chips" id="uList"></div>
+</div>
+
+<div class="pop" id="pop"></div>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PTS={r1:3,r2:2,r3:1,ok:.5};
+const G=[
+["Galactic Cruise","Hannah Hughes",1,4,["Bella N.","Katie","Hannah","Rory L.","Rosie","William"],["Grace","Maya"],[],["Eve"],1,"Hannah"],
+["Santa's Workshop (Second Edition)","Jasmine Jennings",2,5,["Alex","Isla","Jasmine","Leo","Samuel"],["Amber","Kieran"],["Dylan","Quinn","Rory J."],[],1,"Jasmine"],
+["Smartphone Inc.","Ethan Ellis",2,4,["Chloe","Dylan","Nina","Tara"],["Ethan","Katie","Mason"],["Finn"],["Bella N.","Ben","Eve","Isla","Yasmin"],0],
+["Molly House","Bella Baker",3,5,["Amber","Grace","Quinn","Zach"],["Bella B."],[],["Ben","Dylan","Katie","Maya"],0],
+["Amun-Re","Mason Marsh",3,5,["Harvey","Mason"],["Bella N.","Chloe","Finn"],["Priya K."],["Yasmin"],1,"Mason"],
+["Luthier","Ethan Ellis",1,4,["Ethan","Kieran","Maya"],["Dylan"],[],["Amber","Eve","George","Katie","Yasmin"],1,"Ethan"],
+["Greenwood","Bella Baker",1,4,["Bella B.","Eve"],["Quinn","Tara"],["Ethan"],["Alex","Bella N.","Leo","Maya"],1,"Bella B."],
+["Planet Unknown","Alex Archer",1,6,[],["Alex","Eve","Umar","Violet","Yasmin"],["Callum","Isla"],[],1,"Alex"],
+["Lords of Waterdeep","Isaac Irving",2,5,["Finn","Priya K."],["George"],["Isaac","Zach"],["Eve","Katie","Leo"],0],
+["Terraforming Mars","Alex Archer",1,5,["Isaac"],["Zach"],["Jack","Katie","Kieran"],["Alex","Eve","Finn","George","Leo","Rosie"],0],
+["Cascadia","Callum Carter",1,4,["Callum","Oscar"],[],["Tara"],["Amber","Ethan","George","Isla","Jack","Mason","Umar"],0],
+["Rebirth","Lily Lawson",2,4,[],["Priya I.","Rory L.","Samuel"],["Lily"],["Alex","Ben","George","Maya"],1,"Lily"],
+["Fromage","Callum Carter",1,4,[],["Oscar","Rory J."],["Mason","Rory L."],["Amber","Eve","George","Yasmin"],0],
+["Mechs vs. Minions","Daisy Dawson",2,4,["Daisy","Umar"],[],["Nina"],["Grace","Isla"],1,"Daisy"],
+["Reign of Cthulhu","Freya Fletcher",1,4,["Olivia"],["Freya"],["Amber","George"],["Eve","Priya I."],0],
+["Codenames: Critical Role Adventures","Alex Archer",2,8,["Jack"],["Priya K."],["Alex","Grace"],["Dylan","Mason"],0],
+["Flamme Rouge","Daisy Dawson",2,6,["Rory J."],["Daisy"],[],["Freya","George","Priya I.","Umar","Violet"],0],
+["The Fox Experiment","Isaac Irving",1,4,[],["Isaac","Jasmine"],["Priya I."],["Eve","George","Mason","Rory J.","Yasmin"],1,"Isaac"],
+["Glass Road","George Grant",1,4,["George"],["Jack","Nina"],[],["Rory J."],1,"George"],
+["Space Cadets","Hannah Hughes",3,6,["Ben","Priya I."],[],["Hannah"],[],0],
+["Sankoré: The Pride of Mansa Musa","Hannah Hughes",2,4,[],["Hannah","William"],["Eve","Rosie"],["Bella N.","Yasmin"],0],
+["Salton Sea","Lily Lawson",1,4,[],["Leo","Lily"],["Chloe","Maya"],["Eve","George"],0],
+["Salamandra","Callum Carter",1,4,["Yasmin"],["Callum"],["Oscar"],["Bella N."],1,"Callum"],
+["Cosmoctopus","Freya Fletcher",1,4,["Freya"],["Harvey"],[],["George","Priya I.","Yasmin"],1,"Freya"],
+["Takenoko","Daisy Dawson",2,4,[],["Isla"],["Daisy","Umar","Violet"],["George"],0],
+["Looot","Freya Fletcher",2,4,[],[],["Freya","Harvey","William"],["George","Jasmine","Umar","Violet"],0],
+["The Cost","Lily Lawson",2,4,["Lily"],[],["Yasmin"],[],0],
+["Forbidden Desert","Mason Marsh",2,5,[],["Ben","Olivia"],[],[],0],
+["Camel Up","Mason Marsh",3,8,["Violet"],[],["Olivia"],[],0],
+["WunderWaffen","Kieran Kemp",2,4,[],["Rosie"],[],[],0],
+["Autobahn","Kieran Kemp",1,4,[],[],["Bella N."],["George"],1,"Kieran"],
+["Tammany Hall","Isaac Irving",3,5,[],[],[],["Isaac"],0],
+["Hamlet: The Village Building Game","Kieran Kemp",1,4,[],[],[],[],0]
+].map((g,i)=>({id:i,name:g[0],host:g[1],hostFirst:g[1].split(" ")[0]==="Bella"?(g[1]==="Bella Baker"?"Bella B.":"Bella N."):g[1].split(" ")[0],min:g[2],max:g[3],r1:g[4],r2:g[5],r3:g[6],ok:g[7],runs:!!g[8]}));
+G.forEach(g=>{g.points=g.r1.length*3+g.r2.length*2+g.r3.length+g.ok.length*.5;if(g.hostFirst==="Hannah")g.hostFirst="Hannah"});
+const NEW=new Set(["Rory L.","Ben"]);const KEEPAPART=[["Zach","Oscar"]];
+const TEACH={"Galactic Cruise":"Host teaches","Rebirth":"Watch a video","Amun-Re":"Host teaches"};
+const people=new Set();G.forEach(g=>["r1","r2","r3","ok"].forEach(k=>g[k].forEach(p=>people.add(p))));G.forEach(g=>{if(g.runs)people.add(g.hostFirst)});
+const P=[...people].sort();
+const INIT={"0":["Hannah","Rosie","William","Katie"],"1":["Jasmine","Samuel","Isla","Leo","Amber"],"4":["Mason","Harvey","Chloe","Finn","Bella N."],"5":["Ethan","Maya","Dylan"],"6":["Bella B.","Eve","Quinn","Tara"],"7":["Alex","Violet"],"11":["Lily","Priya I.","Rory L.","Ben"],"13":["Daisy","Umar","Grace"],"17":["Isaac"],"18":["George","Nina","Jack","Rory J."],"22":["Callum","Yasmin","Oscar"],"23":["Freya"],"30":["Kieran"]};
+let S={tables:[],method:"Borda",published:false,handChanges:0};
+let hist=[],fut=[],focus=null,sel=null,previewSnap=null;
+const HISTORY=[["10:08","Points (Borda)","13 tables · 40 seated · 19 first choices"],["10:09","By hand","Cleared: 0 seated"],["10:09","Points (Borda)","13 tables · 40 seated · 19 first choices · on the board"]];
+const LIMIT=14;
+function fromInit(){S.tables=Object.keys(INIT).map(k=>({g:+k,seats:INIT[k].slice()}))}
+fromInit();
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+function save(){hist.push(clone(S));fut=[];if(hist.length>100)hist.shift()}
+function rankOf(p,g){if(p===g.hostFirst)return"h";if(g.r1.includes(p))return"r1";if(g.r2.includes(p))return"r2";if(g.r3.includes(p))return"r3";if(g.ok.includes(p))return"ok";return"no"}
+const LBL={h:"Host",r1:"1st",r2:"2nd",r3:"3rd",ok:"OK",no:"didn't vote"};
+function seated(){const s=new Set();S.tables.forEach(t=>t.seats.forEach(p=>s.add(p)));return s}
+function unseated(){const s=seated();return P.filter(p=>!s.has(p))}
+function firsts(){let n=0;S.tables.forEach(t=>t.seats.forEach(p=>{if(rankOf(p,G[t.g])==="r1")n++}));return n}
+function borda(){
+  const run=G.filter(g=>g.runs).sort((a,b)=>b.points-a.points).slice(0,LIMIT);
+  const t=run.map(g=>({g:g.id,seats:[g.hostFirst]}));const placed=new Set(t.map(x=>x.seats[0]));
+  for(const k of["r1","r2","r3","ok"])for(const x of t){const g=G[x.g];for(const p of g[k]){if(placed.has(p)||x.seats.length>=g.max)continue;x.seats.push(p);placed.add(p)}}
+  return t}
+function checks(){
+  const probs=[],sugs=[];const u=unseated();
+  if(u.length)probs.push({k:"p",t:`${u.length} people not seated: ${u.join(", ")}`,fix:u[0],act:"seat"});
+  S.tables.forEach((t,i)=>{const g=G[t.g];
+    if(t.seats.length>g.max)probs.push({k:"p",t:`Table ${i+1}, ${g.name}: ${t.seats.length} seated, more than its ${g.max}`,tab:i});
+    if(t.seats.length<g.min)probs.push({k:"p",t:`Table ${i+1}, ${g.name}: ${t.seats.length} seated, below its minimum of ${g.min}`,tab:i});
+    KEEPAPART.forEach(([a,b])=>{if(t.seats.includes(a)&&t.seats.includes(b))probs.push({k:"p",t:`Table ${i+1}: ${a} and ${b} are kept apart`,fix:a,act:"move"})});
+    t.seats.forEach(p=>{if(NEW.has(p)&&TEACH[g.name]!=="Host teaches")sugs.push({k:"s",t:`Table ${i+1}, ${g.name}: ${p} is new and nobody here teaches it`,fix:p,act:"move"})});
+    if(t.seats.length===1)sugs.push({k:"s",t:`Table ${i+1}, ${g.name}: only the host is seated`,tab:i});
+  });return{probs,sugs}}
+function render(){
+  const u=unseated(),c=checks();
+  $("sSeated").textContent=`${P.length-u.length} of ${P.length}`;$("sTables").textContent=S.tables.length;$("sLimit").textContent=`(limit ${LIMIT})`;
+  $("sFirst").textContent=firsts();$("gCount").textContent=`· ${S.tables.length} running`;
+  $("sState").textContent=S.published?"Published · no changes since":"Draft · not published";
+  $("publish").textContent=c.probs.length?`Publish (${c.probs.length} problem${c.probs.length>1?"s":""})`:"Publish";
+  $("pCount").textContent=`${c.probs.length} · ${c.sugs.length}`;
+  $("methodLine").textContent=`On the board: ${S.method}${S.handChanges?` + ${S.handChanges} change${S.handChanges>1?"s":""} by hand`:""}`;
+  $("undo").setAttribute("aria-disabled",!hist.length);$("redo").setAttribute("aria-disabled",!fut.length);
+  $("undo").title=hist.length?"Undo (Ctrl+Z)":"Nothing to undo yet";$("redo").title=fut.length?"Redo (Ctrl+Shift+Z)":"Nothing to redo";
+  $("addTable").setAttribute("aria-disabled",S.tables.length>=LIMIT);$("addTable").title=S.tables.length>=LIMIT?`Not available: tonight's limit is ${LIMIT} tables`:"Add a table for a game not running";
+  const seg=[["ByHand","By hand",null],["Borda","Points (Borda)",null],["Stv","Runoff (STV)","Runoff needs ranked votes only. Tonight's votes had OK marks."]];
+  $("seg").innerHTML=seg.map(([k,l,why])=>`<button data-m="${k}" class="${(S.method===l||S.method===k)?"on":""} ${why?"na":""}" ${why?`data-why="${why}" title="Not available: ${why}"`:""}>${l}${why?" ⓘ":""}</button>`).join("");
+  $("grid").innerHTML=S.tables.map((t,i)=>{const g=G[t.g],n=t.seats.length,over=n>g.max,low=n<g.min;
+    const flags=c.probs.filter(p=>p.tab===i||(p.fix&&t.seats.includes(p.fix)&&p.act==="move")).map(p=>`<div class="flag bad">● ${p.t.replace(/^Table \d+(, [^:]+)?: /,"")}</div>`).join("")
+      +c.sugs.filter(s=>s.tab===i||(s.fix&&t.seats.includes(s.fix))).map(s=>`<div class="flag sug">ⓘ ${s.t.replace(/^Table \d+, [^:]+: /,"")}</div>`).join("");
+    return `<div class="card ${over?"bad":low?"low":""} ${focus===i?"focus":""}" data-t="${i}">
+      <div class="ct"><span class="no">${i+1}</span><span class="n">${g.name}</span><span class="pts" title="Points">${g.points}</span></div>
+      <div class="meta"><span>${n}/${g.max} seated · min ${g.min}</span><span>${TEACH[g.name]||"Watch a video"}</span></div>
+      <div class="cap"><i style="width:${Math.min(100,n/g.max*100)}%;background:${over?"var(--bad)":low?"var(--warn)":"var(--ok)"}"></i></div>
+      <div class="chips">${t.seats.map(p=>{const r=rankOf(p,g);return `<span class="chip ${sel===p?"sel":""}" draggable="true" data-p="${p}" title="${p}: ${LBL[r]} for ${g.name}${NEW.has(p)?" · new to the club":""}">${p}${NEW.has(p)?" ★":""} <span class="b ${r}">${LBL[r]}</span>${r==="h"?"":`<span class="x" data-un="${p}" title="Unseat">✕</span>`}</span>`}).join("")}</div>
+      ${flags}
+      <div class="cmenu"><button data-act="focus" data-t="${i}">${focus===i?"Focused":"Focus"}</button><button data-act="wants" data-t="${i}">Who wants this (${g.r1.length+g.r2.length+g.r3.length+g.ok.length})</button><button data-act="swap" data-t="${i}">Swap game…</button><button data-act="teach" data-t="${i}">Teaching…</button><button data-act="remove" data-t="${i}">Remove table</button></div>
+    </div>`}).join("")||`<div class="muted">No tables yet. Tick games in "Games by points", run an auto build, or add a table.</div>`;
+  const ff=$("fitFocus").checked&&focus!=null?G[S.tables[focus].g]:null;
+  const shown=u.filter(p=>!ff||rankOf(p,ff)!=="no");
+  $("uCount").textContent=u.length;
+  $("uList").innerHTML=shown.map(p=>{const picks=G.filter(g=>g.r1.includes(p)).map(g=>"1st "+g.name).concat(G.filter(g=>g.r2.includes(p)).map(g=>"2nd "+g.name),G.filter(g=>g.r3.includes(p)).map(g=>"3rd "+g.name)).map(s=>s+(G.find(g=>s.endsWith(g.name))&&!S.tables.some(t=>G[t.g].name===s.slice(4))?" (not running)":"")).join(" · ");
+    return `<span class="chip ${sel===p?"sel":""}" draggable="true" data-p="${p}" title="${picks||"No votes"}">${p}${NEW.has(p)?" ★":""} <span class="muted small">${picks?picks.split(" · ")[0]:""}</span></span>`}).join("")||`<span class="muted small">${u.length?"Nobody unseated voted for the focused table.":"Everyone has a seat."}</span>`;
+  const only=$("onlyRun").checked,running=new Set(S.tables.map(t=>t.g));
+  $("limitNote").textContent=`${running.size} of ${LIMIT} tables`;
+  $("gList").innerHTML=[...G].sort((a,b)=>b.points-a.points).filter(g=>!only||running.has(g.id)).map(g=>{const on=running.has(g.id);const unsF=g.r1.filter(p=>!seated().has(p)).length;
+    return `<div class="gitem" data-g="${g.id}"><div class="gt"><input type="checkbox" data-run="${g.id}" ${on?"checked":""} aria-label="Run ${g.name}" ${!on&&running.size>=LIMIT?`disabled title="Not available: tonight's limit is ${LIMIT} tables"`:""}><span class="gn">${g.name}</span><span class="pts">${g.points}</span></div>
+    <div class="muted small" style="margin-left:28px">${g.host} · ${g.min}–${g.max} players · ${g.r1.length} first choices${unsF?` · ${unsF} unseated 1st picks`:""}${!on&&running.size>=LIMIT?` · <span style="color:var(--warn)">Not available: limit of ${LIMIT} tables reached</span>`:""}</div>
+    <div class="voters">1st: ${g.r1.join(", ")||"—"}<br>2nd: ${g.r2.join(", ")||"—"}<br>3rd: ${g.r3.join(", ")||"—"}<br>OK: ${g.ok.join(", ")||"—"}</div></div>`}).join("");
+  $("pList").innerHTML=c.probs.map(p=>`<div class="prob p">● ${p.t}${p.fix?`<div style="margin-top:4px"><button data-fix="${p.fix}">${p.act==="seat"?"Seat "+p.fix+" at…":"Move "+p.fix+" to…"}</button></div>`:""}</div>`).join("")+c.sugs.map(s=>`<div class="prob s">ⓘ ${s.t}${s.fix?`<div style="margin-top:4px"><button data-fix="${s.fix}">Move ${s.fix} to…</button></div>`:""}</div>`).join("")||`<div class="muted">No problems or suggestions.</div>`;
+  $("hList").innerHTML=HISTORY.map(h=>`<div class="hist"><span class="muted">${h[0]}</span><span class="grow">${h[1]} · ${h[2]}</span><button data-restore="${h[1]}">Restore</button></div>`).join("");
+}
+function change(fn){save();fn();S.handChanges++;S.published=false;render()}
+function seatAt(p,ti){change(()=>{S.tables.forEach(t=>t.seats=t.seats.filter(x=>x!==p));S.tables[ti].seats.push(p)});sel=null;render();toast(`${p} → ${G[S.tables[ti].g].name}`)}
+function unseat(p){change(()=>S.tables.forEach(t=>t.seats=t.seats.filter(x=>x!==p)))}
+function openTools(on){$("toolrow").classList.toggle("sheet",on);document.querySelector(".top").style.zIndex=on?30:"";let s=document.querySelector(".scrim");if(on&&!s){s=document.createElement("div");s.className="scrim";document.body.appendChild(s)}if(!on&&s)s.remove()}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",1800)}
+function why(t){const e=$("why");if(!t){e.classList.remove("show");return}e.innerHTML=`<span>⚠ ${t}</span><span class="grow"></span><button class="ghost" onclick="why()">Dismiss</button>`;e.classList.add("show")}
+function showPreview(label){previewSnap=clone(hist[hist.length-1]);const e=$("preview");e.innerHTML=`<span><b>Preview from ${label}:</b> ${S.tables.length} tables · ${P.length-unseated().length} of ${P.length} seated · ${firsts()} first choices. Check the tables below, then use them or undo.</span><span class="grow"></span><button class="primary" id="useIt">Use this</button><button id="undoIt">Undo</button>`;e.classList.add("show")}
+function pop(x,y,html){const p=$("pop");p.innerHTML=html;p.style.display="block";p.style.left=Math.min(x,innerWidth-260)+"px";p.style.top=Math.min(y,innerHeight-300)+"px"}
+function closePop(){$("pop").style.display="none"}
+function moveMenu(p,x,y){pop(x,y,`<div class="muted small" style="padding:4px 8px">Seat ${p} at…</div>`+S.tables.map((t,i)=>{const g=G[t.g],r=rankOf(p,g),full=t.seats.length>=g.max;return `<button data-to="${i}" data-p="${p}" ${full?`title="Full: seating here goes over ${g.max}"`:""}><span>${i+1}. ${g.name}${full?" · full":""}</span><span class="b ${r}">${LBL[r]}</span></button>`}).join("")+`<button data-unseat="${p}"><span>Not seated</span></button>`)}
+function modal(html){$("mbox").innerHTML=html;$("modal").classList.add("show")}
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(!t.closest("#pop")&&!t.closest(".chip")&&!t.closest("[data-fix]")&&!t.closest("[data-act=swap]")&&!t.closest("#addTable"))closePop();
+  if(t.closest("#tools")){openTools(!$("toolrow").classList.contains("sheet"));return}
+  if(t.classList.contains("scrim")){openTools(false);return}
+  if(t.closest("#toolrow.sheet")&&t.closest("button")&&!t.closest("#seg"))openTools(false);
+  if(t.closest("#tray .row b")){$("tray").classList.toggle("exp");return}
+  if(t.dataset.close){$(t.dataset.close).classList.remove("open");return}
+  if(t.closest("#tGames")){$("games").classList.toggle("open");return}
+  if(t.closest("#tProb")||t.closest("#tHist")){$("probs").classList.toggle("open");return}
+  const m=t.closest("#seg button");if(m){if(m.dataset.why){why("Runoff (STV) isn't available tonight: "+m.dataset.why);return}why();
+    if(m.dataset.m==="ByHand"){if(!S.tables.length){S.method="By hand";render();return}modal(`<h3 style="margin-top:0">Switch to By hand?</h3><p class="muted">By hand keeps the tables you have and lets you seat everyone yourself. Nothing is placed for you.</p><div class="row"><span class="grow"></span><button onclick="$('modal').classList.remove('show')">Cancel</button><button class="primary" id="keepHand">Keep tables, by hand</button><button id="emptyHand">Start empty</button></div>`);return}
+    save();S.tables=borda();S.method="Points (Borda)";S.handChanges=0;S.published=false;render();showPreview("Points (Borda)");return}
+  if(t.id==="keepHand"){S.method="By hand";$("modal").classList.remove("show");render();return}
+  if(t.id==="emptyHand"){save();S.tables=S.tables.map(x=>({g:x.g,seats:[G[x.g].hostFirst]}));S.method="By hand";$("modal").classList.remove("show");render();return}
+  if(t.closest("#rebuild")){if(S.method==="By hand"){why("Rebuild runs an auto build. Pick Points (Borda) to fill the tables; By hand places nobody.");return}save();S.tables=borda();S.handChanges=0;render();showPreview("Points (Borda)");return}
+  if(t.id==="useIt"){$("preview").classList.remove("show");toast("Using the Points (Borda) tables");return}
+  if(t.id==="undoIt"){S=previewSnap;hist.pop();$("preview").classList.remove("show");render();return}
+  if(t.closest("#undo")){if(!hist.length){toast("Nothing to undo yet");return}fut.push(clone(S));S=hist.pop();render();return}
+  if(t.closest("#redo")){if(!fut.length){toast("Nothing to redo");return}hist.push(clone(S));S=fut.pop();render();return}
+  if(t.closest("#clear")){if(!S.tables.length){why("Nothing to clear: no tables yet.");return}modal(`<h3 style="margin-top:0">Clear all tables?</h3><p class="muted">Everyone goes back to Not seated and every table is removed. You can undo this.</p><div class="row"><span class="grow"></span><button onclick="$('modal').classList.remove('show')">Cancel</button><button class="primary" id="doClear">Clear all</button></div>`);return}
+  if(t.id==="doClear"){change(()=>S.tables=[]);$("modal").classList.remove("show");return}
+  if(t.closest("#addTable")){if(S.tables.length>=LIMIT){why(`Not available: tonight's limit is ${LIMIT} tables.`);return}const r=t.closest("#addTable").getBoundingClientRect();const on=new Set(S.tables.map(x=>x.g));
+    pop(r.left,r.bottom+4,`<div class="muted small" style="padding:4px 8px">Add a table for…</div>`+[...G].sort((a,b)=>b.points-a.points).filter(g=>!on.has(g.id)).map(g=>`<button data-add="${g.id}"><span>${g.name}</span><span class="pts">${g.points}</span></button>`).join(""));return}
+  if(t.closest("[data-add]")){const g=+t.closest("[data-add]").dataset.add;change(()=>{S.tables.forEach(x=>x.seats=x.seats.filter(p=>p!==G[g].hostFirst));S.tables.push({g,seats:[G[g].hostFirst]})});closePop();return}
+  if(t.closest("[data-to]")){const b=t.closest("[data-to]");seatAt(b.dataset.p,+b.dataset.to);closePop();return}
+  if(t.closest("[data-unseat]")){unseat(t.closest("[data-unseat]").dataset.unseat);closePop();return}
+  if(t.dataset.un){unseat(t.dataset.un);return}
+  if(t.closest("[data-fix]")){const p=t.closest("[data-fix]").dataset.fix,r=t.getBoundingClientRect();moveMenu(p,r.left,r.bottom+4);return}
+  if(t.closest("[data-restore]")){const w=t.closest("[data-restore]").dataset.restore;save();S.tables=w.startsWith("Points")?borda():[];S.method=w;S.handChanges=0;render();toast("Restored "+w);return}
+  const a=t.closest("[data-act]");if(a){const i=+a.dataset.t,g=G[S.tables[i].g],r=a.getBoundingClientRect();
+    if(a.dataset.act==="focus"){focus=focus===i?null:i;render();return}
+    if(a.dataset.act==="remove"){const n=S.tables[i].seats.length;modal(`<h3 style="margin-top:0">Remove ${g.name}?</h3><p class="muted">Its ${n} ${n===1?"person goes":"people go"} back to Not seated. You can undo this.</p><div class="row"><span class="grow"></span><button onclick="$('modal').classList.remove('show')">Cancel</button><button class="primary" data-doremove="${i}">Remove table</button></div>`);return}
+    if(a.dataset.act==="wants"){const rows=["r1","r2","r3","ok"].map(k=>g[k].map(p=>{const at=S.tables.findIndex(t=>t.seats.includes(p));return `<button data-to="${i}" data-p="${p}"><span>${p} <span class="b ${k}">${LBL[k]}</span></span><span class="muted small">${at===i?"here":at<0?"not seated":"at "+(at+1)+". "+G[S.tables[at].g].name}</span></button>`}).join("")).join("");pop(r.left,r.bottom+4,`<div class="muted small" style="padding:4px 8px">Who wants ${g.name}: click to seat here</div>`+(rows||`<div class="muted small" style="padding:8px">Nobody voted for it.</div>`));return}
+    if(a.dataset.act==="swap"){const on=new Set(S.tables.map(x=>x.g));const opts=G.filter(x=>x.hostFirst===g.hostFirst&&!on.has(x.id));pop(r.left,r.bottom+4,`<div class="muted small" style="padding:4px 8px">Swap to another of ${g.host}'s games</div>`+(opts.map(x=>`<button data-swap="${i}" data-g="${x.id}"><span>${x.name}</span><span class="pts">${x.points}</span></button>`).join("")||`<div class="muted small" style="padding:8px">Not available: ${g.host} offered no other game that isn't already running.</div>`));return}
+    if(a.dataset.act==="teach"){pop(r.left,r.bottom+4,`<div class="muted small" style="padding:4px 8px">Teaching for ${g.name}</div>`+["Host teaches","Someone at the table teaches","Watch a video","Everyone knows it"].map(o=>`<button data-teach="${g.name}" data-v="${o}"><span>${o}</span><span>${(TEACH[g.name]||"Watch a video")===o?"✓":""}</span></button>`).join("")+`<button data-teach="${g.name}" data-v="link"><span>Add a tutorial link…</span></button>`);return}}
+  if(t.closest("[data-doremove]")){const i=+t.closest("[data-doremove]").dataset.doremove;change(()=>S.tables.splice(i,1));focus=null;$("modal").classList.remove("show");return}
+  if(t.closest("[data-swap]")){const b=t.closest("[data-swap]");change(()=>S.tables[+b.dataset.swap].g=+b.dataset.g);closePop();return}
+  if(t.closest("[data-teach]")){const b=t.closest("[data-teach]");if(b.dataset.v!=="link")TEACH[b.dataset.teach]=b.dataset.v;else toast("A tutorial link field would open here");closePop();render();return}
+  const ch=t.closest(".chip");if(ch&&!t.dataset.un){const p=ch.dataset.p;const r=ch.getBoundingClientRect();if(focus!=null&&ch.closest("#uList")){seatAt(p,focus);return}moveMenu(p,r.left,r.bottom+4);return}
+  const card=t.closest(".card");if(card&&!t.closest("button")){focus=focus===+card.dataset.t?null:+card.dataset.t;render();return}
+  const gi=t.closest(".gitem");if(gi&&t.tagName!=="INPUT"){gi.classList.toggle("exp");return}
+  if(t.closest("#publish")){const c=checks();modal(`<h3 style="margin-top:0">Publish tonight's tables?</h3><p>${S.tables.length} tables · ${P.length-unseated().length} of ${P.length} seated · ${firsts()} first choices.</p>${c.probs.length?`<p style="color:var(--bad)">${c.probs.length} problem${c.probs.length>1?"s":""}:</p>`+c.probs.map(p=>`<div class="prob p">${p.t}</div>`).join(""):`<p class="muted">No problems.</p>`}<p class="muted small">Everyone sees their table on the night page and the club link, and voting closes. You can still change tables and publish again.</p><div class="row"><span class="grow"></span><button onclick="$('modal').classList.remove('show')">Keep editing</button><button class="primary" id="doPub">Publish${c.probs.length?" anyway":""}</button></div>`);return}
+  if(t.id==="doPub"){S.published=true;S.handChanges=0;$("modal").classList.remove("show");render();toast("Published. Tables link copied.");return}
+  if(t.closest("#help")){modal(`<h3 style="margin-top:0">Keyboard</h3><p><span class="kbd">Ctrl</span>+<span class="kbd">Z</span> undo · <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">Z</span> redo</p><p><span class="kbd">M</span> on a focused name opens "Seat at…"</p><p><span class="kbd">1</span>–<span class="kbd">9</span> focus a table · <span class="kbd">Esc</span> clears focus</p><p>Drag a name onto a table or onto Not seated. Hover a chip for its votes.</p><div class="row"><span class="grow"></span><button class="primary" onclick="$('modal').classList.remove('show')">Got it</button></div>`);return}
+});
+document.addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.run!=null){const g=+t.dataset.run;if(t.checked){if(S.tables.length>=LIMIT){t.checked=false;why(`Not available: tonight's limit is ${LIMIT} tables.`);return}change(()=>{S.tables.forEach(x=>x.seats=x.seats.filter(p=>p!==G[g].hostFirst));S.tables.push({g,seats:[G[g].hostFirst]})})}else{const i=S.tables.findIndex(x=>x.g===g);change(()=>S.tables.splice(i,1))}return}
+  if(t.id==="onlyRun"||t.id==="fitFocus")render()});
+let drag=null;
+document.addEventListener("dragstart",e=>{const c=e.target.closest(".chip");if(!c)return;drag=c.dataset.p;e.dataTransfer.setData("text/plain",drag)});
+document.addEventListener("dragover",e=>{const c=e.target.closest(".card,#tray");if(!c||!drag)return;e.preventDefault();document.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));c.classList.add("drop")});
+document.addEventListener("drop",e=>{const c=e.target.closest(".card,#tray");document.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));if(!c||!drag)return;e.preventDefault();if(c.id==="tray")unseat(drag);else if(G[S.tables[+c.dataset.t].g].hostFirst!==drag||true)seatAt(drag,+c.dataset.t);drag=null});
+document.addEventListener("dragend",()=>{drag=null;document.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"))});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;
+  if(e.ctrlKey&&e.key.toLowerCase()==="z"){e.preventDefault();$(e.shiftKey?"redo":"undo").click();return}
+  if(e.key==="Escape"){focus=null;sel=null;closePop();$("modal").classList.remove("show");render();return}
+  if(/^[1-9]$/.test(e.key)&&+e.key<=S.tables.length){focus=+e.key-1;render()}});
+render();
+</script>
+</body>
+</html>

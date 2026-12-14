@@ -72,7 +72,7 @@ and votes.
 
 ### User Story 2 - Organiser builds tables and publishes them (Priority: P1)
 
-After voting closes, the organiser opens the Build tables screen on a laptop. No game has been chosen
+After voting closes, the organiser opens the Build tables screen, usually on their phone. No game has been chosen
 yet: table building decides the games that run and the seats together. Whatever the strategy, the
 screen shows each offered game's points and its voters. By hand, the night's default, the organiser
 picks the games that run and drags participants onto tables (with button alternatives), opening any
@@ -654,7 +654,7 @@ paper.
 
 **Seating and publishing**
 
-- **FR-022** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): The Build tables screen MUST show, under every strategy, By hand included, and before
+- **FR-022** (design: [board 16 v3](../../docs/design-canvas/BuildTables.v3.dc.html), phone [16b v3](../../docs/design-canvas/BuildTablesPhone.v3.dc.html)): The Build tables screen MUST show, under every strategy, By hand included, and before
   any strategy is run, the games that run, the unseated list, each offered game's points (worked out
   from the ballots with the night's points per rank, FR-021a) and Voters by game: for any offered game,
   everyone who voted for it, each person's rank for it, those who marked it OK, each voter's teach
@@ -664,6 +664,19 @@ paper.
   The points are on the shared screen, so Borda brings no points table of its own. It MUST also
   show each game's teaching choice (FR-012b), each seat's placement rule warnings and hints, and
   the list of what a strategy could not satisfy (FR-045).
+- **FR-022c** (approved by Martin 2026-12-14; boards 16 v3 and 16b v3; T255): Build tables MUST be
+  one workspace, the tables, with tools opened from it and never steps, and the phone is the primary
+  layout. The header MUST show seated of total, tables against the limit, first choices met, draft or
+  published, and one Publish with the problem count; Publish confirms and lists the problems. Auto
+  build (By hand, Points (Borda) or Runoff (STV)), Games by points, Checks and History are tools; on a
+  phone Tools is a bottom sheet and Games, Checks and History open full screen. A built draft shows as
+  a preview with "Use this" and "Undo". Table cards are three across on a desktop and one column on a
+  phone, with rank badges (Host, 1st, 2nd, 3rd, OK, didn't vote) and the actions Focus, Who wants
+  this, Swap game, Teaching and Remove table. People move by drag, by "Seat at…", or by focusing a
+  table and tapping unseated names; a Not seated tray (collapsed on a phone) lists the rest. It has
+  undo and redo, Add table and Clear all with a confirm, and every disabled control says why. The page
+  opens on the soonest night not yet past, and the date in the header is a switcher listing the other
+  open nights (decided by Martin 2026-12-14, "Next night, with a switcher").
 - **FR-022a**: (With the library, a later feature.) Beside a game with more voters than it can seat,
   the Build tables screen MUST list the other members who own it, so the organiser can ask one to
   host another table. Until the library is built nothing is listed.

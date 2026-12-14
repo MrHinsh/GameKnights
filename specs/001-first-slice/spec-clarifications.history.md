@@ -100,12 +100,38 @@ STV quota; the earlier entries stay above as history.
   table without one, over a game's seat limit, and anyone unseated. Each shows on its table and in
   a summary that lists them and jumps to each; only organisers see keep-apart warnings. Publishing
   with warnings is allowed after the list is shown. Task T254.
+- Q: What is the Build tables page? → A: (approved by Martin 2026-12-14, after rejecting a stepped
+  flow: "It's a single purpose which is Table Building, and 'games by points' and 'auto builder'
+  are tools to that story"; then "This is aproved! Mobile support is of primary importance as the
+  current organiser typically builds on mobile.") One workspace, the tables, with tools opened from
+  it, never steps. The phone is the primary layout. The header shows seated of total, tables
+  against the limit, first choices met, draft or published, and one Publish with the problem count;
+  Publish confirms and lists the problems ("Publish anyway"). Auto build picks By hand, Points
+  (Borda) or Runoff (STV) and can rebuild; a method the ballots don't allow says why; a built draft
+  shows as a preview with "Use this" and "Undo"; switching to By hand asks whether to keep the
+  tables or start empty. Games by points ticks which games run, expands to show voters by rank,
+  filters to running games and shows the table limit with its reason. Table cards: three across on
+  a desktop, one column on a phone; each shows game, points, seats against the limit, minimum
+  players, teaching and a capacity bar, and names with a Host, 1st, 2nd, 3rd, OK or "didn't vote"
+  badge, newcomers marked; problems in the problem colour, suggestions in the link colour. Card
+  actions: Focus, Who wants this (seat from it), Swap game (the same host's other games), Teaching
+  (with a tutorial link) and Remove table. People move by drag, by tapping a name and choosing from
+  "Seat at…" (each table's rank and whether it is full), or by focusing a table and tapping
+  unseated names. A Not seated tray (a collapsed bar on a phone) marks first picks that are not
+  running and can filter to those who voted for the focused table. A Checks panel lists problems
+  and suggestions, each with a fix; a History panel lists earlier builds and restores one. Also
+  undo and redo, Add table, Clear all with a confirm, keys 1–9 and Esc. On a phone a slim fixed
+  header holds the date, counts, Tools and Publish; Tools is a bottom sheet; Games, Checks and
+  History open full screen. Every disabled control says why. Boards 16 v3 and 16b v3; task T255.
 - Q: How are changes on Build tables undone, and what do the warnings block? → A: (decided by
   Martin 2026-12-11) An "Undo" snackbar shows for about 10 seconds after every use of a method,
   Clear and move, with several steps of history; on a phone, back and swipe-back also undo the last
   board change while on Build tables. Clear keeps its confirmation as well: "both". "Not seated"
   only warns and never blocks publishing.
-- Q: Which device is Build tables designed for first? → A: Desktop (decided by Martin 2026-12-11):
+- Q: Which device is Build tables designed for first? → A: **Phone, superseding the answer below**
+  (decided by Martin 2026-12-14: "Mobile support is of primary importance as the current organiser
+  typically builds on mobile"; see "What is the Build tables page?"). Earlier answer, kept for the
+  record: Desktop (decided by Martin 2026-12-11):
   "Most of the time the organiser is going to do it on a computer before the event. But it may be at
   the event." Desktop board 16 is the primary design, with the method panel and its comparison on
   screen, drag and drop plus "Move to…", keyboard shortcuts (Ctrl+Z to undo) and hover to reveal
