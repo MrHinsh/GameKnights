@@ -680,6 +680,7 @@ table.audit .fact { font-size: .82rem; color: var(--ink); background: var(--surf
 .picks-bar h2 { margin: 0; }
 .picks-bar .ranked li { border-color: var(--accent-ink); }
 .picks-bar button { background: var(--surface); color: var(--ink); }
+.picks-bar .note, .picks-bar .meta, .picks-bar .empty { color: var(--accent-ink); }
 tr.me th, tr.me td { background: var(--surface-2); }
 .default-picks { font-style: italic; }
 
