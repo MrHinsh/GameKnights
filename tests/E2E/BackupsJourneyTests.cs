@@ -96,13 +96,13 @@ public class BackupsJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var schedule = page.GetByRole(AriaRole.Region, new() { Name = "Schedule" });
 
         await schedule.GetByLabel("How often").SelectOptionAsync("Weekly");
-        await schedule.GetByLabel("On").SelectOptionAsync("Tuesday");
-        await schedule.GetByLabel("Keep for (days)").FillAsync("30");
+        await schedule.GetByLabel("On").SelectOptionAsync("Thursday");
+        await schedule.GetByLabel("Keep for (days)").FillAsync("21");
         await schedule.GetByLabel("Keep for (days)").BlurAsync();
         await schedule.GetByRole(AriaRole.Button, new() { Name = "Save schedule" }).ClickAsync();
 
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Schedule saved.");
-        await Assertions.Expect(schedule).ToContainTextAsync(new Regex(@"Next backup: Tuesday \d+ \w+, \d\d:\d\d"));
+        await Assertions.Expect(schedule).ToContainTextAsync(new Regex(@"Next backup: Thursday \d+ \w+, \d\d:\d\d"));
         await page.ReloadAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Schedule" }).GetByLabel("How often")).ToHaveValueAsync("Weekly");
     }

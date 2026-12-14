@@ -97,7 +97,7 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var ex = page.GetByRole(AriaRole.Region, new() { Name = "Export the club's data" });
         await Assertions.Expect(ex.Locator(".facts span")).ToHaveCountAsync(4);
         await Assertions.Expect(ex.Locator(".facts span").First).ToHaveTextAsync(new Regex(@"^\d+ (person|people)$"));
-        await Assertions.Expect(ex).ToContainTextAsync(new Regex(@"Saved as [a-z0-9-]+-\d{4}-\d{2}-\d{2}\.json"));
+        await Assertions.Expect(ex).ToContainTextAsync(new Regex(@"Saved as [a-z0-9-]+-\d{4}-\d{2}-\d{2}-\d{6}Z\.json"));
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"admin-export-{width}.png");
