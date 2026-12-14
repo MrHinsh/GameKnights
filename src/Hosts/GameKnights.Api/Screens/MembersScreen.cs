@@ -29,7 +29,7 @@ public sealed class MembersScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<MembersView>();
         }
 
         var link = await clubLink.GetAsync(organiser.Value, ct);
@@ -56,7 +56,7 @@ public sealed class MembersScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<MembersView>();
         }
 
         var added = await addNameOnly.AddAsync(name, organiser.Value, Channel.SignedIn, ct);
@@ -68,7 +68,7 @@ public sealed class MembersScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<MembersView>();
         }
 
         var merged = await merge.MergeAsync(nameOnly, account, organiser.Value, ct);
@@ -81,7 +81,7 @@ public sealed class MembersScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<ClubLinkView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<ClubLinkView>();
         }
 
         var link = await clubLink.GetAsync(organiser.Value, ct);
@@ -108,7 +108,7 @@ public sealed class MembersScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<MembersView>();
         }
 
         var reset = await clubLink.ResetAsync(organiser.Value, ct);
@@ -128,7 +128,7 @@ public sealed class MembersScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<MembersView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<MembersView>();
         }
 
         var changed = await changeRole.ChangeAsync(person, role, organiser.Value, ct);

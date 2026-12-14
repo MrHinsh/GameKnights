@@ -283,13 +283,13 @@ public sealed class OpenLinkScreen(
         var access = await ResolveLinkAsync(link, ct);
         if (!access.IsSuccess)
         {
-            return ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(access.Refusal!.Code, access.Refusal.Message);
+            return ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(access.Refusal!);
         }
 
         var hits = await find.SearchAsync(query, ct);
         return hits.IsSuccess
             ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(GameSearchHitView.Sorted(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct), sort))
-            : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!.Code, hits.Refusal.Message);
+            : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!);
     }
 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
@@ -391,7 +391,7 @@ public sealed class OpenLinkScreen(
             ? Result<GameNightId>.Ok(current)
             : Refuse.NotFound("night-not-found", "There is no game night coming up.");
     }
-    internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r.Code, r.Message);
+    internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r);
 
     internal static string FirstName(string displayName) => displayName.Split(' ', 2)[0];
 

@@ -94,7 +94,7 @@ public sealed class ExportsScreen(
         var sheet = await GetAsync(nightId, ct);
         if (!sheet.Ok)
         {
-            return ApiResult<CsvFile>.Fail(sheet.Code!, sheet.Message!);
+            return sheet.As<CsvFile>();
         }
 
         var s = sheet.Value!;
@@ -114,7 +114,7 @@ public sealed class ExportsScreen(
         var sheet = await GetAsync(nightId, ct);
         if (!sheet.Ok)
         {
-            return ApiResult<CsvFile>.Fail(sheet.Code!, sheet.Message!);
+            return sheet.As<CsvFile>();
         }
 
         var s = sheet.Value!;

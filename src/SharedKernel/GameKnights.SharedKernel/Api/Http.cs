@@ -8,9 +8,19 @@ public static class Http
     public static IResult From<T>(ApiResult<T> result) =>
         result.Ok
             ? Results.Ok(result.Value)
-            : Results.Problem(title: result.Message, statusCode: StatusFor(result.Code!), extensions: new Dictionary<string, object?> { ["code"] = result.Code });
+            : Results.Problem(title: result.Message, statusCode: StatusFor(result.Code!, result.Kind), extensions: new Dictionary<string, object?> { ["code"] = result.Code });
 
-    public static int StatusFor(string code) => code switch
+    /// <summary>The listed codes' statuses first; otherwise the refusal's kind (409 Conflict, 404 NotFound, 403 Forbidden, 410 Gone); else 400.</summary>
+    public static int StatusFor(string code, RefusalKind? kind = null) => StatusForCode(code) ?? kind switch
+    {
+        RefusalKind.Conflict => StatusCodes.Status409Conflict,
+        RefusalKind.NotFound => StatusCodes.Status404NotFound,
+        RefusalKind.Forbidden => StatusCodes.Status403Forbidden,
+        RefusalKind.Gone => StatusCodes.Status410Gone,
+        _ => StatusCodes.Status400BadRequest,
+    };
+
+    private static int? StatusForCode(string code) => code switch
     {
         "night-full" or "name-taken" or "already-registered" or "voting-closed" or "voting-not-open" or "host-call-closed"
             or "nomination-limit" or "already-nominated" or "organisers-last" or "organisers-minimum" or "system-admins-last" or "not-registered" or "tables-published" or "bgg-unavailable"
@@ -19,6 +29,6 @@ public static class Http
         "link-replaced" or "already-set-up" => StatusCodes.Status410Gone,
         "link-invalid" or "night-not-found" or "person-not-found" or "game-not-found" or "nomination-not-found" or "phase-not-found" or "not-a-member" or "series-not-found" or "no-import" or "backup-not-found" => StatusCodes.Status404NotFound,
         "import-failed" => StatusCodes.Status500InternalServerError,
-        _ => StatusCodes.Status400BadRequest,
+        _ => null,
     };
 }
