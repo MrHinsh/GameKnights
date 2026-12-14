@@ -14,7 +14,7 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// The club link as the full attendee system, with no account: the club's one link shows every
-/// upcoming game night (and, once published, each night's tables), and anyone with it can register a name, rank games, offer to host
+/// upcoming game night (and, once published, each night's tables), and anyone with it can register a name, rank games, nominate games
 /// and nominate, withdraw, and change entries of name-only members, on any of those nights. The link is
 /// resolved here to the night(s), the person acting and the channel before the capabilities' use cases
 /// are called. Composes People, GameNights, Selection and Games; holds no rules.

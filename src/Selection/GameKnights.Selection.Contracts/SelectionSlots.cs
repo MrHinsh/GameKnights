@@ -32,7 +32,7 @@ public sealed record HostCandidate(bool IsMember, bool IsOrganiser, bool HostCal
 /// <summary>Slot: who hosts a game night.</summary>
 public interface IHostSelectionPolicy : IOption
 {
-    /// <summary>Null when the person may offer to host now; otherwise why not.</summary>
+    /// <summary>Null when the person may nominate games now; otherwise why not.</summary>
     Refusal? MayHost(HostCandidate candidate, SelectionClubSettings club);
 }
 

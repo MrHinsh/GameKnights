@@ -64,7 +64,7 @@ public sealed class GameChoiceTools
         Answer.From(await api.GetHostCallAsync(ct));
 
     [McpServerTool(Name = "nominate_game")]
-    [Description("Offer to host a game on a night (you bring and teach it). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Give one of: bggId (from search_games), gameId (a club game from search_games, such as one not on BGG added before), or name with minPlayers, maxPlayers and playingTimeMinutes for a game that is not on BoardGameGeek (weight, link, imageUrl and gameTypes optional); that game is saved in the club's games so anyone can nominate it again.")]
+    [Description("Nominate a game for a night (you bring it and host its table). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Give one of: bggId (from search_games), gameId (a club game from search_games, such as one not on BGG added before), or name with minPlayers, maxPlayers and playingTimeMinutes for a game that is not on BoardGameGeek (weight, link, imageUrl and gameTypes optional); that game is saved in the club's games so anyone can nominate it again.")]
     public static async Task<HostCallView> NominateGame(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
