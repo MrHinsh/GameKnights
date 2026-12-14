@@ -12,11 +12,14 @@ public class MembersFixesTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     [Fact]
     public async Task Members_loads_promptly_and_not_new_changes_the_row()
     {
-        var watch = Stopwatch.StartNew();
+        // Times the page itself: signing in and the club's first start (shared with the other tests) come first.
         var page = await app.OrganiserAtAsync("/organiser/members", "/organiser/members");
+        var watch = Stopwatch.StartNew();
+        await page.ReloadAsync();
         var accounts = page.GetByRole(AriaRole.List, new() { Name = "Account holders" });
         await Assertions.Expect(accounts).ToBeVisibleAsync(new() { Timeout = 3000 });
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(8), $"Members took {watch.Elapsed.TotalSeconds:0.0}s to show.");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         var row = accounts.GetByRole(AriaRole.Listitem).First;
         var mark = row.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Mark .+ new to the club$") });
