@@ -37,20 +37,24 @@ Status: draft for Martin's review. Nothing in it has been done or approved.
 
 ## 4. Adoption steps (in order)
 
-1. Martin decides D1 to D7 below.
-2. Confirm the Spec Kit pin; upgrade `.specify` on its own commit and check the existing skills still work.
-3. Install the nkda-speckit pieces (step 0 of `spec/adopting-a-repo.md`); review the hook and guard changes before committing.
+The current build is not affected: no test, build step or CI job reads `.specify/`, `specs/` or `docs/` (the architecture tests read only the READMEs). What changes how work is done (the guard, the merge queue, the docs move) goes in last.
+
+1. Martin decides the open decisions below.
+2. On a branch: confirm the Spec Kit pin; upgrade `.specify` on its own commit and check the existing skills still work.
+3. On the same branch: install the nkda-speckit pieces (step 0 of `spec/adopting-a-repo.md`) with the guard's push block and board-edit block left off.
 4. Write `done-checks.json` and run each command once locally (all green).
 5. Write `workflow.json` from D3 to D6.
-6. Draft rule-text changes (AGENTS.md, constitution) for Martin's approved wording.
-7. Run `specify workflow run nkda-adopt`:
+6. Run `./Build.ps1 -Target E2E` on the branch; merge only when green. Current work still goes straight to `main`.
+7. Draft rule-text changes (AGENTS.md, constitution) for Martin's approved wording.
+8. Run `specify workflow run nkda-adopt`:
    - board set-up (types, Status options, tags);
-   - docs plan (convert to `docs/specs/`, systems list), Martin approves, applied with `git mv`;
-   - reconcile dry run (per D2), Martin approves, applied through `move-state`;
+   - docs plan: systems list and the `docs/specs/` layout created with what is true today, but `001-first-slice` is not moved yet;
+   - reconcile dry run (D2: slice 1 cut down, the rest moved out to later slices), Martin approves, applied through `move-state`;
    - carry over; mark the old way (tasks.md as tracker) replaced;
    - one manager pass.
-8. If D1 says so: add the `main` ruleset and merge queue, make CI the required check.
-9. Run one small item end to end through the states as proof, then retire the old tracking.
+9. Run one small later-slice item end to end through the states as proof.
+10. Once slice 1 is done: fold `001-first-slice` into `docs/specs/` (D3) with `git mv`, and update the `docs/design.md` references in code comments.
+11. Last: turn on the guard's push and board-edit blocks, and, per D1, the `main` ruleset and merge queue with CI as the required check. Retire the old tracking.
 
 ## 5. Decisions for Martin
 
