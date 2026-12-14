@@ -259,9 +259,10 @@ async Task PrepareAsync(CancellationToken ct)
         using var scope = app.Services.CreateScope();
         var applied = await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IApplyTestSiteData>()
             .ApplyAsync(config["Seed:TestAccounts"], config["Seed:BggUsernames"], Auth0SignIn.Provider, ct);
-        foreach (var warning in applied.Warnings.Where(_ => app.Logger.IsEnabled(LogLevel.Warning)))
+        // Counts only: the warnings name people, so they are not logged.
+        if (applied.Warnings.Count > 0 && app.Logger.IsEnabled(LogLevel.Warning))
         {
-            app.Logger.LogWarning("Test site data: {Warning}", warning);
+            app.Logger.LogWarning("Test site data: {Skipped} entr(ies) skipped (no such person, already an account, or refused).", applied.Warnings.Count);
         }
 
         if (app.Logger.IsEnabled(LogLevel.Information))

@@ -102,7 +102,7 @@ import, on the site's existing database, with the testers' links and BGG usernam
    `Seed__TestAccounts` and `Seed__BggUsernames` as Key Vault references. On every start the site adds them to
    the people it already has: a scenario person is set aside for their tester unless already linked or already
    an account, and gets their BGG username (and a queued collection sync) unless they have one. It only adds,
-   so a restart changes nothing, and a name the club doesn't hold is skipped with a warning in the log. Import
+   so a restart changes nothing, and a name the club doesn't hold is skipped; the log gives counts only, never names or emails. Import
    the scenario first, then restart the site (or deploy again) so the people are there to match.
 
 The import is a merge: it only adds what is missing (people, games, series, past nights and their tables,
