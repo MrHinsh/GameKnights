@@ -90,22 +90,17 @@ passes the file as `Seed:BggUsernamesFile`. Usernames never go in `tests/assets`
 
 **How a test site gets its data**
 
-A deploy loads no data, and the test site reads neither private file. Its database is built on a
-developer's machine and uploaded:
+A deploy loads no data, and the test site reads neither private file. Its data comes in through the app's
+own import, on the site's existing database:
 
-1. Back up the live `/home/data/club.db` to `private/backups/` (Kudu VFS API), named
-   `club-<date>-before-<commit>.db`.
-2. Export the commit to a scratch folder and build its Host. Seed a fresh SQLite file with
-   `Seed:Club=Sheet` and `Seed:SheetFile` = `tests/assets/senario-democracy-01.json`, with
-   `Seed:TestAccountsFile` = `private/test-accounts.json` (the testers' links and roles) and
-   `Seed:BggUsernamesFile` = `private/test-bgg-usernames.json` (usernames and queued collection syncs).
-3. Copy the club settings (name, venue, theme, club link version) from the backup into the new file, and
-   delete the seed's notifications to `example.test` addresses.
-4. Check the file: `integrity_check`, foreign keys, migrations the same as live, and the accounts and links
-   you expect.
-5. Stop the site, upload the file over `/home/data/club.db`, start it, and check `/health` and a few pages.
+1. Deploy (`./Build.ps1 -Target Deploy -Environment <env>`), and wait until `/health` answers 200.
+2. A system admin merges the anonymised scenario, `tests/assets/senario-democracy-01.json`, on
+   Admin › Import: preview, then import. The `import_club_data` MCP tool and `POST /api/import` do the same.
 
-This replaces everything on the site since the last load; the backup is the way back.
+The import is a merge: it only adds what is missing (people, games, series, past nights and their tables,
+nominations and ballots, this week's night) and never changes or removes anything already on the site.
+People are matched by name ignoring case, spacing and accents, so a name the site already holds is never
+added twice. Importing the same file again adds nothing.
 
 The scenario itself comes from the club's sheets: `tools/club-import/Update-ClubData.ps1` exports them,
 rebuilds the real-names file `private/ssbg-import-current.json` and then the scenario from it, and everyone
