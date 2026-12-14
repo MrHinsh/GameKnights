@@ -220,9 +220,12 @@ public sealed class SettingsTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Contains("\"id\"", list.GetRawText(), StringComparison.OrdinalIgnoreCase);
 
         var schedule = await app.SystemAdmin.Get("/api/admin/backups/schedule").Ok<JsonElement>();
-        Assert.Equal("Daily", schedule.GetProperty("frequency").GetString());
-        var weekly = await app.SystemAdmin.Put("/api/admin/backups/schedule", new { frequency = "Weekly", day = (int)DayOfWeek.Sunday, keepDays = 14 }).Ok<JsonElement>();
-        Assert.Equal("Weekly", weekly.GetProperty("frequency").GetString());
+        // The default (T264): weekly on Tuesday at 03:00 in the club's time zone, kept 30 days.
+        Assert.Equal(("Weekly", "Tuesday", "03:00:00", 30), (schedule.GetProperty("frequency").GetString(), ((DayOfWeek)schedule.GetProperty("day").GetInt32()).ToString(),
+            schedule.GetProperty("localTime").GetString(), schedule.GetProperty("keepDays").GetInt32()));
+        var daily = await app.SystemAdmin.Put("/api/admin/backups/schedule", new { frequency = "Daily", day = (int)DayOfWeek.Sunday, keepDays = 14, localTime = "02:15", timeZone = "Europe/London" }).Ok<JsonElement>();
+        Assert.Equal(("Daily", "02:15:00", "Europe/London"), (daily.GetProperty("frequency").GetString(), daily.GetProperty("localTime").GetString(), daily.GetProperty("timeZone").GetString()));
+        await app.SystemAdmin.Put("/api/admin/backups/schedule", new { frequency = "Daily", day = 0, keepDays = 14, timeZone = "Mars/Olympus" }).Refused(HttpStatusCode.BadRequest, "backup-time-zone");
         await app.SystemAdmin.Put("/api/admin/backups/schedule", new { frequency = "Weekly", day = 0, keepDays = 0 }).Refused(HttpStatusCode.BadRequest, "backup-keep-days");
 
         foreach (var who in new[] { app.PlainOrganiser, app.Member, app.Anonymous })

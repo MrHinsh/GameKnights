@@ -140,6 +140,8 @@ else
 // deployment, through the site's managed identity); otherwise a folder next to the SQLite file, or Backups:Folder.
 var sqliteForBackups = config["Database:Sqlite"] ?? "Data Source=club.db";
 services.AddSingleton<GameKnights.Membership.Contracts.IClubDatabase>(new SqliteClubDatabase(sqliteForBackups));
+// A restore (T264): maintenance stops every save until the restored data is migrated and checked.
+services.AddScoped<GameKnights.Membership.Contracts.IRecoveryHost, RecoveryHost>();
 if (config["Storage:BlobEndpoint"] is { Length: > 0 } blobEndpoint && config["Database:BackupContainer"] is { Length: > 0 } backupContainer)
 {
     services.AddSingleton<GameKnights.Membership.Contracts.IBackupStore>(new GameKnights.Membership.Backups.AzureBlob.AzureBlobBackupStore(new Uri(blobEndpoint), backupContainer));
@@ -214,6 +216,7 @@ app.Use((context, next) =>
 });
 // Until the database is ready: 503 with Retry-After, or a themed "starting up" page for screens.
 app.UseStartingUp();
+app.UseMaintenanceAnswers();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();

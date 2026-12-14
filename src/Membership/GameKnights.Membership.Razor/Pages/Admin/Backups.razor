@@ -209,10 +209,16 @@
             return (r.Message, null);
         }
 
+        // A restore that failed has put the site back as it was (T264); its result says why.
+        if (r.Value!.State == "Failed" || r.Value.SavedFirst is null)
+        {
+            return (r.Value.Result ?? "The backup was not restored; the site is as it was.", null);
+        }
+
         var restored = When(Restoring!);
         Restoring = null;
         TypedName = "";
-        return (null, $"Restored the backup of {restored}. The site as it was is saved as the backup of {When(r.Value!.SavedFirst)}.");
+        return (null, $"Restored the backup of {restored}. The site as it was is saved as the backup of {When(r.Value.SavedFirst)}.");
     });
 
     private async Task Run(Func<Task<(string? Error, string? Done)>> act)

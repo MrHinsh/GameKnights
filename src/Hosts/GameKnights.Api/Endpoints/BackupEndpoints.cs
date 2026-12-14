@@ -17,6 +17,9 @@ public static class BackupEndpoints
         g.MapPost("/{backupId}/restore", async (string backupId, RestoreBackupRequest request, BackupsScreen s, CancellationToken ct) =>
             Http.From(await s.RestoreAsync(backupId, request, ct))).WithName("RestoreBackup");
 
+        g.MapGet("/restores/{restoreId}", async (string restoreId, BackupsScreen s, CancellationToken ct) =>
+            Http.From(await s.GetRestoreAsync(restoreId, ct))).WithName("GetRestoreStatus");
+
         g.MapGet("/schedule", async (BackupsScreen s, CancellationToken ct) => Http.From(await s.GetScheduleAsync(ct))).WithName("GetBackupSchedule");
 
         g.MapPut("/schedule", async (SaveBackupScheduleRequest request, BackupsScreen s, CancellationToken ct) =>

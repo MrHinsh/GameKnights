@@ -19,6 +19,8 @@ public sealed class SystemAdminStore(MembershipDbContext db) : ISystemAdminStore
     public IOutbox Outbox => db;
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+
+    public void ForgetLoaded() => db.ChangeTracker.Clear();
 }
 
 public static class SystemAdminsModule

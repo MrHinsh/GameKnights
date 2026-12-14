@@ -2,6 +2,7 @@ using GameKnights.SharedKernel.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace GameKnights.Host.Persistence;
 
@@ -40,9 +41,12 @@ public static class Database
             Directory.CreateDirectory(folder);
         }
 
-        services.AddDbContext<TContext>(o =>
+        services.TryAddSingleton<Maintenance>();
+        services.TryAddSingleton<MaintenanceWrites>();
+        services.AddDbContext<TContext>((sp, o) =>
         {
-            o.AddInterceptors(GameKnights.Host.Diagnostics.ServerTiming.Db);
+            // MaintenanceWrites: no saves while a backup is restored (T264).
+            o.AddInterceptors(GameKnights.Host.Diagnostics.ServerTiming.Db, sp.GetRequiredService<MaintenanceWrites>());
             // Writers wait their turn for the file instead of failing (SqliteWriteWaits).
             o.UseWaitingSqlite(sqlite, s => s.MigrationsHistoryTable(typeof(TContext).Name.Replace("DbContext", "", StringComparison.Ordinal).ToLowerInvariant() + "___Migrations"));
         });

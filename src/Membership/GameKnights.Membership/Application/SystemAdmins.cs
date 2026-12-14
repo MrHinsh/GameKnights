@@ -13,6 +13,9 @@ public interface ISystemAdminStore
     Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
+
+    /// <summary>Forget what was read, so the next read sees the data as it is now (after a restore replaced it).</summary>
+    void ForgetLoaded() { }
 }
 
 /// <summary>Who may be a system admin (FR-054a): a member with an account; the club always keeps one.</summary>
