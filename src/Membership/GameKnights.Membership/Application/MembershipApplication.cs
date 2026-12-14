@@ -26,10 +26,16 @@ public interface IMembershipRepository
     Task SaveAsync(CancellationToken ct);
 }
 
+/// <summary>The time zone a club that hasn't set one is read in: UTC, so no club is assumed to be anywhere (T206).</summary>
+public static class ClubTimeZone
+{
+    public const string Unset = "UTC";
+}
+
 internal static class MembershipMap
 {
     public static ClubSettingsDto ToDto(this ClubSettings s) => new(
-        s.Name, s.Venue, s.ClosingTime, s.TimeZone, s.AverageTableSize, s.Tables,
+        s.Name, s.Venue, s.ClosingTime, string.IsNullOrWhiteSpace(s.TimeZone) ? ClubTimeZone.Unset : s.TimeZone, s.AverageTableSize, s.Tables,
         s.TeachAllowanceMinutes,
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,

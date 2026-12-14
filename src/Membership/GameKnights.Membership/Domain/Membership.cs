@@ -81,7 +81,8 @@ public sealed class ClubSettings
     /// <summary>When the club's nights usually start, the starting time for a new series or one-off night; null (the default) means none.</summary>
     public TimeOnly? StartTime { get; set; }
     public TimeOnly ClosingTime { get; set; } = new(23, 0);
-    public string TimeZone { get; set; } = "Europe/London";
+    /// <summary>The club's time zone (an IANA id). Empty until the club sets one (no built-in value, T206); read as UTC until then.</summary>
+    public string TimeZone { get; set; } = "";
     public int AverageTableSize { get; set; } = 4;
     /// <summary>The table limit for new nights: the most games that can run; null (the default) means no limit.</summary>
     public int? Tables { get; set; }
