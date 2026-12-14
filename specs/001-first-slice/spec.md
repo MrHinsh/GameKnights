@@ -347,7 +347,7 @@ paper.
 - The organiser builds tables a second time, or with another strategy: the new result is another
   draft to compare; the adopted draft changes only when they adopt one.
 - Under STV every game a voter listed drops out: they go on the unseated list for the
-  organiser. After voting closes, STV may be used only if the collected ballots contain no OK marks (T254, approved 2026-12-11); otherwise show the incompatibility reason and refuse preview/adoption.
+  organiser. A night switched to STV after voting has closed counts the OK marks on its ballots as an equal last choice (FR-019b, decided 2026-12-14).
 - A host never opens the vote screen: their default picks (their own nominations) stand.
 - Filters that match no game: the list says so and offers to clear them.
 - Fewer than two organisers: the club cannot remove its second-to-last organiser.
@@ -595,8 +595,8 @@ paper.
   voting is open or when it closes; ballots are assessed at table building (FR-019 to FR-021). A
   game's points are a view of the ballots (FR-016c, FR-022) and decide nothing. The app MUST NOT
   collect free-text comments; OK marks stay. On a
-  night that starts as STV the OK and no marks MUST be hidden, so the ballot is the
-  ranked list of wanted games only; every other night keeps them.
+  night that starts as STV the no mark MUST be hidden and the OK mark MUST show, so the ballot is
+  the ranked list of wanted games plus OK marks (decided 2026-12-14); every other night keeps both.
 - **FR-017** (design: [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): Participants MUST be able to change votes until voting closes.
 - **FR-018** (design: [board 1](../../docs/design-canvas/Main.dc.html)): The game night page MUST show everyone registered and each person's ranked picks (1st, 2nd,
   3rd), first names, adding surname initials only for collisions, and, for each offered game, its host and who ranked it and at what position,
@@ -615,7 +615,7 @@ paper.
   for 1st to 3rd, 0 for 4th and lower, 0.5 for a game explicitly ticked OK and 0 for an unmarked
   game, which are SSBG's confirmed values and a club setting; it picks the games that run by points, then seats hosts at their own game and participants
   in rounds by first, second and third choice, then games ticked OK; the placement rules that are
-  on apply to each seat, FR-045) and STV (stack-ranked ballots only, as FR-019b; decided 2026-12-09: STV is a slice 1
+  on apply to each seat, FR-045) and STV (ranked ballots, with OK marks as an equal last choice, FR-019b; decided 2026-12-09: STV is a slice 1
   strategy, built and offered). Players claim seats
   is feature 002 and shows as unavailable. A ballot type rules out only the strategies that need a
   different ballot.
@@ -626,11 +626,7 @@ paper.
 - **FR-019b**: (In this slice since 2026-12-09; first written for feature 002.) Under STV a game's quota MUST be its seat limit, its maximum players
   (the host's maximum, or BGG's if none is set); a surplus MUST move as whole people; a final tie
   MUST go to a logged, seeded draw; a voter with no listed game left MUST go on the unseated list;
-  each host's offer MUST count as its own table. Superseding the earlier ignore-OK rule, the
-  approved 2026-12-11 T254 decision requires STV to be shown unavailable, with a reason, when
-  the collected ballots contain OK marks; preview and adoption MUST refuse that incompatible
-  ballot set. No ballot is changed to make it compatible. With ranked ballots and no OK marks,
-  a night MAY switch to STV after voting closes. STV MUST NOT be restricted by the rank limit: when it is chosen or
+  each host's offer MUST count as its own table. OK marks (decided by Martin 2026-12-14, "make it so", superseding "OK marks MUST be ignored"): STV MUST run on nights whose ballots have OK marks; a voter's OK games rank equally, after their 1st to 3rd choices; once all of a voter's ranked games have dropped out, their vote MUST be split equally across their OK games still running (a fractional transfer, used only for counting; seats still go to whole people); a voter with no ranked or OK game left running MUST go on the unseated list. STV MUST NOT be refused because ballots have OK marks. STV MUST NOT be restricted by the rank limit: when it is chosen or
   run on a night whose maximum ranks is 3 or fewer, the organiser MUST be warned that it will likely
   leave many people unseated and pointed to raising the limit. A night MUST be able to switch to
   STV once voting has closed when the collected ballots are compatible. A person a hard placement rule blocks from a game MUST NOT stay at
@@ -664,7 +660,7 @@ paper.
   The points are on the shared screen, so Borda brings no points table of its own. It MUST also
   show each game's teaching choice (FR-012b), each seat's placement rule warnings and hints, and
   the list of what a strategy could not satisfy (FR-045).
-- **FR-022c** (approved by Martin 2026-12-14; boards 16 v3 and 16b v3; T255): Build tables MUST be
+- **FR-022c** (approved by Martin 2026-12-14; boards 16 v3 and 16b v3; T280): Build tables MUST be
   one workspace, the tables, with tools opened from it and never steps, and the phone is the primary
   layout. The header MUST show seated of total, tables against the limit, first choices met, draft or
   published, and one Publish with the problem count; Publish confirms and lists the problems. Auto

@@ -299,7 +299,7 @@ IsProxy, UpdatedAt.
   building, by Seating, which also works out each game's points for the Build tables screen and for
   hosts (see GamePoints).
 - On a night that starts as Stv Ok and No are not collected: the ballot is the ranked
-  list of wanted games only. T254 (approved 2026-12-11) supersedes the ignore-OK rule: Stv preview and adoption refuse collected ballots containing Ok marks, with a reason; No marks do not become ranked choices.
+  list of wanted games only. On ballots collected for another strategy, Stv ignores No and counts Ok as an equal choice after the ranked ones, split equally across the Ok games still running (FR-019b, decided 2026-12-14).
 ScoreResult was removed on 2026-12-09: Selection keeps no scores and no games that run. See Seating.
 **RaffleVolunteer** (feature 002; the Raffle host selection strategy's own data, not built in this
 slice): PersonId, VolunteerAsTableHost (bool, default off; shown as "Volunteer as Table Host"),
@@ -331,6 +331,8 @@ rank (3, 2, 1; lower ranks 0) and for OK (0.5), SSBG's confirmed Vote Stats valu
 club may change. The club's values are the defaults; the organiser can customise them for a night,
 and the night's values are part of this snapshot (decided 2026-12-09; FR-021a). The Build tables
 screen's points and Borda both use the night's values.
+**TablesBuild** (Build tables History, T280, M138; approved 2026-12-14): Id, NightId, At, By (person), Method (ByHand | Borda | Stv | Restore), SeatedCount, ProblemCount, Draft (the full draft: tables, games, seats, unseated), RestoredFrom (TablesBuild Id, when Method is Restore).
+- A new TablesBuild is written each time a method is run, the draft is cleared, or a build is restored; restore makes its Draft the current draft and is audited. Retention and whether restore is allowed after publishing are open (NM-42; proposed: keep every build until the night is past; restore allowed after publishing, which then needs a re-publish).
 **PlacementRuleList** (decided 2026-12-09; FR-043): the organiser's standing list: for each
 placement rule, RuleName (KeepApart | NewcomersOffHeavyGames | NewcomersAtTeachingTables; Fairness
 in feature 002), On (bool), its place in the order, and the rule's typed settings. Rules are

@@ -53,7 +53,7 @@ STV quota; the earlier entries stay above as history.
   up at tables their own votes earned. Seating owns the games that run; Selection publishes no
   chosen games.
 - Q: Which table building strategies are there? → A: By hand (the organiser picks the games and
-  seats everyone; any ballot or none), Borda and STV (stack-ranked ballots only) and Players claim
+  seats everyone; any ballot or none), Borda and STV (ranked ballots, with OK marks as an equal last choice, FR-019b) and Players claim
   seats (no ballot). Later: Take turns and the Optimiser. By hand replaces the idea of a "Manual"
   vote scoring.
 - Q: Are the ballot type and table building one choice? → A: No. A ballot type only rules out the
@@ -68,9 +68,10 @@ STV quota; the earlier entries stay above as history.
   higher stay (voters who reached it by a transfer move first); those with no other open choice
   stay; remaining ties go to a seeded draw that is logged.
 - Q: What does an STV ballot hold? → A: Only the games the voter wants, in order: no forced full
-  ranking and no OK or no marks. A voter with no listed game left goes on the unseated list for the
-  organiser. The OK and no marks are hidden only on nights that start as STV; every other night
-  keeps them, so Borda's 0.5 for OK and the sheet match stand.
+  ranking, plus any OK marks, which count as an equal last choice (FR-019b); no "no" marks. A voter
+  with no listed or OK game left goes on the unseated list for the organiser. The no mark is hidden
+  only on nights that start as STV; the OK mark shows on every night (decided 2026-12-14, Martin:
+  "Show OK marks"), so Borda's 0.5 for OK and the sheet match stand.
 - Q: What do 4th and lower ranks score under Borda? → A: 0.
 - Q: How does Borda seat people? → A: In rounds: hosts at their own game, then everyone's first
   choice where seats remain, then second, then third, then games marked OK.
@@ -80,14 +81,14 @@ STV quota; the earlier entries stay above as history.
 - Q: Is a night tied to one strategy? → A: No. A night offers several strategies with one as its
   default. The organiser can run any that the collected ballots allow, run more than one, compare
   the drafts and adopt one. A night can switch to STV once voting has closed only if its collected ballots have no
-  OK marks (the earlier ignore-OK rule is superseded by approved T254, 2026-12-11). Every strategy produces a draft the organiser adjusts and publishes.
+  OK marks (the earlier ignore-OK rule is superseded by approved T254, 2026-12-11; superseded again 2026-12-14: STV counts OK marks as an equal last choice, FR-019b). Every strategy produces a draft the organiser adjusts and publishes.
 - Q: Can the organiser see table building methods the night does not offer? → A: Yes (decided by
   Martin 2026-12-11). On Build tables the organiser can preview every table building method built
   in this slice (By hand, Borda, STV), not only the ones the night offers or its default, "otherwise
   they will not know they exist or what they are". Each preview shows the method's name, its
   one-sentence "How it works" (T118) and the draft seating it would produce from this night's
   ballots. A method the ballots don't allow shows why instead of a draft; for example STV on a night
-  where OK marks were still collected before voting closed. Previewing changes nothing until the
+  with too few ballots to seat anyone (STV no longer refuses ballots with OK marks, decided 2026-12-14; FR-019b). Previewing changes nothing until the
   organiser uses a draft ("Use this seating"). The organiser may use any built method, offered or not, provided the
   ballots allow it ("switching at table sort time is their prerogative"); the switch is audited.
   The night's default is only where it starts. Also decided 2026-12-11: "A table sorter should be
@@ -122,7 +123,7 @@ STV quota; the earlier entries stay above as history.
   and suggestions, each with a fix; a History panel lists earlier builds and restores one. Also
   undo and redo, Add table, Clear all with a confirm, keys 1–9 and Esc. On a phone a slim fixed
   header holds the date, counts, Tools and Publish; Tools is a bottom sheet; Games, Checks and
-  History open full screen. Every disabled control says why. Boards 16 v3 and 16b v3; task T255.
+  History open full screen. Every disabled control says why. Boards 16 v3 and 16b v3; task T280. On a phone the Tools button opens and closes the bottom sheet, tapping outside it or picking a tool closes it, and Not seated starts as a collapsed bar. The boards were made from GameKnights' interactive prototype, now superseded by them, with its colours mapped to the theme roles. Spec and design for T280, FR-019b and T281 confirmed approved by Martin 2026-12-14 ("can you have that spec and design aproved").
 - Q: How are changes on Build tables undone, and what do the warnings block? → A: (decided by
   Martin 2026-12-11) An "Undo" snackbar shows for about 10 seconds after every use of a method,
   Clear and move, with several steps of history; on a phone, back and swipe-back also undo the last

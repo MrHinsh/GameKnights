@@ -79,8 +79,8 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
   0.5 for explicitly OK, 0 unmarked. STV: rounds; a game runs when its first-preference tally
   reaches its own minimum players (host's minimum or BGG's); surplus transfers by fractional
   (Gregory) method; if no game reaches quota, the lowest is eliminated (ties broken by lower Borda
-  score, then GameId) and its ballots transfer. Ballots only rank games; OK marks are ignored by
-  STV. Gregory transfers were chosen to avoid randomness in surplus selection; random surplus
+  score, then GameId) and its ballots transfer. Ballots only rank games; OK marks count in STV as an equal last choice, split equally across the voter's OK games still running (FR-019b, decided 2026-12-14; this supersedes "ignored by
+  STV"). Gregory transfers were chosen to avoid randomness in surplus selection; random surplus
   selection and Meek STV were rejected.
 
 ## R5. Choosing the games that run

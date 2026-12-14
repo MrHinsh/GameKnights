@@ -64,13 +64,13 @@ and are designed around journeys rather than one per API operation.
 | `withdraw_nomination` | Selection | Take back one of your nominations | `DELETE /api/game-nights/{id}/nominations/{nid}` |
 | `mark_preferred_nomination` | Selection | Mark the game you'd most like to run | `POST …/nominations/{nid}/preferred` |
 | `set_nomination_players` | Selection | Set the players a nomination runs for | `PUT …/nominations/{nid}/players` |
-| `set_table_teach` | Selection | The host turns table teach on or off for their own table (decided 2026-12-10, FR-046a, T221) | `PUT /api/game-nights/{id}/nominations/{nid}/table-teach` |
+| `set_table_teach` | Selection | The host turns table teach on or off for their own table; an organiser can for any table from Build tables (decided 2026-12-10, FR-046a, T221; organisers added 2026-12-14, T280) | `PUT /api/game-nights/{id}/nominations/{nid}/table-teach` |
 | `add_expansion`, `remove_expansion` | Selection | Expansions you'll bring | `POST`/`DELETE …/nominations/{nid}/expansions` |
 | `set_nomination_teaching` | Selection | How players learn your game: Watch a video (the default), Willing to teach or Must watch a video (FR-012b) | `PUT …/nominations/{nid}/teaching` |
-| `set_tutorial_link` | Selection | The tutorial link for your game (FR-012a) | `PUT …/nominations/{nid}/tutorial` |
+| `set_tutorial_link` | Selection | The tutorial link for your game; an organiser can set it for any table from Build tables (FR-012a; organisers added 2026-12-14, T280) | `PUT …/nominations/{nid}/tutorial` |
 | `set_teach_answers` | Selection | Say "Needs a teach" or "Knows the game" for games on your picks (FR-016d) | `PUT /api/me/nights/{id}/ballot` |
 | `where_am_i_sitting` | Seating | Your table once published (default: your next night) | `GET /api/me/nights/{id}/table` |
-| `get_build_tables` | Seating | Organisers: the current night's Build tables: points and voters by game, strategies, draft tables, not seated yet | `GET /api/seating/current` |
+| `get_build_tables` | Seating | Organisers: the current night's Build tables: points and voters by game, strategies, draft tables, not seated yet; a strategy is listed as not allowed only with its reason, and STV is never refused for OK marks (FR-019b, decided 2026-12-14) | `GET /api/seating/current` |
 | `choose_table_building_strategy` | Seating | Organisers: run By hand, Borda or STV, optionally with the number of games | `POST /api/game-nights/{id}/seating/build` |
 | `set_games_that_run` | Seating | Organisers: the offers that run, one table each | `PUT /api/game-nights/{id}/seating/games-that-run` |
 | `propose_tables` | Seating | Organisers: run a strategy and keep its draft as a proposal, to compare. This is the preview tool (T254): any built strategy, offered or not, with its name, "How it works" sentence and draft, or why the ballots don't allow it; no separate `preview_tables` | `POST /api/game-nights/{id}/seating/proposals` |
@@ -85,7 +85,7 @@ and are designed around journeys rather than one per API operation.
 | `add_keep_apart_pair`, `remove_keep_apart_pair` | Seating | Organisers: the Keep-apart pairs; only organisers ever see them (FR-046) | `POST`/`DELETE /api/seating/placement-rules/KeepApart/pairs` |
 | `mark_newcomer` | Seating (the mark is Membership's: T152) | Organisers: mark or unmark a member as new, or return them to the automatic flag (FR-022b) | `PUT /api/members/{personId}/new` |
 | `seat_person` | Seating | Organisers: seat, move or unseat a person in the draft | `PUT /api/game-nights/{id}/seating/draft` |
-| `restore_tables_build` | Seating | Organisers: restore an earlier build of the draft from History on Build tables (T255, M126; board 16 v3 approved 2026-12-14); undo then applies | `POST /api/game-nights/{id}/seating/builds/{bid}/restore` |
+| `restore_tables_build` | Seating | Organisers: restore an earlier build of the draft from History on Build tables (T280, M138; board 16 v3 approved 2026-12-14); undo then applies | `POST /api/game-nights/{id}/seating/builds/{bid}/restore` |
 | `seat_first_choices` | Seating | Organisers: seat everyone not seated yet whose 1st choice is a table's game, until the table is full ("Seat all 1st choices", board 16) | `POST /api/game-nights/{id}/seating/tables/{tableNo}/first-choices` |
 | `save_tables_draft` | Seating | Organisers: confirm the saved draft (every change is saved as made) | `GET /api/seating/current` |
 | `publish_tables` | Seating | Organisers: publish the draft; later publishes tell only people whose seat changed | `POST /api/game-nights/{id}/seating/publish` |
