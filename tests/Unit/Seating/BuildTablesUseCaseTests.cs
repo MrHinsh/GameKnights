@@ -275,6 +275,107 @@ public class BuildTablesUseCaseTests
         Assert.Equal(2, plan.Proposals[0].Seed);
     }
 
+    // History (T280, M138): a TablesBuild per build, use or clear; restore writes a new entry.
+
+    [Fact]
+    public async Task A_first_build_a_use_and_a_clear_each_write_a_History_entry_and_a_preview_writes_none()
+    {
+        await _seating.BuildAsync(_night, "Borda", 1, _organiser, Ct);
+        var preview = (await _seating.ProposeAsync(_night, "ByHand", null, _organiser, Ct)).Value!;
+        Assert.Single(_plans.Builds);
+
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _seating.AdoptAsync(_night, preview.Proposals![^1].Id, _organiser, Ct);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _seating.SetGamesThatRunAsync(_night, [], _organiser, Ct);
+
+        var history = (await _seating.GetBuildsAsync(_night, _organiser, Ct)).Value!;
+        Assert.Equal(["ByHand", "ByHand", "Borda"], history.Select(b => b.Method));
+        Assert.Empty(history[0].Draft);
+        var borda = history[2];
+        Assert.Equal(_ark, Assert.Single(borda.Draft).GameId);
+        Assert.Equal(borda.Draft.Sum(t => t.Seats.Count), borda.SeatedCount);
+        Assert.Equal(_organiser, borda.By);
+        Assert.Null(borda.RestoredFrom);
+    }
+
+    [Fact]
+    public async Task Restoring_a_build_makes_it_the_draft_and_writes_a_new_entry_that_names_it()
+    {
+        await _seating.BuildAsync(_night, "Borda", 1, _organiser, Ct);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _seating.SetGamesThatRunAsync(_night, [], _organiser, Ct);
+        var borda = (await _seating.GetBuildsAsync(_night, _organiser, Ct)).Value!.Single(b => b.Method == "Borda");
+
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        var restored = (await _seating.RestoreBuildAsync(_night, borda.Id, _organiser, Ct)).Value!;
+
+        Assert.Equal(borda.Draft.Single().Seats, Assert.Single(restored.Draft).Seats);
+        Assert.Null(restored.AdoptedStrategy);
+        var history = (await _seating.GetBuildsAsync(_night, _organiser, Ct)).Value!;
+        Assert.Equal(3, history.Count);
+        Assert.Equal(TablesBuild.RestoreMethod, history[0].Method);
+        Assert.Equal(borda.Id, history[0].RestoredFrom);
+        Assert.Equal(borda.Id, Assert.Single(_plans.Events.Events.OfType<TablesBuildRestored>()).RestoredFrom);
+    }
+
+    [Fact]
+    public async Task Restoring_after_publishing_leaves_the_published_tables_and_marks_changes_to_publish()
+    {
+        await _seating.BuildAsync(_night, "Borda", 1, _organiser, Ct);
+        var first = (await _seating.GetBuildsAsync(_night, _organiser, Ct)).Value!.Single();
+        await _seating.SeatAsync(_night, _duncan, 1, _organiser, Ct);
+        await _seating.PublishAsync(_night, _organiser, Ct);
+
+        var restored = (await _seating.RestoreBuildAsync(_night, first.Id, _organiser, Ct)).Value!;
+
+        Assert.True(restored.HasUnpublishedChanges);
+        Assert.Contains(_duncan, restored.Published!.Single().Seats);
+        Assert.DoesNotContain(_duncan, restored.Draft.Single().Seats);
+    }
+
+    [Fact]
+    public async Task Restoring_a_build_that_is_not_in_the_History_or_without_being_an_organiser_is_refused()
+    {
+        Assert.Equal("build-not-found", (await _seating.RestoreBuildAsync(_night, Guid.NewGuid(), _organiser, Ct)).Refusal!.Code);
+        Assert.Equal("organisers-only", (await _seating.GetBuildsAsync(_night, _ann, Ct)).Refusal!.Code);
+        Assert.Equal("organisers-only", (await _seating.RestoreBuildAsync(_night, Guid.NewGuid(), _ann, Ct)).Refusal!.Code);
+    }
+
+    [Fact]
+    public void A_build_records_the_draft_seats_and_problems_and_only_a_restore_names_its_source()
+    {
+        var plan = SeatingPlan.Start(_night);
+        plan.Adopt([new TableDto(1, _ark, _rachel, 2, 4, [_rachel, _ann])]);
+
+        var build = TablesBuild.Record(plan, "Borda", _organiser, _clock.GetUtcNow(), 2);
+
+        Assert.Equal(2, build.SeatedCount);
+        Assert.Equal(2, build.ProblemCount);
+        Assert.Equal(_night, build.NightId);
+        Assert.Equal([_rachel, _ann], Assert.Single(build.Draft).Seats);
+        Assert.Throws<ArgumentException>(() => TablesBuild.Record(plan, "Borda", _organiser, _clock.GetUtcNow(), 0, Guid.NewGuid()));
+        Assert.Throws<ArgumentException>(() => TablesBuild.Record(plan, TablesBuild.RestoreMethod, _organiser, _clock.GetUtcNow(), 0));
+    }
+
+    [Fact]
+    public void A_plan_restores_only_its_own_nights_builds_and_keeps_what_was_published()
+    {
+        var plan = SeatingPlan.Start(_night);
+        plan.Adopt([new TableDto(1, _ark, _rachel, 2, 4, [_rachel, _ann])]);
+        var build = TablesBuild.Record(plan, "Borda", _organiser, _clock.GetUtcNow(), 0);
+        plan.Seat(_ben, 1);
+        plan.Publish([_rachel, _ann, _ben], _clock.GetUtcNow());
+
+        Assert.Null(plan.RestoreBuild(build));
+
+        Assert.Equal([_rachel, _ann], plan.Draft.Single().Seats);
+        Assert.Contains(_ben, plan.Published!.Single().Seats);
+        Assert.True(plan.HasUnpublishedChanges);
+        var other = SeatingPlan.Start(GameNightId.New());
+        Assert.Equal("build-not-found", other.RestoreBuild(build)!.Code);
+    }
+
     private sealed class Plans : ISeatingRepository
     {
         private readonly List<SeatingPlan> _all = [];
@@ -283,6 +384,9 @@ public class BuildTablesUseCaseTests
         public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night));
         public Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<SeatingPlan>>(_all.ToList());
         public void Add(SeatingPlan plan) => _all.Add(plan);
+        public List<TablesBuild> Builds { get; } = [];
+        public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>(Builds.Where(b => b.NightId == night).OrderBy(b => b.At).ToList());
+        public void AddBuild(TablesBuild build) => Builds.Add(build);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
     }
 

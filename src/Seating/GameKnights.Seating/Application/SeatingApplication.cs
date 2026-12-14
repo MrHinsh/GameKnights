@@ -15,6 +15,9 @@ public interface ISeatingRepository
     /// <summary>Every game night's plan (one per night; a club has a few hundred at most).</summary>
     Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct);
     void Add(SeatingPlan plan);
+    /// <summary>The night's History entries, oldest first.</summary>
+    Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct);
+    void AddBuild(TablesBuild build);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -243,8 +246,15 @@ public sealed class ArrangeSeating(
                 .Distinct()
                 .Select(o => new TableGame(o.GameId, o.Host, o.MinPlayers, o.MaxPlayers))
                 .ToList();
+            var hadTables = plan.Draft.Count > 0;
             plan.SetGames(ordered);
             repo.Outbox.Add(new GamesThatRunSet(night, ordered.Select(g => g.GameId).ToList(), organiser) { OccurredAt = clock.GetUtcNow() });
+            if (hadTables && ordered.Count == 0)
+            {
+                // Clear all is a build too: History can bring back what was there (T280).
+                await RecordBuildAsync(plan, TablesBuild.ByHandMethod, organiser, null, ct);
+            }
+
             return null;
         }, ct);
 
@@ -268,6 +278,7 @@ public sealed class ArrangeSeating(
                 var strategy = plan.Proposals.First(p => p.Id == proposalId).Strategy;
                 var tonights = string.Equals(strategy, await NightStrategyAsync(night, chosen.Strategies, ct), StringComparison.OrdinalIgnoreCase);
                 repo.Outbox.Add(new ProposalAdopted(night, strategy, proposalId, organiser, tonights) { OccurredAt = clock.GetUtcNow() });
+                await RecordBuildAsync(plan, strategy, organiser, null, ct);
             }
 
             return refused;
@@ -407,6 +418,7 @@ public sealed class ArrangeSeating(
             if (adopt && plan.Draft.Count == 0)
             {
                 plan.AdoptProposal(kept.Id);
+                await RecordBuildAsync(plan, option.Name, organiser, null, ct);
             }
             else if (adopt)
             {
@@ -417,6 +429,54 @@ public sealed class ArrangeSeating(
         }, ct);
         return result.IsSuccess ? Result<SeatingDto>.Ok(result.Value! with { Warnings = warnings }) : result;
     }
+    public async Task<Result<IReadOnlyList<TablesBuildDto>>> GetBuildsAsync(GameNightId night, PersonId organiser, CancellationToken ct)
+    {
+        var chosen = await options.ChosenAsync(ct);
+        var loaded = await LoadAsync(night, organiser, chosen, ct);
+        if (!loaded.IsSuccess)
+        {
+            return loaded.Refusal!;
+        }
+
+        await repo.SaveAsync(ct);
+        return Result<IReadOnlyList<TablesBuildDto>>.Ok((await repo.GetBuildsAsync(night, ct))
+            .OrderByDescending(b => b.At)
+            .Select(b => new TablesBuildDto(b.Id, b.At, b.By, b.Method, b.SeatedCount, b.ProblemCount, b.Draft, b.RestoredFrom))
+            .ToList());
+    }
+
+    public Task<Result<SeatingDto>> RestoreBuildAsync(GameNightId night, Guid buildId, PersonId organiser, CancellationToken ct) =>
+        ChangeAsync(night, organiser, async (plan, _) =>
+        {
+            if ((await repo.GetBuildsAsync(night, ct)).FirstOrDefault(b => b.Id == buildId) is not { } earlier)
+            {
+                return Refuse.NotFound("build-not-found", "That build isn't in this night's History.");
+            }
+
+            var refused = plan.RestoreBuild(earlier);
+            if (refused is not null)
+            {
+                return refused;
+            }
+
+            var restored = await RecordBuildAsync(plan, TablesBuild.RestoreMethod, organiser, earlier.Id, ct);
+            repo.Outbox.Add(new TablesBuildRestored(night, restored.Id, earlier.Id, organiser) { OccurredAt = restored.At });
+            return null;
+        }, ct);
+
+    /// <summary>Write a History entry for the draft as it stands, with its problems counted as Build tables counts them (T254, T280).</summary>
+    private async Task<TablesBuild> RecordBuildAsync(SeatingPlan plan, string method, PersonId by, Guid? restoredFrom, CancellationToken ct)
+    {
+        var input = await InputAsync(plan, ct);
+        var problems = BoardCheck.Check(
+                plan.DraftView.Select(t => new BoardTable(t.TableNo, t.GameId, t.Host, t.MaxPlayers, t.Seats, false)).ToList(),
+                plan.Unseated(input.Participants), await SeatRulesAsync(plan, ct), [], input.Ballots)
+            .Count(i => i.IsProblem);
+        var build = TablesBuild.Record(plan, method, by, clock.GetUtcNow(), problems, restoredFrom);
+        repo.AddBuild(build);
+        return build;
+    }
+
     private static List<PersonId> VotersAt(IReadOnlyList<VoterBallot> ballots, GameId game, int place) =>
         ballots.Where(b => b.PlaceOf(game) == place).Select(b => b.Voter).ToList();
 

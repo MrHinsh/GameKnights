@@ -66,15 +66,15 @@ public class SharedTablesViewTests(RunningApp app) : IClassFixture<RunningApp>
         Assert.True(second.Y >= first.Y + first.Height - 1);
         Assert.True(first.Width <= 375);
 
-        // The organiser's Build tables shows the same cards, one at a time on a phone.
+        // The organiser's Build tables (v3, T280) shows a card per table, in one column on a phone.
         var organiserPage = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 900 } })).NewPageAsync();
         await organiserPage.GotoAsync(app.BaseUrl + "/organiser/build-tables");
         await organiserPage.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await organiserPage.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/organiser/build-tables$"));
-        var organiserCards = organiserPage.Locator(".bt-cards:not(.public-tables) > section.bt-card");
+        var organiserCards = BuildTablesPage.Cards(organiserPage);
         await Assertions.Expect(organiserCards).ToHaveCountAsync(count);
         await organiserPage.SetViewportSizeAsync(375, 812);
-        await Assertions.Expect(organiserPage.Locator(".bt-cards:not(.public-tables) > section.bt-card:visible")).ToHaveCountAsync(1);
+        await Assertions.Expect(organiserPage.Locator("section.bw-card:not(.preview):visible")).ToHaveCountAsync(count);
     }
 
     /// <summary>A card's box once it has one: the layout can still be settling after a resize.</summary>

@@ -19,7 +19,10 @@ public class ExportJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + "/organiser/build-tables");
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/organiser/build-tables$"));
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "On paper" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        // On paper sits in Games by points (T280).
+        await (await BuildTablesPage.ToolAsync(page, "☰ Games by points")).ClickAsync();
+        await page.Locator("details.bw-more summary").Filter(new() { HasText = "On paper" }).ClickAsync();
 
         // Registrations with votes: UTF-8 with a byte order mark, everyone registered and their picks.
         var download = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Link, new() { Name = "Registrations CSV" }).ClickAsync());

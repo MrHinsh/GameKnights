@@ -167,6 +167,23 @@ public sealed class BuildTablesTools
         return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, table.Host.Id, minPlayers, maxPlayers, ct));
     }
 
+    [McpServerTool(Name = "list_tables_builds", ReadOnly = true, Idempotent = true)]
+    [Description("Organisers only. Build tables' History for the current night, newest first: each build of the draft (a method run, a kept draft used, the tables cleared, or an earlier build restored) with when, who, the method, how many were seated, the tables and the problems. Every build is kept. restore_tables_build brings one back (buildId).")]
+    public static async Task<IReadOnlyList<TablesBuildView>> ListTablesBuilds(IClubApi api, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.GetTablesBuildsAsync(night.GameNightId, ct));
+    }
+
+    [McpServerTool(Name = "restore_tables_build", Destructive = true)]
+    [Description("Organisers only. Restore an earlier build of the current night's draft from History (buildId from list_tables_builds): it becomes the draft and a new History entry records the restore, so it can be undone by restoring again. After the tables are published, members still see the published tables until they are published again.")]
+    public static async Task<SeatingView> RestoreTablesBuild(
+        IClubApi api, [Description("The buildId, from list_tables_builds.")] Guid buildId, CancellationToken ct)
+    {
+        var night = Answer.From(await api.GetSeatingAsync(ct));
+        return Answer.From(await api.RestoreTablesBuildAsync(night.GameNightId, buildId, ct));
+    }
+
     [McpServerTool(Name = "publish_tables", Destructive = true)]
     [Description("Organisers only. Publish the current night's draft tables so members see them on the club link. The first publish tells everyone seated; later ones tell only people whose seat changed. Unseated people and short tables are warnings, never a block.")]
     public static async Task<PublishView> PublishTables(IClubApi api, CancellationToken ct)

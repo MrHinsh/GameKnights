@@ -22,6 +22,9 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
 
     public DbSet<PlacementSetting> PlacementSettings => Set<PlacementSetting>();
 
+    /// <summary>Build tables' History (data-model.md TablesBuild, T280): every build kept, none purged (NM-42 undecided).</summary>
+    public DbSet<TablesBuild> Builds => Set<TablesBuild>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
     /// <summary>How a table is stored: one JSON array of tables per draft or published copy.</summary>
@@ -69,8 +72,28 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
                 .HasConversion(v => ProposalsToJson(v), v => ProposalsFromJson(v), ProposalsComparer).IsRequired();
             e.Property(p => p.Points).HasConversion(v => PointsToText(v), v => PointsFromText(v));
         });
+        modelBuilder.Entity<TablesBuild>(e =>
+        {
+            e.ToTable(TableName("TablesBuild"));
+            e.HasKey(b => b.Id);
+            e.HasIndex(b => new { b.NightId, b.At });
+            e.Property(b => b.Method).HasMaxLength(40);
+            e.Ignore(b => b.Draft);
+            e.Property<List<TableDto>>("_draft").HasColumnName("Draft")
+                .HasConversion(v => DraftToJson(v), v => DraftFromJson(v), DraftComparer).IsRequired();
+        });
         MapMergeRecords(modelBuilder);
     }
+
+    internal static string DraftToJson(List<TableDto> v) => JsonSerializer.Serialize(v.Select(Row));
+
+    internal static List<TableDto> DraftFromJson(string json) =>
+        (string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<List<TableRow>>(json))?.Select(Dto).ToList() ?? [];
+
+    private static readonly ValueComparer<List<TableDto>> DraftComparer = new(
+        (a, b) => DraftToJson(a!) == DraftToJson(b!),
+        v => DraftToJson(v).GetHashCode(StringComparison.Ordinal),
+        v => v.ToList());
 
     private sealed record ProposalRow(Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, List<TableRow> Tables, List<string> Warnings, bool Adopted = false);
 
@@ -118,6 +141,15 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
     public async Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => await db.Plans.ToListAsync(ct);
 
     public void Add(SeatingPlan plan) => db.Plans.Add(plan);
+
+    public async Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct)
+    {
+        // Loaded and tracked, so a build added in this request but not saved yet is read back too.
+        await db.Builds.Where(b => b.NightId == night).LoadAsync(ct);
+        return db.Builds.Local.Where(b => b.NightId == night).OrderBy(b => b.At).ToList();
+    }
+
+    public void AddBuild(TablesBuild build) => db.Builds.Add(build);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

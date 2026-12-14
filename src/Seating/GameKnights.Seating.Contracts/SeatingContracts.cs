@@ -80,6 +80,24 @@ public interface IArrangeSeating
     Task<Result<SeatingDto>> SwapGameAsync(GameNightId night, int tableNo, Guid offerId, PersonId organiser, CancellationToken ct);
     /// <summary>By hand: seat everyone not seated yet whose 1st choice is the table's game, in sign-up order, until the table is full.</summary>
     Task<Result<SeatingDto>> SeatFirstChoicesAsync(GameNightId night, int tableNo, PersonId organiser, CancellationToken ct);
+    /// <summary>History: the night's builds of the draft, newest first (T280, M138). Every build is kept (NM-42 undecided).</summary>
+    Task<Result<IReadOnlyList<TablesBuildDto>>> GetBuildsAsync(GameNightId night, PersonId organiser, CancellationToken ct);
+    /// <summary>Make an earlier build the draft; a new History entry records it. After publishing it only leaves changes to publish.</summary>
+    Task<Result<SeatingDto>> RestoreBuildAsync(GameNightId night, Guid buildId, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>One History entry on Build tables (data-model.md TablesBuild): when, by whom, how, seated and problems, and the draft.</summary>
+public sealed record TablesBuildDto(
+    Guid Id, DateTimeOffset At, PersonId By, string Method, int SeatedCount, int ProblemCount, IReadOnlyList<TableDto> Draft, Guid? RestoredFrom);
+
+/// <summary>An organiser restored an earlier build of the draft from History (T280).</summary>
+public sealed record TablesBuildRestored(GameNightId GameNightId, Guid BuildId, Guid RestoredFrom, PersonId? Actor) : DomainEvent, IAuditableEvent
+{
+    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(TablesBuildRestored);
+    public string Subject => GameNightId.ToString();
+    public string? Before => null;
+    public string? After => $"restored build {RestoredFrom} as {BuildId}";
 }
 
 /// <summary>The organiser adopted a kept proposal as the draft.</summary>

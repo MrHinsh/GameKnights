@@ -85,6 +85,7 @@ and are designed around journeys rather than one per API operation.
 | `add_keep_apart_pair`, `remove_keep_apart_pair` | Seating | Organisers: the Keep-apart pairs; only organisers ever see them (FR-046) | `POST`/`DELETE /api/seating/placement-rules/KeepApart/pairs` |
 | `mark_newcomer` | Seating (the mark is Membership's: T152) | Organisers: mark or unmark a member as new, or return them to the automatic flag (FR-022b) | `PUT /api/members/{personId}/new` |
 | `seat_person` | Seating | Organisers: seat, move or unseat a person in the draft | `PUT /api/game-nights/{id}/seating/draft` |
+| `list_tables_builds` | Seating | Organisers: list the earlier builds of the draft in History on Build tables, newest first: when, who, method, seated and problems (T280, M138; NM-42: kept forever) | `GET /api/game-nights/{id}/seating/builds` |
 | `restore_tables_build` | Seating | Organisers: restore an earlier build of the draft from History on Build tables (T280, M138; board 16 v3 approved 2026-12-14); undo then applies | `POST /api/game-nights/{id}/seating/builds/{bid}/restore` |
 | `seat_first_choices` | Seating | Organisers: seat everyone not seated yet whose 1st choice is a table's game, until the table is full ("Seat all 1st choices", board 16) | `POST /api/game-nights/{id}/seating/tables/{tableNo}/first-choices` |
 | `save_tables_draft` | Seating | Organisers: confirm the saved draft (every change is saved as made) | `GET /api/seating/current` |

@@ -76,6 +76,13 @@ public static class SeatingEndpoints
         g.MapPost("/seating/tables/{tableNo:int}/first-choices", async (Guid id, int tableNo, SeatingScreen s, CancellationToken ct) =>
             Http.From(await s.SeatFirstChoicesAsync(new GameNightId(id), tableNo, ct)));
 
+        // Build tables' History (T280, M138): every build of the night's draft, newest first, and restoring one.
+        g.MapGet("/seating/builds", async (Guid id, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.BuildsAsync(new GameNightId(id), ct)));
+
+        g.MapPost("/seating/builds/{bid:guid}/restore", async (Guid id, Guid bid, SeatingScreen s, CancellationToken ct) =>
+            Http.From(await s.RestoreBuildAsync(new GameNightId(id), bid, ct)));
+
         g.MapGet("/seating/draft", async (Guid id, SeatingScreen s, CancellationToken ct) => Http.From(await s.GetAsync(new GameNightId(id), ct)));
 
         g.MapPut("/seating/draft", async (Guid id, SeatBody body, SeatingScreen s, CancellationToken ct) =>

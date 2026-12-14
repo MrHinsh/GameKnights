@@ -351,6 +351,9 @@ public class PlacementOverrideTests
         public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night));
         public Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<SeatingPlan>>(_all.ToList());
         public void Add(SeatingPlan plan) => _all.Add(plan);
+        public List<TablesBuild> Builds { get; } = [];
+        public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>(Builds.Where(b => b.NightId == night).OrderBy(b => b.At).ToList());
+        public void AddBuild(TablesBuild build) => Builds.Add(build);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
     }
 

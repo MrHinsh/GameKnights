@@ -139,6 +139,14 @@ public class ParityTests
         new("Seating", "Organiser: change a draft table's host and its fewest and most players", ["SetTableAsync"], null, ["set_table", "set_table_players"],
             NoScreenBecause: "The Build tables design board has no control for it; a screen waits for Martin to approve one."),
         new("Seating", "Organiser: publish the tables", ["PublishTablesAsync"], BuildTables, ["publish_tables"]),
+        // M138 (T280, boards 16 v3 and 16b v3): Build tables as one workspace, phone first.
+        new("Seating", "Organiser: swap a table's game, seat from Who wants this, and set a table's teaching and tutorial link (M138)",
+            ["SwapTableGameAsync", "SeatAsync", "SetTableTeachAsync", "SetTutorialLinkAsync"], BuildTables,
+            ["swap_table_game", "seat_person", "set_table_teach", "set_tutorial_link"]),
+        new("Seating", "Organiser: see Build tables' History and restore an earlier build (M138)", ["GetTablesBuildsAsync", "RestoreTablesBuildAsync"], BuildTables,
+            ["list_tables_builds", "restore_tables_build"]),
+        new("Seating", "Organiser: switch Build tables to another open night (M138)", ["GetSeatingAsync"], BuildTables, [],
+            NoToolBecause: "The assistant's Build tables tools work on the current night, the one the page opens on; the switcher only chooses which night the page shows."),
 
         // The night on paper (FR-030): the CSV downloads are links on Build tables and Night control.
         new("GameNights", "Organiser: export registrations with votes as CSV", ["ExportRegistrationsCsvAsync"], "/organiser/nights", ["export_registrations_csv"]),

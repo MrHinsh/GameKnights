@@ -72,6 +72,47 @@ namespace GameKnights.Seating.Data.Migrations
                     b.ToTable("seating_SeatingPlan", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.Seating.Domain.TablesBuild", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("By")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("NightId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProblemCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("RestoredFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SeatedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("_draft")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Draft");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NightId", "At");
+
+                    b.ToTable("seating_TablesBuild", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.SharedKernel.Data.InboxRecord", b =>
                 {
                     b.Property<Guid>("EventId")

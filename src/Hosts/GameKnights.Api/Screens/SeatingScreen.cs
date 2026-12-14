@@ -233,6 +233,14 @@ public sealed class SeatingScreen(
         ];
 
         Guid? OfferOf(TableDto t) => voters.Offers.FirstOrDefault(o => o.GameId == t.GameId && o.Host == t.Host)?.OfferId;
+        // Who wants this (T280): everyone who voted for the table's game, best place first, with where they sit now.
+        List<WantView> WantsOf(TableDto t) => voters.Ballots
+            .Select(b => (b.Voter, Place: b.PlaceOf(t.GameId) is { } i && i < 3 ? i : b.Ok.Contains(t.GameId) ? 3 : -1))
+            .Where(x => x.Place >= 0)
+            .OrderBy(x => x.Place)
+            .Select(x => new WantView(Person(x.Voter), x.Place, s.Draft.FirstOrDefault(d => d.Seats.Contains(x.Voter))?.TableNo))
+            .ToList();
+        bool? TableTeachOf(TableDto t) => offered.FirstOrDefault(o => o.GameId == t.GameId)?.Hosts.FirstOrDefault(h => h.Host == t.Host)?.TableTeach;
 
         List<PickView> Ranked(PersonId p)
         {
@@ -278,7 +286,7 @@ public sealed class SeatingScreen(
             s.Draft.Select(t => new SeatingTableView(
                 t.TableNo, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList(),
                 PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList(), learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink,
-                SeatRules(t.TableNo), OfferOf(t))).ToList(),
+                SeatRules(t.TableNo), OfferOf(t), TableTeachOf(t), WantsOf(t))).ToList(),
             s.Unseated.Select(Person).ToList(),
             s.TablesBelowMinimum,
             Public(s.Draft, tableName, learn, First),
@@ -286,8 +294,49 @@ public sealed class SeatingScreen(
             s.HasUnpublishedChanges,
             s.PublishedAt,
             await TablesLinkAsync(night, ct),
-            Board(s, voters, offered, tableName, Person));
+            Board(s, voters, offered, tableName, Person),
+            await NightsAsync(night, ct));
     }
+
+    /// <summary>The open nights not yet past, soonest first, for the night switcher; the night shown is always among them (T280).</summary>
+    private async Task<IReadOnlyList<NightOptionView>> NightsAsync(GameNightDto shown, CancellationToken ct)
+    {
+        var open = (await nights.GetUpcomingAsync(ct)).Select(n => new NightOptionView(n.Id.Value, n.Date)).ToList();
+        if (open.All(n => n.Id != shown.Id.Value))
+        {
+            open.Insert(0, new NightOptionView(shown.Id.Value, shown.Date));
+        }
+
+        return open;
+    }
+
+    /// <summary>History: the night's builds, newest first, with who built them and the method in plain words (T280, M138).</summary>
+    public async Task<ApiResult<IReadOnlyList<TablesBuildView>>> BuildsAsync(GameNightId night, CancellationToken ct)
+    {
+        if (await current.GetPersonIdAsync() is not { } organiser)
+        {
+            return SignInFirst<IReadOnlyList<TablesBuildView>>();
+        }
+
+        var result = await seating.GetBuildsAsync(night, organiser, ct);
+        if (!result.IsSuccess)
+        {
+            return OpenLinkScreen.Fail<IReadOnlyList<TablesBuildView>>(result.Refusal!);
+        }
+
+        var builds = result.Value!;
+        var names = await people.GetManyAsync(builds.Select(b => b.By), ct);
+        var strategies = (await seating.GetVotersAsync(night, organiser, ct)).Value?.Strategies ?? [];
+        string Method(TablesBuildDto b) => b.Method == "Restore"
+            ? "Restored"
+            : strategies.FirstOrDefault(s => s.Name == b.Method) is { } s ? s.PlainName ?? s.DisplayName : b.Method;
+        return ApiResult<IReadOnlyList<TablesBuildView>>.Success(builds.Select(b => new TablesBuildView(
+            b.Id, b.At, names.TryGetValue(b.By, out var p) ? p.DisplayName : "someone", Method(b), b.SeatedCount, b.Draft.Count, b.ProblemCount, b.RestoredFrom)).ToList());
+    }
+
+    /// <summary>Restore an earlier build from History: it becomes the draft; after publishing, it only leaves changes to publish.</summary>
+    public Task<ApiResult<SeatingView>> RestoreBuildAsync(GameNightId night, Guid buildId, CancellationToken ct) =>
+        ChangeAsync(organiser => seating.RestoreBuildAsync(night, buildId, organiser, ct), ct);
 
     /// <summary>The board's method, changes by hand, first choices met and live problems and suggestions (T254).</summary>
     private static BoardView Board(

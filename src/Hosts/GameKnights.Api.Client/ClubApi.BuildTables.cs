@@ -24,7 +24,12 @@ public partial interface IClubApi
     /// <summary>Seat everyone not seated yet whose 1st choice is the table's game, until the table is full.</summary>
     Task<ApiResult<SeatingView>> SeatFirstChoicesAsync(Guid gameNightId, int tableNo, CancellationToken ct = default);
     /// <summary>The table analyses (Demand vs seats, Forecast tables) of the draft and each kept proposal (FR-041, T109).</summary>
-    Task<ApiResult<TableAnalysesView>> GetTableAnalysesAsync(Guid gameNightId, CancellationToken ct = default);
+    Task<ApiResult<TableAnalysesView>> GetTableAnalysesAsync(Guid gameNightId, CancellationToken ct = default);    /// <summary>Build tables for one night (the night switcher, T280).</summary>
+    Task<ApiResult<SeatingView>> GetSeatingAsync(Guid gameNightId, CancellationToken ct = default);
+    /// <summary>History: the night's builds, newest first (T280, M138).</summary>
+    Task<ApiResult<IReadOnlyList<TablesBuildView>>> GetTablesBuildsAsync(Guid gameNightId, CancellationToken ct = default);
+    /// <summary>Make an earlier build from History the draft (T280, M138).</summary>
+    Task<ApiResult<SeatingView>> RestoreTablesBuildAsync(Guid gameNightId, Guid buildId, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -56,4 +61,12 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<TableAnalysesView>> GetTableAnalysesAsync(Guid gameNightId, CancellationToken ct = default) =>
         SendAsync<TableAnalysesView>(HttpMethod.Get, $"api/game-nights/{gameNightId}/seating/analyses", null, ct);
+    public Task<ApiResult<SeatingView>> GetSeatingAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Get, $"api/game-nights/{gameNightId}/seating/draft", null, ct);
+
+    public Task<ApiResult<IReadOnlyList<TablesBuildView>>> GetTablesBuildsAsync(Guid gameNightId, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<TablesBuildView>>(HttpMethod.Get, $"api/game-nights/{gameNightId}/seating/builds", null, ct);
+
+    public Task<ApiResult<SeatingView>> RestoreTablesBuildAsync(Guid gameNightId, Guid buildId, CancellationToken ct = default) =>
+        SendAsync<SeatingView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/seating/builds/{buildId}/restore", null, ct);
 }

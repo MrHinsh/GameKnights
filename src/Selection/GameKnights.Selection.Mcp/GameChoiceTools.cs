@@ -155,7 +155,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetTeachingAsync(gameNightId, nominationId, teaching, ct));
 
     [McpServerTool(Name = "set_table_teach", Idempotent = true)]
-    [Description("Turn table teach on or off for your own table (one of your nominations), overriding the club's teaching policy for that table only. Pass no value (null) to go back to the club's policy.")]
+    [Description("Turn table teach on or off for your own table (one of your nominations), overriding the club's teaching policy for that table only. Organisers can set it for any table, as on Build tables' Teaching (the offerId from get_build_tables is the nominationId). Pass no value (null) to go back to the club's policy.")]
     public static async Task<HostCallView> SetTableTeach(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -164,7 +164,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetTableTeachAsync(gameNightId, nominationId, on, ct));
 
     [McpServerTool(Name = "set_tutorial_link", Idempotent = true)]
-    [Description("Give a tutorial link (a video or rules walkthrough, starting https://) for one of your nominated games; players see it with the game and on the published tables. Pass an empty link to remove it.")]
+    [Description("Give a tutorial link (a video or rules walkthrough, starting https://) for one of your nominated games; players see it with the game and on the published tables. Organisers can set it for any table, as on Build tables' Teaching (the offerId from get_build_tables is the nominationId). Pass an empty link to remove it.")]
     public static async Task<HostCallView> SetTutorialLink(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,

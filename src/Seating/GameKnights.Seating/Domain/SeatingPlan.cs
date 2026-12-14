@@ -262,6 +262,23 @@ public sealed class SeatingPlan
     /// <summary>Take a strategy's proposal as the draft.</summary>
     public void Adopt(IReadOnlyList<TableDto> tables) => _draft = FromDtos(tables);
 
+    /// <summary>
+    /// Make an earlier build of this night the draft (History, T280). The board is then by hand: no kept draft is in
+    /// use. Published tables stay as they are, so after publishing this only leaves changes to publish.
+    /// </summary>
+    public Refusal? RestoreBuild(TablesBuild build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        if (build.NightId != GameNightId)
+        {
+            return Refuse.NotFound("build-not-found", "That build isn't one of this night's.");
+        }
+
+        _draft = FromDtos(build.Draft);
+        _proposals = _proposals.Select(x => x with { Adopted = false }).ToList();
+        return null;
+    }
+
     public bool IsSameGames(IReadOnlyList<TableGame> games) =>
         games.Count == _draft.Count && games.Zip(_draft).All(x => x.First.GameId == x.Second.GameId && x.First.Host == x.Second.Host);
 

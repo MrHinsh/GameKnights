@@ -6,7 +6,8 @@ namespace GameKnights.Seating.Contracts;
 public sealed record SeatingTableView(
     int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats,
     decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null,
-    IReadOnlyList<SeatRuleView>? Rules = null, Guid? OfferId = null)
+    IReadOnlyList<SeatRuleView>? Rules = null, Guid? OfferId = null, bool? TableTeach = null,
+    IReadOnlyList<WantView>? Wants = null)
 {
     public bool Full => Seats.Count >= MaxPlayers;
     public bool BelowMinimum => Seats.Count < MinPlayers;
@@ -103,3 +104,12 @@ public sealed record PlacementRulesInput(IReadOnlyList<PlacementRuleChoice> Rule
 public sealed record KeepApartPairInput(Guid PersonA, Guid PersonB);
 
 public sealed record NewcomerInput(bool IsNew);
+
+/// <summary>One History entry on Build tables (T280): when, by whom, the method in plain words, seated, tables and problems, and the build a restore came from.</summary>
+public sealed record TablesBuildView(Guid Id, DateTimeOffset At, string By, string Method, int SeatedCount, int Tables, int ProblemCount, Guid? RestoredFrom);
+
+/// <summary>An open night Build tables can switch to: its id and date (T280; the page opens on the soonest not yet past).</summary>
+public sealed record NightOptionView(Guid Id, DateOnly Date);
+
+/// <summary>Someone who voted for a table's game (Who wants this, T280): Place 0 to 2 is 1st to 3rd, 3 is OK; TableNo is where they sit now, null when not seated.</summary>
+public sealed record WantView(PersonView Person, int Place, int? TableNo);

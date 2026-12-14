@@ -33,6 +33,16 @@ public sealed class OwnClubApp : IAsyncLifetime
         Browser = await Playwright.Chromium.LaunchAsync();
     }
 
+    /// <summary>A redeploy: a second app over the same database, which migrates it again on start.</summary>
+    public WebApplicationFactory<Program> Redeploy()
+    {
+        var again = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+            .UseEnvironment("Development")
+            .UseSetting("Database:Sqlite", $"Data Source={_db}"));
+        _ = again.Services;
+        return again;
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Browser.DisposeAsync();
@@ -83,36 +93,36 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         }
 
         var page = await app.OrganiserAtAsync("/organiser/build-tables", "/organiser/build-tables");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Run CATAN", Exact = true }).ClickAsync();
-        var catan = page.Locator("section.table").Filter(new() { Has = page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex(": CATAN$") }) });
+        await page.SetViewportSizeAsync(1280, 900);
+        await BuildTablesPage.RunAsync(page, "CATAN");
+        var catan = BuildTablesPage.Card(page, "CATAN");
         await Assertions.Expect(catan).ToContainTextAsync("Casey Host");
 
         // Seating Harper next to Dana breaks Keep-apart pairs: never refused, and the seat keeps its warning.
-        await Seat(page, catan, "Dana Player");
-        await Seat(page, catan, "Harper");
-        var harperSeat = catan.Locator("li.seat").Filter(new() { HasText = "Harper" });
+        await BuildTablesPage.SeatAtAsync(page, "Dana Player", "CATAN");
+        await BuildTablesPage.SeatAtAsync(page, "Harper", "CATAN");
+        var harperSeat = catan.Locator("li.bw-chip").Filter(new() { HasText = "Harper" });
         await Assertions.Expect(harperSeat.GetByRole(AriaRole.Alert)).ToContainTextAsync("Breaks");
-        await Assertions.Expect(page.Locator("p.problem")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator(".bw-banner.why[role=alert]")).ToHaveCountAsync(0);
 
-        // Drafts to compare: Borda's and STV's are kept side by side, and one is used.
-        await page.GetByText("Strategy and drafts", new() { Exact = true }).ClickAsync();
-        await page.GetByLabel("Strategy").SelectOptionAsync("Borda");
-        await Assertions.Expect(page.Locator("p.note").Filter(new() { HasTextRegex = new Regex("^Borda: ") })).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Keep a draft to compare" }).ClickAsync();
-        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("draft kept to compare");
-        await page.GetByLabel("Strategy").SelectOptionAsync("Stv");
-        await Assertions.Expect(page.Locator("p.note").Filter(new() { HasTextRegex = new Regex("^STV: ") })).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Keep a draft to compare" }).ClickAsync();
-        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("STV draft kept to compare.");
-        var compare = page.Locator("section[aria-labelledby=compare]");
-        await Assertions.Expect(compare).ToContainTextAsync("Borda");
-        await Assertions.Expect(compare).ToContainTextAsync(new Regex("STV", RegexOptions.IgnoreCase));
-        await compare.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Use the Borda draft", RegexOptions.IgnoreCase) }).First.ClickAsync();
-        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Using the Borda draft.");
+        // A method's preview shows on the cards; Use this takes it (any built method, noted in the club log).
+        var methods = page.GetByRole(AriaRole.Radiogroup, new() { Name = "Table building method" });
+        await methods.GetByRole(AriaRole.Radio, new() { Name = "Runoff (STV)" }).ClickAsync();
+        var preview = page.GetByRole(AriaRole.Region, new() { Name = "Preview of Runoff (STV)" });
+        await Assertions.Expect(preview).ToContainTextAsync("noted in the club log");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Use this" }).ClickAsync();
+        var replace = page.GetByRole(AriaRole.Alertdialog, new() { Name = "Replace the tables" });
+        if (await replace.CountAsync() > 0)
+        {
+            await replace.GetByRole(AriaRole.Button, new() { Name = "Replace" }).ClickAsync();
+        }
+
+        await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("Using the Runoff (STV) tables.");
 
         // This night's own rules: Keep-apart off for this night only, then back to the club's.
-        await page.Locator("summary").Filter(new() { HasText = "This night's policies" }).ClickAsync();
-        var nightRules = page.Locator("section[aria-labelledby=nightrules]");
+        await (await BuildTablesPage.ToolAsync(page, "☰ Games by points")).ClickAsync();
+        var nightRules = page.Locator("details.bw-more").Filter(new() { HasText = "This night's policies" });
+        await nightRules.Locator("summary").ClickAsync();
         await nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") }).UncheckAsync();
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("for this night");
         await Assertions.Expect(nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") })).Not.ToBeCheckedAsync();
@@ -120,8 +130,6 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         await Assertions.Expect(page.Locator("[aria-live=polite]")).ToContainTextAsync("club's policies again");
         await Assertions.Expect(nightRules.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Keep-apart") })).ToBeCheckedAsync();
     }
-
-    private static Task Seat(IPage page, ILocator table, string person) => SeatingJourneyTests.Seat(page, table, person, "CATAN");
 }
 
 /// <summary>FR-010, T072: cancelling a night gives the organiser the text to paste into the club's WhatsApp group. Its own club, so the sample night stays for other tests.</summary>
