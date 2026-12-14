@@ -36,6 +36,12 @@ public class SignedInComingTests(RunningApp app)
         }
 
         await Assertions.Expect(box).ToContainTextAsync("You're coming.");
+
+        // An account holder's row has a drawn padlock with a text alternative, not an emoji (T210).
+        var me = page.Locator("tr.me th");
+        await Assertions.Expect(me.Locator("svg.has-account")).ToHaveCountAsync(1);
+        await Assertions.Expect(me).ToContainTextAsync("(has an account)");
+        await Assertions.Expect(me).Not.ToContainTextAsync("🔒");
         await Assertions.Expect(box.GetByRole(AriaRole.Link, new() { Name = "Change picks" })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/picks/"));
         await Assertions.Expect(box.GetByRole(AriaRole.Button, new() { Name = "Can't make it" })).ToBeVisibleAsync();
         await Assertions.Expect(box).Not.ToContainTextAsync("No account needed");
