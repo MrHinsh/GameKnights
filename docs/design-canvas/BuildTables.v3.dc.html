@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build tables v3 (DRAFT: one workspace) – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer}
+.pri{background:#FDB515;color:#111}
+.sec{background:#fff;color:#1767B5;box-shadow:inset 0 0 0 1px #1767B5}
+.tool{background:#fff;color:#141414;box-shadow:inset 0 0 0 1px #ccc;font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer}
+.tool[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #1767B5;color:#1767B5}
+.draft{display:inline-block;padding:2px 8px;border-radius:999px;background:#555;color:#fff;font:800 11px Outfit,sans-serif;letter-spacing:.08em;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.t{background:#fff;border:2px solid transparent;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.t.prob{border-color:#B25E00}
+.t h3{margin:0;font:800 16px Outfit,sans-serif;display:flex;justify-content:space-between}
+.t h3 small{font:500 12px Inter,sans-serif;color:#555}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.c{display:inline-flex;align-items:center;gap:4px;background:#F5F3EE;border-radius:999px;padding:4px 10px;font-size:13px;min-height:28px}
+.c b{font:700 10px Inter,sans-serif;background:#1767B5;color:#fff;border-radius:999px;padding:1px 5px}
+.c b.r2{background:#5A8FC4}.c b.r3{background:#999}
+.c.host{background:#141414;color:#fff}
+.c.focus{box-shadow:0 0 0 2px #1767B5}
+.why{font-size:13px;color:#8A4B00;font-weight:600;margin:0}
+.panel{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.08);padding:14px;display:flex;flex-direction:column;gap:8px}
+.g{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;border-top:1px solid #EEE}
+.g input{width:20px;height:20px}
+.note{font-size:12px;color:#555;margin:0}
+.preview{background:#F3EEFA;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+</style>
+</helmet>
+<div style="font-family:Inter,system-ui,sans-serif;color:#141414;max-width:1240px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:14px">
+
+<p class="note">DRAFT v3, replacing 16 and 16b once approved. The page is one workspace: the tables are the page. "Games by points" and the auto builder are tools you open from it. The shared header and Organise menu (left) are unchanged and left out here, and the tables still fit three across beside the menu.</p>
+
+<!-- top bar: title, one summary, tools, one publish -->
+<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+ <div style="flex:1 1 auto"><p style="margin:0 0 4px;font:800 13px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1767B5">Build tables <span class="draft">DRAFT</span></p>
+ <h1 style="margin:0;font:900 32px/1.05 Outfit,sans-serif">Monday <span style="color:#2B8FE0">14 December 2026</span></h1></div>
+ <p role="status" style="margin:0;font-size:15px"><strong>40 of 43 seated · 13 tables · <a href="#azul" style="color:#8A4B00">1 problem</a></strong></p>
+ <button class="btn pri">Publish tables</button>
+</div>
+
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+ <button class="tool" aria-expanded="true">Games by points ▾</button>
+ <button class="tool" aria-expanded="false">Auto build ▾</button>
+ <button class="tool">Undo</button>
+ <button class="tool" aria-label="Keyboard help">?</button>
+</div>
+
+<!-- preview banner after running auto build -->
+<div class="preview" role="status"><strong>Preview: Points built these tables.</strong> 38 of 43 got their first choice. Nothing is saved until you choose. <button class="btn sec">Use</button><button class="btn sec">Undo</button></div>
+
+<div style="display:flex;gap:14px;align-items:flex-start">
+
+ <!-- tool: games by points, a collapsible side panel -->
+ <aside class="panel" aria-label="Games by points" style="flex:0 0 250px">
+  <strong>Games by points</strong><p class="note">Tick the games that run.</p>
+  <div class="g"><input type="checkbox" checked><span style="flex:1">Brass</span><span>31 pts · 6 want</span></div>
+  <div class="g"><input type="checkbox" checked><span style="flex:1">Cascadia</span><span>27 · 5</span></div>
+  <div class="g"><input type="checkbox" checked><span style="flex:1">Codenames</span><span>24 · 8</span></div>
+  <div class="g"><input type="checkbox" checked><span style="flex:1">Azul</span><span>12 · 2</span></div>
+  <div class="g"><input type="checkbox"><span style="flex:1">Root</span><span>9 · 2</span></div>
+  <div class="g" style="color:#767676"><input type="checkbox" disabled><span style="flex:1">Gloomhaven<br><span class="why" style="font-size:12px">No host offered it</span></span><span>8 · 3</span></div>
+  <p class="note">… 14 more. Each row: points, how many want it, host on hover.</p>
+ </aside>
+
+ <!-- main: tables -->
+ <main style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:12px">
+  <div class="grid">
+   <div class="t"><h3>Brass <small>4/4</small></h3><div class="chips"><span class="c host">Person 08 · host</span><span class="c">Person 12 <b>1st</b></span><span class="c focus">Person 21 <b>1st</b> <span style="color:#1767B5">Move to… ×</span></span><span class="c">Person 30 <b class="r2">2nd</b></span></div></div>
+   <div class="t"><h3>Cascadia <small>4/4</small></h3><div class="chips"><span class="c host">Person 03 · host</span><span class="c">Person 15 <b>1st</b></span><span class="c">Person 27 <b>1st</b></span><span class="c">Person 33 <b class="r3">3rd</b></span></div></div>
+   <div class="t prob" id="azul"><h3>Azul <small>2/4</small></h3><p class="why">Needs 1 more player to run (min 3).</p><div class="chips"><span class="c host">Person 05 · host</span><span class="c">Person 19 <b>1st</b></span></div></div>
+   <div class="t"><h3>Codenames <small>6/8</small></h3><div class="chips"><span class="c host">Person 11 · host</span><span class="c">Person 02 <b>1st</b></span><span class="c">Person 09 <b>1st</b></span><span class="c">Person 14 <b class="r2">2nd</b></span><span class="c">Person 22 <b>1st</b></span><span class="c">Person 35 <b class="r2">2nd</b></span></div></div>
+   <div class="t"><h3>Wingspan <small>4/5</small></h3><div class="chips"><span class="c host">Person 17 · host</span><span class="c">Person 06 <b>1st</b></span><span class="c">Person 28 <b>1st</b></span><span class="c">Person 31 <b class="r2">2nd</b></span></div></div>
+   <div class="t"><h3>Ticket to Ride <small>3/5</small></h3><div class="chips"><span class="c host">Person 20 · host</span><span class="c">Person 04 <b>1st</b></span><span class="c">Person 37 <b class="r3">3rd</b></span></div></div>
+  </div>
+  <p class="note">… 7 more tables below, three across. "Move to…", × and "Who wants this" appear on hover or keyboard focus only (shown on Person 21). Drag a name to move it.</p>
+ </main>
+</div>
+
+<!-- auto build tool, shown open as a popover over the workspace -->
+<div class="panel" aria-label="Auto build" style="max-width:520px">
+ <strong>Auto build <span class="note">(shown open; it drops down from the button)</span></strong>
+ <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="radio" name="m" checked style="width:20px;height:20px"> Points: best-scoring games filled first</label>
+ <label style="display:flex;gap:8px;align-items:flex-start;min-height:44px;color:#767676"><input type="radio" name="m" disabled style="width:20px;height:20px"><span>Runoff: least-wanted games drop out<br><span class="why">Off tonight: some votes were "OK" marks; Runoff needs everyone's picks ranked.</span></span></label>
+ <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="radio" name="m" style="width:20px;height:20px"> By hand: clear the tables and seat everyone yourself</label>
+ <div><button class="btn pri" style="background:#1767B5;color:#fff">Build tables</button></div>
+ <p class="note">Running it refills the tables above in place as a preview, with Use or Undo.</p>
+</div>
+
+<!-- sticky not seated tray -->
+<div style="position:sticky;bottom:0;background:#141414;color:#fff;border-radius:14px;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+ <strong>Not seated (3)</strong>
+ <span class="c" style="background:#333;color:#fff">Person 07 <b>Root</b></span>
+ <span class="c" style="background:#333;color:#fff">Person 24 <b>Azul</b></span>
+ <span class="c" style="background:#333;color:#fff">Person 40 <b>Brass</b></span>
+ <span class="note" style="color:#ccc">Stays at the bottom of the screen. Drag onto a table, or focus a name and press Enter to pick a table. The badge shows their 1st choice.</span>
+</div>
+
+<p class="note"><strong>Phone:</strong> one column of tables; "Games by points" and "Auto build" open as bottom sheets; the Not seated tray stays docked at the bottom; Publish stays in the top bar.</p>
+</div>
+</x-dc>
+</body>
+</html>
