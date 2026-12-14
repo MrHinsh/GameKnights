@@ -1,5 +1,11 @@
 # Library
 
+## Scope and acceptance
+
+Optional own BGG username support is Slice1; own want-to-play is later and requires it, while host counts stay Slice1. Portable output must retain custom/BGG game data and all references. Required indexed game-type filtering is not waived by current JSON storage. BGG calls remain behind cached/throttled adapters, never on page load.
+
+[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Every night is about games. Library keeps game details from BoardGameGeek close at hand, so hosts and players can find and judge games quickly. Later it will hold members' collections and the club's copies. The Games capability lives here until it is split out.

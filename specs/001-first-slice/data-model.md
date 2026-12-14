@@ -1,8 +1,18 @@
 # Data Model: First Slice
 
+**Acceptance baseline (14 December 2026):** [the unified design](../../docs/design.md) and [specification](spec.md) contain the approved requirements. The [decision ledger](decisions-2026-12-13.md) is provenance; the [completion plan](completion-plan.md) tracks delivery. R01/R02 visuals are approved; R03–R24/C01 remain pending. Planned requirements are not implementation or acceptance claims.
+
 One club per deployment, so no entity carries a club id. Each entity belongs to exactly one module.
 
 ## People
+
+Current planned field contracts (not implementation claims; migrations preserve existing data):
+
+| Entity.field | Owner / invariant | Implementing task |
+|---|---|---|
+| Person.PendingNotificationsEmail | People; optional pending destination; never active before confirmation; replacing/clearing invalidates its tokens. Active Person.NotificationsEmail remains until confirmation/explicit removal. | T261 |
+| NotificationEmailConfirmation.TokenHash | People; hash only, single-use, bound to PersonId and pending address/version; never exposed in audit. Expiry/resend values are design details to specify before implementation, not invented limits. | T261 |
+
 
 **Person**: PersonId, DisplayName (unique, case-insensitive, trimmed, 1–40 chars), Kind
 (NameOnly | Account), Email (Account only, verified; empty for an account whose provider didn't verify it, CA-C1), Identities (provider + subject), CreatedAt.
@@ -15,11 +25,11 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   and default-address provenance, never an account-matching or automatic identity-linking key.
   The explicit test-only verified-email prelink exception is FR-038d, below.
   **NotificationsEmailConfirmed** (bool) records whether the address was confirmed
-  by a link (NM-39 (a), proposed: required before use when SMTP is configured; without SMTP the
-  address is stored unconfirmed); the default from sign-in, verified by Auth0, counts as confirmed (proposed, NM-39). With no
-  NotificationsEmail the member gets no emails. Whether organisers see it is open (NM-39 (b),
-  proposed: no). Notifications reads only the NotificationsEmail.
-- A NameOnly person has only DisplayName. Merge (organiser): NameOnly → Account keeps the Account's
+  by a link (Q05, approved 2026-12-13); the first-sign-in address verified by Auth0 counts as confirmed.
+  NotificationsEmail is the active confirmed destination. A pending replacement does not overwrite it.
+  Without SMTP, replacement remains pending. Organisers see status only, not either address (Q06).
+  Imported addresses remain unconfirmed. Notifications reads only the active confirmed destination.
+- A NameOnly person requires only DisplayName for identity/participation. Approved optional profile/import data can also be held without account ownership. Imported contact addresses are pending and private: no normal email or automatic confirmation send occurs. Normal sign-in/explicit claim must establish an account owner before they can request confirmation/activate that address; possession of an email confirmation never creates sign-in ownership. Imported preferences grant no device subscription or account access. Merge (organiser): NameOnly → Account keeps the Account's
   PersonId and publishes PeopleMerged so every module repoints its rows.
 - **Self-merge** (decided 2026-12-10, FR-006a, T234): a signed-in member may merge one NameOnly
   person into their own Account, once, by the same rules (the account's entries win; audited, the
@@ -54,13 +64,26 @@ One club per deployment, so no entity carries a club id. Each entity belongs to 
   Reading BGG follows the existing refresh and cache rules (docs/design.md, Sync and BGG's rate
   limits: the nightly staggered sync, details stale after 7 days). Board 22 also mentions
   GeekMarket listings, a later release. The want-to-play sums for hosts are slice 1, read-only from
-  BGG (NM-34); the slice of a member's own list is not decided.
+  BGG (NM-34); Q11 defers the member's own list to later scope; it requires a BGG username. Optional own username entry is Slice 1; host counts remain Slice 1.
 - **BgaUsername** (optional member field; decided 2026-12-10): a member's Board Game Arena
   username, set or cleared on `/me` (M116, T242), for planning online games. Planning happens outside
   the app: the field is stored and nothing else is built for online games now (NM-36); board 22
   v2 shows it (approved 2026-12-10).
 
 ## Membership
+
+Portable export and full recovery have distinct shapes: full backups retain account bindings, subscriptions and durable state excluded from portable JSON. Unsaved theme preview is browser state; sign-in readiness and authorised tool catalogue expose no credentials.
+
+
+Current planned field contracts (not implementation claims; migrations preserve existing data):
+
+| Entity.field | Owner / invariant | Implementing task |
+|---|---|---|
+| BackupSchedule.Frequency / Day / LocalTime / TimeZone / KeepDays | Membership; default Weekly/Tuesday/03:00/club time zone/30; existing retention constraint 1–365 retained. Calculate due instant through timezone/DST rules without duplicate runs. | T264 |
+| RecoveryRun.Id / State / PreRestoreBackupId / Readiness / Result | Membership recovery workflow with host ports; Id is the returned restoreId. Status journal must survive replacement of the restored store through a driven recovery adapter, remain operator-authorised, and prove post-restore access in preflight. Preflight→backup→maintenance→restore→verify→ready or recoverable failure; no normal writes during restore. Complete app files/database plus external recovery manifest/procedure; secrets remain in approved stores. | T264 |
+| PortableClubDocument.FormatVersion / ExportedAt | Export composition; versioned JSON, UTC timestamp/filename; game references support BGG/custom and historical/current links. Profiles/contact/preferences portable; identities/subscriptions/secrets excluded. Additive import preserves existing values/settings and makes imported addresses pending. | T257 |
+| AuditEntry.Origin / Before / After / Visibility | Membership projection from owning facts; readable screen/API/MCP origin alongside existing actor channel (OpenLink/Proxy/System etc.). Redacted contact/secrets; keep-apart names only behind organiser detail authorisation. Origin is not inferred by rewriting existing actor Channel values. | T263 |
+
 
 **ClubSettings**: Name, DefaultVenue, ClosingTime, TimeZone (default Europe/London), AverageTableSize (4),
 TeachAllowanceMinutes, Theme (neutral | ssbg; each theme's colours are its block in `app.css`, with
@@ -122,6 +145,9 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 
 ## GameNights
 
+**NightView.EstimatedTableSize** (derived, not stored; Q44; T267) is the optional positive numeric estimate shared by existing HTTP night responses and `get_night`. Omit/null when no meaningful estimate is supported by attendance/applicable game and night configuration; captured target-four is a soft input, not a seat promise. API read composition combines owning query projections without reversing module dependencies. R24 demonstrates low/populated states.
+
+
 > **Decided 2026-12-09 (no registration phase; phases belong to the mode).** Signing up and voting
 > are one act, so a series and a night have no registration window: `RegistrationCloses` and
 > `RegistrationClosedAt` below are as built and are to be removed (T197). A person can add their
@@ -155,11 +181,11 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 > policies, which take the club's default and may differ. Decided 2026-12-10 (board 18, FR-044a):
 > a series and a night each have their own policy list, which inherits its parent's until changed
 > and a night freezes its policies when it opens; it holds which policies are on and their settings, while
-> the order is always the club's (fields not named; T222). "Table teach" (Players who need a teach
+> Q01 now freezes the opened night's policy order and settings (rule-owned data is captured when a proposal is built); organisers may explicitly change that night (T258). "Table teach" (Players who need a teach
 > at teaching tables) is on or off by default as the club's policy sets it, and a host may override
 > it for their own table (NM-14; set by `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, T221; stored on the nomination as TableTeach, null following the club's policy). The "closes
 > soon" lead time becomes up to 3 reminders, each with its own lead time and its channels (browser
-> notification, email or both) (NM-13); browser subscriptions and channel preferences are implemented (see Notifications below); accountless opt-in remains RQ-03, not an approved identity contract. Organisers
+> notification, email or both) (NM-13); browser subscriptions and channel preferences are implemented (see Notifications below); Q03 approves name-only per-browser opt-in without granting account identity; revised contract/design implementation remains pending. Organisers
 > are not flagged as newcomers automatically (NM-18). Backups are blobs in the blob container
 > named by `Database__BackupContainer`, taken by a scheduled worker (NM-4, T213), named `backup-<UTC time>-<scheduled|taken|before-restore>[-<person id>].db`; the schedule is `schedule.json` beside them (T195). No table holds them. The host
 > selection strategy Volunteer is renamed "Open host call" (NM-12, T219).
@@ -167,11 +193,10 @@ PlayingTimeMinutes, Weight, BggRating, GameTypes, FetchedAt; for a game not on B
 > **Decided 2026-12-10 (plan.md section 9, NM-21, NM-24 to NM-27).** The system admin role lives in
 > Membership; there is always at least one system admin, and every change to the role is audited
 > (NM-24; how it is stored beside Role is still T212's). Browser notifications are slice 1 (NM-25):
-> the 3 "closes soon" reminders default to lead times of 12 hours, 5 hours and 1 hour; their default
-> channels are not decided; subscriptions are held by Notifications and associated with a signed-in person;
-> the approved board 19 controls device opt-in. Accountless opt-in remains RQ-03. Backups are slice 1 (NM-26): how often they run and how long they
+> the 3 "closes soon" reminders default to lead times of 12 hours, 5 hours and 1 hour; Q02 defaults each to email and browser, respecting preferences; subscriptions are held by Notifications and associated with the eligible account or name-only participant;
+> the approved board 19 controls device opt-in. Q03 now approves accountless per-browser opt-in; implementation remains pending. Backups are slice 1 (NM-26): how often they run and how long they
 > are kept is a club setting the system admin chooses (plan.md S60); SSBG's values are weekly on
-> Tuesday, kept 30 days; whether that is the product default is not decided. As built (2026-12-10,
+> Tuesday, kept 30 days; Q04 now makes Weekly Tuesday03:00 club-local/30days the configurable product default. As built (2026-12-10,
 > T212, T227): the role is **Membership.IsSystemAdmin** (bool, beside Role; migrations
 > `SystemAdminAndOptionalTeachAllowance` and `FirstRunPersonIsSystemAdmin`, which marks the first-run
 > person), changed through `IManageSystemAdmins` and audited as **SystemAdminChanged** (PersonId,
@@ -213,6 +238,16 @@ night opens).
   stored registration as Going, or CantMakeIt where Withdrawn is set, so nothing is lost.
 
 ## Selection
+
+Ballot.Ranks is the persisted ordered list for R01. Unsaved reorder/cancel and filter visibility are client state; no extra domain fields or opening-time snapshot are introduced.
+
+
+Current planned field contracts (not implementation claims; migrations preserve existing data):
+
+| Entity.field | Owner / invariant | Implementing task |
+|---|---|---|
+| PhaseReminder.MinutesBefore / Channels | Selection mode configuration; up to three independently configured positive lead times using existing schedule validation; defaults 720/300/60, Email+Browser each. No manual-close reminders. Snapshot for the night. | T259 |
+
 
 **SelectionMode**: PresetName (optional), and for each stage the strategy name and its typed settings:
 HostSelection (OpenHostCall, id `open-host-call`, stored as `Volunteer` until T219's migration | Raffle), GameOffering (HostPicks | Curated), ParticipantChoice
@@ -277,6 +312,17 @@ either (proxy, audited).
   with the draw so the page and the audit trail agree (proposed, to confirm).
 
 ## Seating
+
+**SeatingSnapshot.RuleData** is owned by Seating and captured from rule-owned data when a proposal is built (T157/T258), not frozen when the night opens. Keep-apart pair edits may therefore affect a newly built proposal, never mutate an existing immutable proposal input. This preserves design.md Scope; Q01 changes policy order timing only. Frozen night policy settings are distinct from those live-at-build facts.
+
+
+Current planned field contracts (not implementation claims; migrations preserve existing data):
+
+| Entity.field | Owner / invariant | Implementing task |
+|---|---|---|
+| NightPlacementRules.Order / Settings | Seating; freeze enabled list/order/settings at opening, not live club-settings fallback. Explicit night overrides/reset behaviour audited; Q01 protects order from parent reordering. | T258 |
+| PreferTableSizeSettings.TargetPlayers / On / Order | Seating soft policy; default target four including host once, configurable/snapshotted. Supported/recommended game counts, host ranges and stronger policies outrank it; organiser may override. Existing ClubSettings.AverageTableSize alone is not this policy. | T268 |
+
 
 **TableBuildingSettings** (snapshot per night): Offered (strategy names) and Default, both read from
 Selection's settings snapshot (Democracy: ByHand, Borda and Stv offered, ByHand the default, decided 2026-12-09 in place of the same
@@ -392,8 +438,18 @@ shared screen), BuiltAt.
 
 ## Notifications
 
+Current planned field contracts (not implementation claims; migrations preserve existing data):
+
+| Entity.field | Owner / invariant | Implementing task |
+|---|---|---|
+| PushSubscription.PersonId / BrowserId / RevokedAt | Notifications; many active subscriptions per account or NameOnly person. BrowserId identifies the subscription/device, not sign-in ownership. Validated attendee capability required for name-only changes; only current browser revoked on sign-out. | T260 |
+| OrganiserMessage.Subject / BodyMarkdown / Audience | Notifications; plain-text subject, safe Markdown body, no attachments; audience kind AllMembers, NightAttendees or Individuals with relevant night/person IDs. Server validates actor/audience. Input limits and supported Markdown subset require explicit contract values before implementation. | T262 |
+| OrganiserMessage.Id / PreviewVersion / Actor / CreatedAt | Notifications; explicit reviewed send, stale-audience handling and idempotency; audit does not disclose contact addresses. | T262 |
+| MessageDelivery.MessageId / PersonId / Channel / SubscriptionId / Status | Notifications; durable outcome and deduplication per logical recipient/channel/device, multiple browsers independent. Recovery/retry cannot silently repeat sends. | T262, T264 |
+
+
 **ChannelPreference**: PersonId, Email on/off per message kind, and the kinds wanted as a browser notification (BrowserOn; none by default). **PushSubscription**: Id, PersonId, Endpoint, P256dh, Auth, CreatedAt: one per browser a member turned notifications on in; removed when the push service says it is gone. The "closes soon" reminder is three kinds, one per reminder (VotingClosesSoon, VotingClosesSoon2, VotingClosesSoon3). Set by the member only (audited;
-FR-027a, reversed 2026-12-10, NM-35). Emails go only to the member's People NotificationsEmail (FR-027b); with none, no email is sent.
+FR-027b; organisers cannot edit personal preferences). Emails go only to the member's People NotificationsEmail (FR-027b); with none, no email is sent.
 **Message**: Id, PersonId, Kind, Link, SentAt, Status.
 
 ## Relationships

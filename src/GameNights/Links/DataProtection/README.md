@@ -1,5 +1,11 @@
 # DataProtection (GameNights › Links)
 
+## Scope and acceptance
+
+Current-browser sign-out invalidates/clears its remembered access; browser subscriptions are separately owned/revoked by Notifications through composition, not by this link codec. A valid link is not authority to modify a protected account or arbitrary subscription.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Anyone can take part from one link with just a name, as with the sheet. The club link and the setup link must not be guessable or changeable. DataProtection signs them so the app can trust them.

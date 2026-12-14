@@ -1,5 +1,11 @@
 # ParticipantChoice
 
+## Scope and acceptance
+
+Ranked-choice content and accessibility remain owned by the option; compact phone picks candidate retains reorder button alternatives, explicit save/cancel, OK/not-for-me and teach answers. New night guides consume option-provided text; technical source tags stay review-only.
+
+[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 People should get a seat at a game they want. The club needs a way for them to say what they want. Voting only collects ballots; they are used at table building.

@@ -1,5 +1,7 @@
 # MCP Tools: First Slice
 
+**Contract baseline:** [Approved decisions](../decisions-2026-12-13.md) and the contracts below express the unified design/specification. Existing “Built” rows describe historical code only. New/changed operations are not implemented by this documentation change. R01/R02 are visually approved; other changed layouts remain individually approval-gated.
+
 The approved baseline and unresolved choices are in [reconciliation.md](../reconciliation.md).
 `import_club_data` is the published implementation name; `import_club_history` is the recorded
 target name whose acceptance/rename remains NM-38, not an automatic rename in this document.
@@ -177,12 +179,10 @@ to match.
 | `list_backups` | Backup: the schedule and the backups, newest first; page `/admin/backups` | `ListBackups` (`GET /api/admin/backups`) | Built 2026-12-10 (T195) |
 | `take_backup` | Backup: take one now | `TakeBackup` (`POST /api/admin/backups`) | Built 2026-12-10 (T195) |
 | `restore_backup` | Backup: restore one, confirmed by the club's name typed in; a backup is taken first | `RestoreBackup` (`POST /api/admin/backups/{id}/restore`) | Built 2026-12-10 (T195) |
-| `get_backup_schedule`, `set_backup_schedule` | Backup: how often backups run (Daily, or Weekly on a day) and how many days they are kept (NM-26); until chosen, daily and kept 30 days | `GetBackupSchedule`, `SetBackupSchedule` (`GET`, `PUT /api/admin/backups/schedule`) | Built 2026-12-10 (T195, T213) |
+| `get_backup_schedule`, `set_backup_schedule` | Backup: how often backups run (Daily, or Weekly on a day) and how many days they are kept (NM-26); Q04 requires weekly Tuesday at 03:00 club-local, retained 30 days; configurable | `GetBackupSchedule`, `SetBackupSchedule` (`GET`, `PUT /api/admin/backups/schedule`) | Built 2026-12-10 (T195, T213) |
 | `set_welcome_content` (with `get_welcome_content`, which anyone may call) | Welcome content (FR-001e, decided 2026-12-10): set the public welcome page's text, as markdown, its list of links (label and address), and the optional `cost` and `mapLink` (left out keeps them; `get_welcome_content` also gives `nextNight`); edited by organisers in Club settings (decided 2026-12-10; NM-37 closed) | `GET`/`PUT /api/club/welcome` | Built (T246) (`WelcomeTools`) |
 
-Browser notifications (slice 1, NM-25) have no tool named yet: the "turn on notifications" control
-waits on its design (T226). Whether sign-in setup or the BGG
-token get tools here is not decided.
+Q03/Q37 approve name-only multi-browser notifications, with device-only consent exempted from MCP and account preference/device-revocation parity retained. Q12 keeps sign-in configuration and the BGG token deployment-managed; only safe readiness is exposed. Revised visual controls still await approval.
 ## Library (as built 2026-12-10)
 
 | URI | What it holds |
@@ -215,4 +215,22 @@ of them matches, alongside the single `complexity`, `owner` and `mechanism` kept
 | `get_my_collection_stats` | not decided | The caller's own stored My collection stats, by year or all time; only to that member (decided 2026-12-11, T253) | `GET /api/stats/my-collection?year=` |
 | `get_night_guide`, `get_club_guide` | Selection | How a night works, and the club default, built from the extension points (T250) | `GET /api/nights/{id}/guide`, `GET /api/club/guide` |
 | `set_notifications_email` | People | Set, change or clear your notifications email (FR-027b, T251); `who_am_i` returns it with your read-only sign-in. MCP tokens carry no email | `PUT /api/me/notifications-email` |
-| `confirm_notifications_email` | People | Only if plan NM-39 (a) is accepted: confirm a changed notifications email with the link's token | `POST /api/me/notifications-email/confirm` |
+| `confirm_notifications_email` | People | Required by Q05: confirm a changed notifications email with the link's token | `POST /api/me/notifications-email/confirm` |
+
+## Planned parity contracts (planned implementation)
+
+| Tool | Owner / same API semantics | Status |
+|---|---|---|
+| `import_club_history` | Canonical import tool; `import_club_data` temporarily remains a deprecated alias to the same additive use case. Dry-run and explicit confirm semantics retained; system admin only; no anonymity claim or account creation. | Planned rename/alias, Q10/T257 |
+| `preview_organiser_message`, `send_organiser_message`, `get_organiser_message` | Notifications; same audience, safe Markdown/plain subject, hidden contact status, explicit reviewed send/idempotency and delivery report as HTTP contract. Permission and stale-preview checks cannot be bypassed by an assistant. | Planned, T262 |
+| `resend_notifications_email_confirmation` (plus existing set/confirm tools) | People; owner-only pending/active/clear/single-use confirmation states. Confirmation requires designated email token, never an assistant-generated proof. | Planned, T261 |
+| `list_my_notification_devices`, `revoke_my_notification_device` | Notifications; authenticated owner can list safe own subscription status/revoke one. Cannot enable a browser remotely or obtain its push keys. | Planned, T260 |
+| `get_sign_in_readiness` | System admin; safe deployment-managed configuration status/guidance only, never credentials. | Planned, T266 |
+| `list_my_assistant_tools` | Generated role-filtered catalogue matching MCP discovery; account only. | Planned, T266 |
+| Existing schedule, policy, audit, export, backup and role tools | Same amended payloads/authorisation and privacy as HTTP, including per-reminder channels, frozen order and prefer-four, local-time backups, redacted details, exact-name restore and confirmed role changes. | Required amendments, not newly built |
+
+Exemptions: native browser permission/subscription key acquisition, current-browser sign-out, unsaved current-page theme preview and print styling cannot be performed by a remote assistant. Underlying preference, theme, data export and recovery commands keep parity. Accountless participant screens do not create anonymous MCP authentication. Use [decision ledger](../decisions-2026-12-13.md) and [completion plan](../completion-plan.md) as current status.
+
+`get_restore_status` is a new planned system-admin tool over `GET /api/admin/backups/restores/{restoreId}`, not an existing operation. It reports safe maintenance/readiness/completion/failure with explicit operator authorisation; `restore_backup` returns the matching restoreId. T264 must implement status parity and verify post-restore operator access before entering maintenance.
+
+Q44 amends existing `get_night` to include the same optional `estimatedTableSize` read projection as existing club-link/signed-in night HTTP responses (M07/P03/R24/T267). Null/omitted for insufficient meaningful attendance/configuration; label as an estimate, not guaranteed seats. Use the applicable night configuration and privacy policy; no new tool or independent assistant-side calculation.

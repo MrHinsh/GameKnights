@@ -1,5 +1,7 @@
 # HTTP API: First Slice
 
+**Contract baseline:** [Approved decisions](../decisions-2026-12-13.md) and the contracts below express the unified design/specification. Existing “Built” rows describe historical code only. New/changed operations are not implemented by this documentation change. R01/R02 are visually approved; other changed layouts remain individually approval-gated.
+
 Minimal API endpoints under `/api`, mapped by GameKnights.Api, all thin adapters over use cases; the API description is at `/openapi/v1.json` and GameKnights.Api.Client is the typed client over it. `{link}` is the club link's signed token
 (there is no tables token since 2026-12-09: the tables are on the club link). Auth: **Open** = the club link's current token, **Member** / **Organiser** =
 signed in with that role. Errors use RFC 9457 problem details.
@@ -52,13 +54,26 @@ The BGG token has no operation: it stays in Key Vault.
 
 ## Club link (no account)
 
+The existing club-link and signed-in night-view responses gain optional numeric `estimatedTableSize` (canonical view field `NightView.EstimatedTableSize`). Omit/null when attendance and applicable game/table configuration do not support a meaningful estimate; one-attendee R24 state has none, populated R24 state shows a labelled indicative value. Use the applicable captured configuration/soft target rather than a live club default or a UI constant; respect game counts and never imply guaranteed seats. No arbitrary new numeric threshold is approved by this amendment.
+
+The existing API screen read composition can combine legally owned query projections; GameNights core must not read Seating infrastructure or invert the module query direction. Public and signed-in payloads retain their respective privacy boundaries. This field is returned consistently by existing night reads and `get_night`, not through a duplicate estimate endpoint. M07/P03/R24/T267 cover parity.
+
+
+Required contract (planned implementation; current authorisation and module boundaries apply):
+
+| Method / route | Access / owner | Required request/result and invariants |
+|---|---|---|
+| GET/PUT `/api/n/{link}/notifications/preferences` | Valid club-link access plus current eligible NameOnly attendee identity; Notifications | Same per-kind/email/browser settings semantics as account equivalents. Never accept arbitrary personId as authority. No sign-in required; changing browser person terminates prior delivery. |
+| POST/DELETE `/api/n/{link}/notifications/subscriptions` | Same attendee authority + current-device proof; Notifications | Register browser-obtained push keys only after explicit device permission; revoke current subscription only. Protect endpoint/key material; no arbitrary-recipient or arbitrary-endpoint send primitive. Account equivalents use authenticated identity. |
+
+
 `{link}` is the club link: one link for the whole club, the same until an organiser resets it, which
 is also the invite link and opens the full attendee system (decided 2026-12-09). The routes without
 `/nights/{nightId}` act on the current night; those under `/nights/{nightId}` act on any upcoming night.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | /n/{link} | Open | Game night page: offered games (each with `gameTypes`, T248), everyone's ranked picks (first names), name list, and the tables once published (first names only) |
+| GET | /n/{link} | Open | Game night page: offered games (each with `gameTypes`, T248), everyone's ranked picks (first names), name list, and the tables once published (first names, adding surname initials only for collisions (Q24)) |
 | POST | /n/{link}/registrations | Open | Register `{ name }` or `{ personId }` (name-only only) |
 | DELETE | /n/{link}/registrations/{personId} | Open | Withdraw a name-only member |
 | GET · PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId], teach?: { gameId: "NeedsTeach" \| "KnowsGame" } }`; `teach` is optional, holds only games in `ranks` or `ok`, and a game left out is unanswered (FR-016d) |
@@ -123,12 +138,20 @@ registration is never refused for numbers); 404 `link-invalid` for a link that w
 
 ## Me (account holders, no club link)
 
+Required contract (planned implementation; current authorisation and module boundaries apply):
+
+| Method / route | Access / owner | Required request/result and invariants |
+|---|---|---|
+| GET `/api/me/notifications/subscriptions`; DELETE `/api/me/notifications/subscriptions/{id}` | Account owner; Notifications | Safe own-device/status list and authorised own revocation; never return delivery secrets. MCP may revoke owned subscriptions but cannot manufacture browser consent. |
+| GET `/api/me/assistant-tools` | Account; host/MCP registration projection | Examples, acceptance-tested guide metadata and searchable authorised tool descriptions from registered contracts; no handwritten duplicate catalogue. |
+
+
 The signed-in account holder's own journey; the MCP server's tools use these (contracts/mcp-tools.md). Each acts as the caller only, on the signed-in channel; without an account: 403 `members-only`.
 
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/api/me` | `MeView` (id, name, role). Decided 2026-12-10 (FR-055a, T228): nothing about the club link is stored on the account; the app resolves the one club's current link itself |
-| GET | `/api/me/claim-name?q=` | Whether the signed-in member still has the "Are you one of these people?" step, and name-only members to pick from (never accounts, never the whole list): with no `q`, up to 5 closest to the account's sign-in name; with `q`, up to 8 that match it (FR-006a, T234; UX-0003, 2026-12-11) |
+| GET | `/api/me/claim-name?q=` | Whether the signed-in member still has the "Are you one of these people?" step, and name-only members to pick from (never accounts, never the whole list): with no `q`, zero to five relevant matches to the account's sign-in name (Q13; no unrelated forced suggestions); with `q`, up to 8 that match it (FR-006a, T234; UX-0003, 2026-12-11) |
 | POST | `/api/me/claim-name` | `{ personId \| none }`: the one-time "Are you one of these people?" step; a name-only member's id merges it into your account (the merge's rules; audited; organisers get a notice), `none` ends the step; an account is refused. Decided 2026-12-10 (FR-006a, NM-29, T234) |
 | GET | `/api/me/nights` | `AttendeeNightsView`: every upcoming night; `SignedInAs` is in a night's `RegisteredIds` when you're coming |
 | GET | `/api/me/nights/{id}` | `OpenLinkView` for that night |
@@ -139,6 +162,16 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | GET | `/api/past-nights?game=&person=&page=` | `PastNightsView`: Past nights (board 20, M111, T235), for members and organisers (403 `members-only` otherwise): nights before today, newest first, ten a page, each with its published tables (game, host, seated first names); `game` and `person` narrow by part of a game name or first name; `older` says a further page exists |
 
 ## Organisers
+
+Required contract (planned implementation; current authorisation and module boundaries apply):
+
+| Method / route | Access / owner | Required request/result and invariants |
+|---|---|---|
+| POST `/api/organiser/messages/preview` | Organiser; Notifications with authorised recipient queries | `{subject, bodyMarkdown, audience:{kind:AllMembers\|NightAttendees\|Individuals, nightId?, personIds?}}`; return rendered safe preview, recipient/reachable/unreachable counts, selected channels and opaque preview/version. Never addresses; no attachments. |
+| POST `/api/organiser/messages` | Organiser; Notifications | Explicit reviewed preview/version plus idempotency key; validate actor, content and current eligible audience server-side. Stale/changed preview requires re-preview, not silently expanded recipients. Queue durable recipient/channel/device deliveries; return messageId/status. |
+| GET `/api/organiser/messages/{id}` | Organiser; Notifications | Authorised delivery summary/status with no contact addresses; distinguish queued/sent/failed/unreachable, not claim “delivered” from queuing. |
+| Existing policy/settings operations | Organiser; Seating | Prefer-four soft policy target/on/order plus snapshot; game-supported/recommended counts, host ranges and stronger policies win. Open-night order/settings do not follow live parent silently. Explicit night changes/reset audited. |
+
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -232,6 +265,14 @@ the registration operations will take the answer and the night's page will retur
 visible raffle tickets (FR-049; added through Selection's HostSelection slot with Raffle).
 
 ## Scheduling, as built (organisers; FR-008 to FR-011)
+
+Required contract (planned implementation; current authorisation and module boundaries apply):
+
+| Method / route | Access / owner | Required request/result and invariants |
+|---|---|---|
+| Existing club/series/night schedule bodies | Existing authorised owner | Reminder objects carry `minutesBefore` and `channels`, default 720/300/60 each Email+Browser. Preserve legacy minutes-only files/requests explicitly; do not silently drop channel configuration. |
+| Existing series ending operation | Organiser; GameNights | Preview affected future nights; explicit confirmation cancels only those without sign-ups and preserves signed-up nights. Concurrent sign-up must prevent silent cancellation. |
+
 
 Built on 2026-12-09 (a408d79, 94597c4). Every operation here is for a signed-in organiser: without
 sign-in it is refused with 400 `sign-in-required` (`GET /night-control` answers 403 `organisers-only`),
@@ -378,6 +419,18 @@ organiser of …" or "You're no longer an organiser of …", unless they turned 
 
 ## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10)
 
+Recovery status is a **new planned** system-admin operation, not an existing route: `GET /api/admin/backups/restores/{restoreId}`, MCP `get_restore_status`. Restore returns restoreId plus state; the status query provides safe readiness/completion/recoverable-failure information during maintenance. Maintenance permits only health and explicitly authorised recovery/status operations, never normal writes. Preflight must prove recovery-operator access remains available after the chosen restore; do not invent a public bypass token or silently preserve privileges contrary to the restored data.
+
+
+Required contract (planned implementation; current authorisation and module boundaries apply):
+
+| Method / route | Access / owner | Required request/result and invariants |
+|---|---|---|
+| GET `/api/admin/sign-in/readiness` | System admin; host composition read query | Safe ready/missing-configuration state and deployment setup guidance. No secret values or provider configuration mutation. |
+| Existing system-admin PUT/DELETE | System admin; Membership | Explicit confirmation identifies person/change; atomically preserve ≥1 admin. Self-removal immediately invalidates Admin permission and returns safe normal-home navigation. |
+| Existing backup schedule/restore/status operations | System admin; Membership + host recovery ports | Frequency/day/localTime/timeZone/retention; default Tuesday03:00 club-local/30days. Exact club-name restore enforced server-side; pre-backup, maintenance, restore, readiness, completion/recoverable-failure status. No automatic broadcast. Complete recovery includes external dependency procedure. |
+
+
 Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
 T196) and 2026-12-10 (plan.md, NM-1 to NM-4, NM-24, NM-26). The System admin area is separate from the organiser
 screens and holds Theme, Email setup, System admins, Import, Export and Backup. Each moment has its screen, its API
@@ -409,7 +462,7 @@ Import and export are for system admins only, never organisers (decided by Marti
 | GET | /api/admin/backups | system admin | `ListBackups`: the schedule, every backup newest first (when, how, size) and the club's name (FR-054). Page `/admin/backups` | Built 2026-12-10 (T195) |
 | POST | /api/admin/backups | system admin | `TakeBackup`: take one now, into the backups store (FR-054) | Built 2026-12-10 (T195) |
 | POST | /api/admin/backups/{id}/restore | system admin | `RestoreBackup`: restore one (FR-054). The body `{ "clubName" }` carries the club's name, typed to confirm (400 `club-name-mismatch`); a backup of the site as it is now is taken first and returned; 404 `backup-not-found`; 409 `backups-unavailable` off SQLite | Built 2026-12-10 (T195) |
-| GET · PUT | /api/admin/backups/schedule | system admin | `GetBackupSchedule`, `SetBackupSchedule` (NM-26): `{ frequency: Daily|Weekly, day, keepDays (1 to 365) }` and the next backup; runs at 03:00 UTC. Until a system admin chooses: daily, kept 30 days (SSBG's weekly on Tuesday is set on the page) | Built 2026-12-10 (T195, T213) |
+| GET · PUT | /api/admin/backups/schedule | system admin | `GetBackupSchedule`, `SetBackupSchedule` (NM-26): `{ frequency: Daily|Weekly, day, keepDays (1 to 365) }` and the next backup; Q04 adds configurable `localTime` and club `timeZone`, replacing fixed UTC execution. Required new default Q04: weekly Tuesday, 03:00 club-local, kept 30 days; current implementation is not compliant | Built 2026-12-10 (T195, T213) |
 | GET · PUT | /club/welcome | anyone (GET) · organiser (PUT) | `GetWelcome`, `SetWelcomeContent` (decided 2026-12-10, FR-001e): the public welcome page's text, as markdown, and its list of links (label and address). GET gives `{ clubName, venue, meetingDay?, startTime?, closingTime, markdown, links: [{ label, address }], isDefault, cost, mapLink, nextNight? }` (the starting text while none is saved; `nextNight` the date of the next scheduled night not cancelled, all a visitor sees of the nights); PUT takes `{ markdown, links, cost?, mapLink? }`, saved as given (a missing `cost` or `mapLink` keeps what is saved, empty clears it), and refuses a link that is not `https:`, `http:` or `mailto:`, a map link that is not `https:` or `http:`, or a cost over 80 characters (`welcome-invalid`), anyone but an organiser (`organisers-only`). Edited by organisers in Club settings (decided by Martin 2026-12-10, "accept recommendations"; NM-37 closed) | Built (T246) |
 
 Backups are also taken by a scheduled worker (`BackupWorker`, every 15 minutes, T213); it has no operation
@@ -422,7 +475,7 @@ is in Key Vault.
 There is no read-only tables link since 2026-12-09: `GET /t/{tables}`, its `/api/t/{tables}` and the
 signed tables token were removed when the one club link replaced them. The published tables come
 back with a night on the club link, `GET /n/{link}/nights/{nightId}` (or `GET /n/{link}` for the
-current night): first names only, each table with its game's teaching choice and its tutorial link
+current night): first names, adding surname initials only for collisions (Q24), each table with its game's teaching choice and its tutorial link
 when the host gave one. No placement rule result is shown there. `GET /n/{link}/nights` says
 whether each night's tables are published.
 
@@ -488,15 +541,23 @@ Stats are stored and recomputed when what they depend on changes; reads never co
 | GET | /nights/{id}/guide | Open (club link) | How this night works and its First steps, built from the night's snapshot and each chosen strategy's guidance. MCP `get_night_guide`. Not built |
 | GET | /club/guide | Open | The same for the club's default setup (`/how-it-works`). MCP `get_club_guide`. Not built |
 
-The night guide's page route is open (plan NM-40; proposed `/n/{link}/nights/{date}/how`).
+Q18 settles the night guide page route: `/n/{link}/nights/{nightId}/how`; visual approval remains pending.
 
-## Sign-in and notifications email (decided by Martin 2026-12-11; FR-027b, M120, T251; board 22 v3 approved 2026-12-11; NM-39(a)/(b) proposals remain open)
+## Sign-in and notifications email (decided by Martin 2026-12-11; FR-027b, M120, T251; board 22 v3 approved 2026-12-11; NM-39(a)/(b) settled by Q05/Q06)
+
+Required contract (planned implementation; current authorisation and module boundaries apply):
+
+| Method / route | Access / owner | Required request/result and invariants |
+|---|---|---|
+| PUT `/api/me/notifications-email` | Owner; People | Set pending replacement or explicitly clear; pending does not replace old confirmed active. Imported destination unconfirmed; verified first-sign-in default confirmed. Return owner-only active/pending states; organiser projections expose status only. |
+| POST `/api/me/notifications-email/confirm` | Possession of valid single-use pending token; People | Atomically activate only that person/address/version; invalidate on replacement/clear/consumption. No token/address in audit or general notification catalogue. |
+| POST `/api/me/notifications-email/resend` | Owner; People | Send confirmation to pending address via configured email channel, with safe retry/rate feedback; no activation without confirmation. |
+
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | /me | Member | `MeView` gains `signIn` (`{ provider, display }`, read only, for "Signed in with Google as {name or email}") and `notificationsEmail` (`{ address?, confirmed }`). A person is found by their Auth0 identity, never by email |
 | PUT | /me/notifications-email | Member | `{ email \| null }`: set, change or clear where emails go. Defaults to the verified email from first sign-in. With none, no emails are sent. MCP `set_notifications_email`. Built (T251): the format is checked and the address stored as entered, unconfirmed |
-| POST | /me/notifications-email/confirm | Open (the link's token) | Only if plan NM-39 (a) is accepted: confirms a changed address from the link emailed to it when SMTP is configured; with no SMTP the address is stored unconfirmed. MCP `confirm_notifications_email`. Not built |
+| POST | /me/notifications-email/confirm | Open (the link's token) | Required by Q05: confirms a pending replacement address from the link emailed to it when SMTP is configured; with no SMTP the address is stored unconfirmed. MCP `confirm_notifications_email`. Not built |
 
-There is no operation to change the sign-in. Whether organisers see a member's notifications email is
-open (NM-39 (b), proposed: no).
+There is no operation to change sign-in. Q06: organisers receive contact/delivery status only, never addresses. Q05: pending replacement remains separate from the old active confirmed address until confirmed or explicitly removed.

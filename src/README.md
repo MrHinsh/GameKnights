@@ -1,5 +1,11 @@
 # src
 
+## Scope and acceptance
+
+The amended baseline preserves one owner per fact and screen/API/MCP parity. Remaining work includes owning transactions/events, frozen mode/policy settings and order, multi-browser notifications, complete portable data versus full recovery and prefer-four soft policy. No new product code is delivered by the documentation reconciliation.
+
+[Approved decisions](../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 The app's code, one folder per capability. Folders use the club's words; every project starts with
 `GameKnights` and matches its folder path (docs/design.md, Project layout).
 

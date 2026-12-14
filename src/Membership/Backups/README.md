@@ -1,5 +1,11 @@
 # Backups
 
+## Scope and acceptance
+
+Required new default: weekly Tuesday03:00 in club timezone, retained30days, configurable. Restore stays clickable with inline exact-name feedback and server enforcement, pre-backup, maintenance/no normal writes through readiness, recoverable failure and admin completion report; no automatic member broadcast. Complete recovery preserves all app state/files and tests external Key Vault/authentication/key/storage recovery.
+
+[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 The club's data must never be lost. Backups are copies of the whole club database, taken on a schedule, by a system admin on the Backups page (`/admin/backups`), and automatically before every restore.

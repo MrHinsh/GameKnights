@@ -1,5 +1,11 @@
 # Seating
 
+## Scope and acceptance
+
+Q01 freezes opened-night policy order/settings; explicit organiser night changes remain allowed. Q46 adds configurable soft target four, respecting game-supported/recommended counts, host ranges and stronger policies; host counts once, organiser final say. Analyses/proxy/print and responsive corrections need approved visuals. Cross-module commands/inbox ownership/live fallback remain recorded architecture gaps.
+
+[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Seating about 50 people by hand took an organiser an evening. Seating decides who sits where, gives the organiser a draft to adjust, and tells everyone once tables are published. The organiser always has the final say.

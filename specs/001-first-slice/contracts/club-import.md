@@ -1,5 +1,7 @@
 # Club Import File: First Slice
 
+**Contract baseline:** [Approved decisions](../decisions-2026-12-13.md) and the contracts below express the unified design/specification. Existing “Built” rows describe historical code only. New/changed operations are not implemented by this documentation change. R01/R02 are visually approved; other changed layouts remain individually approval-gated.
+
 One JSON file carries a club's settings, its people, the games it plays, its past nights and, optionally,
 this week. `tools/club-import` builds it from a club's sheets.
 
@@ -15,8 +17,7 @@ The test scenarios use the same file.
   `import_club_data` and `get_last_club_import`, all through `Hosts/GameKnights.Api/Screens/ClubImport.cs`.
 - **Names (decided 2026-12-10, NM-3).** The page is `/admin/import`, the tool `import_club_history`
   and the API operation `ImportClubHistory` (its path, first written as `POST /api/import`, is not
-  confirmed). As built the tool is `import_club_data` on `POST /api/import`; whether it is renamed is
-  open for Martin (plan NM-38). `/organiser/import` no longer holds.
+  confirmed). As built the tool is `import_club_data` on `POST /api/import`. Q10 now requires canonical `import_club_history` with the old name retained temporarily as a deprecated alias. `/organiser/import` no longer holds.
 - **Access (settled 2026-12-11, NM-38).** System admins may import or export whether or not they
   are organisers. The earlier additional organiser-role requirement is superseded.
 - **Who and when (decided 2026-12-10, NM-1, NM-2, NM-26).** Only a system admin may import. Import
@@ -44,7 +45,7 @@ Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM
 
 | Field | Required | Meaning |
 |---|---|---|
-| `club` | yes | The club's settings (below). Applied only when the import is asked to apply them. |
+| `club` | yes | The source club settings for portable description. Q40: history import preserves the target's existing club settings; it never applies these as an overwrite switch. |
 | `members` | no | Everyone the file names, once each. A name used anywhere else in the file but not listed here is still imported. |
 | `games` | no | BGG details for every `bggId` the file uses. A game not listed here is looked up through the game reference (BGG). |
 | `history` | no | Past nights, oldest first. |
@@ -173,3 +174,19 @@ them. `tools/club-import` fills them from the weekly sign-up snapshots (`private
                "ballots": [{ "voter": "Person 02", "top": [258779], "happy": [] }] }
 }
 ```
+
+## Portable document contract (planned format)
+
+Q25–Q30/Q40–Q42 settle the boundary. Portable JSON is **not** a backup. No new format fields are claimed implemented. Format migration must read existing unversioned sheet/scenario files and explicitly version new output; reject unsupported future versions with a structured error rather than silently dropping fields.
+
+| Planned field | Portable content / interpretation |
+|---|---|
+| `formatVersion`, `exportedAt` | Explicit version and UTC instant; filename `<club>-YYYY-MM-DD-HHmmssZ.json`. Select concrete supported version in implementation contract before coding. |
+| `games[].key`, `bggId?`, custom details | Stable within-document key for **every** BGG/custom game, with name, range, timing, weight/type and other portable data. BGG ID is optional, not the primary reference for custom games. All current/historical nomination/ballot/table references must resolve; no custom-game omission. |
+| `members[]` profile/contact/preferences | Name, approved optional profile fields, notification address and channel preferences. Exclude sign-in bindings, account roles/credentials, browser subscriptions and secrets. Import creates name-only member data, not ownership; imported addresses remain unconfirmed until normal confirmation. Do not copy source confirmation trust into target activation. |
+| `series[]`, `oneOffs[]`, night settings | Preserve portable mode/strategy/capacity/table/phase/reminder-channel/policy override data, not only names and dates. History import preserves existing target values/settings and reports conflicts; no overwrite or restore switch. |
+| `history[]`, `current` | All portable registrations, nominations, ballots, tables and game references retained; compare semantic values, not counts only. Privacy-sensitive visibility stays enforced after import. |
+
+Existing values win; missing data may be added, conflicts are reported. Dry-run and apply share parsing/validation. Return grouped `errors` and `warnings` with section/record references and safe explanations: errors block apply, warnings explain skipped/preserved data. The UI makes **no anonymity claim**, including for example-looking names. Each download is audited and system-admin-only. Preview counts/sections come from the same frozen export document, preventing disagreement with its download.
+
+Full recovery instead preserves the entire application database/files including identities, subscriptions, roles, audit and durable queues, with tested external Key Vault/authentication/storage/key dependency recovery. Restoring a backup does not run additive history import and does not reset all imported accounts to name-only. See FR-054b and T264.

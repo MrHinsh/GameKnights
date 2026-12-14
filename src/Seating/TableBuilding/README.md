@@ -1,5 +1,11 @@
 # TableBuilding
 
+## Scope and acceptance
+
+All automatic strategies consume the shared snapshotted prefer-four soft policy through contracts/registry, not copied algorithm rules. Respect supported/recommended game counts and stronger policies; organiser adjusts any proposal. Compare proposals through approved analyses UI; no namespace/presence test alone proves semantic parity.
+
+[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Votes have to become tables: which games run and who sits at each. Nothing is scored when people vote; the points and the tables are worked out here, on the Build tables screen, where the organiser decides the games and the seats together (FR-016b, FR-019, FR-021).

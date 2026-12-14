@@ -1,5 +1,11 @@
 # Democracy (Selection › Modes)
 
+## Scope and acceptance
+
+Reminder defaults are12h/5h/1h, Email+Browser subject to preferences, configurable/snapshotted and absent for manual closes. Its phase/guidance contributions belong to this mode contract rather than central hardcoded construction. This amendment does not claim existing code already satisfies the seams.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 SSBG has always run its nights this way in a shared Google Sheet: hosts put games forward, everyone votes, and the most wanted games run. Democracy keeps that weekly pattern, so members do in the app what they already did in the sheet. It is the club's default selection mode.

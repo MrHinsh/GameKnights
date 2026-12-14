@@ -1,5 +1,11 @@
 # People
 
+## Scope and acceptance
+
+Provider+subject remains the only account identity; no email-based joining. Replacement notification email is pending until confirmed, with the prior confirmed address active unless removed. Organisers see status only. Import creates name-only data, not identity ownership; suggestions allow zero-to-five relevant candidates. Own BGG username support is Slice1 but optional for participation; own want-to-play is later.
+
+[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Everyone who takes part is a person to the app, with or without an account. People keeps one record per person, so a member who signs in a new way, or who first came by name only, is still the same person.
@@ -8,7 +14,7 @@ Everyone who takes part is a person to the app, with or without an account. Peop
 
 Person, profile (BGG and BGA usernames), provider/subject sign-in identities and separate notifications email. Email is not an account-matching key (FR-027b, approved 2026-12-11). Name-only members, who take part through the club link.
 
-Decided by Martin 2026-12-11, built (FR-027b, T251): a person with an account is identified by their Auth0 identity (provider and subject), never by email; AI assistant (MCP) tokens carry no email. My account shows the sign-in read-only ("Signed in with Google as {name or email}"); it is never changed on the site. A separate notifications email, which the member sees and changes on My account (`PUT /api/me/notifications-email`, tool `set_notifications_email`), is where emails go; it defaults to the email from sign-in. With none, the member gets no emails, and My account says so. Existing accounts got their sign-in email as their notifications email by the `NotificationsEmail` migration. Notifications reads only `IPeopleQueries.GetNotificationsEmailAsync`. A typed address is format-checked and stored as entered, unconfirmed; a change is audited without the address (`NotificationsEmailChanged`). Open (plan NM-39), so not built: confirming a changed email by a link when SMTP is configured, and whether organisers see it (they do not, for now).
+Decided by Martin 2026-12-11, built (FR-027b, T251): a person with an account is identified by their Auth0 identity (provider and subject), never by email; AI assistant (MCP) tokens carry no email. My account shows the sign-in read-only ("Signed in with Google as {name or email}"); it is never changed on the site. A separate notifications email, which the member sees and changes on My account (`PUT /api/me/notifications-email`, tool `set_notifications_email`), is where emails go; it defaults to the email from sign-in. With none, the member gets no emails, and My account says so. Existing accounts got their sign-in email as their notifications email by the `NotificationsEmail` migration. Notifications reads only `IPeopleQueries.GetNotificationsEmailAsync`. A typed address is format-checked and stored as entered, unconfirmed; a change is audited without the address (`NotificationsEmailChanged`). Required (FR-027b/027c, T261): replacement confirmation before activation, prior confirmed destination retained unless removed, and organiser status-only visibility. The recorded implementation still needs these corrections.
 
 The earlier `SignInEmail`/`Person.JoinByEmail` verified-email joining implementation is not the current identity contract: FR-027b supersedes automatic email matching. Any remaining code path that does this is a delivery gap. Private test-scenario verified-email prelinks remain the explicit FR-038d exception; ordinary accounts are matched by provider and subject.
 

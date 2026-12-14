@@ -1,5 +1,7 @@
 # Domain Events: First Slice
 
+**Contract baseline:** [Approved decisions](../decisions-2026-12-13.md) and the contracts below express the unified design/specification. Existing “Built” rows describe historical code only. New/changed operations are not implemented by this documentation change. R01/R02 are visually approved; other changed layouts remain individually approval-gated.
+
 Published through each module's outbox, handled idempotently. Every auditable event carries
 `actor` and `channel` (SignedIn | OpenLink, the club link | Proxy | System); Membership writes them to the audit
 trail.
@@ -83,3 +85,19 @@ seat: those are Sortition's (feature 002). Unpublishing tables has no event: it 
   to `open-host-call` by a data migration (NM-27, T219).
 - PlacementRulesChanged keeps its built name until the rename to Policies reaches the code (NM-16,
   T222). Which event records a host's override of "table teach" is for T221 to settle (NM-14).
+
+## Event ownership and delivery contracts (planned implementation)
+
+No new events are implemented by this documentation change. Events carry IDs/necessary facts, never raw credentials or confirmation tokens. Each owning capability commits its state and outbox once; consumers keep deduplication and effects in their **own** transaction. Do not call another module's use case from a handler.
+
+| Event / fact | Owner / consequence |
+|---|---|
+| NotificationEmailReplacementRequested / NotificationsEmailConfirmed / NotificationsEmailCleared | People records pending/active transition; only confirmed active destination is readable for delivery. Audit receives redacted status, not address/token; replacing pending invalidates older confirmation. |
+| OrganiserMessageQueued / MessageDeliveryChanged | Notifications records reviewed audience/content intent and durable per-recipient/channel/device outcomes; retries deduplicate. Do not emit “delivered” merely on queue. |
+| BrowserSubscriptionRevoked | Notifications revokes one proven-owned browser; sign-out composition clears that browser's access independently without clearing other devices. |
+| GameNightOpened | Owning consumers freeze actual chosen mode/strategy/reminder configuration and policy order/settings. Later club reordering cannot silently mutate night state. |
+| SeriesEnded / GameNightCancelled | GameNights previews/guards confirmed end behaviour, preserving any night concurrently signed up; audit the actual cancelled list. |
+| SystemAdminChanged | Membership atomically preserves last-admin invariant and revokes effective access; actor/person/old/new facts support confirmed audit. |
+| RecoveryCompleted / RecoveryFailed | Recovery workflow reports status after restoration/readiness; no automatic member broadcast. Persisted/outbox recovery must prevent accidental replayed external messages; verify explicitly during rehearsal. |
+
+Readable audit origin (screen/API/MCP) is distinct from actor channel (signed-in/open-link/proxy/system); retain both rather than replacing one with the other. Keep-apart names are organiser-only expandable details, and source-owned rule facts must be redacted for public explanations.

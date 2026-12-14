@@ -1,5 +1,11 @@
 # Forecast tables (Seating › Analyses)
 
+## Scope and acceptance
+
+The proposed comparison surface uses actual night snapshot and clearly labels forecast versus adopted/published results. Target four is a preference, not guaranteed table count. Human visuals await approval; preserve owning analysis strategy boundary.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Before every vote is in, an organiser wants to know what the tables would look like on the votes so far, and how a draft differs from that.

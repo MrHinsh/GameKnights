@@ -10,9 +10,11 @@
 ./Build.ps1 -Target Run
 ```
 
-Aspire starts the app with SQL Server in a container (the deployed app uses a SQLite file, and the
-end-to-end tests run on SQLite), an SMTP catcher, the recorded BGG stub and the development
-sign-in, seeded with a sample club, two organisers and ten members.
+**Required baseline:** SQLite everywhere. The current AppHost still starts SQL Server; this is
+the recorded F11/T255 delivery gap, not the approved local architecture. T255 must align the normal
+Run workflow and integration fixtures, then re-run these scenarios. Local audit used an isolated
+SQLite Host, recorded BGG stub, development sign-in and anonymised scenario; it did not establish
+normal Aspire readiness or real-service delivery.
 
 ## Validate
 
@@ -32,14 +34,14 @@ sign-in, seeded with a sample club, two organisers and ten members.
 | 7c | As a host, leave a nomination's teaching choice alone, then set "Must watch a video" | "Watch a video" shows by default, then "Must watch a video", on the vote screen, the game night page, Build tables and the published tables on the club link; nothing is blocked (FR-012b) |
 | 7d | As a voter on the club link, rank a game and save; then choose "Needs a teach" for it; as its host, open the host call; as organiser, open the game in Voters by game | The ballot saves with no answer; the answer saves and can be changed; the host sees a count of likely players who need a teach, with no names; Voters by game shows each voter's answer; nothing is filled in for the voter (FR-016d) |
 | 8 | Move one person; Publish again | Only that person is emailed |
-| 9 | Open the club link on the night, signed out | First names only; the tutorial link shows on its table |
+| 9 | Open the club link on the night, signed out | First names, with surname initials only for collisions (Q24); the tutorial link shows on its table |
 | 10 | Copy the WhatsApp reminder; export CSV and print view | Reminder contains the club link, opened on the night; exports list every participant and table |
 | 11 | Check the audit trail | Every change through the club link, proxy vote and override is listed with its channel |
 | 12 | As organiser, look for a member's settings on Members; try to open a signed-in member's settings | No Settings link; `/organiser/members/{id}/settings` is not found; not possible: settings are the member's own, on `/me` (FR-027a, withdrawn 2026-12-10, plan NM-35) |
 | 13 | Signed out, in a browser that has never opened the club link, open the bare site address | The public home page: the club's logo (SSBG theme) and name, "Sign up for game night and pick the games you'd like to play. No account needed.", the three steps (Find the link, Add your name, Find your table), the message to get the link from an organiser and "Sign in"; no game nights (FR-001c, FR-001d) |
 | 14 | As organiser, reset the club link on Members; open the old link, then "Sign in instead" on it; open an address that doesn't exist; signed out, open `/organiser` | The old link no longer works; `/join/` on it lands on the "link not valid" notice; "Page not found" (404); "Sign in first" with a Sign in button, which goes through `/sign-in`; every one in the club's layout and theme (FR-004, FR-038a, FR-038b) |
 | 15 | As system admin, switch the club's theme between neutral and SSBG | Neutral: light, the club's initials in the header, no logo. SSBG: dark, with the logo in the header, on the home page and on the centred pages; OK, warning and error messages keep their hues, in lighter tints on the dark theme (FR-038) |
-| 16 | Exercise T251: sign in for the first time with a verified email; open `/me`; change the notifications email; clear it | "Signed in with ... as ..." shows read-only; the notifications email starts as the sign-in email; after a change the club's emails go to the new address (confirmed first if plan NM-39 (a) is accepted and SMTP is configured); cleared, no emails are sent and `/me` says so (FR-027b) |
+| 16 | Change notification email, confirm replacement, clear it and try stale token | Pending replacement does not replace active confirmed address until confirmed; clear stops delivery and invalidates pending token; organisers see status only (Q05/Q06, FR-027c). No SMTP means pending remains unconfirmed. |
 
 ## Automated
 
@@ -50,3 +52,21 @@ sign-in, seeded with a sample club, two organisers and ten members.
 ```
 
 All must pass (Definition of done).
+
+## Amended acceptance scenarios — Q01–Q46
+
+All are **not yet re-run against an implemented candidate**. T082/T271 must record revision, configuration, result and evidence for every original and added scenario; this document update is not a result.
+
+| Scenario | Required outcome |
+|---|---|
+| Open night, then change parent mode/policy settings/order; build two proposals around a rule-data change | Night configuration stays frozen unless explicitly changed; each proposal captures current rule data without mutating older proposals. Stronger game/policy rules outrank target four. |
+| Configure series through API/MCP, edit only name in web | Untouched mode/method/capacity/table/phase/reminder settings preserved. |
+| Name-only participant selects existing name and enables phone + desktop | Both devices receive eligible selected kinds; no account/pairing needed. Sign-out stops only that browser, clears access and leaves other device working. |
+| Change/import notification email | Pending replacement never active until confirmed; previous confirmed active until removed/replaced; organisers see status only, including audit. |
+| Organiser sends all/night/individual message | Plain subject/safe Markdown preview and reachable counts; explicit idempotent send; correct authorised audience and per-device outcomes, no exposed addresses. |
+| Add/remove system admin and concurrent last-admin removal | Confirm both; last remains atomically; self-removal loses Admin immediately. |
+| Mixed custom/BGG export and old/new import | Every portable reference/config/contact/preference retained; existing target values/settings preserved; no account ownership created; structured errors/warnings; no anonymity claim. |
+| Backup and recovery on copied local environment | Weekly Tuesday03:00 club-local/30 default and DST-safe due runs; complete app state and external dependency recovery; exact-name/pre-backup/maintenance/readiness/failure handling; no automatic broadcast/replayed sends. |
+| Local visual candidate and print | Both themes, phone/desktop/breakpoints/large text, accessible rank controls, readable accent help/admin rows, viewport-clamped tooltip and actual paper/PDF pagination. |
+
+Use approved private input only for the existing fresh-local-app `tools/club-import/Test-GoLive.ps1` rehearsal. Keep private files untouched except explicitly authorised entries; never commit input/contact data. Obtain Martin's built local preview approval before push; hosted real-service acceptance follows separately authorised deployment.

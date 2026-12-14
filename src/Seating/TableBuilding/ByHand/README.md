@@ -1,5 +1,11 @@
 # ByHand (Seating › TableBuilding)
 
+## Scope and acceptance
+
+Prefer-four is a configurable snapshotted hint, never a block on organiser adjustment. Supported/recommended player counts and stronger policies inform warnings; organiser remains final authority. Actual print/PDF pagination requires approval and verification, not screen rendering alone.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Organisers know their members: who is new, who should not sit together, who wants to learn a game. By hand leaves the games and the seats to them, as in the sheet, with each game's points and voters beside them.

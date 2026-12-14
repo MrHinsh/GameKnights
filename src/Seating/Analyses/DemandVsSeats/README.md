@@ -1,5 +1,11 @@
 # Demand vs seats (Seating › Analyses)
 
+## Scope and acceptance
+
+The proposed analyses panel compares each proposal against the same captured ballots/game ranges/policies, including target-four as a soft preference. Human surface is approval-gated; API/MCP availability alone is not completed acceptance.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 An organiser choosing between drafts wants to see at a glance which games more people want than the draft seats, and which wanted games are not running at all.

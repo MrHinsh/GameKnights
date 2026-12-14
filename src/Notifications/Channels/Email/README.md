@@ -1,5 +1,11 @@
 # Email (Notifications › Channels)
 
+## Scope and acceptance
+
+Only active confirmed notification addresses may receive normal messages; pending replacement keeps the prior confirmed destination until activation/removal. Organisers see status only, never addresses. Return structured safe SMTP failure categories without credentials/raw exceptions. Import does not activate contact email. Confirmation itself uses designated email delivery.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Members need to know when to nominate, when to vote and where they sit. Email reaches almost everyone without installing anything. It is off until an organiser sets up the club's mail account in the app.

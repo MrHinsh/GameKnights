@@ -1,5 +1,11 @@
 # Auth0 (People › SignIn)
 
+## Scope and acceptance
+
+Verified first-sign-in email may initialise the confirmed notification destination, never match/link another account. Provider setup remains deployment/Key Vault configuration; Admin displays safe readiness and guidance. Subsequent contact changes require independent confirmation and do not change identity.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Members who want an account should not need a new password. Auth0 lets them sign in with an emailed code, Google or Microsoft. Each club uses its own free Auth0 tenant, so no club depends on another.
@@ -19,7 +25,7 @@ Members who want an account should not need a new password. Auth0 lets them sign
 4. Auth0 returns them to `/signin-oidc`. Their provider and subject identify the account, and the club's own `club` cookie is issued. A verified email, when supplied, defaults the separate notifications email; it is not an account-matching key. MCP tokens need no email; an already-known provider/subject remains usable without one. Any remaining requirement for email on creation is an implementation gap against FR-027b, not a new approved identity rule.
 5. Signing out also ends the Auth0 session.
 
-Decided by Martin 2026-12-11 (FR-027b, T251): a person is found by their Auth0 identity (provider and subject), never by email, so a changed email at Auth0 leaves them the same person. The separate notifications email UI is implemented; that does not establish full identity-contract compliance or deployed acceptance. Confirmation and organiser visibility remain NM-39 proposals.
+Decided by Martin 2026-12-11 (FR-027b, T251): a person is found by their Auth0 identity (provider and subject), never by email, so a changed email at Auth0 leaves them the same person. The separate notifications email UI is implemented; that does not establish full identity-contract compliance or deployed acceptance. Confirmation before replacement activation and organiser status-only visibility are required by FR-027b/027c (T261); implementation evidence remains outstanding.
 
 On a test site only, the implemented FR-038d prelink allows a first sign-in with an email Auth0 reports as verified to link the tester to the designated scenario person, storing their Auth0 user id (sub) on the link (see [SignIn](../README.md)). This is an explicit test-only exception, not production same-email account joining.
 

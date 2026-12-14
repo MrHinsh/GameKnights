@@ -1,5 +1,11 @@
 # SignIn
 
+## Scope and acceptance
+
+Account matching is provider+subject only. Development sign-in is test substitution and does not satisfy the second production option; feature002 must provide it. Provider configuration is deployment-managed; Admin can read safe readiness only. Sign-out clears current-browser remembered club access/subscription as well as sign-in, without affecting other browsers.
+
+[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Some screens need a signed-in identity, such as building tables; nominating games does not require an account. Each club must be able to choose how people prove who they are, without changing code.

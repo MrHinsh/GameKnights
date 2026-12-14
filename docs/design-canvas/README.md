@@ -1,5 +1,11 @@
 # Design canvas
 
+## Current review and authority
+
+[The unified design](../design.md) and [specification](../../specs/001-first-slice/spec.md) are the current acceptance baseline; the decision ledger records provenance. The [review register](review-2026-12-13/README.md) records R01/R02 phone/desktop approval and pending R03–R24/C01. R01 refines boards2/3 and Game type filtering; R02 refines the system-admin board. Original exported boards are preserved as historical source material where refined, not alternate active requirements. Their embedded superseded TBD text does not reopen resolved decisions.
+
+Approval is recorded only for the named candidate. A local design preview is not implementation, device/print testing or hosted acceptance. Integrate each approval, reconcile and validate related documents, obtain independent review, then commit before displaying the next candidate. The external canvas export has not been refreshed; repository-approved candidates and canonical text carry the latest approvals.
+
 **How the canvas is kept (decided by Martin 2026-12-11).** The approval canvas shows exactly what the site is: what's built, plus what's approved and not built yet (tagged so). It never shows a superseded board or one that doesn't match the current site. Every approved change is applied to every board it touches before it is marked done. Superseded and unchosen boards are kept here in the repo only, never on the canvas. Two tags, in the same small style on every board: **NEW** means approved, not built yet; **DRAFT** means proposed, not approved yet, so not built. Anything untagged is built.
 
 A copy of the page design canvas, "South Side Board Games – site design" (artifact
@@ -276,17 +282,9 @@ Decided by Martin 2026-12-11, on later boards and layout:
   3 others is 4 players). This holds on every board that shows a table, seat count or player range.
 - **Boards 34 and 34b, Stats**: approved; the stats are stored and recomputed when what they depend on
   changes ([T249](../../specs/001-first-slice/tasks.md)).
-- **Boards 35 to 36b, newcomer guidance**: redrawn, awaiting approval, with a Sortition example; built
-  from the extension points and the night's snapshot ([T250](../../specs/001-first-slice/tasks.md)).
-  Open questions for Martin: SSBG's close days and times as drawn; whether "Say you're coming" is
-  always the fixed first step; whether the source tags drawn on each line are hidden on the real
-  page; the night guide's route, proposed as `/n/{link}/nights/{date}/how`.
+- **Boards35–36b, newcomer guidance**: historical source boards; revised R08 remains pending. Attendance first, hidden provenance, configured/manual times and the stable night-ID guide route are settled in design/spec (FR-062/T265).
 - **Board 22 v3, My account** (approved by Martin 2026-12-11): sign-in is handled by Auth0 and identified by the
   Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or
   email}"). A separate "Notifications email", which the member sees and changes, is where emails go;
   it defaults to the email from sign-in (decided by Martin 2026-12-11: "Notification email should
-  default to the sign-in email"). With none, the member gets no emails and the page says so. Open:
-  (a) confirming a changed email by a link before use when the site can send email (proposed), and
-  storing it unconfirmed with no SMTP; (b) organisers not seeing members' notifications emails
-  (proposed) ([FR-027b](../../specs/001-first-slice/spec.md), [T251](../../specs/001-first-slice/tasks.md)).
-
+  default to the sign-in email"). With no confirmed notification destination, the member gets no emails and the page says so. Confirmation and status-only organiser visibility are required by FR-027b/027c and T261; R06 revised visual states remain pending.

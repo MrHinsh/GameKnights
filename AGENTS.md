@@ -16,6 +16,11 @@ This repository is public, and other groups host their own copies.
 - Any change to `docs/` reconciles the whole spec with it (spec, plan, data model, contracts and
   tasks, then `/speckit-analyze`) and updates every README.md it affects: the root README and those
   under `src/`. The change isn't done until they all agree.
+- After each design approval, integrate it into the existing canonical design and specification
+  sections; reconcile superseded wording and related documents rather than appending amendments.
+  Validate, obtain independent review, and commit the approved work before showing the next design.
+  This authorises local commits of approved documentation; it does not authorise code fixes,
+  pushing, creating a PR or deploying. Preserve and exclude unrelated staged work.
 - No work goes in without parity: every commit that adds or changes a screen or a journey moment also
   adds or changes its API operation and its MCP tool, unless the journey list exempts that moment with a
   reason. The parity test must pass on every commit.

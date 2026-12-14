@@ -1,5 +1,11 @@
 # Borda (Seating › TableBuilding)
 
+## Scope and acceptance
+
+Automatic seating must honour the shared snapshotted target-four soft preference only after supported/recommended game counts and stronger policies. Keep scoring at approved points; four is not a new vote weight or an independent hardcoded algorithm shortcut. Historical exact sheet replay remains required.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Seating about 50 people by hand takes an evening. Borda gives the organiser a first draft from the votes, using the same points as the club's sheet, which they then change by hand.

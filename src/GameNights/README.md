@@ -1,5 +1,11 @@
 # GameNights
 
+## Scope and acceptance
+
+Series edits must preserve untouched overrides. Ending previews cancellation of future empty nights and preserves signed-up nights. Night configuration/reminder channels are frozen; later parent changes do not silently mutate open-night policies. Guidance starts with attendance and uses stable night-ID route. Accountless browser preference changes require the current eligible attendee capability, never arbitrary person IDs.
+
+[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 The club meets on set nights, and people need to say they are coming. GameNights keeps each night and who is coming; the club link anyone can use with just a name opens every night.

@@ -1,5 +1,11 @@
 # Stv (Seating › TableBuilding)
 
+## Scope and acceptance
+
+The shared prefer-four policy is a lower-priority snapshotted seating preference, not an STV ballot/quota change. Supported/recommended ranges and stronger policies win. Preserve the approved OK-mark incompatibility refusal and ranked-only switching behaviour; no new tally rule is authorised.
+
+[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Borda runs the most popular games but can leave a popular game oversubscribed. STV fills each table up to the seats it has, from the people who want it most, and passes everyone else on to their next choice, so more people get a game they ranked.

@@ -1,5 +1,11 @@
 # Selection
 
+## Scope and acceptance
+
+Modes alone declare phases; strategy contributions own their guidance and message rules; avoid central concrete option knowledge. Reminder timing/channels belong to frozen mode settings, default720/300/60 Email+Browser, none for manual close. Cross-module registration refusals and owning transaction/inbox effects require explicit handling. Guidance attendance is shared first step; later text comes from selected extensions.
+
+[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+
 ## Why it exists
 
 Before tables can be built, the club needs hosts, games on offer and everyone's wishes. Selection runs those steps in order and keeps the ballots. In the design it scores nothing: the games that run are decided at table building, in Seating.
@@ -22,6 +28,7 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 
 Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): the vote screen [board 2](../../docs/design-canvas/EditPicks.dc.html) and [board 3](../../docs/design-canvas/Phone.dc.html) (phone); nominating [board 7](../../docs/design-canvas/Nominate.dc.html), in place on the night's page [board 1](../../docs/design-canvas/Main.dc.html).
 
+- R01 (approved 14 December 2026) refines the vote screen: always-visible numbered ranking and direct reordering at any configured K, aligned actions, explicit Save/Cancel, and transient multiselect dismissal. Implementation remains T094/T095/T269.
 - The phase banner (`GameKnights.Selection.Razor`), shown on the night's pages.
 
 ## AI assistant tools (MCP)
