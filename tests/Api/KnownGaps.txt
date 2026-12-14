@@ -50,7 +50,6 @@ GET /api/members
 GET /api/members/claims
 GET /api/n/{link}/games/search
 GET /api/n/{link}/nights
-GET /api/n/{link}/nights/{nightId:guid}/
 GET /api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}
 GET /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}
 GET /api/night-control

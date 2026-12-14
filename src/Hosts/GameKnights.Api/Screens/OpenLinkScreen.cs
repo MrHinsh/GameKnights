@@ -250,7 +250,16 @@ public sealed class OpenLinkScreen(
         }
 
         var ballot = await selection.GetBallotAsync(target.Value, person.Id, ct);
-        return ApiResult<BallotView>.Success(ToView(person.Id, ballot));
+        var view = ToView(person.Id, ballot);
+        // Teach answers are the voter's and organisers' only (FR-016d, T170). A name-only member's ballot is
+        // edited through the link, so its form needs them; an account holder's are kept to them and organisers.
+        if (person.Kind == PersonKindDto.Account && await current.GetPersonIdAsync() is var me && me != person.Id
+            && (me is not { } m || await membership.GetRoleAsync(m, ct) != RoleDto.Organiser))
+        {
+            view = view with { Teach = null };
+        }
+
+        return ApiResult<BallotView>.Success(view);
     }
 
     public async Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid night, Guid personId, BallotInput input, CancellationToken ct)
