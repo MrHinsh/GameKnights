@@ -10,7 +10,7 @@ A night needs hosts who bring and run games. At SSBG, anyone who wants to host s
 
 ## What it allows
 
-- Members volunteer to host while the host call is open, with or without an account: a name-only member offers games through the club's link.
+- Members nominate games, and so host, while the host call is open, with or without an account: a name-only member nominates through the club's link.
 - Organisers add a host at any time, even after the host call closes.
 - Whoever offers a game that runs hosts its table.
 
@@ -40,7 +40,7 @@ From `VolunteerSettings`:
 
 ### Host
 
-- Volunteer by offering games → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link, searching BGG by name or link.
+- Nominate games to host → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link, searching BGG by name or link.
 - Be reminded that nominations are open → the "nominations open" email.
 
 ### Attendee

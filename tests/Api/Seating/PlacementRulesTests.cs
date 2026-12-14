@@ -134,6 +134,15 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
     {
         var list = await app.Organiser.Get("/api/selection/strategies").Ok();
         Assert.Contains(list.EnumerateArray(), s => s.GetProperty("name").GetString() == "Democracy" && s.GetProperty("built").GetBoolean());
+
+        // Democracy's host selection is shown as "Open host call", and nothing offers to host or volunteers (T199, T219, NM-12).
+        Assert.Contains(list.EnumerateArray(), s => s.GetProperty("name").GetString() == "Volunteer" && s.GetProperty("displayName").GetString() == "Open host call");
+        Assert.All(list.EnumerateArray(), s =>
+        {
+            var words = s.GetProperty("displayName").GetString() + " " + s.GetProperty("howItWorks").GetString();
+            Assert.DoesNotContain("offer to host", words, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("volunteer", words, StringComparison.OrdinalIgnoreCase);
+        });
         await app.Member.Get("/api/selection/strategies").Forbidden();
         await app.Anonymous.Get("/api/selection/strategies").Forbidden();
     }

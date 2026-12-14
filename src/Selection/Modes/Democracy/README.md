@@ -13,13 +13,13 @@ SSBG has always run its nights this way in a shared Google Sheet: hosts put game
 ## What it allows
 
 - Organisers run a night the way the club already knows, with no set-up beyond the club's settings.
-- Hosts volunteer and offer the games they will bring.
+- Hosts nominate the games they will bring, through an open host call.
 - Attendees rank the games they want to play, and the votes decide which games run.
 
 ## How it works
 
 1. The game night opens and the host call starts.
-2. Members volunteer to host and nominate the games they will bring.
+2. Members nominate the games they will bring, which makes them hosts (an open host call).
 3. The host call closes and voting opens.
 4. Attendees rank the games they want to play and tick others they would play.
 5. Voting closes. The votes are scored (Borda by default) to choose the games that run.
@@ -50,7 +50,7 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 ### Host
 
-- Volunteer and nominate games → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the Volunteer and HostPicks strategies.
+- Nominate games → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the Volunteer and HostPicks strategies.
 
 ### Attendee
 
