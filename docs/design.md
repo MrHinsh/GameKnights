@@ -1113,6 +1113,9 @@ Phases advance on timers, and every phase change raises a domain event that the 
 - **Calendar:** each game night offers an .ics file so it shows in members' own calendars.
 - **Channel choices:** members choose their channels and which messages they get.
 
+### Feedback from inside the app (decided 2026-12-14; how it works is open)
+
+Martin: "In the design id like to have feedback built into the tool in places. It should do somethign with github,.. so maybe we direct them to github?" Feedback is offered at chosen places in the app and ends up on GitHub, in the repository for this deployment. That repository is a deployment setting, because other groups host their own copies. Still open: which places offer it, and whether the app opens a pre-filled GitHub issue (the person needs a GitHub account) or files the issue itself (no account needed, but it needs a GitHub token in Key Vault, plus spam and privacy handling). No design exists yet, so nothing is built.
 ## Technology choices
 
 The app is a .NET modular monolith on Azure: one deployable unit with strict module boundaries, so modules can be split out later without a rewrite.
