@@ -1,11 +1,8 @@
 # Mapped endpoints with no API test yet, one "METHOD /route" per line, exactly as mapped.
 # This list may only shrink: EndpointCoverageTests fails for a new endpoint without a test, and for a line here that is covered now.
 DELETE /api/admin/system-admins/{personId:guid}
-DELETE /api/me/nights/{id:guid}/registration
 DELETE /api/me/notifications/browser
 DELETE /api/members/{id:guid}/claim-notice
-DELETE /api/n/{link}/nights/{nightId:guid}/registrations/{personId:guid}
-DELETE /api/series/{id:guid}/skipped/{date}
 GET /api/admin/backups/
 GET /api/admin/backups/schedule
 GET /api/admin/export/
@@ -19,11 +16,9 @@ GET /api/club/look
 GET /api/club/themes
 GET /api/club/welcome
 GET /api/collection
-GET /api/dashboard
 GET /api/game-nights/{id:guid}/exports/
 GET /api/game-nights/{id:guid}/exports/registrations.csv
 GET /api/game-nights/{id:guid}/exports/tables.csv
-GET /api/game-nights/{id:guid}/reminder/whatsapp
 GET /api/games/search
 GET /api/import/last
 GET /api/me/
@@ -32,8 +27,6 @@ GET /api/me/channels
 GET /api/me/claim-name
 GET /api/me/club-link
 GET /api/me/emails
-GET /api/me/nights
-GET /api/me/nights/{id:guid}
 GET /api/me/nights/{id:guid}/table
 GET /api/me/notifications
 GET /api/me/notifications/browser
@@ -41,12 +34,8 @@ GET /api/me/want-to-play
 GET /api/members
 GET /api/members/claims
 GET /api/n/{link}/games/search
-GET /api/n/{link}/nights
-GET /api/night-control
 GET /api/past-nights/
 GET /api/past-nights/{date}
-GET /api/series
-GET /api/series/{id:guid}/policies
 GET /api/stats/club
 GET /api/stats/me
 GET /api/stats/my-collection
@@ -54,10 +43,6 @@ POST /api/admin/backups/
 POST /api/admin/backups/{backupId}/restore
 POST /api/club-link/reset
 POST /api/club/email/test
-POST /api/game-nights
-POST /api/game-nights/{id:guid}/cancel
-POST /api/game-nights/{id:guid}/move
-POST /api/game-nights/{id:guid}/phases/{kind}/{action:regex(^(close|open|reopen|extend)$)}
 POST /api/import
 POST /api/me/bgg-collection/sync
 POST /api/me/claim-name
@@ -65,13 +50,8 @@ POST /api/me/notifications/browser
 POST /api/members/{id:guid}/make-organiser
 POST /api/members/{id:guid}/step-down
 POST /api/members/{id:guid}/undo-merge
-POST /api/n/{link}/nights/{nightId:guid}/registrations
-POST /api/n/{link}/people
 POST /api/people/name-only
 POST /api/people/{id:guid}/merge
-POST /api/series
-POST /api/series/{id:guid}/end
-POST /api/series/{id:guid}/skipped
 PUT /api/admin/backups/schedule
 PUT /api/admin/system-admins/{personId:guid}
 PUT /api/club/defaults
@@ -81,8 +61,5 @@ PUT /api/club/welcome
 PUT /api/me/account
 PUT /api/me/channels
 PUT /api/me/emails
-PUT /api/me/nights/{id:guid}/registration
 PUT /api/me/notifications
 PUT /api/me/notifications-email
-PUT /api/series/{id:guid}
-PUT /api/series/{id:guid}/policies
