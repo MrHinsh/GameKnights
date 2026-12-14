@@ -11,6 +11,12 @@
     ".claude/skills/speckit-plan/SKILL.md": "d173ddd490d2dbfcf7439eacae882e7500f0282d27cdc02a8447b08498e5ab0d",
     ".claude/skills/speckit-checklist/SKILL.md": "09cef4faad58819a0038deb72f4be3824d47e314630508ba30bdf853425f04f1",
     ".claude/skills/speckit-specify/SKILL.md": "24aeae9514d80bf81cf0d4e79b38e44845c84477e59aa6baf69fd4e02553a970",
-    ".claude/skills/speckit-tasks/SKILL.md": "2555c9b73504c951f1faf305753640eacad196e1a4b954fc98b81067494db4d8"
+    ".claude/skills/speckit-tasks/SKILL.md": "2555c9b73504c951f1faf305753640eacad196e1a4b954fc98b81067494db4d8",
+    ".specify/events.py": "a6e1fb2680d2234df5c49127ca9e12eca35badcd53988385b086a7729fde9f7b",
+    ".claude/settings.json": "53b99dfbfdaffd5a67ebaed5892cba15fec1c4f50e4d3aa3e2298b9dbed35c71"
+  },
+  "ownership_modes": {
+    ".specify/events.py": "shared",
+    ".claude/settings.json": "partial"
   }
 }

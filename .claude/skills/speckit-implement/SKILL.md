@@ -1,16 +1,17 @@
 ---
-name: "speckit-implement"
-description: "Execute the implementation plan by processing and executing all tasks defined in tasks.md"
+name: speckit-implement
+description: Stock implement, plus the Definition of Done
 argument-hint: "Optional implementation guidance or task filter"
-compatibility: "Requires spec-kit project structure with .specify/ directory"
+compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: "github-spec-kit"
-  source: "templates/commands/implement.md"
-  version: "1.5.0"
+  author: github-spec-kit
+  source: preset:engineering
+  version: 0.1.0
 user-invocable: true
 disable-model-invocation: false
 ---
 
+# Speckit Implement Skill
 
 ## User Input
 
@@ -228,3 +229,10 @@ Report final status with summary of completed work.
 - [ ] Implementation validated against specification, plan, and test coverage
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with summary of completed work
+
+
+## Definition of Done
+
+You are not done until the done checks pass: a fresh full build and the full test suite (`.specify/memory/done-checks.json`). Update the docs the change affects.
+
+Then run `/speckit.common.completion-report`. Never report a check as passed that you did not run.

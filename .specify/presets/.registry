@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "engineering": {
+      "version": "0.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:5377b01b285e8f38686d546aee680169e63928fd0bbd5dad60ea339287dd6db7",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.specify",
+          "speckit.implement"
+        ]
+      },
+      "registered_skills": {
+        "claude": [
+          "speckit-specify",
+          "speckit-implement"
+        ]
+      },
+      "installed_at": "2026-12-14T16:02:02.379864+00:00"
+    }
+  }
+}

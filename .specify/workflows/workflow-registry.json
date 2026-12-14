@@ -8,6 +8,42 @@
       "source": "bundled",
       "installed_at": "2026-12-07T11:34:39.144334+00:00",
       "updated_at": "2026-12-07T11:34:39.144343+00:00"
+    },
+    "bugfix": {
+      "name": "Guided Bug Fix",
+      "version": "1.0.1",
+      "description": "Runs bug assess \u2192 human review gate \u2192 bug fix \u2192 bug test on a bug report",
+      "source": "catalog",
+      "catalog_name": "default",
+      "url": "https://raw.githubusercontent.com/github/spec-kit/main/workflows/bugfix/workflow.yml",
+      "installed_at": "2026-12-14T16:01:30.152633+00:00",
+      "updated_at": "2026-12-14T16:01:30.152655+00:00"
+    },
+    "assess": {
+      "name": "Idea Assessment Pipeline",
+      "version": "1.0.0",
+      "description": "Runs intake \u2192 research \u2192 define \u2192 shape \u2192 decide with a verdict review gate before a manual /speckit.specify handoff",
+      "source": "catalog",
+      "catalog_name": "default",
+      "url": "https://raw.githubusercontent.com/github/spec-kit/main/workflows/assess/workflow.yml",
+      "installed_at": "2026-12-14T16:01:33.989046+00:00",
+      "updated_at": "2026-12-14T16:01:33.989067+00:00"
+    },
+    "nkda-refine": {
+      "name": "Refine an item",
+      "version": "0.1.0",
+      "description": "Refining: reads the source of truth, sets scope, reproduces a bug, then moves the item to Refined through its policy",
+      "source": "D:\\source\\repos\\nkda-speckit\\workflows\\refine\\workflow.yml",
+      "installed_at": "2026-12-14T16:02:28.029966+00:00",
+      "updated_at": "2026-12-14T16:02:28.029993+00:00"
+    },
+    "nkda-adopt": {
+      "name": "Adopt a repo",
+      "version": "0.1.0",
+      "description": "Moves a repo onto the workflow: board set-up, docs conversion, reconcile of work in flight, carry-over and a final check. Stops for the operator's approval of the docs plan and of the reconcile.",
+      "source": "D:\\source\\repos\\nkda-speckit\\workflows\\adopt\\workflow.yml",
+      "installed_at": "2026-12-14T16:02:33.855548+00:00",
+      "updated_at": "2026-12-14T16:02:33.855595+00:00"
     }
   }
 }
