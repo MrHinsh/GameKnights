@@ -1,0 +1,5 @@
+{
+  "$comment": "GameKnights done checks: build, then unit, property, architecture and integration tests (IntegrationTest runs Test first). The end-to-end proof is e2eProof in workflow.json.",
+  "build": "pwsh -NoProfile -File ./Build.ps1 -Target Build",
+  "test": "pwsh -NoProfile -File ./Build.ps1 -Target IntegrationTest"
+}
