@@ -332,7 +332,7 @@ club may change. The club's values are the defaults; the organiser can customise
 and the night's values are part of this snapshot (decided 2026-12-09; FR-021a). The Build tables
 screen's points and Borda both use the night's values.
 **TablesBuild** (Build tables History, T280, M138; approved 2026-12-14): Id, NightId, At, By (person), Method (ByHand | Borda | Stv | Restore), SeatedCount, ProblemCount, Draft (the full draft: tables, games, seats, unseated), RestoredFrom (TablesBuild Id, when Method is Restore).
-- A new TablesBuild is written each time a method is run, the draft is cleared, or a build is restored; restore makes its Draft the current draft and is audited. Retention and whether restore is allowed after publishing are open (NM-42; proposed: keep every build until the night is past; restore allowed after publishing, which then needs a re-publish).
+- A new TablesBuild is written each time a method is run, the draft is cleared, or a build is restored; restore makes its Draft the current draft and is audited. Every TablesBuild is kept forever, never purged or expired, and survives every deployment (NM-42; Martin, 2026-12-14: "Once live at no time through deployments is the history to be lost"). Restore is allowed after publishing and needs a re-publish; each restore writes a new TablesBuild.
 **PlacementRuleList** (decided 2026-12-09; FR-043): the organiser's standing list: for each
 placement rule, RuleName (KeepApart | NewcomersOffHeavyGames | NewcomersAtTeachingTables; Fairness
 in feature 002), On (bool), its place in the order, and the rule's typed settings. Rules are
