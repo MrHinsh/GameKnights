@@ -36,7 +36,11 @@ else
             </div>
             <div class="bt-head-actions">
                 <span class="bt-summary">@seatedCount of @(seatedCount + build.Unseated.Count) seated · @View.Tables.Count @(View.Tables.Count == 1 ? "table" : "tables")</span>
-                <button class="primary" disabled="@PublishDisabled" @onclick="PublishClicked">Publish<span class="bt-wide"> tables</span></button>
+                <button class="primary" disabled="@PublishDisabled" aria-describedby="@(PublishWhy is null ? null : "publish-why")" @onclick="PublishClicked">Publish<span class="bt-wide"> tables</span></button>
+                @if (PublishWhy is { } why)
+                {
+                    <span id="publish-why" class="bt-sub" data-why>@why</span>
+                }
             </div>
         </div>
 
@@ -61,7 +65,7 @@ else
         <section aria-label="Table building method" class="bt-method @(MethodOpen ? "open" : "")">
             <div class="bt-status">
                 <button class="bt-status-line" aria-label="@StatusLabel(methodName, board)" @onclick="ShowProblems">@StatusText(methodName, board) ▸</button>
-                <button class="primary bt-publish-n" disabled="@PublishDisabled" @onclick="PublishClicked">@PublishLabel(problems.Count)</button>
+                <button class="primary bt-publish-n" disabled="@PublishDisabled" aria-describedby="@(PublishWhy is null ? null : "publish-why")" @onclick="PublishClicked">@PublishLabel(problems.Count)</button>
             </div>
             <p class="bt-keys">Keyboard: Ctrl+Z undo · Ctrl+Shift+Z redo · M on a focused name opens "Move to…". People move by drag and drop or with "Move to…". Hovering a keep-apart mark shows the names.</p>
             <button class="bt-change-method" aria-expanded="@(MethodOpen ? "true" : "false")" aria-controls="method-panel" @onclick="() => MethodOpen = !MethodOpen">Change method</button>
@@ -73,11 +77,15 @@ else
                     {
                         var off = s.Disallowed is not null;
                         <label class="bt-m @(Picked == s.Name ? "on" : "") @(off ? "off" : "")" aria-disabled="@(off ? "true" : null)">
-                            <input type="radio" name="method" value="@s.Name" checked="@(Picked == s.Name)" disabled="@(off || Busy)" @onchange="() => PickMethod(s)" />
-                            <span><strong>@(s.PlainName ?? s.DisplayName)</strong>@if (s.Name == build.DefaultStrategy) {<text> </text><span class="bt-sub">tonight's default</span>}<br />@(s.Plainly ?? s.HowItWorks)@if (off) {<br /><span class="bt-m-why">@s.Disallowed</span>}</span>
+                            <input type="radio" name="method" value="@s.Name" checked="@(Picked == s.Name)" disabled="@off" aria-describedby="@(off ? $"why-{s.Name}" : null)" @onclick="() => PickMethod(s)" />
+                            <span><strong>@(s.PlainName ?? s.DisplayName)</strong>@if (s.Name == build.DefaultStrategy) {<text> </text><span class="bt-sub">tonight's default</span>}<br />@if (off) {<br /><strong id="@($"why-{s.Name}")" class="bt-m-why" data-why>Not available: @s.Disallowed</strong>}<br />@(s.Plainly ?? s.HowItWorks)</span>
                         </label>
                     }
                 </fieldset>
+                @if (PickRefused is not null)
+                {
+                    <p class="problem" role="alert" data-pick-refused>@PickRefused</p>
+                }
                 @if (picked is not null && preview is not null)
                 {
                     var name = picked.PlainName ?? picked.DisplayName;
@@ -88,16 +96,28 @@ else
                         {
                             <p class="bt-note">Tonight's default is @PlainName(build.DefaultStrategy). Noted in the club log.</p>
                         }
+                        @if (board?.FromProposal == preview.Id)
+                        {
+                            <p class="bt-note" data-in-use>In use: these are the tables on the board@(board.HandChanges > 0 ? $", with {Count(board.HandChanges, "change")} by hand" : "").</p>
+                        }
                         <div class="bt-actions">
                             <button class="bt-use" disabled="@Busy" @onclick="UseClicked">Use this seating</button>
-                            <button class="bt-quiet" disabled="@(Busy || View.Tables.Count == 0)" @onclick="ClearClicked">Clear</button>
+                            <button class="bt-quiet" disabled="@(Busy || View.Tables.Count == 0)" aria-describedby="@(View.Tables.Count == 0 ? "clear-why" : null)" @onclick="ClearClicked">Clear</button>
+                            @if (View.Tables.Count == 0)
+                            {
+                                <span id="clear-why" class="bt-sub" data-why>Nothing to clear: no tables yet.</span>
+                            }
                         </div>
                     </div>
                 }
                 else
                 {
                     <div class="bt-actions">
-                        <button class="bt-quiet" disabled="@(Busy || View.Tables.Count == 0)" @onclick="ClearClicked">Clear</button>
+                        <button class="bt-quiet" disabled="@(Busy || View.Tables.Count == 0)" aria-describedby="@(View.Tables.Count == 0 ? "clear-why" : null)" @onclick="ClearClicked">Clear</button>
+                        @if (View.Tables.Count == 0)
+                        {
+                            <span id="clear-why" class="bt-sub" data-why>Nothing to clear: no tables yet.</span>
+                        }
                     </div>
                 }
                 @if (Confirming is { } ask)
@@ -154,7 +174,7 @@ else
             </div>
             <div class="bt-phone-bar">
                 <button class="bt-status-line" aria-label="@Count(problems.Count, "problem")" @onclick="ShowProblems">⊘ @problems.Count</button>
-                <button class="primary" disabled="@PublishDisabled" @onclick="PublishClicked">@PublishLabel(problems.Count)</button>
+                <button class="primary" disabled="@PublishDisabled" aria-describedby="@(PublishWhy is null ? null : "publish-why")" @onclick="PublishClicked">@PublishLabel(problems.Count)</button>
             </div>
         </section>
 
@@ -565,7 +585,14 @@ else
     private bool GamesOpen;
     private bool SheetOpen = true;
 
-    private bool PublishDisabled => Busy || View is null || View.Tables.Count == 0 || (View.Published && !View.HasUnpublishedChanges);
+    /// <summary>Why Publish is off, shown next to it (no control is disabled without saying why).</summary>
+    private string? PublishWhy =>
+        View is null || Busy ? null
+        : View.Tables.Count == 0 ? "Nothing to publish: no tables yet."
+        : View.Published && !View.HasUnpublishedChanges ? "Nothing to publish: no changes since it was published."
+        : null;
+
+    private bool PublishDisabled =>Busy || View is null || View.Tables.Count == 0 || (View.Published && !View.HasUnpublishedChanges);
 
     private SeatingTableView? Focused => View?.Tables.FirstOrDefault(t => t.TableNo == FocusTable) ?? View?.Tables.FirstOrDefault();
 
@@ -625,6 +652,8 @@ else
         View = r.Value;
         Strategy = View?.Build.DefaultStrategy ?? Strategy;
         Picked = View?.Board?.Method ?? Strategy;
+        // The board's method shows its draft as the preview from the start, so the ticked method is never blank.
+        PreviewId = View?.Board?.FromProposal is { } from && (View.Build.Proposals ?? []).Any(p => p.Id == from) ? from : null;
         Announce();
         Error = r.Ok ? null : r.Message;
         Sync();
@@ -786,6 +815,7 @@ else
     // Move to…, the live problems and suggestions, and the publish sheet.
     private string? Picked;
     private Guid? PreviewId;
+    private string? PickRefused;
     private bool MethodOpen;
     private (bool Clear, string Question)? Confirming;
     private PersonView? Moving;
@@ -999,15 +1029,36 @@ else
     /// <summary>Picking a method shows its read-only preview: its draft is kept to compare; the board doesn't change.</summary>
     private async Task PickMethod(StrategyView s)
     {
-        Picked = s.Name;
         Confirming = null;
-        if (s.Disallowed is not null)
+        PickRefused = null;
+        if (Busy)
         {
             return;
         }
 
+        Picked = s.Name;
+        if (s.Disallowed is not null)
+        {
+            PreviewId = null;
+            PickRefused = $"Not available: {s.Disallowed}";
+            return;
+        }
+
+        // A click on the method already ticked builds its preview again too, so a click never does nothing.
         await Run(() => Api.ProposeTablesAsync(View!.GameNightId, s.Name, GamesToRun), $"Preview of {s.PlainName ?? s.DisplayName}.");
+        if (Error is not null)
+        {
+            // A refusal is shown by the method, with its reason, not only at the top of the page.
+            PickRefused = $"{s.PlainName ?? s.DisplayName} couldn't build a preview: {Error}";
+            PreviewId = null;
+            return;
+        }
+
         PreviewId = View?.Build.Proposals?.FirstOrDefault(p => p.Strategy == s.DisplayName)?.Id;
+        if (PreviewId is null)
+        {
+            PickRefused = $"{s.PlainName ?? s.DisplayName} built no preview.";
+        }
     }
 
     /// <summary>Use this seating: with changes by hand it asks first.</summary>
