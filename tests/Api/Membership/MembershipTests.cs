@@ -18,7 +18,7 @@ public sealed class MembersTests(ApiApp app) : IClassFixture<ApiApp>
         var members = await app.Organiser.Get("/api/members").Ok<MembersView>();
         Assert.Contains(members.Accounts, m => m.Id == app.Dana.Value && m.HasAccount && m.Role == "Member");
         Assert.Contains(members.Accounts, m => m.Id == app.Blair.Value && m.Role == "Organiser");
-        Assert.Equal(5, members.NameOnly.Count);
+        Assert.All(app.NameOnly.Values, id => Assert.Contains(members.NameOnly, m => m.Id == id.Value && !m.HasAccount));
         Assert.StartsWith("/n/", members.ClubLink, StringComparison.Ordinal);
 
         await app.Member.Get("/api/members").Forbidden("organisers-only");
