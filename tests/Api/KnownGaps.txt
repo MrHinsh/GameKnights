@@ -1,14 +1,9 @@
 # Mapped endpoints with no API test yet, one "METHOD /route" per line, exactly as mapped.
 # This list may only shrink: EndpointCoverageTests fails for a new endpoint without a test, and for a line here that is covered now.
 DELETE /api/admin/system-admins/{personId:guid}
-DELETE /api/game-nights/{id:guid}/nominations/for/{personId:guid}/{nid:guid}
-DELETE /api/game-nights/{id:guid}/nominations/{nid:guid}
-DELETE /api/game-nights/{id:guid}/nominations/{nid:guid}/expansions
 DELETE /api/me/nights/{id:guid}/registration
 DELETE /api/me/notifications/browser
 DELETE /api/members/{id:guid}/claim-notice
-DELETE /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}
-DELETE /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}/expansions
 DELETE /api/n/{link}/nights/{nightId:guid}/registrations/{personId:guid}
 DELETE /api/series/{id:guid}/skipped/{date}
 GET /api/admin/backups/
@@ -28,10 +23,8 @@ GET /api/dashboard
 GET /api/game-nights/{id:guid}/exports/
 GET /api/game-nights/{id:guid}/exports/registrations.csv
 GET /api/game-nights/{id:guid}/exports/tables.csv
-GET /api/game-nights/{id:guid}/host-call
 GET /api/game-nights/{id:guid}/reminder/whatsapp
 GET /api/games/search
-GET /api/host-call
 GET /api/import/last
 GET /api/me/
 GET /api/me/account
@@ -41,7 +34,6 @@ GET /api/me/club-link
 GET /api/me/emails
 GET /api/me/nights
 GET /api/me/nights/{id:guid}
-GET /api/me/nights/{id:guid}/ballot
 GET /api/me/nights/{id:guid}/table
 GET /api/me/notifications
 GET /api/me/notifications/browser
@@ -50,8 +42,6 @@ GET /api/members
 GET /api/members/claims
 GET /api/n/{link}/games/search
 GET /api/n/{link}/nights
-GET /api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}
-GET /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}
 GET /api/night-control
 GET /api/past-nights/
 GET /api/past-nights/{date}
@@ -67,10 +57,6 @@ POST /api/club/email/test
 POST /api/game-nights
 POST /api/game-nights/{id:guid}/cancel
 POST /api/game-nights/{id:guid}/move
-POST /api/game-nights/{id:guid}/nominations
-POST /api/game-nights/{id:guid}/nominations/for/{personId:guid}
-POST /api/game-nights/{id:guid}/nominations/{nid:guid}/expansions
-POST /api/game-nights/{id:guid}/nominations/{nid:guid}/preferred
 POST /api/game-nights/{id:guid}/phases/{kind}/{action:regex(^(close|open|reopen|extend)$)}
 POST /api/import
 POST /api/me/bgg-collection/sync
@@ -79,9 +65,6 @@ POST /api/me/notifications/browser
 POST /api/members/{id:guid}/make-organiser
 POST /api/members/{id:guid}/step-down
 POST /api/members/{id:guid}/undo-merge
-POST /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations
-POST /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}/expansions
-POST /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}/preferred
 POST /api/n/{link}/nights/{nightId:guid}/registrations
 POST /api/n/{link}/people
 POST /api/people/name-only
@@ -95,23 +78,11 @@ PUT /api/club/defaults
 PUT /api/club/email/
 PUT /api/club/theme
 PUT /api/club/welcome
-PUT /api/game-nights/{id:guid}/games/{gameId:guid}
-PUT /api/game-nights/{id:guid}/nominations/{nid:guid}/players
-PUT /api/game-nights/{id:guid}/nominations/{nid:guid}/table-teach
-PUT /api/game-nights/{id:guid}/nominations/{nid:guid}/teaching
-PUT /api/game-nights/{id:guid}/nominations/{nid:guid}/tutorial
 PUT /api/me/account
 PUT /api/me/channels
 PUT /api/me/emails
-PUT /api/me/nights/{id:guid}/ballot
 PUT /api/me/nights/{id:guid}/registration
 PUT /api/me/notifications
 PUT /api/me/notifications-email
-PUT /api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}
-PUT /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/games/{gameId:guid}
-PUT /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}/players
-PUT /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}/table-teach
-PUT /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}/teaching
-PUT /api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations/{nid:guid}/tutorial
 PUT /api/series/{id:guid}
 PUT /api/series/{id:guid}/policies
