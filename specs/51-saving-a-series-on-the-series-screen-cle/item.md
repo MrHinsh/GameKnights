@@ -106,7 +106,6 @@ No open findings. The change stays in the GameNights Razor slice; no module boun
 ## Docs updated
 
 - game-nights: `docs/specs/game-nights/behaviour.md`: saving a series there keeps them as they are
-- game-nights: `src/GameNights/README.md`: saving here keeps them as they are
 - hosts: `docs/specs/hosts/README.md`: are under Nights and series
 - selection: `docs/specs/selection/behaviour.md`: the viewer's own picks are headed "Your picks"
 
@@ -174,6 +173,10 @@ Run locally (Build.ps1 -Target Run), two passes on aab830a at 1280x900 and 375x8
 - Known, tracked in #52: WCAG contrast of the shared "Help:" note.
 
 Confidence: 86%
+Reasons:
+- The three changed screens were used on the local app and are each covered by an E2E test shown red without its fix and green with it.
+- Every screen was opened at both widths in two passes; the defects found are outside #51 and passed to the manager.
+- Not covered: a plain member (no such dev sign-in) and saved screenshots for every screen, so not higher.
 
 ## Output done evidence
 
@@ -183,6 +186,10 @@ Confidence: 86%
 - Used by hand on the local app: Save series unchanged keeps the series; the Organise line shows on the Series page.
 
 Confidence: 88%
+Reasons:
+- Reproduced on the deployed site before the fix, and the E2E test reproduces it on main.
+- All suites pass; the full E2E proof passed on 67f6fdb, and the review changes since are display-only and record-only.
+- Not yet used on the deployed site after the fix (that is Validating).
 
 ## Blind review
 
