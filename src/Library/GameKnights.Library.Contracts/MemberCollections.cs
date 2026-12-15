@@ -6,7 +6,7 @@ namespace GameKnights.Library.Contracts;
 public sealed record CollectionItem(int BggId, string Name, bool Owned, bool WantToPlay);
 
 /// <summary>
-/// Driven port (docs/design.md, Integrations: Collection import): a member's BGG collection by their BGG
+/// Driven port (docs/archive/design.md, Integrations: Collection import): a member's BGG collection by their BGG
 /// username. Expansions are left out (FR-012c). Null when BGG knows no such user. Network failures, and a
 /// request BGG keeps queued (HTTP 202), surface as <see cref="HttpRequestException"/>.
 /// </summary>
@@ -21,7 +21,7 @@ public sealed record CollectionSyncDto(
 
 /// <summary>
 /// Driving port: keep members' BGG collections (owned and want to play) in the library. A sync is a queued
-/// job run by the minute worker under the BGG lease, never while a member waits (docs/design.md, Sync and
+/// job run by the minute worker under the BGG lease, never while a member waits (docs/archive/design.md, Sync and
 /// BGG's rate limits).
 /// </summary>
 public interface ISyncMemberCollections

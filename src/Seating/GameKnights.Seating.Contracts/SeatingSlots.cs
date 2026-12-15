@@ -87,7 +87,7 @@ public sealed record TableBuildingInput(
 public sealed record TableProposal(IReadOnlyList<TableDto> Tables, IReadOnlyList<string>? Warnings = null);
 
 /// <summary>
-/// Slot: how a night's tables are built from the offers and ballots (docs/design.md, Table building).
+/// Slot: how a night's tables are built from the offers and ballots (docs/archive/design.md, Table building).
 /// Every strategy gives a draft the organiser can change by hand before publishing. Deterministic.
 /// </summary>
 public interface ITableBuildingStrategy : IOption

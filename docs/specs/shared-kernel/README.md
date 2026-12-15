@@ -1,0 +1,28 @@
+# shared-kernel
+
+Code: `src/SharedKernel/` ([README](../../../src/SharedKernel/README.md)).
+
+## What it owns today
+
+The few things every system needs in the same form:
+
+- Ids (person, game, game night).
+- `Result` and refusals: a refusal has a `code` and a plain-language message, and maps to an HTTP status.
+- `ApiResult` and its HTTP mapping, used by both front ends.
+- The current member port: who is making the request.
+- Domain events and the outbox: each system saves its events in the same transaction as its change, and the
+  outbox dispatcher delivers them to other systems' handlers.
+- The live-updates port, by which live counts reach open pages.
+
+It references nothing else in the app, and every Contracts project references only it. It has no screens, API
+operations or MCP tools.
+
+## Extension points
+
+| Point | Built | Folder |
+| --- | --- | --- |
+| Live updates | SignalR | `src/SharedKernel/LiveUpdates/` |
+
+## Related
+
+- [Architecture](../architecture.md): Data, and Boundaries the tests enforce.

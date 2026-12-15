@@ -7,7 +7,7 @@
 Audit date: 2026-12-09. Read-only check of the working tree against `specs/001-first-slice/spec.md`
 (working-tree version, which holds uncommitted 2026-12-09 decisions; HEAD's spec is 130 lines
 shorter and lacks most of the 2026-12-09 sessions) and the "First slice (proposed)" paragraph of
-`docs/design.md` (working tree; HEAD still says "Open link ... invite link" and "one weekly game
+`docs/archive/design.md` (working tree; HEAD still says "Open link ... invite link" and "one weekly game
 night"). Ticks in `tasks.md` were not trusted: every status below comes from the code.
 
 Status meanings: **Built** = code, a test that proves it, and reachable on a screen and through the

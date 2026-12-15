@@ -10,7 +10,7 @@
 
 **Input**: Run the weekly night end-to-end without the sheet, within the scope and requirements below. [Original input and clarification history](spec-clarifications.history.md) are retained as provenance.
 
-**Source of requirements**: `docs/design.md` (primary). Where this spec and the design doc differ,
+**Source of requirements**: `docs/archive/design.md` (primary). Where this spec and the design doc differ,
 the design doc wins and this spec is corrected.
 
 **Reading the current baseline (reconciled 2026-12-11)**: the latest explicitly approved decision
@@ -20,7 +20,7 @@ the current decisions, remaining questions and validation checklist. Approval, i
 and deployed acceptance are separate states; no task tick or design approval waives SC-008.
 
 **Goal**: SSBG runs its whole weekly cycle (nominate, vote, build tables, publish) in the app, beside
-the sheet, so the sheet can later be retired. Every stage and table building choice in docs/design.md
+the sheet, so the sheet can later be retired. Every stage and table building choice in docs/archive/design.md
 is a strategy of an extension point, chosen per game night from settings, never a fixed code path.
 This slice builds the seams for every extension point and the strategies Democracy needs (Open host
 call, named Volunteer until 2026-12-10, host picks, ranked choice, table building By hand, with Borda and with STV (STV moved into this slice on
@@ -786,7 +786,7 @@ paper.
   priority; setting: weeks to look back) is feature 002 and shows as unavailable; Sit-with and
   Mixing come later. (Which rules are in this slice was decided on 2026-12-09.)
 
-- **FR-046b**: (Not in slice 1; decided by Martin 2026-12-14: "this is an optional policy and can move to the design and doe not need to be in slice 1. And its \"prefer tables of min XX\" policy".) The optional "prefer tables of at least N" policy is described in docs/design.md and is built in a later release. In slice 1, a header estimate MUST be labelled and omitted until attendance supports a meaningful calculation.
+- **FR-046b**: (Not in slice 1; decided by Martin 2026-12-14: "this is an optional policy and can move to the design and doe not need to be in slice 1. And its \"prefer tables of min XX\" policy".) The optional "prefer tables of at least N" policy is described in docs/archive/design.md and is built in a later release. In slice 1, a header estimate MUST be labelled and omitted until attendance supports a meaningful calculation.
 
 **Reminders and export**
 
@@ -817,7 +817,7 @@ paper.
   combination of the four stage strategies) and its own stage settings, defaulting from the club; a
   game night's mode and settings MUST be snapshotted when it opens, and later changes apply from the
   next night. Strategies not yet built MUST be listed as unavailable.
-- **FR-040**: Every extension point in docs/design.md (host selection, game offering, participant
+- **FR-040**: Every extension point in docs/archive/design.md (host selection, game offering, participant
   choice, table building, placement rules, host suggestions, ranking algorithms, table analyses) MUST take a strategy
   chosen by name from the game night's settings snapshot (for placement rules, the rules that are on
   and their order); no strategy may be selected by a fixed
@@ -835,7 +835,7 @@ paper.
   range, and add expansions from BGG's expansion list or as free text. The game night page and the
   Build tables screen MUST show the expansions with the game and use the host's player range.
 - **FR-038** (design: every board in [docs/design-canvas](../../docs/design-canvas/README.md); see FR-038c): Every page MUST use the shared layout and take its colours, fonts and logo from the club's
-  theme (docs/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
+  theme (docs/archive/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
   theme; a system admin MUST be able to choose between them in the app (an organiser as first written; decided 2026-12-10), and a club that hasn't chosen
   gets the neutral theme. Both MUST meet FR-033's contrast rules. The SSBG theme is dark, as in the
   design canvas (2026-12-09): a black page, white text, yellow and blue accents and its logo, which
@@ -959,7 +959,7 @@ paper.
   there; Past nights sits under Nights in the menu; Home shows an Admin section to system admins,
   and no Notifications tile.
   **Layout C is approved for build** (decided 2026-12-10;
-  `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture):
+  `docs/design-canvas/navigation/project/OptionC.dc.html`; docs/archive/design.md, Information architecture):
   - a short header: Nights; Organise, for organisers only; Admin, for system admins only; the
     person's name as a Me menu (My account, Sign out); the header stays within the page width and
     its items never wrap or overflow (decided 2026-12-11);

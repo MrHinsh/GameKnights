@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Routing;
 namespace GameKnights.Membership.Api;
 
 /// <summary>
-/// contracts/http-api.md: the club's name and theme, which every page's layout shows (docs/design.md,
+/// contracts/http-api.md: the club's name and theme, which every page's layout shows (docs/archive/design.md,
 /// Layout and club theme). Anyone may read it; only system admins change the theme (FR-050, FR-051).
 /// </summary>
 public static class MembershipApi

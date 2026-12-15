@@ -7,7 +7,7 @@ The amended baseline preserves one owner per fact and screen/API/MCP parity. Rem
 [Approved decisions](../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 The app's code, one folder per capability. Folders use the club's words; every project starts with
-`GameKnights` and matches its folder path (docs/design.md, Project layout).
+`GameKnights` and matches its folder path (docs/archive/design.md, Project layout).
 
 ## Capabilities
 

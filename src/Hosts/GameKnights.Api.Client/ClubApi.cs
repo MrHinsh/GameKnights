@@ -91,7 +91,7 @@ public partial interface IClubApi
     /// <summary>Organisers: where the current night stands, and the WhatsApp reminder text.</summary>
     Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default);
 
-    // The club's look, on every page (docs/design.md, Layout and club theme).
+    // The club's look, on every page (docs/archive/design.md, Layout and club theme).
 
     Task<ClubLookView> GetClubLookAsync(CancellationToken ct = default);
 

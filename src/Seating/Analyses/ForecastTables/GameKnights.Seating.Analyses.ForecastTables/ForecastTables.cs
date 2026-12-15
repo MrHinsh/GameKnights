@@ -7,7 +7,7 @@ namespace GameKnights.Seating.Analyses.ForecastTables;
 public sealed record ForecastTablesSettings;
 
 /// <summary>
-/// Forecast tables (docs/design.md, Analyses and forecasts; T109): the tables the night's table building
+/// Forecast tables (docs/archive/design.md, Analyses and forecasts; T109): the tables the night's table building
 /// strategy gives on the ballots so far, each set beside what this draft does with that game. Nothing to
 /// show when the night builds by hand. It only reports: it never changes the tables.
 /// </summary>

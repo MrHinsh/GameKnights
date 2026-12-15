@@ -2,7 +2,7 @@
 
 ## Current review and authority
 
-[The unified design](../design.md) and [specification](../../specs/001-first-slice/spec.md) are the current acceptance baseline; the decision ledger records provenance. The [review register](review-2026-12-13/README.md) records R01/R02 phone/desktop approval and pending R03–R24/C01. R01 refines boards2/3 and Game type filtering; R02 refines the system-admin board. Original exported boards are preserved as historical source material where refined, not alternate active requirements. Their embedded superseded TBD text does not reopen resolved decisions.
+[The unified design](../archive/design.md) and [specification](../../specs/001-first-slice/spec.md) are the current acceptance baseline; the decision ledger records provenance. The [review register](review-2026-12-13/README.md) records R01/R02 phone/desktop approval and pending R03–R24/C01. R01 refines boards2/3 and Game type filtering; R02 refines the system-admin board. Original exported boards are preserved as historical source material where refined, not alternate active requirements. Their embedded superseded TBD text does not reopen resolved decisions.
 
 Approval is recorded only for the named candidate. A local design preview is not implementation, device/print testing or hosted acceptance. Integrate each approval, reconcile and validate related documents, obtain independent review, then commit before displaying the next candidate. The external canvas export has not been refreshed; repository-approved candidates and canonical text carry the latest approvals.
 
@@ -11,7 +11,7 @@ Approval is recorded only for the named candidate. A local design preview is not
 A copy of the page design canvas, "South Side Board Games – site design" (artifact
 `aae06416-37dd-4c0f-a21e-9253c5c248a2`, version `1796836100-1203`, last changed 2026-12-09), saved
 here for task T224. Open `canvas.json` for the layout; each board is one `*.dc.html` file.
-[design.md](../design.md) describes the design in words.
+[design.md](../archive/design.md) describes the design in words.
 
 When the canvas changes, copy its `project/` files here again and update the version above and the
 table below in the same commit.
@@ -266,7 +266,7 @@ Decided by Martin 2026-12-11 ("Take recommendations"), on GameKnights' differenc
 - **Board 21, Collection**: at `/collection`, under Nights in the menu, for signed-in members only. Hiding your own collection and showing the organiser the sync's progress or failures are later (plan NM-38).
 - **Board 20, Past nights**: a header link on desktop, and in the Me menu on a phone.
 - **Board 24, Audit trail**: "What" reads "kind: subject" until the wording of kinds and channels is decided ([TBD], plan NM-38).
-- **Want to play** (boards 7, 21, 22): stored in Library, not Tastes (docs/design.md).
+- **Want to play** (boards 7, 21, 22): stored in Library, not Tastes (docs/archive/design.md).
 
 Decided by Martin 2026-12-11, on later boards and layout:
 

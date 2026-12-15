@@ -11,7 +11,7 @@ using ModelContextProtocol.Authentication;
 namespace GameKnights.Mcp;
 
 /// <summary>
-/// The MCP server: the AI front end at /mcp (Streamable HTTP), for account holders only (docs/design.md,
+/// The MCP server: the AI front end at /mcp (Streamable HTTP), for account holders only (docs/archive/design.md,
 /// MCP for account holders). It serves every .Mcp project's tools, resources and prompts; tools reach the
 /// app through GameKnights.Api.Client, as the screens do, carrying the caller's account to the API.
 /// </summary>

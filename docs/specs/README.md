@@ -1,0 +1,39 @@
+# Specs: the built product
+
+This folder describes GameKnights as it is built on `main`. It is the source of truth for what the product does
+today. It holds nothing planned: work that is not built is a Feature issue on GitHub.
+
+## What is here
+
+- [systems.md](systems.md): the systems and the code each one covers.
+- [lexicon.md](lexicon.md): the words the app and these pages use, one word for each thing.
+- [architecture.md](architecture.md): modules, hosts, the API with its two front ends, data, extension points and
+  technology.
+- [rules.md](rules.md): the product rules the code enforces (tables, placement, phases, roles, privacy).
+- One folder per system, each with a `README.md` (what it owns, its screens, API and MCP tools) and, where there is
+  enough built behaviour to describe, a `behaviour.md`:
+  [game-nights](game-nights/README.md), [selection](selection/README.md), [seating](seating/README.md),
+  [library](library/README.md), [people](people/README.md), [membership](membership/README.md),
+  [notifications](notifications/README.md), [stats](stats/README.md), [shared-kernel](shared-kernel/README.md),
+  [hosts](hosts/README.md), [infra](infra/README.md).
+
+## How it is kept current
+
+- Every item of work names its system from [systems.md](systems.md) and updates that system's folder here in the
+  same change. A change that alters a rule, a word or the architecture also updates `rules.md`, `lexicon.md` or
+  `architecture.md`.
+- The docs check confirms it: an item is not done until its system's folder here matches the code it changed.
+- A page says only what the code does. When the code and a page disagree, the page is wrong and is corrected.
+- The journey list in `tests/Architecture/ParityTests.cs` is the checked list of every screen, API operation and
+  MCP tool; the system pages follow it.
+
+## Where the rest lives
+
+- Principles: the [constitution](../../.specify/memory/constitution.md), I to XV. These pages link to it and do not
+  repeat it.
+- Work not built yet: the [Feature issues](https://github.com/MrHinsh/GameKnights/issues) #1 to #29. Each lists
+  what is built and what is missing.
+- The original design, with its reasoning and the parts not built: [docs/archive/design.md](../archive/design.md).
+  It is history, not a specification.
+- What people can do, in plain language: the [guides](../guides/README.md).
+- Each system's code notes: the READMEs under `src/`, linked from each system page.

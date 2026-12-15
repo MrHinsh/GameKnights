@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.DataProtection;
 namespace GameKnights.Api.Auth;
 
 /// <summary>
-/// The link is the key (docs/design.md, Club link): a browser that arrives through the club link
+/// The link is the key (docs/archive/design.md, Club link): a browser that arrives through the club link
 /// gets a first-party cookie, protected with Data Protection, that remembers the link and, once they
 /// give it, their name-only member id. It lets them back in from the home page for about a year,
 /// renewed on each visit. It holds the link itself, so resetting the club link ends it: every use is

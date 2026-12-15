@@ -1,0 +1,52 @@
+# library: behaviour
+
+What the system does today.
+
+## Games
+
+- A game is found by name or BGG link. Its details (picture, players, playing time, weight, game types, mechanics
+  and description) are kept in the club's database, so pages never wait on BGG.
+- A BGG game is stale after 7 days and is refreshed in the background by the minute worker.
+- All BGG calls go through one lease, so only one worker calls BGG at a time. BGG's "try again" answer is retried.
+- A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its
+  card shows a "Not on BGG" label in place of the BGG link and rating, and a plain placeholder without a picture.
+  It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
+- Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
+
+## Game types
+
+Each game carries BGG's types: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable and Children's
+Games, or "Unclassified" when BGG gives none. A game not on BGG takes its host's choice. Cards show them as chips
+and the shared finder filters by them.
+
+## The game card and finder
+
+- The card shows the game's summary; its mechanics and description show on hover, focus or tap.
+- The finder searches, filters (game type among others) and sorts. It is used on the night's page, the vote area,
+  Collection and when hosting.
+
+## Members' collections
+
+- A member who saves a BGG username on My account has their collection queued to be read: owned games and
+  want-to-play.
+- Collections are read again each night by the minute worker.
+- An import of a club data file can add BGG usernames for members who have none; each queues a read.
+- `sync_my_bgg_collection` asks for a read now. There is no button for it on the screens.
+
+## Collection
+
+- `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
+- Filters: search, game type, complexity, owner and mechanism. Within a filter a game matches any value chosen;
+  across filters it must match every one.
+- The filters run in memory after one query.
+- Only club members see it.
+
+## Want to play
+
+- "My want to play" on My account shows the member's own BGG want-to-play list.
+- When a host searches for a game to nominate, each result shows how many members want to play it, which, and how
+  many own it.
+
+## Stats
+
+Stats reads members' collections through Library's Contracts for the My collection tab.

@@ -8,7 +8,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// The club's one link is the full attendee system, with no account (docs/design.md, Club link; spec FR-001,
+/// The club's one link is the full attendee system, with no account (docs/archive/design.md, Club link; spec FR-001,
 /// FR-001c, FR-006): every upcoming night, register for any, vote, nominate, see the tables, join by name,
 /// and come back from the home page on the same browser, until an organiser resets the link. Every
 /// journey here runs with no account.

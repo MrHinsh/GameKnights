@@ -13,7 +13,7 @@ public sealed record ThemeChoiceView(string Theme, string Name, bool Dark, bool 
 public sealed record ThemeSettingsView(string ClubName, string Current, IReadOnlyList<ThemeChoiceView> Themes);
 
 /// <summary>
-/// The themes' colour roles, as <c>app.css</c> sets them (docs/design.md, Layout and club theme), and the
+/// The themes' colour roles, as <c>app.css</c> sets them (docs/archive/design.md, Layout and club theme), and the
 /// contrast check every theme must pass (FR-033, FR-038). The hues for OK, warnings and errors are the
 /// same in every theme; a dark theme uses lighter tints of them (FR-038). A test keeps these values and
 /// <c>app.css</c> in step.

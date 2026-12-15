@@ -1,0 +1,51 @@
+# stats
+
+Code: `src/Stats/` ([README](../../../src/Stats/README.md)).
+
+## What it owns today
+
+The club's stats and each member's own, for a year or all time, stored as sheets in its own tables. It reads the
+history through the other systems' Contracts (nights, published tables, sign-ups, offers, ballots, game weights,
+names and members' collections) and holds no history of its own.
+
+Not here: a published yearly summary, and a true record of who played built from check-in (Feature issues #23 and
+#24).
+
+## Behaviour
+
+- **Stored, never computed per visit.** The page and the tools show the stats as last computed.
+- **Recomputed in the background.** Tables published or republished, past nights or tables imported, and a night
+  cancelled or moved mark that night's year and all time out of date. People merged, or a merge undone, mark every
+  period. The stats worker recomputes the marked periods every few seconds. A finished year is recomputed only
+  when a change touches it.
+- **What counts.** A night counts when it is not cancelled and has published tables. A table's players are its
+  host, once, and its seats. So the stats count who was seated, not who turned up.
+- **Club tab:** most played, most wanted, most nominated, hidden gems, new to the club, got their pick, attendance
+  per night, weight trend, top hosts and play streaks.
+- **Me tab:** my games, did I get my pick, my nominations, hosted, played with most, new to me, my wish list and
+  your weight (the average BGG weight of the tables the member played against the club's; games with no weight
+  are left out).
+- **My collection tab:** from the member's BGG collection in Library. A member with no BGG username sees an empty
+  state. It is recomputed when collections are read again.
+- **Privacy.** Top hosts lists five only. "Played with most" is only in the member's own sheet and only returned
+  to them. No stat lists who sat apart.
+
+## Screens
+
+| Page | Route | Who |
+| --- | --- | --- |
+| Stats | `/stats` | Club members |
+
+## API and MCP tools
+
+| Moment | API | MCP tool |
+| --- | --- | --- |
+| The club's stats for a year or all time | `GET /api/stats/club?year=` | `get_club_stats` |
+| My own stats | `GET /api/stats/me?year=` | `get_my_stats` |
+| My collection stats | `GET /api/stats/my-collection?year=` | `get_my_collection_stats` |
+
+## Related
+
+- Rules: [Privacy and visibility](../rules.md).
+- Design history: [docs/archive/design.md](../../archive/design.md) (Domain model: Play history, Club night
+  history, Yearly summary).

@@ -1,0 +1,83 @@
+# hosts
+
+Code: `src/Hosts/` ([README](../../../src/Hosts/README.md)); how a request flows and how to add a journey moment
+are in [src/README.md](../../../src/README.md).
+
+## What it owns today
+
+The projects that run the app and wire it together: the API, the API client, the screen host, the MCP server, the
+workers, and the one deployable that runs them. Only hosts reference strategies. See
+[architecture.md](../architecture.md) for each project's role.
+
+## Behaviour
+
+### Navigation and layout
+
+- **Header:** Nights (the club's nights list; for a signed-in member the app resolves the club's current link),
+  Organise for organisers, Admin for system admins, and the person's name as a Me menu with Sign out.
+- **Side menus:** Organise has Dashboard, Nights and series, Build tables, Members, Policies, Club settings and
+  Audit trail. Admin has Theme, Email, Import, Export, Backups and System admins. The current page is marked.
+- **Phone:** up to three bottom tabs, Nights, Organise and Me, with Admin under Me.
+- **Hidden, not disabled.** People without a role do not see its links.
+- **Footer on every page:** "Powered by BGG", linking to boardgamegeek.com, "Built with GameKnights", linking to
+  the repository, and the app's version.
+- **Help on every page:** a plain-language help block saying what the page is for and what to do next. A test
+  fails when a page has none.
+
+### Access
+
+- Every `/organiser/*` page needs the organiser role and every `/admin/*` page the system admin role. A signed-in
+  person without it is sent to a "Not for you" notice, and the API answers 403.
+- When something cannot go ahead (a reset link, a failed sign-in, an unknown page) the person gets a page in the
+  club's layout and theme, never a bare error.
+- An unknown `/api` path answers problem details with 404.
+
+### Sign-in
+
+- One address, `/sign-in`, goes on to the configured sign-in strategy.
+- The first-organiser link, `/setup/{token}`, signs the person in, makes them the first organiser and system
+  admin, and is refused once the club is set up.
+- Sign-out is in the Me menu.
+
+### The MCP server
+
+- `/mcp`, over Streamable HTTP, for account holders only. Without an access token it answers 401 with its
+  protected resource metadata.
+- It serves every system's tools and forwards the caller's account to the API, so a tool can do only what its
+  caller can do on the screens.
+- "Use with your AI assistant" (`/me/ai-assistant`), reached only from My account, gives the connection steps.
+
+### Workers and start-up
+
+See [architecture.md](../architecture.md), Background work and Data.
+
+### Health and version
+
+- `/health` is the health check; `/alive` stays up while the database is being readied.
+- The version is in the footer of every page, the `X-App-Version` header on every response, and the MCP server's
+  reported version.
+
+## Screens in the Web host
+
+| Page | Route | Who |
+| --- | --- | --- |
+| Home (the welcome page) | `/` | Everyone |
+| Organiser dashboard | `/organiser` | Organisers |
+| Club settings | `/organiser/club` | Organisers |
+| Theme | `/admin/theme` | System admins |
+| My account | `/me` | Signed-in members |
+| Use with your AI assistant | `/me/ai-assistant` | Signed-in members |
+| Notice, Not found, Error | `/notice/{code}`, `/not-found`, `/error` | Everyone |
+
+The **dashboard** shows names claimed (until dismissed), where the night stands, and the WhatsApp reminder to
+copy.
+
+## Composed screens in the API
+
+`GameKnights.Api/Screens/` composes journeys that span systems: Night control, the dashboard, Club settings (club
+defaults), the club link's pages, email setup, system admins, the club import and the club export.
+
+## Related
+
+- Design history: [docs/archive/design.md](../../archive/design.md) (Information architecture; Navigation: layout
+  C; Site map; Technology choices).

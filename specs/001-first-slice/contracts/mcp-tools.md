@@ -8,7 +8,7 @@ target name whose acceptance/rename remains NM-38, not an automatic rename in th
 Account identity is provider/subject (FR-027b); email is never an account-matching key. The explicit
 test-only scenario prelink exception does not create a production email-join tool.
 
-The MCP server is the AI front end (docs/design.md, MCP for account holders). It is served at
+The MCP server is the AI front end (docs/archive/design.md, MCP for account holders). It is served at
 `https://<site>/mcp` over Streamable HTTP, by `GameKnights.Mcp`, which loads every `.Mcp` project's
 tools, resources and prompts. Tools call the API through `GameKnights.Api.Client`, as the screens do,
 and are designed around journeys rather than one per API operation.
@@ -160,7 +160,7 @@ organiser, not the host (`set_nomination_players`, `add_expansion`, `remove_expa
 
 ## System admin area (decided 2026-12-09 and 2026-12-10; built 2026-12-10)
 
-Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
+Decided 2026-12-09 (FR-050 to FR-054; docs/archive/design.md, System admin area; tasks T099 and T191 to
 T196) and 2026-12-10 (NM-1 to NM-4, NM-24, NM-26): a System admin area, separate from the organiser
 screens, holding Theme, Email setup, System admins, Import, Export and Backup, for **system admins** only (a new role:
 whoever ran first run, plus the people a system admin names). Each moment has its screen, its API

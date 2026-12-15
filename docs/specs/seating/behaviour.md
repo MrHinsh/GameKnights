@@ -1,0 +1,81 @@
+# seating: behaviour
+
+What the system does today. The table and placement rules are in [rules.md](../rules.md); each strategy's steps
+are in its README under `src/Seating/TableBuilding/` and `src/Seating/PlacementRules/`.
+
+## Build tables
+
+One workspace for the organiser, at `/organiser/build-tables`.
+
+- It opens on the soonest night not yet past. The date in the header switches between the open nights.
+- The header counts people seated, tables against the limit and first choices, says draft or published, and has
+  the one Publish.
+- **Games by points.** Every offered game with its points, under every strategy. Ticking a game runs it: it gets a
+  table with its host seated. Unticking removes the table and its people return to Not seated.
+- **Voters.** For any game: everyone who voted for it, with their rank or OK mark and their teach answer, and
+  whether they are seated. People can be seated from this list ("Who wants this").
+- **Methods.** By hand, Borda and STV. With no tables yet, a method's draft becomes the tables. With tables, a
+  method shows a preview on the cards to use or undo; kept drafts can be compared.
+- **Games to run and points.** The organiser sets how many games run and can change the night's points per rank.
+- **Changes by hand.** Seat, move and unseat people with "Seat X at…", by dragging on a desktop, or with one click
+  from Not seated into the focused table. Add a table, swap a table's game, set a table's teaching and tutorial
+  link, remove a table, or clear all. Undo and Redo.
+- **Checks.** Problems and suggestions, each with its fix: anyone not seated, a table below its minimum, a broken
+  hard rule, an unmet preference.
+- **Not seated.** Everyone registered and not seated, with what they voted for or "Didn't vote". Late sign-ups
+  appear here.
+- **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
+  Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
+- **On paper.** Print the night, the registrations CSV and the tables CSV.
+- Every change is saved to the draft as it is made.
+- On a phone the tools are a bottom sheet, Not seated is a bar that expands, and tapping a card shows its actions.
+  Table cards are three across on a desktop and one column on a phone.
+
+## Publishing
+
+- Publish counts the problems and asks for confirmation first. Problems warn and never block; publishing with no
+  tables is refused.
+- Publishing makes the tables visible to members, closes and locks the night's phases, and tells people: everyone
+  seated the first time, then only those whose table or game changed.
+- Changes after publishing stay a draft until Publish is clicked again.
+- Building tables is recorded in the audit trail with the strategy and, for STV, the seed of its draw.
+
+## Published tables
+
+- On the club link's night page and at `/n/{link}/nights/{nightId}/tables`, with no account needed.
+- Each table shows its game, host, players by first name, the teaching choice and the tutorial link.
+- A member's own table is answered by `where_am_i_sitting`.
+
+## Policies
+
+- The Policies page groups the rules by feature: Keep apart, Newcomers and Teaching. Keep apart always shows;
+  Newcomers shows once the club counts newcomer nights or someone is marked new; any policy that is on shows.
+- Organisers turn each policy on or off, order them and change their settings (the heavy-game weight limit).
+- "Manage pairs" expands in place to add and remove keep-apart pairs; pairs save at once.
+- A series or a night can have its own list at its own address, or follow the level above. A night that differs
+  can go back with "Use the club's policies" on Build tables.
+- On Build tables each seat shows its warnings (hard rules) and hints (soft rules). An organiser can seat someone
+  against a rule; the seat keeps its warning and the audit trail names the rule.
+- Keep-apart pairs follow a person who is merged into another record.
+
+## Newcomers
+
+Seating works out who is new for a night from Membership's marks and the night counts in GameNights; see
+[rules.md](../rules.md), "Who is a newcomer". Build tables flags newcomers.
+
+## Analyses
+
+Demand vs seats (votes for each game against the seats a draft gives it) and Forecast tables (what the tables would
+look like on the votes so far) are served by `GET …/seating/analyses` and `get_table_analyses`. They never change
+the tables. There is no screen for them.
+
+## Print and CSV
+
+- Print the night shows the published tables and everyone registered with their picks, with a print stylesheet
+  that leaves out the top bar and buttons.
+- The tables CSV has one row per player.
+
+## Import
+
+Past tables from a club data file are recorded directly, for system admins only, with an audit entry on the Import
+channel and without telling anyone.

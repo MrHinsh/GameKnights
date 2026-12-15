@@ -4,7 +4,7 @@ using GameKnights.Api.Client;
 namespace GameKnights.Tests.Architecture;
 
 /// <summary>
-/// Parity (constitution, Architecture Rules; docs/design.md, Project layout): every journey moment is an
+/// Parity (constitution, Architecture Rules; docs/archive/design.md, Project layout): every journey moment is an
 /// API operation, served by the screens and, for anyone with an account, by the MCP server, unless the
 /// journey list marks it otherwise with a reason.
 ///

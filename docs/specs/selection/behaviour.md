@@ -1,0 +1,51 @@
+# selection: behaviour
+
+What the system does today. The phase, hosting and voting rules are in [rules.md](../rules.md); this page says how
+a Democracy night runs.
+
+## A Democracy night
+
+1. The night opens and the host call starts.
+2. Members nominate the games they will bring. Nominating makes a person a host and signs them up.
+3. The host call closes (by hand, or on its schedule) and voting opens.
+4. Participants rank the games they want and may mark others OK or "Not for me".
+5. Voting closes. The ballots are kept; nothing is scored here.
+6. The organiser builds and publishes the tables in Seating. Publishing closes and locks both phases.
+
+## Hosting
+
+- "Host games" on the night's page opens a search and the host's nominations in place, with the other hosts' games
+  still in view.
+- A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
+  play it, which, and how many own it. Results can be filtered by game type.
+- "Not on BGG? Add it yourself" takes a name, players and playing time, with weight, link, picture and game types
+  optional. The game is kept in the club's games; its host can change it later.
+- For each nomination the host can mark it preferred, set the player range, add or remove expansions (up to 10),
+  choose how it is learned, add a tutorial link, and withdraw it.
+- A host sees how many voters need a teach for each of their games, with no names.
+- A host can turn table teach on or off for their own table.
+- Organisers can nominate or withdraw for a chosen member at any time, through the API and the assistant.
+
+## Voting
+
+- The vote area lists the offered games with search, filters (including game type) and sorting.
+- Picks are ranked best first, by dragging or with Move up, Move down and Remove. OK and "Not for me" mark other
+  games. Changes are kept with Save picks or dropped with Cancel.
+- For each game listed, the voter may answer "Needs a teach" or "Knows the game".
+- Picks can be changed while voting is open. An organiser can set anyone's picks at any time.
+- A host's picks start as their own nominations, preferred first.
+- Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.
+
+## Phases and messages
+
+- Selection owns each phase's times and state. The minute worker announces phases that open or close on a schedule
+  and sends "closes soon" reminders; it never closes a phase that closes by hand.
+- When a phase opens or closes, Notifications sends "nominations open" and "voting open". A reopened phase is not
+  announced again.
+- Live vote counts reach open pages through the live-updates port.
+
+## Settings
+
+- The club's defaults (Club settings): the selection mode, the most games a host may nominate (default 3) and the
+  most games a voter may rank (default 3).
+- `list_strategies` returns every selection strategy by stage with its settings and whether it is built.

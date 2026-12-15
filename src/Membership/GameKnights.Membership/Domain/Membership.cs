@@ -9,7 +9,7 @@ public enum Role
     Organiser,
 }
 
-/// <summary>The club's look: colours, fonts and logo (docs/design.md, Layout and club theme).</summary>
+/// <summary>The club's look: colours, fonts and logo (docs/archive/design.md, Layout and club theme).</summary>
 public enum ClubTheme
 {
     Neutral,
@@ -49,7 +49,7 @@ public sealed class ClubMembership
 
 /// <summary>
 /// Who may be an organiser, and the rule that the club never has no organiser and, once it has two,
-/// keeps at least two (docs/design.md, Roles and permissions).
+/// keeps at least two (docs/archive/design.md, Roles and permissions).
 /// </summary>
 public static class OrganiserRule
 {

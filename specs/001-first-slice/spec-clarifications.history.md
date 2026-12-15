@@ -605,7 +605,7 @@ words stay as the record of what was asked then.
   name and picks their games, and that signs them up. A Democracy night has two phases, Host call
   then Voting. Table building is the organiser's work after voting closes, not a phase. Where this
   spec says "register", "registration list" or "registration closes" it means signing up, the list
-  of who is coming, and nothing that closes by itself. (docs/design.md, Open questions.)
+  of who is coming, and nothing that closes by itself. (docs/archive/design.md, Open questions.)
 - Q: Whose are the phases? → A: The selection mode's. How Host call and Voting close is a setting of
   Democracy, shown under it, not a general club setting.
 - Q: Is there an "offer to host" step in Democracy? → A: No. Nominating a game is what makes a
@@ -947,7 +947,7 @@ Martin answered the questions the session above raised, and closed NM-21.
 - Q: Collection (board 21)? → A: Route `/collection`, under Nights in the menu, signed-in members
   only. Hiding your own collection and showing the organiser the sync's progress or failures are
   later (plan NM-38).
-- Q: Where is want-to-play stored? → A: In Library, not Tastes (docs/design.md).
+- Q: Where is want-to-play stored? → A: In Library, not Tastes (docs/archive/design.md).
 - Q: Past nights? → A: A header link on desktop, and in the Me menu on a phone.
 - Q: Can a past night be opened? → A: Yes (decided 2026-12-11; boards 20 v2, 33 and 33b approved).
   Past nights lists each night as a compact row, newest first, showing the date with its year, its
@@ -1070,13 +1070,13 @@ Martin answered the questions the session above raised, and closed NM-21.
   two working strategies. Slice 1 leaves gaps (among them host selection, Open host call only, with
   Raffle in feature 002; game offering, Host picks only, with Curated in feature 002); feature 002
   must close every gap. The table of points, what is built and what is planned is in
-  docs/design.md, "Two options at every extension point". Which slice closes the release 2 seams is
+  docs/archive/design.md, "Two options at every extension point". Which slice closes the release 2 seams is
   open for Martin.
 
 
 ## Original feature input
 
-**Input**: User description: "First slice of the Board Game Night App, as defined in docs/design.md
+**Input**: User description: "First slice of the Board Game Night App, as defined in docs/archive/design.md
 under 'Product goal and first release' → 'First slice (proposed)': club link (register and vote
 without an account, and join by it) and email-code sign-in; game nights from one or more series and one-off nights; nominate with BGG
 lookup; rank games; organiser chooses Borda or STV scoring; organiser screen with vote scores, the

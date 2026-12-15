@@ -1,7 +1,7 @@
 namespace GameKnights.Api.Client.Screens;
 
 /// <summary>
-/// The components options bring to the named areas of shared screens (docs/design.md, Option
+/// The components options bring to the named areas of shared screens (docs/archive/design.md, Option
 /// screens). The screen host fills it from the option .Razor projects it serves; a shared screen asks
 /// for its area's component by name and renders it with DynamicComponent, so it never names an option.
 /// An area with no component shows nothing.

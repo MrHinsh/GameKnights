@@ -6,7 +6,7 @@ One JSON file carries a club's settings, its people, the games it plays, its pas
 this week. `tools/club-import` builds it from a club's sheets.
 
 **One import (decided 2026-12-09; FR-052).** The "Import club history" use case reads this file, and
-there is one import: the Import page of the System admin area (docs/design.md, System admin area),
+there is one import: the Import page of the System admin area (docs/archive/design.md, System admin area),
 its API operation and its MCP tool, and the build-time import (`Build.ps1`, the seed) all use it.
 The test scenarios use the same file.
 

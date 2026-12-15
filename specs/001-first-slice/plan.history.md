@@ -9,7 +9,7 @@ Superseded versions of plan.md, kept whole so nothing is lost. Newest first.
 **Branch**: `001-first-slice` | **Date**: 2026-12-07 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/001-first-slice/spec.md`; architecture from
-`docs/design.md` (primary) and `.specify/memory/constitution.md` v2.0.0.
+`docs/archive/design.md` (primary) and `.specify/memory/constitution.md` v2.0.0.
 
 ## Summary
 
@@ -78,7 +78,7 @@ worker; WCAG 2.2 AA; every drag has buttons
 | Architecture: one DbContext per use case, outbox | Each module's Adapters owns its DbContext with Outbox and Inbox tables | Pass |
 | Architecture: fakes for every driven port | `tests/Fakes` holds IGameReference, IIdentifyMembers, INotificationChannel, IClubLinks (in place of IGameNightLinks and ITableLinks since the one club link, 2026-12-09), ILiveVotes, IOutbox fakes | Pass |
 | Definition of done | Build.ps1 targets Test, IntegrationTest, E2E planned from the first task | Pass |
-| TODO(HOSTING) | Not needed to build this slice; Bicep targets Container Apps by default and can swap (research R9). Decided since: App Service B1, with no switch in the Bicep (docs/design.md, Technology choices) | Decided |
+| TODO(HOSTING) | Not needed to build this slice; Bicep targets Container Apps by default and can swap (research R9). Decided since: App Service B1, with no switch in the Bicep (docs/archive/design.md, Technology choices) | Decided |
 
 Post-design re-check (after Phase 1): still passes; no violations, so Complexity Tracking is empty.
 

@@ -31,7 +31,7 @@
 
 ## Notes
 
-- BGG, WhatsApp, email and WCAG are named as product facts from docs/design.md, not as
+- BGG, WhatsApp, email and WCAG are named as product facts from docs/archive/design.md, not as
   implementation choices.
 - Decisions taken from the design doc's "proposed" rules (host runs one game, tie rules, swap
   rules, 0.5 points for OK) still need the organisers' confirmation; `/speckit-clarify` can raise

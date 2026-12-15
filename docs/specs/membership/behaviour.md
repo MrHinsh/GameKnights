@@ -1,0 +1,96 @@
+# membership: behaviour
+
+What the system does today. Role, audit and data-safety rules are in [rules.md](../rules.md).
+
+## The club link
+
+- One link for the club, `/n/{link}`, the same until an organiser resets it. It is also how people join: no
+  sign-in is needed. "Sign in instead" (`/join/{link}`) joins the person with an account.
+- Organisers see and copy it on Members and on Club settings.
+- "Reset link" asks for confirmation. The old link, and every browser that remembered it, stop working.
+
+## Members
+
+- The organiser's list of members with accounts and name-only members.
+- Add a name-only member; merge a name-only member into an account; undo a member's own claim ("Undo merge").
+- Make a member with an account an organiser, or step an organiser down, themself included.
+- Mark someone new or not new.
+- The person whose role another organiser changed gets an email saying so, unless they turned it off. Nobody is
+  told about a change they made themselves.
+- There is no way for an organiser to open a member's settings.
+
+## Club settings
+
+The club's defaults for new nights, on `/organiser/club`. Nights already open keep what they opened with.
+
+- Venue, usual weekday, start and end time (the weekday and start time are optional and only starting values for a
+  new series or one-off night).
+- An optional table limit and an optional attendee limit; none by default.
+- An optional phase schedule; with none, every phase closes by hand.
+- The selection mode, the table building strategy Build tables opens with, and the points per rank.
+- How many first nights someone counts as new (default 3).
+- Which placement rules are on and their order.
+- The welcome page's text, links, cost and map link.
+- The club's name. Nothing about the club is set at deploy: the first organiser enters it in the app.
+
+## Welcome page
+
+- The public page at `/`. It shows the club's own text and links, and for a visitor only "Next night: <date>",
+  with no link and no other nights.
+- Organisers write the text in markdown. The text before the first `## ` heading is the opening line; each `## `
+  heading is a card. The first card is how to join, with the first link as its button; a card headed "About" also
+  shows the usual night, times and venue. "Find us" lists the links.
+- A link must be `https:`, `http:` or `mailto:`. The map link must be `https:` or `http:`.
+- Everything typed is encoded, so no HTML gets through. Empty text shows the starting text.
+- Signed-in system admins see a tile for each Admin page on Home.
+
+## Audit trail
+
+- `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, or the app), newest
+  first, 50 to a page, with Previous and Next.
+- Filters: night, person (who did it or whom it was about), kind, and a date range in the club's local dates.
+- Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the
+  assistant are returned only when asked for with `expand`.
+
+## Theme
+
+`/admin/theme`: a system admin chooses the club's theme from those the app ships. Every theme passes WCAG AA
+contrast, checked by a test.
+
+## System admins
+
+- `/admin/people`: the system admins with name and email, "You" marked, Remove (off for the last one), and Add a
+  member with an account.
+- A system admin is a flag on a membership. First run gives it to whoever ran it. A system admin may also be an
+  organiser.
+- Every change is audited.
+
+## Import
+
+- `/admin/import`: a real-names warning, choose the file, check what will be imported (the file's nights, people
+  and counts), then Import or Cancel.
+- A dry run comes first. The import only adds: name-only members for names nobody has, BGG usernames for members
+  who have none, games, the file's series and one-off nights, past nights as closed nights with their tables,
+  nominations and ballots, and this week's night with name-only people's nominations, registrations and ballots.
+- Accounts, roles, the club link and the club's settings stay as they are.
+- The file may be up to 20 MB. The same file twice adds nothing.
+- Every addition is audited on the Import channel by the person who ran it. The import runs apart from the
+  request; the last run's result can be read back.
+
+## Export
+
+`/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
+version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. Each download is audited.
+
+## Backups
+
+- `/admin/backups`: the schedule (daily, or weekly on a day; kept for 1 to 365 days; the next backup), the backups
+  newest first (when, how, size, Restore) and "Take a backup now".
+- A new club starts weekly on Tuesday at 03:00 in the club's time zone, kept 30 days. The schedule is kept with
+  the backups, so a restore does not change it.
+- The backup worker checks every 15 minutes, takes the backup that is due and removes those past the kept period.
+- **Restore** needs the club's name typed. It refuses someone who is not a system admin in the backup, pauses
+  every save (writes answer 503 `restoring`), takes a backup first, restores, migrates and checks the data, and
+  marks messages waiting in the backup as sent so nothing is sent twice. A failure puts the site back as it was.
+  The run's progress can be read by its id.
+- Each action is audited.

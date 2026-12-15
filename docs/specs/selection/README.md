@@ -1,0 +1,62 @@
+# selection
+
+Code: `src/Selection/` ([README](../../../src/Selection/README.md)). Behaviour: [behaviour.md](behaviour.md).
+
+## What it owns today
+
+The selection mode, the phases of a night (the host call, then voting), hosts, nominations with their teaching
+choice and tutorial link, and ballots with their teach answers. It collects ballots and scores nothing: the games
+that run are decided at table building, in Seating.
+
+One mode is built, Democracy: an open host call, host picks, ranked choice, then table building. Other modes and
+strategies are Feature issues #15 and #16.
+
+## Screens
+
+Selection's screens are areas shown on GameNights' pages.
+
+| Area | Where | Who |
+| --- | --- | --- |
+| Phase banner | The night's pages | Everyone |
+| Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
+| Edit picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
+
+`/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the night's page with hosting open.
+
+## API and MCP tools
+
+The checked list is `tests/Architecture/ParityTests.cs`.
+
+| Moment | MCP tool |
+| --- | --- |
+| See the games offered; search, filter and sort them | `list_offered_games` |
+| See and set my picks | `get_my_picks`, `set_my_picks` |
+| Say which games I need taught or already know | `set_teach_answers` |
+| Find a game on BGG, with how many members own or want it | `search_games` |
+| See my nominations, and how many voters need a teach | `get_my_nominations` |
+| Nominate a game (on BGG, not on BGG, or a club game added before) | `nominate_game` |
+| Change a game I added that is not on BGG | `edit_game` |
+| Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
+| Add or remove an expansion | `add_expansion`, `remove_expansion` |
+| Set how the game is learned; give a tutorial link | `set_nomination_teaching`, `set_tutorial_link` |
+| Turn table teach on or off for my table | `set_table_teach` |
+| Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
+| Organiser: see every strategy by stage | `list_strategies` (no screen) |
+
+Nominating as a name-only member works through the club link and has no tool, as name-only members have no
+account. The phase operations (close, open, reopen, extend) are served from Night control in
+[game-nights](../game-nights/README.md).
+
+## Extension points
+
+| Point | Built | Folder |
+| --- | --- | --- |
+| Selection mode | Democracy | `src/Selection/Modes/` |
+| Host selection | Open host call (code name `Volunteer`) | `src/Selection/HostSelection/` |
+| Game offering | Host picks | `src/Selection/GameOffering/` |
+| Participant choice | Ranked choice | `src/Selection/ParticipantChoice/` |
+
+## Related
+
+- Rules: [Phases, Hosting and nominations, Voting](../rules.md).
+- Design history: [docs/archive/design.md](../../archive/design.md) (Selection modes, Democracy, Ranked choice).

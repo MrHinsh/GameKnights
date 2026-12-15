@@ -1,0 +1,102 @@
+# Lexicon
+
+One word for each thing, used in the app, the code and these pages. Only words that name something built are
+listed. The fuller glossary, with words for things not built, is in [docs/archive/design.md](../archive/design.md)
+(Glossary).
+
+## People and roles
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Club | The one club a deployment serves | Group, tenant |
+| Deployment | One running copy of the app, serving one club | Instance, platform |
+| Member | A person in the club, with an account or name-only | Attendee, user |
+| Name-only member | A member without an account, known by name, who takes part through the club link | Anonymous user |
+| Visitor | Someone on the public welcome page who is not a member | Guest |
+| Role | Member or organiser. Participant and host are facts about one game night, not roles | |
+| Organiser | A member who runs the club. Needs an account | Operator, admin |
+| System admin | A person who looks after the deployment: theme, email, import, export, backups. A flag on a membership; may also be an organiser | Organiser |
+| Participant | A member registered for a given game night | Attendee |
+| Host | A member running a game on a given game night. Nominating a game makes a person a host | |
+| Player | A participant seated at a table | |
+| Newcomer | A member flagged as new: automatically for their first game nights, or marked by an organiser. A hint for placement rules; it never blocks the person | |
+
+## Nights
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone with it sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
+| Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
+| Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |
+| Registration | A member's place on a game night's list | RSVP, booking |
+| Sign-up | Adding your name to a game night. There is no registration phase | Registration window |
+| Attendee limit | An optional cap on registrations for a night. None by default | Capacity |
+| Table limit | An optional cap on the number of games that run. It never caps the players at a table | Seat limit |
+
+## Selection
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Selection mode | The recipe a night runs: one strategy for each stage. Democracy is the one built | Mode 1 |
+| Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
+| Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
+| Phase schedule | When each phase opens and closes, counted back from the night. With none, phases close by hand | |
+| Offered game | A game on offer for a night, nominated by a host | |
+| Nomination | A game a host offers to bring | |
+| Preferred nomination | The one of a host's nominations they would rather run | |
+| Ballot | A participant's picks for one night: ranked games, plus OK and "Not for me" marks. Voting only collects ballots | Vote score |
+| Picks | What a participant sees their ballot called | |
+| Teaching choice | How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
+| Table teach | A host's switch for their own table that the teaching policies follow | |
+| Teach answer | A voter's own answer for a game on their ballot: "Needs a teach", "Knows the game", or unanswered | |
+
+## Seating
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Table building | Deciding the games that run and seating everyone, as a draft the organiser adjusts and publishes | Allocating, scoring |
+| Games that run | The offered games put on tables, decided at table building | Hosted games |
+| Table | Seats for one game on a game night | Group |
+| Seat | A place at a table, held by one player | Spot, slot |
+| Draft | The tables as the organiser is working on them, unseen by members | |
+| Published tables | The tables members see. Later changes stay a draft until published again | |
+| Build | One entry in Build tables' History: an auto build, a use of a method, a clear or a restore | |
+| Points | Each offered game's score from the ballots and the points per rank. A view: it chooses no game | |
+| Placement rule | A rule about where a person may or should sit, applied on top of any table building strategy. Hard (must not be broken) or soft (a preference). Shown to people as a Policy | Constraint |
+| Policy | The name people see for a placement rule | |
+| Keep-apart pair | Two people organisers have listed who are not seated at the same table | |
+| Table analysis | A read-only view beside a draft, such as Demand vs seats | |
+
+## Games and history
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Game | A game the club knows, from BoardGameGeek (BGG) or added by a host as "Not on BGG" | |
+| Game type | BGG's category for a game (Strategy, Family, Party and so on), or Unclassified | |
+| Collection | The games members own and want to play, read from their BGG collections | Library |
+| Want to play | A member's BGG want-to-play list | Wishlist |
+| Past nights | The club-wide view of past game nights: each night's tables, games, hosts and players | Archive |
+| Stats | Counts for the club and for each member, by year or all time | |
+
+## Running the club
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Audit trail | Who did what, when and how, kept by Membership | Audit log |
+| Origin | Where a change came from: signed in, the club link, for someone else, or the app | |
+| Welcome page | The public home page, with the club's own text and links | |
+| Theme | The club's colours, fonts and logo, chosen from the themes the app ships | Skin |
+| Backup | A copy of the club's database, taken on a schedule or by a system admin | |
+| Export | One JSON file of the club's data, in the import file's shape | Backup |
+| Import | Adding what is missing from a club data file. It never changes or removes anything | Restore |
+
+## Code
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Capability | A module named after the club's work, in `src/<Capability>/` | Service |
+| Extension point | A place where the app takes one of several named strategies | Policy |
+| Strategy | One named way of doing an extension point's job, chosen in settings and never by code | Plugin, option |
+| Journey moment | One thing a person does: an API operation, a page and an MCP tool | |
+| Domain event | A fact one module publishes for others; "event" on its own means this | Message |
+| Contracts | A module's requests, responses, events, queries and extension point interfaces, the only part others reference | |

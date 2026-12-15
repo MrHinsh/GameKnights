@@ -3,7 +3,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Notifications.Domain;
 
 /// <summary>
-/// The club's own mail account, set up by an organiser in the app (docs/design.md, Email: SMTP with the
+/// The club's own mail account, set up by an organiser in the app (docs/archive/design.md, Email: SMTP with the
 /// hosting club's own account, off until it is set up). One per club. The password is kept only in its
 /// protected (encrypted) form; this class never sees it in plain text.
 /// </summary>

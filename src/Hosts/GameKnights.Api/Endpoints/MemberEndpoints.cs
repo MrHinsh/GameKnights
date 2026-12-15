@@ -59,7 +59,7 @@ public static class MemberEndpoints
                 }
 
                 // No sign-in needed: the link's page asks for a name and joins them as a name-only member,
-                // offering "Sign in instead" (docs/design.md, Joining).
+                // offering "Sign in instead" (docs/archive/design.md, Joining).
                 return Results.Redirect("/n/" + Uri.EscapeDataString(link));
             }
 

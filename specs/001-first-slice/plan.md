@@ -1,10 +1,10 @@
 # Implementation Plan: First Slice — Run the Weekly Game Night Without the Sheet
 
-**Acceptance baseline (14 December 2026):** [the unified design](../../docs/design.md) and [specification](spec.md) contain the approved requirements. The [decision ledger](decisions-2026-12-13.md) is provenance; the [completion plan](completion-plan.md) tracks delivery. R01/R02 visuals are approved; R03–R24/C01 remain pending. Planned requirements are not implementation or acceptance claims.
+**Acceptance baseline (14 December 2026):** [the unified design](../../docs/archive/design.md) and [specification](spec.md) contain the approved requirements. The [decision ledger](decisions-2026-12-13.md) is provenance; the [completion plan](completion-plan.md) tracks delivery. R01/R02 visuals are approved; R03–R24/C01 remain pending. Planned requirements are not implementation or acceptance claims.
 
 **Feature identifier**: `001-first-slice` (current checkout: `main`) | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
 
-**Input**: `specs/001-first-slice/spec.md`; `docs/design.md` (primary: its dated "decided" entries and
+**Input**: `specs/001-first-slice/spec.md`; `docs/archive/design.md` (primary: its dated "decided" entries and
 ticked open questions); `.specify/memory/constitution.md`. The plan of 2026-12-07 is kept whole in
 [plan.history.md](plan.history.md).
 
@@ -23,7 +23,7 @@ This plan is written so the slice can be built without guessing. It has five lis
    that list is written into a row as if it were decided; a cell that depends on it says `NM-n`.
 
 **Rule used to write it**: a cell holds only what is decided (a dated "decided" entry or a ticked
-item in `docs/design.md`, or a Clarification in `spec.md`), what Martin said
+item in `docs/archive/design.md`, or a Clarification in `spec.md`), what Martin said
 (`private/martin-decisions-by-mode.md`), what the mode matrix records
 (`private/decisions-2026-12-09.md`; the triage Martin decided on 2026-12-09,
 `private/spec-check/triage.md`: every "Keep" and every item a decision already asked for is a
@@ -59,7 +59,7 @@ Decisions of 2026-12-09 that shape this plan:
   button, no Suspended state, no SQL Server; SQLite is the one database.
 - **Two options at every extension point** (decided by Martin 2026-12-11: "I want to ensure that
   every extension point has two options"): every extension point offers at least two working
-  strategies. Slice 1 leaves gaps that feature 002 must close (NM-41; docs/design.md, "Two options
+  strategies. Slice 1 leaves gaps that feature 002 must close (NM-41; docs/archive/design.md, "Two options
   at every extension point").
 - **Sign-in and notifications email** (decided by Martin 2026-12-11): a person is identified by their
   Auth0 identity, never by email; emails go to a separate notifications email that the member
@@ -468,7 +468,7 @@ an "Admin" link in the header, seen only by system admins, leads to the System a
 design canvas and serves members, organisers and system admins (organisers and system admins may
 also be members who take part), as one menu or several. It is not designed yet; a new design must
 be approved by Martin before any of it is built (T217). **Approved later on 2026-12-10: layout C**
-(`docs/design-canvas/navigation/project/OptionC.dc.html`; docs/design.md, Information architecture), the menu
+(`docs/design-canvas/navigation/project/OptionC.dc.html`; docs/archive/design.md, Information architecture), the menu
 to build:
 
 - Header: the club's name and mark (to `/`); **Nights** (to `/n/{link}`; for a signed-in member

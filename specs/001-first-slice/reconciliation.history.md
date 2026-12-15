@@ -25,7 +25,7 @@ The source revision inspected was `937ad18`; existing CSS and test changes are o
 
 ## Current decision precedence
 
-- `docs/design.md` is primary. The latest explicitly approved dated decision for a subject wins
+- `docs/archive/design.md` is primary. The latest explicitly approved dated decision for a subject wins
   over its earlier description. Mark superseded descriptions rather than treating them as active
   alternatives. An implementation fact or recommendation is not an approval.
 - Auth0, SMTP configured in the app, SQLite everywhere and always-on Linux App Service B1 are

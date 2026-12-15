@@ -1,0 +1,67 @@
+# people
+
+Code: `src/People/` ([README](../../../src/People/README.md)).
+
+## What it owns today
+
+One record per person, with or without an account: their name, profile (BGG and Board Game Arena usernames),
+sign-in identities and a separate notifications email. Name-only members, who take part through the club link, are
+people too. It also owns the merge of a name-only record into an account, by an organiser or once by the member,
+and the undo of that.
+
+Not here: profile privacy settings, deleting an account, confirming a replacement notifications email, and members
+seeing each other's profiles (Feature issues #2 and #29).
+
+## Behaviour
+
+- **Identity.** A person with an account is known by their sign-in identity (provider and subject), never by
+  email. A sign-in whose email matches another account makes its own account; joining them is a merge.
+- **Sign-in.** One address, `/sign-in`, goes on to the configured sign-in strategy: Auth0 (Google, Microsoft or an
+  emailed one-time code; no passwords), or the development sign-in locally and in tests.
+- **My account** (`/me`): the sign-in shown read-only; the person's name, BGG username and Board Game Arena
+  username; the notifications email; My want to play; and links to Notifications and "Use with your AI assistant".
+- **Notifications email.** Where the club's emails go. It defaults to the email from sign-in; the member can
+  change or clear it. With none, they get no emails and My account says so. A typed address is format-checked and
+  stored as entered. A change is audited without the address.
+- **Names are unique in the club.** A name someone already uses is refused, with a prompt to add an initial or a
+  nickname.
+- **Claim my name.** The first time a signed-in member not yet linked to a name-only record opens a night, they
+  are asked "Are you one of these people?" or "None of these, I'm new". Before typing they see up to 5 names
+  closest to their sign-in name; typing shows up to 8 matches; never the whole list. A pick is confirmed first and
+  merges that record into their account. Organisers get a dashboard line and an email, and can undo it.
+- **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
+  a clash, so "Undo merge" puts everything back; nothing is deleted for good.
+- **Import.** A club data file adds name-only members for names nobody has (matched ignoring case) and BGG
+  usernames for members who have none.
+
+## Screens
+
+| Page | Route | Who |
+| --- | --- | --- |
+| My account | `/me` (in the Web host) | Signed-in members |
+| Use with your AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; shown locked, "Login required", otherwise |
+| Claim my name | A card over the night's page (a bottom sheet on a phone) | Signed-in members, once |
+
+People has no `.Razor` project of its own; its operations are in screens composed in the API.
+
+## API and MCP tools
+
+| Moment | API | MCP tool |
+| --- | --- | --- |
+| See who I am signed in as | me read | `who_am_i` |
+| See and change my account | account read and save | `get_my_account`, `set_my_account` |
+| Set, change or clear my notifications email | `PUT /api/me/notifications-email` | `set_notifications_email` |
+| Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` | `claim_name` |
+| Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
+| Organiser: undo a member's claim | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
+
+## Extension points
+
+| Point | Built | Folder |
+| --- | --- | --- |
+| Sign-in | Auth0; Development (local and tests only) | `src/People/SignIn/` |
+
+## Related
+
+- Rules: [Taking part, Roles, Privacy and visibility](../rules.md).
+- Design history: [docs/archive/design.md](../../archive/design.md) (Members, roles and privacy).

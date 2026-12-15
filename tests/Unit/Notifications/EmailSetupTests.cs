@@ -8,7 +8,7 @@ using GameKnights.Tests.Fakes;
 namespace GameKnights.Tests.Unit.Notifications;
 
 /// <summary>
-/// The club's own mail account, set up by an organiser in the app (docs/design.md, Email): off until it is
+/// The club's own mail account, set up by an organiser in the app (docs/archive/design.md, Email): off until it is
 /// set up, the password stored only encrypted and never read back, and each change audited without it.
 /// </summary>
 public class EmailSetupTests

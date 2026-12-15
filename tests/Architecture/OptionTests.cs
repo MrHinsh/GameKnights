@@ -5,7 +5,7 @@ using NetArchTest.Rules;
 namespace GameKnights.Tests.Architecture;
 
 /// <summary>
-/// Options of the capabilities' slots (docs/design.md, Extension points; constitution, Architecture
+/// Options of the capabilities' slots (docs/archive/design.md, Extension points; constitution, Architecture
 /// Rules): each implements one slot interface from its capability's Contracts, has a typed settings
 /// record whose defaults give today's behaviour, and a README in its folder; no capability code
 /// names an option, so options are chosen only through each slot's registry.

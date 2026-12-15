@@ -1,0 +1,50 @@
+# notifications: behaviour
+
+What the system does today.
+
+## Messages
+
+| Message | Sent when |
+| --- | --- |
+| Nominations open | The host call opens |
+| Voting open | Voting opens |
+| Voting closes soon (first, second, third) | A reminder set on a scheduled close falls due |
+| Tables published | The organiser publishes for the first time |
+| Your seat changed | A later publish changes a person's table or game |
+| Night cancelled | An organiser cancels a night |
+| Night moved | An organiser moves a night |
+| Role changed | Another organiser makes someone an organiser or steps them down |
+| Name claimed | To organisers, when a member says which name on the list is theirs |
+
+- A reopened phase is not announced again.
+- Publishing tables closes the phases quietly: the "tables published" message is the one people get.
+- Nobody is told about a role change they made themselves.
+
+## Channels and choices
+
+- **Email** goes only to the member's notifications email, held by People. A member with none gets no emails.
+- **Browser notifications** use Web Push. "Turn on notifications" on the Notifications page subscribes that
+  browser. A subscription needs an account.
+- On `/me/notifications` a member chooses, for each message, email, a browser notification or both. Email is on
+  for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
+  their own rows.
+- Only the member changes their own choices.
+
+## Email setup
+
+- A system admin enters the club's own mail account on `/admin/email`: server, port, from address, user name and
+  password, then switches email on and sends themself a test.
+- Email is off until this is done, and nobody gets any until then.
+- The password is stored encrypted, never shown again and never in the deployment's configuration. A blank
+  password keeps the one saved. It is never sent through an assistant.
+- Each change is in the audit trail, without the password.
+
+## WhatsApp reminder
+
+The dashboard gives organisers a ready-made reminder to paste into WhatsApp: the night, the club link and the next
+deadline. The app sends nothing to WhatsApp itself.
+
+## Sending
+
+Messages are queued when a domain event arrives and sent by the message worker through each person's channels.
+After a restore, messages that were waiting in the backup are marked as sent.

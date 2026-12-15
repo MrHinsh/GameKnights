@@ -1,0 +1,152 @@
+# Guide for organisers
+
+How to run the club's nights. Organisers need an account. Everything under **Organise** in the header is yours;
+the **Admin** area at the end of this guide is for system admins.
+
+You always have the final say. The app proposes; you decide. Every change you make is in the audit trail.
+
+## Bringing people in
+
+**Members** shows everyone in the club, with or without an account, and the club link.
+
+- **Copy** the club link and share it, for example in WhatsApp. Anyone with it can take part with just a name.
+- **Reset link** if it leaks. The old link, and every browser that remembered it, stop working. Share the new one.
+- **Add a name-only member** for someone who has not opened the link yet.
+- **Merge** a name-only member into their account once they sign in, so their history follows them. A member can
+  also do this themselves the first time they sign in; you see a line on the dashboard and can **Undo merge**.
+- **Make someone an organiser**, or step down. They need an account. The club always has an organiser, and once it
+  has two it keeps at least two.
+- **Mark someone new**, or not new. The app also counts people as new for their first few nights (three by
+  default).
+
+You cannot open or change another member's account settings.
+
+## Setting up nights
+
+**Club settings** holds the club's name and the starting values for new nights: venue, usual day and times, an
+optional attendee limit, an optional table limit, the phase schedule, how games are chosen, the points per rank,
+how many first nights someone counts as new, and the welcome page's text and links. Nights already open keep what
+they opened with.
+
+**Nights and series**:
+
+- **A series** repeats: every week, every few weeks, or monthly on a weekday such as the second Monday. Give it a
+  name, day, times, venue and first night. Its next night opens by itself each time.
+- **Skip a date**, with a reason if you like ("Christmas week"), or put it back.
+- **End a series** when it stops.
+- **A one-off night** is a single night outside any series.
+- **Move** or **cancel** a night. People signed up are told.
+
+## Running the week
+
+A night has two phases: the **host call**, when hosts offer games, then **voting**, when people pick.
+
+The **Dashboard** shows where the night stands and the counts. It also gives you a ready-made **WhatsApp
+reminder** to copy, with the club link.
+
+In **Night control** you can:
+
+- **Close** a phase now. Closing the host call opens voting.
+- **Open** a phase early.
+- **Extend** a phase, to a time or until you close it.
+- **Reopen** a closed phase.
+
+By default nothing closes until you close it. If you set a phase schedule, phases open and close at those times.
+
+People are told when nominations open and when voting opens.
+
+You can help anyone at any time: sign them up, set their picks or nominate a game for them. Today these are done
+through an AI assistant connected to your account, not from a screen.
+
+## Building tables
+
+Open **Build tables** once voting has closed.
+
+**What you see**
+
+- **Games by points**: every offered game with its points from the picks. Points are a guide; they choose nothing.
+- **Voters** for any game: who picked it, at what rank, whether they need a teach, and whether they are seated.
+- **Not seated**: everyone signed up without a seat, with what they picked or "Didn't vote". Late sign-ups appear
+  here.
+
+**Ways to build**
+
+- **By hand** (the default): tick the games that run. Each gets a table with its host. Then seat people.
+- **Borda**: runs the games with the most points, then seats people by first choice, then second, then third, then
+  OK.
+- **STV**: fills each table from the people who want it most and passes everyone else to their next choice.
+
+Borda and STV give you a draft. Once you have tables, running a method again shows a preview you can use or
+discard; it never replaces your tables without you.
+
+**Adjusting**
+
+- Set how many games run.
+- Seat, move or unseat anyone: drag on a desktop, or use "Seat X at…".
+- Add a table, swap a table's game, remove a table, or clear all.
+- Set a table's teaching and tutorial link.
+- **Undo** and **Redo**.
+- **Checks** lists problems and suggestions, each with a fix.
+- **History** keeps every build. Restore an earlier one if you need to.
+
+Rules the app keeps: a host sits at their own table and runs one game; no table goes over its maximum; a table
+limit caps the number of games, never the players at a table.
+
+**Publishing**
+
+Press **Publish**. The app counts any problems (someone unseated, a table below its minimum) and asks you to
+confirm. Problems warn you; they never stop you.
+
+Publishing shows the tables to everyone, tells people their table, and closes the host call and voting for good.
+
+Changes after publishing stay a draft until you publish again. Only the people whose table or game changed are
+told.
+
+## Policies: who sits where
+
+**Policies** are rules that apply however you build the tables.
+
+| Policy | What it does |
+| --- | --- |
+| Keep-apart pairs | Two people you list are never seated together by the app. Only organisers see the pairs |
+| Newcomers off heavy games | A newcomer is not seated at a heavy game (BGG weight 3.0 or more by default) unless they picked it |
+| Newcomers at teaching tables | Prefers seating a newcomer where the host is willing to teach |
+| Players who need a teach at teaching tables | Prefers seating someone who said "Needs a teach" where the host is willing to teach |
+
+Turn each on or off, order them, and set the weight limit. A series or a single night can have its own list.
+
+On Build tables each seat shows a warning or a hint from the policies. You can seat anyone anywhere regardless;
+the seat keeps its warning and the audit trail records it.
+
+## On paper
+
+From Night control or Build tables: **Print the night**, the **Registrations CSV** and the **Tables CSV**. A night
+can run from these if the app is unavailable.
+
+## Looking back
+
+- **Audit trail**: who did what, when and how. Filter by night, person, kind and date.
+- **Past nights** and **Stats**: see the [members' guide](members.md).
+
+## With an AI assistant
+
+Connect an assistant from **My account** › **Use with your AI assistant**. It can do what you can do on the
+screens, and a few things that have no screen yet: change an open night's venue, closing time or limits; sign a
+member up or set their picks; nominate for a member; change a table's host and player limits; and compare drafts
+with the table analyses. Actions for someone else ask you to confirm.
+
+## The Admin area (system admins)
+
+System admins look after the club's copy of the app. The first is whoever set the club up; they can name others.
+A system admin may also be an organiser.
+
+- **Theme**: choose the club's colours, fonts and logo from the themes provided.
+- **Email**: enter the club's own mail account (server, port, from address, user name, password), switch email on
+  and send yourself a test. No one gets any email until this is done. The password is never shown again.
+- **Import**: bring in a club data file, for example the club's history from its old sheet. Check what will be
+  imported first, then import. It only adds what is missing and never changes what is there.
+- **Export**: download the whole club's data as one file.
+- **Backups**: see the backups, take one now, and set how often they run and how long they are kept (weekly on
+  Tuesday, kept 30 days, to start with). To **restore**, type the club's name to confirm; the app takes a backup
+  of the site as it is first.
+- **System admins**: add or remove system admins. There is always at least one.

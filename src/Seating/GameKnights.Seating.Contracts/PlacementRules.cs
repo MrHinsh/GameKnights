@@ -69,7 +69,7 @@ public sealed record PlacementSnapshot(
 }
 
 /// <summary>
-/// Slot: a placement rule (docs/design.md, Placement rules; FR-044), applied on top of every table building
+/// Slot: a placement rule (docs/archive/design.md, Placement rules; FR-044), applied on top of every table building
 /// strategy. One check: person, table and snapshot in; allow, block or prefer with its reasons out.
 /// </summary>
 public interface IPlacementRule : IOption

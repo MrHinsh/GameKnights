@@ -1,6 +1,6 @@
 # Data Model: First Slice
 
-**Acceptance baseline (14 December 2026):** [the unified design](../../docs/design.md) and [specification](spec.md) contain the approved requirements. The [decision ledger](decisions-2026-12-13.md) is provenance; the [completion plan](completion-plan.md) tracks delivery. R01/R02 visuals are approved; R03–R24/C01 remain pending. Planned requirements are not implementation or acceptance claims.
+**Acceptance baseline (14 December 2026):** [the unified design](../../docs/archive/design.md) and [specification](spec.md) contain the approved requirements. The [decision ledger](decisions-2026-12-13.md) is provenance; the [completion plan](completion-plan.md) tracks delivery. R01/R02 visuals are approved; R03–R24/C01 remain pending. Planned requirements are not implementation or acceptance claims.
 
 One club per deployment, so no entity carries a club id. Each entity belongs to exactly one module.
 
@@ -61,7 +61,7 @@ Current planned field contracts (not implementation claims; migrations preserve 
   T236); (2) read each member's BGG "want to play" list, stored in Library, not Tastes (decided 2026-12-11): a member sees their own (M114, T240), and a
   host, when hosting (board 7), sees for each game how many members want to play it and which (M115,
   T241). The list of uses is open: more may follow. A member with no username is not counted.
-  Reading BGG follows the existing refresh and cache rules (docs/design.md, Sync and BGG's rate
+  Reading BGG follows the existing refresh and cache rules (docs/archive/design.md, Sync and BGG's rate
   limits: the nightly staggered sync, details stale after 7 days). Board 22 also mentions
   GeekMarket listings, a later release. The want-to-play sums for hosts are slice 1, read-only from
   BGG (NM-34); Q11 defers the member's own list to later scope; it requires a BGG username. Optional own username entry is Slice 1; host counts remain Slice 1.

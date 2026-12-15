@@ -53,7 +53,7 @@ The current build is not affected: no test, build step or CI job reads `.specify
    - carry over; mark the old way (tasks.md as tracker) replaced;
    - one manager pass.
 9. Run one small later-slice item end to end through the states as proof.
-10. Once slice 1 is done: fold `001-first-slice` into `docs/specs/` (D3) with `git mv`, and update the `docs/design.md` references in code comments.
+10. Once slice 1 is done: fold `001-first-slice` into `docs/specs/` (D3) with `git mv`, and update the `docs/archive/design.md` references in code comments.
 11. Last: turn on the guard's push and board-edit blocks, and, per D1, the `main` ruleset and merge queue with CI as the required check. Retire the old tracking.
 
 ## 5. Decisions for Martin

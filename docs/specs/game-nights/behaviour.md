@@ -1,0 +1,79 @@
+# game-nights: behaviour
+
+What the system does today. Rules it shares with other systems are in [rules.md](../rules.md).
+
+## The club link
+
+- `/n/{link}` is the whole attendee system with no account. It lists every upcoming night, from all series and
+  one-offs. With exactly one active night it opens that night directly; with two or more it shows the list. A night
+  is active from its host call opening until it has happened.
+- The person types a new name ("Add me") or picks an existing one ("That's me") once. After that they can sign up
+  for, withdraw from, pick games for and host on any night, and see its tables once published.
+- **The attendee cookie.** Opening the link sets a first-party cookie (HttpOnly, SameSite=Lax, protected, one year,
+  renewed on each visit) holding the link and, once given, the name-only member's id. A later visit to the home
+  page goes straight back in. "Forget me on this device" clears it.
+- Resetting the club link ends every remembered browser, because the cookie holds the link itself.
+- A browser with neither the cookie nor a link, and not signed in, sees only the welcome page and how to get the
+  link.
+- A signed-in member reaches the same pages from Nights in the header; the app resolves the club's current link
+  for them.
+
+## A night's page
+
+- "Coming along?": sign up ("I'm coming") or withdraw ("Can't make it").
+- "Who's coming and their picks": everyone registered, the viewer first and hosts marked, searchable by person or
+  game.
+- "Games offered": each game's card, with search, filters and sorting.
+- "Host games": opens Selection's nominating area in place.
+- The published tables, once the organiser publishes.
+- A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
+  list is theirs (People's claim step).
+
+## Series
+
+- A series repeats every 1 to 8 weeks on a weekday, or monthly on a weekday (first to fourth, or last).
+- It has a name, times, a first and optional last night, a venue, an optional attendee limit, and its own phase
+  schedule or the club's.
+- Creating a series opens its next night at once. After that the minute worker opens the next night once the
+  series has no open night from today on.
+- A date can be skipped, with an optional reason shown beside it, and put back.
+- Ending a series needs confirmation.
+
+## One-off nights
+
+A single night outside any series. It uses the club's times, venue, limit and phase schedule unless told otherwise.
+
+## Night control
+
+- `/organiser/nights` lists the upcoming nights, skipped series dates among them.
+- For one night it shows the host call, then voting, each open, closed or not open yet, with its counts.
+- The organiser closes a phase now, opens one early, extends it, reopens it, and moves or cancels the night.
+- Phases cannot change once tables are published.
+- "On paper" links to the registrations CSV, the tables CSV and the print view.
+
+## Phase schedule
+
+- Says when each phase opens and closes, counted back from the night. It can be set for the club (in Club
+  settings), a series or a night.
+- With no schedule, the default, nothing closes until an organiser closes it.
+- A scheduled close can carry up to three "closes soon" reminders. They are set through the API and MCP tools; the
+  phase schedule editor has no field for them.
+
+## Registrations
+
+- No attendee limit unless the club, a series or a night sets one. With a limit, a sign-up past it is refused; an
+  organiser can still add anyone.
+- A person who withdraws and signs up again gets their registration back.
+- Organisers can add or remove anyone at any time; the change is audited.
+
+## Past nights
+
+- `/past-nights` lists past nights newest first, searched by game, host or player and by year, older nights a page
+  at a time.
+- One past night shows its tables, the games offered (those that ran and those with no table), who came, and the
+  nights either side.
+- Imported past nights appear as closed nights with their tables; nobody is told and no phase opens.
+
+## Exports
+
+The registrations CSV lists everyone registered for a night with their picks, and when and how each signed up.

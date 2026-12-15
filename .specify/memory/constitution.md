@@ -107,7 +107,7 @@ MIT licensed, with no fees or ads. Each club pays its own hosting and uses its o
   for Azure. Deployment secrets live in Key Vault; club secrets entered in the app are stored
   encrypted. No secret is ever in the repository.
 - `Build.ps1` is the one entry point developers and CI both run; CI is GitHub Actions.
-- Linux App Service B1, always on, is the chosen host (docs/design.md, Technology choices).
+- Linux App Service B1, always on, is the chosen host (docs/archive/design.md, Technology choices).
 
 ## Architecture Rules
 

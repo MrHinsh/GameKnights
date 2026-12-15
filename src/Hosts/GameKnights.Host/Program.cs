@@ -68,7 +68,7 @@ services
     .AddNotificationsModule()
     .AddStatsModule();
 
-// Options, one per slot today; the club's settings choose among them by name (docs/design.md, Extension points).
+// Options, one per slot today; the club's settings choose among them by name (docs/archive/design.md, Extension points).
 services.AddSingleton<ISelectionMode, Democracy>();
 services.AddSingleton<IHostSelectionPolicy, Volunteer>();
 services.AddSingleton<IGameOfferingPolicy, HostPicks>();
@@ -180,11 +180,11 @@ if (config.GetValue("Workers:Enabled", true))
 services.AddGameKnightsSignIn(config, useDevSignIn);
 services.AddGameKnightsApi();
 
-// The AI front end: the MCP server at /mcp, for account holders signed in with an access token (docs/design.md, MCP for account holders).
+// The AI front end: the MCP server at /mcp, for account holders signed in with an access token (docs/archive/design.md, MCP for account holders).
 services.AddGameKnightsMcp(new AuthenticationBuilder(services), ApiSetup.AccessTokenScheme(useDevSignIn), Auth0AccessToken.Authority(config),
     async (sp, ct) => (await sp.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetClubSettingsAsync(ct)).Name);
 
-// The screens' front end: calls the API over HTTP as the signed-in member (docs/design.md, Project layout).
+// The screens' front end: calls the API over HTTP as the signed-in member (docs/archive/design.md, Project layout).
 services.AddCascadingAuthenticationState();
 // The MCP server forwards its caller's account instead (McpSetup.IdentityFor).
 services.AddScoped<ForwardSignIn>();
@@ -223,7 +223,7 @@ app.UseRequestOrigin();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
-// The link is the key: remember a browser that came through the club link (docs/design.md, Club link).
+// The link is the key: remember a browser that came through the club link (docs/archive/design.md, Club link).
 app.UseAttendeeCookie();
 app.UseAntiforgery();
 app.MapStaticAssets();

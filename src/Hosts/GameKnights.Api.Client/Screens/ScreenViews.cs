@@ -108,7 +108,7 @@ public sealed record DashboardView(
     string WhatsAppReminder, int Hosts = 0);
 
 /// <summary>
-/// The club link as the full attendee system (docs/design.md, Club link): every upcoming game night and
+/// The club link as the full attendee system (docs/archive/design.md, Club link): every upcoming game night and
 /// the names to pick from.
 /// </summary>
 public sealed record AttendeeNightsView(

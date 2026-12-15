@@ -433,7 +433,7 @@ Required contract (planned implementation; current authorisation and module boun
 | Existing backup schedule/restore/status operations | System admin; Membership + host recovery ports | Frequency/day/localTime/timeZone/retention; default Tuesday03:00 club-local/30days. Exact club-name restore enforced server-side; pre-backup, maintenance, restore, readiness, completion/recoverable-failure status. No automatic broadcast. Complete recovery includes external dependency procedure. |
 
 
-Decided 2026-12-09 (FR-050 to FR-054; docs/design.md, System admin area; tasks T099 and T191 to
+Decided 2026-12-09 (FR-050 to FR-054; docs/archive/design.md, System admin area; tasks T099 and T191 to
 T196) and 2026-12-10 (plan.md, NM-1 to NM-4, NM-24, NM-26). The System admin area is separate from the organiser
 screens and holds Theme, Email setup, System admins, Import, Export and Backup. Each moment has its screen, its API
 operation and its MCP tool (contracts/mcp-tools.md), unless the journey list exempts it with a

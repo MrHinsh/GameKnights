@@ -1,0 +1,68 @@
+# seating
+
+Code: `src/Seating/` ([README](../../../src/Seating/README.md)). Behaviour: [behaviour.md](behaviour.md).
+
+## What it owns today
+
+Tables, seats, the draft and the published tables; the organiser's changes by hand; the history of every build;
+the table building strategies (By hand, Borda, STV); the placement rules people see as Policies, which are on and
+in what order at each level, and each rule's own data such as the keep-apart pairs; the table analyses; the tables
+CSV and the print view. It is the only system that writes seats, and it works out each game's points.
+
+Not here: players claiming their own seats, swaps and moves by players, the Fairness rule and "Prefer tables of
+four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
+
+## Screens
+
+| Page | Route | Who |
+| --- | --- | --- |
+| Published tables | `/n/{link}/nights/{nightId}/tables`, and on the night's page | Anyone with the link |
+| Build tables | `/organiser/build-tables` (`/organiser/seating` redirects here) | Organisers |
+| Policies, the club's | `/organiser/placement-rules` | Organisers |
+| Policies, a series' | `/organiser/series/{seriesId}/policies` | Organisers |
+| Policies, a night's | `/organiser/nights/{nightId}/policies` | Organisers |
+| Print the night | `/organiser/nights/{nightId}/print` | Organisers |
+
+## API and MCP tools
+
+The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations are under
+`/api/game-nights/{id}/seating/…` and `/api/seating/placement-rules/…`.
+
+| Moment | MCP tool |
+| --- | --- |
+| See where I am sitting | `where_am_i_sitting` |
+| See points and voters by game, the draft and who is not seated | `get_build_tables` |
+| Choose the table building strategy | `choose_table_building_strategy` |
+| Preview a method, keep drafts to compare; use one | `propose_tables`, `adopt_tables_proposal` |
+| Set the number of games to run; choose the games that run | `set_games_to_run`, `set_games_that_run` |
+| Change the night's points per rank | `set_night_points` |
+| Add, drop or change the game of a table | `add_table`, `remove_table`, `swap_table_game` |
+| Seat, move or unseat a person; seat a table's 1st choices | `seat_person`, `seat_first_choices` |
+| Change a table's host and its fewest and most players | `set_table`, `set_table_players` (no screen) |
+| Publish the tables | `publish_tables` |
+| See History and restore a build | `list_tables_builds`, `restore_tables_build` |
+| Compare drafts by Demand vs seats and Forecast tables | `get_table_analyses` (no screen) |
+| Policies at club, series or night level | `get_policies`, `set_policies` |
+| One night's placement rules | `get_placement_rules`, `set_placement_rules`, `clear_night_placement_rules` |
+| A policy's settings | `set_placement_rule_settings` |
+| Keep two people apart | `add_keep_apart_pair`, `remove_keep_apart_pair` |
+| Mark someone new or not new | `mark_newcomer` |
+| Export the tables as CSV | `export_tables_csv` |
+
+The print view has no tool: an assistant gets the same lists as CSV.
+
+## Extension points
+
+| Point | Built | Folder |
+| --- | --- | --- |
+| Table building | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
+| Placement rules | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables | `src/Seating/PlacementRules/` |
+| Table analyses | Demand vs seats, Forecast tables | `src/Seating/Analyses/` |
+
+Each strategy's README gives its steps and settings.
+
+## Related
+
+- Rules: [Table rules every draft keeps, Table building strategies, Placement rules](../rules.md).
+- Design history: [docs/archive/design.md](../../archive/design.md) (Table building, Placement rules, Analyses and
+  forecasts).

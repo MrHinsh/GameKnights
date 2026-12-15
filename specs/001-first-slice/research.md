@@ -1,6 +1,6 @@
 # Research: First Slice
 
-Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says otherwise.
+Decisions behind `plan.md`. Each one follows `docs/archive/design.md` unless it says otherwise.
 
 ## R1. Runtime and UI render modes
 
@@ -139,7 +139,7 @@ Decisions behind `plan.md`. Each one follows `docs/design.md` unless it says oth
   Container Apps; the slice runs locally under Aspire until the organisers choose.
 - **Rationale**: Hosting does not change any spec behaviour; deferring keeps the constitution TODO
   honest.
-- **Decided since** (docs/design.md, Technology choices; as built by 2026-12-09): App Service B1.
+- **Decided since** (docs/archive/design.md, Technology choices; as built by 2026-12-09): App Service B1.
   `infra/main.bicep` defines it directly, with no parameter to switch, and the club's database is a
   SQLite file in the web app's home folder, with no Azure SQL.
 

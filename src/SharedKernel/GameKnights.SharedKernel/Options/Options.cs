@@ -2,7 +2,7 @@ namespace GameKnights.SharedKernel.Options;
 
 /// <summary>
 /// What a club reads about an option: its name, one plain-language sentence for "How it works", and
-/// the phases it contributes, if any (docs/design.md, Extension points).
+/// the phases it contributes, if any (docs/archive/design.md, Extension points).
 /// </summary>
 public sealed record OptionDescription(string Name, string HowItWorks, IReadOnlyList<string> Phases);
 

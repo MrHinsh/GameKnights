@@ -7,7 +7,7 @@ namespace GameKnights.Seating.Analyses.DemandVsSeats;
 public sealed record DemandVsSeatsSettings;
 
 /// <summary>
-/// Demand vs seats (docs/design.md, Analyses and forecasts; T109): for each offered game, how many people
+/// Demand vs seats (docs/archive/design.md, Analyses and forecasts; T109): for each offered game, how many people
 /// want it (ranked 1st, 2nd or 3rd, or ticked OK) against the seats the draft gives it and the game's
 /// player limits. A game with more 1st choices than seats, or none running with people wanting it, is
 /// marked. It only reports: it never changes the tables.

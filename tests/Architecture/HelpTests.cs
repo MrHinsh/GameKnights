@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace GameKnights.Tests.Architecture;
 
 /// <summary>
-/// Help on every screen (FR-033a, T153; docs/design.md, Help throughout): every routable page carries the
+/// Help on every screen (FR-033a, T153; docs/archive/design.md, Help throughout): every routable page carries the
 /// shared help block, <c>&lt;p class="help" role="note"&gt;&lt;strong&gt;Help:&lt;/strong&gt; …&lt;/p&gt;</c>,
 /// in plain language: what the page is for, what to do next and what each choice means.
 /// </summary>

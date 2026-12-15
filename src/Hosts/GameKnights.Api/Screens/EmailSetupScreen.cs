@@ -8,7 +8,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// The organiser sets up the club's own mail account (docs/design.md, Email: SMTP, off until it is set
+/// The organiser sets up the club's own mail account (docs/archive/design.md, Email: SMTP, off until it is set
 /// up, in the app and never in the deployment) and sends a test email to themself. Organisers only. The
 /// password is stored encrypted by Notifications and never comes back out of the API.
 /// </summary>

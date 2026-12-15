@@ -1,0 +1,42 @@
+# library
+
+Code: `src/Library/` ([README](../../../src/Library/README.md)). Behaviour: [behaviour.md](behaviour.md).
+
+## What it owns today
+
+Games, as a cache of BoardGameGeek (BGG) data plus games a host added that are not on BGG; game search; each
+game's types; members' BGG collections (owned and want to play), read by BGG username; and the club's Collection
+page. The design's separate Games module lives here.
+
+Not here: collections built in the app, hiding a collection, club copies and loans, game requests, host
+suggestions, For sale, ratings and notes (Feature issues #18 to #21).
+
+## Screens
+
+| Page | Route | Who |
+| --- | --- | --- |
+| Collection | `/collection` | Club members |
+| My want to play | A section of `/me` | The member |
+| The game card and game finder | Shared components on the night's page, the vote area, hosting and Collection | Everyone who sees a game |
+
+## API and MCP tools
+
+| Moment | API | MCP tool |
+| --- | --- | --- |
+| Browse and filter the Collection, with owners and want-to-play | `GET /api/collection` | `get_collection` |
+| See my BGG want-to-play list | member read | `get_my_want_to_play` |
+| Ask for my BGG collection to be read again | `POST /api/me/bgg-collection/sync` | `sync_my_bgg_collection` (no screen) |
+| Find a game | `GET /api/games/search`, `GET /api/n/{link}/games/search` | `search_games` (in Selection's tools) |
+| Change a game not on BGG | game edit | `edit_game` (in Selection's tools) |
+
+## Extension points
+
+| Point | Built | Folder |
+| --- | --- | --- |
+| Game reference | BGG XML API; Recorded (development and tests) | `src/Library/Reference/` |
+| Collection import | BGG collection, in the BGG strategy; a recorded stand-in | `src/Library/Reference/` |
+
+## Related
+
+- Rules: [Data safety](../rules.md) (BGG is never called on a page load).
+- Design history: [docs/archive/design.md](../../archive/design.md) (Games, library, hover card and ranking).

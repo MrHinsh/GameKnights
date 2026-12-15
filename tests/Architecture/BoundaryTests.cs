@@ -4,7 +4,7 @@ using NetArchTest.Rules;
 namespace GameKnights.Tests.Architecture;
 
 /// <summary>
-/// The layout rules from docs/design.md (Project layout) and the constitution's Architecture Rules,
+/// The layout rules from docs/archive/design.md (Project layout) and the constitution's Architecture Rules,
 /// checked on the compiled assemblies: each capability's core project with its layers kept apart by
 /// namespace and a Contracts project shared across the API; options in their own projects; front ends
 /// that reach the app only through GameKnights.Api.Client; and only the hosts wiring options in.
@@ -24,7 +24,7 @@ public class BoundaryTests
         ["GameKnights.Games.Reference.Bgg"] = ["Library"],
         ["GameKnights.Games.Reference.Recorded"] = ["Library"],
         // Exception: the Links slot's Data Protection option sits under GameNights but signs Membership's club
-        // link (IClubLinks), the one link the club shares (docs/design.md, extension points).
+        // link (IClubLinks), the one link the club shares (docs/archive/design.md, extension points).
         ["GameKnights.GameNights.Links.DataProtection"] = ["GameNights", "Membership"],
         // Where backups are kept: Azure Blob Storage (T195).
         ["GameKnights.Membership.Backups.AzureBlob"] = ["Membership"],
@@ -77,7 +77,7 @@ public class BoundaryTests
     };
 
     /// <summary>
-    /// The hosts: the only projects that wire options in (docs/design.md, Hosts). GameKnights.Web is
+    /// The hosts: the only projects that wire options in (docs/archive/design.md, Hosts). GameKnights.Web is
     /// the screen host: it serves every .Razor project's pages, options' included.
     /// </summary>
     private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers", "GameKnights.Web", McpHost];
