@@ -1182,6 +1182,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-tabs button:focus-visible { outline: 3px solid var(--focus); }
 .st-updated { margin: -1rem 0 0; }
 .st-panel { display: flex; flex-direction: column; gap: 1.25rem; }
+.st-panel[hidden] { display: none; }
 .st-panel .panel h2 { font-size: 1.75rem; font-weight: 900; margin: 0; }
 .st-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .st-num { background: var(--surface); border-radius: 16px; padding: 1.25rem 1.5rem; box-shadow: 0 0 0 1px var(--line); }
@@ -1264,7 +1265,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .st-page { display: flex; flex-direction: column; }
   .st-page > *, .st-top { order: 3; }
   .st-top { display: contents; }
-  .st-title { order: 0; }
+  .st-title { order: 0; flex: none; }
   .st-tabs { order: 1; }
   .st-year { order: 2; }
 }
