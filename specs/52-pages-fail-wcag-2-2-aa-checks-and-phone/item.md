@@ -170,7 +170,7 @@ Fix: Preferred: split into slices, each ending with its entry removed from Known
 - Parity (API operation and MCP tool) for any screen that changes.
 
 
-Design approved: Martin, 2026-12-15, "Accept as written", for R03 (Dashboard), R05 (Notifications, with the name-only page), R09 (Policies, with a "Club → Series → This night" trail added at the top) and R19 (Stats tooltip), shown at phone and desktop width in the artifact "Bug 52 designs for approval". R01 and R02 were approved on 2026-12-14. The contrast colours are theme-role values ("make it so", Q-1).
+Design approved: Martin, 2026-12-15, "Accept as written", for R03's Dashboard page, R05 (Notifications, with the name-only page), R09's Policies page (with a "Club → Series → This night" trail added at the top) and R19 (Stats tooltip), shown at phone and desktop width in the artifact "Bug 52 designs for approval". R01 and R02 were approved on 2026-12-14. The contrast colours are theme-role values ("make it so", Q-1).
 
 ## Code check
 Checked against `main` at `5eee562`.
