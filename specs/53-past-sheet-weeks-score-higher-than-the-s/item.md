@@ -125,3 +125,5 @@ Fix: Preferred (item.md way out A): defaults count only on a night that was open
 - Golden master passes with no skip.
 - Keep or extend the existing tests for app-run nights counting defaults.
 
+
+Design approved: not needed: no screen changes; existing screens show the corrected points.
