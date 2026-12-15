@@ -4,6 +4,10 @@ paths:
   - src/Selection/**
   - tests/Integration/GoldenMasterTests.cs
   - tests/Unit/Selection/**
+  - tests/E2E/ImportRealFileJourneyTests.cs
+  - tests/E2E/HistoryPastNightsTests.cs
+  - tests/E2E/PastNightPageTests.cs
+  - tests/E2E/HostAfterVotingTests.cs
   - docs/specs/selection/**
   - docs/specs/rules.md
   - specs/53-*/**
@@ -25,10 +29,10 @@ Run: fc0579fe
 - Out: the import, export and club-import contract; Seating; live nights and app-run past nights (their defaults still count); any screen, API operation or MCP tool.
 
 ## Reproduction
-1. On main (aba0bc6), `dotnet test tests/Integration --filter FullyQualifiedName~GoldenMaster` → skipped: "109 of 2551 games score more than Vote Stats, only because hosts' default ballots (FR-016a) are counted on past sheet weeks. First: 2025-04-21 Slay the Spire: The Board Game (338960): app 23.5, Vote Stats 20.5; …"
-2. In `tests/assets/senario-democracy-01.json`, 40 host-nights across 85 weeks have nominations and no sheet ballot; each gets a default ballot, which adds the extra points.
 
-Reproduced on: locally, worktree at main aba0bc6, by running the golden-master integration test against tests/assets/senario-democracy-01.json (2026-12-15).
+1. Run `dotnet test tests/Integration --filter FullyQualifiedName~GoldenMaster` against `tests/assets/senario-democracy-01.json`.
+2. The test skips: 109 of 2551 games score above Vote Stats (e.g. 2025-04-21 Slay the Spire: app 23.5, sheet 20.5). Recorded in item.md as reproduced 2026-12-15 on main aba0bc6; I did not rerun it.
+3. Cause check: 40 host-nights across 85 weeks have nominations and no sheet ballot. That is item.md's finding; I did not re-verify the count.
 
 ## Principles check
 - I. No Harder Than the Sheet: holds (past weeks now match the sheet).
@@ -79,3 +83,45 @@ Open findings: 0
 - Q-1 Approve this wording for docs/specs/rules.md: "A host's picks default to their own nominations, preferred game first, until they change them. A night brought in by the club import counts only the ballots cast on the sheet; no default is added." answered
   Reviewed: Fable, 2026-12-15
   Answered: approved as written, by Martin, 2026-12-15
+
+## End-to-end scenarios
+
+- `tests/E2E/ImportRealFileJourneyTests.cs` `A_real_clubs_file_previews_imports_and_the_result_is_still_there_after_a_reload`: an imported past week reads back with only its sheet ballots counted.
+- `tests/E2E/HistoryPastNightsTests.cs` `The_import_creates_past_nights_with_tables_fills_a_night_without_tables_and_adds_nothing_twice`: imported nights stay past nights with no added default ballots.
+- `tests/E2E/PastNightPageTests.cs` `A_past_night_shows_its_tables_with_the_host_counted_once_the_games_offered_who_came_and_the_nights_either_side`: the past-night view's offered games and counts still hold after the change.
+- `tests/E2E/HostAfterVotingTests.cs` `After_voting_closes_an_organiser_changes_players_and_expansions_and_the_host_cannot`: an app-run night that was opened for voting still counts host defaults after voting closes.
+
+## Spec
+
+Working spec: `specs/53-past-sheet-weeks-score-higher-than-the-s/assessment.md` (the bug assessment the operator approves).
+
+## Cause
+
+Cause: FR-016a and docs/specs/rules.md:64 give hosts a default ballot on every night, with no scope. Imported nights are scheduled and closed, never opened, so they have no phases (GameNightsApplication.cs:287-293, per item.md). The read path cannot tell "no vote cast on the sheet" from "host has not yet changed their default". Confidence: high.
+
+FR-016a and `docs/specs/rules.md:64` give hosts a default ballot on every night, with no scope. Imported nights are scheduled and closed, never opened, so they have no phases (`GameNightsApplication.cs:287-293`, per item.md). The read path cannot tell "no vote cast on the sheet" from "host has not yet changed their default". Confidence: high.
+
+
+## Proposed fix
+
+Fix: Preferred (item.md way out A): defaults count only on a night that was opened for voting, meaning it has a Voting phase. CountingAsync and GetOfferedGamesAsync read the night's phases from Selection's own repository (repo.GetPhasesAsync) and pass that fact to WithHostDefaults. When the night has no Voting phase, only cast ballots count. Nothing is stored, so there is no migration and deployed imports are fixed on read. Rules wording is approved (Q-1): add "A night brought in by the club import counts only the ballots cast on the sheet; no default is added."
+
+**Preferred** (item.md way out A): defaults count only on a night that was opened for voting, meaning it has a Voting phase. `CountingAsync` and `GetOfferedGamesAsync` read the night's phases from Selection's own repository (`repo.GetPhasesAsync`) and pass that fact to `WithHostDefaults`. When the night has no Voting phase, only cast ballots count. Nothing is stored, so there is no migration and deployed imports are fixed on read. Rules wording is approved (Q-1): add "A night brought in by the club import counts only the ballots cast on the sheet; no default is added."
+
+**Alternatives** (rejected in item.md):
+- B: the import stores empty ballots. Invents data and changes the export.
+- C: Seating or the test filters defaults. Wrong module, and it changes app-run nights.
+- D: an import marker on the night. Needs a migration.
+
+**Files likely to change**:
+- `src/Selection/GameKnights.Selection/Domain/Votes/Ballot.cs`
+- `src/Selection/GameKnights.Selection/Application/SelectionApplication.cs`
+- `tests/Integration/GoldenMasterTests.cs` (remove the skip)
+- `tests/Unit/Selection/**`
+- `docs/specs/rules.md` and the Selection behaviour page under `docs/specs/selection/`
+
+**Tests to add or update**:
+- Unit: a never-opened night gets no host defaults, and a night with a Voting phase still gets them.
+- Golden master passes with no skip.
+- Keep or extend the existing tests for app-run nights counting defaults.
+
