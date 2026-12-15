@@ -131,7 +131,7 @@ Slice reached: Step 1: an imported past week shows the sheet's points: src/Selec
 - Data: not needed: defaults are never stored; no migration.
 
 ## Docs updated
-- selection: `docs/specs/selection/behaviour.md`: "A night the club import brought in was never opened"
+- selection: `docs/specs/selection/behaviour.md`: A night the club import brought in was never opened
 
 ## Docs reconciled
 - docs/specs/: rules.md and selection/behaviour.md changed in this pull request; they now say an imported night counts only the ballots cast on the sheet, no default added. No other page under docs/specs/ states the host-default rule (searched).
@@ -152,7 +152,6 @@ Reasons:
 
 ## Output done evidence
 
-# Output Done: #53
 - Automated: full suite 1554 (1478 passed, 0 failed, 76 skipped); golden master passes with no skip; Selection unit tests 81/81; E2E 381 (305 passed, 0 failed) on 35aa939, proof recorded.
 - Manual: imported 2025-04-21 week scores Slay the Spire 20.5, Black Orchestra 4.5, Finspan 1 on Build tables at desktop and phone, equal to Vote Stats.
 - Not checked by hand: a live night's host defaults (covered by E2E HostAfterVotingTests only).
