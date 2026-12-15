@@ -106,6 +106,7 @@ No open findings. The change stays in the GameNights Razor slice; no module boun
 ## Docs updated
 
 - game-nights: `docs/specs/game-nights/behaviour.md`: saving a series there keeps them as they are
+- game-nights: `src/GameNights/README.md`: saving here keeps them as they are
 - hosts: `docs/specs/hosts/README.md`: are under Nights and series
 - selection: `docs/specs/selection/behaviour.md`: the viewer's own picks are headed "Your picks"
 
@@ -141,8 +142,7 @@ Rejected alternative: have the server keep stored values when a request leaves t
 
 ## Design
 
-Design approved: not needed: no visible change to the page; no control, label or text is added.
-
+Design approved: not needed: the series fix adds nothing visible; the two fixes Martin added make the pages match boards already approved (Series, Policies, EditPicks) and add no new design.
 
 ## Slice reached
 
