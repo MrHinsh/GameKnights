@@ -118,7 +118,10 @@ public class SchedulingJourneyTests(FreshApp app)
         // The club has no usual start time: the night needs one before it can be created.
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" })).ToBeDisabledAsync();
         await organiser.GetByLabel("Starts").FillAsync("19:00");
+        // Wait until the form has the start time (the button turns on) before pressing it, or the press can be lost.
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" })).ToBeEnabledAsync();
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToHaveCountAsync(0, new() { Timeout = 15000 });
 
         // Night control: the host call is open until the organiser closes it; nobody is turned away.
         await SeriesJourneyTests.PhasesSetUpAsync(organiser);

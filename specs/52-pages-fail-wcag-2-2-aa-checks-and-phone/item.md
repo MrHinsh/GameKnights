@@ -220,6 +220,7 @@ Not built, outside what the audit found and the spec names:
 - `src/Selection/README.md`: changed. It says bug #52 builds R01: the picks are a panel in the page, each game has Pick, and every pick has drag, ↑, ↓ and Remove.
 - Other `src/` READMEs (GameNights, Seating, Membership, Notifications, Hosts): not needed: none describes the labels, colours or layout changed here.
 - Root `README.md`: not needed: nothing it says changes.
+- `docs/archive/001-first-slice/completion-plan.md` (which lists R03/R05/R06/R19 as pending): not needed: `docs/archive/` is read-only; the review register above is now where approval state is kept, and it records the 15 December approvals.
 
 ## Feature check
 Run locally with Build.ps1 -Target Run on 2026-12-15, signed in as the sample organiser, at 375x812 and 1280x900, in the neutral and ssbg themes. Head 2925c69 (924b6c2 merged with origin/main).
@@ -236,4 +237,4 @@ Feature check confidence: 90%: every changed page was used at both widths, and f
 - Full end-to-end proof on a35a906: 379 passed, 2 skipped, 0 failed. Affected suites rerun on 924b6c2: 160 of 160.
 - Unit tests 484 of 484, including the theme contrast pairs; architecture tests 535 of 535.
 - Hand check: the Feature check above, which found and fixed three defects the tests had missed.
-Output Done manual validation confidence: 85%: built and used locally with sample data, not yet on the deployed site or a real phone.
+Output Done manual validation confidence: 90%: the blind review passed (three minor findings, dealt with), the architecture tests pass, and the change meets the ask when used by hand at both widths. Not yet on the deployed site or a real phone (see .specify/reviews/output-confidence.md).
