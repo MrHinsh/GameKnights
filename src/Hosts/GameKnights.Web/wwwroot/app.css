@@ -3,7 +3,7 @@
 @font-face { font-family: Outfit; src: url('fonts/OutfitVariable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 /*
-  One stylesheet for every page (AGENTS.md; docs/design.md, Layout and club theme).
+  One stylesheet for every page (AGENTS.md; docs/archive/design.md, Layout and club theme).
   Theme roles first: a theme sets only these. Everything below reads roles and never names a colour
   or font, so a club's theme changes the look without touching the layout.
 */
@@ -175,7 +175,7 @@ div.warn { background: var(--warn-bg); border-radius: 8px; padding: .25rem .75re
 .phase { display: inline-block; padding: .3rem .9rem; border-radius: 999px; background: var(--surface-2); font-weight: 500; margin: 0 0 .5rem; }
 .phase.open { background: var(--accent-2); color: var(--accent-2-ink); }
 
-/* Pick pills: 1st the main accent, 2nd the second, 3rd outlined (docs/design.md). */
+/* Pick pills: 1st the main accent, 2nd the second, 3rd outlined (docs/archive/design.md). */
 .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .6rem; border-radius: 999px; font-size: .88rem; font-weight: 500; border: 1.5px solid transparent; white-space: nowrap; }
 .pill.p1 { background: var(--accent); color: var(--accent-ink); }
 .pill.p2 { background: var(--accent-2); color: var(--accent-2-ink); }
