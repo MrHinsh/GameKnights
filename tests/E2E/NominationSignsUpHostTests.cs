@@ -31,7 +31,7 @@ public class NominationSignsUpHostTests(RunningApp app) : IClassFixture<RunningA
         var game = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, ct))[0].GameId;
 
         var nominated = await sp.GetRequiredService<INominate>()
-            .NominateAsync(new NominateRequest(app.CurrentNight, game, false, null, null), host.Id, ct);
+            .NominateAsync(new NominateRequest(app.CurrentNight, game, false, null, null), host.Id, host.Id, Channel.SignedIn, ct);
         Assert.True(nominated.IsSuccess, nominated.Refusal?.Message);
 
         var nights = sp.GetRequiredService<IGameNightQueries>();

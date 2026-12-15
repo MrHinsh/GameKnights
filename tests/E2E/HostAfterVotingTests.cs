@@ -28,12 +28,12 @@ public class HostAfterVotingTests(RunningApp app) : IClassFixture<RunningApp>
         var nomination = offered.SelectMany(g => g.Hosts).First(h => !organisers.Contains(h.Host));
         var nominate = sp.GetRequiredService<INominate>();
 
-        var withdrawn = await nominate.WithdrawAsync(app.CurrentNight, nomination.NominationId, nomination.Host, ct);
+        var withdrawn = await nominate.WithdrawAsync(app.CurrentNight, nomination.NominationId, nomination.Host, Channel.SignedIn, ct);
         Assert.Equal("voting-closed", withdrawn.Refusal?.Code);
 
-        var taught = await nominate.SetTeachingAsync(app.CurrentNight, nomination.NominationId, TeachingChoice.WatchVideo, nomination.Host, ct);
+        var taught = await nominate.SetTeachingAsync(app.CurrentNight, nomination.NominationId, TeachingChoice.WatchVideo, nomination.Host, Channel.SignedIn, ct);
         Assert.True(taught.IsSuccess, taught.Refusal?.Message);
-        var linked = await nominate.SetTutorialLinkAsync(app.CurrentNight, nomination.NominationId, "https://example.test/how-to-play", nomination.Host, ct);
+        var linked = await nominate.SetTutorialLinkAsync(app.CurrentNight, nomination.NominationId, "https://example.test/how-to-play", nomination.Host, Channel.SignedIn, ct);
         Assert.True(linked.IsSuccess, linked.Refusal?.Message);
         Assert.Equal("https://example.test/how-to-play", linked.Value!.TutorialLink);
     }
@@ -54,16 +54,15 @@ public class HostAfterVotingTests(RunningApp app) : IClassFixture<RunningApp>
         var nomination = offered.SelectMany(g => g.Hosts).First(h => !organisers.Contains(h.Host));
         var nominate = sp.GetRequiredService<INominate>();
 
-        Assert.Equal("voting-closed", (await nominate.SetPlayersAsync(app.CurrentNight, nomination.NominationId, 2, 3, nomination.Host, ct)).Refusal?.Code);
-        Assert.Equal("voting-closed", (await nominate.AddExpansionAsync(app.CurrentNight, nomination.NominationId, new ExpansionDto(null, "House rules", null), nomination.Host, ct)).Refusal?.Code);
+        Assert.Equal("voting-closed", (await nominate.SetPlayersAsync(app.CurrentNight, nomination.NominationId, 2, 3, nomination.Host, Channel.SignedIn, ct)).Refusal?.Code);
+        Assert.Equal("voting-closed", (await nominate.AddExpansionAsync(app.CurrentNight, nomination.NominationId, new ExpansionDto(null, "House rules", null), nomination.Host, Channel.SignedIn, ct)).Refusal?.Code);
 
-        var players = await nominate.SetPlayersAsync(app.CurrentNight, nomination.NominationId, 2, 3, organisers[0], ct);
+        var players = await nominate.SetPlayersAsync(app.CurrentNight, nomination.NominationId, 2, 3, organisers[0], Channel.SignedIn, ct);
         Assert.True(players.IsSuccess, players.Refusal?.Message);
         Assert.Equal((2, 3), (players.Value!.MinPlayers, players.Value.MaxPlayers));
-        var added = await nominate.AddExpansionAsync(app.CurrentNight, nomination.NominationId, new ExpansionDto(null, "House rules", null), organisers[0], ct);
+        var added = await nominate.AddExpansionAsync(app.CurrentNight, nomination.NominationId, new ExpansionDto(null, "House rules", null), organisers[0], Channel.SignedIn, ct);
         Assert.True(added.IsSuccess, added.Refusal?.Message);
-        var removed = await nominate.RemoveExpansionAsync(app.CurrentNight, nomination.NominationId, "House rules", organisers[0], ct);
+        var removed = await nominate.RemoveExpansionAsync(app.CurrentNight, nomination.NominationId, "House rules", organisers[0], Channel.SignedIn, ct);
         Assert.True(removed.IsSuccess, removed.Refusal?.Message);
-        Assert.Equal(Channel.Proxy, new NominationChanged(app.CurrentNight, offered[0].GameId, nomination.Host, organisers[0], "x").Channel);
     }
 }
