@@ -1,0 +1,96 @@
+---
+purpose: Every nomination, withdrawal and change to a nomination made through the club link or signed in appears in the audit trail with its actor, the right Origin and the time.
+paths:
+  - src/Selection/**
+  - src/Hosts/GameKnights.Api/Screens/HostCallScreen.cs
+  - src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs
+  - src/Hosts/GameKnights.Api/Screens/ClubImport.cs
+  - src/Hosts/GameKnights.Host/Persistence/SampleClub.cs
+  - src/Hosts/GameKnights.Host/Persistence/SheetClub.cs
+  - README.md
+  - docs/specs/rules.md
+  - tests/**
+  - docs/specs/selection/**
+  - docs/specs/membership/behaviour.md
+  - src/Selection/README.md
+---
+
+# #54 The audit trail misses nominations made through the club link and mislabels withdrawals
+
+Run: 546ec16b
+
+## Sources read
+- docs/specs/lexicon.md: "Audit trail" is who did what, when and how, kept by Membership; "Origin" is where a change came from: signed in, the club link, for someone else, or the app. "Club link" is the club's one shared link. "Name-only member" takes part through the club link.
+- shared lexicon (nkda-speckit `spec/lexicon.md`): not present in this worktree; no term here is defined differently in the repo's own.
+- docs/specs/membership/behaviour.md (Audit trail): `/organiser/audit` lists who did what, when and how, with Origin; "Every domain event is saved with where the change came from."
+- docs/specs/rules.md and architecture.md: audit is enforced in the API; every change is audited.
+- .specify/memory/constitution.md: Parity (IX), Architecture Rules (API only way in, queries one way, one DbContext per use case, Contracts the only shared code).
+- src/Selection/GameKnights.Selection.Contracts/SelectionContracts.cs:169-199: `GamesOffered` is not auditable; `NominatedForMember` is auditable but raised only for an organiser acting for someone else; `NominationWithdrawn.Channel` is always `SignedIn`; `NominationChanged.Channel` is `Proxy` or `SignedIn`, never `OpenLink`.
+- src/Selection/GameKnights.Selection/Application/SelectionApplication.cs:238-390: `INominate` methods take no channel. `MarkPreferredAsync` raises no event.
+- src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs:307-368: `AsHostAsync` works out the channel with `ActorForAsync` and then throws it away (`var (_, channel)`), except for the account-holder check. `HostCallScreen` is shared with the signed-in path.
+- `VotesChanged` and registration already carry a `Channel` and are the pattern to follow (tests/E2E/AuditTrailCoverageTests.cs:74-103).
+
+## Scope
+- In: the host call's changes by a person: nominate, withdraw, mark preferred, set players, add and remove an expansion, set teaching, table teach and tutorial link. Each is audited with Actor, the Origin it really came from (signed in, club link, or for someone else) and the time, whether it came through the club link or signed in. The E2E audit coverage test gains a nomination and a withdrawal through the club link (and signed in). The spec and README text for Selection and the audit trail agree with it.
+- Out: votes and registration (already audited); the audit page's layout; any change to what the club link may do.
+- Rules the fix follows:
+  - Actor: the person signed in when there is one, otherwise the person named through the club link. The account-holder refusal in `AsHostAsync` stays as it is, apart from this.
+  - Origin: club link, signed in, or for someone else. Nominating for someone else raises `NominatedForMember` only, with no second `Nominated` row. A withdrawal or change records "for someone else" whenever the actor is not the host, whatever channel the caller passed (as `GameNightsApplication.cs:125` does). That covers an organiser withdrawing for a member (`HostCallScreen.cs:182-185`).
+  - The club import: `ClubImport.cs:778` passes `Channel.Import` with the person who ran the import as Actor (`behaviour.md:77`), so each imported nomination gets one Import row.
+  - Seeds: `SampleClub.cs:91` and `SheetClub.cs:185` pass `Channel.System` with no actor.
+
+## Reproduction
+1. Not reproduced on a running site; recorded from the code on `main` (the issue says the same). Open the club link as a person with no account, add a name, Host games, nominate a game → one `GamesOffered` event is saved; it is not auditable, so `/organiser/audit` has no row for it.
+2. Withdraw that nomination through the club link → a `NominationWithdrawn` row is listed with Origin "Signed in", not "Club link" (its `Channel` is fixed to `SignedIn`).
+3. Change its players or expansions through the club link → listed as "Signed in" (actor equals host).
+4. A signed-in member nominating their own game also has no row (only the organiser's proxy is audited).
+
+## Rubber duck
+A person hosts a game on a night. Today the nomination is saved and `GamesOffered` goes to the outbox for live counts and to sign the host up, but nothing says who nominated or how, so the audit trail is blind to the most common host action for both name-only members (club link) and account holders (signed in). Withdrawing and changing a nomination do reach the audit trail but claim "signed in" even from the club link, because the event hard-codes the channel and the use case is never told the channel. The channel is known in the API screen (`ActorForAsync`) and is passed for votes and registration; hosting just never got it.
+
+Gaps the explanation showed:
+- Selection's `INominate` has no way to learn the Origin. It has to be given one, as `IRegister` and `IRankOfferedGames` are (a `Channel` parameter), or each screen must raise the audit. The first matches the existing pattern.
+- `GamesOffered` also drives live counts and host sign-up; it must stay a plain event for those handlers. Whether the audited fact is a new event (like `NominatedForMember`) or `GamesOffered` itself becoming auditable is open (Q-2).
+- `MarkPreferred` raises no event, so it is unaudited and has nowhere to put an actor and channel.
+- `NominatedForMember` (proxy) overlaps with a self-nomination event; both would exist for an organiser nominating for a member unless one replaces the other.
+- Existing audit rows saved with the wrong channel stay as they are (the audit is a record of what was saved); no migration of past rows is proposed.
+- Name-only members have no account, so the Actor is the host's own person; the audit list must show that name (as it does for votes).
+- API/MCP parity: no new screen or journey moment, so no new API operation or MCP tool; the existing host-call operations keep their shape, the channel is decided server side. MCP calls always come from an account, so they are signed in.
+- Permanent names: the new audited event's `Action` string is stored in the audit table and becomes a filter value ("kind").
+
+## Intent and outcome
+After this, an organiser opening `/organiser/audit` sees who nominated, withdrew or changed a nomination, and whether that was through the club link, signed in or for someone else. Today they cannot see nominations at all and are told withdrawals were signed in. Hypothesis: every club-link host action is accounted for (FR-031; SC-006: 100% of club-link changes are in the audit trail). Signal: the E2E audit coverage test lists a club-link nomination, change and withdrawal with Origin "Club link", and a signed-in one with "Signed in".
+
+## Vertical slice
+### Step 1: An organiser can see every nomination, change and withdrawal in the audit trail with where it came from
+- Shows: `/organiser/audit` (and the audit MCP/API read of it), filtered by night or person.
+- Contracts (Selection): the audited nomination event, `Channel` on the nominating, withdrawing and changing use cases, and `MarkPreferred` raising an audited event.
+- Application (Selection): the use cases accept the channel and raise audited events with Actor, Channel, Before and After.
+- Data: not needed: the audit saves any `IAuditableEvent` already; no new table or column. Confirm the stored kind value needs no migration.
+- API: the open-link and signed-in host-call screens pass the channel they already work out (`AsHostAsync`, `AsMeAsync`).
+- Razor: not needed: no page changes. MCP: not needed: its tools call the same operations, signed in. Parity: unchanged.
+- Docs: the Selection README and docs/specs for Selection and the audit trail say hosting is audited; the root README is checked.
+- Tests: tests through `OpenLinkScreen` and the signed-in host call (not the use cases directly) for nominate, change, withdraw and mark preferred, plus an organiser withdrawing for a member and a club import. Each reads the audit trail back and checks Origin and Actor. E2E `AuditTrailCoverageTests` gains the same cases, and unit tests cover each event's channel.
+
+## Permanent names
+- The audit `Action` value for a self-made nomination (proposed `Nominated`; stored and filterable in the audit trail). The existing `NominatedForMember`, `NominationWithdrawn`, `NominationChanged` stay. If mark preferred is audited, `NominationPreferred` (proposed). Open until the spec is agreed (Q-2).
+
+## Architecture check
+- API is the only way in, audit enforced there: holds; the API screens decide the channel and the use case records it.
+- Contracts are the only shared code / modules reach each other by events: holds; the new event and the channel parameter live in `GameKnights.Selection.Contracts`, which `Api/Screens` already references.
+- Each use case commits to one DbContext with its outbox: holds; the audited event goes to the Selection outbox in the same save.
+- Handlers idempotent: `GamesOffered` handlers are untouched; the new event is only audited.
+- Parity (IX): holds; no journey moment is added or changed.
+- Changing `INominate`'s signature touches every caller (`HostCallScreen`, `ClubImport`, `SampleClub`, `SheetClub`; MCP goes through the screens). Settle by giving the channel a default of signed in only if that cannot hide a missed caller; otherwise make it required. Settled by Q-3: required.
+Open findings: 0
+
+## Decisions
+- Past audit rows are not rewritten (the audit records what was saved). Settled by the rule "At no time lose anything" in AGENTS.md.
+
+## Questions
+- Q-1 Are mark preferred and the other changes (players, expansions, teaching, table teach, tutorial) in scope with nominate and withdraw, or only the two in the issue? Settled: all. SC-006 requires 100% of club-link changes in the audit trail, so leaving any out would keep the bug.
+  Reviewed: Claude (refine), 2026-12-15
+- Q-2 Should a self-made nomination be a new audited event (`Nominated`), or should `GamesOffered` itself become auditable? Settled: a new event. Making `GamesOffered` auditable would change what its live-count and sign-up handlers receive and would duplicate the proxy entry; only the new event leaves both unchanged.
+  Reviewed: Claude (refine), 2026-12-15
+- Q-3 Should the channel be a required parameter on every `INominate` method? Settled: required. A default could hide a missed caller and save a wrong Origin, which is this bug again.
+  Reviewed: Claude (refine), 2026-12-15
