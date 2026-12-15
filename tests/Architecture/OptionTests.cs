@@ -114,18 +114,18 @@ public class OptionTests
         Assert.True(slotText.Contains("| Name | In one line | Status |", StringComparison.Ordinal), $"src/{capability}/{slot}/README.md has no strategies table.");
         Assert.True(slotText.Contains($"]({name}/README.md)", StringComparison.Ordinal), $"src/{capability}/{slot}/README.md does not list {name}.");
 
-        var root = File.ReadAllText(Path.Combine(RepositoryRoot(), "README.md"));
-        Assert.True(root.Contains($"](src/{capability}/{slot}/{name}/README.md)", StringComparison.Ordinal), $"README.md (Extensions) does not link src/{capability}/{slot}/{name}.");
+        var extensionPoints = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "extension-points.md"));
+        Assert.True(extensionPoints.Contains($"](../src/{capability}/{slot}/{name}/README.md)", StringComparison.Ordinal), $"docs/extension-points.md does not link src/{capability}/{slot}/{name}.");
 
         var capabilityReadme = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", capability, "README.md"));
         Assert.True(capabilityReadme.Contains($"]({slot}/README.md)", StringComparison.Ordinal), $"src/{capability}/README.md does not list the {slot} slot.");
     }
 
     [Fact]
-    public void Every_option_folder_has_a_README_linked_from_the_root_README()
+    public void Every_option_folder_has_a_README_linked_from_the_extension_points_doc()
     {
         var root = RepositoryRoot();
-        var readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        var extensionPoints = File.ReadAllText(Path.Combine(root, "docs", "extension-points.md"));
         var src = Path.Combine(root, "src");
         var folders = Directory.GetDirectories(src).Where(d => Path.GetFileName(d) != "Hosts")
             .SelectMany(Directory.GetDirectories)
@@ -137,7 +137,7 @@ public class OptionTests
         foreach (var folder in folders)
         {
             Assert.True(File.Exists(Path.Combine(root, folder, "README.md")), $"{folder}/README.md is missing.");
-            Assert.True(readme.Contains($"]({folder}/README.md)", StringComparison.Ordinal), $"README.md (Extensions) does not link {folder}.");
+            Assert.True(extensionPoints.Contains($"](../{folder}/README.md)", StringComparison.Ordinal), $"docs/extension-points.md does not link {folder}.");
         }
     }
 
