@@ -46,3 +46,6 @@ private/*
 .specify/workflows/runs/
 # Codex local config: holds a deployment's site address
 .codex/
+
+# Per-worker item pointer (current.json, worker.json): each worktree's own, never committed
+.specify/items/
