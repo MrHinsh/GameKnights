@@ -154,14 +154,13 @@ Slice reached: Step 1: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organi
 
 ## Feature check
 
-Run locally (Build.ps1 -Target Run) on aab830a, http://localhost:5080, signed in as an organiser and system admin, at 1280x900 and 375x812. Open: two failures and gaps keep it open.
+Run locally (Build.ps1 -Target Run) on aab830a, http://localhost:5080, two passes, at 1280x900 and 375x812, as an organiser and system admin. Open until the added fixes are built and the gaps closed.
 
-- /organiser/series (the change): works at both widths. Edit, Save series unchanged: "Monday Game Night saved.", series unchanged. Screenshots: organiser-series-edit-1280, organiser-series-saved-1280, organiser-series-375.
-- 35 other screens load, render, show no error and do not overflow at either width (scripted check; main feature not used; not compared with the canvas by eye).
-- Does not: /n/{Link}/nights/{NightId}/picks/{PersonId} heading reads "You's picks" for the viewer's own picks (`EditPicks.razor:9`, `PicksPage.razor:8`). Pre-existing, outside this item's paths.
-- Does not match (to confirm against the canvas): /organiser/series and /organiser/series/{SeriesId}/policies have no "Organise ›" breadcrumb, unlike other organiser pages. Pre-existing.
-- Not checked yet: a member sign-in, each screen's main feature, screenshots of every screen, a by-eye canvas comparison.
+- /organiser/series (the change): Edit, Save series unchanged keeps the series and its settings (first pass: "Monday Game Night saved."; second pass saw no confirmation, to re-check). On phone the series table scrolls sideways to reach Edit.
+- Added to #51 by Martin: "You's picks" on the viewer's own picks page; no "Organise ›" line on the two series pages.
+- Defects already there, outside #51, passed to the manager to file: /admin/people phone table too narrow (text wraps letter by letter); phone tab bar marks Nights on Me pages (boards mark Me) and nothing on /admin; /collection subtitle "who owns it.0 games." (no space); /n/{Link} h1 touches the Help box and the phone card heading ends with " ·"; /organiser/audit Person filter effect unclear.
+- 23 of 32 screens work and match their board (or have none) at both widths; several only viewed, not used.
+- Not checked: a plain member (the dev sign-in offers only an organiser), /organiser/series/{id}/policies (no link to it), Club save-unchanged, Members search, Collection with data, picks change (voting closed). Screenshots viewed, not saved: the built-in browser cannot save them.
 - Known, tracked in #52: WCAG contrast of the shared "Help:" note.
 
-Confidence: 40%
-
+Confidence: 45%
