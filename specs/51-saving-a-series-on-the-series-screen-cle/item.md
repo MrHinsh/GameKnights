@@ -3,7 +3,12 @@ purpose: An organiser who saves a series on the Series screen keeps its selectio
 paths:
   - src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor
   - tests/E2E/NightsAndSeriesBoardTests.cs
+  - src/Hosts/GameKnights.Web/Shared/MainLayout.razor
+  - src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor/EditPicks.razor
+  - src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/PicksPage.razor
   - docs/specs/game-nights/
+  - docs/specs/hosts/README.md
+  - docs/specs/selection/behaviour.md
   - src/GameNights/README.md
 ---
 # #51 Saving a series on the Series screen clears its selection mode, table building and table limit
@@ -100,6 +105,8 @@ No open findings. The change stays in the GameNights Razor slice; no module boun
 ## Docs updated
 
 - game-nights: `docs/specs/game-nights/behaviour.md`: saving a series there keeps them as they are
+- hosts: `docs/specs/hosts/README.md`: are under Nights and series
+- selection: `docs/specs/selection/behaviour.md`: the viewer's own picks are headed "Your picks"
 
 ## Proposed follow-up
 
@@ -138,19 +145,19 @@ Design approved: not needed: no visible change to the page; no control, label or
 
 ## Slice reached
 
-Slice reached: Step 1: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor` (Save series keeps the series' selection mode, table building and table limit; shown by `tests/E2E/NightsAndSeriesBoardTests.cs` `Saving_a_series_on_the_screen_keeps_its_strategy_and_table_limit`).
-- Screen: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor`
-- API: not needed: `PUT /api/series/{id}` already stores what it is sent.
-- MCP: not needed: `edit_series` already sends and keeps all three.
+Slice reached: Step 1: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor` (Save series keeps the series' selection mode, table building and table limit; `tests/E2E/NightsAndSeriesBoardTests.cs` `Saving_a_series_on_the_screen_keeps_its_strategy_and_table_limit`). Added by Martin: `src/Hosts/GameKnights.Web/Shared/MainLayout.razor` (the series pages show "Organise › Nights and series"; `The_series_pages_show_Organise_Nights_and_series`), `EditPicks.razor` and `PicksPage.razor` (the viewer's own picks are headed "Your picks"; `A_members_own_picks_are_headed_Your_picks`).
+- Screen: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor`, `src/Hosts/GameKnights.Web/Shared/MainLayout.razor`, `src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor/EditPicks.razor`, `src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/PicksPage.razor`
+- API: not needed: `PUT /api/series/{id}` already stores what it is sent; the two added fixes are display only.
+- MCP: not needed: `edit_series` already sends and keeps all three; the added fixes are display only.
 - Data: not needed: the columns exist and are stored correctly.
-
 
 ## Docs reconciled
 
-- docs/specs/: `docs/specs/game-nights/behaviour.md` changed: a series may have its own selection mode, table building strategy and table limit, set through the API or `edit_series`; the Series screen does not show them and saving there keeps them.
-- docs/guides/: not needed: no guide describes the Series screen's fields or these settings.
+- docs/specs/: `docs/specs/game-nights/behaviour.md` changed: a series may have its own selection mode, table building strategy and table limit, set through the API or `edit_series`; the Series screen does not show them and saving there keeps them. `docs/specs/hosts/README.md` changed: the line above each page names its area and menu item, and the series pages are under Nights and series. `docs/specs/selection/behaviour.md` changed: the picks screen is headed with the person's name, and the viewer's own picks "Your picks".
+- docs/guides/: not needed: no guide describes the Series screen's fields, the Organise line or the picks heading.
 - `src/GameNights/README.md` changed: the Series screen entry says saving keeps these three settings; the stale "nor are a selection mode or a table limit per series or night" is removed (they are built).
-- Root `README.md`: not needed: it does not describe series settings.
+- `src/Selection/README.md`, `src/Hosts/README.md`: not needed: neither describes the picks heading or the Organise line.
+- Root `README.md`: not needed: it describes neither.
 
 ## Feature check
 
