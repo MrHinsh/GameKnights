@@ -1,11 +1,10 @@
 # 14 Issue drafts
 
 Drafts for GitHub issues from the open findings, as of the re-check on 2026-12-15. None have been filed.
-Fixed findings are left out: UX-0002, -0003, -0005, -0006, -0007 and -0012.
+Fixed findings are left out: UX-0002, -0003, -0005, -0006, -0007 and -0012. UX-0015 is withdrawn: Martin confirmed approved, matched account names are fine.
 Labels come from the repo's existing set only.
 
 **Before filing:** the repo is public.
-- UX-0015 names no one on purpose. Keep the name out of the issue.
 - UX-0016 concerns a sign-in route. Check it privately first, then file it.
 
 ---
@@ -90,19 +89,6 @@ On desktop, Past nights, Collection and Stats sit in the right of the header. La
 
 **Acceptance criteria**
 - [ ] The design states what Home does when two nights are active.
-
----
-
-## 8. Check a name on the live site that isn't from the scenario
-**Labels:** `bug`, `question`
-**Finding:** UX-0015 (High, privacy)
-
-An organiser account on the live site carries a name that isn't in `tests/assets/senario-democracy-01.json`. It may be a real person's sign-in name. The name is in the private assessment notes. Don't write it here.
-
-**Acceptance criteria**
-- [ ] Martin confirms who it is.
-- [ ] If it's real, the live site shows only placeholder names.
-- [ ] New account holders choose a display name rather than taking the name from their sign-in provider.
 
 ---
 

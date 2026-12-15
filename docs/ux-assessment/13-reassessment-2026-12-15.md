@@ -39,7 +39,7 @@ Structure checks were re-run on 20 routes: all have `lang`, one h1, alt text, na
 
 ## New findings
 
-### UX-0015 A name not in the scenario appears on the live site — High (privacy), confidence Medium
+### UX-0015 A name not in the scenario appears on the live site — High (privacy), confidence Medium — **Withdrawn 2026-12-15:** Martin confirmed approved, matched account names are fine.
 - **Fact:** "Lauren Monaghan" is an account holder and organiser in Members. They're offered as a choice in System admins, and shown as the host of Table 1 on Monday 7 December.
 - **Fact:** The name isn't in `tests/assets/senario-democracy-01.json`. Every other name follows the scenario's pattern.
 - **Judgement:** It is probably a real person's sign-in name. The brief says real names must never appear on the site.
