@@ -496,8 +496,9 @@ Built 2026-12-09. These are addresses a browser opens, not API operations.
 | GET | any other page address | — | "Page not found" in the club's layout and theme, answered 404 |
 | GET | /error | — | "Something went wrong", where the host sends a request that failed on the server |
 
-A page that needs an account, opened by someone not signed in, shows "Sign in first" with a link to
-`/sign-in`.
+A page that needs an account, opened by someone not signed in, redirects to `/sign-in`, which
+returns them to that page once signed in (decided by Martin 2026-12-15; there is no "Sign in first"
+page).
 
 ## Library: Collection and want to play (as built 2026-12-10)
 
