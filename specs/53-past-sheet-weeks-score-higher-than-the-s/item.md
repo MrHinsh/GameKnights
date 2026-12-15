@@ -136,11 +136,33 @@ Slice reached: Step 1: an imported past week shows the sheet's points: src/Selec
 - Data: not needed: defaults are never stored; no migration.
 
 ## Docs updated
-- selection: `docs/specs/rules.md`: "A night brought in by the club import counts only the ballots cast on the sheet; no default is added."
-- selection: `docs/specs/selection/behaviour.md`: "A night the club import brought in was never opened for voting, so it counts only the ballots cast on the sheet"
+- selection: `docs/specs/selection/behaviour.md`: "A night the club import brought in was never opened"
 
 ## Docs reconciled
 - docs/specs/: rules.md and selection/behaviour.md changed in this pull request; they now say an imported night counts only the ballots cast on the sheet, no default added. No other page under docs/specs/ states the host-default rule (searched).
 - docs/guides/: not needed: no guide describes host default picks (searched).
 - src/Selection/README.md: not needed: it does not describe the host-default rule.
 - README.md (root): not needed: it does not describe scoring rules.
+
+## Feature check
+Run locally on head 35aa939 (this worktree's GameKnights.Host on http://localhost:5183; Build.ps1 -Target Run could not bind, because port 5080 is held by another checkout's host), scenario file imported through Admin › Import, signed in as the sample organiser.
+- Build tables, imported past night 2025-04-21, desktop (1366x900): works: Slay the Spire 20.5, Black Orchestra 4.5, Finspan 1, equal to the sheet's Vote Stats (main gave 23.5, 6.5, 2.0). Matches the design canvas (board 16): no layout change. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-silly-hermann-f79975\c9565444-9201-4f59-a9c5-6ebb41a79c05\tool-results\mcp-Claude_Browser-blob-1797350566854-lrngfu.jpg
+- Build tables, same night, phone (375x812): works: Slay the Spire 20.5 in Games by points. Matches the design canvas. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-silly-hermann-f79975\c9565444-9201-4f59-a9c5-6ebb41a79c05\tool-results\mcp-Claude_Browser-blob-1797350593656-gm77wp.jpg
+- Live nights still count host defaults: covered by E2E HostAfterVotingTests (passed on 35aa939); no screen changed, so no other journey feature is affected.
+Confidence: 90%
+Reasons:
+- The imported week's points equal Vote Stats on the screen at phone and desktop, and the golden master passes over all 2,551 games.
+- A live night's defaults are checked only by E2E HostAfterVotingTests, not by hand.
+
+## Output done evidence
+
+# Output Done: #53
+- Automated: full suite 1554 (1478 passed, 0 failed, 76 skipped); golden master passes with no skip; Selection unit tests 81/81; E2E 381 (305 passed, 0 failed) on 35aa939, proof recorded.
+- Manual: imported 2025-04-21 week scores Slay the Spire 20.5, Black Orchestra 4.5, Finspan 1 on Build tables at desktop and phone, equal to Vote Stats.
+- Not checked by hand: a live night's host defaults (covered by E2E HostAfterVotingTests only).
+Confidence: 90%
+Reasons:
+- The imported week's points equal Vote Stats on the screen at phone and desktop, and the golden master passes over all 2,551 games.
+- A live night's defaults are checked only by E2E HostAfterVotingTests, not by hand.
+
+
