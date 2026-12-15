@@ -6,8 +6,6 @@ metadata:
   author: nkdAgility
   source: engineering-checks:commands/arch-check.md
   version: 0.1.0
-user-invocable: true
-disable-model-invocation: false
 ---
 
 # Architecture check
