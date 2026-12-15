@@ -4,6 +4,8 @@ paths:
   - src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs
   - tests/Api/GameNights/**
   - tests/Integration/PrivacyTests.cs
+  - docs/specs/rules.md
+  - docs/guides/members.md
   - specs/42-decide-whether-visitors-may-see-every-me/**
 ---
 
@@ -23,8 +25,10 @@ Run: 62698837
 - Prior decision: Q24 in `docs/archive/001-first-slice/decisions-2026-12-13.md`: public views use first names, organiser views may show full names. It said nothing about members-only pages.
 
 ## Reproduction
-Reproduced on: the deployed test site, anonymous GET of the club-link nights API (2026-12-15).
-On the test site (main, deployed), with no sign-in, `GET /api/n/{club link}/nights` returned `knownNames` with 273 entries, all 273 with a surname, none an account holder. Cause in code: `OpenLinkScreen.LinkView` (line 433) passes a name-only member's `DisplayName` through unchanged. Names were counted, not recorded.
+
+1. On the deployed test site, with no sign-in, `GET /api/n/{club link}/nights`.
+2. `knownNames` holds 273 entries, all with a surname, none an account holder (counted, not recorded; per item.md).
+3. The same view feeds the club-link page, the API and the MCP tools (`get_night`, `list_upcoming_nights`).
 
 ## Scope
 - In: the club-link night and nights-list reads (`KnownNames`, `RegisteredPeople`, and the person returned when a name is added or registered) show every person by short name, using the existing `ShortNames` rule. One change in `OpenLinkScreen` covers the web page, the API operation and the MCP tools, which all read the same view.
@@ -88,3 +92,48 @@ Open findings: 0
 - XIII No Design, No Page: not affected (no markup change).
 - XIV The App Carries the Workflow: not affected.
 - XV Free and Open Source: not affected.
+## Spec
+
+Working spec: `specs/42-decide-whether-visitors-may-see-every-me/assessment.md` (the bug assessment the operator approves).
+
+## Cause
+
+Cause: The first-name rule is applied by kind of person (accounts only), not as one policy for everything the club link shows. Name-only members were assumed to have typed what they want shown. Confidence: high (code read plus the item's reproduction on the test site; I did not re-run the request).
+
+The first-name rule is applied by kind of person (accounts only), not as one policy for everything the club link shows. Name-only members were assumed to have typed what they want shown. Confidence: high (code read plus the item's reproduction on the test site; I did not re-run the request).
+
+
+## Proposed fix
+
+Fix: Preferred: In OpenLinkScreen, build one ShortNames clash set per page covering name-only members, registered people and hosts. Use it for KnownNames, RegisteredPeople and the person returned by add and register, and in the "account-holder" refusal. Lengthen the surname initial ("Bella Ki." / "Bella Ko.") only where first name and initial still clash. Stored names stay unchanged. One change covers screen, API and MCP, so parity holds in one commit. Record the decision in the spec (rules.md) and say in the welcome text and members guide who sees what.
+
+**Preferred**: In `OpenLinkScreen`, build one `ShortNames` clash set per page covering name-only members, registered people and hosts. Use it for `KnownNames`, `RegisteredPeople` and the person returned by add and register, and in the "account-holder" refusal. Lengthen the surname initial ("Bella Ki." / "Bella Ko.") only where first name and initial still clash. Stored names stay unchanged. One change covers screen, API and MCP, so parity holds in one commit. Record the decision in the spec (rules.md) and say in the welcome text and members guide who sees what.
+
+**Alternatives**:
+- Keep full names for name-only members and say so in the welcome text. This is the issue's second branch, but it contradicts rules.md and the members guide and leaves accounts and name-only members treated differently.
+- Make the list searchable (type to find) instead of listed. A larger change that needs a design, and it still exposes names.
+
+**Files likely to change**:
+- `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs`
+- `docs/specs/rules.md`, `docs/guides/members.md`, and the reconciled spec, plan and contracts (per AGENTS.md)
+- `tests/Api/GameNights/**`, `tests/Integration/PrivacyTests.cs`
+
+**Tests to add or update**:
+- API: both club-link reads (nights list, night) contain no name-only member's full name.
+- Clash and lengthened-initial cases; one person reads the same in every list on the page.
+- `PrivacyTests` extended to name-only members; a parity test covering the MCP tools.
+
+## End-to-end scenarios
+- `OpenLinkJourneyTests` (club link, no sign-in): the "Pick your name" list and registered list show "Bella" or "Bella Ki."/"Bella Ko." on a clash, never a name-only member's full name.
+- `PrivacyTests` (E2E): someone holding only the club link sees no full surname for a name-only member on the nights list or night page, at phone and desktop width.
+- `SameFirstNameTests`: two people sharing a first name read the same short name in every list on the page, and the person returned by add and register matches the list.
+- `McpJourneyTests`: `get_night` and `list_upcoming_nights` return the same short names as the club-link page and API.
+
+Design approved: not needed: no markup or layout changes; only the name text the existing views carry changes.
+
+## Code check
+Checked against main at 2acd111.
+- Club link shows name-only members by first name: not built (`OpenLinkScreen.cs` `LinkView` passes `DisplayName` whole).
+- One clash set per club-link page, lengthened initial on a shared initial: not built (`ShortNames` gives identical labels on a shared initial).
+- Returned person and account-holder refusal by short name: not built (`LinkView`; `OpenLinkScreen.cs` refusal uses `DisplayName`).
+- Rule wording in rules.md and members guide: not built.
