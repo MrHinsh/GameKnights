@@ -147,7 +147,7 @@ MIT licensed, with no fees or ads. Each club pays its own hosting and uses its o
 
 - Work follows the Definition of Workflow in `.specify/memory/workflow.json`; each item is checked
   against these principles when it is refined and again when it is specified, and each plan runs
-  the Constitution Check and justifies any deviation.
+  the Constitution Check and justifies any deviation. Each item reconciles the docs, the guides and every README it affects before it merges.
 - Definition of done: a change is done when its rules have unit or property tests, the
   architecture tests pass, any affected journey passes end to end, migrations apply to a copy of
   production data, and `./Build.ps1 -Target E2E` passes locally and in CI, and the deployed app
@@ -175,7 +175,7 @@ MIT licensed, with no fees or ads. Each club pays its own hosting and uses its o
   governance, MINOR for new principles or sections, PATCH for wording fixes.
 - Every spec, plan and review checks compliance with the principles and architecture rules.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-15
+**Version**: 3.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-15
 
 3.0.0 adds principles VI to XV (each now stated once, replacing the matching architecture and
 workflow bullets), makes this constitution primary over the design doc, and checks every item

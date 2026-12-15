@@ -467,6 +467,11 @@
           "name": "Feature check",
           "type": "confidence",
           "message": "the Feature check is below the minimum confidence"
+        },
+        {
+          "message": "no 'Docs reconciled' section: for each of docs/specs/, docs/guides/, the README.md of every src/ folder the change touches, and the root README.md, either the file changed in this pull request and what it now says, or 'not needed: <reason>'; any doc left out of step with the change keeps the section open",
+          "type": "section",
+          "name": "Docs reconciled"
         }
       ]
     },
