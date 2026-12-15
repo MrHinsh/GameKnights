@@ -183,3 +183,8 @@ Confidence: 86%
 - Used by hand on the local app: Save series unchanged keeps the series; the Organise line shows on the Series page.
 
 Confidence: 88%
+
+## Blind review
+
+Reviews of the diff from aba0bc6: the first found three minor points (the "You" literal, the Scope list, the whole-spec record) and the second two record points (the Design line, Docs updated); all fixed. The third, of 27c7075, found none.
+
