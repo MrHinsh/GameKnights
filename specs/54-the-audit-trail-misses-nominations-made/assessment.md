@@ -47,13 +47,16 @@ The nominate and withdraw operations in Selection never learned about the channe
 
 ## Proposed Remediation
 
-**Fix:** every `INominate` method takes the host and the actor separately, with a required `Channel`, as `IRegister` and `IRankOfferedGames` already do. The host is used for the "is it yours" check, unchanged, so what the club link allows does not change. The actor and channel are used only for the audit row.
+**Fix:** every `INominate` method takes the host and the actor separately, with a required `Channel`, as `IRegister` and `IRankOfferedGames` already do. What anyone may do does not change. Permission follows the shape of `Permissions.CheckAsync` (`GameNightsApplication.cs:46-70`):
+  - Allowed when the actor is an organiser; or the channel is the club link and the host is a name-only person; or the actor is the host.
+  - Otherwise refused as today: "not-yours", or "organisers-only" for nominating for a member.
+  - An organiser's right to act after voting closes still comes from the actor.
 - A nomination someone makes for themselves raises a new audited `Nominated` event with Actor and Channel. `GamesOffered` stays a plain event, so its live-count and sign-up handlers are unchanged.
 - Nominating for someone else raises `NominatedForMember` only, with no second `Nominated` row.
 - The Proxy rule is the one registration and votes use (`GameNightsApplication.cs:125`, `SelectionApplication.cs:213-215`): Proxy only when the actor is an organiser, is not the host, and the channel is not Import. Otherwise the channel passed is recorded. This applies to `Nominated`, `NominationWithdrawn`, `NominationChanged` and `NominationPreferred`.
 - Which event a nomination raises:
   - a host for themselves: `Nominated` (SignedIn, or OpenLink through the club link);
-  - an organiser for a member: `NominatedForMember` only (Proxy);
+  - an organiser for a member, signed in or through the club link: `NominatedForMember` only (Proxy);
   - a signed-in non-organiser through the club link for a name-only person: `Nominated`, OpenLink, with the signed-in person as Actor;
   - the import: `Nominated`, Channel Import, with the importer as Actor.
 - Mark preferred raises an audited `NominationPreferred` event.
@@ -80,6 +83,7 @@ The nominate and withdraw operations in Selection never learned about the channe
 **Tests:**
 - Through `OpenLinkScreen` and the signed-in host call, not the use cases directly: nominate, change, withdraw and mark preferred. Each reads the audit trail back and checks Origin and Actor.
 - An organiser withdrawing for a member is recorded as Proxy, and an organiser nomination for a member appears once, as Proxy.
+- A signed-in non-organiser is refused on the for-member nominate and withdraw routes, and on changing another member's nomination.
 - A signed-in non-organiser changes and withdraws a name-only person's nomination through the club link. It is allowed as today, and recorded as OpenLink with the signed-in person as Actor.
 - A club import gives one Import row per nomination, with the importer as Actor.
 - `AuditTrailCoverageTests` gains the same cases. Unit tests cover each event's channel.
