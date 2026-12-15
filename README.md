@@ -1,12 +1,13 @@
 # GameKnights
 
-## Scope and acceptance
-
-Slice 1 now uses the 46 approved decisions: accountless multi-browser notices, confirmed separate contact email with organiser status-only visibility, organiser Markdown messaging, additive history import/versioned portable export, full recovery backups (weekly Tuesday03:00 club-local/30days) and a configurable soft table-size target four. These are requirements and delivery gaps, not claims newly implemented. After each visual approval, reconcile and commit the validated approved documentation before showing another design. Local built phone/desktop approval precedes separately authorised push/deployment; R01/R02 visuals are approved and the remaining candidates are DRAFT.
-
-[Approved decisions](docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
-
 A web app that runs a board game club's game nights from end to end. Built first for South Side Board Games (SSBG) in Glasgow, about 50 people a week, and open source so any club can run its own copy.
+
+## Scope and status
+
+- **Built:** described by system in [docs/specs/](docs/specs/README.md), with guides for each audience in [docs/guides/](docs/guides/README.md).
+- **Not built yet:** [Feature issues](https://github.com/MrHinsh/GameKnights/issues?q=type%3AFeature), with [Bugs](https://github.com/MrHinsh/GameKnights/issues?q=type%3ABug) and [Product Backlog Items](https://github.com/MrHinsh/GameKnights/issues?q=type%3A%22Product%20Backlog%20Item%22) for what is built but wrong or still to finish. Features are sliced into work when they are pulled.
+- **How work is done:** every change is an item that moves through the workflow in `.specify/memory/workflow.json`, checked against the [constitution's principles](.specify/memory/constitution.md#core-principles); no page is built until its design is approved, and nothing merges until its tests pass and its features have been checked on phone and desktop.
+- **History:** the first slice's spec, plan, tasks and decisions are kept in [docs/archive/](docs/archive/README.md).
 
 ## Why
 
