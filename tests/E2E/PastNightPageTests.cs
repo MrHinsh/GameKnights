@@ -60,7 +60,7 @@ public sealed class ScenarioApp : IAsyncLifetime
 
             // This week's night, with its nominations, gets its tables built and published, then moves back to
             // 2 December: some of its offered games got no table.
-            var night = (await sp.GetRequiredService<IGameNightQueries>().GetCurrentAsync(ct))!.Id;
+            var night = (await ScenarioNight.GetAsync(sp, ct)).Id;
             var arrange = sp.GetRequiredService<IArrangeSeating>();
             Assert.True((await arrange.BuildAsync(night, "Borda", null, organiser, ct)).IsSuccess);
             Assert.True((await arrange.PublishAsync(night, organiser, ct)).IsSuccess);

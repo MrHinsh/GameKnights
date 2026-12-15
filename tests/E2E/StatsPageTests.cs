@@ -67,7 +67,7 @@ public sealed class StatsApp : IAsyncLifetime
             var sp = scope.ServiceProvider;
             OrganiserId = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
             Organiser = (await sp.GetRequiredService<IPeopleQueries>().GetManyAsync([OrganiserId], ct))[OrganiserId].DisplayName;
-            var night = (await sp.GetRequiredService<IGameNightQueries>().GetCurrentAsync(ct))!;
+            var night = await ScenarioNight.GetAsync(sp, ct);
             Published = night.Id;
             Year = StatsPeriod.Of(night.Date.Year);
 

@@ -135,19 +135,39 @@ public sealed class ClubExportScreen(
     }
 
     /// <summary>
-    /// The active night (the next not closed or cancelled): who nominated what (the preferred game first), everyone
-    /// registered, and each ballot by BGG id. Null when there is none.
+    /// The active night: the soonest upcoming night with nominations, ballots or registrations, else the next not
+    /// closed or cancelled (an empty one-off before the weekly night must not leave the week's entries out). Who
+    /// nominated what (the preferred game first), everyone registered, and each ballot by BGG id. Null when there is none.
     /// </summary>
     private async Task<(CurrentData? Data, IReadOnlyList<GameId> Games)> CurrentAsync(
         Func<PersonId, string?> name, Dictionary<GameId, GameDto> known, CancellationToken ct)
     {
-        if (await nights.GetCurrentAsync(ct) is not { } night)
+        GameNightDto? night = null;
+        IReadOnlyList<GameKnights.Selection.Contracts.OfferedGameDto> offered = [];
+        IReadOnlyList<GameKnights.Selection.Contracts.BallotDto> ballots = [];
+        foreach (var n in (await nights.GetUpcomingAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled))
         {
-            return (null, []);
+            offered = await selection.GetOfferedGamesAsync(n.Id, ct);
+            ballots = await selection.GetBallotsAsync(n.Id, ct);
+            if (offered.Count > 0 || ballots.Count > 0 || (await nights.GetRegistrationsAsync(n.Id, ct)).Count > 0)
+            {
+                night = n;
+                break;
+            }
         }
 
-        var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
-        var ballots = await selection.GetBallotsAsync(night.Id, ct);
+        if (night is null)
+        {
+            if (await nights.GetCurrentAsync(ct) is not { } next)
+            {
+                return (null, []);
+            }
+
+            night = next;
+            offered = await selection.GetOfferedGamesAsync(night.Id, ct);
+            ballots = await selection.GetBallotsAsync(night.Id, ct);
+        }
+
         var ids = offered.Select(o => o.GameId).Concat(ballots.SelectMany(b => b.Ranks.Concat(b.Ok))).Distinct().ToList();
         foreach (var (id, game) in await games.GetManyAsync(ids.Where(id => !known.ContainsKey(id)).ToList(), ct))
         {
