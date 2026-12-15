@@ -208,6 +208,13 @@
         public string Schedule { get; set; } = "";
         public List<SkippedDateDto> Skipped { get; set; } = [];
         public bool Ended { get; set; }
+        /// <summary>
+        /// Not on this screen: kept from the series opened and sent back on Save, so saving here never clears them (#51).
+        /// A new series has none, so it takes the club's.
+        /// </summary>
+        public string? SelectionMode { get; set; }
+        public string? TableBuilding { get; set; }
+        public int? Tables { get; set; }
     }
 
     private IReadOnlyList<GameNightSeriesDto>? List;
@@ -308,6 +315,7 @@
             Name = s.Name, Venue = s.Venue, EveryWeeks = s.EveryWeeks, Monthly = s.WeekOfMonth is not null, WeekOfMonth = s.WeekOfMonth ?? 1, Weekday = s.Weekday, StartTime = s.StartTime, ClosingTime = s.ClosingTime,
             FirstNight = s.FirstNight, LastNight = s.LastNight, Capacity = s.Capacity, UseClubSchedule = s.PhaseSchedule is null,
             Schedule = s.PhaseSchedule is null ? "" : PhaseRules.Format(s.PhaseSchedule), Skipped = (s.Skips ?? s.SkippedDates.Select(d => new SkippedDateDto(d, null)).ToList()).ToList(), Ended = s.Ended,
+            SelectionMode = s.SelectionMode, TableBuilding = s.TableBuilding, Tables = s.Tables,
         };
     }
 
@@ -331,7 +339,8 @@
 
     private SeriesRequest Request() => new(
         Form!.Name, Form.Weekday, Form.EveryWeeks, Form.StartTime!.Value, Form.ClosingTime, Form.Venue, Form.Capacity, Form.FirstNight, Form.LastNight,
-        Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule), Form.Monthly ? Form.WeekOfMonth : null);
+        Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule), Form.Monthly ? Form.WeekOfMonth : null,
+        Form.SelectionMode, Form.TableBuilding, Form.Tables);
 
     private async Task Save()
     {
