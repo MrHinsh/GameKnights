@@ -9,18 +9,12 @@
 param([string]$Resume = '', [switch]$ListAllowed, [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = 'Stop'
 $allowed = @(
-    'PowerShell(.specify/scripts/powershell/check-prerequisites.ps1 *)'
-    'PowerShell(.specify/scripts/powershell/check-prerequisites.ps1)'
-    'PowerShell(.specify/scripts/powershell/create-new-feature.ps1 *)'
-    'PowerShell(.specify/scripts/powershell/create-new-feature.ps1)'
-    'PowerShell(.specify/scripts/powershell/resolve-template.ps1 *)'
-    'PowerShell(.specify/scripts/powershell/resolve-template.ps1)'
-    'PowerShell(.specify/scripts/powershell/setup-plan.ps1 *)'
-    'PowerShell(.specify/scripts/powershell/setup-plan.ps1)'
-    'PowerShell(.specify/scripts/powershell/setup-tasks.ps1 *)'
-    'PowerShell(.specify/scripts/powershell/setup-tasks.ps1)'
-    'PowerShell(.specify/extensions/engineering-checks/scripts/retro-transcript.ps1 *)'
-    'PowerShell(.specify/extensions/engineering-checks/scripts/retro-transcript.ps1)'
+    'PowerShell(*.specify/scripts/powershell/check-prerequisites.ps1*)'
+    'PowerShell(*.specify/scripts/powershell/create-new-feature.ps1*)'
+    'PowerShell(*.specify/scripts/powershell/resolve-template.ps1*)'
+    'PowerShell(*.specify/scripts/powershell/setup-plan.ps1*)'
+    'PowerShell(*.specify/scripts/powershell/setup-tasks.ps1*)'
+    'PowerShell(*.specify/extensions/engineering-checks/scripts/retro-transcript.ps1*)'
     'PowerShell(*.specify/extensions/engineering-checks/scripts/docs-check.ps1*)'
     'Read'
     'Glob'
@@ -76,7 +70,9 @@ try {
 $allowed = @($allowed | Select-Object -Unique)
 # -ListAllowed prints what agent steps may do, and runs nothing.
 if ($ListAllowed) { $allowed; exit 0 }
-$env:SPECKIT_INTEGRATION_CLAUDE_EXTRA_ARGS = '--allowedTools ' + (($allowed | ForEach-Object { '"' + $_ + '"' }) -join ' ')
+# A .ps1 run directly always needs approval, whatever the allow list says, so steps run scripts through pwsh -File (#354).
+$scriptRule = 'Run every .ps1 script as pwsh -NoProfile -File <script> <arguments>, never directly (.specify/...ps1, & ..., .\...). Make that call a command on its own, with nothing else in it: no ;, no if, no pipe.'
+$env:SPECKIT_INTEGRATION_CLAUDE_EXTRA_ARGS = '--allowedTools ' + (($allowed | ForEach-Object { '"' + $_ + '"' }) -join ' ') + " --append-system-prompt '$scriptRule'"
 # Marks every agent the run starts as a workflow step, so chat-only hooks leave it alone.
 $env:NKDA_STEP = '1'
 $spec = 'git+https://github.com/github/spec-kit.git@v1.5.0'

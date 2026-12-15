@@ -1,0 +1,41 @@
+name: Bug
+description: Something built doesn't work as it should. For project members.
+type: Bug
+body:
+  - type: input
+    id: discussion
+    attributes:
+      label: Discussion
+      description: The Discussion this came from, if any.
+      placeholder: https://github.com/MrHinsh/GameKnights/discussions/…
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who it affects
+      multiple: true
+      options: [Members, Hosts, Organisers, System admins, AI assistant (MCP), Clubs hosting their own copy]
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      multiple: true
+      options: [Phone, Desktop, API, MCP]
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the footer of any page, for example v0.0.336 (ce8ce9f).
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or steps
+      description: Never include real members' names, emails or BGG usernames.

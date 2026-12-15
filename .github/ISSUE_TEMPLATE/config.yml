@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a bug or suggest a feature
+    url: https://github.com/MrHinsh/GameKnights/discussions
+    about: Not a project member? Start a Discussion, and a member will turn it into an issue.
+  - name: Report a security problem
+    url: https://github.com/MrHinsh/GameKnights/security/advisories/new
+    about: Report it privately. Please don't open a public issue or Discussion.
