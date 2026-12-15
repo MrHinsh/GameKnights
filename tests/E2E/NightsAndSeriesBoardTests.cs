@@ -90,6 +90,118 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
+    /// <summary>
+    /// Bug #51: saving a series on the Series screen keeps the selection mode, table building and table limit set
+    /// through the API, though the screen does not show them.
+    /// </summary>
+    [Fact]
+    public async Task Saving_a_series_on_the_screen_keeps_its_strategy_and_table_limit()
+    {
+        using var scope = app.Services.CreateScope();
+        var ct = TestContext.Current.CancellationToken;
+        var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+        var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+        var first = DateOnly.FromDateTime(DateTime.Today.AddMonths(8));
+        const string name = "Bug 51 series";
+        var created = await schedule.CreateSeriesAsync(new GameKnights.GameNights.Contracts.SeriesRequest(
+            name, first.DayOfWeek, 1, new(19, 0), new(23, 0), null, null, first, null, null,
+            SelectionMode: "Democracy", TableBuilding: "Borda", Tables: 3), organiser, ct);
+        var id = created.Value!.Id;
+        try
+        {
+            var page = await OrganiserAsync("/organiser/series", 1280, 900);
+            await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
+            await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name + " renamed");
+            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+            await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
+            await save.ScrollIntoViewIfNeededAsync();
+            await save.ClickAsync();
+            await Assertions.Expect(page.GetByText($"{name} renamed saved.")).ToBeVisibleAsync();
+
+            // Read it back in a fresh scope, so nothing tracked from creating it is returned instead.
+            using var after = app.Services.CreateScope();
+            var series = (await after.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>()
+                .ListSeriesAsync(organiser, ct)).Value!.Single(s => s.Id == id);
+            Assert.Equal(name + " renamed", series.Name);
+            Assert.Equal("Democracy", series.SelectionMode);
+            Assert.Equal("Borda", series.TableBuilding);
+            Assert.Equal(3, series.Tables);
+        }
+        finally
+        {
+            // Put the sample club back: end the series and cancel its open night.
+            await schedule.EndSeriesAsync(id, organiser, ct);
+            foreach (var night in (await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetUpcomingAsync(ct))
+                         .Where(n => n.SeriesId == id))
+            {
+                await schedule.CancelAsync(night.Id, organiser, ct);
+            }
+        }
+    }
+
+    /// <summary>#51: the series pages sit under "Nights and series" in the Organise line, as board Series draws it.</summary>
+    [Fact]
+    public async Task The_series_pages_show_Organise_Nights_and_series()
+    {
+        var page = await OrganiserAsync("/organiser/series", 1280, 900);
+        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Nights and series");
+
+        using var scope = app.Services.CreateScope();
+        var ct = TestContext.Current.CancellationToken;
+        var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+        var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+        var first = DateOnly.FromDateTime(DateTime.Today.AddMonths(9));
+        var id = (await schedule.CreateSeriesAsync(new GameKnights.GameNights.Contracts.SeriesRequest(
+            "Bug 51 crumb series", first.DayOfWeek, 1, new(19, 0), new(23, 0), null, null, first, null, null), organiser, ct)).Value!.Id;
+        try
+        {
+            await page.GotoAsync($"{app.BaseUrl}/organiser/series/{id}/policies");
+            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Nights and series");
+        }
+        finally
+        {
+            // Put the sample club back: end the series and cancel its open night.
+            await schedule.EndSeriesAsync(id, organiser, ct);
+            foreach (var night in (await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetUpcomingAsync(ct))
+                         .Where(n => n.SeriesId == id))
+            {
+                await schedule.CancelAsync(night.Id, organiser, ct);
+            }
+        }
+    }
+
+    /// <summary>#51: a signed-in member's own picks are headed "Your picks", never "You's picks".</summary>
+    [Fact]
+    public async Task A_members_own_picks_are_headed_Your_picks()
+    {
+        // Dana has an account and has not signed up, so the app names them "You" on their own picks page.
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
+        // A night of its own, so Dana has not signed up for it.
+        using var scope = app.Services.CreateScope();
+        var ct = TestContext.Current.CancellationToken;
+        var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+        var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+        var night = (await schedule.CreateOneOffAsync(new GameKnights.GameNights.Contracts.OneOffNightRequest(
+            DateOnly.FromDateTime(DateTime.Today.AddDays(43)), new(18, 0), null, "Bug 51 night", null, null), organiser, ct)).Value!;
+        try
+        {
+            var path = $"{app.ClubLinkPath}/nights/{night.Id.Value}";
+            var me = await page.EvaluateAsync<string>($"async () => (await (await fetch('/api{path}')).json()).signedInAs");
+            await page.GotoAsync($"{app.BaseUrl}{path}/picks/{me}");
+            await Assertions.Expect(page.Locator("h1#mine")).ToHaveTextAsync("Your picks");
+            await Assertions.Expect(page).ToHaveTitleAsync(new System.Text.RegularExpressions.Regex("Your picks"));
+        }
+        finally
+        {
+            // Put the sample club back.
+            await schedule.CancelAsync(night.Id, organiser, ct);
+        }
+    }
+
     [Theory]
     [InlineData(1280, 900, "oneoff-1280.png")]
     [InlineData(375, 812, "oneoff-375.png")]
