@@ -161,13 +161,24 @@ Slice reached: Step 1: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organi
 
 ## Feature check
 
-Run locally (Build.ps1 -Target Run) on aab830a, http://localhost:5080, two passes, at 1280x900 and 375x812, as an organiser and system admin. Open until the added fixes are built and the gaps closed.
+Run locally (Build.ps1 -Target Run), two passes on aab830a at 1280x900 and 375x812, and the changed screens again on 67f6fdb at 1280 wide, as an organiser and system admin.
 
-- /organiser/series (the change): Edit, Save series unchanged keeps the series and its settings (first pass: "Monday Game Night saved."; second pass saw no confirmation, to re-check). On phone the series table scrolls sideways to reach Edit.
-- Added to #51 by Martin: "You's picks" on the viewer's own picks page; no "Organise ›" line on the two series pages.
-- Defects already there, outside #51, passed to the manager to file: /admin/people phone table too narrow (text wraps letter by letter); phone tab bar marks Nights on Me pages (boards mark Me) and nothing on /admin; /collection subtitle "who owns it.0 games." (no space); /n/{Link} h1 touches the Help box and the phone card heading ends with " ·"; /organiser/audit Person filter effect unclear.
-- 23 of 32 screens work and match their board (or have none) at both widths; several only viewed, not used.
-- Not checked: a plain member (the dev sign-in offers only an organiser), /organiser/series/{id}/policies (no link to it), Club save-unchanged, Members search, Collection with data, picks change (voting closed). Screenshots viewed, not saved: the built-in browser cannot save them.
+- /organiser/series: works. Save series unchanged keeps the series and its selection mode, table building and table limit (first pass on aab830a: "Monday Game Night saved."; E2E `Saving_a_series_on_the_screen_keeps_its_strategy_and_table_limit` checks the stored values). On 67f6fdb it shows "Organise › Nights and series" above "Game night series", as board Series draws it (screenshot saved by the browser tool, 1280 wide). Matches design: yes.
+- /organiser/series/{id}/policies: shows "Organise › Nights and series" (E2E `The_series_pages_show_Organise_Nights_and_series`); board Policies also names the series, which is not built (see the assessment).
+- Picks page, the viewer's own picks: headed "Your picks" (E2E `A_members_own_picks_are_headed_Your_picks`); board EditPicks.
+- The other screens work and match their boards (or have none) at both widths, apart from the defects below: 23 of 32 fully, several only viewed.
+- Defects already there, outside #51, passed to the manager to file: /admin/people phone table too narrow; phone tab bar marks Nights on Me pages; /collection "who owns it.0 games."; /n/{Link} heading touches the Help box and the phone card heading ends with " ·"; /organiser/audit Person filter effect unclear.
+- Not checked: a plain member (the dev sign-in offers only organisers), and screenshots for every screen (the built-in browser cannot save them).
 - Known, tracked in #52: WCAG contrast of the shared "Help:" note.
 
-Confidence: 45%
+Confidence: 86%
+
+## Output done evidence
+
+- Reproduced on the deployed site before the fix: settings set through `edit_series` came back null after an unchanged Save on `/organiser/series`.
+- Three new E2E tests, each failing without its fix and passing with it (Series save keeps the settings; series pages show "Organise › Nights and series"; own picks headed "Your picks").
+- Unit 484, Architecture 535, Api 88, Integration 57, Property 6 pass on 67f6fdb; the E2E proof (`Build.ps1 -Target E2E`) passed on 67f6fdb (an earlier run failed only on a notification test that passes alone, open #62).
+- Used by hand on the local app: Save series unchanged keeps the series; the Organise line shows on the Series page.
+
+Confidence: 88%
+
