@@ -172,10 +172,16 @@ Checked against `main` at 51e9975. Everything the spec asks for is unbuilt:
 - Tests through the screens: not built. `AuditTrailCoverageTests.cs` has no nomination case.
 
 ## Docs updated
-- Selection: `src/Selection/README.md`: "Every `INominate` call names who acts and through which channel"
-- Selection: `docs/specs/selection/behaviour.md`: "Every nomination, preferred mark, change and withdrawal is in the audit trail"
-- Membership: `docs/specs/membership/behaviour.md`: "Hosting is audited"
-- Docs unchanged: root README and `src/README.md`: they already say the audit trail shows who did what, when and how. `docs/specs/rules.md`: Audit already says every auditable change records how it was made. `/speckit-analyze`: not applicable, a Bug item has no plan or tasks.
+- selection: `docs/specs/selection/behaviour.md`: Every nomination, preferred mark, change and withdrawal is in the audit trail
+- membership: `docs/specs/membership/behaviour.md`: Hosting is audited
+- hosts: `docs/specs/hosts/README.md`: The club link's host call passes Selection who acts and how
 
-## Slice reached
-- Step 1: reached in daa4d9e. The use cases take the actor and channel, the screens pass them, and NominationAuditTests reads each change back from the audit trail.
+## Docs reconciled
+- docs/specs/: changed. `selection/behaviour.md` says every nomination, preferred mark, change and withdrawal is audited with who and how; `membership/behaviour.md` lists the hosting audit kinds; `hosts/README.md` says the club link, import and seeds pass the actor and channel. `rules.md` not needed: its Audit section already says every auditable change records how it was made. `lexicon.md` not needed: "Audit trail", "Origin" and "Club link" are unchanged.
+- docs/guides/: not needed: no guide describes the host call's audit rows.
+- src/Selection/README.md: changed: every `INominate` call names who acts and its channel, and the audit kinds.
+- src/Hosts READMEs: not needed: no README under src/Hosts describes nomination auditing; `docs/specs/hosts/README.md` carries it.
+- README.md (root): not needed: "Audit trail: organisers see who did what, when and how" already holds.
+- `/speckit-analyze`: not applicable: a Bug item has no plan.md or tasks.md.
+
+Slice reached: Step 1: Shows: `/organiser/audit` lists the new rows, made true by `src/Selection/GameKnights.Selection/Application/SelectionApplication.cs` (audited events with actor and channel) and `src/Selection/GameKnights.Selection.Contracts/SelectionContracts.cs` (`Nominated`, `NominationPreferred`, channel on withdrawn and changed). Screen: not needed: `/organiser/audit` already lists every audited event. API: `src/Hosts/GameKnights.Api/Screens/HostCallScreen.cs`, `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs`, `src/Hosts/GameKnights.Api/Screens/ClubImport.cs`. MCP: not needed: `get_audit_log` already returns every audited event and the nominate tools call the signed-in operations. Data: not needed: the audit trail saves any `IAuditableEvent`; no table or column changes.
