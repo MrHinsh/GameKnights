@@ -560,7 +560,8 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn);
         return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct));
-    }}
+    }
+}
 
 /// <summary>
 /// A past night's nominations and ballots, written straight as they stood (the club import): no phase, policy or

@@ -97,16 +97,11 @@ Working spec: `specs/53-past-sheet-weeks-score-higher-than-the-s/assessment.md` 
 
 ## Cause
 
-Cause: FR-016a and docs/specs/rules.md:64 give hosts a default ballot on every night, with no scope. Imported nights are scheduled and closed, never opened, so they have no phases (GameNightsApplication.cs:287-293, per item.md). The read path cannot tell "no vote cast on the sheet" from "host has not yet changed their default". Confidence: high.
-
-FR-016a and `docs/specs/rules.md:64` give hosts a default ballot on every night, with no scope. Imported nights are scheduled and closed, never opened, so they have no phases (`GameNightsApplication.cs:287-293`, per item.md). The read path cannot tell "no vote cast on the sheet" from "host has not yet changed their default". Confidence: high.
-
+FR-016a and `docs/specs/rules.md:64` gave hosts a default ballot on every night, with no scope. Imported nights are scheduled and closed, never opened, so they have no phases (`GameNightsApplication.cs:287-293`). The read path could not tell "no vote cast on the sheet" from "host has not yet changed their default".
 
 ## Proposed fix
 
-Fix: Preferred (item.md way out A): defaults count only on a night that was opened for voting, meaning it has a Voting phase. CountingAsync and GetOfferedGamesAsync read the night's phases from Selection's own repository (repo.GetPhasesAsync) and pass that fact to WithHostDefaults. When the night has no Voting phase, only cast ballots count. Nothing is stored, so there is no migration and deployed imports are fixed on read. Rules wording is approved (Q-1): add "A night brought in by the club import counts only the ballots cast on the sheet; no default is added."
-
-**Preferred** (item.md way out A): defaults count only on a night that was opened for voting, meaning it has a Voting phase. `CountingAsync` and `GetOfferedGamesAsync` read the night's phases from Selection's own repository (`repo.GetPhasesAsync`) and pass that fact to `WithHostDefaults`. When the night has no Voting phase, only cast ballots count. Nothing is stored, so there is no migration and deployed imports are fixed on read. Rules wording is approved (Q-1): add "A night brought in by the club import counts only the ballots cast on the sheet; no default is added."
+Way out A: defaults count only on a night that was opened for voting, meaning it has a Voting phase. `Ballot.WithHostDefaults` takes the night's phases, which `CountingAsync` and `GetOfferedGamesAsync` read from Selection's own repository. When the night has no Voting phase, only cast ballots count. Nothing is stored, so there is no migration and deployed imports are fixed on read. Rules wording approved (Q-1).
 
 **Alternatives** (rejected in item.md):
 - B: the import stores empty ballots. Invents data and changes the export.
