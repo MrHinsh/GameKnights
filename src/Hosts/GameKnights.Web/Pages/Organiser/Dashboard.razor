@@ -92,6 +92,12 @@ else
             </div>
         </dl>
 
+        @* R03 (approved 2026-12-15): the night's direct actions. *@
+        <nav class="row dash-actions" aria-label="Tonight's actions">
+            <a class="button" href="@($"/organiser/nights?night={View.GameNightId}")">Night control</a>
+            <a class="button primary" href="/organiser/build-tables">Build tables</a>
+        </nav>
+
         <section class="dash-reminder" aria-labelledby="reminder">
             <div class="dash-reminder-intro">
                 <h2 id="reminder">WhatsApp reminder</h2>
