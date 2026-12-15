@@ -6,8 +6,6 @@ metadata:
   author: nkdAgility
   source: common:commands/confidence.md
   version: 0.1.0
-user-invocable: true
-disable-model-invocation: false
 ---
 
 # Confidence
