@@ -230,11 +230,13 @@ Run locally with Build.ps1 -Target Run on 2026-12-15, signed in as the sample or
 - Dashboard (R03): works; matches the design: Night control and Build tables under the counts; Build tables opens the builder. Phone and desktop, neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797359550703-hyqu5o.jpg
 - Notifications (R05): works; matches the design: browser turn-on panel, email line, per-kind choices. Phone and desktop, neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358592266-x73q0u.jpg
 - Picks (R01): works; matches the design after the fix in 924b6c2 (pick rows on a phone). Pick added CATAN as 3rd; ↑ ↓ Remove are aligned under each name; teach answers and Save are readable. Phone neutral and ssbg, desktop neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358670084-s4hgm0.jpg
-Feature check confidence: 90%: every changed page was used at both widths, and four of the six in the ssbg theme too. The Dashboard and Notifications were not seen by hand in ssbg; the axe test checks their contrast in both themes. It was not checked on a real phone or on the deployed site; AGENTS.md needs that before it goes to Martin.
+Confidence: 90%
+Why: every changed page was used at both widths, and four of the six in the ssbg theme too. The Dashboard and Notifications were not seen by hand in ssbg; the axe test checks their contrast in both themes. It was not checked on a real phone or on the deployed site; AGENTS.md needs that before it goes to Martin.
 
 ## Output done evidence
 - Accessibility: AccessibilityTests pass with no skip, 84 of 84 page checks, phone and desktop.
 - Full end-to-end proof on a35a906: 379 passed, 2 skipped, 0 failed. Affected suites rerun on 924b6c2: 160 of 160.
 - Unit tests 484 of 484, including the theme contrast pairs; architecture tests 535 of 535.
 - Hand check: the Feature check above, which found and fixed three defects the tests had missed.
-Output Done manual validation confidence: 90%: the blind review passed (three minor findings, dealt with), the architecture tests pass, and the change meets the ask when used by hand at both widths. Not yet on the deployed site or a real phone (see .specify/reviews/output-confidence.md).
+Confidence: 90%
+Why: the blind review passed (three minor findings, dealt with), the architecture tests pass, and the change meets the ask when used by hand at both widths. Not yet on the deployed site or a real phone (see .specify/reviews/output-confidence.md).
