@@ -164,7 +164,10 @@
     private bool OnPastNights => Path == "/past-nights" || Path.StartsWith("/past-nights/", StringComparison.Ordinal);
     private bool OnCollection => Path == "/collection";
 
-    private bool Under(string href) => href == "/organiser" ? Path == href : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal);
+    // "Nights and series" covers the series pages too (board Series: "Organise › Nights and series", #51).
+    private bool Under(string href) => href == "/organiser" ? Path == href
+        : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal)
+          || (href == "/organiser/nights" && (Path == "/organiser/series" || Path.StartsWith("/organiser/series/", StringComparison.Ordinal)));
 
     protected override async Task OnInitializedAsync()
     {
