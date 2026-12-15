@@ -249,10 +249,10 @@ Reasons:
 - Not yet used on the deployed site or a real phone.
 
 ## Docs updated
-- game-nights: `docs/specs/game-nights/behaviour.md`: "opens Night control on that night"
-- seating: `docs/specs/seating/behaviour.md`: "A trail at the top, Club → Series → Nights"
-- selection: `docs/specs/selection/behaviour.md`: "Each game has Pick, which adds it as the next rank"
-- membership: `docs/specs/membership/behaviour.md`: "the system admins as cards"
-- notifications: `docs/specs/notifications/behaviour.md`: "No confirmed notification email"
-- stats: `docs/specs/stats/README.md`: "Every tab names a panel on the page"
-- hosts: `docs/specs/hosts/README.md`: "Night control and Build tables"
+- game-nights: `docs/specs/game-nights/behaviour.md`: opens Night control on that night
+- seating: `docs/specs/seating/behaviour.md`: A trail at the top, Club → Series → Nights
+- selection: `docs/specs/selection/behaviour.md`: Each game has Pick, which adds it as the next rank
+- membership: `docs/specs/membership/behaviour.md`: the system admins as cards
+- notifications: `docs/specs/notifications/behaviour.md`: No confirmed notification email
+- stats: `docs/specs/stats/README.md`: Every tab names a panel on the page
+- hosts: `docs/specs/hosts/README.md`: Night control and Build tables
