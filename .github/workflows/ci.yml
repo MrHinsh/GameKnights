@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Build, test and end to end
+      # Fast checks only: unit, property, architecture, API and integration tests.
+      # End-to-end scenarios run as each item's proof before its pull request merges.
+      - name: Build and test
         shell: pwsh
-        run: ./Build.ps1 -Target E2E
+        run: ./Build.ps1 -Target IntegrationTest
