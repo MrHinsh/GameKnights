@@ -1,0 +1,36 @@
+name: Feature
+description: Something the club needs that isn't built yet. For project members.
+type: Feature
+body:
+  - type: input
+    id: discussion
+    attributes:
+      label: Discussion
+      description: The Discussion this came from, if any.
+      placeholder: https://github.com/MrHinsh/GameKnights/discussions/…
+  - type: textarea
+    id: problem
+    attributes:
+      label: The club's problem
+      description: What's hard today, and for whom. Describe the problem, not the solution.
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who it's for
+      multiple: true
+      options: [Members, Hosts, Organisers, System admins, AI assistant (MCP), Clubs hosting their own copy]
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What good looks like
+      description: How we'd know it's solved.
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Principles
+      options:
+        - label: It's no harder than a spreadsheet, keeps fixed rules (not AI) deciding who plays where, and leaves organisers the final say.

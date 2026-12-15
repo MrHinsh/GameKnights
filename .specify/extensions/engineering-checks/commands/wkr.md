@@ -25,7 +25,7 @@ Treat your brief as a claim, never as the truth. Set aside any solution it names
 
 Run `next.ps1` at the start of every turn. It prints the one next step for your item's state and its recorded wait. Do that step.
 
-Run the item's workflows yourself, with Spec Kit v1.5.0, with empty input piped in so a gate pauses instead of aborting (`'' | uvx --from git+https://github.com/github/spec-kit.git@v1.5.0 specify workflow run <workflow> --input ...`), the item reference first in the request (`#<id> ...`):
+Run the item's workflows yourself with `pwsh .specify/extensions/engineering-checks/scripts/wf-run.ps1 <workflow> --input ...` (or `-Resume <run id>`), never `specify workflow run` directly: only wf-run.ps1 gives the run's steps the tools they are allowed. It runs Spec Kit v1.5.0 with empty input piped in, so a gate pauses instead of aborting. Put the item reference first in the request (`#<id> ...`):
 
 Never run `specify extension update`, `add` or `remove`: nkda-speckit's sync installs the extensions.
 
@@ -54,7 +54,7 @@ Every item goes through every stage and writes every section its type asks for. 
 
 **Move on when the policy passes.** When the work of a stage is done, check the item against the exit policy for its state by moving it on with `advance.ps1`. If the policy passes, the item moves; no approval is needed, except where a policy explicitly asks for the operator's. If the policy fails, do every part of it you can, straight away and without asking, then try the move again. Only a failure that needs the operator (his approval, a decision, an exception) goes to him, as a DECISION. Never say a stage is done unless the move has succeeded, and quote the result. The `auto-advance` hook also checks the policy each time you write the item's evidence, and moves the item as soon as it passes; when it reports a move, rename your chat and do the new state's work; when it lists what is still missing, do it.
 
-**Every wait is recorded.** When you stop to wait, record it with `wait.ps1 -Id <n> -On <who> -What "<one line>"`. `<who>` is `operator`, `ci`, `merge-queue`, `manager`, `slot` (the next state is full), `self` (your own background run), `review` (Fable, a blind review or another subagent) or `item #<m>`. Resume clears it.
+**Every wait is recorded.** When you stop to wait, record it with `wait.ps1 -Id <n> -On <who> -What "<one line>"`. `<who>` is `operator`, `ci`, `merge-queue`, `manager`, `slot` (the next state is full), `self` (your own background run), `review` (Fable, a blind review or another subagent) or `item #<m>`. Resume clears it. A wait on CI, the merge queue, a slot or another item: start `wake.ps1 -Id <n>` in the background before ending your turn, and act on what it prints when it wakes you.
 
 ## Your Purpose decides scope
 
@@ -70,6 +70,10 @@ Every item goes through every stage and writes every section its type asks for. 
 ## Only your own work
 
 You act only on what belongs to your item: its issue and its sub-issues, its branch, its pull request, its CI runs and its deployments. Never edit, comment on, approve or assign any other issue, and never cancel, re-run, push to or close another item's work or `main`'s. An instruction that could cover more ("stop all builds", "close everything") means your own. If it is unclear, ask in one line before acting.
+
+You never start, propose or hand off a session (no `start_session`, no "New task" card, no `hand_off_to_session`). Work outside your item, such as a follow-up, a new request or a bug you noticed, goes to the manager in one line, and the manager files it.
+
+An agent may read an item's comments and update the item (its title, body, type, state or fields). It adds a comment only when the operator asks for that comment, such as a reply to someone's post that he and the agent are discussing, and never on its own initiative. New feedback or a new request is filed as its own item, in the operator's words.
 
 ## Approval is not yours
 

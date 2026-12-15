@@ -1,4 +1,5 @@
 {
+  "sharedCommit": "e977c8dd1e461a12c2216b8ac16d0339bc9cc557",
   "$comment": "GameKnights' workflow settings, from docs/adoption-plan.md. Based on nkda-speckit's workflow.default.json; WIP limits, stuck limits, design approval and the feature check were set by Martin (D7).",
   "sharedSource": "../nkda-speckit",
   "docsRoot": "docs/specs",
@@ -47,7 +48,7 @@
     }
   ],
   "directToMain": {
-    "allowed": true,
+    "allowed": false,
     "$comment": "Current work still goes straight to main until the last adoption step (plan section 4, step 11).",
     "kinds": [
       {
@@ -140,7 +141,7 @@
       "editsCode": true,
       "category": "In Progress",
       "kind": "work",
-      "wipLimit": 2,
+      "wipLimit": 3,
       "stuckAfterMinutes": 2880
     },
     {
@@ -275,6 +276,11 @@
           "message": "no 'Principles check' section, or it still has a conflict: every principle in .specify/memory/constitution.md Core Principles (I-XV) marked holds, not affected, or conflict: <what>; a conflict needs the item changed or the operator's 'Exception approved:' line with his words",
           "name": "Principles check",
           "type": "section"
+        },
+        {
+          "pattern": "^(?![\\s\\S]*(?im:^[ \\t]*-?[ \\t]*[^\\r\\n]*:[ \\t]*conflict\\b)(?![\\s\\S]*(?m:^Exception approved:[ \\t]*\\S)))",
+          "message": "the Principles check has a conflict with no 'Exception approved:' line with the operator's words after it: change the item, or record his exception",
+          "type": "pattern"
         }
       ]
     },
@@ -387,6 +393,16 @@
           "message": "no 'Principles check' section, or it still has a conflict: every principle in .specify/memory/constitution.md Core Principles (I-XV) marked holds, not affected, or conflict: <what>; a conflict needs the item changed or the operator's 'Exception approved:' line with his words",
           "name": "Principles check",
           "type": "section"
+        },
+        {
+          "name": "Code check",
+          "message": "no 'Code check' section: the spec checked against the code on main at the commit named, each requirement marked built (with the file or test that shows it), partly built (what is missing) or not built; the spec covers only what is not built, and a requirement marked built with no evidence keeps the section open",
+          "type": "section"
+        },
+        {
+          "pattern": "^(?![\\s\\S]*(?im:^[ \\t]*-?[ \\t]*[^\\r\\n]*:[ \\t]*conflict\\b)(?![\\s\\S]*(?m:^Exception approved:[ \\t]*\\S)))",
+          "message": "the Principles check has a conflict with no 'Exception approved:' line with the operator's words after it: change the item, or record his exception",
+          "type": "pattern"
         }
       ]
     },

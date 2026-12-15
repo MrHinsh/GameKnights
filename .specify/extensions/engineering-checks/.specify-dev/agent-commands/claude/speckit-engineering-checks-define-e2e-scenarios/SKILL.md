@@ -6,8 +6,6 @@ metadata:
   author: nkdAgility
   source: engineering-checks:commands/define-e2e-scenarios.md
   version: 0.1.0
-user-invocable: true
-disable-model-invocation: false
 ---
 
 # Define end-to-end scenarios
