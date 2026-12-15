@@ -155,11 +155,17 @@ Slice reached: Step 1 Shows: true by `src/Hosts/GameKnights.Api/Screens/OpenLink
 ## Output done evidence
 - Automated: full suite on d553b0c: 1,555 tests; the only 3 failures were E2E expectations of the old full names, updated and re-run (E2E 0 failed); Architecture tests pass.
 - Manual, local run of this branch (`Build.ps1 -Target Run`), signed out: added "Quinn Kirkwood", "Quinn Kowalski", "Rowan Tasker" through the club link. `knownNames` returned "Quinn Ki.", "Quinn Ko.", "Rowan"; no entry with a surname. The add call returned the short name.
-- Confidence: 92%. Reasons: cause and fix proven by API, integration and E2E tests and by hand; not yet seen on the deployed site (the gate after merge).
+Confidence: 92%
+Reasons:
+- Cause and fix proven by API, integration and E2E tests and by hand.
+- Not yet seen on the deployed site (the gate after merge).
 
 ## Feature check
 On d553b0c, run locally (`Build.ps1 -Target Run`), signed out:
 - Club link nights list, desktop (1024): works; "Pick your name" shows "Quinn Ki.", "Quinn Ko.", "Rowan"; matches the design canvas (no markup change). Screenshot taken in the session.
 - Club link night page, phone (375x812): works; "Who's coming" shows first names; "Been before? Pick your name" shows "Quinn Ki.", "Quinn Ko.", "Rowan"; matches the design canvas. Screenshot taken in the session.
 - Other journeys: not affected by this change (only name text from `OpenLinkScreen`); covered by the E2E suite, 0 failed.
-- Confidence: 90%. Reasons: the two pages this change touches checked at both widths; the rest of the journey list relies on the E2E run, not a hand check.
+Confidence: 90%
+Reasons:
+- The two pages this change touches checked by hand at phone and desktop width.
+- The rest of the journey list relies on the E2E run, not a hand check.
