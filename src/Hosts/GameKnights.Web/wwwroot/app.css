@@ -1282,3 +1282,9 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .picks-panel .ranked button { min-height: 44px; min-width: 44px; }
 .picks-save { margin-top: 1rem; }
 .picks-save p { margin: .75rem 0 0; }
+@media (max-width: 40rem) {
+  /* R01 on a phone: grip, rank and name on one line; up, down and Remove under them, aligned on every pick. */
+  .picks-panel .ranked li { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr); gap: .5rem; align-items: center; }
+  .picks-panel .ranked li.empty { display: block; }
+  .picks-panel .ranked .pill { justify-self: center; }
+}
