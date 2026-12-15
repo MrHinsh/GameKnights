@@ -539,7 +539,7 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
-        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)));
+        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct));
         return nominations.GroupBy(n => n.GameId)
             .Select(g => new OfferedGameDto(
                 g.Key,
@@ -559,7 +559,7 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, CancellationToken ct)
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn);
-        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)));
+        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct));
     }
 }
 
