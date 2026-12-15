@@ -1,3 +1,4 @@
+using GameKnights.Selection.Domain.Phases;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
@@ -69,10 +70,18 @@ public sealed class Ballot
     /// <summary>
     /// The ballots that count (FR-016a): every cast ballot, and for each host who has not cast one,
     /// a default of their own active nominations, preferred first. Once a host saves picks, their own ballot replaces it.
+    /// A night never opened for voting counts only the ballots cast (SC-005). Opening a night sets up its HostCall and Voting
+    /// phases together (SetUpPhases), so the only nights with no Voting phase are those the club import brought in.
     /// </summary>
     public static IReadOnlyList<Ballot> WithHostDefaults(
-        GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations)
+        GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations,
+        IEnumerable<Phase> phases)
     {
+        if (!phases.Any(p => p.Kind == PhaseKind.Voting))
+        {
+            return cast;
+        }
+
         var voted = cast.Select(b => b.PersonId).ToHashSet();
         var defaults = activeNominations
             .Where(n => !voted.Contains(n.Host))
