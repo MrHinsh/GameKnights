@@ -57,5 +57,6 @@ Open findings: 0
 - Way out A (no defaults on nights never opened for voting) over B (import stores empty ballots: invents data, changes export), C (Seating or the test filters: wrong module, or changes app-run nights) and D (import marker: needs a migration). Settled by: Fable assessment, 2026-12-15.
 
 ## Questions
-- Q-1 Approve this wording for docs/specs/rules.md: "A host's picks default to their own nominations, preferred game first, until they change them. A night brought in by the club import counts only the ballots cast on the sheet; no default is added." open
+- Q-1 Approve this wording for docs/specs/rules.md: "A host's picks default to their own nominations, preferred game first, until they change them. A night brought in by the club import counts only the ballots cast on the sheet; no default is added." answered
   Reviewed: Fable, 2026-12-15
+  Answered: approved as written, by Martin, 2026-12-15
