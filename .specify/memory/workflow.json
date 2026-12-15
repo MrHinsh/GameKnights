@@ -270,6 +270,11 @@
           "types": [
             "Bug"
           ]
+        },
+        {
+          "message": "no 'Principles check' section, or it still has a conflict: every principle in .specify/memory/constitution.md Core Principles (I-XV) marked holds, not affected, or conflict: <what>; a conflict needs the item changed or the operator's 'Exception approved:' line with his words",
+          "name": "Principles check",
+          "type": "section"
         }
       ]
     },
@@ -377,6 +382,11 @@
             "Feedback"
           ],
           "message": "Feedback needs an 'Outcome' section"
+        },
+        {
+          "message": "no 'Principles check' section, or it still has a conflict: every principle in .specify/memory/constitution.md Core Principles (I-XV) marked holds, not affected, or conflict: <what>; a conflict needs the item changed or the operator's 'Exception approved:' line with his words",
+          "name": "Principles check",
+          "type": "section"
         }
       ]
     },

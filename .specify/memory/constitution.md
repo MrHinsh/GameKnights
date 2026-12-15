@@ -38,6 +38,57 @@ The code is split into modules named for what the club does, such as GameNights,
 Seating. Outside services (BGG, sign-in, email) sit behind clearly drawn boundaries, and each
 fact has exactly one owning module.
 
+### VI. Help on Every Screen
+
+Every screen has plain-language help: what it is for, what to do next and what each choice means.
+No technical skill is assumed, and no account is needed to read it.
+
+### VII. Login Required Is Shown, Not Hidden
+
+A feature that needs an account is visible, locked and marked "Login required". Nothing in the
+weekly cycle (register, nominate, vote, see your table) is ever locked.
+
+### VIII. Open Votes, Private Reasons
+
+Picks are open, shown with first names (a surname initial only when two names collide). Teach
+answers, keep-apart pairs and the reasons behind a seat are seen only by those who need them.
+
+### IX. Parity
+
+Every journey moment any change adds or changes is an API operation, is served by the screens
+(`.Razor`) and, for anyone with an account, by the MCP server (`.Mcp`), unless the journey list
+marks it otherwise with a reason; the parity test passes on every commit. People without an
+account use the screens through the club's link; the MCP server needs an account.
+
+### X. Two Working Options at Every Extension Point
+
+Every extension point has at least two working options, chosen by a club's settings, never by
+code: a game night's settings snapshot names the option for every slot.
+
+### XI. One Club per Deployment
+
+Each deployment serves one club with its own database; no use case, query or domain event carries
+a club id. Another club runs its own copy, configured, not changed.
+
+### XII. Accessible on Phone and Desktop
+
+WCAG 2.2 AA. Every drag has a button that does the same. Phone and desktop are the same pages. No
+page names a colour or font; every page uses the shared layout and theme roles.
+
+### XIII. No Design, No Page
+
+No page is built until Martin has approved its design at phone and desktop, and an approved design
+is reconciled into the spec before the next design is shown.
+
+### XIV. The App Carries the Workflow, Not the Conversation
+
+Conversation stays in the club's own channels, such as WhatsApp. The app has no free-text comments
+and takes no payments.
+
+### XV. Free and Open Source
+
+MIT licensed, with no fees or ads. Each club pays its own hosting and uses its own BGG token.
+
 ## Technology and Constraints
 
 - C# on .NET (current LTS), a modular monolith: one deployable with strict module boundaries.
@@ -60,8 +111,6 @@ fact has exactly one owning module.
 
 ## Architecture Rules
 
-- One club per deployment, with its own database: no use case, query or domain event carries a
-  club id.
 - The API is the only way into the app. Every use case and query is an API operation of its
   capability; sign-in, the open link, privacy and audit are enforced there. An option adds
   operations only through its capability's slot, by exception.
@@ -84,7 +133,6 @@ fact has exactly one owning module.
 - Every capability, slot and option folder has a README; the parts that describe code (settings,
   phases, messages, journeys, the slot's options) are generated from it, and a test fails if one
   is missing or out of date.
-- No option is chosen in code: a game night's settings snapshot names the option for every slot.
 - Options are contributed by pull request to this repository. Each must pass its slot's test kit
   and the architecture tests, and ships turned off until a club chooses it.
 - Queries go one way: People ← Membership ← Games ← Library ← Play history ← Tastes ←
@@ -97,8 +145,9 @@ fact has exactly one owning module.
 
 ## Development Workflow
 
-- Work follows Spec Kit: specify, plan, tasks, implement. Each plan checks itself against the
-  principles and architecture rules and justifies any deviation.
+- Work follows the Definition of Workflow in `.specify/memory/workflow.json`; each item is checked
+  against these principles when it is refined and again when it is specified, and each plan runs
+  the Constitution Check and justifies any deviation.
 - Definition of done: a change is done when its rules have unit or property tests, the
   architecture tests pass, any affected journey passes end to end, migrations apply to a copy of
   production data, and `./Build.ps1 -Target E2E` passes locally and in CI, and the deployed app
@@ -112,10 +161,6 @@ fact has exactly one owning module.
   only through their contracts); and it has been checked by hand that it works, that it looks as
   the approved design shows on a phone and a desktop, and that it is done well. A change that fails
   any of these is not deployed.
-- Parity: every journey moment any change adds or changes is an API operation, is served by the screens
-  (`.Razor`) and, for anyone with an account, by the MCP server (`.Mcp`), unless the journey list
-  marks it otherwise with a reason; the parity test passes. People without an account use the
-  screens through the club's link; the MCP server needs an account.
 - Work is ordered in vertical slices so the deployed app is usable after every slice. A slice is
   built only when everything a person needs to reach it already works on a fresh deployment,
   starting with how the first organiser gets in. Each slice is deployed and tried before the next
@@ -123,14 +168,15 @@ fact has exactly one owning module.
 
 ## Governance
 
-- The design doc (`docs/design.md`) and this constitution override other practice in this repository; where they
-  differ, the design doc is primary and this constitution is brought into line with it.
+- This constitution overrides other practice in this repository. `docs/specs/` describes the built
+  product and must agree with it.
 - Changing a principle needs the organisers' agreement and a new ratification date.
 - Versioning follows semantic versioning: MAJOR for removed or redefined principles or
   governance, MINOR for new principles or sections, PATCH for wording fixes.
 - Every spec, plan and review checks compliance with the principles and architecture rules.
 
-**Version**: 2.1.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-11
+**Version**: 3.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-15
 
-Patch 2.1.1 reconciles technology and identity wording with the already approved design decisions;
-it does not change the five core principles or waive any acceptance gate.
+3.0.0 adds principles VI to XV (each now stated once, replacing the matching architecture and
+workflow bullets), makes this constitution primary over the design doc, and checks every item
+against the principles in the Definition of Workflow. Agreed by Martin as organiser, 2026-12-15.
