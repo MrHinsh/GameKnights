@@ -141,7 +141,7 @@
       "editsCode": true,
       "category": "In Progress",
       "kind": "work",
-      "wipLimit": 2,
+      "wipLimit": 3,
       "stuckAfterMinutes": 2880
     },
     {
