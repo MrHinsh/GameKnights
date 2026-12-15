@@ -99,7 +99,7 @@ can see nights, sign up, pick games and ask where you are sitting.
 
 ## Your privacy
 
-- Others see your first name, with your surname's initial only if someone else shares your first name.
+- Others see your first name, with your surname's initial only if someone else shares your first name; if they share the initial too, enough of your surname to tell you apart.
 - Your picks are open to everyone with the club link.
 - Whether you need a game taught is seen only by you and the organisers.
 - Organisers cannot open or change your account settings.

@@ -135,9 +135,9 @@ public class PrivacyTests(PrivacyApp app) : IClassFixture<PrivacyApp>
 
         // No collision, no initial.
         Assert.Contains("Dana", participants);
-        // The published-tables and picks surfaces carry no surname; knownNames and registeredPeople are the name
-        // lists a name-only person picks themselves from (see the report on T077).
-        Assert.DoesNotContain("Northcott", root.GetProperty("tables").GetRawText(), StringComparison.Ordinal);
+        // No surface carries a surname, the name lists a name-only person picks themselves from included (#42).
+        Assert.DoesNotContain("Northcott", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("Southwell", json, StringComparison.Ordinal);
         // Everyone else's picks are there with first names.
         Assert.Contains("Dana", json, StringComparison.Ordinal);
         NoFullNamesOrEmails(json);

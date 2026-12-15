@@ -164,7 +164,8 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 (Constitution VIII.)
 
 - **First names.** On the club link and published tables, people show by first name, with their surname's initial
-  only when someone else on the same page shares the first name.
+  only when someone else on the same page shares the first name; where the initial is shared too, enough of the
+  surname to tell them apart.
 - **Picks are open.** Everyone with the club link sees who picked what.
 - **Teach answers are private.** Only the voter and organisers see them. A host sees how many voters need a teach
   for their games, with no names.
