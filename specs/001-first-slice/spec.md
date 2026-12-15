@@ -233,8 +233,8 @@ joins; no password is ever asked for.
    valid and to ask an organiser for the latest one, with a way back to the home page (FR-038a).
 9. **Given** an address with nothing there, **When** a person opens it, **Then** they see "Page not
    found" in the club's layout, answered as not found (404); **Given** a page that needs an
-   account, **When** a person who is not signed in opens it, **Then** they see "Sign in first" with
-   a Sign in button (FR-038a).
+   account, **When** a person who is not signed in opens it, **Then** they are taken straight to
+   sign-in and, once signed in, back to that page (FR-038a, FR-038b; decided by Martin 2026-12-15).
 10. **Given** a signed-in member whose account is not linked to a name-only member, **When** they
    open a night for the first time, **Then** they are asked "Are you one of these people?" with the
    club's name-only members and "None of these, I'm new"; picking a name merges that name-only
@@ -786,7 +786,7 @@ paper.
   priority; setting: weeks to look back) is feature 002 and shows as unavailable; Sit-with and
   Mixing come later. (Which rules are in this slice was decided on 2026-12-09.)
 
-- **FR-046b**: Seating MUST offer a configurable soft preference with target player count four (including the host once). It MUST inform estimates and automatic seating without overriding supported/recommended game counts, host ranges or stronger policies. Freeze enabled state/target/order for the night. By hand shows hints and organisers retain final say. A header estimate MUST be labelled and omitted until attendance supports a meaningful calculation. This is a new approved requirement, not proof the existing AverageTableSize estimate implements the policy.
+- **FR-046b**: (Not in slice 1; decided by Martin 2026-12-14: "this is an optional policy and can move to the design and doe not need to be in slice 1. And its \"prefer tables of min XX\" policy".) The optional "prefer tables of at least N" policy is described in docs/design.md and is built in a later release. In slice 1, a header estimate MUST be labelled and omitted until attendance supports a meaningful calculation.
 
 **Reminders and export**
 
@@ -857,7 +857,9 @@ paper.
     for any other code;
   - **Page not found**, for any address with nothing there, answered as not found (404);
   - **Something went wrong** (`/error`), for a failure on the server;
-  - **Sign in first**, for a page that needs an account, with a Sign in button.
+  - a page that needs an account, opened by someone not signed in, has no page of its own: it
+    sends them straight to `/sign-in`, which brings them back to it (decided by Martin 2026-12-15;
+    it replaces the "Sign in first" page).
 - **FR-038b**: (Built 2026-12-09.) The site MUST have one sign-in address, `/sign-in`, that uses
   whichever sign-in the deployment is configured with and returns the person to the page they were
   going to, the home page by default. The header and the home page MUST link to it.

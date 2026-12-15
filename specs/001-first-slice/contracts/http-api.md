@@ -169,7 +169,7 @@ Required contract (planned implementation; current authorisation and module boun
 | POST `/api/organiser/messages/preview` | Organiser; Notifications with authorised recipient queries | `{subject, bodyMarkdown, audience:{kind:AllMembers\|NightAttendees\|Individuals, nightId?, personIds?}}`; return rendered safe preview, recipient/reachable/unreachable counts, selected channels and opaque preview/version. Never addresses; no attachments. |
 | POST `/api/organiser/messages` | Organiser; Notifications | Explicit reviewed preview/version plus idempotency key; validate actor, content and current eligible audience server-side. Stale/changed preview requires re-preview, not silently expanded recipients. Queue durable recipient/channel/device deliveries; return messageId/status. |
 | GET `/api/organiser/messages/{id}` | Organiser; Notifications | Authorised delivery summary/status with no contact addresses; distinguish queued/sent/failed/unreachable, not claim “delivered” from queuing. |
-| Existing policy/settings operations | Organiser; Seating | Prefer-four soft policy target/on/order plus snapshot; game-supported/recommended counts, host ranges and stronger policies win. Open-night order/settings do not follow live parent silently. Explicit night changes/reset audited. |
+| Existing policy/settings operations | Organiser; Seating | (Later release, not slice 1) the optional "prefer tables of at least N" soft policy minimum/on/order plus snapshot; game-supported/recommended counts, host ranges and stronger policies win. Open-night order/settings do not follow live parent silently. Explicit night changes/reset audited. |
 
 
 | Method | Path | Purpose |
@@ -496,8 +496,9 @@ Built 2026-12-09. These are addresses a browser opens, not API operations.
 | GET | any other page address | — | "Page not found" in the club's layout and theme, answered 404 |
 | GET | /error | — | "Something went wrong", where the host sends a request that failed on the server |
 
-A page that needs an account, opened by someone not signed in, shows "Sign in first" with a link to
-`/sign-in`.
+A page that needs an account, opened by someone not signed in, redirects to `/sign-in`, which
+returns them to that page once signed in (decided by Martin 2026-12-15; there is no "Sign in first"
+page).
 
 ## Library: Collection and want to play (as built 2026-12-10)
 
