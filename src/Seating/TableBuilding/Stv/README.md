@@ -4,7 +4,7 @@
 
 The shared prefer-four policy is a lower-priority snapshotted seating preference, not an STV ballot/quota change. Supported/recommended ranges and stronger policies win. OK marks count as an equal last choice (decided 2026-12-14, T281); STV is never refused for them.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

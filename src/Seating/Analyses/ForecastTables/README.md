@@ -4,7 +4,7 @@
 
 The proposed comparison surface uses actual night snapshot and clearly labels forecast versus adopted/published results. Target four is a preference, not guaranteed table count. Human visuals await approval; preserve owning analysis strategy boundary.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

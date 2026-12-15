@@ -1,6 +1,6 @@
 # Slice 1 design review — started 13 December 2026
 
-**R01 and R02 visually approved 14 December 2026; R03–R24 await Martin's visual approval. Not implemented.** These candidates apply the [46 agreed decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) and preserve navigation C, theme roles, shared table cards and later accepted board changes. They are a separate review package, not an update to the original canvas's approval state. Original exports are preserved.
+**R01 and R02 visually approved 14 December 2026; R03–R24 await Martin's visual approval. Not implemented.** These candidates apply the [46 agreed decisions](../../archive/001-first-slice/decisions-2026-12-13.md) and preserve navigation C, theme roles, shared table cards and later accepted board changes. They are a separate review package, not an update to the original canvas's approval state. Original exports are preserved.
 
 Open the [local gallery](http://127.0.0.1:5193/review/index.html). It pairs **1280×900 desktop** with **390×844 phone**, lets you switch SSBG/Neutral and open full-size designs. To restart locally:
 
@@ -65,7 +65,7 @@ The following values were not among Q01–Q46. They are **proposals**, presented
 | Export format | New output version2, read supported unversioned legacy shape as version1; document migration and reject unsupported future versions | Preserve old files while adding custom references/contact/settings |
 | Recovery details | Confirm exact restore target/name, preflight dependency availability and backup integrity, pre-backup, maintenance, verified switch/readiness; resumable admin failure state and prevention of replayed external sends | Full recovery rather than database-copy success alone |
 
-Approval is not requested for product deployment. After visual approval and a separate implementation instruction, the [completion plan](../../../specs/001-first-slice/completion-plan.md) requires local built validation/independent review and Martin's local preview approval before push, then separately authorised publication/deployment and hosted acceptance.
+Approval is not requested for product deployment. After visual approval and a separate implementation instruction, the [completion plan](../../archive/001-first-slice/completion-plan.md) requires local built validation/independent review and Martin's local preview approval before push, then separately authorised publication/deployment and hosted acceptance.
 
 ### R01 approval record — 2026-12-14
 

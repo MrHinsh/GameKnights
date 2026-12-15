@@ -1,6 +1,6 @@
 # Slice 1 completion plan — 13 December 2026
 
-Status: **documentation and proposed designs only; product fixes not started**. This plan supersedes the older proposed remaining-work order in tasks.md and the local audit's preliminary recommendations. [Martin's 46 decisions](decisions-2026-12-13.md) are the acceptance baseline alongside spec/design/constitution. [Review register](../../docs/design-canvas/review-2026-12-13/README.md): R01/R02 visually approved; R03–R24/C01 pending. Implementation and acceptance remain separate gates.
+Status: **documentation and proposed designs only; product fixes not started**. This plan supersedes the older proposed remaining-work order in tasks.md and the local audit's preliminary recommendations. [Martin's 46 decisions](decisions-2026-12-13.md) are the acceptance baseline alongside spec/design/constitution. [Review register](../../design-canvas/review-2026-12-13/README.md): R01/R02 visually approved; R03–R24/C01 pending. Implementation and acceptance remain separate gates.
 
 ## Starting evidence
 
@@ -64,7 +64,7 @@ Dependencies: P2 preservation fixes need not wait on unrelated visual TBDs. P3 r
 
 ## Remaining approvals and bounded design details
 
-1. R01/R02 are approved. Obtain remaining visual approval per [R03–R24](../../docs/design-canvas/review-2026-12-13/README.md), including both widths and listed interaction states. User answers approved behaviour, not these unseen layouts.
+1. R01/R02 are approved. Obtain remaining visual approval per [R03–R24](../../design-canvas/review-2026-12-13/README.md), including both widths and listed interaction states. User answers approved behaviour, not these unseen layouts.
 2. Proposed implementation-level values (confirmation token expiry/resend rate, message length/Markdown subset and stale-preview lifetime) must be specified and reviewed before implementation. Do not silently impose invented numeric limits while reconciling this document.
 3. Later History/Collection actions/filter choices and release-2 second-option sequencing remain explicit later decisions, not missing Slice 1 requirements. The second production sign-in is feature 002; Development does not count.
 

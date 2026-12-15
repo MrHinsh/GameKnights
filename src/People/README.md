@@ -4,7 +4,7 @@
 
 Provider+subject remains the only account identity; no email-based joining. Replacement notification email is pending until confirmed, with the prior confirmed address active unless removed. Organisers see status only. Import creates name-only data, not identity ownership; suggestions allow zero-to-five relevant candidates. Own BGG username support is Slice1 but optional for participation; own want-to-play is later.
 
-[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 
@@ -32,6 +32,6 @@ None of its own yet. Its operations are in the screens composed in `GameKnights.
 
 ## AI assistant tools (MCP)
 
-`GameKnights.People.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+`GameKnights.People.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../docs/archive/001-first-slice/contracts/mcp-tools.md).
 
 - `who_am_i`: your person id, name and role. (`GameKnights.People.Mcp`, `MeTools`)

@@ -4,7 +4,7 @@
 
 Channel adapters deliver eligible messages chosen by owning rules, not decide audiences. Email and every enabled browser are defaults for scheduled reminders/organiser messages subject to preferences. Browser subscriptions do not confer account identity; security codes/confirmation links retain their designated channel.
 
-[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

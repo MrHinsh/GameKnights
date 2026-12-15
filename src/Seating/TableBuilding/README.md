@@ -4,7 +4,7 @@
 
 All automatic strategies consume the shared snapshotted prefer-four soft policy through contracts/registry, not copied algorithm rules. Respect supported/recommended game counts and stronger policies; organiser adjusts any proposal. Compare proposals through approved analyses UI; no namespace/presence test alone proves semantic parity.
 
-[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

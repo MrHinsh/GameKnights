@@ -4,7 +4,7 @@
 
 Name-only participants can explicitly subscribe each browser through the club link; deliver eligible night kinds to all enabled devices, respecting per-kind/channel preferences. Sign-out revokes current browser only. Reminder defaults720/300/60 each email+browser; no manual-close reminders. Organiser plain-subject/safe-Markdown messages support all members/night attendees/individuals, hidden addresses and reviewed idempotent sending. People supplies active confirmed email only. These are approved targets with remaining code/design gaps.
 
-[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 
@@ -33,7 +33,7 @@ Design boards (each screen is built to its board, with the later decisions in [t
 
 ## AI assistant tools (MCP)
 
-`GameKnights.Notifications.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+`GameKnights.Notifications.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../docs/archive/001-first-slice/contracts/mcp-tools.md).
 
 - `get_my_emails`, `set_my_email`, `set_my_browser_notification`: which club notifications you get, by email and in the browser. (`EmailTools`)
 - System admins: `get_email_setup`, `set_email_setup`, `send_test_email`: the club's mail account, whether email is on, and a test email to yourself. A password is never sent through an assistant: `set_email_setup` keeps the stored one, and the system admin types it on the Email setup screen. (`EmailSetupTools`)

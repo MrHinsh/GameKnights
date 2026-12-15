@@ -4,7 +4,7 @@
 
 This option supports isolated local verification only and does not count as a second production-capable sign-in. The second real option remains feature002. Test-only explicit scenario prelinks remain an exception, not a production email-matching rule.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

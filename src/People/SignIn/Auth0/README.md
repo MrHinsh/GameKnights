@@ -4,7 +4,7 @@
 
 Verified first-sign-in email may initialise the confirmed notification destination, never match/link another account. Provider setup remains deployment/Key Vault configuration; Admin displays safe readiness and guidance. Subsequent contact changes require independent confirmation and do not change identity.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

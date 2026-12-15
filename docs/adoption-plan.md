@@ -12,7 +12,7 @@ Status: draft for Martin's review. Nothing in it has been done or approved.
 | Branch protection, merge queue | None. `main` has no rulesets and no merge queue; work is committed straight to `main` (for example `1e79517`, `c26d4b5`). |
 | Agent rules | `AGENTS.md` (public repo, `private/` and Key Vault, design approval before any page, docs/spec reconcile, screen/API/MCP parity, `wslc` only, test and validate before Martin or deploy). No repo `CLAUDE.md`; the global rules apply. |
 | Spec Kit | Already initialised (`.specify/`, stock templates and PowerShell scripts, `.agents/skills/speckit-*`, constitution in `.specify/memory/constitution.md`). No nkda-speckit extensions, preset or overlays. |
-| Work tracking | GitHub Issues enabled but empty (no open or closed issues), no Project. All work lives in one Spec Kit feature, `specs/001-first-slice/` (spec, plan, tasks with T-numbers, decisions, reconciliation, analyses, history files). |
+| Work tracking | GitHub Issues enabled but empty (no open or closed issues), no Project. All work lives in one Spec Kit feature, `docs/archive/001-first-slice/` (spec, plan, tasks with T-numbers, decisions, reconciliation, analyses, history files). |
 | Docs | `docs/` holds `design.md`, `design-decisions.history.md`, `environment-setup.md`, `design-canvas/`, `research/`. No `docs/specs/`. |
 
 ## 2. What adoption needs
@@ -25,8 +25,8 @@ Status: draft for Martin's review. Nothing in it has been done or approved.
 
 ## 3. Gaps and risks
 
-- **No issues to reconcile, but a large tasks.md.** The reconcile step has nothing on the board. Open work sits in `specs/001-first-slice/tasks.md`. Either it becomes board items (many) or it stays as one in-flight item. See D2.
-- **The "specs are not kept" rule** (folder deleted after outcome checks, decisions written into `docsRoot`) conflicts with AGENTS.md, which treats `specs/001-first-slice` and `docs/` as a single reconciled canonical spec with history files. Folding 001 into `docs/specs/` is a large, history-sensitive move.
+- **No issues to reconcile, but a large tasks.md.** The reconcile step has nothing on the board. Open work sits in `docs/archive/001-first-slice/tasks.md`. Either it becomes board items (many) or it stays as one in-flight item. See D2.
+- **The "specs are not kept" rule** (folder deleted after outcome checks, decisions written into `docsRoot`) conflicts with AGENTS.md, which treats `docs/archive/001-first-slice` and `docs/` as a single reconciled canonical spec with history files. Folding 001 into `docs/specs/` is a large, history-sensitive move.
 - **No PR flow.** nkda-speckit expects one PR per work package and a merge queue; this repo commits to `main`. Adding protection changes how every session works and needs CI to stay green on every PR (E2E in CI is the slowest step).
 - **Containers.** CI uses Docker on Linux, local uses `wslc`; the done checks must run locally with `wslc` only.
 - **Public repo.** The guard, `workflow.json` and board state must hold no private values; `board-state.json` and run state stay out of public history if they could carry names (check `.gitignore`).

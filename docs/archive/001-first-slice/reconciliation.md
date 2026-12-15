@@ -1,6 +1,6 @@
 # Slice 1 reconciliation — 14 December 2026
 
-Martin explicitly authorised updating the specification, design and completion plan with all answers Q01–Q46, followed by showing remaining designs before product fixes. [Decision ledger](decisions-2026-12-13.md) records those answers; [completion plan](completion-plan.md) owns delivery ordering; [review gallery](../../docs/design-canvas/review-2026-12-13/README.md) records approved R01/R02 and pending R03–R24/C01.
+Martin explicitly authorised updating the specification, design and completion plan with all answers Q01–Q46, followed by showing remaining designs before product fixes. [Decision ledger](decisions-2026-12-13.md) records those answers; [completion plan](completion-plan.md) owns delivery ordering; [review gallery](../../design-canvas/review-2026-12-13/README.md) records approved R01/R02 and pending R03–R24/C01.
 
 ## Current decision status
 

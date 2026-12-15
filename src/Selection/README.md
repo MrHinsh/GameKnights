@@ -4,7 +4,7 @@
 
 Modes alone declare phases; strategy contributions own their guidance and message rules; avoid central concrete option knowledge. Reminder timing/channels belong to frozen mode settings, default720/300/60 Email+Browser, none for manual close. Cross-module registration refusals and owning transaction/inbox effects require explicit handling. Guidance attendance is shared first step; later text comes from selected extensions.
 
-[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 
@@ -12,7 +12,7 @@ Before tables can be built, the club needs hosts, games on offer and everyone's 
 
 ## What it owns
 
-Selection modes, phases (host call and voting; declared by the selection mode, never by a strategy, decided 2026-12-10, task T102), hosts, nominations and ballots. A phase closes when an organiser closes it, unless the night opened with a scheduled close; the phase after it opens then. Organisers close, open, extend and reopen phases from Night control (`/organiser/nights`, in GameNights), until tables are published. Members are told once when a phase opens and once when it closes; a reopened phase is not announced again. The older code that scores votes and chooses the games that run is still here but Build tables no longer uses it: Seating works out the points and the tables (its removal is task T135 in specs/001-first-slice/tasks.md).
+Selection modes, phases (host call and voting; declared by the selection mode, never by a strategy, decided 2026-12-10, task T102), hosts, nominations and ballots. A phase closes when an organiser closes it, unless the night opened with a scheduled close; the phase after it opens then. Organisers close, open, extend and reopen phases from Night control (`/organiser/nights`, in GameNights), until tables are published. Members are told once when a phase opens and once when it closes; a reopened phase is not announced again. The older code that scores votes and chooses the games that run is still here but Build tables no longer uses it: Seating works out the points and the tables (its removal is task T135 in docs/archive/001-first-slice/tasks.md).
 
 Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Selection.Razor` (screens).
 
@@ -33,7 +33,7 @@ Design boards (each screen is built to its board, with the later decisions in [t
 
 ## AI assistant tools (MCP)
 
-`GameKnights.Selection.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+`GameKnights.Selection.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../docs/archive/001-first-slice/contracts/mcp-tools.md).
 
 - `list_offered_games`, `get_my_picks`, `set_my_picks`: the games offered on a night and your picks.
 - `search_games` (BGG; up to 10 hits, each with the game card's details), `get_my_nominations`, `nominate_game`, `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players`, `add_expansion`, `remove_expansion`: the host call. (`GameChoiceTools`)

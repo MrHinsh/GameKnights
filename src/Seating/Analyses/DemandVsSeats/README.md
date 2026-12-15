@@ -4,7 +4,7 @@
 
 The proposed analyses panel compares each proposal against the same captured ballots/game ranges/policies, including target-four as a soft preference. Human surface is approval-gated; API/MCP availability alone is not completed acceptance.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

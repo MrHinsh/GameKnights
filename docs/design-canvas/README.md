@@ -2,7 +2,7 @@
 
 ## Current review and authority
 
-[The unified design](../archive/design.md) and [specification](../../specs/001-first-slice/spec.md) are the current acceptance baseline; the decision ledger records provenance. The [review register](review-2026-12-13/README.md) records R01/R02 phone/desktop approval and pending R03–R24/C01. R01 refines boards2/3 and Game type filtering; R02 refines the system-admin board. Original exported boards are preserved as historical source material where refined, not alternate active requirements. Their embedded superseded TBD text does not reopen resolved decisions.
+[The unified design](../archive/design.md) and [specification](../archive/001-first-slice/spec.md) are the current acceptance baseline; the decision ledger records provenance. The [review register](review-2026-12-13/README.md) records R01/R02 phone/desktop approval and pending R03–R24/C01. R01 refines boards2/3 and Game type filtering; R02 refines the system-admin board. Original exported boards are preserved as historical source material where refined, not alternate active requirements. Their embedded superseded TBD text does not reopen resolved decisions.
 
 Approval is recorded only for the named candidate. A local design preview is not implementation, device/print testing or hosted acceptance. Integrate each approval, reconcile and validate related documents, obtain independent review, then commit before displaying the next candidate. The external canvas export has not been refreshed; repository-approved candidates and canonical text carry the latest approvals.
 
@@ -160,23 +160,23 @@ These were decided after the boards were drawn. Where a board disagrees, the dec
 the rest of the board as drawn.
 
 - Navigation is layout C, not the menus drawn on the page boards
-  ([FR-055](../../specs/001-first-slice/spec.md), [T217](../../specs/001-first-slice/tasks.md)).
+  ([FR-055](../archive/001-first-slice/spec.md), [T217](../archive/001-first-slice/tasks.md)).
 - The current night first: the club link, Home for a known club and Nights open the one active
-  night's page directly ([FR-055b](../../specs/001-first-slice/spec.md), [T230](../../specs/001-first-slice/tasks.md)).
+  night's page directly ([FR-055b](../archive/001-first-slice/spec.md), [T230](../archive/001-first-slice/tasks.md)).
 - Hosting happens on the night's page with the other hosts' games in view; there is no separate
   hosting page. Board 7 (Nominate games) becomes part of board 1's night page
-  ([FR-012c](../../specs/001-first-slice/spec.md), [T231](../../specs/001-first-slice/tasks.md)).
-- A host can offer a game that is not on BGG ([FR-012d](../../specs/001-first-slice/spec.md), [T232](../../specs/001-first-slice/tasks.md)).
+  ([FR-012c](../archive/001-first-slice/spec.md), [T231](../archive/001-first-slice/tasks.md)).
+- A host can offer a game that is not on BGG ([FR-012d](../archive/001-first-slice/spec.md), [T232](../archive/001-first-slice/tasks.md)).
 - Theme and Email are under `/admin`, for system admins, not in the organiser's pages
-  ([FR-055](../../specs/001-first-slice/spec.md), plan P20 and P21).
+  ([FR-055](../archive/001-first-slice/spec.md), plan P20 and P21).
 - "Placement rules" is named Policies; "Volunteer" is named Open host call
-  ([FR-055](../../specs/001-first-slice/spec.md)).
+  ([FR-055](../archive/001-first-slice/spec.md)).
 - "Use with your AI assistant" is in no menu and on no tile; it is the MCP page of the person's own
-  account page ([T218](../../specs/001-first-slice/tasks.md), plan P30).
+  account page ([T218](../archive/001-first-slice/tasks.md), plan P30).
 
 Decided by Martin on 2026-12-10 (he accepted every recommendation):
 
-- **Board 1, the night's page** ([FR-055c](../../specs/001-first-slice/spec.md), [T233](../../specs/001-first-slice/tasks.md)):
+- **Board 1, the night's page** ([FR-055c](../archive/001-first-slice/spec.md), [T233](../archive/001-first-slice/tasks.md)):
   layout C's header with the board's body as drawn. A "Host games" button in the "Coming along?"
   card opens the BGG search and the host's nominations in place, above "Games offered", with the
   other hosts' games and who picked them in view (T231); the search has a "Not on BGG? Add it
@@ -191,13 +191,13 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   board's order above the bottom tabs, accepted for now.
 - **Board 5, Your emails**: at `/me/emails` (was `/me/channels`; superseded 2026-12-10: the page is board 19 at `/me/notifications`, and `/me/emails` redirects there), inside the account page `/me`;
   the MCP page is `/me/ai-assistant`, reached only from inside `/me` (T218).
-- **Board 17, the nights list** ([FR-055d](../../specs/001-first-slice/spec.md), [T230](../../specs/001-first-slice/tasks.md)):
+- **Board 17, the nights list** ([FR-055d](../archive/001-first-slice/spec.md), [T230](../archive/001-first-slice/tasks.md)):
   every scheduled night is listed; an unopened night opens board 1 with "Not open yet — opens
   {when}" and no actions. "Join the club" (the name step) shows first, in its current look, only to
   a browser with no name. Each night shows its phase, close time and "you're hosting", and the
   nights view's MCP tool returns the same fields. Tags: "Open now" and "Next night". Phone tabs as
   drawn.
-- **Board 18, Policies** ([FR-044a](../../specs/001-first-slice/spec.md), [T222](../../specs/001-first-slice/tasks.md)):
+- **Board 18, Policies** ([FR-044a](../archive/001-first-slice/spec.md), [T222](../archive/001-first-slice/tasks.md)):
   club, series and night policies screens are all built now (`GET · PUT /api/series/{id}/policies`,
   `GET · PUT /api/game-nights/{id}/policies`; tools `get_policies` and `set_policies` with a scope of
   club, series or night). A series or night inherits until changed and a night freezes its policies when it
@@ -208,7 +208,7 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   host's table-teach switch is `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, tool
   `set_table_teach` (T221). Item 18.8: fairness stays hidden, since it is feature 002's and not built.
 - **"Are you one of these people?"** (no board; decided by Martin 2026-12-10,
-  [FR-006a](../../specs/001-first-slice/spec.md), [T234](../../specs/001-first-slice/tasks.md)):
+  [FR-006a](../archive/001-first-slice/spec.md), [T234](../archive/001-first-slice/tasks.md)):
   the one-time step on board 1 for a signed-in member not yet linked to a name-only member. A signed-in member never sees "Join the club".
   Superseded 2026-12-11 (it was "a simple list"): a short card over the night page, never above the
   whole night, with a "Type your name" search first, 3 to 5 suggested name-only members closest to
@@ -258,9 +258,9 @@ Decided by Martin 2026-12-10 ("accept recommendations"):
 
 Decided by Martin 2026-12-11 ("Take recommendations"), on GameKnights' differences:
 
-- **Board 23, Welcome**: a visitor sees no nights or links ([FR-001c](../../specs/001-first-slice/spec.md) stands). The board's "Coming up" becomes a single line, "Next night: <date>", with no link.
-- **Board 11, Club settings**: two optional fields, "Cost" (shown on the welcome page as a fact, for example "Free") and "Map link" ([T247](../../specs/001-first-slice/tasks.md)).
-- **Board 8, Dashboard**: the self-merge line stays "until dismissed"; it is listed by `list_name_claims` and dismissed by `DELETE /api/members/{id}/claim-notice` and `dismiss_name_claim` ([T234](../../specs/001-first-slice/tasks.md)).
+- **Board 23, Welcome**: a visitor sees no nights or links ([FR-001c](../archive/001-first-slice/spec.md) stands). The board's "Coming up" becomes a single line, "Next night: <date>", with no link.
+- **Board 11, Club settings**: two optional fields, "Cost" (shown on the welcome page as a fact, for example "Free") and "Map link" ([T247](../archive/001-first-slice/tasks.md)).
+- **Board 8, Dashboard**: the self-merge line stays "until dismissed"; it is listed by `list_name_claims` and dismissed by `DELETE /api/members/{id}/claim-notice` and `dismiss_name_claim` ([T234](../archive/001-first-slice/tasks.md)).
 - **Board 10, Members**: "Undo merge" is a full undo: each module keeps a MergeRecord, and both people come back whole, with clashing entries kept.
 - **Boards 27 and 28, Import and Export**: for system admins only.
 - **Board 21, Collection**: at `/collection`, under Nights in the menu, for signed-in members only. Hiding your own collection and showing the organiser the sync's progress or failures are later (plan NM-38).
@@ -273,15 +273,15 @@ Decided by Martin 2026-12-11, on later boards and layout:
 - **Board 1, the night's page**: after the host call, its phase pill reads "Host call closed".
 - **Every page (layout C)**: the header stays within the page width and its items never wrap or
   overflow; a footer on every page has the "Powered by BGG" logo and a link to the GameKnights
-  repository ([FR-055](../../specs/001-first-slice/spec.md)).
-- **Boards 32 and 32b, Game type**: approved (FR-013, FR-018a, [T248](../../specs/001-first-slice/tasks.md)).
+  repository ([FR-055](../archive/001-first-slice/spec.md)).
+- **Boards 32 and 32b, Game type**: approved (FR-013, FR-018a, [T248](../archive/001-first-slice/tasks.md)).
 - **Boards 20 v2, 33 and 33b, Past nights and the past night page**: approved; `/past-nights` and
   `/past-nights/{date}`, with `GET /api/past-nights/{date}` and the MCP tool `get_past_night`
-  ([T235](../../specs/001-first-slice/tasks.md)). Every date shows its year.
+  ([T235](../archive/001-first-slice/tasks.md)). Every date shows its year.
 - **Player count**: a table's player count always includes its host, once (for example, the host and
   3 others is 4 players). This holds on every board that shows a table, seat count or player range.
 - **Boards 34 and 34b, Stats**: approved; the stats are stored and recomputed when what they depend on
-  changes ([T249](../../specs/001-first-slice/tasks.md)).
+  changes ([T249](../archive/001-first-slice/tasks.md)).
 - **Boards35–36b, newcomer guidance**: historical source boards; revised R08 remains pending. Attendance first, hidden provenance, configured/manual times and the stable night-ID guide route are settled in design/spec (FR-062/T265).
 - **Board 22 v3, My account** (approved by Martin 2026-12-11): sign-in is handled by Auth0 and identified by the
   Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or

@@ -2,7 +2,7 @@
 
 These are Martin's explicit answers Q01–Q46 in this chat. They are decision provenance, integrated into the unified design/spec; they are not a second requirement set, implementation claims or blanket visual approval. Later explicit answers override earlier recommendations. The original audit examined `97d33a7`; this reconciliation starts from `295fdf1`. Product implementation status is tracked separately; the pre-existing staged CSS is excluded from the documentation commit.
 
-The [completion plan](completion-plan.md) sequences delivery. [Review designs](../../docs/design-canvas/review-2026-12-13/README.md) have R01/R02 approved, with R03–R24/C01 pending. Existing approved designs remain authoritative except for these explicit behavioural changes; a design candidate is not approved because its requirements are agreed.
+The [completion plan](completion-plan.md) sequences delivery. [Review designs](../../design-canvas/review-2026-12-13/README.md) have R01/R02 approved, with R03–R24/C01 pending. Existing approved designs remain authoritative except for these explicit behavioural changes; a design candidate is not approved because its requirements are agreed.
 
 ## Approved decisions and traceability
 

@@ -2,7 +2,7 @@
 
 Maintained through 14 December 2026 · Martin Hinshelwood
 
-This is the unified product design. [The specification](../specs/001-first-slice/spec.md) defines testable requirements; [the decision ledger](../specs/001-first-slice/decisions-2026-12-13.md) supplies provenance and [the completion plan](../specs/001-first-slice/completion-plan.md) tracks delivery. R01 and R02 phone/desktop designs are approved; R03–R24 and C01 remain pending. Historical build notes describe their named revisions, not current acceptance.
+This is the unified product design. [The specification](001-first-slice/spec.md) defines testable requirements; [the decision ledger](001-first-slice/decisions-2026-12-13.md) supplies provenance and [the completion plan](001-first-slice/completion-plan.md) tracks delivery. R01 and R02 phone/desktop designs are approved; R03–R24 and C01 remain pending. Historical build notes describe their named revisions, not current acceptance.
 
 ## Purpose and scope
 
@@ -43,7 +43,7 @@ Ratified Dec 7, 2026. Every design decision must follow these five. Changing one
 ## Product goal and first release
 
 The current Slice 1 baseline and unresolved decision index are reconciled in
-[reconciliation.md](../specs/001-first-slice/reconciliation.md). Later explicit approvals supersede
+[reconciliation.md](001-first-slice/reconciliation.md). Later explicit approvals supersede
 earlier wording on the same subject; recommendations and as-built notes are not approvals.
 
 The first release has one goal: SSBG runs its whole Monday cycle (nominate, vote, build tables, publish) in the app and retires the sheet. Everything else waits until that is true. The scope below is proposed and needs the organisers' agreement.
@@ -441,7 +441,7 @@ Each deployment serves one club. Another club deploys its own copy from the open
 **Settings and assistant access.** Theme selection previews the current page/shared layout only in this browser until Save applies it club-wide; Cancel reverts. Email setup reports actionable field and structured connection/authentication errors without exposing secrets or raw exceptions. Sign-in credentials remain deployment-managed; Admin offers readiness and guidance. The assistant page provides generic MCP connection instructions, walkthroughs only for acceptance-tested clients, concise examples and an expandable/searchable catalogue generated from registered tools and caller authorisation. Development sign-in is a test substitute; feature 002 supplies the second production-capable option.
 
 
-System-admin pages use their approved canvas boards. The revised System admins phone/desktop layout R02 is approved (14 December 2026); other changed admin layouts remain gated by the review register. The Admin menu is in [navigation layout C](design-canvas/navigation/project/OptionC.dc.html).
+System-admin pages use their approved canvas boards. The revised System admins phone/desktop layout R02 is approved (14 December 2026); other changed admin layouts remain gated by the review register. The Admin menu is in [navigation layout C](../design-canvas/navigation/project/OptionC.dc.html).
 
 Decided by Martin on 2026-12-09. The app has a System admin area, separate from the organiser screens. It contains the following pages:
 
@@ -449,7 +449,7 @@ Decided by Martin on 2026-12-09. The app has a System admin area, separate from 
 | --- | --- |
 | Theme | Choosing the club's theme (see Layout and club theme). It moves here from the organiser area |
 | Email setup | The club's own mail account and whether email is on. It moves here from the organiser area |
-| Import | Loads the club's history, for example the SSBG sheet, from the file `tools/club-import` builds (`specs/001-first-slice/contracts/club-import.md`) |
+| Import | Loads the club's history, for example the SSBG sheet, from the file `tools/club-import` builds (`docs/archive/001-first-slice/contracts/club-import.md`) |
 | Export | The whole club's data. This is not the per-night CSVs and print view organisers already have (FR-030); those stay where they are |
 | System admins | Name or remove system admins, picked from the club's members who have an account (decided 2026-12-10) |
 | Backup | See the backups, take one now, restore one, and choose how often backups run and how long they are kept |
@@ -462,7 +462,7 @@ Decided by Martin on 2026-12-09. The app has a System admin area, separate from 
 - **Parity.** Each moment in the area has its screen, its API operation and its MCP tool, as everywhere else, unless the journey list exempts it with a reason. No exemption is decided.
 - **Not built.** The area itself, Import, Export and Backup do not exist yet; Theme and Email setup exist as organiser pages. The contracts list its operations and tools as planned (tasks T099 and T191 to T196).
 
-Decided 2026-12-10 (specs/001-first-slice/plan.md section 9, NM-1 to NM-6):
+Decided 2026-12-10 (docs/archive/001-first-slice/plan.md section 9, NM-1 to NM-6):
 
 - **Who.** The owner only: whoever ran first run, plus people they name. This is a new role, system admin.
 - **When.** The area and the moves of Theme and Email setup are slice 1; Import, Export and Backup were first put in a later slice, then moved into slice 1 (NM-26, below).
@@ -721,9 +721,9 @@ The taste model can reuse the prediction model in this repository (`systems/pred
 ## Table building
 
 The Build tables screen: 
-[board 16](design-canvas/BuildTables.dc.html)
+[board 16](../design-canvas/BuildTables.dc.html)
 ; board 9 (
-[Seating.dc.html](design-canvas/Seating.dc.html)
+[Seating.dc.html](../design-canvas/Seating.dc.html)
 ) is the earlier Seating page it replaced.
 
 Table building is stage 4 of every selection mode, and Seating owns it. It decides the games that run and seats everyone in one pass, so each player ends up at a table their own votes earned. Voting only collects ballots; no game is chosen before table building. Each way of building tables is a strategy of `TableBuildingStrategy`: it works only on a `SeatingSnapshot` and produces a draft. Organisers always have the final say: they adjust any draft and publish it.
@@ -862,14 +862,14 @@ navigation. Taken from the information architecture review of 2026-12-10 and Mar
 the same day (see the entries dated 2026-12-10 at the end of this document). Where the review only
 proposed something, it is marked **open** here and listed as a `[ ]` entry below; nothing open is
 built until Martin answers it. The page numbers (P01 to P31) are those of
-specs/001-first-slice/plan.md section 5. Each page's visual design is its board in [design-canvas](design-canvas/README.md) (listed in the Site map below and in plan.md section 5), with the menus of [navigation layout C](design-canvas/navigation/project/OptionC.dc.html); the "Later decisions that override the boards" in that README win where a board disagrees. A page with no board is not built until Martin approves one.
+docs/archive/001-first-slice/plan.md section 5. Each page's visual design is its board in [design-canvas](../design-canvas/README.md) (listed in the Site map below and in plan.md section 5), with the menus of [navigation layout C](../design-canvas/navigation/project/OptionC.dc.html); the "Later decisions that override the boards" in that README win where a board disagrees. A page with no board is not built until Martin approves one.
 
 ### Navigation: layout C (approved 2026-12-10)
 
 **Access and sign-out.** Public phone tabs are hidden until club-link access is remembered or the person signs in; thereafter only authorised destinations appear. Navigation never grants permission. Sign-out clears both sign-in and remembered club access in the current browser, returns to public welcome and revokes only that browser's notification subscription. Switching person on a shared browser ends previous-person delivery; other enabled browsers remain active.
 
 
-Design board: [design-canvas/navigation/project/OptionC.dc.html](design-canvas/navigation/project/OptionC.dc.html).
+Design board: [design-canvas/navigation/project/OptionC.dc.html](../design-canvas/navigation/project/OptionC.dc.html).
 Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
 
 - **Header** (short, for everyone): the club's name and mark (to `/`); **Nights**; **Organise**,
@@ -900,25 +900,25 @@ Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
 
 | Area | Page | Route | Who can reach it | Reached from | Design board |
 |---|---|---|---|---|---|
-| Public | Home (P01) | `/` | anyone | the club's name in the header | [board 6](design-canvas/Home.dc.html) (signed in); the public welcome: [board 23](design-canvas/Welcome.dc.html), phone [board 23b](design-canvas/WelcomePhone.dc.html), approved 2026-12-10; its text and links are edited by organisers in Club settings (FR-001e; decided 2026-12-10, NM-37 closed) |
-| Club (the club link is the key) | Nights list (P02) | `/n/{link}` | anyone with the club link | the link in WhatsApp; `/join/{link}`; header **Nights** for any signed-in member (the app resolves the club's link, FR-055a) | [board 17](design-canvas/NightsList.dc.html), approved 2026-12-10 |
-| | One night: sign up and vote, tables (P03) | `/n/{link}/nights/{id}` | anyone with the club link | P02; links in emails | [board 1](design-canvas/Main.dc.html) with layout C's header (decided 2026-12-10, FR-055c), [board 4](design-canvas/Tables.dc.html) (published tables, their own page linked from the night once published) |
-| | Picks (P04) | `…/nights/{id}/picks/{person}` | anyone with the club link, for a name-only person; the member themself | P03 | [board 2](design-canvas/EditPicks.dc.html), [board 3](design-canvas/Phone.dc.html) (phone) |
-| | Host games (P05; decided 2026-12-10 to be done on the night's page, T231) | `…/nights/{id}/host` as built; goes to the night's page (P03) by T231 | anyone with the club link, for a name-only person | P03 "Host games", which opens the game search and the host's own nominations in place, with the other hosts' games and who picked them in view | [board 1](design-canvas/Main.dc.html) with [board 7](design-canvas/Nominate.dc.html) in place (FR-012c) |
-| Me (account) | My account (P30's parent) | `/me` (decided 2026-12-10) | a person with an account | **Me** menu: My account | [board 22](design-canvas/MeProfile.dc.html), approved 2026-12-10 (v2, approved 2026-12-10); [board 22 v3](design-canvas/MeProfile.v3.dc.html), sign-in read-only and the notifications email, approved 2026-12-11; confirmation and organiser status-only privacy are settled; revised R06 visual states remain pending |
-| | Past nights (P33) and a past night | `/past-nights`, `/past-nights/{date}` (decided 2026-12-11) | members and organisers | header link on desktop; Me menu on a phone | [board 20 v2](design-canvas/PastNights.v2.dc.html), [board 33](design-canvas/PastNight.dc.html), phone [33b](design-canvas/PastNightPhone.dc.html), approved 2026-12-11 |
-| | Stats | `/stats` (decided 2026-12-11) | members | header link on desktop; under Me on a phone | [board 34](design-canvas/Stats.dc.html), phone [34b](design-canvas/StatsPhone.dc.html), approved 2026-12-11 |
-| | Use with your AI assistant (P08, to become P30) | `/me/ai-assistant` | a person with an account | inside `/me` only | [board 31](design-canvas/McpPage.dc.html), approved 2026-12-10 |
-| | Notifications (P07) | `/me/notifications` (decided 2026-12-10; `/me/emails` and `/me/channels` redirect there) | a person with an account | inside `/me` | [board 19](design-canvas/Notifications.dc.html) (replaces board 5) |
-| | Host call (account) (P06) | `/host-call` as built; goes to the current night's page (P03) by T231 (current night first, T230) | a person with an account | as built a home tile; hosting is "Host games" on the night's page (decided 2026-12-10); the separate page is removed by T231 | [board 1](design-canvas/Main.dc.html) with [board 7](design-canvas/Nominate.dc.html) in place |
-| Organise (organisers) | Dashboard (P09) | `/organiser` | organisers | side menu | [board 8](design-canvas/Dashboard.dc.html) |
-| | Nights and series: night control (P10), one-off night (P11), series (P12), print (P19) | `/organiser/nights`, `/organiser/nights/new`, `/organiser/series`, `/organiser/nights/{id}/print` | organisers | side menu "Nights and series"; P11, P12 and P19 from P10 | [board 14](design-canvas/NightControl.dc.html), [board 15](design-canvas/NightControlPhone.dc.html) (P10); [board 13](design-canvas/OneOffNight.dc.html) (P11); [board 12](design-canvas/Series.dc.html) (P12); P19: no board; needs Martin's approval before building |
-| | Build tables (P13) | `/organiser/build-tables` | organisers | side menu | [board 16](design-canvas/BuildTables.dc.html) |
-| | Members (P16) | `/organiser/members` | organisers | side menu | [board 10](design-canvas/Members.dc.html) (P16); member settings (P17, `…/{id}/settings`) withdrawn 2026-12-10 (plan NM-35) and removed (T243): an organiser cannot open another member's settings |
-| | Policies (P14) | `/organiser/placement-rules` as built (renamed Policies, T222); series and night policies from the series and the night | organisers | side menu | [board 18](design-canvas/Policies.dc.html), approved 2026-12-10 |
-| | Club settings (P15) | `/organiser/club` | organisers | side menu; first run when the club has no name | [board 11](design-canvas/ClubDefaults.dc.html) |
-| | Audit trail (P18) | `/organiser/audit` | organisers | side menu | [board 24](design-canvas/AuditTrail.dc.html), approved 2026-12-10 |
-| Admin (system admins) | Theme (P20), Email (P21), Import (P27), Export (P28), Backups (P29), System admins (P31) | `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`, `/admin/backups`, `/admin/people` | system admins | side menu | boards [25](design-canvas/AdminTheme.dc.html), [26](design-canvas/AdminEmail.dc.html), [27](design-canvas/AdminImport.dc.html), [28](design-canvas/AdminExport.dc.html), [29](design-canvas/AdminBackups.dc.html) and [30](design-canvas/AdminSystemAdmins.dc.html), approved 2026-12-10; their [TBD]s are open (plan NM-38) |
+| Public | Home (P01) | `/` | anyone | the club's name in the header | [board 6](../design-canvas/Home.dc.html) (signed in); the public welcome: [board 23](../design-canvas/Welcome.dc.html), phone [board 23b](../design-canvas/WelcomePhone.dc.html), approved 2026-12-10; its text and links are edited by organisers in Club settings (FR-001e; decided 2026-12-10, NM-37 closed) |
+| Club (the club link is the key) | Nights list (P02) | `/n/{link}` | anyone with the club link | the link in WhatsApp; `/join/{link}`; header **Nights** for any signed-in member (the app resolves the club's link, FR-055a) | [board 17](../design-canvas/NightsList.dc.html), approved 2026-12-10 |
+| | One night: sign up and vote, tables (P03) | `/n/{link}/nights/{id}` | anyone with the club link | P02; links in emails | [board 1](../design-canvas/Main.dc.html) with layout C's header (decided 2026-12-10, FR-055c), [board 4](../design-canvas/Tables.dc.html) (published tables, their own page linked from the night once published) |
+| | Picks (P04) | `…/nights/{id}/picks/{person}` | anyone with the club link, for a name-only person; the member themself | P03 | [board 2](../design-canvas/EditPicks.dc.html), [board 3](../design-canvas/Phone.dc.html) (phone) |
+| | Host games (P05; decided 2026-12-10 to be done on the night's page, T231) | `…/nights/{id}/host` as built; goes to the night's page (P03) by T231 | anyone with the club link, for a name-only person | P03 "Host games", which opens the game search and the host's own nominations in place, with the other hosts' games and who picked them in view | [board 1](../design-canvas/Main.dc.html) with [board 7](../design-canvas/Nominate.dc.html) in place (FR-012c) |
+| Me (account) | My account (P30's parent) | `/me` (decided 2026-12-10) | a person with an account | **Me** menu: My account | [board 22](../design-canvas/MeProfile.dc.html), approved 2026-12-10 (v2, approved 2026-12-10); [board 22 v3](../design-canvas/MeProfile.v3.dc.html), sign-in read-only and the notifications email, approved 2026-12-11; confirmation and organiser status-only privacy are settled; revised R06 visual states remain pending |
+| | Past nights (P33) and a past night | `/past-nights`, `/past-nights/{date}` (decided 2026-12-11) | members and organisers | header link on desktop; Me menu on a phone | [board 20 v2](../design-canvas/PastNights.v2.dc.html), [board 33](../design-canvas/PastNight.dc.html), phone [33b](../design-canvas/PastNightPhone.dc.html), approved 2026-12-11 |
+| | Stats | `/stats` (decided 2026-12-11) | members | header link on desktop; under Me on a phone | [board 34](../design-canvas/Stats.dc.html), phone [34b](../design-canvas/StatsPhone.dc.html), approved 2026-12-11 |
+| | Use with your AI assistant (P08, to become P30) | `/me/ai-assistant` | a person with an account | inside `/me` only | [board 31](../design-canvas/McpPage.dc.html), approved 2026-12-10 |
+| | Notifications (P07) | `/me/notifications` (decided 2026-12-10; `/me/emails` and `/me/channels` redirect there) | a person with an account | inside `/me` | [board 19](../design-canvas/Notifications.dc.html) (replaces board 5) |
+| | Host call (account) (P06) | `/host-call` as built; goes to the current night's page (P03) by T231 (current night first, T230) | a person with an account | as built a home tile; hosting is "Host games" on the night's page (decided 2026-12-10); the separate page is removed by T231 | [board 1](../design-canvas/Main.dc.html) with [board 7](../design-canvas/Nominate.dc.html) in place |
+| Organise (organisers) | Dashboard (P09) | `/organiser` | organisers | side menu | [board 8](../design-canvas/Dashboard.dc.html) |
+| | Nights and series: night control (P10), one-off night (P11), series (P12), print (P19) | `/organiser/nights`, `/organiser/nights/new`, `/organiser/series`, `/organiser/nights/{id}/print` | organisers | side menu "Nights and series"; P11, P12 and P19 from P10 | [board 14](../design-canvas/NightControl.dc.html), [board 15](../design-canvas/NightControlPhone.dc.html) (P10); [board 13](../design-canvas/OneOffNight.dc.html) (P11); [board 12](../design-canvas/Series.dc.html) (P12); P19: no board; needs Martin's approval before building |
+| | Build tables (P13) | `/organiser/build-tables` | organisers | side menu | [board 16](../design-canvas/BuildTables.dc.html) |
+| | Members (P16) | `/organiser/members` | organisers | side menu | [board 10](../design-canvas/Members.dc.html) (P16); member settings (P17, `…/{id}/settings`) withdrawn 2026-12-10 (plan NM-35) and removed (T243): an organiser cannot open another member's settings |
+| | Policies (P14) | `/organiser/placement-rules` as built (renamed Policies, T222); series and night policies from the series and the night | organisers | side menu | [board 18](../design-canvas/Policies.dc.html), approved 2026-12-10 |
+| | Club settings (P15) | `/organiser/club` | organisers | side menu; first run when the club has no name | [board 11](../design-canvas/ClubDefaults.dc.html) |
+| | Audit trail (P18) | `/organiser/audit` | organisers | side menu | [board 24](../design-canvas/AuditTrail.dc.html), approved 2026-12-10 |
+| Admin (system admins) | Theme (P20), Email (P21), Import (P27), Export (P28), Backups (P29), System admins (P31) | `/admin/theme`, `/admin/email`, `/admin/import`, `/admin/export`, `/admin/backups`, `/admin/people` | system admins | side menu | boards [25](../design-canvas/AdminTheme.dc.html), [26](../design-canvas/AdminEmail.dc.html), [27](../design-canvas/AdminImport.dc.html), [28](../design-canvas/AdminExport.dc.html), [29](../design-canvas/AdminBackups.dc.html) and [30](../design-canvas/AdminSystemAdmins.dc.html), approved 2026-12-10; their [TBD]s are open (plan NM-38) |
 | System | Notice, Not found, Error (P22 to P24; P26 "Sign in first" retired 2026-12-15 for a redirect to `/sign-in`) | `/notice/{code}`, `/not-found`, `/error` | anyone | redirects and failures | no board; needs Martin's approval before building |
 
 Addresses with no page: `/sign-in`, `/join/{link}`, `/setup/{token}`, `/auth/sign-out`, and the
@@ -957,7 +957,7 @@ Desktop and phone paths are the same pages; on a phone the header becomes the bo
 Slice 1 uses the club logo and configured welcome content without a separate welcome banner. A meaningful header table-size estimate is labelled, based on applicable night configuration and omitted for insufficient attendance.
 
 
-The club has a public-facing home page that organisers customise, replacing the sheet's Welcome tab; it is the link shared in WhatsApp, Facebook and the BGG guild. Design: [board 6](design-canvas/Home.dc.html) for the signed-in home; the public welcome is [board 23](design-canvas/Welcome.dc.html) (phone, board 23b), approved 2026-12-10 ("23 - approved (each of the links needs configured. maybe we can save markdown and links?"). Its text, as markdown, and its links are edited by organisers in Club settings (FR-001e; decided 2026-12-10, "accept recommendations", closing NM-37); the board's links stand in for them.
+The club has a public-facing home page that organisers customise, replacing the sheet's Welcome tab; it is the link shared in WhatsApp, Facebook and the BGG guild. Design: [board 6](../design-canvas/Home.dc.html) for the signed-in home; the public welcome is [board 23](../design-canvas/Welcome.dc.html) (phone, board 23b), approved 2026-12-10 ("23 - approved (each of the links needs configured. maybe we can save markdown and links?"). Its text, as markdown, and its links are edited by organisers in Club settings (FR-001e; decided 2026-12-10, "accept recommendations", closing NM-37); the board's links stand in for them.
 
 - **Look:** a banner image and the club theme (logo, colours and fonts; see Layout and club theme), uploaded and set by organisers.
 - **About:** a short description, what kinds of games are played, the venue with address and map link, meeting day and times, and cost (for SSBG: free).
@@ -1367,4 +1367,4 @@ Overall difficulty is medium. CRUD and BGG import are routine; the effort goes i
 - [ ] What the home page's "Your pages" tiles become once the navigation is rebuilt (not answered; Your emails sits inside `/me`, decided 2026-12-10).
 - [ ] Module name: keep "Seating", or rename it now that it also decides the games that run ("Tables" is the candidate; "TableBuilding" names only the stage).
 
-Pending Slice 1 visuals are R03–R24; C01 contains unapproved numeric/format details. Their register is [the review inventory](design-canvas/review-2026-12-13/README.md). R01/R02 approval does not establish implementation, native drag/timing, accessibility or hosted acceptance.
+Pending Slice 1 visuals are R03–R24; C01 contains unapproved numeric/format details. Their register is [the review inventory](../design-canvas/review-2026-12-13/README.md). R01/R02 approval does not establish implementation, native drag/timing, accessibility or hosted acceptance.

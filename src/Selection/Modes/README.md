@@ -4,7 +4,7 @@
 
 Capture actual chosen mode/default set/phases/reminder timing+channels when the night opens. Never substitute live club defaults for an opened night. Mode-specific guidance follows completed attendance, hides technical provenance and reflects actual close/manual settings. Development-only alternatives do not prove production option breadth.
 
-[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

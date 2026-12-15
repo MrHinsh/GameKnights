@@ -4,7 +4,7 @@
 
 Reminder defaults are12h/5h/1h, Email+Browser subject to preferences, configurable/snapshotted and absent for manual closes. Its phase/guidance contributions belong to this mode contract rather than central hardcoded construction. This amendment does not claim existing code already satisfies the seams.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

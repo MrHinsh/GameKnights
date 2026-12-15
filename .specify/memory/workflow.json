@@ -575,7 +575,7 @@
   "adopt": {
     "default": "Proposed",
     "map": {},
-    "oldWorkflow": "specs/001-first-slice/tasks.md",
+    "oldWorkflow": "docs/archive/001-first-slice/tasks.md",
     "wkrMarker": "I'm working on this",
     "statusMap": {
       "Backlog": "Proposed",

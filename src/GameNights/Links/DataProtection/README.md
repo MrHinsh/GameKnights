@@ -4,7 +4,7 @@
 
 Current-browser sign-out invalidates/clears its remembered access; browser subscriptions are separately owned/revoked by Notifications through composition, not by this link codec. A valid link is not authority to modify a protected account or arbitrary subscription.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

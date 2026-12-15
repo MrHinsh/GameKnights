@@ -1,6 +1,6 @@
 # Data Model: First Slice
 
-**Acceptance baseline (14 December 2026):** [the unified design](../../docs/archive/design.md) and [specification](spec.md) contain the approved requirements. The [decision ledger](decisions-2026-12-13.md) is provenance; the [completion plan](completion-plan.md) tracks delivery. R01/R02 visuals are approved; R03–R24/C01 remain pending. Planned requirements are not implementation or acceptance claims.
+**Acceptance baseline (14 December 2026):** [the unified design](../../archive/design.md) and [specification](spec.md) contain the approved requirements. The [decision ledger](decisions-2026-12-13.md) is provenance; the [completion plan](completion-plan.md) tracks delivery. R01/R02 visuals are approved; R03–R24/C01 remain pending. Planned requirements are not implementation or acceptance claims.
 
 One club per deployment, so no entity carries a club id. Each entity belongs to exactly one module.
 

@@ -4,7 +4,7 @@
 
 Demand/Forecast comparison needs a human design and reachable screen/API/MCP journey. Revised gallery integrates analyses with proposal preview/adoption, showing missing-data limits and unseated people without implying every demand can be seated. Candidates await approval; backend availability does not complete UI delivery.
 
-[Approved decisions](../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

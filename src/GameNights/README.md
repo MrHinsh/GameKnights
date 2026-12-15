@@ -4,7 +4,7 @@
 
 Series edits must preserve untouched overrides. Ending previews cancellation of future empty nights and preserves signed-up nights. Night configuration/reminder channels are frozen; later parent changes do not silently mutate open-night policies. Guidance starts with attendance and uses stable night-ID route. Accountless browser preference changes require the current eligible attendee capability, never arbitrary person IDs.
 
-[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 
@@ -36,7 +36,7 @@ Design boards (each screen is built to its board, with the later decisions in [t
 
 ## Journeys
 
-Each moment is an API operation, a page and an MCP tool, listed in `tests/Architecture/ParityTests.cs`; the routes and bodies are in [contracts/http-api.md](../../specs/001-first-slice/contracts/http-api.md) (Scheduling, as built).
+Each moment is an API operation, a page and an MCP tool, listed in `tests/Architecture/ParityTests.cs`; the routes and bodies are in [contracts/http-api.md](../../docs/archive/001-first-slice/contracts/http-api.md) (Scheduling, as built).
 
 | Moment | API operation | Page | MCP tool |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ The minute worker opens each active series' next night once the series has no op
 
 ## AI assistant tools (MCP)
 
-`GameKnights.GameNights.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../specs/001-first-slice/contracts/mcp-tools.md).
+`GameKnights.GameNights.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../docs/archive/001-first-slice/contracts/mcp-tools.md).
 
 - `list_upcoming_nights`, `get_night`, `register_for_night`, `withdraw_from_night` (`NightTools`), and the read-only resource `club://nights/upcoming`.
 - `sign_up_for_member`: organisers sign a member up or take them off a night, and optionally set their picks, at any time and past any limit (`PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}`; proxy, audited). No screen yet: Build tables' Not seated yet list waits for an approved design (T201). (`SignUpForMemberTools`)

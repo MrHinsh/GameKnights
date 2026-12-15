@@ -4,14 +4,14 @@
 
 The amended baseline preserves one owner per fact and screen/API/MCP parity. Remaining work includes owning transactions/events, frozen mode/policy settings and order, multi-browser notifications, complete portable data versus full recovery and prefer-four soft policy. No new product code is delivered by the documentation reconciliation.
 
-[Approved decisions](../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 The app's code, one folder per capability. Folders use the club's words; every project starts with
 `GameKnights` and matches its folder path (docs/archive/design.md, Project layout).
 
 ## Capabilities
 
-The [current Slice 1 baseline](../specs/001-first-slice/reconciliation.md) distinguishes approved
+The [current Slice 1 baseline](../docs/archive/001-first-slice/reconciliation.md) distinguishes approved
 behaviour from implementation status and lists decisions still needed.
 
 - [People](People/README.md): who someone is: person, profile and sign-in identities.
@@ -32,9 +32,9 @@ folder per strategy. The root [README](../README.md#extension-points-and-strateg
 
 Extension points with strategies today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Seating/TableBuilding](Seating/TableBuilding/README.md) (By hand, Borda and STV), [Seating/PlacementRules](Seating/PlacementRules/README.md) (Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables), [Seating/Analyses](Seating/Analyses/README.md) (Demand vs seats, Forecast tables; API and MCP only, the screen waits for its board), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
 
-Table building (Seating) is being reworked (tasks T130 to T146 in specs/001-first-slice/tasks.md). `Seating/TableBuilding/{ByHand,Borda,Stv}` are built and are what the Build tables screen runs; `PlayersClaimSeats` is not built. Selection's old vote scoring (Borda and STV) and its `ChosenGame` table are removed (T135). Seating by hand and publishing are part of the Seating core; the older Approaches and Allocators slots are removed.
+Table building (Seating) is being reworked (tasks T130 to T146 in docs/archive/001-first-slice/tasks.md). `Seating/TableBuilding/{ByHand,Borda,Stv}` are built and are what the Build tables screen runs; `PlayersClaimSeats` is not built. Selection's old vote scoring (Borda and STV) and its `ChosenGame` table are removed (T135). Seating by hand and publishing are part of the Seating core; the older Approaches and Allocators slots are removed.
 
-Placement rules (Seating) are built (21c2ecc; tasks T157 to T164 and T171 in specs/001-first-slice/tasks.md say what remains): rules about where a person may or should sit, chosen by the organiser and applied on top of whichever table building strategy runs. They follow the same pattern, one folder per rule in `Seating/PlacementRules/<Name>/`: `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (task T171) first, then `Fairness`. No folder exists yet. Decided 2026-12-10: placement rules are renamed Policies, grouped by feature on one page, with Club policies and Night and series policies (task T222).
+Placement rules (Seating) are built (21c2ecc; tasks T157 to T164 and T171 in docs/archive/001-first-slice/tasks.md say what remains): rules about where a person may or should sit, chosen by the organiser and applied on top of whichever table building strategy runs. They follow the same pattern, one folder per rule in `Seating/PlacementRules/<Name>/`: `KeepApart`, `NewcomersOffHeavyGames`, `NewcomersAtTeachingTables` and `NeedsATeachAtTeachingTables` (task T171) first, then `Fairness`. No folder exists yet. Decided 2026-12-10: placement rules are renamed Policies, grouped by feature on one page, with Club policies and Night and series policies (task T222).
 
 ## How a request flows
 

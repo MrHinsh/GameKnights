@@ -1,6 +1,6 @@
 # Stats page research (GameKnights / SSBG)
 
-Read: README, docs/archive/design.md, specs/001-first-slice/spec.md and data-model.md, and the header and label
+Read: README, docs/archive/design.md, docs/archive/001-first-slice/spec.md and data-model.md, and the header and label
 cells of private/club-import/raw/*.csv. No person's name is in this file.
 
 ## 1. What SSBG's sheet already tracks

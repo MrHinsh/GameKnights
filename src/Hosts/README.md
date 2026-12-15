@@ -4,7 +4,7 @@
 
 Sign-in configuration remains deployment-managed; Admin readiness returns no credentials. Host composition coordinates current-browser sign-out/access revocation, unsaved theme preview and maintenance/readiness during full recovery through driven ports. AppHost/integration SQL-to-SQLite alignment remains a recorded gap. Do not mistake design prototypes for hosted app pages.
 
-[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 The projects that run the app and wire it together. Only hosts reference strategies.
 

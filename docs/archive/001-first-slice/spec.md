@@ -397,7 +397,7 @@ paper.
   the link from an organiser, plus "Sign in", and no game nights or actions. Decided 2026-12-11
   (Martin, "Take recommendations"): FR-001c stands, so a visitor sees no nights and no night links;
   board 23's "Coming up" becomes a single line, "Next night: <date>", with no link.
-- **FR-001d** (design: [board 23](../../docs/design-canvas/Welcome.dc.html), phone [board 23b](../../docs/design-canvas/WelcomePhone.dc.html), approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?"; its [TBD]s are open, plan NM-38): (Built 2026-12-09.) That public home page MUST be a centred page in the shared
+- **FR-001d** (design: [board 23](../../design-canvas/Welcome.dc.html), phone [board 23b](../../design-canvas/WelcomePhone.dc.html), approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?"; its [TBD]s are open, plan NM-38): (Built 2026-12-09.) That public home page MUST be a centred page in the shared
   layout and the club's theme: the club's logo where its theme has one, the club's name, the line
   "Sign up for game night and pick the games you'd like to play. No account needed.", and three
   steps. **Find the link**: the organisers share the club's link in the WhatsApp group, and it
@@ -422,15 +422,15 @@ paper.
   account.
 - **FR-001a**: A new name that matches an existing member's name MUST be refused until an initial
   or nickname makes it unique; the name list MUST show names in that form.
-- **FR-002** (design: [board 1](../../docs/design-canvas/Main.dc.html)): Registering through the club link MUST take no more steps than typing a name into the
+- **FR-002** (design: [board 1](../../design-canvas/Main.dc.html)): Registering through the club link MUST take no more steps than typing a name into the
   sheet: open the link, enter or pick a name, register.
 - **FR-003**: Entries of members who have an account MUST be changeable only by that member signed
   in, or by an organiser.
-- **FR-004** (design: [board 8](../../docs/design-canvas/Dashboard.dc.html)): Organisers MUST be able to see and copy the club link, and reset it (after confirming);
+- **FR-004** (design: [board 8](../../design-canvas/Dashboard.dc.html)): Organisers MUST be able to see and copy the club link, and reset it (after confirming);
   resetting MUST stop the old link and every cookie bound to it at once.
 - **FR-005**: Members MUST be able to sign in with a one-time email code, Google or Microsoft; the
   system MUST NOT store passwords.
-- **FR-006** (design: [board 1](../../docs/design-canvas/Main.dc.html)): The club link, which is the invite link, MUST NOT require sign-in: a person enters or picks their name and
+- **FR-006** (design: [board 1](../../design-canvas/Main.dc.html)): The club link, which is the invite link, MUST NOT require sign-in: a person enters or picks their name and
   joins as a name-only member, with "Sign in instead" offered. Organisers MUST be able to share the club link, add a name-only member, register,
   nominate and vote for them by proxy (marked and logged), and merge a name-only member into an
   account.
@@ -472,13 +472,13 @@ paper.
 
 **Game night and phases**
 
-- **FR-008** (design: [board 11](../../docs/design-canvas/ClubDefaults.dc.html), [board 12](../../docs/design-canvas/Series.dc.html)): Organisers MUST be able to set up the club's defaults (default venue, closing time,
+- **FR-008** (design: [board 11](../../design-canvas/ClubDefaults.dc.html), [board 12](../../design-canvas/Series.dc.html)): Organisers MUST be able to set up the club's defaults (default venue, closing time,
   an optional capacity limit (none by default), an optional table limit (none by default), time
   zone, default selection mode and its
   settings), any number of game night
   series (each a recurrence with its own venue, times, table limit and selection mode, defaulting
   from the club), and one-off game nights.
-- **FR-009** (design: [board 12](../../docs/design-canvas/Series.dc.html)): The system MUST open each series' next game night automatically and run the phases its
+- **FR-009** (design: [board 12](../../design-canvas/Series.dc.html)): The system MUST open each series' next game night automatically and run the phases its
   selection mode's stages contribute (for Democracy: host call, voting). Each series and night MUST
   choose how nominations and voting close (there is no registration phase, decided 2026-12-09; the
   choice is a setting of the selection mode): when the organiser decides (the default),
@@ -487,7 +487,7 @@ paper.
   or set as a default.
   Ending a series MUST preview affected nights, stop generating occurrences and cancel future nights without sign-ups; preserve nights with sign-ups and history for explicit organiser handling (Q21).
 
-- **FR-010** (design: [board 14](../../docs/design-canvas/NightControl.dc.html), [board 15](../../docs/design-canvas/NightControlPhone.dc.html)): Organisers MUST be able to close a phase, extend it, or reopen it before tables
+- **FR-010** (design: [board 14](../../design-canvas/NightControl.dc.html), [board 15](../../design-canvas/NightControlPhone.dc.html)): Organisers MUST be able to close a phase, extend it, or reopen it before tables
   are published, whichever way it closes, and to skip, cancel or move a date.
 - **FR-011**: A game night MUST have no capacity limit by default, and a registration MUST never be
   refused when no limit is set. A club MAY set a limit (for the club, a series or one night); only
@@ -521,18 +521,18 @@ paper.
 
 **Nominations**
 
-- **FR-012** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): Members, name-only or with an account, MUST be able to nominate up to N games (club setting, default 3)
+- **FR-012** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): Members, name-only or with an account, MUST be able to nominate up to N games (club setting, default 3)
   during the host call, found by name or BGG link, and mark one as preferred. No account is needed:
   a name-only member MUST be able to nominate through the club link, and an organiser MUST be able
   to nominate for any member (proxy, marked and logged). A name-only host's nominations can be
   changed through the club link, like their other entries; an account holder's only by that member
   or an organiser (FR-003).
-- **FR-012c** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place) (decided by Martin 2026-12-10): While nominating, a host MUST be able to see what the
+- **FR-012c** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place) (decided by Martin 2026-12-10): While nominating, a host MUST be able to see what the
   other hosts are offering for that night: each game already nominated and who is hosting it.
   Hosting happens on the night's page: "Host games" there adds the host's games beside everything
   else on the night (other hosts' games and who picked them). There is no separate hosting page;
   `/host-call` goes to the current night's page (task T231). Decided 2026-12-10: the "Host games" button is in the "Coming along?" card and opens the BGG search and the host's nominations in place, above "Games offered". Decided 2026-12-10 (board 7 approved): the games in the host's search and list MUST show as the shared game card with its full information, and expansions MUST NOT be listed as games to host (an expansion is added to a base game, FR-037).
-- **FR-012d** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place) (decided by Martin 2026-12-10: "I should be able to add games that I cant find on
+- **FR-012d** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place) (decided by Martin 2026-12-10: "I should be able to add games that I cant find on
   BGG"): A host MUST be able to nominate a game that isn't on BoardGameGeek (task T232). Decided
   2026-12-10 (NM-28): the host MUST enter a name, minimum and maximum players, and playing time, and
   MAY give a weight, a link and a picture. It MUST show on the same game card, with a "Not on BGG"
@@ -541,38 +541,38 @@ paper.
   again; its host MUST be able to edit it; the BGG refresh MUST skip it. A placement rule that uses
   weight MUST NOT apply to it when no weight is given, and Build tables MUST show the organiser a
   hint that the game has no weight. Decided 2026-12-10: the host reaches this form from a "Not on BGG? Add it yourself" link in the game search.
-- **FR-012a** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): A host, or an organiser for them, MUST be able to add a tutorial link to a game they
+- **FR-012a** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): A host, or an organiser for them, MUST be able to add a tutorial link to a game they
   offer. It MUST show with the game on the game night page and, once tables are published, on its
   table, the tables on the club link included.
-- **FR-012b** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): Each nomination MUST have a teaching choice: "Watch a video" (the default, with the
+- **FR-012b** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): Each nomination MUST have a teaching choice: "Watch a video" (the default, with the
   tutorial link as the video when one is given), "Willing to teach" or "Must watch a video". The
   host, or an organiser for them, MUST be able to set it, with or without an account. It MUST show
   with the game on the vote screen, the game night page, the Build tables screen and the published
   tables on the club link. It is a suggestion only: the system MUST NOT refuse or block any vote, claim, seat
   or nomination because of it, and MUST NOT require a tutorial link for any choice.
-- **FR-013** (design: [board 1](../../docs/design-canvas/Main.dc.html), [board 2](../../docs/design-canvas/EditPicks.dc.html)): Each offered game MUST show image, player count and best count, playing time, weight
+- **FR-013** (design: [board 1](../../design-canvas/Main.dc.html), [board 2](../../design-canvas/EditPicks.dc.html)): Each offered game MUST show image, player count and best count, playing time, weight
   and BGG rating, and link to its BGG page, from cached BGG data. Its BGG mechanisms and description
   MUST show on hover and on keyboard focus, and on a phone from a tap.
   (Added 2026-12-11; board 32 approved by Martin 2026-12-11.) Each game MUST also show its game type(s), BGG's
   subdomains (Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, Children's), read
   from the subdomain ranks in the cached BGG data; a game can have several. A BGG game with none shows
   "Unclassified"; a game not on BGG takes its types from whoever adds or edits it.
-- **FR-014** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): The system MUST show a gentle hint, and MUST NOT block, when a game's playing time
+- **FR-014** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): The system MUST show a gentle hint, and MUST NOT block, when a game's playing time
   passes the venue's closing time; the teach allowance is added only when the host is "Willing to
   teach" (reworded 2026-12-09: it was a warning, with the allowance always added). No time is
   enforced. Where likely players said "Needs a teach" (FR-016d), the hint MAY say how many, since a
   teach is then likely.
-- **FR-015** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): Hosts MUST be able to withdraw or swap nominations until voting closes; votes on a
+- **FR-015** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): Hosts MUST be able to withdraw or swap nominations until voting closes; votes on a
   withdrawn game MUST move to each voter's next choice.
 
 **Voting and table building**
 
-- **FR-016** (design: [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): Participants MUST be able to rank up to K offered games (a setting of the Ranked choice strategy, default 3;
+- **FR-016** (design: [board 2](../../design-canvas/EditPicks.dc.html), [board 3](../../design-canvas/Phone.dc.html)): Participants MUST be able to rank up to K offered games (a setting of the Ranked choice strategy, default 3;
   a person may also sign up with no picks, decided 2026-12-09) and mark others OK or no; games left unmarked are neither; ranking MUST work by drag
   and by buttons.
   The R01 phone/desktop design approved 14 December 2026 MUST always show a numbered ranked list with direct Up/Down/Remove and drag reordering, including three picks and every configured K; there MUST NOT be a separate reorder mode. Desktop uses consistent name/action columns; phone aligns action groups beneath names. Save picks and Cancel changes are explicit; saved ballots remain editable until voting closes, then all ballot controls are read-only. Local reorder/cancel is presentation state; saving retains the existing ordered-ballot API/MCP contract.
 
-- **FR-016d** (design: [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): For each game a participant lists on their ballot (ranked, or marked OK), they MUST
+- **FR-016d** (design: [board 2](../../design-canvas/EditPicks.dc.html), [board 3](../../design-canvas/Phone.dc.html)): For each game a participant lists on their ballot (ranked, or marked OK), they MUST
   be able to say "Needs a teach" or "Knows the game". It MUST be optional and unanswered by default,
   MUST work with or without an account and on every night, and MUST NOT be needed to save a ballot.
   The voter always chooses: the system MUST NOT set or change the answer itself. A host MUST see,
@@ -585,11 +585,11 @@ paper.
   screen MUST be able to offer, beside the choice, how many times they have played the game and how
   long ago (for example "played twice, last 5 years ago"), and MAY add a suggestion. It is an offer
   only and MUST NOT set the answer. Nothing is offered in this slice.
-- **FR-016a** (design: [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): A host's picks MUST default to their own nominations, preferred game first, until the
+- **FR-016a** (design: [board 2](../../design-canvas/EditPicks.dc.html), [board 3](../../design-canvas/Phone.dc.html)): A host's picks MUST default to their own nominations, preferred game first, until the
   host changes them; they count as the host's ballot at table building, and the game night page MUST show
   them as defaults. Voting for their own games MUST NOT be required: a host MUST be able to replace
   the defaults with any offered games.
-- **FR-016c** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): A host MUST be able to see the points for their own offered games (FR-022's points),
+- **FR-016c** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): A host MUST be able to see the points for their own offered games (FR-022's points),
   and no one else's.
 - **FR-016b**: Voting MUST only collect ballots. No game is chosen and nobody is seated while
   voting is open or when it closes; ballots are assessed at table building (FR-019 to FR-021). A
@@ -597,19 +597,19 @@ paper.
   collect free-text comments; OK marks stay. On a
   night that starts as STV the no mark MUST be hidden and the OK mark MUST show, so the ballot is
   the ranked list of wanted games plus OK marks (decided 2026-12-14); every other night keeps both.
-- **FR-017** (design: [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): Participants MUST be able to change votes until voting closes.
-- **FR-018** (design: [board 1](../../docs/design-canvas/Main.dc.html)): The game night page MUST show everyone registered and each person's ranked picks (1st, 2nd,
+- **FR-017** (design: [board 2](../../design-canvas/EditPicks.dc.html), [board 3](../../design-canvas/Phone.dc.html)): Participants MUST be able to change votes until voting closes.
+- **FR-018** (design: [board 1](../../design-canvas/Main.dc.html)): The game night page MUST show everyone registered and each person's ranked picks (1st, 2nd,
   3rd), first names, adding surname initials only for collisions, and, for each offered game, its host and who ranked it and at what position,
   updating live. The viewer's own row MUST come first, the list MUST be searchable by name or game,
   and hosts MUST be marked as hosting.
-- **FR-018a** (design: [board 1](../../docs/design-canvas/Main.dc.html), [board 2](../../docs/design-canvas/EditPicks.dc.html), [board 3](../../docs/design-canvas/Phone.dc.html)): On the game night page and the vote screen, people MUST be able to search the offered
+- **FR-018a** (design: [board 1](../../design-canvas/Main.dc.html), [board 2](../../design-canvas/EditPicks.dc.html), [board 3](../../design-canvas/Phone.dc.html)): On the game night page and the vote screen, people MUST be able to search the offered
   games by game, host or player; filter them by complexity band, game type (FR-013; added 2026-12-11, also on Collection and every
   other game list using the shared game finder), host and BGG mechanism, choosing
   several in each (a game matches any choice within a filter and every filter used); and sort them by
   most wanted, by host or by name. The list MUST say how many games are shown.
   Multiselect popups MUST close 400 ms after pointer leave, cancel dismissal on re-entry and close on outside click/tap or Escape, preserving selections and keyboard use (R01 approved 14 December 2026). Verify timing and keyboard/touch usability locally during implementation.
 
-- **FR-019** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): Each night MUST offer one or more table building strategies, with one as its default,
+- **FR-019** (design: [board 16](../../design-canvas/BuildTables.dc.html)): Each night MUST offer one or more table building strategies, with one as its default,
   chosen by the organiser; Democracy's default is By hand, with Borda and STV also offered. This slice builds By hand (the organiser picks the games that run and
   seats everyone; any ballot or none) and Borda (stack-ranked ballots only; default points 3, 2, 1
   for 1st to 3rd, 0 for 4th and lower, 0.5 for a game explicitly ticked OK and 0 for an unmarked
@@ -644,13 +644,13 @@ paper.
   host's preferred one runs; if neither is preferred, the higher-scoring one runs. Seating owns the
   games that run, and Selection publishes no chosen games. By hand the organiser picks them, as
   many as they choose, within the limit of one game per host and the table limit where one is set.
-- **FR-021a** (design: [board 11](../../docs/design-canvas/ClubDefaults.dc.html), [board 12](../../docs/design-canvas/Series.dc.html)): The points per rank and for OK MUST be club settings that each series and night starts
+- **FR-021a** (design: [board 11](../../design-canvas/ClubDefaults.dc.html), [board 12](../../design-canvas/Series.dc.html)): The points per rank and for OK MUST be club settings that each series and night starts
   from; the organiser MUST be able to customise them for a night, and the night's values MUST be
   snapshotted with its settings.
 
 **Seating and publishing**
 
-- **FR-022** (design: [board 16 v3](../../docs/design-canvas/BuildTables.v3.dc.html), phone [16b v3](../../docs/design-canvas/BuildTablesPhone.v3.dc.html)): The Build tables screen MUST show, under every strategy, By hand included, and before
+- **FR-022** (design: [board 16 v3](../../design-canvas/BuildTables.v3.dc.html), phone [16b v3](../../design-canvas/BuildTablesPhone.v3.dc.html)): The Build tables screen MUST show, under every strategy, By hand included, and before
   any strategy is run, the games that run, the unseated list, each offered game's points (worked out
   from the ballots with the night's points per rank, FR-021a) and Voters by game: for any offered game,
   everyone who voted for it, each person's rank for it, those who marked it OK, each voter's teach
@@ -688,21 +688,21 @@ paper.
   MUST offer existing names first, and an organiser can unmark them or merge the duplicate. A
   signed-in member is always matched to their own person record. Organisers are not flagged as
   newcomers automatically (decided 2026-12-10, as built); an organiser can still be marked by hand.
-- **FR-023** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): The organiser MUST be able to seat participants by drag and drop and by buttons; each
+- **FR-023** (design: [board 16](../../design-canvas/BuildTables.dc.html)): The organiser MUST be able to seat participants by drag and drop and by buttons; each
   host MUST be seated at their own game; no table may exceed its maximum.
-- **FR-024** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): Tables MUST stay a draft, unseen by members, until the organiser explicitly clicks
+- **FR-024** (design: [board 16](../../design-canvas/BuildTables.dc.html)): Tables MUST stay a draft, unseen by members, until the organiser explicitly clicks
   "Publish"; the organiser MUST be able to preview what each member will see first. Notifications
   go out on the click. Changes after publishing MUST stay a draft until "Publish" is clicked again,
   which notifies only people whose seat changed. There is no timed undo.
-- **FR-025** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): Publishing MUST warn about unseated participants, tables below minimum and seats
+- **FR-025** (design: [board 16](../../design-canvas/BuildTables.dc.html)): Publishing MUST warn about unseated participants, tables below minimum and seats
   that break a hard placement rule, without blocking.
-- **FR-026** (design: [board 4](../../docs/design-canvas/Tables.dc.html)): Published tables MUST be seen, read-only, by anyone with the club link, opened on the
+- **FR-026** (design: [board 4](../../design-canvas/Tables.dc.html)): Published tables MUST be seen, read-only, by anyone with the club link, opened on the
   night, showing first names, adding surname initials only for collisions and needing no sign-in (reworded 2026-12-09 for the one club
   link: it was "a signed, expiring, read-only link"; the club link is signed and does not expire,
   it stops only when an organiser resets it). Decided 2026-12-10 (board 4 approved): the published
   tables MUST reuse the tables view of Build tables (board 16) and MUST show more than one column on
   wider screens.
-- **FR-027** (design: [board 14](../../docs/design-canvas/NightControl.dc.html), [board 16](../../docs/design-canvas/BuildTables.dc.html)): Organisers MUST be able to change any registration, vote result, host or seat at any
+- **FR-027** (design: [board 14](../../design-canvas/NightControl.dc.html), [board 16](../../design-canvas/BuildTables.dc.html)): Organisers MUST be able to change any registration, vote result, host or seat at any
   time, including after deadlines and publishing.
 - **FR-027c**: People MUST distinguish the active confirmed and pending replacement notification address. Confirmation/clear/resend state MUST be reachable from My account, with no organiser address exposure. Tokens MUST be single-use, bound to the pending address/person and invalidate on replacement/clear; expiry and resend policy must be specified before implementation. Sign-in identity MUST NOT change. Clearing MUST allow stopping delivery without awaiting a new confirmation.
 
@@ -713,7 +713,7 @@ paper.
   Settings link, there is no member settings page, and no API operation or MCP tool changes another
   member's display name or emails. A member changes their own settings, audited with the member as
   actor. Organisers acting for name-only members (proxy sign-up, merge) are unchanged.
-- **FR-027b** (design: [board 22 v3](../../docs/design-canvas/MeProfile.v3.dc.html), approved
+- **FR-027b** (design: [board 22 v3](../../design-canvas/MeProfile.v3.dc.html), approved
   2026-12-11; confirmation/privacy settled by Q05/Q06 on 2026-12-13; replacing board 22's rule that the email is the sign-in
   email and cannot be edited): A person with an account MUST be identified by their Auth0 identity
   (provider and subject), never by email; AI assistant (MCP) tokens carry no email. My account MUST
@@ -735,7 +735,7 @@ paper.
   holds its own copy of one. The organiser MUST choose which rules apply: in the organiser's admin
   section an organiser turns each rule on or off and orders them, and can override that list for a
   night. A rule that is off MUST have no effect and show nothing. Each change MUST be audited.
-- **FR-044** (design: [board 18](../../docs/design-canvas/Policies.dc.html), approved 2026-12-10): (Reworded 2026-12-10: placement rules are now called **Policies**.) Each policy MUST
+- **FR-044** (design: [board 18](../../design-canvas/Policies.dc.html), approved 2026-12-10): (Reworded 2026-12-10: placement rules are now called **Policies**.) Each policy MUST
   be a strategy with its own settings and plain-language help (FR-033a). All policies are set on one
   shared page, as built, grouped by the feature they come from and pertain to; only policies that
   apply to things that are configured MUST be shown. There MUST be Club policies, and Night and
@@ -747,7 +747,7 @@ paper.
   The check MUST answer allow, block or prefer, with a plain-language reason, and MUST give the same
   answer for the same seating snapshot. A rule MUST own its own data; data several rules read (who
   is a newcomer) is not a rule's.
-- **FR-044a** (design: [board 18](../../docs/design-canvas/Policies.dc.html), approved 2026-12-10): (Decided 2026-12-10.) The club, series and night
+- **FR-044a** (design: [board 18](../../design-canvas/Policies.dc.html), approved 2026-12-10): (Decided 2026-12-10.) The club, series and night
   policies screens MUST all be built in this slice, through `GET · PUT /api/series/{id}/policies`,
   `GET · PUT /api/game-nights/{id}/policies` and the tools `get_policies` and `set_policies`, which
   take a scope of club, series or night. A series or night MUST inherit its parent's policies until
@@ -765,7 +765,7 @@ paper.
   soft rule MUST show as a hint.) Anything a strategy could not satisfy MUST be listed on its draft
   for the organiser, with the rule and its reason. A host MUST stay at their own game: a rule
   applies to the other person. Table analyses MAY report rule breaks.
-- **FR-045a** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): An organiser MUST be able to override any placement rule, hard ones included, on any
+- **FR-045a** (design: [board 16](../../design-canvas/BuildTables.dc.html)): An organiser MUST be able to override any placement rule, hard ones included, on any
   seat, in any draft and after publishing. The seat MUST keep its warning, and the override MUST be
   audited with the rule's name. No rule may block an organiser, and none may block publishing
   (FR-025).
@@ -795,9 +795,9 @@ paper.
   direct link; members MUST be able to turn message types off.
 - **FR-028a**: Organisers MUST be able to compose a plain-text subject and safe Markdown body, with no attachments initially, to all club members, selected-night attendees or individuals. Preview MUST show rendered content and authorised reachable/unreachable counts without addresses before an explicit Send. Default channels are email and every enabled browser, respecting preferences. One owning Notifications command MUST validate audience/permission server-side, queue idempotent per-recipient/channel delivery and audit intent/outcomes. Screen/API/MCP parity is mandatory. Sign-in codes and email-confirmation links are not broadcast or browser night notices.
 
-- **FR-029** (design: [board 8](../../docs/design-canvas/Dashboard.dc.html)): The organiser screen MUST offer a ready-to-paste WhatsApp reminder that carries the
+- **FR-029** (design: [board 8](../../design-canvas/Dashboard.dc.html)): The organiser screen MUST offer a ready-to-paste WhatsApp reminder that carries the
   club link and the next deadline, where a close is scheduled; otherwise it says what is open now.
-- **FR-030** (design: CSV on [board 16](../../docs/design-canvas/BuildTables.dc.html); the print view: no board yet; not built until Martin approves one): Organisers MUST be able to export registrations (with votes) and tables as CSV and as a
+- **FR-030** (design: CSV on [board 16](../../design-canvas/BuildTables.dc.html); the print view: no board yet; not built until Martin approves one): Organisers MUST be able to export registrations (with votes) and tables as CSV and as a
   printable list.
 
 **Deployment and first-run setup**
@@ -807,7 +807,7 @@ paper.
   answers MUST be saved so a re-run prompts for nothing.
 - **FR-035** (design: no board yet; not built until Martin approves one): A first deploy MUST print a one-time setup link; whoever opens it signs in, becomes the
   first organiser and enters the club's details in the app; the link MUST then stop working.
-- **FR-036** (design: [board 11](../../docs/design-canvas/ClubDefaults.dc.html)): Club settings (name, default venue, time zone, teach allowance, game night series and all
+- **FR-036** (design: [board 11](../../design-canvas/ClubDefaults.dc.html)): Club settings (name, default venue, time zone, teach allowance, game night series and all
   others) MUST be entered and changed in the app, never at deploy time, and none may have a club's
   own values built in: the name, time zone, venue and teach allowance are asked for at first run and
   each series has its own day and times. Corrected 2026-12-09: the BGG token is not a club setting;
@@ -822,19 +822,19 @@ paper.
   chosen by name from the game night's settings snapshot (for placement rules, the rules that are on
   and their order); no strategy may be selected by a fixed
   code path.
-- **FR-041** (design: [board 16](../../docs/design-canvas/BuildTables.dc.html)): For each game night the organiser MUST be able to run any available table building
+- **FR-041** (design: [board 16](../../design-canvas/BuildTables.dc.html)): For each game night the organiser MUST be able to run any available table building
   strategy that the night's ballots allow on the night's seating snapshot, compare the drafts with
   the table analyses, pick one, adjust it and publish.
-- **FR-042** (design: [board 10](../../docs/design-canvas/Members.dc.html)): An active organiser MUST be able to make a member with an account an organiser, and to
+- **FR-042** (design: [board 10](../../design-canvas/Members.dc.html)): An active organiser MUST be able to make a member with an account an organiser, and to
   step an organiser down to member, themself included, from the Members screen. A name-only member
   cannot be an organiser (an organiser signs in); the screen shows the action disabled with the
   reason. The club MUST never be left with no organiser, and once it has two or more organisers it
   MUST keep at least two: a step-down that would leave fewer is refused with a plain message. Each
   change is audited (who, whom, from, to, when) and takes effect on the person's next request.
-- **FR-037** (design: [board 1](../../docs/design-canvas/Main.dc.html) with [board 7](../../docs/design-canvas/Nominate.dc.html) in place): A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
+- **FR-037** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
   range, and add expansions from BGG's expansion list or as free text. The game night page and the
   Build tables screen MUST show the expansions with the game and use the host's player range.
-- **FR-038** (design: every board in [docs/design-canvas](../../docs/design-canvas/README.md); see FR-038c): Every page MUST use the shared layout and take its colours, fonts and logo from the club's
+- **FR-038** (design: every board in [docs/design-canvas](../../design-canvas/README.md); see FR-038c): Every page MUST use the shared layout and take its colours, fonts and logo from the club's
   theme (docs/archive/design.md, Layout and club theme). The first slice ships a neutral theme and an SSBG
   theme; a system admin MUST be able to choose between them in the app (an organiser as first written; decided 2026-12-10), and a club that hasn't chosen
   gets the neutral theme. Both MUST meet FR-033's contrast rules. The SSBG theme is dark, as in the
@@ -843,8 +843,8 @@ paper.
   neutral theme has no logo. The hues for OK, warnings and errors MUST be the same in every theme;
   a dark theme MAY use lighter tints of them so they read on its background (decided 2026-12-09,
   replacing "fixed colours in every theme").
-- **FR-038c**: Every screen MUST match its design board in [docs/design-canvas](../../docs/design-canvas/README.md),
-  with the menus of [navigation layout C](../../docs/design-canvas/navigation/project/OptionC.dc.html) and the later decisions
+- **FR-038c**: Every screen MUST match its design board in [docs/design-canvas](../../design-canvas/README.md),
+  with the menus of [navigation layout C](../../design-canvas/navigation/project/OptionC.dc.html) and the later decisions
   listed in that README, as AGENTS.md already requires ("follows the design canvas"; no page is built
   until Martin has approved its design). Any deviation from a board is agreed with Martin first. A
   screen with no board is not built until he approves one; plan.md section 5 names each page's board.
@@ -890,7 +890,7 @@ paper.
   Backups is T195. Decided Q12: sign-in setup stays deployment-managed; Admin MUST show readiness and safe setup guidance, not editable provider credentials. The BGG token stays in Key Vault.
 - **FR-050a**: Provider configuration MUST stay deployment-managed; Admin exposes readiness/guidance without credentials. The assistant page MUST give generic MCP guidance plus walkthroughs only for acceptance-tested clients, concise examples and an expandable/searchable catalogue generated from authorised registered tool contracts. Development sign-in is test substitution, not a second production option; feature 002 supplies the latter.
 
-- **FR-051** (design: [board 25](../../docs/design-canvas/AdminTheme.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
+- **FR-051** (design: [board 25](../../design-canvas/AdminTheme.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have a Theme page (`/admin/theme`) where the club's
   theme is chosen (FR-038), with its API operations (`GET /api/club/themes`, `PUT /api/club/theme`)
   and its MCP tool (`set_club_theme`; `get_club_themes` reads the themes to choose from). The page,
   the operations and the tools are built, the page at `/admin/theme` and the operations and tools
@@ -898,14 +898,14 @@ paper.
   page MUST be removed (decided 2026-12-10); the automated contrast test stays.
 - **FR-051b**: Theme selection MUST preview the current page and shared layout only in the current browser until Save applies club-wide; Cancel reverts. Error feedback for email configuration MUST be actionable and field-specific where possible, based on structured adapter categories without raw credentials/exceptions. Phone layouts require the same content/actions and shared theme roles.
 
-- **FR-051a** (design: [board 26](../../docs/design-canvas/AdminEmail.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
+- **FR-051a** (design: [board 26](../../design-canvas/AdminEmail.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-09.) The System admin area MUST have an Email setup page where the
   club sets its own mail account (SMTP) in the app: the server, port, from address, user name and
   password, and whether email is on. Email MUST be off by default, and nobody gets any email until
   it is set up and switched on. The page MUST offer a test send. Each MUST have its API operation
   (`GET` and `PUT /api/club/email`, `POST /api/club/email/test`) and its MCP tool
   (`get_email_setup`, `set_email_setup`, `send_test_email`). The page, the operations and the tools
   are built, the page at `/admin/email` and the operations and tools for system admins only (T192).
-- **FR-052** (design: [board 27](../../docs/design-canvas/AdminImport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
+- **FR-052** (design: [board 27](../../design-canvas/AdminImport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Import (`/admin/import`; tool `import_club_history`) MUST load the club's history from the club import file
   (contracts/club-import.md), for example the SSBG sheet as built by `tools/club-import`. The
   build-time import (`Build.ps1`, the seed) and the Import page MUST use the same import. Built
   (T193): the page checks the file first (what it will add) and then imports; operation
@@ -914,7 +914,7 @@ paper.
   whether or not they are also an organiser, may import (approved 2026-12-11, NM-38).
 - **FR-052a**: History import MUST add missing data, preserve existing values and club settings, report conflicts, and never establish sign-in ownership/account roles. It MUST make no anonymity claim and return grouped errors/warnings identifying affected records/sections. Errors block import; warnings explain skipped/preserved data. Canonical `import_club_history` and its temporary old alias invoke the same use case; normal identity/claim rules apply.
 
-- **FR-053** (design: [board 28](../../docs/design-canvas/AdminExport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
+- **FR-053** (design: [board 28](../../design-canvas/AdminExport.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Export (`/admin/export`; tool `export_club_data`) MUST give the whole
   club's data as one JSON file in the same shape as the club import file (decided 2026-12-10). It
   is separate from the per-night exports of FR-030, which stay. Built (T194): `GET /api/admin/export`
   (what the file holds) and `GET /api/admin/export/club.json` (the file, named after the club and
@@ -924,7 +924,7 @@ paper.
   That is a delivery gap, not an undecided permission to omit them.
 - **FR-053a**: Portable JSON MUST include custom and BGG games and their current/historical references, schedule/strategy/capacity/phase overrides, member profiles, notification addresses and preferences. It MUST exclude sign-in bindings, push subscriptions and secrets. Imported addresses require confirmation. Existing deployments/settings are not overwritten by history import. Preview counts and included/excluded summary MUST derive from the exact document downloaded, named `<club>-YYYY-MM-DD-HHmmssZ.json` in UTC with an explicit format version and older-file compatibility. Backup restoration is a different contract.
 
-- **FR-054** (design: [board 29](../../docs/design-canvas/AdminBackups.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
+- **FR-054** (design: [board 29](../../design-canvas/AdminBackups.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Slice 1; decided 2026-12-10, NM-26.) Backup (`/admin/backups`; tools `list_backups`, `take_backup`,
   `restore_backup`) MUST let the person see the backups, take one now and restore one. Backups
   MUST be stored in blob storage, and a scheduled worker MUST take them into the blob container. A
   restore MUST be confirmed by typing the club's name and MUST take a backup automatically first
@@ -933,7 +933,7 @@ paper.
   2026-12-10, NM-26). Decided Q04: a new club defaults to weekly Tuesday at 03:00 in its configured time zone, retained for 30 days. Frequency, day, local time and retention remain configurable. Q14: Restore stays clickable and gives inline feedback for a wrong/empty name; the server independently requires an exact match.
 - **FR-054b**: Backups/recovery MUST cover all application-owned data/files, including accounts/bindings, subscriptions, durable message/outbox/inbox state and audit, plus a tested recovery procedure for Key Vault, authentication, keys and storage dependencies. Secrets remain in approved stores. Before restoration take a recoverable backup; show maintenance and block normal use/writes through restore/readiness verification. Return a system-admin completion report; do not automatically broadcast to members. Restore failure MUST retain a recoverable pre-restore state and actionable admin status. An organiser can explicitly message members afterwards.
 
-- **FR-054a** (design: [board 30](../../docs/design-canvas/AdminSystemAdmins.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-10, NM-24.) The System admin area MUST have a "System admins" page
+- **FR-054a** (design: [board 30](../../design-canvas/AdminSystemAdmins.dc.html), approved 2026-12-10: "all approved"; its [TBD]s are open, plan NM-38): (Decided 2026-12-10, NM-24.) The System admin area MUST have a "System admins" page
   (`/admin/people`) where a system admin picks from the club's members who have an account and adds
   or removes a system admin, with its API operations (`GET /api/admin/system-admins`, `PUT` and
   `DELETE /api/admin/system-admins/{personId}`) and its MCP tools (`list_system_admins`,
@@ -946,7 +946,7 @@ paper.
 
 **Navigation** (decided 2026-12-10; layout C approved the same day)
 
-- **FR-055** (design: [navigation layout C](../../docs/design-canvas/navigation/project/OptionC.dc.html)): Navigation MUST serve members, organisers and system admins; organisers and system
+- **FR-055** (design: [navigation layout C](../../design-canvas/navigation/project/OptionC.dc.html)): Navigation MUST serve members, organisers and system admins; organisers and system
   admins may also be members who take part. The whole navigation is to be rebuilt, following the
   design canvas. "Use with your AI assistant" MUST NOT be in any menu or on any tile: it is shown
   only on the person's own account page, which MUST have an MCP page telling them how to use it.
@@ -972,11 +972,11 @@ paper.
   - Organise and Admin items MUST be hidden, not disabled, for people without the role.
 - **FR-055e**: Sign-out MUST clear account and remembered club access and revoke the current browser's subscription only, returning to public welcome. Other browsers remain enabled. Switching person on a shared browser MUST end previous-person delivery. Public phone tabs stay hidden until club-link access/sign-in; afterwards only authorised destinations appear. Welcome has no separate banner in Slice 1. Public names use first names, adding surname initials only on collision.
 
-- **FR-055a** (design: [navigation layout C](../../docs/design-canvas/navigation/project/OptionC.dc.html)): (Decided 2026-12-10.) Nothing about the club link MUST be stored on the
+- **FR-055a** (design: [navigation layout C](../../design-canvas/navigation/project/OptionC.dc.html)): (Decided 2026-12-10.) Nothing about the club link MUST be stored on the
   account. A deployment has one club, so for a signed-in member the app MUST resolve the club's
   current link itself, and Nights opens the club's nights (`/n/{link}`, with the current night first,
   FR-055b), whether or not the person has used the link before.
-- **FR-055c** (design: [board 1](../../docs/design-canvas/Main.dc.html) with layout C's header): (Decided 2026-12-10.) The night's page MUST
+- **FR-055c** (design: [board 1](../../design-canvas/Main.dc.html) with layout C's header): (Decided 2026-12-10.) The night's page MUST
   have layout C's header and the board's body as drawn, with: one phase pill per phase from the
   night's timeline, showing its close date and time or "until an organiser closes it" (once closed,
   the host call's pill reads "Host call closed", decided 2026-12-11); with no
@@ -987,12 +987,12 @@ paper.
   the help note at the end; one line in the hero for each state (voting closed, with late sign-up
   and no ballot; tables published; cancelled or moved). On a phone the sections stack in the board's
   order above the bottom tabs (accepted for now).
-- **FR-055d** (design: [board 17](../../docs/design-canvas/NightsList.dc.html)): (Decided 2026-12-10.) The nights list MUST list every scheduled
+- **FR-055d** (design: [board 17](../../design-canvas/NightsList.dc.html)): (Decided 2026-12-10.) The nights list MUST list every scheduled
   night, tagged "Open now" or "Next night"; an unopened night opens the night's page with "Not open
   yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current
   look, only to a browser with no name. Each night MUST show its phase, its close time and "you're
   hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn.
-- **FR-055b** (design: [navigation layout C](../../docs/design-canvas/navigation/project/OptionC.dc.html), [board 1](../../docs/design-canvas/Main.dc.html)): (Decided 2026-12-10, like the sheet.) The default view MUST be the current night:
+- **FR-055b** (design: [navigation layout C](../../design-canvas/navigation/project/OptionC.dc.html), [board 1](../../design-canvas/Main.dc.html)): (Decided 2026-12-10, like the sheet.) The default view MUST be the current night:
   arriving by the club link, at Home for a person whose club link is known, or through Nights, when
   exactly one night is active that night's page MUST be shown directly; when two or more are
   active, the nights list MUST be shown. Decided 2026-12-10: a night is active from when its Host call opens until the

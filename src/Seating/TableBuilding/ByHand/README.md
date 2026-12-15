@@ -4,7 +4,7 @@
 
 Prefer-four is a configurable snapshotted hint, never a block on organiser adjustment. Supported/recommended player counts and stronger policies inform warnings; organiser remains final authority. Actual print/PDF pagination requires approval and verification, not screen rendering alone.
 
-[Approved decisions](../../../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 ## Why it exists
 

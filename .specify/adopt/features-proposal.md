@@ -1,7 +1,7 @@
 # GameKnights: proposed Features from docs/design.md
 
 Source: `docs/design.md` (read in full, 1,368 lines, "Maintained through 14 December 2026").
-Status was assessed from `src/` and `tests/` on 2026-12-15; `specs/001-first-slice/tasks.md` checkboxes were not used.
+Status was assessed from `src/` and `tests/` on 2026-12-15; `docs/archive/001-first-slice/tasks.md` checkboxes were not used.
 Nothing in the repository was changed. No GitHub issue was created.
 
 How status was judged:

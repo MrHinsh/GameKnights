@@ -4,7 +4,7 @@
 
 The audit identified phone attendance tooltip clipping and tabs/year ordering; visual correction R19 awaits approval and verification. Required runtime evidence remains separate from existing stored-calculation tests. Do not pull later History/Collection request features into Slice1 through this amendment.
 
-[Approved decisions](../../specs/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../specs/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
+[Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
 The club's stats and each member's own (boards 34 and 34b, T249), at `/stats`, `GET /api/stats/club?year=`,
 `GET /api/stats/me?year=` and the MCP tools `get_club_stats` and `get_my_stats`; and each member's My collection tab
