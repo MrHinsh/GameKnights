@@ -145,7 +145,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
 
         // The organiser closes the host call by hand: voting opens.
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close host call now" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Open until you close it");
         // The board's words, never the code name ("HostCall closed.").
         await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Host call closed.");
@@ -169,7 +169,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await organiser.ReloadAsync();
         // The organiser who nominated is signed up too, their game their default pick (NM-9): 2 of 2.
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("2 of 2 have picked");
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close voting now" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close now: voting" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Closed");
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Reopen voting" })).ToBeVisibleAsync();
         // The nights list says voting has closed, not "Not open yet" (the side list's status for a series night).
@@ -239,7 +239,7 @@ public class SeriesJourneyTests(RunningApp app)
         await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync($"Closes {until:dddd d MMM}, 21:00");
         await Assertions.Expect(Phase(page, "Voting")).ToContainTextAsync($"Opens {until:dddd d MMM}, 21:00");
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Close host call now" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
         await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Closed");
         await page.GetByRole(AriaRole.Button, new() { Name = "Reopen host call" }).ClickAsync();
         await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Open until you close it");

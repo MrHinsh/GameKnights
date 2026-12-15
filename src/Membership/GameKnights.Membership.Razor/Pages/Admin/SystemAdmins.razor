@@ -29,32 +29,41 @@
     {
         <section class="panel" aria-labelledby="now">
             <h2 id="now">System admins (@View.Admins.Count)</h2>
-            <div class="table-wrap">
-                <table class="picks" aria-labelledby="now">
-                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
-                    <tbody>
-                        @foreach (var a in View.Admins)
+            <ul class="adm-people">
+                @foreach (var a in View.Admins)
+                {
+                    var last = View.Admins.Count <= 1;
+                    <li class="adm-person">
+                        <div class="adm-who">
+                            <h3>@a.Name</h3>
+                            <p class="adm-email">@a.Email</p>
+                            <span class="chip">@(a.You ? "You" : "System admin")</span>
+                        </div>
+                        <button class="pol-ghost" disabled="@(Busy || last)" aria-label="@($"Remove: {a.Name}")" @onclick="() => { Removing = a; Adding = null; }">Remove</button>
+                        @if (last)
                         {
-                            <tr>
-                                <th scope="row">@a.Name@if (a.You)
-                                    {
-                                        <span class="chip adm-you">You</span>
-                                    }</th>
-                                <td>@a.Email</td>
-                                <td><button class="pol-ghost" disabled="@(Busy || View.Admins.Count <= 1)" aria-label="@($"Remove {a.Name}")" @onclick="() => Remove(a)">Remove</button></td>
-                            </tr>
+                            <p class="note">@(a.You ? "Add another system admin before removing yourself." : "There must always be one system admin.")</p>
                         }
-                    </tbody>
-                </table>
-            </div>
-            <p class="note">When only one is left, Remove is turned off: "There must always be one system admin."</p>
+                    </li>
+                }
+            </ul>
+            @if (Removing is { } r)
+            {
+                <div class="mb-confirm" role="group" aria-label="Confirm removal">
+                    <p><strong>Remove @r.Name as system admin?</strong> @(r.You ? "Your Admin access ends straight away." : "They lose Admin access straight away.")</p>
+                    <div class="adm-actions">
+                        <button class="adm-danger" disabled="@Busy" aria-label="@($"Remove {r.Name} as system admin")" @onclick="() => Remove(r)">Remove</button>
+                        <button disabled="@Busy" @onclick="() => Removing = null">Cancel</button>
+                    </div>
+                </div>
+            }
         </section>
 
         <section class="panel" aria-labelledby="add">
             <h2 id="add">Add a system admin</h2>
             <div class="fields adm-actions end">
                 <div class="field wide">
-                    <label for="add-who">Member with an account</label>
+                    <label for="add-who">Club member with an account</label>
                     <select id="add-who" @bind="Chosen" disabled="@Busy">
                         <option value="">Choose a member</option>
                         @foreach (var c in View.Candidates)
@@ -63,16 +72,27 @@
                         }
                     </select>
                 </div>
-                <button class="primary" disabled="@(Busy || string.IsNullOrEmpty(Chosen))" aria-busy="@(Busy ? "true" : null)" @onclick="Add">Add</button>
+                <button class="primary" disabled="@(Busy || string.IsNullOrEmpty(Chosen))" @onclick="() => { Adding = ChosenName(); Removing = null; }">Review addition</button>
             </div>
+            @if (Adding is { } n)
+            {
+                <div class="mb-confirm" role="group" aria-label="Confirm addition">
+                    <p><strong>Add @n as system admin?</strong> This gives them site settings and recovery.</p>
+                    <div class="adm-actions">
+                        <button class="primary" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" aria-label="@($"Add {n} as system admin")" @onclick="Add">Add</button>
+                        <button disabled="@Busy" @onclick="() => Adding = null">Cancel</button>
+                    </div>
+                </div>
+            }
             <p class="note">Name-only members can't be picked. Each change is recorded in the audit trail.</p>
-        </section>
-    }
+        </section>    }
 </div>
 
 @code {
     private SystemAdminsView? View;
     private string Chosen = "";
+    private SystemAdminView? Removing;
+    private string? Adding;
     private string? Error;
     private string? Status;
     private bool Busy;
@@ -99,9 +119,16 @@
         var name = View?.Candidates.FirstOrDefault(c => c.PersonId == id)?.Name;
         await Run(() => Api.AddSystemAdminAsync(id), $"{name} is now a system admin.");
         Chosen = "";
+        Adding = null;
     }
 
-    private Task Remove(SystemAdminView a) => Run(() => Api.RemoveSystemAdminAsync(a.PersonId), $"{a.Name} is no longer a system admin.");
+    private async Task Remove(SystemAdminView a)
+    {
+        await Run(() => Api.RemoveSystemAdminAsync(a.PersonId), $"{a.Name} is no longer a system admin.");
+        Removing = null;
+    }
+
+    private string? ChosenName() => Guid.TryParse(Chosen, out var id) ? View?.Candidates.FirstOrDefault(c => c.PersonId == id)?.Name : null;
 
     private async Task Run(Func<Task<ApiResult<SystemAdminsView>>> act, string done)
     {

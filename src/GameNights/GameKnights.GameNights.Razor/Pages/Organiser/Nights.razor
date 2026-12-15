@@ -90,6 +90,7 @@ else
                 <div class="row spread">
                     <h2 id="phases">Phases</h2>
                     <span class="meta">@(night.Name ?? "Game night") · @night.StartTime.ToString("HH:mm")–@night.ClosingTime.ToString("HH:mm") · @night.Venue</span>
+                    <a href="@($"/organiser/nights/{night.Id}/policies")">Night policies</a>
                 </div>
                 @foreach (var p in night.Phases)
                 {

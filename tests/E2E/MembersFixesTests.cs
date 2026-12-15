@@ -22,14 +22,14 @@ public class MembersFixesTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         var row = accounts.GetByRole(AriaRole.Listitem).First;
-        var mark = row.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Mark .+ new to the club$") });
+        var mark = row.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Mark new: .+$") });
         if (await mark.CountAsync() == 1)
         {
             await mark.ClickAsync();
         }
 
         await Assertions.Expect(row.Locator(".badge")).ToHaveTextAsync("New", new() { Timeout = 10000 });
-        await row.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex(" is no longer new$") }).ClickAsync();
+        await row.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Not new: ") }).ClickAsync();
         await Assertions.Expect(row.Locator(".badge")).ToHaveCountAsync(0, new() { Timeout = 10000 });
         await Assertions.Expect(mark).ToBeVisibleAsync();
     }

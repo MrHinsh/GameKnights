@@ -215,7 +215,7 @@ else
         Confirming = null;
     }
 
-    private static string NewLabel(MemberView m) => m.IsNew ? $"{m.Name} is no longer new" : $"Mark {m.Name} new to the club";
+    private static string NewLabel(MemberView m) => m.IsNew ? $"Not new: {m.Name}" : $"Mark new: {m.Name}";
 
     private async Task ToggleNew(MemberView m)
     {

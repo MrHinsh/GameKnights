@@ -317,7 +317,7 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(second).ToContainTextAsync(new Regex("Host call open · (closes|until)"));
         await Shot(page, $"nights-{width}.png");
 
-        await second.GetByRole(AriaRole.Link, new() { Name = $"Open {When(nights[1])}" }).ClickAsync();
+        await second.GetByRole(AriaRole.Link, new() { Name = When(nights[1]) }).ClickAsync();
         await page.WaitForURLAsync(new Regex($"/nights/{nights[1].Id.Value}$"));
     }
 
