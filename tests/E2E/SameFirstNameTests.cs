@@ -31,10 +31,14 @@ public class SameFirstNameTests(RunningApp app)
         {
             var viewer = pages[0];
             await OpenTheNightAsync(viewer);
-            var rows = viewer.GetByRole(AriaRole.Rowheader);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[0][0]}[a-z0-9]*\\.") })).ToHaveCountAsync(1);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[1][0]}[a-z0-9]*\\.") })).ToHaveCountAsync(1);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex("^Bellatrix(?! [KS][a-z0-9]*\\.)") })).ToHaveCountAsync(0);
+            var rows = viewer.GetByRole(AriaRole.Rowheader).Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
+            await Assertions.Expect(rows).Not.ToHaveCountAsync(0);
+            var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim()).ToList();
+            // Each Bellatrix is told apart, never by a full surname (rules.md, First names; #42).
+            Assert.Equal(shown.Count, shown.Distinct().Count());
+            Assert.DoesNotContain(shown, n => n == "Bellatrix" || surnames.Any(s => n.Contains(s, StringComparison.Ordinal)));
+            Assert.Contains(shown, n => n.StartsWith("Bellatrix K", StringComparison.Ordinal));
+            Assert.Contains(shown, n => n.StartsWith("Bellatrix S", StringComparison.Ordinal));
         }
         finally
         {
