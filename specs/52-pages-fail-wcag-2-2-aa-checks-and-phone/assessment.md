@@ -54,7 +54,7 @@ Pages break WCAG 2.2 AA on three axe rules, and several phone layouts clip or hi
 3. **Phone and audit items.** Each is re-checked first.
    - Picks follows R01 and System admins follows R02.
    - The `Channels.razor:94` copy is corrected to match the rule "Organisers cannot open or change another member's settings".
-   - Notifications, Dashboard, the Stats tooltip and Policies links moved to #64 (Q-2).
+   - Notifications (R03), Dashboard (R05/R06), the Stats tooltip (R19) and the Policies links are back in #52 (#64 removed). Each is re-checked on `main`, and each waits for Martin's design approval before its build. The Dashboard's missing action is found during that design, or the item is closed as not reproducible. If it turns out to be a new journey moment, it needs an API operation and an MCP tool.
 4. **Test.** Empty `KnownProductBugs` and remove the skip branch.
 
 Out of scope: a contrast guard in the theme editor. That would be new behaviour.
@@ -94,5 +94,5 @@ Out of scope: a contrast guard in the theme editor. That would be new behaviour.
 ## Decisions
 
 - Q-1: Martin's answer, 2026-12-15: "make it so". The contrast fix takes a theme-role colour that passes AA in both themes, without waiting for the "lighter accent on bar" board. answered
-- Q-2: Martin's answer, 2026-12-15: "split". Notifications, Dashboard, the Stats tooltip and Policies links moved to #64. answered
-- Q-3: Martin's answer, 2026-12-15: "no idea". The Dashboard item moved to #64 with Q-2, and its refine will find the action or close it. answered
+- Q-2: Martin's answer, 2026-12-15: "split". Later reversed: #64 was handed back into #52 (manager relaying Martin, 2026-12-15). answered
+- Q-3: Martin's answer, 2026-12-15: "no idea". The Dashboard's action is found during its design, or the item is closed as not reproducible. answered

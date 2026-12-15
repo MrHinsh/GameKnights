@@ -1,5 +1,5 @@
 ---
-purpose: Every page passes the WCAG 2.2 AA axe checks at phone and desktop widths with no known-bug skip, and the Picks and System admin phone defects from the 13 December audit are fixed or closed as not reproducible (the rest is #64).
+purpose: Every page passes the WCAG 2.2 AA axe checks at phone and desktop widths with no known-bug skip, and the phone and readability defects from the 13 December audit are fixed or closed as not reproducible.
 paths:
   - src/Hosts/GameKnights.Web/wwwroot/app.css
   - src/Hosts/GameKnights.Web/Pages/**
@@ -68,7 +68,7 @@ Today a person using a phone, a screen reader, voice control or a low-vision set
 - Data: not needed: stored data is unchanged.
 
 ### Step 2: The phone and readability defects from the audit are fixed or closed
-- Shows: Picks, System admins and My account notifications copy (the rest moved to #64).
+- Shows: Picks, System admins, My account notifications, the organiser Dashboard, Stats and the Policies pages. Notifications (R03), Dashboard (R05/R06), the Stats tooltip (R19) and the Policies links each need Martin's design approval before they are built.
 - Screen: each defect confirmed on `main`, then fixed to its approved design (R01, R02) or, where there is none, to the existing design; a defect that needs a new layout waits for approval.
 - API: not needed: layout, copy and links only.
 - MCP: not needed: journey moments are unchanged.
@@ -109,7 +109,7 @@ Open findings: 0
 ## Questions
 - Q-1 Does making text darker or lighter in a theme role, to pass contrast, need your design approval, or can it go in as a fix against the approved designs? answered: "make it so" (Martin, 2026-12-15): pick a passing theme-role colour, without waiting for the board.
   Reviewed: refine worker, 2026-12-15
-- Q-2 Should this stay one item, or split into Step 1 (axe, no skip) and Step 2 (the audit items), with Step 2 waiting for the designs for Notifications, Dashboard, Stats and Policies links? answered: "split" (Martin, 2026-12-15): Notifications, Dashboard, the Stats tooltip and Policies links moved to #64.
+- Q-2 Should this stay one item, or split into Step 1 (axe, no skip) and Step 2 (the audit items), with Step 2 waiting for the designs for Notifications, Dashboard, Stats and Policies links? answered: "split" (Martin, 2026-12-15): Notifications, Dashboard, the Stats tooltip and Policies links moved to #64; #64 was later handed back into #52 (manager, 2026-12-15), pending Martin's approval of the revised spec.
   Reviewed: refine worker, 2026-12-15
 - Q-3 On the Dashboard, which "intended action" is missing, and is it a new journey moment (it would then need an API operation and an MCP tool)? answered: "no idea" (Martin, 2026-12-15): moved to #64 with Q-2.
   Reviewed: refine worker, 2026-12-15
