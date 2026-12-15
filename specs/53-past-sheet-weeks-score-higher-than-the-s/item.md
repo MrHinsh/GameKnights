@@ -135,6 +135,7 @@ Slice reached: Step 1: an imported past week shows the sheet's points: src/Selec
 
 ## Docs reconciled
 - docs/specs/: rules.md and selection/behaviour.md changed in this pull request; they now say an imported night counts only the ballots cast on the sheet, no default added. No other page under docs/specs/ states the host-default rule (searched).
+- Whole spec reconciled: searched docs/specs/ for the host-default rule (FR-016a, "default" with host, pick, ballot or nomination); only rules.md and selection/behaviour.md state it, and both changed. docs/archive/ is read-only. /speckit-analyze not run: it needs plan.md and tasks.md, which the bugfix route does not produce (check-prerequisites.ps1: "plan.md not found").
 - docs/guides/: not needed: no guide describes host default picks (searched).
 - src/Selection/README.md: not needed: it does not describe the host-default rule.
 - README.md (root): not needed: it does not describe scoring rules.
