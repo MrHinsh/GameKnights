@@ -180,3 +180,15 @@ Checked against `main` at `5eee562`.
 - Picks and System admins on a phone match R01 and R02: not built. `completion-plan.md:22,30` records the implementation as outstanding; each is re-checked first.
 - `Channels.razor:94` copy follows the organiser-settings rule: not built. The line still says "An organiser can change these for you".
 - No known-bug skip: not built. `KnownProductBugs` is at `AccessibilityTests.cs:116`, used at line 171.
+
+## Build notes
+Worked out while #52 waited for a Building slot. Ratios are computed with the WCAG formula.
+- Contrast on the bar: a new role `--bar-accent`, for accent text on `--bar`. In `neutral` it is `#7ea6ef` (6.19:1 on `#23262d`). In `ssbg` it is `#fdb515` (11.06:1 on `#0b0b0b`, the same as its accent). `.help strong` and every eyebrow, date and link on the bar use it. Add it to `app.css` and `GameKnights.Membership.Contracts/ClubThemes.cs`, so the theme AA unit test checks it.
+- Game facts: `--ok` in `neutral` goes from `#2d7a3e` to `#2a7339` (4.91:1 on `--surface-2`, 5.82:1 on white), in `app.css:37` and `ClubThemes.cs:32`.
+- Labels, each starting with its visible text:
+  - "Close now: {phase}" and "Open now: {phase}" (`Nights.razor:107,116`).
+  - "Move up: {name}" and "Move down: {name}" (`PlacementRules.razor:68-69`).
+  - "Open this night: {night}" and "See this night: {night}" (`NightsListPage.razor:222`).
+  - "Up: link n", "Down: link n" and "Remove: link n" (`ClubSettings.razor:154-156`).
+- Stats: render all three panels, with `hidden` on the inactive ones (`Stats.razor:60,199,305`).
+- Test first: delete `KnownProductBugs` and the skip branch (`AccessibilityTests.cs:112-121,171-177`). The axe theory then fails on any violation.
