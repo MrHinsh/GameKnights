@@ -18,3 +18,5 @@
 **Next (needs Martin):**
 - a test copy of the site, or his OK for write journeys;
 - a member test account that isn't an organiser.
+
+**Re-assessment 2026-12-15:** done in Microsoft Edge against the current deployment; see 13-reassessment-2026-12-15.md.
