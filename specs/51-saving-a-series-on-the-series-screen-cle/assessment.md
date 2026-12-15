@@ -33,6 +33,6 @@ Rejected alternative: have the server keep stored values when a request leaves t
 - The API's full-replace edit is intended. Validated: `SeriesSettingsTests.Editing_a_series_changes_them_and_empty_goes_back_to_the_clubs` and the `SeriesRequest` doc comment.
 - The MCP tool is unaffected. Validated: reproduction step 1 kept all three values.
 
-Design approved: not needed: no visible change to the page; no control, label or text is added.
+## Design
 
-Docs unchanged: none; game-nights docs change as above.
+Design approved: not needed: no visible change to the page; no control, label or text is added.
