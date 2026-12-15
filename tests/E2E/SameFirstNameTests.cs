@@ -32,9 +32,9 @@ public class SameFirstNameTests(RunningApp app)
             var viewer = pages[0];
             await OpenTheNightAsync(viewer);
             var rows = viewer.GetByRole(AriaRole.Rowheader);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[0][0]}\\.") })).ToHaveCountAsync(1);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[1][0]}\\.") })).ToHaveCountAsync(1);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex("^Bellatrix(?! [KS]\\.)") })).ToHaveCountAsync(0);
+            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[0][0]}[a-z0-9]*\\.") })).ToHaveCountAsync(1);
+            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[1][0]}[a-z0-9]*\\.") })).ToHaveCountAsync(1);
+            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex("^Bellatrix(?! [KS][a-z0-9]*\\.)") })).ToHaveCountAsync(0);
         }
         finally
         {

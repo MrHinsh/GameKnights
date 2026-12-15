@@ -4,6 +4,8 @@ paths:
   - src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs
   - tests/Api/GameNights/**
   - tests/Integration/PrivacyTests.cs
+  - tests/E2E/AttendeeWithoutAccountJourneyTests.cs
+  - tests/E2E/SameFirstNameTests.cs
   - docs/specs/rules.md
   - docs/guides/members.md
   - specs/42-decide-whether-visitors-may-see-every-me/**
@@ -137,3 +139,15 @@ Checked against main at 2acd111.
 - One clash set per club-link page, lengthened initial on a shared initial: not built (`ShortNames` gives identical labels on a shared initial).
 - Returned person and account-holder refusal by short name: not built (`LinkView`; `OpenLinkScreen.cs` refusal uses `DisplayName`).
 - Rule wording in rules.md and members guide: not built.
+
+Slice reached: Step 1 Shows: true by `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs` (`LinkViews`/`ShortNames`; proven by `tests/Api/GameNights/ClubLinkNameTests.cs`). Screen: not needed: the club-link pages show the view's names unchanged in markup; their names change through `OpenLinkScreen.cs`. API: `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs`. MCP: not needed: `NightTools.cs` returns the same `OpenLinkView`, changed in `OpenLinkScreen.cs`. Data: not needed: stored names unchanged.
+
+## Docs reconciled
+- docs/specs/: `docs/specs/rules.md` changed: First names now adds "where the initial is shared too, enough of the surname to tell them apart".
+- docs/guides/: `docs/guides/members.md` changed: "if they share the initial too, enough of your surname to tell you apart".
+- src/ READMEs: not needed: no src/ README describes name display (searched for "initial" in src/**/*.md).
+- root README.md: not needed: it does not describe name display.
+
+## Docs updated
+- people: `docs/specs/rules.md`: where the initial is shared too, enough of the surname to tell them apart
+- people: `docs/guides/members.md`: enough of your surname to tell you apart
