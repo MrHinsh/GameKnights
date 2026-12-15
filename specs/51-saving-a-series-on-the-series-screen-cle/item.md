@@ -27,6 +27,7 @@ Paths:
 - `tests/E2E/NightsAndSeriesBoardTests.cs`
 - `docs/specs/game-nights/**`
 - `src/GameNights/README.md`
+- Added by Martin ("Yes, add both"): `src/Hosts/GameKnights.Web/Shared/MainLayout.razor`, `src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor/EditPicks.razor`, `src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/PicksPage.razor`, `docs/specs/hosts/README.md`, `docs/specs/selection/behaviour.md`
 
 Out of scope:
 - Showing or setting these three settings on the Series screen (no approved design; AGENTS.md "No page is built or
@@ -158,6 +159,7 @@ Slice reached: Step 1: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organi
 - `src/GameNights/README.md` changed: the Series screen entry says saving keeps these three settings; the stale "nor are a selection mode or a table limit per series or night" is removed (they are built).
 - `src/Selection/README.md`, `src/Hosts/README.md`: not needed: neither describes the picks heading or the Organise line.
 - Root `README.md`: not needed: it describes neither.
+- Whole spec (AGENTS.md): docs/specs/ holds no plan, data model, contracts or tasks for this item (docs/archive/ is read-only); docs/specs/rules.md, rchitecture.md and lexicon.md were read for series settings, the picks heading and the Organise line and need no change. docs-check.ps1: docs reconciled. /speckit-analyze not applicable: a Bug carries an assessment, not spec.md, plan.md and tasks.md.
 
 ## Feature check
 
@@ -181,4 +183,3 @@ Confidence: 86%
 - Used by hand on the local app: Save series unchanged keeps the series; the Organise line shows on the Series page.
 
 Confidence: 88%
-

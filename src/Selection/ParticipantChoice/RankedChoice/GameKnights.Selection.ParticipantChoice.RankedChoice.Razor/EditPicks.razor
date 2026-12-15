@@ -6,8 +6,8 @@
    no marks (hidden on a night that starts as STV, FR-016b), and the ranked list, reordered by drag or by buttons (FR-016, FR-033). *@
 
 <section aria-labelledby="mine" class="picks-bar">
-    @* The viewer's own name is given as "You": "Your picks", never "You's picks" (#51). *@
-    <h1 id="mine">@(Who.FirstName == "You" ? "Your picks" : $"{Who.FirstName}'s picks")</h1>
+    @* The signed-in viewer's own name is given as "You": "Your picks", never "You's picks" (#51). *@
+    <h1 id="mine">@(Who.FirstName == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.FirstName}'s picks")</h1>
     <p>Tap @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
     @if (Who.PicksAreDefault && !_changed)
     {
