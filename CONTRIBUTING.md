@@ -3,6 +3,17 @@
 Thanks for helping. GameKnights runs real club nights, so every change is checked before it reaches anyone's
 evening. This guide says what's welcome, how a change moves, and what it needs before it merges.
 
+## Where to read more
+
+| Read | For |
+| --- | --- |
+| [docs/development.md](docs/development.md) | Running it locally, testing, test data and versions |
+| [src/README.md](src/README.md) | How the code is laid out, and how to add a feature across screens, the API and MCP |
+| [docs/extension-points.md](docs/extension-points.md) | Every extension point and strategy, and where each lives in the code |
+| [The constitution](.specify/memory/constitution.md) | The principles every change is checked against |
+| [`.specify/memory/workflow.json`](.specify/memory/workflow.json) | The Definition of Workflow: the board's states and what each needs |
+| [AGENTS.md](AGENTS.md) | The rules AI agents follow in this repository; they apply to people too |
+
 ## Ways to help
 
 - **Report a bug**: open a [Bug](https://github.com/MrHinsh/GameKnights/issues/new) with what you did, what you
