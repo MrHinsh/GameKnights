@@ -93,6 +93,16 @@ Open findings: 0
 - D-1 The link goes in the existing shared footer, not a new page or the Me menu. Settled by: the issue wants it for "folks" generally, and the footer is the one element on every page for signed-in and signed-out people (docs/specs/hosts/README.md, "Footer on every page").
 - D-2 No API operation or MCP tool. Settled by: it is an external link, not a journey moment (constitution IX; lexicon "Journey moment").
 
+## Challenge resolutions
+- F1 every page: checked. `MainLayout` is the only `LayoutComponentBase` in src/ and is the router's `DefaultLayout`; `Error.razor` and `NotFound.razor` render in it. The test asserts the link on a signed-out page, a signed-in page and the not-found page.
+- F2 Discussions enabled: checked with `gh api repos/MrHinsh/GameKnights` (`has_discussions: true`); categories include General, Q&A and Ideas. Before deploy, the release check repeats that call; the maintainer owns the repository setting.
+- F3 other groups' members: the label names the GameKnights app and GitHub, not the club, and the design shows a short cue that posts there are public (no names, emails or club links).
+- F4 measurement: attribution is not available (GitHub shows no referrer). Record the Discussions thread count at release and read it again eight weeks later; the outcome is stated as indicative only.
+- F5 phone footer: the design must show the phone footer at narrow width and with enlarged text, the link as its own tap target meeting WCAG 2.2 target size.
+- F6 wording: the label names GitHub (for example "Feedback and issues on GitHub"), final words approved in the design.
+- F7 why Discussions, why a separate link: Discussions is the route the issue names and the contributor route CONTRIBUTING.md already sends people to (#74); the existing "Built with GameKnights" text links to the repository for a different purpose, so a separate, plainly named link is clearer than overloading it.
+- F8 tab behaviour: the link opens in a new tab with `rel="noopener noreferrer"`, so a mis-tap never discards unsaved input or the Blazor circuit; the label or its accessible name says it opens in a new tab.
+
 ## Questions
 - Q-1 Should the Discussions URL stay fixed on the upstream project (MrHinsh/GameKnights), as the footer's repository link already is, or can a deployment point it at its own place for feedback? The fixed link is the smaller change. A setting would add a club or deployment setting, a settings page entry and a new permanent name. answered: keep the URL fixed upstream (Martin, 2026-12-15)
   Reviewed: refine step, 2026-12-15
