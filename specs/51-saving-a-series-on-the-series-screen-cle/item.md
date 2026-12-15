@@ -1,4 +1,5 @@
 ---
+purpose: An organiser who saves a series on the Series screen keeps its selection mode, table building strategy and table limit.
 paths:
   - src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor
   - tests/E2E/NightsAndSeriesBoardTests.cs
@@ -98,7 +99,7 @@ No open findings. The change stays in the GameNights Razor slice; no module boun
 
 ## Docs updated
 
-- game-nights: `docs/specs/game-nights/behaviour.md`: a series' selection mode, table building and table limit (to add: saving on the Series screen keeps them).
+- game-nights: `docs/specs/game-nights/behaviour.md`: saving a series there keeps them as they are
 
 ## Proposed follow-up
 
@@ -134,3 +135,19 @@ Rejected alternative: have the server keep stored values when a request leaves t
 
 Design approved: not needed: no visible change to the page; no control, label or text is added.
 
+
+## Slice reached
+
+Slice reached: Step 1: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor` (Save series keeps the series' selection mode, table building and table limit; shown by `tests/E2E/NightsAndSeriesBoardTests.cs` `Saving_a_series_on_the_screen_keeps_its_strategy_and_table_limit`).
+- Screen: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor`
+- API: not needed: `PUT /api/series/{id}` already stores what it is sent.
+- MCP: not needed: `edit_series` already sends and keeps all three.
+- Data: not needed: the columns exist and are stored correctly.
+
+
+## Docs reconciled
+
+- docs/specs/: `docs/specs/game-nights/behaviour.md` changed: a series may have its own selection mode, table building strategy and table limit, set through the API or `edit_series`; the Series screen does not show them and saving there keeps them.
+- docs/guides/: not needed: no guide describes the Series screen's fields or these settings.
+- `src/GameNights/README.md` changed: the Series screen entry says saving keeps these three settings; the stale "nor are a selection mode or a table limit per series or night" is removed (they are built).
+- Root `README.md`: not needed: it does not describe series settings.

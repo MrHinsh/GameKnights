@@ -90,6 +90,55 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
+    /// <summary>
+    /// Bug #51: saving a series on the Series screen keeps the selection mode, table building and table limit set
+    /// through the API, though the screen does not show them.
+    /// </summary>
+    [Fact]
+    public async Task Saving_a_series_on_the_screen_keeps_its_strategy_and_table_limit()
+    {
+        using var scope = app.Services.CreateScope();
+        var ct = TestContext.Current.CancellationToken;
+        var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+        var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+        var first = DateOnly.FromDateTime(DateTime.Today.AddMonths(8));
+        const string name = "Bug 51 series";
+        var created = await schedule.CreateSeriesAsync(new GameKnights.GameNights.Contracts.SeriesRequest(
+            name, first.DayOfWeek, 1, new(19, 0), new(23, 0), null, null, first, null, null,
+            SelectionMode: "Democracy", TableBuilding: "Borda", Tables: 3), organiser, ct);
+        var id = created.Value!.Id;
+        try
+        {
+            var page = await OrganiserAsync("/organiser/series", 1280, 900);
+            await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
+            await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name + " renamed");
+            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+            await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
+            await save.ScrollIntoViewIfNeededAsync();
+            await save.ClickAsync();
+            await Assertions.Expect(page.GetByText($"{name} renamed saved.")).ToBeVisibleAsync();
+
+            // Read it back in a fresh scope, so nothing tracked from creating it is returned instead.
+            using var after = app.Services.CreateScope();
+            var series = (await after.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>()
+                .ListSeriesAsync(organiser, ct)).Value!.Single(s => s.Id == id);
+            Assert.Equal(name + " renamed", series.Name);
+            Assert.Equal("Democracy", series.SelectionMode);
+            Assert.Equal("Borda", series.TableBuilding);
+            Assert.Equal(3, series.Tables);
+        }
+        finally
+        {
+            // Put the sample club back: end the series and cancel its open night.
+            await schedule.EndSeriesAsync(id, organiser, ct);
+            foreach (var night in (await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetUpcomingAsync(ct))
+                         .Where(n => n.SeriesId == id))
+            {
+                await schedule.CancelAsync(night.Id, organiser, ct);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(1280, 900, "oneoff-1280.png")]
     [InlineData(375, 812, "oneoff-375.png")]
