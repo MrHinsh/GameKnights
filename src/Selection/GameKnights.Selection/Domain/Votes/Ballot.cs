@@ -1,3 +1,4 @@
+using GameKnights.Selection.Domain.Phases;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
@@ -73,9 +74,9 @@ public sealed class Ballot
     /// </summary>
     public static IReadOnlyList<Ballot> WithHostDefaults(
         GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations,
-        bool openedForVoting = true)
+        IEnumerable<Phase> phases)
     {
-        if (!openedForVoting)
+        if (!phases.Any(p => p.Kind == PhaseKind.Voting))
         {
             return cast;
         }
