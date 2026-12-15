@@ -126,25 +126,48 @@ public sealed class ClubExportScreen(
             .Select(g => new GameData(g.BggId!.Value, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating))
             .ToArray();
 
+        // Versioned and stamped in UTC (T257): the name says when, to the second, so two exports a day never share one.
+        var now = clock.GetUtcNow().UtcDateTime;
+        var at = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
         var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData,
-            current.Data, seriesData, oneOffs);
-        return (file, $"{Slug(s.Name)}-{DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime):yyyy-MM-dd}.json");
+            current.Data, seriesData, oneOffs, FormatVersion: CurrentFormatVersion, ExportedAt: at);
+        return (file, $"{Slug(s.Name)}-{at.UtcDateTime.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}Z.json");
     }
 
     /// <summary>
-    /// The active night (the next not closed or cancelled): who nominated what (the preferred game first), everyone
-    /// registered, and each ballot by BGG id. Null when there is none.
+    /// The active night: the soonest upcoming night with nominations, ballots or registrations, else the next not
+    /// closed or cancelled (an empty one-off before the weekly night must not leave the week's entries out). Who
+    /// nominated what (the preferred game first), everyone registered, and each ballot by BGG id. Null when there is none.
     /// </summary>
     private async Task<(CurrentData? Data, IReadOnlyList<GameId> Games)> CurrentAsync(
         Func<PersonId, string?> name, Dictionary<GameId, GameDto> known, CancellationToken ct)
     {
-        if (await nights.GetCurrentAsync(ct) is not { } night)
+        GameNightDto? night = null;
+        IReadOnlyList<GameKnights.Selection.Contracts.OfferedGameDto> offered = [];
+        IReadOnlyList<GameKnights.Selection.Contracts.BallotDto> ballots = [];
+        foreach (var n in (await nights.GetUpcomingAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled))
         {
-            return (null, []);
+            offered = await selection.GetOfferedGamesAsync(n.Id, ct);
+            ballots = await selection.GetBallotsAsync(n.Id, ct);
+            if (offered.Count > 0 || ballots.Count > 0 || (await nights.GetRegistrationsAsync(n.Id, ct)).Count > 0)
+            {
+                night = n;
+                break;
+            }
         }
 
-        var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
-        var ballots = await selection.GetBallotsAsync(night.Id, ct);
+        if (night is null)
+        {
+            if (await nights.GetCurrentAsync(ct) is not { } next)
+            {
+                return (null, []);
+            }
+
+            night = next;
+            offered = await selection.GetOfferedGamesAsync(night.Id, ct);
+            ballots = await selection.GetBallotsAsync(night.Id, ct);
+        }
+
         var ids = offered.Select(o => o.GameId).Concat(ballots.SelectMany(b => b.Ranks.Concat(b.Ok))).Distinct().ToList();
         foreach (var (id, game) in await games.GetManyAsync(ids.Where(id => !known.ContainsKey(id)).ToList(), ct))
         {

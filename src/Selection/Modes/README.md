@@ -16,12 +16,12 @@ Which strategy each stage uses: host selection, game offering, participant choic
 
 ## How the choices differ
 
-Democracy lets hosts volunteer and everyone vote. Sortition draws hosts by raffle and lets players claim seats. Custom is the club's own saved mix of stage strategies.
+Democracy has an open host call where hosts nominate games, and everyone votes. Sortition draws hosts by raffle and lets players claim seats. Custom is the club's own saved mix of stage strategies.
 
 ## Strategies
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [Democracy](Democracy/README.md) | Hosts volunteer and pick games, everyone ranks them, and the votes decide which games run. | Built |
+| [Democracy](Democracy/README.md) | Hosts nominate games in an open host call, everyone ranks them, and the votes decide which games run. | Built |
 | Sortition | Hosts are drawn by raffle, each brings one game, there is no vote, and players claim seats. | Not built |
 | Custom | The club's own saved mix of stage strategies. | Not built |

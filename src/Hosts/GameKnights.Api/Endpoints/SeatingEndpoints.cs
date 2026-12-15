@@ -40,7 +40,7 @@ public static class SeatingEndpoints
         g.MapGet("/seating/voters", async (Guid id, SeatingScreen s, CancellationToken ct) =>
         {
             var r = await s.GetAsync(new GameNightId(id), ct);
-            return Http.From(r.Ok ? ApiResult<BuildTablesView>.Success(r.Value!.Build) : ApiResult<BuildTablesView>.Fail(r.Code!, r.Message!));
+            return Http.From(r.Ok ? ApiResult<BuildTablesView>.Success(r.Value!.Build) : r.As<BuildTablesView>());
         });
 
         g.MapGet("/seating/analyses", async (Guid id, SeatingScreen s, CancellationToken ct) =>

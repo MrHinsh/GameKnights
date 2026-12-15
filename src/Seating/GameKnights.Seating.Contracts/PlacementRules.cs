@@ -182,6 +182,12 @@ public interface IManagePlacementRules
     /// <summary>The night's rules that are on, in order, ready to check seats.</summary>
     Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct);
 
+    /// <summary>
+    /// The night's offered games with no weight (a game not on BGG given none), when a policy that uses weight is on
+    /// for the night: that policy does not apply to them, and Build tables hints so (FR-012d, T232). Empty otherwise.
+    /// </summary>
+    Task<IReadOnlyList<GameId>> GamesWithNoWeightAsync(GameNightId night, CancellationToken ct);
+
     /// <summary>Whether the night's policies give table teach by default (a teaching policy is on), before any host's switch (FR-046a, T221).</summary>
     Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct);
 }

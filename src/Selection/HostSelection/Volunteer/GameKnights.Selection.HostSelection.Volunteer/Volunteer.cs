@@ -4,11 +4,11 @@ using GameKnights.SharedKernel.Options;
 
 namespace GameKnights.Selection.HostSelection.Volunteer;
 
-/// <summary>Volunteer's settings. It has none yet: any member, with or without an account, may volunteer while the host call is open.</summary>
+/// <summary>Open host call's settings. It has none yet: any member, with or without an account, may nominate games while the host call is open.</summary>
 public sealed record VolunteerSettings;
 
 /// <summary>
-/// Hosts volunteer: any club member, name-only through the club's link or signed in, may offer to host
+/// Open host call (built as Volunteer, NM-27): any club member, name-only through the club's link or signed in, may nominate games
 /// while the host call is open; an organiser may add a host at any time. Only someone the club doesn't
 /// know as a member (an account that hasn't joined) is refused.
 /// </summary>

@@ -57,8 +57,9 @@ public sealed partial class DatabasePreparation
                     LogReady(log, started.Elapsed.TotalSeconds);
                     return;
                 }
-                catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+                catch (Exception) when (stopping.IsCancellationRequested)
                 {
+                    // Stopped while preparing: the app's services may already be disposed, so this is a stop, not a failure.
                     return;
                 }
                 catch (Exception e)

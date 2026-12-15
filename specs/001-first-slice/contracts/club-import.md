@@ -45,6 +45,8 @@ Property names are camelCase. Unknown properties are ignored. Dates are `yyyy-MM
 
 | Field | Required | Meaning |
 |---|---|---|
+| `formatVersion` | no | The file format (T257, built 2026-12-14): the export writes `2`. A file without it is format 1 and loads as before; a format newer than the site reads is refused with 400 `file-format-unsupported` before anything is added. |
+| `exportedAt` | no | When the export was made, in UTC to the second (T257); the export's file name is `<club>-YYYY-MM-DD-HHmmssZ.json` from it. Ignored by the import. |
 | `club` | yes | The source club settings for portable description. Q40: history import preserves the target's existing club settings; it never applies these as an overwrite switch. |
 | `members` | no | Everyone the file names, once each. A name used anywhere else in the file but not listed here is still imported. |
 | `games` | no | BGG details for every `bggId` the file uses. A game not listed here is looked up through the game reference (BGG). |
@@ -145,7 +147,7 @@ A history night's `nominations` and `ballots` (added 2026-12-12) are written to 
 report counts them as "Past nominations" and "Past ballots". Only what is missing is added: a host's nomination of a
 game already there, or a ballot for someone who already has one that night, is kept as it is. A ballot keeps only
 the games nominated that night (`top` as its ranks, `happy` as its OK marks). The stats then count them as any
-night's offers and votes (most wanted, most nominated, never run, hidden gems, got their pick). The export writes
+night's offers and votes (most wanted, most nominated, never run by vote points, hidden gems, got their pick). The export writes
 each past night's nominations and cast ballots (a host's untouched default ballot is not one), so a round trip keeps
 them. `tools/club-import` fills them from the weekly sign-up snapshots (`private/club-import/weekly/`).
 
@@ -177,11 +179,11 @@ them. `tools/club-import` fills them from the weekly sign-up snapshots (`private
 
 ## Portable document contract (planned format)
 
-Q25–Q30/Q40–Q42 settle the boundary. Portable JSON is **not** a backup. No new format fields are claimed implemented. Format migration must read existing unversioned sheet/scenario files and explicitly version new output; reject unsupported future versions with a structured error rather than silently dropping fields.
+Q25–Q30/Q40–Q42 settle the boundary. Portable JSON is **not** a backup. Of the fields below, only `formatVersion` (2) and `exportedAt` are built (T257, 2026-12-14; see Top level); the rest are planned. Format migration must read existing unversioned sheet/scenario files and explicitly version new output; reject unsupported future versions with a structured error rather than silently dropping fields.
 
 | Planned field | Portable content / interpretation |
 |---|---|
-| `formatVersion`, `exportedAt` | Explicit version and UTC instant; filename `<club>-YYYY-MM-DD-HHmmssZ.json`. Select concrete supported version in implementation contract before coding. |
+| `formatVersion`, `exportedAt` | Built (T257): version 2 and the UTC instant; filename `<club>-YYYY-MM-DD-HHmmssZ.json`; unversioned files read as format 1; newer formats refused. |
 | `games[].key`, `bggId?`, custom details | Stable within-document key for **every** BGG/custom game, with name, range, timing, weight/type and other portable data. BGG ID is optional, not the primary reference for custom games. All current/historical nomination/ballot/table references must resolve; no custom-game omission. |
 | `members[]` profile/contact/preferences | Name, approved optional profile fields, notification address and channel preferences. Exclude sign-in bindings, account roles/credentials, browser subscriptions and secrets. Import creates name-only member data, not ownership; imported addresses remain unconfirmed until normal confirmation. Do not copy source confirmation trust into target activation. |
 | `series[]`, `oneOffs[]`, night settings | Preserve portable mode/strategy/capacity/table/phase/reminder-channel/policy override data, not only names and dates. History import preserves existing target values/settings and reports conflicts; no overwrite or restore switch. |

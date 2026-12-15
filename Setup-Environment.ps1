@@ -230,6 +230,31 @@ else {
     Add-Finding 'Keys' 'WebPush--PublicKey, WebPush--PrivateKey' 'created' 'browser notifications'
 }
 
+# Test sites only (FR-038d): the testers' account links and the scenario people's BGG usernames, from the git-ignored
+# private/test-accounts.json and private/test-bgg-usernames.json, kept in the vault as compact JSON. The site adds
+# them at start-up to the club it already has. Only an environment whose settings say "testSite": true gets them.
+$isTestSite = $settings.PSObject.Properties['testSite'] -and [bool]$settings.testSite
+$testKeys = @(
+    @{ Name = 'Seed--TestAccounts'; File = 'private/test-accounts.json'; Why = 'testers'' account links (test site)' }
+    @{ Name = 'Seed--BggUsernames'; File = 'private/test-bgg-usernames.json'; Why = 'scenario people''s BGG usernames (test site)' }
+)
+foreach ($t in $(if ($isTestSite -and $vaultName) { $testKeys } else { @() })) {
+    $path = Join-Path $Root $t.File
+    if (-not (Test-Path $path)) {
+        $state = if ($present -contains $t.Name) { 'ok' } else { 'not used' }
+        Add-Finding 'Keys' $t.Name $state "$($t.Why); no $($t.File) here, the vault's copy is kept"
+        continue
+    }
+    $value = Get-Content $path -Raw | ConvertFrom-Json -AsHashtable | ConvertTo-Json -Depth 5 -Compress
+    $current = if ($present -contains $t.Name) { Get-Key $t.Name } else { $null }
+    if ($current -eq $value) { Add-Finding 'Keys' $t.Name 'ok' $t.Why; continue }
+    $state = if ($current) { 'different' } else { 'missing' }
+    if ($readOnly) { Add-Finding 'Keys' $t.Name $state $t.Why; continue }
+    Set-Key $t.Name $value
+    if ($present -notcontains $t.Name) { $present += $t.Name }
+    Add-Finding 'Keys' $t.Name ($(if ($current) { 'updated' } else { 'created' })) $t.Why
+}
+
 # Deployment values kept in the vault, not the repository.
 function Get-KeyOrBlank([string]$Name) { if ($present -contains $Name) { Get-Key $Name } else { '' } }
 $customDomain = Get-KeyOrBlank 'Site--CustomDomain'
@@ -241,7 +266,9 @@ $siteUrl = if ($customDomain) { "https://$customDomain" } else { "https://$name.
 
 Write-Step '3. Azure resources'
 $mainParameters = @(
-    "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName"
+    "name=$name", "location=$($settings.location)", "customDomain=$customDomain", "vaultName=$vaultName",
+    "testAccounts=$(($isTestSite -and $present -contains 'Seed--TestAccounts').ToString().ToLowerInvariant())",
+    "testBggUsernames=$(($isTestSite -and $present -contains 'Seed--BggUsernames').ToString().ToLowerInvariant())"
 )
 $outputs = $null
 if (-not $vaultName) {

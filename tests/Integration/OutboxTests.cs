@@ -1,5 +1,3 @@
-extern alias apphost;
-
 using GameKnights.Workers.Dispatch;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Data;
@@ -7,75 +5,44 @@ using GameKnights.People.Contracts;
 using GameKnights.SharedKernel.Events;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Aspire.Hosting;
-using Aspire.Hosting.ApplicationModel;
-using Aspire.Hosting.Testing;
 
 namespace GameKnights.Tests.Integration;
 
 /// <summary>
-/// The AppHost's own SQL resource (Azure SQL, run as a container on WSL Containers), with the app
-/// in process so tests can reach its services. Only the database starts; the app and mail don't.
+/// The app in process over its own new SQLite file, the one database every deployment uses, so tests run what is
+/// deployed and need no containers. The app creates the file and applies every module's migrations on start.
 /// </summary>
-public sealed class SqlServerApp : IAsyncLifetime
+public sealed class SqliteApp : IAsyncLifetime
 {
-    private DistributedApplication _aspire = null!;
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"bgc-integration-{Guid.NewGuid():N}.db");
 
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
 
-    public async ValueTask InitializeAsync()
+    public ValueTask InitializeAsync()
     {
-        // WSL Containers on Windows; elsewhere (CI's Linux runners) Aspire's default, Docker.
-        if (OperatingSystem.IsWindows())
-        {
-            Environment.SetEnvironmentVariable("ASPIRE_CONTAINER_RUNTIME", "wslc");
-        }
-        var ct = TestContext.Current.CancellationToken;
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync<apphost::Projects.GameKnights_AppHost>(ct);
-        foreach (var resource in builder.Resources.Where(r => r.Name is "app" or "mail").ToList())
-        {
-            builder.Resources.Remove(resource);
-        }
-
-        // The AppHost keeps its SQL container for local runs (Persistent), and Aspire names a persistent
-        // container after the AppHost's folder, so every clean export left one more SQL Server running.
-        // Tests use a container that lives only as long as the run.
-        foreach (var resource in builder.Resources.Where(r => r.Annotations.OfType<ContainerLifetimeAnnotation>().Any()))
-        {
-            foreach (var lifetime in resource.Annotations.OfType<ContainerLifetimeAnnotation>().ToList())
-            {
-                resource.Annotations.Remove(lifetime);
-            }
-            resource.Annotations.Add(new ContainerLifetimeAnnotation { Lifetime = ContainerLifetime.Session });
-        }
-
-        _aspire = await builder.BuildAsync(ct);
-        await _aspire.StartAsync(ct);
-        await _aspire.ResourceNotifications.WaitForResourceHealthyAsync("club", ct);
-        // The SQL container is persistent and shared with local runs, so an earlier schema may still be
-        // there: each run gets its own new database, which the app creates from the current model.
-        var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(await _aspire.GetConnectionStringAsync("club", ct))
-        {
-            InitialCatalog = $"club_test_{Guid.NewGuid():N}",
-        }.ConnectionString;
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseEnvironment("Testing")
-            .UseSetting("ConnectionStrings:club", connection)
+            .UseSetting("Database:Sqlite", $"Data Source={_file}")
             .UseSetting("Workers:Enabled", "false")
             .UseSetting("Seed:SampleClub", "false"));
         _ = Factory.Server; // start the app, which creates the database
+        return ValueTask.CompletedTask;
     }
 
     public async ValueTask DisposeAsync()
     {
         await Factory.DisposeAsync();
-        await _aspire.DisposeAsync();
+        SqliteConnection.ClearAllPools();
+        foreach (var file in new[] { _file, _file + "-wal", _file + "-shm" })
+        {
+            try { File.Delete(file); } catch (IOException) { }
+        }
     }
 }
-
-public class OutboxTests(SqlServerApp app) : IClassFixture<SqlServerApp>
+public class OutboxTests(SqliteApp app) : IClassFixture<SqliteApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

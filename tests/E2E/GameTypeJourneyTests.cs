@@ -79,9 +79,12 @@ public class GameTypeJourneyTests(RunningApp app)
         var games = page.Locator("ul.games").First;
         await sort.SelectOptionAsync(new SelectOptionValue { Label = "A to Z" });
         await Assertions.Expect(games.Locator(":scope > li").Nth(1)).ToBeVisibleAsync();
-        var names = (await games.Locator(":scope > li").GetByRole(AriaRole.Heading).AllTextContentsAsync()).Select(n => n.Trim()).ToList();
+        // The list is read once for its names, then the order is awaited: reading it straight after choosing the sort
+        // could catch the list before the new order rendered.
+        var headings = games.Locator(":scope > li").GetByRole(AriaRole.Heading);
+        var names = (await headings.AllTextContentsAsync()).Select(n => n.Trim()).ToList();
         Assert.True(names.Count > 1, "The sample night offers several games.");
-        Assert.Equal(names.Order(StringComparer.OrdinalIgnoreCase), names);
+        await Assertions.Expect(headings).ToHaveTextAsync([.. names.Order(StringComparer.OrdinalIgnoreCase)]);
 
         // Enter in the search box does not leave the page; the search applies as typed.
         await bar.GetByLabel("Find a game, host or player").FillAsync("Azul");

@@ -50,7 +50,9 @@ else
 
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
 
-    private OpenLinkView? View;
+    // Kept from the server render: without it the live render starts again at "Loading…", and the tables a person
+    // is already reading disappear until the night is fetched a second time.
+    [PersistentState] public OpenLinkView? View { get; set; }
     private string? Error;
 
     protected override async Task OnInitializedAsync()
@@ -62,6 +64,11 @@ else
         else if (Me is null && Pass.Read() is { PersonId: { } remembered, Link: var link } && link == Link)
         {
             Me = remembered;
+        }
+
+        if (View is not null)
+        {
+            return;
         }
 
         var r = await Api.GetNightAsync(Link, NightId);

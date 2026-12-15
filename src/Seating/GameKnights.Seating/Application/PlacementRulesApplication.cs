@@ -271,6 +271,17 @@ public sealed class ManagePlacementRules(
         return result;
     }
 
+    public async Task<IReadOnlyList<GameId>> GamesWithNoWeightAsync(GameNightId night, CancellationToken ct)
+    {
+        if (!Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && c.Name == BoardCheck.HeavyGameRule))
+        {
+            return [];
+        }
+
+        var offered = await selection.GetOfferedGamesAsync(night, ct);
+        return (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).Where(kv => kv.Value.Weight <= 0).Select(kv => kv.Key).ToList();
+    }
+
     public async Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct) =>
         Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && registry.Get(c.Name).Feature == PolicyFeature.Teaching);
 

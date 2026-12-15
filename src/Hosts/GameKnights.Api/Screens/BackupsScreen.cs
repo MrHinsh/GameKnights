@@ -57,9 +57,38 @@ public sealed class BackupsScreen(CurrentMember current, IManageBackups backups,
         }
 
         var r = await backups.RestoreAsync(backupId, request.ClubName ?? "", me, ct);
-        return r.IsSuccess
-            ? ApiResult<BackupRestoredView>.Success(new BackupRestoredView(backupId, View(r.Value!, await NamesAsync([r.Value!], ct), await ZoneAsync(ct))))
-            : ApiResult<BackupRestoredView>.Fail(r.Refusal!);
+        if (!r.IsSuccess)
+        {
+            return ApiResult<BackupRestoredView>.Fail(r.Refusal!);
+        }
+
+        var run = r.Value!;
+        BackupView? first = null;
+        if (run.PreRestoreBackupId is { } firstId && (await backups.ListAsync(me, ct)).Value?.FirstOrDefault(b => b.Id == firstId) is { } saved)
+        {
+            first = View(saved, await NamesAsync([saved], ct), await ZoneAsync(ct));
+        }
+
+        return ApiResult<BackupRestoredView>.Success(new BackupRestoredView(backupId, first, run.Id, run.State.ToString(), run.Readiness, run.Result));
+    }
+
+    public async Task<ApiResult<RestoreStatusView>> GetRestoreAsync(string restoreId, CancellationToken ct)
+    {
+        if (await MeAsync() is not { } me)
+        {
+            return SignIn<RestoreStatusView>();
+        }
+
+        var r = await backups.GetRestoreAsync(restoreId, me, ct);
+        if (!r.IsSuccess)
+        {
+            return ApiResult<RestoreStatusView>.Fail(r.Refusal!);
+        }
+
+        var run = r.Value!;
+        var zone = await ZoneAsync(ct);
+        return ApiResult<RestoreStatusView>.Success(new RestoreStatusView(run.Id, run.BackupId, run.State.ToString(), run.PreRestoreBackupId,
+            run.Readiness, run.Result, TimeZoneInfo.ConvertTime(run.StartedAt, zone), run.FinishedAt is { } f ? TimeZoneInfo.ConvertTime(f, zone) : null));
     }
 
     public async Task<ApiResult<BackupScheduleView>> GetScheduleAsync(CancellationToken ct)
@@ -85,12 +114,18 @@ public sealed class BackupsScreen(CurrentMember current, IManageBackups backups,
             return ApiResult<BackupScheduleView>.Fail("backup-schedule", "How often is Daily or Weekly.");
         }
 
-        var r = await backups.SetScheduleAsync(new BackupScheduleDto(frequency, request.Day, request.KeepDays), me, ct);
+        var r = await backups.SetScheduleAsync(new BackupScheduleDto(frequency, request.Day, request.KeepDays, request.LocalTime,
+            string.IsNullOrWhiteSpace(request.TimeZone) ? null : request.TimeZone.Trim()), me, ct);
         return r.IsSuccess ? ApiResult<BackupScheduleView>.Success(Schedule(r.Value!, await ZoneAsync(ct))) : ApiResult<BackupScheduleView>.Fail(r.Refusal!);
     }
 
-    private BackupScheduleView Schedule(BackupScheduleDto s, TimeZoneInfo zone) =>
-        new(s.Frequency.ToString(), s.Day, s.KeepDays, TimeZoneInfo.ConvertTime(BackupSchedule.Next(s, clock.GetUtcNow()), zone));
+    /// <summary>The schedule as it runs: its own time zone or the club's, 03:00 unless it names a time (T264).</summary>
+    private BackupScheduleView Schedule(BackupScheduleDto s, TimeZoneInfo clubZone)
+    {
+        var zone = BackupSchedule.ZoneOf(s, clubZone.Id);
+        return new(s.Frequency.ToString(), s.Day, s.KeepDays, TimeZoneInfo.ConvertTime(BackupSchedule.Next(s, zone, clock.GetUtcNow()), zone),
+            s.LocalTime ?? BackupSchedule.RunsAt, zone.Id);
+    }
 
     /// <summary>Times are shown in the club's own time zone.</summary>
     private async Task<TimeZoneInfo> ZoneAsync(CancellationToken ct) => Zone((await membership.GetClubSettingsAsync(ct)).TimeZone);

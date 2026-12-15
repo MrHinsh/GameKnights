@@ -43,7 +43,8 @@ public sealed record ClubSettingsDto(
     string Cost = "",
     string MapLink = "");
 
-public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After);
+public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After,
+    Origin? Origin = null, AuditVisibility Visibility = AuditVisibility.Standard);
 
 /// <summary>
 /// What to find in the audit trail (FR-031). SubjectPrefix finds a night's entries (their subject starts

@@ -69,7 +69,7 @@ public static class StatsCalculator
             Top(Counted(tables.Select(t => t.Table.Game)).Select(c => (h.GameName(c.Key), c.Count)), 10),
             Top(points.Select(p => (h.GameName(p.Key), p.Value)), 8),
             Top(Counted(nights.SelectMany(n => n.Offers).Select(o => o.Game)).Select(c => (h.GameName(c.Key), c.Count)), 5),
-            Top(Counted(nights.SelectMany(n => n.Offers).Select(o => o.Game)).Where(c => !runNights.ContainsKey(c.Key)).Select(c => (h.GameName(c.Key), c.Count)), 5),
+            NeverRun(h, nights, runNights, points),
             gems,
             newGames.Count,
             [.. newGames.Take(NewGamesShown)],
@@ -80,6 +80,17 @@ public static class StatsCalculator
             Top(Counted(tables.Select(t => t.Table.Host)).Select(c => (h.PersonName(c.Key), c.Count)), 5),
             Streaks(h, nights));
     }
+
+    /// <summary>
+    /// Nominated but never run in the period: the games offered that never got a table, ranked by their total vote
+    /// points (3, 2, 1) across the period, then by times nominated, then by name. The value is the points.
+    /// </summary>
+    private static List<NamedCount> NeverRun(ClubHistory h, IReadOnlyList<HeldNight> nights, Dictionary<GameId, int> runNights, Dictionary<GameId, int> points) =>
+        [.. Counted(nights.SelectMany(n => n.Offers).Select(o => o.Game))
+            .Where(c => !runNights.ContainsKey(c.Key) && points.GetValueOrDefault(c.Key) > 0)
+            .Select(c => (Name: h.GameName(c.Key), Points: points[c.Key], Nominated: c.Count))
+            .OrderByDescending(r => r.Points).ThenByDescending(r => r.Nominated).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(5).Select(r => new NamedCount(r.Name, r.Points))];
 
     public static MyStatsView Member(ClubHistory h, PersonId me, int? year, int clubFirstChoicePct)
     {
@@ -98,7 +109,6 @@ public static class StatsCalculator
         var offers = nights.SelectMany(n => n.Offers.Where(o => o.Host == me).Select(o => (Night: n, Offer: o))).ToList();
         var offeredRun = offers.Count(o => o.Night.Tables.Any(t => t.Host == me && t.Game == o.Offer.Game));
         var hosted = nights.SelectMany(n => n.Tables.Where(t => t.Host == me).Select(t => (Night: n, Table: t))).ToList();
-        var taught = hosted.Count(t => t.Night.Offers.Any(o => o.Host == me && o.Game == t.Table.Game && o.WillingToTeach));
 
         var firstPlayed = FirstDates(h.Nights.SelectMany(n => n.Tables.Where(t => t.Players.Contains(me)).Select(t => (n.Date, t.Game))));
         var newToMe = firstPlayed.Where(f => year is null || f.Value.Year == year)
@@ -124,7 +134,6 @@ public static class StatsCalculator
             offeredRun,
             offers.Count == 0 ? 0 : (int)Math.Round(100m * offeredRun / offers.Count, MidpointRounding.AwayFromZero),
             hosted.Count,
-            taught,
             // Shown only to this member (board 34): who they shared the most tables with.
             Top(Counted(mine.SelectMany(t => t.Table.Players).Where(p => p != me)).Select(c => (h.PersonName(c.Key), c.Count)), 5),
             newToMe.Count,

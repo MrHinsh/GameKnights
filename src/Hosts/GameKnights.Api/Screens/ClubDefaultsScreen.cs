@@ -52,7 +52,7 @@ public sealed class ClubDefaultsScreen(
         }
 
         var done = await change.ChangeAsync(new ClubSettingsChange(
-            Name: body.ClubName, Venue: body.Venue, ClosingTime: body.ClosingTime,
+            Name: body.ClubName, Venue: body.Venue, ClosingTime: body.ClosingTime, TimeZone: string.IsNullOrWhiteSpace(body.TimeZone) ? null : body.TimeZone.Trim(),
             MeetingDay: body.MeetingDay, StartTime: body.StartTime, ClearMeetingDay: body.MeetingDay is null, ClearStartTime: body.StartTime is null,
             Tables: body.Tables ?? 0, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",
             SelectionMode: body.SelectionMode is { } m ? modes.Get(m).Name : null,
@@ -66,7 +66,7 @@ public sealed class ClubDefaultsScreen(
         s.SelectionMode, s.TableBuilding, s.Borda, s.NewcomerNights,
         modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
         strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList(),
-        s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks);
+        s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone);
 
     private async Task<Refusal?> OrganiserAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is not { } me ? Refuse.Forbidden("sign-in-required", "Sign in as an organiser first.")

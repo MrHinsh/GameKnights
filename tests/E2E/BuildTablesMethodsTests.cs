@@ -122,7 +122,8 @@ public class BuildTablesMethodsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await Assertions.Expect(switcher.Locator("option:checked")).ToHaveTextAsync(first!);
 
             await switcher.SelectOptionAsync(new SelectOptionValue { Label = later.ToString("dddd d MMMM") });
-            await page.WaitForURLAsync(new Regex("/organiser/build-tables\\?night=[0-9a-f-]+$"));
+            // The switcher changes the address in the page (no full load), so poll the address rather than wait for a load event.
+            await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/build-tables\\?night=[0-9a-f-]+$"));
             await Assertions.Expect(switcher.Locator("option:checked")).ToHaveTextAsync(later.ToString("dddd d MMMM"));
             await Assertions.Expect(page.Locator("[data-empty]")).ToBeVisibleAsync();
             await Assertions.Expect(page.Locator("[data-stat=tables]")).ToContainTextAsync("0 tables");

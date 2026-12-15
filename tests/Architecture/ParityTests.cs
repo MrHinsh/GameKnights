@@ -77,6 +77,8 @@ public class ParityTests
         new("GameNights", "Organiser: reopen a phase", ["ReopenPhaseAsync"], "/organiser/nights", ["reopen_phase"]),
         new("GameNights", "Organiser: extend a phase", ["ExtendPhaseAsync"], "/organiser/nights", ["extend_phase"]),
         new("GameNights", "Organiser: move a night", ["MoveNightAsync"], "/organiser/nights", ["move_night"]),
+        new("GameNights", "Organiser: change an open night's venue, closing time, attendee limit or table limit (M50)", ["ChangeNightAsync"], null, ["change_night"],
+            NoScreenBecause: "Changing one night on /organiser/nights needs a design board Martin has approved (no board shows it); the operation and tool come first (NM-17, T223)."),
         new("GameNights", "Organiser: cancel a night", ["CancelNightAsync"], "/organiser/nights", ["cancel_night"]),
 
         // Selection
@@ -171,6 +173,7 @@ public class ParityTests
         new("Membership", "System admin: see, add and remove system admins (the last one stays)", ["GetSystemAdminsAsync", "AddSystemAdminAsync", "RemoveSystemAdminAsync"], "/admin/people", ["list_system_admins", "add_system_admin", "remove_system_admin"]),
         new("Membership", "System admin: export the whole club's data as one JSON file, past nights' nominations and ballots included", ["GetClubExportSummaryAsync", "ExportClubDataAsync"], "/admin/export", ["export_club_data"]),
         new("Membership", "System admin: see the backups, take one now, and restore one (the club's name typed; a backup taken first)", ["ListBackupsAsync", "TakeBackupAsync", "RestoreBackupAsync"], "/admin/backups", ["list_backups", "take_backup", "restore_backup"]),
+        new("Membership", "System admin: follow a restore by its restoreId (Ready, or Failed with the site put back)", ["GetRestoreStatusAsync"], "/admin/backups", ["get_restore_status"]),
         new("Membership", "System admin: set how often backups are taken and how long they are kept", ["GetBackupScheduleAsync", "SetBackupScheduleAsync"], "/admin/backups", ["get_backup_schedule", "set_backup_schedule"]),
         new("Membership", "Organiser: see and change the club's defaults", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Membership", "Organiser: set the club's usual night and start time, the starting day and time for a new series or one-off night", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),

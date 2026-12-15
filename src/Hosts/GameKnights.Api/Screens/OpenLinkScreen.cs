@@ -14,7 +14,7 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// The club link as the full attendee system, with no account: the club's one link shows every
-/// upcoming game night (and, once published, each night's tables), and anyone with it can register a name, rank games, offer to host
+/// upcoming game night (and, once published, each night's tables), and anyone with it can register a name, rank games, nominate games
 /// and nominate, withdraw, and change entries of name-only members, on any of those nights. The link is
 /// resolved here to the night(s), the person acting and the channel before the capabilities' use cases
 /// are called. Composes People, GameNights, Selection and Games; holds no rules.
@@ -250,7 +250,16 @@ public sealed class OpenLinkScreen(
         }
 
         var ballot = await selection.GetBallotAsync(target.Value, person.Id, ct);
-        return ApiResult<BallotView>.Success(ToView(person.Id, ballot));
+        var view = ToView(person.Id, ballot);
+        // Teach answers are the voter's and organisers' only (FR-016d, T170). A name-only member's ballot is
+        // edited through the link, so its form needs them; an account holder's are kept to them and organisers.
+        if (person.Kind == PersonKindDto.Account && await current.GetPersonIdAsync() is var me && me != person.Id
+            && (me is not { } m || await membership.GetRoleAsync(m, ct) != RoleDto.Organiser))
+        {
+            view = view with { Teach = null };
+        }
+
+        return ApiResult<BallotView>.Success(view);
     }
 
     public async Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid night, Guid personId, BallotInput input, CancellationToken ct)
@@ -283,13 +292,13 @@ public sealed class OpenLinkScreen(
         var access = await ResolveLinkAsync(link, ct);
         if (!access.IsSuccess)
         {
-            return ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(access.Refusal!.Code, access.Refusal.Message);
+            return ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(access.Refusal!);
         }
 
         var hits = await find.SearchAsync(query, ct);
         return hits.IsSuccess
             ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(GameSearchHitView.Sorted(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct), sort))
-            : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!.Code, hits.Refusal.Message);
+            : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!);
     }
 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
@@ -391,7 +400,7 @@ public sealed class OpenLinkScreen(
             ? Result<GameNightId>.Ok(current)
             : Refuse.NotFound("night-not-found", "There is no game night coming up.");
     }
-    internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r.Code, r.Message);
+    internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r);
 
     internal static string FirstName(string displayName) => displayName.Split(' ', 2)[0];
 

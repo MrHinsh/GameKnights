@@ -27,17 +27,17 @@ public class StatsCalculatorTests
             new HeldNight(GameNightId.New(), new DateOnly(2025, 12, 1),
                 [new PlayedTable(A, P[1], [P[2], P[3]]), new PlayedTable(B, P[4], [P[5]])],
                 [P[1], P[2], P[3], P[4], P[5]],
-                [new Offer(A, P[1], true), new Offer(B, P[4], false), new Offer(D, P[4], false)],
+                [new Offer(A, P[1]), new Offer(B, P[4]), new Offer(D, P[4])],
                 [new Vote(P[2], [A, B, D]), new Vote(P[3], [B, A]), new Vote(P[5], [D, B, A])]),
             new HeldNight(GameNightId.New(), new DateOnly(2026, 1, 5),
                 [new PlayedTable(A, P[1], [P[1], P[2], P[5]]), new PlayedTable(C, P[3], [P[4]])],
                 [P[1], P[2], P[3], P[4], P[5], P[6]],
-                [new Offer(A, P[1], false), new Offer(C, P[3], false), new Offer(D, P[2], false)],
+                [new Offer(A, P[1]), new Offer(C, P[3]), new Offer(D, P[2])],
                 [new Vote(P[2], [D, A]), new Vote(P[4], [C]), new Vote(P[5], [A])]),
             new HeldNight(GameNightId.New(), new DateOnly(2026, 1, 12),
                 [new PlayedTable(A, P[2], [P[3]])],
                 [P[2], P[3]],
-                [new Offer(A, P[2], false)],
+                [new Offer(A, P[2])],
                 []),
         ],
         new Dictionary<GameId, GameFacts> { [A] = new("Azul", 2.0m), [B] = new("Brass", 3.0m), [C] = new("Codenames", 1.0m), [D] = new("Dune", 3.5m) },
@@ -61,7 +61,30 @@ public class StatsCalculatorTests
         // 3 points for a 1st choice, 2 for a 2nd, 1 for a 3rd.
         Assert.Equal([("Azul", 11), ("Brass", 7), ("Dune", 7), ("Codenames", 3)], Rows(c.MostWanted));
         Assert.Equal([("Azul", 3), ("Dune", 2), ("Brass", 1), ("Codenames", 1)], Rows(c.MostNominated));
-        Assert.Equal([("Dune", 2)], Rows(c.NeverRun));
+        // Never run is ranked and valued by vote points, not by times nominated.
+        Assert.Equal([("Dune", 7)], Rows(c.NeverRun));
+    }
+
+    [Fact]
+    public void Never_run_ranks_by_vote_points_and_leaves_out_games_that_ran()
+    {
+        // B (Brass) is nominated three times with 1 point each; C (Codenames) once with 3 points; A (Azul) ran.
+        var h = new ClubHistory(
+            [
+                new HeldNight(GameNightId.New(), new DateOnly(2026, 2, 1),
+                    [new PlayedTable(A, P[1], [P[2]])],
+                    [P[1], P[2], P[3]],
+                    [new Offer(A, P[1]), new Offer(B, P[2]), new Offer(C, P[3])],
+                    [new Vote(P[2], [C, A, B]), new Vote(P[3], [A, D])]),
+                new HeldNight(GameNightId.New(), new DateOnly(2026, 2, 8), [], [P[2]], [new Offer(B, P[2])], []),
+                new HeldNight(GameNightId.New(), new DateOnly(2026, 2, 15), [], [P[2]], [new Offer(B, P[2])], []),
+            ],
+            new Dictionary<GameId, GameFacts> { [A] = new("Azul", 2.0m), [B] = new("Brass", 3.0m), [C] = new("Codenames", 1.0m), [D] = new("Dune", 3.5m) },
+            P.Skip(1).Select((p, i) => (p, $"Person {i + 1}")).ToDictionary(x => x.p, x => x.Item2));
+
+        var c = StatsCalculator.Club(h, null);
+        Assert.Equal([("Brass", 3), ("Codenames", 1)], Rows(c.MostNominated.Where(r => r.Name != "Azul")));
+        Assert.Equal([("Codenames", 3), ("Brass", 1)], Rows(c.NeverRun));
     }
 
     [Fact]
@@ -126,14 +149,14 @@ public class StatsCalculatorTests
     }
 
     [Fact]
-    public void A_hosts_own_stats_count_the_host_once_and_what_they_offered_hosted_and_taught()
+    public void A_hosts_own_stats_count_the_host_once_and_what_they_offered_and_hosted()
     {
         var m = StatsCalculator.Member(History(), P[1], null, 50);
         Assert.Equal((2, 2, 0), (m.NightsAttended, m.LongestStreak, m.CurrentStreak));
         // On 5 January P1 hosts and is in the seats too: one play, not two.
         Assert.Equal((2, 1, 1), (m.GamesPlayed, m.UniqueGames, m.HIndex));
         Assert.Equal((2, 2, 100), (m.Offered, m.OfferedRun, m.HitRatePct));
-        Assert.Equal((2, 1), (m.Hosted, m.Taught));
+        Assert.Equal(2, m.Hosted);
         Assert.Equal([("Person 2", 2), ("Person 3", 1), ("Person 5", 1)], Rows(m.PlayedWith));
         Assert.Equal(["Azul"], m.NewGames);
         Assert.Equal(50, m.ClubFirstChoicePct);
@@ -149,7 +172,7 @@ public class StatsCalculatorTests
         Assert.Equal(new PickShares(2, 1, 1, 0, 0), m.Picks);
         // Ranked but never played here.
         Assert.Equal([("Dune", 2), ("Brass", 1)], Rows(m.WishList));
-        Assert.Equal((2, 1, 50, 1, 0), (m.Offered, m.OfferedRun, m.HitRatePct, m.Hosted, m.Taught));
+        Assert.Equal((2, 1, 50, 1), (m.Offered, m.OfferedRun, m.HitRatePct, m.Hosted));
         Assert.Equal([("Person 1", 2), ("Person 3", 2), ("Person 5", 1)], Rows(m.PlayedWith));
 
         // H-index: 3 games played at least 3 times each.

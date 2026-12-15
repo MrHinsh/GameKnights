@@ -63,6 +63,8 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(a => a.Channel).HasConversion<string>().HasMaxLength(16);
             e.Property(a => a.Action).HasMaxLength(64);
             e.Property(a => a.Subject).HasMaxLength(128);
+            e.Property(a => a.Origin).HasConversion<string>().HasMaxLength(16);
+            e.Property(a => a.Visibility).HasConversion<string>().HasMaxLength(16);
         });
         MapMergeRecords(modelBuilder);
     }

@@ -95,8 +95,11 @@ public class ManageBackupsTests
         var savesAtReplace = -1;
         db.OnReplace = () => savesAtReplace = admins.Saves;
 
-        var first = (await Backups.RestoreAsync(old.Id, " south side board games ", alex, Ct)).Value!;
+        var run = (await Backups.RestoreAsync(old.Id, " south side board games ", alex, Ct)).Value!;
+        var first = (await Backups.ListAsync(alex, Ct)).Value!.Single(b => b.Id == run.PreRestoreBackupId);
 
+        Assert.Equal(RecoveryState.Ready, run.State);
+        Assert.Equal(run, (await Backups.GetRestoreAsync(run.Id, alex, Ct)).Value);
         Assert.Equal("tonight", db.Content);
         Assert.Equal(BackupKind.BeforeRestore, first.Kind);
         Assert.Equal("later", shelf.Text(first.Id));
@@ -117,35 +120,37 @@ public class ManageBackupsTests
     }
 
     [Fact]
-    public async Task The_schedule_starts_daily_kept_30_days_and_a_change_is_saved_and_audited()
+    public async Task The_schedule_starts_weekly_on_tuesday_at_three_club_time_kept_30_days_and_a_change_is_saved_and_audited()
     {
         var alex = Person(admin: true);
-        Assert.Equal(new BackupScheduleDto(BackupFrequency.Daily, DayOfWeek.Tuesday, 30), (await Backups.GetScheduleAsync(alex, Ct)).Value);
+        Assert.Equal(new BackupScheduleDto(BackupFrequency.Weekly, DayOfWeek.Tuesday, 30), (await Backups.GetScheduleAsync(alex, Ct)).Value);
 
-        var weekly = new BackupScheduleDto(BackupFrequency.Weekly, DayOfWeek.Tuesday, 30);
-        Assert.Equal(weekly, (await Backups.SetScheduleAsync(weekly, alex, Ct)).Value);
+        var daily = new BackupScheduleDto(BackupFrequency.Daily, DayOfWeek.Tuesday, 30, new TimeOnly(2, 30), "Europe/London");
+        Assert.Equal(daily, (await Backups.SetScheduleAsync(daily, alex, Ct)).Value);
 
-        Assert.Equal(weekly, (await Backups.GetScheduleAsync(alex, Ct)).Value);
+        Assert.Equal(daily, (await Backups.GetScheduleAsync(alex, Ct)).Value);
         var changed = Assert.Single(admins.Events.OfType<BackupScheduleChanged>());
-        Assert.Equal(("Daily, kept 30 days", "Weekly on Tuesday, kept 30 days"), (changed.Before, changed.After));
+        Assert.Equal(("Weekly on Tuesday at 03:00 club time, kept 30 days", "Daily at 02:30 Europe/London, kept 30 days"), (changed.Before, changed.After));
         Assert.Empty((await Backups.ListAsync(alex, Ct)).Value!);
-        Assert.Equal("backup-keep-days", (await Backups.SetScheduleAsync(weekly with { KeepDays = 0 }, alex, Ct)).Refusal!.Code);
+        Assert.Equal("backup-keep-days", (await Backups.SetScheduleAsync(daily with { KeepDays = 0 }, alex, Ct)).Refusal!.Code);
     }
 
     [Fact]
     public async Task The_schedule_takes_the_backup_that_is_due_once()
     {
+        await Backups.SetScheduleAsync(new BackupScheduleDto(BackupFrequency.Daily, DayOfWeek.Tuesday, 30), Person(admin: true), Ct);
+        admins.Events.Clear();
         await Backups.RunDueAsync(Ct);
         await Backups.RunDueAsync(Ct);
 
-        var only = Assert.Single(shelf.Files);
+        var only = Assert.Single(shelf.Files, f => f.Key.StartsWith("backup-", StringComparison.Ordinal));
         Assert.Contains("-scheduled.db", only.Key, StringComparison.Ordinal);
         Assert.Null(Assert.Single(admins.Events.OfType<BackupTaken>()).Actor);
 
         // The next day after 03:00 UTC another is due.
         clock.Advance(TimeSpan.FromHours(10));
         await Backups.RunDueAsync(Ct);
-        Assert.Equal(2, shelf.Files.Count);
+        Assert.Equal(2, shelf.Files.Count(f => f.Key.StartsWith("backup-", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -155,7 +160,84 @@ public class ManageBackupsTests
         // Thursday 10 December 2026, 18:00: the last due was Tuesday 8 December 03:00, the next Tuesday 15 December 03:00.
         Assert.Equal(new DateTimeOffset(2026, 12, 8, 3, 0, 0, TimeSpan.Zero), BackupSchedule.LastDue(weekly, clock.GetUtcNow()));
         Assert.Equal(new DateTimeOffset(2026, 12, 15, 3, 0, 0, TimeSpan.Zero), BackupSchedule.Next(weekly, clock.GetUtcNow()));
-        Assert.Equal(new DateTimeOffset(2026, 12, 11, 3, 0, 0, TimeSpan.Zero), BackupSchedule.Next(BackupSchedule.Default, clock.GetUtcNow()));
+        Assert.Equal(new DateTimeOffset(2026, 12, 15, 3, 0, 0, TimeSpan.Zero), BackupSchedule.Next(BackupSchedule.Default, clock.GetUtcNow()));
+    }
+
+    [Fact]
+    public void A_backup_runs_at_the_local_time_in_its_time_zone_and_once_across_daylight_saving()
+    {
+        var london = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+        var sunday = new BackupScheduleDto(BackupFrequency.Weekly, DayOfWeek.Sunday, 30, new TimeOnly(1, 30));
+
+        // Summer: 03:00 in London is 02:00 UTC.
+        var weekly = new BackupScheduleDto(BackupFrequency.Weekly, DayOfWeek.Tuesday, 30);
+        Assert.Equal(new DateTimeOffset(2026, 7, 7, 2, 0, 0, TimeSpan.Zero), BackupSchedule.Next(weekly, london, new DateTimeOffset(2026, 7, 6, 12, 0, 0, TimeSpan.Zero)));
+
+        // Clocks go forward on 29 March 2026 at 01:00: 01:30 never happens, so it runs at 02:00 BST, 01:00 UTC.
+        Assert.Equal(new DateTimeOffset(2026, 3, 29, 1, 0, 0, TimeSpan.Zero), BackupSchedule.Next(sunday, london, new DateTimeOffset(2026, 3, 28, 12, 0, 0, TimeSpan.Zero)));
+
+        // Clocks go back on 25 October 2026: 01:30 happens twice; it runs once, at the first (00:30 UTC), and the second
+        // 01:30 (01:30 UTC) finds that one already due, so nothing runs twice.
+        var first = new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero);
+        Assert.Equal(first, BackupSchedule.Next(sunday, london, new DateTimeOffset(2026, 10, 24, 12, 0, 0, TimeSpan.Zero)));
+        Assert.Equal(first, BackupSchedule.LastDue(sunday, london, new DateTimeOffset(2026, 10, 25, 1, 45, 0, TimeSpan.Zero)));
+        Assert.Equal(new DateTimeOffset(2026, 11, 1, 1, 30, 0, TimeSpan.Zero), BackupSchedule.Next(sunday, london, first));
+    }
+
+    [Fact]
+    public async Task An_unknown_time_zone_is_refused()
+    {
+        var alex = Person(admin: true);
+
+        Assert.Equal("backup-time-zone", (await Backups.SetScheduleAsync(BackupSchedule.Default with { TimeZone = "Mars/Olympus" }, alex, Ct)).Refusal!.Code);
+    }
+
+    [Fact]
+    public async Task A_restore_whose_data_cannot_be_readied_puts_the_site_back_as_it_was_and_says_so()
+    {
+        var alex = Person(admin: true);
+        var old = (await Backups.TakeAsync(alex, Ct)).Value!;
+        clock.Advance(TimeSpan.FromHours(1));
+        db.Content = "later";
+        var host = new FailingHost();
+
+        var run = (await new ManageBackups(admins, membership, shelf, db, clock, host).RestoreAsync(old.Id, "South Side Board Games", alex, Ct)).Value!;
+
+        Assert.Equal(RecoveryState.Failed, run.State);
+        Assert.Equal("later", db.Content);
+        Assert.Contains("nothing was lost", run.Result, StringComparison.Ordinal);
+        Assert.Equal(0, host.InMaintenance);
+        Assert.Equal(old.Id, Assert.Single(admins.Events.OfType<BackupRestoreFailed>()).BackupId);
+        Assert.Equal(run, (await Backups.GetRestoreAsync(run.Id, alex, Ct)).Value);
+        Assert.Equal("restore-not-found", (await Backups.GetRestoreAsync("../schedule", alex, Ct)).Refusal!.Code);
+    }
+
+    private sealed class FailingHost : IRecoveryHost
+    {
+        private int _verified;
+
+        public int InMaintenance { get; private set; }
+
+        public Task<IAsyncDisposable> EnterMaintenanceAsync(CancellationToken ct)
+        {
+            InMaintenance++;
+            return Task.FromResult<IAsyncDisposable>(new Leave(this));
+        }
+
+        public Task<bool?> KeepsAccessAsync(Stream backup, PersonId person, CancellationToken ct) => Task.FromResult<bool?>(true);
+
+        // The restored data fails its check; putting the old data back passes.
+        public Task<string> VerifyAsync(CancellationToken ct) =>
+            ++_verified == 1 ? throw new InvalidOperationException("not a club database") : Task.FromResult("ok");
+
+        private sealed class Leave(FailingHost host) : IAsyncDisposable
+        {
+            public ValueTask DisposeAsync()
+            {
+                host.InMaintenance--;
+                return ValueTask.CompletedTask;
+            }
+        }
     }
 
     [Fact]

@@ -15,8 +15,12 @@ public sealed class ManageBackups(
     IMembershipQueries membership,
     IBackupStore store,
     IClubDatabase database,
-    TimeProvider clock) : IManageBackups
+    TimeProvider clock,
+    IRecoveryHost? recovery = null) : IManageBackups
 {
+    private const string RunPrefix = "restore-";
+    private const string RunSuffix = ".json";
+    private readonly IRecoveryHost _recovery = recovery ?? new NoRecoveryHost();
     private const string ScheduleName = "schedule.json";
     private const string Prefix = "backup-";
     private const string Suffix = ".db";
@@ -43,13 +47,14 @@ public sealed class ManageBackups(
         return Result<BackupDto>.Ok(taken);
     }
 
-    public async Task<Result<BackupDto>> RestoreAsync(string backupId, string clubName, PersonId actor, CancellationToken ct)
+    public async Task<Result<RecoveryRunDto>> RestoreAsync(string backupId, string clubName, PersonId actor, CancellationToken ct)
     {
         if (await RefuseAsync(actor, ct) is { } refused)
         {
             return refused;
         }
 
+        // Preflight: the exact name, a database that can be copied, and a backup that is really there.
         var name = (await membership.GetClubSettingsAsync(ct)).Name;
         if (!string.Equals(clubName?.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))
         {
@@ -66,20 +71,117 @@ public sealed class ManageBackups(
             return Refuse.NotFound("backup-not-found", "That backup is not in the club's storage.");
         }
 
-        // Lose nothing: the site as it is now is saved first, so the restore can be undone.
-        var first = await CopyAsync(BackupKind.BeforeRestore, actor, ct);
-        await using (var source = await store.OpenAsync(backupId, ct) ?? throw new InvalidOperationException($"Backup {backupId} went missing."))
+        await using (var check = await store.OpenAsync(backupId, ct))
         {
-            await database.ReplaceWithAsync(source, ct);
+            if (check is not null && await _recovery.KeepsAccessAsync(check, actor, ct) == false)
+            {
+                return Refuse.Conflict("restore-loses-access", "You are not a system admin in that backup, so you could not manage the site after restoring it. Ask a system admin in that backup to restore it.");
+            }
+        }
+
+        var run = new RecoveryRunDto(Guid.NewGuid().ToString("N"), backupId, RecoveryState.Preflight, null, null, null, actor, clock.GetUtcNow(), null);
+        await JournalAsync(run, ct);
+        BackupDto? first = null;
+        try
+        {
+            await using (await _recovery.EnterMaintenanceAsync(ct))
+            {
+                // Lose nothing: the site as it is now is saved first, so the restore can be undone. Writes are stopped
+                // from here until the restored data is checked, so nothing written meanwhile is lost.
+                run = await JournalAsync(run with { State = RecoveryState.BackingUp }, ct);
+                first = await CopyAsync(BackupKind.BeforeRestore, actor, ct);
+                run = await JournalAsync(run with { State = RecoveryState.Restoring, PreRestoreBackupId = first.Id }, ct);
+                await ReplaceAsync(backupId, ct);
+                run = await JournalAsync(run with { State = RecoveryState.Verifying }, ct);
+                var readiness = await _recovery.VerifyAsync(ct);
+                admins.ForgetLoaded();
+
+                // The person restoring must still be able to manage the site afterwards, or nobody could undo it.
+                if (await admins.GetMembershipAsync(actor, ct) is not { IsSystemAdmin: true })
+                {
+                    throw new RestoreRefusedException("you are not a system admin in that backup, so you could not manage the site after it");
+                }
+
+                run = run with { Readiness = readiness };
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException && first is not null)
+        {
+            return Result<RecoveryRunDto>.Ok(await PutBackAsync(run, first, e, actor, ct));
         }
 
         // The audit trail is in the restored database, so both entries are written after the restore.
-        Audit(new BackupTaken(actor, first.Id, BackupKind.BeforeRestore));
+        Audit(new BackupTaken(actor, first!.Id, BackupKind.BeforeRestore));
         Audit(new BackupRestored(actor, backupId, first.Id));
         await admins.SaveAsync(ct);
-        return Result<BackupDto>.Ok(first);
+        run = await JournalAsync(run with
+        {
+            State = RecoveryState.Ready,
+            Result = $"Restored {backupId}. The site as it was just before is kept as {first.Id}. Members have not been told; an organiser can message them.",
+            FinishedAt = clock.GetUtcNow(),
+        }, ct);
+        return Result<RecoveryRunDto>.Ok(run);
     }
 
+    public async Task<Result<RecoveryRunDto>> GetRestoreAsync(string restoreId, PersonId actor, CancellationToken ct)
+    {
+        if (await RefuseAsync(actor, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        if (string.IsNullOrEmpty(restoreId) || !restoreId.All(char.IsAsciiHexDigitLower) || restoreId.Length != 32)
+        {
+            return Refuse.NotFound("restore-not-found", "There is no restore with that id.");
+        }
+
+        await using var s = await store.OpenAsync(RunPrefix + restoreId + RunSuffix, ct);
+        return s is not null && await JsonSerializer.DeserializeAsync<RecoveryRunDto>(s, cancellationToken: ct) is { } run
+            ? Result<RecoveryRunDto>.Ok(run)
+            : Refuse.NotFound("restore-not-found", "There is no restore with that id.");
+    }
+
+    /// <summary>A restore that failed after the backup was taken puts that backup back, so the site is as it was.</summary>
+    private async Task<RecoveryRunDto> PutBackAsync(RecoveryRunDto run, BackupDto first, Exception e, PersonId actor, CancellationToken ct)
+    {
+        var reason = e is RestoreRefusedException ? e.Message : $"the backup could not be used ({e.Message})";
+        string put;
+        try
+        {
+            await using (await _recovery.EnterMaintenanceAsync(ct))
+            {
+                await ReplaceAsync(first.Id, ct);
+                await _recovery.VerifyAsync(ct);
+                admins.ForgetLoaded();
+            }
+
+            Audit(new BackupTaken(actor, first.Id, BackupKind.BeforeRestore));
+            Audit(new BackupRestoreFailed(actor, run.BackupId, first.Id, reason));
+            await admins.SaveAsync(ct);
+            put = $"Not restored: {reason}. The site is as it was before; nothing was lost.";
+        }
+        catch (Exception again) when (again is not OperationCanceledException)
+        {
+            put = $"Not restored: {reason}. Putting the site back also failed ({again.Message}); restore {first.Id} to get it back as it was.";
+        }
+
+        return await JournalAsync(run with { State = RecoveryState.Failed, Result = put, FinishedAt = clock.GetUtcNow() }, ct);
+    }
+
+    private async Task ReplaceAsync(string backupId, CancellationToken ct)
+    {
+        await using var source = await store.OpenAsync(backupId, ct) ?? throw new InvalidOperationException($"Backup {backupId} went missing.");
+        await database.ReplaceWithAsync(source, ct);
+    }
+
+    private async Task<RecoveryRunDto> JournalAsync(RecoveryRunDto run, CancellationToken ct)
+    {
+        using var json = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(run));
+        await store.SaveAsync(RunPrefix + run.Id + RunSuffix, json, ct);
+        return run;
+    }
+
+    private sealed class RestoreRefusedException(string message) : Exception(message);
     public async Task<Result<BackupScheduleDto>> GetScheduleAsync(PersonId actor, CancellationToken ct) =>
         await RefuseAsync(actor, ct) is { } refused ? refused : Result<BackupScheduleDto>.Ok(await ScheduleAsync(ct));
 
@@ -100,6 +202,11 @@ public sealed class ManageBackups(
             return Refuse.Invalid("backup-schedule", "Choose daily or weekly, and the day for a weekly backup.");
         }
 
+        if (schedule.TimeZone is { } zone && !BackupSchedule.IsKnownZone(zone))
+        {
+            return Refuse.Invalid("backup-time-zone", $"{zone} is not a time zone this site knows, for example Europe/London.");
+        }
+
         var before = await ScheduleAsync(ct);
         using var json = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(schedule));
         await store.SaveAsync(ScheduleName, json, ct);
@@ -117,8 +224,9 @@ public sealed class ManageBackups(
 
         var now = clock.GetUtcNow();
         var schedule = await ScheduleAsync(ct);
+        var zone = BackupSchedule.ZoneOf(schedule, (await membership.GetClubSettingsAsync(ct)).TimeZone);
         var all = await AllAsync(ct);
-        if (!all.Any(b => b.Kind == BackupKind.Scheduled && b.TakenAt >= BackupSchedule.LastDue(schedule, now)))
+        if (!all.Any(b => b.Kind == BackupKind.Scheduled && b.TakenAt >= BackupSchedule.LastDue(schedule, zone, now)))
         {
             var taken = await CopyAsync(BackupKind.Scheduled, null, ct);
             Audit(new BackupTaken(null, taken.Id, BackupKind.Scheduled));
@@ -191,7 +299,8 @@ public sealed class ManageBackups(
     };
 
     private static string Describe(BackupScheduleDto s) =>
-        (s.Frequency == BackupFrequency.Weekly ? $"Weekly on {s.Day}" : "Daily") + $", kept {s.KeepDays} days";
+        (s.Frequency == BackupFrequency.Weekly ? $"Weekly on {s.Day}" : "Daily")
+        + $" at {(s.LocalTime ?? BackupSchedule.RunsAt).ToString("HH:mm", CultureInfo.InvariantCulture)} {s.TimeZone ?? "club time"}, kept {s.KeepDays} days";
 
     private static Refusal NoCopy() =>
         Refuse.Conflict("backups-unavailable", "Backups need the club's SQLite database; this site uses another database.");

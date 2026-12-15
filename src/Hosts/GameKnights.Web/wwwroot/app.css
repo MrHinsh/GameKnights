@@ -33,7 +33,7 @@
   --mark-size: 2.4rem;     /* header mark; larger where the theme has a logo */
   --mark-ink: var(--accent-ink);
 
-  /* Fixed for every theme: 3rd pick, warnings and errors (docs/design.md). */
+  /* OK (3rd pick), warnings and errors: the same hues in every theme (FR-038); a dark theme may use lighter tints of them, as SSBG does. */
   --ok: #2d7a3e;
   --warn: #8a4b00;
   --warn-bg: #fff3df;

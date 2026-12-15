@@ -139,9 +139,9 @@ else
 // Backups (T195, T213): Azure Blob Storage when Storage:BlobEndpoint and Database:BackupContainer are set (a
 // deployment, through the site's managed identity); otherwise a folder next to the SQLite file, or Backups:Folder.
 var sqliteForBackups = config["Database:Sqlite"] ?? "Data Source=club.db";
-services.AddSingleton<GameKnights.Membership.Contracts.IClubDatabase>(string.IsNullOrWhiteSpace(config.GetConnectionString("club"))
-    ? new SqliteClubDatabase(sqliteForBackups)
-    : new UncopiedClubDatabase());
+services.AddSingleton<GameKnights.Membership.Contracts.IClubDatabase>(new SqliteClubDatabase(sqliteForBackups));
+// A restore (T264): maintenance stops every save until the restored data is migrated and checked.
+services.AddScoped<GameKnights.Membership.Contracts.IRecoveryHost, RecoveryHost>();
 if (config["Storage:BlobEndpoint"] is { Length: > 0 } blobEndpoint && config["Database:BackupContainer"] is { Length: > 0 } backupContainer)
 {
     services.AddSingleton<GameKnights.Membership.Contracts.IBackupStore>(new GameKnights.Membership.Backups.AzureBlob.AzureBlobBackupStore(new Uri(blobEndpoint), backupContainer));
@@ -193,7 +193,8 @@ services.AddScoped<IApiIdentity>(McpSetup.IdentityFor<ForwardSignIn>);
 // write is never sent twice; not from the client factory, whose defaults add a retrying handler.
 services.AddSingleton(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
 services.AddScoped<IClubApi>(sp => new HttpClubApi(
-    new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) },
+    // Says whether a screen or the MCP server is calling, for the audit trail (T263).
+    RequestOrigin.Mark(new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) }, sp),
     sp.GetRequiredService<IApiIdentity>(),
     sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
 services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
@@ -216,6 +217,9 @@ app.Use((context, next) =>
 });
 // Until the database is ready: 503 with Retry-After, or a themed "starting up" page for screens.
 app.UseStartingUp();
+app.UseMaintenanceAnswers();
+// Where each change comes from, for the audit trail (T263): a screen, an AI assistant (MCP) or the API called directly.
+app.UseRequestOrigin();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -237,17 +241,36 @@ app.MapRazorComponents<GameKnights.Web.App>()
     .AddInteractiveServerRenderMode()
     .AddAdditionalAssemblies([.. GameKnights.Web.ScreenAssemblies.All]);
 
-// Readying the database: migrations, baselining and, in development, seeding. Safe to run on every start.
+// Readying the database: migrations and, in development, seeding. Safe to run on every start.
 async Task PrepareAsync(CancellationToken ct)
 {
     if (useDevSignIn && config.GetValue("Database:ResetOnStart", false))
     {
-        // Development only: there are no migrations, so new columns need a fresh database.
+        // Development only: start again from an empty club.
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>().Database.EnsureDeletedAsync(ct);
     }
 
     await Database.EnsureCreatedAsync(app.Services, ct);
+    if (!useDevSignIn && (config["Seed:TestAccounts"] is { Length: > 0 } || config["Seed:BggUsernames"] is { Length: > 0 }))
+    {
+        // Test sites only (FR-038d): the testers' links and scenario people's BGG usernames, from Key Vault settings,
+        // added to the club the import gave the site. Adds only, so every start is safe.
+        using var scope = app.Services.CreateScope();
+        var applied = await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IApplyTestSiteData>()
+            .ApplyAsync(config["Seed:TestAccounts"], config["Seed:BggUsernames"], Auth0SignIn.Provider, ct);
+        // Counts only: the warnings name people, so they are not logged.
+        if (applied.Warnings.Count > 0 && app.Logger.IsEnabled(LogLevel.Warning))
+        {
+            app.Logger.LogWarning("Test site data: {Skipped} entr(ies) skipped (no such person, already an account, or refused).", applied.Warnings.Count);
+        }
+
+        if (app.Logger.IsEnabled(LogLevel.Information))
+        {
+            app.Logger.LogInformation("Test site data: {Prelinked} test account(s) linked, {Usernames} BGG username(s) set.", applied.Prelinked, applied.BggUsernamesSet);
+        }
+    }
+
     if (useDevSignIn && config.GetValue("Seed:SampleClub", true))
     {
         // "Sheet" seeds from a week of the club's sign-up sheet; tests keep the small sample club.

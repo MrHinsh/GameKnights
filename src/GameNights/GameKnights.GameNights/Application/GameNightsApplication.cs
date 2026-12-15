@@ -46,15 +46,16 @@ internal static class Permissions
     public static async Task<(bool IsOrganiser, Refusal? Refusal)> CheckAsync(
         IPeopleQueries people, IMembershipQueries membership, PersonId target, PersonId? actor, Channel channel, CancellationToken ct)
     {
-        if (actor is { } a && await membership.GetRoleAsync(a, ct) == RoleDto.Organiser)
-        {
-            return (true, null);
-        }
-
+        // Nobody, an organiser included, signs up or votes for a person the club doesn't know.
         var person = await people.GetAsync(target, ct);
         if (person is null)
         {
             return (false, Refuse.NotFound("person-not-found", "We don't know that person."));
+        }
+
+        if (actor is { } a && await membership.GetRoleAsync(a, ct) == RoleDto.Organiser)
+        {
+            return (true, null);
         }
 
         if (channel == Channel.OpenLink)

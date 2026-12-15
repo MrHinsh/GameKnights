@@ -16,6 +16,12 @@ param customDomain string = ''
 @description('The Key Vault from vault.bicep, already holding the keys.')
 param vaultName string
 
+@description('Test sites only (FR-038d): the vault holds Seed--TestAccounts, the testers\' account links.')
+param testAccounts bool = false
+
+@description('Test sites only: the vault holds Seed--BggUsernames, the scenario people\'s BGG usernames.')
+param testBggUsernames bool = false
+
 
 var compact = toLower(replace(name, '-', ''))
 var suffix = uniqueString(resourceGroup().id)
@@ -103,7 +109,7 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
       healthCheckPath: '/health'
-      appSettings: [
+      appSettings: concat([
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }
         { name: 'Site__BaseUrl', value: 'https://${siteHost}' }
         { name: 'Auth__UseDevelopmentSignIn', value: 'false' }
@@ -124,7 +130,12 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'Database__Sqlite', value: 'Data Source=/home/data/club.db' }
         { name: 'Database__SqliteJournal', value: 'DELETE' }
         { name: 'Database__BackupContainer', value: 'backups' }
-      ]
+      ], testAccounts ? [
+        // Test sites only: applied at start-up to the imported club, adding only what is missing.
+        { name: 'Seed__TestAccounts', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Seed--TestAccounts)' }
+      ] : [], testBggUsernames ? [
+        { name: 'Seed__BggUsernames', value: '@Microsoft.KeyVault(SecretUri=${secretRef}/Seed--BggUsernames)' }
+      ] : [])
     }
   }
 }

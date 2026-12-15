@@ -46,6 +46,8 @@ else
 
     private OpenLinkView? View;
     private ParticipantView? Who;
+    /// <summary>True while the person isn't coming yet: Save signs them up before saving their picks (T200).</summary>
+    private bool SignsUp;
     private OfferedGameFinder Finder = new();
     private string? Error;
     private string? Status;
@@ -74,9 +76,20 @@ else
         View = r.Value;
         Error = r.Ok ? null : r.Message;
         Who = View?.Participants.FirstOrDefault(p => p.Id == PersonId);
+        SignsUp = false;
+        // Signing up and picking are one act (T200, row M23): a name the link knows that isn't coming yet picks here,
+        // and Save signs them up first. With no picks, Save just signs them up.
+        if (View is not null && Who is null && (View.KnownNames.FirstOrDefault(k => k.Id == PersonId) is { } known
+            ? new PersonView(known.Id, known.Name, known.HasAccount)
+            : View.SignedInAs == PersonId ? new PersonView(PersonId, "You", true) : null) is { } person)
+        {
+            Who = new ParticipantView(person.Id, person.Name.Split(' ')[0], person.HasAccount, [], []);
+            SignsUp = true;
+        }
+
         if (View is not null && Who is null)
         {
-            Error = "That name isn't registered for this night. Register on the game night page first.";
+            Error = "That name isn't known on this club link. Add your name on the game night page first.";
         }
     }
 
@@ -94,6 +107,17 @@ else
 
     private async Task Save(BallotInput ballot) => await Run(async () =>
     {
+        if (SignsUp)
+        {
+            var signedUp = await Api.RegisterExistingAsync(Link, NightId, PersonId);
+            if (!signedUp.Ok)
+            {
+                return signedUp.Message;
+            }
+
+            SignsUp = false;
+        }
+
         var r = await Api.SaveBallotAsync(Link, NightId, PersonId, ballot);
         if (r.Ok)
         {
@@ -106,6 +130,12 @@ else
 
     private async Task Withdraw() => await Run(async () =>
     {
+        if (SignsUp)
+        {
+            Nav.NavigateTo(NightHref, forceLoad: true);
+            return null;
+        }
+
         var r = await Api.WithdrawAsync(Link, NightId, PersonId);
         if (r.Ok)
         {

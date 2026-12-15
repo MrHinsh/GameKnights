@@ -13,9 +13,9 @@ namespace GameKnights.Tests.Integration;
 
 /// <summary>
 /// FR-010, FR-024: Seating's TablesPublished, delivered through its outbox and Selection's inbox, closes the night's
-/// open phases on SQL Server, quietly; delivering it again, or publishing again, changes nothing and does not fail.
+/// open phases, quietly; delivering it again, or publishing again, changes nothing and does not fail.
 /// </summary>
-public class TablesPublishedClosesPhasesTests(SqlServerApp app) : IClassFixture<SqlServerApp>
+public class TablesPublishedClosesPhasesTests(SqliteApp app) : IClassFixture<SqliteApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

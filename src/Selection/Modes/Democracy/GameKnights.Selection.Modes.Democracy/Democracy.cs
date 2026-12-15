@@ -13,7 +13,7 @@ public sealed record DemocracySettings(
     string ParticipantChoice = "RankedChoice");
 
 /// <summary>
-/// The preset the club has always run: hosts volunteer, each host picks the games they offer,
+/// The preset the club has always run: an open host call where hosts nominate the games they bring,
 /// participants rank them, and the organiser builds the tables from the votes.
 /// </summary>
 public sealed class Democracy : ISelectionMode
@@ -24,7 +24,7 @@ public sealed class Democracy : ISelectionMode
 
     public OptionDescription Description { get; } = new(
         "Democracy",
-        "Hosts volunteer and pick the games they'll bring, everyone coming ranks the games they want to play, and the votes decide which games run.",
+        "Hosts nominate the games they'll bring in an open host call, everyone coming ranks the games they want to play, and the votes decide which games run.",
         ["Host call", "Voting"]);
 
     public Type SettingsType => typeof(DemocracySettings);
