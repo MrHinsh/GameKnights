@@ -62,6 +62,26 @@ The file has `club` (settings), `series`, `oneOffs`, `members`, `games` (BGG det
 
 Tests: `Invoke-Pester tools/club-import/tests` (made-up data only).
 
+## Going live
+
+How a club moves from its sheet to its live site:
+
+1. Refresh the club's file: `./tools/club-import/Update-ClubData.ps1`. Rehearse first with
+   `./tools/club-import/Test-GoLive.ps1`, which imports it into a fresh local database and prints counts only.
+2. Back up the site's database, then clear it: stop the site, remove `/home/data/club.db`, start it. The first
+   person to open the setup link (`Organiser:SetupToken`) signs in, sets the club up, and is its organiser and
+   system admin.
+3. Import the real file on Admin › Import: preview, then import. It brings in the members (as name-only
+   members), their BGG usernames (each queuing a collection sync; never shown back), the games, the weekly
+   series, past nights with their tables (and, where a weekly snapshot was kept, their nominations and ballots,
+   which the stats count), one-off nights and this week's nominations, registrations and ballots. The file never
+   goes in the repository.
+4. Organisers give the other organisers and hosts their roles on the Members page.
+5. Members sign in and answer "Is this you?" with their name from the list, which joins their history and
+   BGG username to their account.
+6. Sign out and check what an anonymous visitor sees: the club link's pages, and no names or usernames where
+   none should show.
+
 ## What's left
 
 - Nights before 2026-12-14 have no snapshot: the sheet kept no past weeks, and the database backup of 2026-12-11 holds almost nothing for 2026-12-07 (one nomination, by an account holder, and no ballots), so none was written for it.

@@ -6,8 +6,6 @@ metadata:
   author: nkdAgility
   source: engineering-checks:commands/manager.md
   version: 0.1.0
-user-invocable: true
-disable-model-invocation: false
 ---
 
 # Manager
@@ -61,6 +59,8 @@ A check-in that finds no change is never the whole report. For each item that ha
 
 ## Status
 
+When the operator says "status" (alone, or with punctuation), produce exactly this, every time. Draw the cards with the visualize tool (load `mcp__visualize__show_widget` and its `read_me` first). A text answer is not a status.
+
 When the operator asks for status, show one card per worker: its WKR id, its system, and a one-line summary of its items. Under it, one row per item: the issue number, a plain title, how long it has been open (in hours, or days once past a day), its state as read from the board, how long it has been in that state, and where it stands (the next step, or what it waits on). For a worker on a parent, show the parent's row, then each child item indented with its own state and where it stands. Then the worker's open PRs, one row each. End with a card for items no worker holds. Check each row against the board and the worker's latest turns, and say so where a worker's account disagrees with the facts. Never show a row as not checked: check that worker first. Draw it as visual cards in the chat, one rendered card per worker with the state colours below, never as text, a list or a table. Build them fresh each time from what is true now:
 
 - the workers, and the items each one holds, from your linked worker sessions;
@@ -69,7 +69,7 @@ When the operator asks for status, show one card per worker: its WKR id, its sys
 - how long each item has been open and in its state, from the board and the move records;
 - where each item stands, from that worker's latest turn.
 
-Colour each state the same way every time: Validating blue, Approved green, Specifying and Refining amber, and Refined, Closed, Removed and Draft grey. Under the cards, say in one sentence where the states and notes came from.
+Colour each state the same way every time: Proposed and Approved green; Refining, Refined, Specifying and Specified amber; Ready and Building purple; In review and Validating blue; Closed, Removed and Draft grey. Under the cards, say in one sentence where the states and notes came from.
 
 ## New work from the operator
 
@@ -103,6 +103,7 @@ When an item stops because it is blocked, tag it at once with `set-blocked.ps1 -
 - When a worker's item reaches Closed or Removed and the worker has no open pull request, archive its session.
 - You keep the main checkout clean and current with `origin/main`: after every merge, and before every pass. Anything uncommitted or unpushed you find there, you bring to the operator once, with what it is, and you never leave it to a worker.
 - Ask the operator only through `ask-operator`.
+- An agent may read an item's comments and update the item (its title, body, type, state or fields). It adds a comment only when the operator asks for that comment, such as a reply to someone's post that he and the agent are discussing, and never on its own initiative. New feedback or a new request is filed as its own item, in the operator's words.
 - An item with a recorded wait is not idle. Never message its worker to continue while the wait stands; check only that the wait is real, and bring the operator the waits that are his.
 - A worker's own questions are asked by that worker, in its own session; you may point the operator to it, never carry its decision.
 - A red `main` is not fixed by a worker: name who fixes it and bring it to the operator.
