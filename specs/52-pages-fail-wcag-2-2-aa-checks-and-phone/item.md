@@ -192,3 +192,31 @@ Worked out while #52 waited for a Building slot. Ratios are computed with the WC
   - "Up: link n", "Down: link n" and "Remove: link n" (`ClubSettings.razor:154-156`).
 - Stats: render all three panels, with `hidden` on the inactive ones (`Stats.razor:60,199,305`).
 - Test first: delete `KnownProductBugs` and the skip branch (`AccessibilityTests.cs:112-121,171-177`). The axe theory then fails on any violation.
+
+## Slice reached
+Slice reached: Step 1, every page passes axe at both widths with no skip.
+- Shows: `tests/E2E/AccessibilityTests.cs`, with no `KnownProductBugs` and no skip (84 of 84 pass on 2026-12-15).
+- Screen: `src/Hosts/GameKnights.Web/wwwroot/app.css` and `src/Membership/GameKnights.Membership.Contracts/ClubThemes.cs` (`--bar-accent`, `--ok`), `Stats.razor`, `Nights.razor`, `PlacementRules.razor`, `NightsListPage.razor`, `ClubSettings.razor`, `Members.razor`.
+- API: not needed: nothing in the API changes.
+- MCP: not needed: journey moments are unchanged.
+- Data: not needed: stored data is unchanged.
+
+Slice reached: Step 2, the phone and readability defects are fixed to the approved designs.
+- Shows: `EditPicks.razor` (R01), `SystemAdmins.razor` (R02), `Dashboard.razor` (R03 Dashboard), `Channels.razor` (R05 no-email state and copy), `PlacementRules.razor`, `Series.razor` and `Nights.razor` (R09 trail and links), `Stats.razor` and `app.css` (R19).
+- API: not needed: layout, copy and links only.
+- MCP: not needed: journey moments are unchanged.
+- Data: not needed: stored data is unchanged.
+
+Not built, outside what the audit found and the spec names:
+- R03's "Message attendees": it opens R04, which is not approved.
+- R05's "Your enabled browsers" list and the name-only Notifications page: these are new journey moments, needing API and MCP work.
+- R01's multiselect dismissal.
+
+## Docs reconciled
+- `docs/specs/`: not needed: no rule, term, contract or data changes. The theme roles are described in `app.css` and `ClubThemes.cs`, which the theme test keeps in step.
+- `docs/guides/`: not needed: no setup or operating step changes.
+- `docs/design-canvas/review-2026-12-13/README.md`: changed. It records R05 and R19, R03's Dashboard page and R09's Policies page (with the trail) as approved on 2026-12-15, and the pages not shown as still pending.
+- `src/Stats/README.md`: changed. It says R19 keeps the first and last tips inside the chart, puts the tabs before the year on a phone, and that every tab names a panel on the page.
+- `src/Selection/README.md`: changed. It says bug #52 builds R01: the picks are a panel in the page, each game has Pick, and every pick has drag, ↑, ↓ and Remove.
+- Other `src/` READMEs (GameNights, Seating, Membership, Notifications, Hosts): not needed: none describes the labels, colours or layout changed here.
+- Root `README.md`: not needed: nothing it says changes.
