@@ -77,10 +77,9 @@ sign-in whose email Auth0 reports as verified (an unverified email never links).
 account follows its sign-in subject. `role` is a string or an array (`organiser`, `member`,
 `systemAdmin`). A key that is not a person in the scenario stops the seed with an error naming the key.
 Locally the seed reads the file through `Seed:TestAccountsFile`; a deployed test site reads the same JSON
-from the `Seed:TestAccounts` setting: store the JSON as the Key Vault secret `Seed--TestAccounts` and give
-the test site's app the setting `Seed__TestAccounts` as a Key Vault reference to it, as the Auth0 keys are
-(`infra/main.bicep` does not add it yet). No emails or subjects go in the repository. With neither
-setting, nothing is linked; it never runs for a real club, and there is no screen for it.
+from the `Seed:TestAccounts` setting, a Key Vault reference to the secret `Seed--TestAccounts` (see How a
+test site gets its data, below). No emails or subjects go in the repository. With neither setting, nothing is
+linked; it never runs for a real club, and there is no screen for it.
 
 Scenario people's BGG usernames live in the git-ignored `private/test-bgg-usernames.json`, a map from the
 scenario person's name to a BGG username: `{ "Person name": "bgg-username" }`. On every Sheet seed (a re-seed
@@ -90,22 +89,26 @@ passes the file as `Seed:BggUsernamesFile`. Usernames never go in `tests/assets`
 
 **How a test site gets its data**
 
-A deploy loads no data, and the test site reads neither private file. Its database is built on a
-developer's machine and uploaded:
+A deploy loads no club data and never replaces the site's database. Its data comes in through the app's own
+import, on the site's existing database, with the testers' links and BGG usernames added from Key Vault:
 
-1. Back up the live `/home/data/club.db` to `private/backups/` (Kudu VFS API), named
-   `club-<date>-before-<commit>.db`.
-2. Export the commit to a scratch folder and build its Host. Seed a fresh SQLite file with
-   `Seed:Club=Sheet` and `Seed:SheetFile` = `tests/assets/senario-democracy-01.json`, with
-   `Seed:TestAccountsFile` = `private/test-accounts.json` (the testers' links and roles) and
-   `Seed:BggUsernamesFile` = `private/test-bgg-usernames.json` (usernames and queued collection syncs).
-3. Copy the club settings (name, venue, theme, club link version) from the backup into the new file, and
-   delete the seed's notifications to `example.test` addresses.
-4. Check the file: `integrity_check`, foreign keys, migrations the same as live, and the accounts and links
-   you expect.
-5. Stop the site, upload the file over `/home/data/club.db`, start it, and check `/health` and a few pages.
+1. Deploy (`./Build.ps1 -Target Deploy -Environment <env>`), and wait until `/health` answers 200.
+2. A system admin merges the anonymised scenario, `tests/assets/senario-democracy-01.json`, on
+   Admin › Import: preview, then import. The `import_club_data` MCP tool and `POST /api/import` do the same.
+3. The testers' account links and the scenario people's BGG usernames. For an environment whose settings
+   file (`infra/environments/<env>.json`) has `"testSite": true`, Deploy (through `Setup-Environment.ps1`)
+   copies `private/test-accounts.json` and `private/test-bgg-usernames.json`, when they are in the folder it
+   runs from, into the vault as `Seed--TestAccounts` and `Seed--BggUsernames`, and gives the site the settings
+   `Seed__TestAccounts` and `Seed__BggUsernames` as Key Vault references. On every start the site adds them to
+   the people it already has: a scenario person is set aside for their tester unless already linked or already
+   an account, and gets their BGG username (and a queued collection sync) unless they have one. It only adds,
+   so a restart changes nothing, and a name the club doesn't hold is skipped; the log gives counts only, never names or emails. Import
+   the scenario first, then restart the site (or deploy again) so the people are there to match.
 
-This replaces everything on the site since the last load; the backup is the way back.
+The import is a merge: it only adds what is missing (people, games, series, past nights and their tables,
+nominations and ballots, this week's night) and never changes or removes anything already on the site.
+People are matched by name ignoring case, spacing and accents, so a name the site already holds is never
+added twice. Importing the same file again adds nothing.
 
 The scenario itself comes from the club's sheets: `tools/club-import/Update-ClubData.ps1` exports them,
 rebuilds the real-names file `private/ssbg-import-current.json` and then the scenario from it, and everyone

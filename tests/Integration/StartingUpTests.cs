@@ -100,6 +100,21 @@ public sealed class StartingUpTests : IDisposable
         Assert.False(worker.Stopped);
     }
 
+    [Fact]
+    public async Task A_stop_after_the_host_disposed_the_waiting_worker_does_not_throw()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var worker = new CountingWorker();
+        var waiting = new AfterPreparation(new DatabasePreparation(), worker);
+
+        await waiting.StartAsync(ct);
+        waiting.Dispose();
+        await waiting.StopAsync(ct);
+
+        Assert.Equal(0, worker.Starts);
+        Assert.False(worker.Stopped);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

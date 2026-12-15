@@ -152,19 +152,28 @@ public sealed class StatsStore(StatsDbContext db) : IStatsStore
     }
 
     private const string CollectionsSource = "collections";
+    private const string CodeSource = "code";
 
-    public async Task<string?> GetCollectionsVersionAsync(CancellationToken ct) =>
-        (await db.Sources.AsNoTracking().FirstOrDefaultAsync(s => s.Name == CollectionsSource, ct))?.Version;
+    public Task<string?> GetCollectionsVersionAsync(CancellationToken ct) => GetSourceAsync(CollectionsSource, ct);
 
-    public async Task SetCollectionsVersionAsync(string version, CancellationToken ct)
+    public Task SetCollectionsVersionAsync(string version, CancellationToken ct) => SetSourceAsync(CollectionsSource, version, ct);
+
+    public Task<string?> GetCodeVersionAsync(CancellationToken ct) => GetSourceAsync(CodeSource, ct);
+
+    public Task SetCodeVersionAsync(string version, CancellationToken ct) => SetSourceAsync(CodeSource, version, ct);
+
+    private async Task<string?> GetSourceAsync(string name, CancellationToken ct) =>
+        (await db.Sources.AsNoTracking().FirstOrDefaultAsync(s => s.Name == name, ct))?.Version;
+
+    private async Task SetSourceAsync(string name, string version, CancellationToken ct)
     {
-        if (await db.Sources.FindAsync([CollectionsSource], ct) is { } source)
+        if (await db.Sources.FindAsync([name], ct) is { } source)
         {
             source.Version = version;
         }
         else
         {
-            db.Sources.Add(new StatsSource { Name = CollectionsSource, Version = version });
+            db.Sources.Add(new StatsSource { Name = name, Version = version });
         }
 
         await db.SaveChangesAsync(ct);

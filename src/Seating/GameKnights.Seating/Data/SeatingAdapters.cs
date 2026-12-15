@@ -142,6 +142,34 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
 
     public void Add(SeatingPlan plan) => db.Plans.Add(plan);
 
+    public async Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct)
+    {
+        if (await GetAsync(night, ct) is { } found)
+        {
+            return found;
+        }
+
+        // Saved at once, so a second request opening the same night's first plan meets the unique night and reads
+        // this one back rather than failing.
+        var plan = SeatingPlan.Start(night);
+        db.Plans.Add(plan);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return plan;
+        }
+        catch (DbUpdateException)
+        {
+            db.Entry(plan).State = EntityState.Detached;
+            if (await GetAsync(night, ct) is not { } saved)
+            {
+                throw;
+            }
+
+            return saved;
+        }
+    }
+
     public async Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct)
     {
         // Loaded and tracked, so a build added in this request but not saved yet is read back too.

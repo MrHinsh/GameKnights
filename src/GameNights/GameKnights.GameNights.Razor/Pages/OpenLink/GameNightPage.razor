@@ -105,7 +105,7 @@ else
                         @foreach (var p in People())
                         {
                             <tr class="@(IsViewer(p) ? "me" : null)">
-                                <th scope="row">@p.FirstName@(p.HasAccount ? " 🔒" : "")@if (IsViewer(p)) {<span class="pill p1 you">You</span><span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill dark">Hosting</span>}</th>
+                                <th scope="row">@p.FirstName@if (p.HasAccount) {@* A drawn padlock in the text's own colour, not an emoji (T210). *@<svg class="has-account" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false" style="margin-left:0.3em;vertical-align:-1px"><path d="M5 7V5a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg><span class="sr-only"> (has an account)</span>}@if (IsViewer(p)) {<span class="pill p1 you">You</span><span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill dark">Hosting</span>}</th>
                                 <td>
                                     @if (p.Picks.Count == 0)
                                     {
@@ -167,8 +167,17 @@ else
                        and sees only their own status: "Add your name" is for a browser with no name (UX-0002, FR-055d). *@
                     @if (View.Participants.FirstOrDefault(p => p.Id == known) is not { } coming)
                     {
+                        @* Signing up and picking are one act (T200, row M23): the picks page's Save signs them up. Whether
+                           it is offered outside Voting is NM-8; until then a late sign-up stays a plain sign-up. *@
                         <div class="row">
-                            <button class="primary" disabled="@Busy" @onclick="RegisterThisNight">I'm coming</button>
+                            @if (View.VotingOpen)
+                            {
+                                <a class="button primary" href="@PicksHref(known)">Pick your games</a>
+                            }
+                            else
+                            {
+                                <button class="primary" disabled="@Busy" @onclick="SignUpLate">I'm coming</button>
+                            }
                         </div>
                     }
                     else
@@ -273,7 +282,7 @@ else
     </footer>
 }
 
-<p class="help" role="note"><strong>Help:</strong> This is the club's page for this game night. Add or pick your name once and this browser remembers you. Then say you're coming, host games, rank the games you'd like to play, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
+<p class="help" role="note"><strong>Help:</strong> This is the club's page for this game night. Add or pick your name once and this browser remembers you. Then pick your games (saving them signs you up), host games, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
 
 @code {
     [Parameter] public string Link { get; set; } = "";
@@ -446,7 +455,9 @@ else
     private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
 
     /// <summary>Picks are edited on the vote screen (boards 2 and 3).</summary>
-    private string PicksHref(ParticipantView p) => $"/n/{Link}/nights/{NightId}/picks/{p.Id}";
+    private string PicksHref(ParticipantView p) => PicksHref(p.Id);
+
+    private string PicksHref(Guid person) => $"/n/{Link}/nights/{NightId}/picks/{person}";
 
     private Dictionary<string, object?> OfferingParameters => new()
     {
@@ -507,7 +518,9 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    private async Task RegisterThisNight() => await Run(async () =>
+
+    /// <summary>Outside Voting there are no picks to make, so signing up is the one step (NM-8 open; FR-001).</summary>
+    private async Task SignUpLate() => await Run(async () =>
     {
         var r = await Api.RegisterExistingAsync(Link, NightId, Who!.Value);
         if (r.Ok)

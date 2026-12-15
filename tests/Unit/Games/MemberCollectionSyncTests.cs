@@ -109,6 +109,7 @@ public class MemberCollectionSyncTests
         public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
         public Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
         public Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) => Task.FromResult<PersonSummary?>(null);
+        public Task<IReadOnlyList<MergedName>> GetMergedNamesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<MergedName>>([]);
     }
 
     private sealed class World

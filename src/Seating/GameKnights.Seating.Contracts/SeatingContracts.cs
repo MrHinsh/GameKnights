@@ -22,7 +22,8 @@ public sealed record SeatingDto(
     IReadOnlyList<PersonId>? Newcomers = null,
     Guid? AdoptedProposal = null,
     string? AdoptedStrategy = null,
-    int HandChanges = 0);
+    int HandChanges = 0,
+    IReadOnlyList<GameId>? NoWeight = null);
 
 /// <summary>What the night's placement rules say about one seated person at their table (FR-045).</summary>
 public sealed record SeatRulesDto(int TableNo, PersonId PersonId, IReadOnlyList<PlacementResult> Results);

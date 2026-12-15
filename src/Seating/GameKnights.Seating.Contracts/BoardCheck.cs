@@ -17,6 +17,8 @@ public enum BoardItemKind
     NewcomerWithNoTeacher,
     /// <summary>Suggestion: someone who needs a teach at a table whose host doesn't teach.</summary>
     NeedsATeachWithNoTeacher,
+    /// <summary>Suggestion: a table's game has no weight, so a policy that uses weight does not apply to it (FR-012d).</summary>
+    NoWeight,
 }
 
 /// <summary>One problem or suggestion: its kind, its table (none for Not seated) and the people it is about.</summary>
@@ -42,7 +44,8 @@ public static class BoardCheck
         IReadOnlyList<PersonId> unseated,
         IReadOnlyList<SeatRulesDto> seatRules,
         IReadOnlyCollection<PersonId> newcomers,
-        IReadOnlyList<VoterBallot> ballots)
+        IReadOnlyList<VoterBallot> ballots,
+        IReadOnlyCollection<GameId>? noWeight = null)
     {
         var items = new List<BoardItem>();
         var isNew = newcomers.ToHashSet();
@@ -57,6 +60,11 @@ public static class BoardCheck
             if (apart.Count > 0)
             {
                 items.Add(new BoardItem(BoardItemKind.KeepApart, t.TableNo, apart));
+            }
+
+            if (noWeight?.Contains(t.GameId) == true)
+            {
+                items.Add(new BoardItem(BoardItemKind.NoWeight, t.TableNo, []));
             }
 
             if (t.Seats.Count > t.MaxPlayers)

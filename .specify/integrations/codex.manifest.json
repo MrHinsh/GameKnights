@@ -11,6 +11,12 @@
     ".agents/skills/speckit-plan/SKILL.md": "ea53cda0b3a8933a733f36ccf9ea4eb8c4aa559ed3893eb79f531205b7a93841",
     ".agents/skills/speckit-checklist/SKILL.md": "b08a113a14ca2985597a483438b61844fdd4dfbf812422ba398f06dee34c26b3",
     ".agents/skills/speckit-specify/SKILL.md": "e33a6bef81364298a3e31f3c255d7eae4d819859fd1a38415951c5e9039bda4f",
-    ".agents/skills/speckit-tasks/SKILL.md": "2c8517f4d009aba918de166f15e94d69a7791fd1a02ed4fe7c67df39b727616a"
+    ".agents/skills/speckit-tasks/SKILL.md": "2c8517f4d009aba918de166f15e94d69a7791fd1a02ed4fe7c67df39b727616a",
+    ".specify/events.py": "a6e1fb2680d2234df5c49127ca9e12eca35badcd53988385b086a7729fde9f7b",
+    ".codex/config.toml": "1d4972928d26f13d84a117541d7aa44e4a4e7d076d00fa292743cf49bd38334b"
+  },
+  "ownership_modes": {
+    ".specify/events.py": "shared",
+    ".codex/config.toml": "partial"
   }
 }

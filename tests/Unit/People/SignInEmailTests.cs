@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace GameKnights.Tests.Unit.People;
 
-/// <summary>CA-C1: identities merge by verified email only; an unverified email never joins a member's account.</summary>
+/// <summary>CA-C1, FR-027b (T256): an account is its provider and subject; no email, verified or not, joins a member's account.</summary>
 public class SignInEmailTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 11, 18, 0, 0, TimeSpan.Zero);
@@ -36,14 +36,28 @@ public class SignInEmailTests
     }
 
     [Fact]
-    public async Task A_verified_email_matching_a_member_joins_their_account()
+    public async Task A_verified_email_matching_a_member_never_joins_their_account()
     {
+        // FR-027b (T256): an account is its provider and subject only; a matching email, verified or not, joins nothing.
         var (people, signIn, sam) = MemberSam();
 
         var result = await signIn.SignInAsync("auth0", "email|sam", SignInEmail.Verified("sam@example.com"), "Sam", TestContext.Current.CancellationToken);
 
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(sam.Id, result.Value!.Id);
+        Assert.DoesNotContain(new SignInIdentity("auth0", "email|sam"), sam.Identities);
+        Assert.Single(sam.Identities);
+        Assert.Equal(2, people.All.Count);
+    }
+
+    [Fact]
+    public async Task Signing_in_again_with_the_same_provider_and_subject_is_the_same_account()
+    {
+        var (people, signIn, sam) = MemberSam();
+
+        var result = await signIn.SignInAsync("auth0", "google-oauth2|sam", SignInEmail.Verified("changed@example.com"), "Sam", TestContext.Current.CancellationToken);
+
         Assert.Equal(sam.Id, result.Value!.Id);
-        Assert.Contains(new SignInIdentity("auth0", "email|sam"), sam.Identities);
         Assert.Single(people.All);
     }
 
@@ -58,17 +72,6 @@ public class SignInEmailTests
 
         Assert.NotEqual(squatter.Value!.Id, pat.Value!.Id);
         Assert.Equal("pat@example.com", people.All.Single(p => p.Id == pat.Value.Id).Email);
-    }
-
-    [Fact]
-    public void The_domain_refuses_to_join_by_an_unverified_or_different_email()
-    {
-        var (_, _, sam) = MemberSam();
-
-        Assert.Equal("email-not-verified", sam.JoinByEmail(new SignInIdentity("x", "1"), SignInEmail.Unverified("sam@example.com"))!.Code);
-        Assert.Equal("email-not-this-account", sam.JoinByEmail(new SignInIdentity("x", "2"), SignInEmail.Verified("other@example.com"))!.Code);
-        Assert.Null(sam.JoinByEmail(new SignInIdentity("x", "3"), SignInEmail.Verified("SAM@example.com")));
-        Assert.Equal(2, sam.Identities.Count);
     }
 
     private static ClaimsPrincipal Token(params (string Type, string Value)[] claims) =>

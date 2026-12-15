@@ -48,6 +48,7 @@ Each moment is an API operation, a page and an MCP tool, listed in `tests/Archit
 | See each phase of a night | `GET /api/night-control` | `/organiser/nights` | `get_night_control` |
 | Close, open, reopen or extend a phase | `POST /api/game-nights/{id}/phases/{kind}/close`, `/open`, `/reopen`, `/extend` | `/organiser/nights` | `close_phase`, `open_phase`, `reopen_phase`, `extend_phase` |
 | Move a night | `POST /api/game-nights/{id}/move` | `/organiser/nights` | `move_night` |
+| Change an open night's venue, closing time, attendee limit or table limit (M50) | `PUT /api/game-nights/{id}/settings` | none yet (waits on an approved design) | `change_night` |
 | Cancel a night | `POST /api/game-nights/{id}/cancel` | `/organiser/nights` | `cancel_night` |
 | Export registrations with votes as CSV | `GET /api/game-nights/{id}/exports/registrations.csv` | `/organiser/nights` | `export_registrations_csv` |
 
@@ -63,4 +64,4 @@ The minute worker opens each active series' next night once the series has no op
 - `sign_up_for_member`: organisers sign a member up or take them off a night, and optionally set their picks, at any time and past any limit (`PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}`; proxy, audited). No screen yet: Build tables' Not seated yet list waits for an approved design (T201). (`SignUpForMemberTools`)
 - Organisers: `get_organiser_dashboard` (`OrganiserNightTools`).
 - Organisers, the night on paper (`ExportTools`): `export_registrations_csv`, everyone registered for a night with their picks, as CSV text (FR-030).
-- Organisers, scheduling (`SchedulingTools`): `list_series`, `create_series`, `edit_series`, `end_series`, `skip_date`, `unskip_date`, `create_one_off_night`, `move_night`, `cancel_night`, `get_night_control`, `close_phase`, `open_phase`, `reopen_phase`, `extend_phase`. `end_series` and `cancel_night` need `confirm=true`.
+- Organisers, scheduling (`SchedulingTools`): `list_series`, `create_series`, `edit_series`, `end_series`, `skip_date`, `unskip_date`, `create_one_off_night`, `move_night`, `change_night`, `cancel_night`, `get_night_control`, `close_phase`, `open_phase`, `reopen_phase`, `extend_phase`. `end_series` and `cancel_night` need `confirm=true`.

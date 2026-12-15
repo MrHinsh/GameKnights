@@ -13,6 +13,19 @@ public interface ISystemAdminStore
     Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
+
+    /// <summary>Forget what was read, so the next read sees the data as it is now (after a restore replaced it).</summary>
+    void ForgetLoaded() { }
+
+    /// <summary>
+    /// Save, unless that would leave the club with no system admin (T263): checked inside the same write, so two system
+    /// admins removing each other at once cannot both succeed. False when nothing was saved.
+    /// </summary>
+    async Task<bool> SaveKeepingASystemAdminAsync(CancellationToken ct)
+    {
+        await SaveAsync(ct);
+        return true;
+    }
 }
 
 /// <summary>Who may be a system admin (FR-054a): a member with an account; the club always keeps one.</summary>
@@ -71,7 +84,10 @@ public sealed class ManageSystemAdmins(ISystemAdminStore store, IPeopleQueries p
 
             target.StopBeingSystemAdmin();
             store.Outbox.Add(new SystemAdminChanged(person, false, actor) { OccurredAt = clock.GetUtcNow() });
-            await store.SaveAsync(ct);
+            if (!await store.SaveKeepingASystemAdminAsync(ct))
+            {
+                return SystemAdminRule.CanStopBeingSystemAdmin(1)!;
+            }
         }
 
         return await AdminsAsync(ct);

@@ -1,16 +1,17 @@
 ---
-name: "speckit-specify"
-description: "Create or update the feature specification from a natural language feature description."
+name: speckit-specify
+description: Stock specify, plus the spec's Agreed gate
 argument-hint: "Describe the feature you want to specify"
-compatibility: "Requires spec-kit project structure with .specify/ directory"
+compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: "github-spec-kit"
-  source: "templates/commands/specify.md"
-  version: "1.4.9.dev0"
+  author: github-spec-kit
+  source: preset:engineering
+  version: 0.1.0
 user-invocable: true
 disable-model-invocation: false
 ---
 
+# Speckit Specify Skill
 
 ## User Input
 
@@ -347,3 +348,15 @@ Success criteria must be:
 - [ ] Specification written to `SPEC_FILE` and validated against quality checklist
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with feature directory, spec file path, and checklist results
+
+
+## Agreed gate
+
+The item in `.specify/items/current.json` is the source. Write the spec into the item's own folder, `specs/<issue>-<name>/` (it already holds the item's record, `item.md`): run the feature script with `-Number <issue> -AllowExistingBranch` and the folder's name after the number as `-ShortName`, so `spec.md`, `plan.md` and `tasks.md` go there, not in a new numbered folder. The spec is ready only when it states:
+
+1. the outcome, in one sentence a user would recognise;
+2. testable acceptance checks, each one something a command or a person can confirm;
+3. the size, and what is out of scope;
+4. the paths and areas it will touch.
+
+For a feature with riders, each rider gets its own section with its own checks. Do not add riders that are not on the item.

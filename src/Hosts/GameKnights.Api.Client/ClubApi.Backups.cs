@@ -15,6 +15,9 @@ public partial interface IClubApi
     /// <summary>RestoreBackup: refused unless the club's name is typed; a backup of the site as it is now is taken first.</summary>
     Task<ApiResult<BackupRestoredView>> RestoreBackupAsync(string backupId, string clubName, CancellationToken ct = default);
 
+    /// <summary>GetRestoreStatus: where a restore has got to, by the restoreId RestoreBackup returned.</summary>
+    Task<ApiResult<RestoreStatusView>> GetRestoreStatusAsync(string restoreId, CancellationToken ct = default);
+
     /// <summary>GetBackupSchedule: how often backups run and how long they are kept.</summary>
     Task<ApiResult<BackupScheduleView>> GetBackupScheduleAsync(CancellationToken ct = default);
 
@@ -32,6 +35,9 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<BackupRestoredView>> RestoreBackupAsync(string backupId, string clubName, CancellationToken ct = default) =>
         SendAsync<BackupRestoredView>(HttpMethod.Post, $"api/admin/backups/{Uri.EscapeDataString(backupId)}/restore", new RestoreBackupRequest(clubName), ct);
+
+    public Task<ApiResult<RestoreStatusView>> GetRestoreStatusAsync(string restoreId, CancellationToken ct = default) =>
+        SendAsync<RestoreStatusView>(HttpMethod.Get, $"api/admin/backups/restores/{Uri.EscapeDataString(restoreId)}", null, ct);
 
     public Task<ApiResult<BackupScheduleView>> GetBackupScheduleAsync(CancellationToken ct = default) =>
         SendAsync<BackupScheduleView>(HttpMethod.Get, "api/admin/backups/schedule", null, ct);

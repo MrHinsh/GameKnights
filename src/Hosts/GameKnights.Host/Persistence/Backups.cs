@@ -113,12 +113,3 @@ public sealed class SqliteClubDatabase(string connectionString) : IClubDatabase
     private static string Unpooled(string file) => new SqliteConnectionStringBuilder { DataSource = file, Pooling = false }.ToString();
 }
 
-/// <summary>A database that is not SQLite (SQL Server under Aspire) cannot be backed up by the app.</summary>
-public sealed class UncopiedClubDatabase : IClubDatabase
-{
-    public bool CanCopy => false;
-
-    public Task CopyToAsync(Stream destination, CancellationToken ct) => throw new NotSupportedException();
-
-    public Task ReplaceWithAsync(Stream source, CancellationToken ct) => throw new NotSupportedException();
-}

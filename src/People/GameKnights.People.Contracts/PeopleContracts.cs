@@ -11,6 +11,28 @@ public enum PersonKindDto
 
 public sealed record PersonSummary(PersonId Id, string DisplayName, PersonKindDto Kind);
 
+/// <summary>The name of a name-only member who was merged into an account: the name is still taken, by that account.</summary>
+public sealed record MergedName(string DisplayName, PersonId Into);
+
+/// <summary>
+/// How people's names compare. <see cref="Normalize"/> is the rule the database's unique name keeps (spaces
+/// collapsed, case ignored); <see cref="MatchKey"/> also ignores accents, for matching names from a file to people
+/// already in the club. Names equal by <see cref="Normalize"/> always share a match key.
+/// </summary>
+public static class PersonNames
+{
+    public static string Clean(string? name) => string.Join(' ', (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    public static string Normalize(string? name) => Clean(name).ToLowerInvariant();
+
+    public static string MatchKey(string? name)
+    {
+        var decomposed = Normalize(name).Normalize(System.Text.NormalizationForm.FormD);
+        var kept = decomposed.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark);
+        return new string([.. kept]).Normalize(System.Text.NormalizationForm.FormC);
+    }
+}
+
 /// <summary>Queries other modules may ask People (People is first in the dependency order).</summary>
 public interface IPeopleQueries
 {
@@ -26,6 +48,8 @@ public interface IPeopleQueries
     Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct);
     /// <summary>The person a sign-in identity (provider and subject) belongs to, if any.</summary>
     Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct);
+    /// <summary>The names of name-only members merged into accounts, each with its account: those names are still taken.</summary>
+    Task<IReadOnlyList<MergedName>> GetMergedNamesAsync(CancellationToken ct);
 }
 
 /// <summary>Driving port: add a name-only member (open link, or an organiser).</summary>
@@ -83,6 +107,23 @@ public interface ITestAccountLinks
     /// </summary>
     Task<Result<PersonSummary>> SetBggUsernameAsync(PersonId person, string bggUsername, CancellationToken ct);
 }
+
+/// <summary>
+/// Test sites only (no screen; FR-038d's test-only exception): the testers' account links and the scenario people's
+/// BoardGameGeek usernames applied to a club that already has its people (from the import), at start-up when the
+/// site's test settings are configured. It only adds: a person already linked keeps their link, a person who is
+/// already an account is left alone, and a username someone set is kept. Running it again changes nothing.
+/// </summary>
+public interface IApplyTestSiteData
+{
+    /// <param name="testAccountsJson">{ "scenario person": { "email": "...", "sub": "...", "role": ... } }, or null.</param>
+    /// <param name="bggUsernamesJson">{ "scenario person": "BGG username" }, or null.</param>
+    /// <param name="provider">The sign-in provider a test account's sub belongs to.</param>
+    Task<TestSiteDataApplied> ApplyAsync(string? testAccountsJson, string? bggUsernamesJson, string provider, CancellationToken ct);
+}
+
+/// <summary>What one run added; the warnings name scenario people only, never an email, sub or username.</summary>
+public sealed record TestSiteDataApplied(int Prelinked, int BggUsernamesSet, IReadOnlyList<string> Warnings);
 
 /// <summary>
 /// Driving port (club import): a member's BoardGameGeek username from the club's file, set as on My account (J30):

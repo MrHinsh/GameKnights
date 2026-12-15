@@ -92,15 +92,15 @@
                                 <li><span>@g.Name</span><strong>@g.Value</strong></li>
                             }
                         </ol>
-                        <p class="st-lbl">Offered but never run</p>
+                        <p class="st-lbl">Offered but never run, by votes</p>
                         @if (c.NeverRun.Count == 0)
                         {
-                            <p class="me-hint">Every game offered got a table.</p>
+                            <p class="me-hint">Every game voted for got a table.</p>
                         }
                         <ul class="st-list">
                             @foreach (var g in c.NeverRun)
                             {
-                                <li><span>@g.Name</span><span class="me-hint">offered @(g.Value)×</span></li>
+                                <li><span>@g.Name</span><span class="me-hint">@(g.Value) pts</span></li>
                             }
                         </ul>
                     </section>
@@ -226,9 +226,8 @@
                         <ul class="st-list"><li><span>Games offered</span><strong>@m.Offered</strong></li><li><span>Got a table</span><strong>@m.OfferedRun</strong></li><li><span>Hit rate</span><strong>@m.HitRatePct%</strong></li></ul>
                     </section>
                     <section class="panel" aria-labelledby="st-ht">
-                        <h2 id="st-ht">Hosted and taught</h2>
-                        <ul class="st-list"><li><span>Tables hosted</span><strong>@m.Hosted</strong></li><li><span>Tables I taught</span><strong>@m.Taught</strong></li></ul>
-                        <p class="me-hint">Taught counts tables you offered as "Willing to teach".</p>
+                        <h2 id="st-ht">Hosted</h2>
+                        <ul class="st-list"><li><span>Tables hosted</span><strong>@m.Hosted</strong></li></ul>
                     </section>
                     <section class="panel" aria-labelledby="st-pw">
                         <h2 id="st-pw">Played with most</h2>

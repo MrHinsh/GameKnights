@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "bug": {
+      "version": "1.0.2",
+      "source": "local",
+      "manifest_hash": "sha256:00ec851a8e57713e9d65401e4c7fa5b4fa4a689decacb0b654ba5411c653b647",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.bug.assess",
+          "speckit.bug.fix",
+          "speckit.bug.test"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-14T16:01:38.547693+00:00"
+    },
+    "assess": {
+      "version": "1.0.3",
+      "source": "local",
+      "manifest_hash": "sha256:befbb949a0d930de49512dfc0319adb10be6573360dec1d6144dffb95b968231",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.assess.intake",
+          "speckit.assess.research",
+          "speckit.assess.define",
+          "speckit.assess.shape",
+          "speckit.assess.decide"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-14T16:01:43.284842+00:00"
+    },
+    "common": {
+      "version": "0.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:7031466150b33124e41cc9e13b8817a8f5d82bc98855a3b53a5e8af9e896e030",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.common.blind-review",
+          "speckit.common.claims-check",
+          "speckit.common.cold-read",
+          "speckit.common.confidence",
+          "speckit.common.completion-report",
+          "speckit.common.ask-operator"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-14T16:01:46.860097+00:00"
+    },
+    "engineering-checks": {
+      "version": "0.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:102560561137ec3948175e30192a920f51cfb76cf01ca8d332a226b0ff307098",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.engineering-checks.challenge",
+          "speckit.engineering-checks.arch-check",
+          "speckit.engineering-checks.refine",
+          "speckit.engineering-checks.define-e2e-scenarios",
+          "speckit.engineering-checks.auto-approve",
+          "speckit.engineering-checks.mcp-story",
+          "speckit.engineering-checks.personas",
+          "speckit.engineering-checks.refactor-assessment",
+          "speckit.engineering-checks.api-story",
+          "speckit.engineering-checks.rubber-duck",
+          "speckit.engineering-checks.assess-feedback",
+          "speckit.engineering-checks.adopt-docs",
+          "speckit.engineering-checks.guard",
+          "speckit.engineering-checks.manager",
+          "speckit.engineering-checks.retro",
+          "speckit.engineering-checks.auto-advance",
+          "speckit.engineering-checks.chat-name",
+          "speckit.engineering-checks.wkr"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-14T16:01:50.761202+00:00"
+    }
+  }
+}

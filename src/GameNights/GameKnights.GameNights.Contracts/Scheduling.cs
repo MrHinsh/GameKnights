@@ -105,7 +105,12 @@ public interface IScheduleNights
     Task<Result<GameNightDto>> CreateOneOffAsync(OneOffNightRequest request, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightDto>> MoveAsync(GameNightId nightId, DateOnly to, PersonId organiser, CancellationToken ct);
+    /// <summary>Change an open night's venue, closing time, attendee limit or table limit (M50); what is left empty stays, 0 clears a limit.</summary>
+    Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct);
 }
+
+/// <summary>What changes on an open night (M50, `change_night`): empty leaves it as it is; 0 clears the attendee or table limit.</summary>
+public sealed record NightChange(string? Venue = null, TimeOnly? ClosingTime = null, int? Capacity = null, int? Tables = null);
 
 /// <summary>Opens the next night of each active series; safe to run twice (the minute worker runs it).</summary>
 public interface IOpenNextNights

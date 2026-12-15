@@ -45,6 +45,11 @@ public sealed partial class HttpClubApi
             parts.Add($"to={to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
         }
 
+        if (query.Expand)
+        {
+            parts.Add("expand=true");
+        }
+
         return SendAsync<AuditView>(HttpMethod.Get, "api/audit?" + string.Join("&", parts), null, ct);
     }
 }

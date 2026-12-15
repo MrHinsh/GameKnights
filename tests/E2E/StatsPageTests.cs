@@ -67,7 +67,7 @@ public sealed class StatsApp : IAsyncLifetime
             var sp = scope.ServiceProvider;
             OrganiserId = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
             Organiser = (await sp.GetRequiredService<IPeopleQueries>().GetManyAsync([OrganiserId], ct))[OrganiserId].DisplayName;
-            var night = (await sp.GetRequiredService<IGameNightQueries>().GetCurrentAsync(ct))!;
+            var night = await ScenarioNight.GetAsync(sp, ct);
             Published = night.Id;
             Year = StatsPeriod.Of(night.Date.Year);
 
@@ -187,6 +187,20 @@ public class StatsPageTests(StatsApp app)
     }
 
     [Fact]
+    public async Task A_new_build_of_the_stats_code_recomputes_every_period_once()
+    {
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var recompute = sp.GetRequiredService<IRecomputeStats>();
+        await recompute.RecomputeStaleAsync(Ct);
+
+        // Stats stored by an older build: the next run recomputes every period, then nothing until something changes.
+        await sp.GetRequiredService<IStatsStore>().SetCodeVersionAsync("an older build", Ct);
+        Assert.True(await recompute.RecomputeStaleAsync(Ct) >= 3, "every year and all time");
+        Assert.Equal(0, await recompute.RecomputeStaleAsync(Ct));
+    }
+
+    [Fact]
     public async Task Got_their_pick_matches_the_published_nights_ballots_and_seats()
     {
         int seated = 0, first = 0, second = 0, third = 0, none = 0;
@@ -206,10 +220,10 @@ public class StatsPageTests(StatsApp app)
             }
         }
 
-        // The scenario's history has no ballots, so this night is the year's only one with votes.
+        // The scenario's past nights carry their ballots too, so publishing this night adds its picks to theirs.
         Assert.True(seated > 0);
-        Assert.Equal(new PickShares(seated, first, second, third, none), app.After.Picks);
-        Assert.Equal(PickShares.Empty, app.Before.Picks);
+        var b4 = app.Before.Picks;
+        Assert.Equal(new PickShares(b4.Seated + seated, b4.First + first, b4.Second + second, b4.Third + third, b4.None + none), app.After.Picks);
     }
 
     [Fact]
@@ -396,7 +410,7 @@ public class StatsPageTests(StatsApp app)
         await page.GetByRole(AriaRole.Tab, new() { Name = "Me" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Tab, new() { Name = "Me" })).ToHaveAttributeAsync("aria-selected", "true");
         await Assertions.Expect(page.GetByText($"Signed in as {app.Organiser}. Only you see this tab.")).ToBeVisibleAsync();
-        foreach (var heading in new[] { "My games", "Did I get my pick?", "My nominations", "Hosted and taught", "Played with most", "New to me", "My wish list" })
+        foreach (var heading in new[] { "My games", "Did I get my pick?", "My nominations", "Hosted", "Played with most", "New to me", "My wish list" })
         {
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
         }

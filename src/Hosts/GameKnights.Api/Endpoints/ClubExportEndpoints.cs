@@ -18,7 +18,7 @@ public static class ClubExportEndpoints
             var r = await s.ExportAsync(ct);
             return r.Ok
                 ? Results.File(Encoding.UTF8.GetBytes(r.Value.Json), "application/json; charset=utf-8", r.Value.FileName)
-                : Http.From(ApiResult<ClubExportSummaryView>.Fail(r.Code!, r.Message!));
+                : Http.From(r.As<ClubExportSummaryView>());
         });
 
         return app;

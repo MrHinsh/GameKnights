@@ -4,5 +4,6 @@
   "resourceGroup": "ssbg",
   "keyVault": "ssbgkv6kdfloeo2cfsm",
   "location": "uksouth",
-  "applicationName": "South Side Board Games"
+  "applicationName": "South Side Board Games",
+  "testSite": true
 }

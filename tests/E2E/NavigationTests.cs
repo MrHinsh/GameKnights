@@ -115,11 +115,34 @@ public class NavigationTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
-        await page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+        // T200: while Voting is open the one action is "Pick your games" (the picks page's Save signs up); outside
+        // Voting a late sign-up stays the one "I'm coming" button (NM-8). Exactly one of the two is offered.
+        var pick = page.GetByRole(AriaRole.Link, new() { Name = "Pick your games" });
+        var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
+        await Assertions.Expect(pick.Or(coming)).ToBeVisibleAsync();
+        if (await pick.IsVisibleAsync())
+        {
+            await Assertions.Expect(coming).ToHaveCountAsync(0);
+            await pick.ClickAsync();
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+            // By keyboard: with no picks the button can sit under the phone's tab bar, which a person scrolls past.
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/[0-9a-f-]+(\\?|$)"));
+        }
+        else
+        {
+            await Assertions.Expect(pick).ToHaveCountAsync(0);
+            await coming.ClickAsync();
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+        }
+
         await page.GotoAsync(app.BaseUrl + other);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("(you)");
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToHaveCountAsync(0);
+        await Assertions.Expect(coming).ToHaveCountAsync(0);
+        await Assertions.Expect(pick).ToHaveCountAsync(0);
     }
 
     [Theory]

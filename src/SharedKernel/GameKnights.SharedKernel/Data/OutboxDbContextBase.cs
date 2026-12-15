@@ -45,11 +45,6 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        if (Database.IsSqlServer())
-        {
-            modelBuilder.HasDefaultSchema(Schema);
-        }
-
         modelBuilder.Entity<OutboxMessage>(e =>
         {
             e.ToTable(TableName("Outbox"));
@@ -76,8 +71,27 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
             e.HasIndex(x => new { x.From, x.To });
         });
 
-    /// <summary>Table name: plain under SQL Server (schemas separate modules), prefixed elsewhere.</summary>
-    protected string TableName(string name) => Database.IsSqlServer() ? name : $"{Schema}_{name}";
+    /// <summary>Table name, prefixed with the module's schema: every module shares one SQLite file.</summary>
+    protected string TableName(string name) => $"{Schema}_{name}";
+
+    /// <summary>The name of the payload property that carries where the change came from (T263); events ignore it.</summary>
+    public const string OriginProperty = "$origin";
+
+    /// <summary>The event as JSON, with where the change came from: the current origin, or the app itself outside a request.</summary>
+    private static string PayloadOf(IDomainEvent e)
+    {
+        var node = JsonSerializer.SerializeToNode(e, e.GetType(), JsonOptions)!.AsObject();
+        node[OriginProperty] = (OriginContext.Current ?? Origin.System).ToString();
+        return node.ToJsonString(JsonOptions);
+    }
+
+    /// <summary>Where the change that raised the event in <paramref name="payload"/> came from; null for an event saved before origins were kept.</summary>
+    public static Origin? OriginOf(string payload)
+    {
+        using var doc = JsonDocument.Parse(payload);
+        return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(OriginProperty, out var o)
+            && Enum.TryParse<Origin>(o.GetString(), out var origin) ? origin : null;
+    }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -87,7 +101,7 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
             {
                 EventId = e.EventId,
                 Type = e.GetType().AssemblyQualifiedName!,
-                Payload = JsonSerializer.Serialize(e, e.GetType(), JsonOptions),
+                Payload = PayloadOf(e),
                 OccurredAt = e.OccurredAt,
             });
         }
@@ -97,8 +111,3 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
     }
 }
 
-internal static class DatabaseFacadeExtensions
-{
-    public static bool IsSqlServer(this Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade database) =>
-        database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
-}

@@ -18,6 +18,40 @@ public enum Channel
     Import,
 }
 
+/// <summary>
+/// Where a change came from (FR-031a, T263): a screen, the HTTP API called directly, an AI assistant through the MCP
+/// server, or the app itself (workers, seeding). Kept beside <see cref="Channel"/>, which says how the person was known.
+/// </summary>
+public enum Origin
+{
+    Screen,
+    Api,
+    Mcp,
+    System,
+}
+
+/// <summary>Who may read an audit entry's details (FR-031a, T263): every organiser, or only on expanding it (Keep-apart pairs).</summary>
+public enum AuditVisibility
+{
+    Standard,
+    Restricted,
+}
+
+/// <summary>
+/// The origin of the change being made now, for the request or worker run. Saved with each domain event in the outbox
+/// and set again while the event is delivered, so the audit trail records where the change came from.
+/// </summary>
+public static class OriginContext
+{
+    private static readonly AsyncLocal<Origin?> CurrentOrigin = new();
+
+    public static Origin? Current
+    {
+        get => CurrentOrigin.Value;
+        set => CurrentOrigin.Value = value;
+    }
+}
+
 /// <summary>A domain event that Membership writes to the audit trail.</summary>
 public interface IAuditableEvent : IDomainEvent
 {

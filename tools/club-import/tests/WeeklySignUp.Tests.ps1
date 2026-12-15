@@ -132,3 +132,75 @@ Describe 'A past week as its history night' {
         $s.history[0].ballots[0].top | Should -Be @(11)
     }
 }
+
+Describe 'A week.json snapshot' {
+    It 'reads hosts, votes and OK marks, keeps a reserve with no votes as a reserve, and drops the host comment' {
+        $week = [pscustomobject]@{
+            week = '2030-01-14'
+            hosts = @([pscustomobject]@{ name = 'Quill Ambersmith '; games = @('Game Eleven', '', 'Game Twenty-Two'); comment = 'Ask Invented Person 9' })
+            attendees = @(
+                [pscustomobject]@{ name = 'Quill Ambersmith'; votes = @('Game Eleven', '', ''); comment = '' }
+                [pscustomobject]@{ name = 'Invented Person 2'; votes = @('Game Twenty-Two', 'Game Eleven', ''); comment = 'Game Eleven, Game Ninety' }
+                [pscustomobject]@{ name = 'Invented Person 3'; reserve = $true; votes = @('', '', ''); comment = '' }
+            )
+            tables = @()
+        }
+        $sheet = ConvertFrom-WeekJson $week
+        $sheet.Hosts.Count | Should -Be 1
+        $sheet.Hosts[0].Name | Should -Be 'Quill Ambersmith'
+        @($sheet.Hosts[0].Games) | Should -Be @('Game Eleven', 'Game Twenty-Two')
+        $sheet.Hosts[0].PSObject.Properties['Comment'] | Should -BeNullOrEmpty
+        $sheet.Attendees.Count | Should -Be 2
+        $sheet.Reserves | Should -Be @('Invented Person 3')
+
+        $ids = @{ 'Game Eleven' = 11; 'Game Twenty-Two' = 22 }
+        $past = ConvertTo-PastWeek ([pscustomobject]@{ Sheet = $sheet; Json = $null }) -ResolveGame { param($g) $ids[$g] }
+        @($past.Nominations[0].games) | Should -Be @(11, 22)
+        $past.Ballots.Count | Should -Be 2
+        @($past.Ballots[1].top) | Should -Be @(22, 11)
+        @($past.Ballots[1].happy).Count | Should -Be 0
+        $past.Skipped | Should -Be 1
+        $past.SkippedList[0] | Should -Match 'Game Ninety'
+    }
+}
+
+Describe 'The game map' {
+    It 'matches a base and its expansions, marks automatic matches, keeps an unresolved text, and keeps entries as they were' {
+        $ids = @{ 'Game Eleven' = 11; 'Game Eleven: Twelve' = 12; 'Game Ninety' = 90 }
+        $names = @{ 11 = 'Game Eleven'; 12 = 'Game Eleven: Twelve'; 90 = 'Game Ninety' }
+        $resolve = { param($n) $ids[$n] }
+        $name = { param($i) $names[[int]$i] }
+        $e = New-GameMapEntry 'Game Eleven + Twelve Expansion' $resolve $name
+        $e.bggId | Should -Be 11
+        @($e.expansions) | Should -Be @(12)
+        $e.auto | Should -BeTrue
+        $two = New-GameMapEntry 'Game Eleven & Game Ninety' $resolve $name
+        @($two.games) | Should -Be @(11, 90)
+        @($two.expansions).Count | Should -Be 0
+        (New-GameMapEntry 'Game Eleven & Nothing Known' $resolve $name).check | Should -BeTrue
+        $u = New-GameMapEntry 'Nothing Like Any Game' $resolve
+        $u.bggId | Should -BeNullOrEmpty
+        $u.unresolved | Should -BeTrue
+
+        $path = Join-Path $TestDrive 'game-map.json'
+        '{ "games": { "Party Night!": { "bggId": null }, "Game Elevn": { "bggId": 11, "expansions": [] } } }' | Set-Content $path
+        $map = Read-GameMap $path
+        $map['Game Eleven + Expansion Twelve'] = $e
+        Save-GameMap $map $path
+        $again = Read-GameMap $path
+        @($again.Keys) | Should -Be @('Party Night!', 'Game Elevn', 'Game Eleven + Expansion Twelve')
+        $again['Game Elevn'].bggId | Should -Be 11
+        $again['Game Elevn'].ContainsKey('auto') | Should -BeFalse
+        $again['Party Night!'].bggId | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Game names that are the same game' {
+    It 'ignores case, accents, punctuation, spacing, "&" for "and" and a leading "The"' {
+        Get-GameMatchKey 'Import/Export' | Should -Be (Get-GameMatchKey 'Import / Export')
+        Get-GameMatchKey 'decorum' | Should -Be (Get-GameMatchKey 'Décorum')
+        Get-GameMatchKey 'Isle of Cats' | Should -Be (Get-GameMatchKey 'The Isle of Cats')
+        Get-GameMatchKey 'Oranges and Lemons' | Should -Be (Get-GameMatchKey 'Oranges & Lemons')
+        Get-GameMatchKey 'Fate of the Fellowship' | Should -Not -Be (Get-GameMatchKey 'Fellowships of Fate')
+    }
+}

@@ -1223,13 +1223,13 @@ To add a strategy, run `./tools/New-Extension.ps1 -Capability <Capability> -Slot
 
 | Cloud service | Local stand-in |
 | --- | --- |
-| The database (a SQLite file when deployed) | A SQLite file, migrated and seeded with a sample club (decided 2026-12-09). As built until T211: SQL Server in a container when the app is given a connection string, SQLite otherwise |
+| The database (a SQLite file when deployed) | A SQLite file, migrated and seeded with a sample club (decided 2026-12-09; SQL Server removed, T211) |
 | The club's SMTP account | A local SMTP catcher container, so no real email is sent |
 | BGG XML API | A recorded-response stub by default; switchable to the real API with a developer's own token |
 | Auth0 | A development sign-in that lets you pick a seeded member and role |
 | Application Insights | The Aspire dashboard, through OpenTelemetry |
 
-Aspire is used for local development only; the Bicep in `infra/` stays the single source of truth for Azure. The AppHost declares Azure SQL (`AddAzureSqlServer(...).RunAsContainer()`), which locally runs as a SQL Server container. Noted 2026-12-09: the deployed app does not use Azure SQL; it uses a SQLite file (see Technology choices), so local runs and the integration tests use a different database engine from the deployment. Decided 2026-12-09: local runs and tests move to SQLite and SQL Server is removed (T211). Docker runs the containers on Linux, macOS and CI; Windows stays on WSL Containers. Containers run on WSL Containers (`ASPIRE_CONTAINER_RUNTIME=wslc`, WSL 3.0.4 or later, Aspire CLI 17 or later), not Docker Desktop; that is the one prerequisite beyond the .NET SDK. Integration tests start the same AppHost resources through `Aspire.Hosting.Testing`.
+Aspire is used for local development only; the Bicep in `infra/` stays the single source of truth for Azure. The AppHost gives the app a SQLite file, the engine every deployment uses (see Technology choices; SQL Server removed, T211), and runs smtp4dev as a container. Docker runs the containers on Linux, macOS and CI; Windows stays on WSL Containers. Containers run on WSL Containers (`ASPIRE_CONTAINER_RUNTIME=wslc`, WSL 3.0.4 or later, Aspire CLI 17 or later), not Docker Desktop; that is the one prerequisite beyond the .NET SDK. Integration tests start the app in process over a new SQLite file and need no containers.
 
 **Infrastructure as code:** every Azure resource (App Service B1, Storage account for club images and database backups, Application Insights, Key Vault; no SQL database, as the club's data is a SQLite file in the web app's home folder) is defined in Bicep under `infra/`, and `Setup-Environment.ps1` sets up each environment from `infra/environments/<name>.json`: Key Vault first, then any missing keys, then Azure, then Auth0 (see `docs/environment-setup.md`). Email goes over SMTP and is off by default: each hosting club's organiser sets up its SMTP account in the app, never in the deployment (decided 2026-12-08). Nothing is created by hand in the portal. Deployment secrets live in Key Vault; club secrets entered in the app are stored encrypted. No secret is ever in the repository.
 
@@ -1239,7 +1239,7 @@ Aspire is used for local development only; the Bicep in `infra/` stays the singl
 
 1. **Restore and build** the solution.
 2. **Test:** unit, property-based and architecture tests, and Bicep linting. Fast, no containers.
-3. **IntegrationTest:** module tests against SQL Server in a container, including migrations, the outbox and the inbox.
+3. **IntegrationTest:** module tests against SQLite, as deployed, including migrations, the outbox and the inbox.
 4. **E2E:** Playwright journeys against the app started by Aspire, with the clock moved by the test.
 5. **Package:** container images and the web app.
 6. **Plan:** `az deployment group what-if` shows the infrastructure changes.
@@ -1262,7 +1262,7 @@ Most confidence comes from fast tests on the domain, because the rules (table bu
 | Unit | Each rule in the domain and use cases, with fakes for every port | `Test` |
 | Property-based | Invariants hold for thousands of random game nights and votes (below) | `Test` |
 | Architecture | Domain and Application reference no EF Core, ASP.NET Core or SignalR; a capability references only other capabilities' Contracts and the SharedKernel, following the dependency direction; Contracts reference only other Contracts and the SharedKernel; front ends (Web, `.Razor`, `.Mcp`) reference only Contracts, the SharedKernel and GameKnights.Api.Client; a strategy references only its capability's Contracts and the SharedKernel, with listed exceptions; only the hosts reference strategies; each use case writes to one DbContext | `Test` |
-| Integration | Each module against SQL Server in a container: migrations, outbox, inbox | `IntegrationTest` |
+| Integration | Each module against SQLite, as deployed: migrations, outbox, inbox | `IntegrationTest` |
 | End to end | A handful of Playwright journeys through the real app started by Aspire | `E2E` |
 | Smoke | The deployed app signs in, reads BGG and sends email | `Smoke` |
 | Performance | The vote-close spike for SSBG | `Perf`, on demand |

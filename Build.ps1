@@ -9,8 +9,8 @@
 
       Setup            Check prerequisites (.NET SDK, WSL Containers, Azure CLI and sign-in)
       Restore, Build   Restore and build the solution
-      Test             Unit, property and architecture tests; Bicep lint (no containers)
-      IntegrationTest  Module tests against SQL Server in a container
+      Test             Unit, property, architecture and API tests; Bicep lint (no containers)
+      IntegrationTest  Module tests against SQLite, as deployed (no containers)
       E2E              Playwright journeys against the app
       Package          Container image
       Plan             What Setup-Environment.ps1 would change in Azure and Auth0 (changes nothing)
@@ -107,9 +107,9 @@ function Invoke-Setup {
         if (-not ($sdks -match '^10\.')) { $problems += '.NET 10 SDK not found. Install it: https://dotnet.microsoft.com/download/dotnet/10.0' }
         else { Write-Host '  ok  .NET 10 SDK' }
     }
-    # Aspire runs local containers (SQL Server standing in for Azure SQL, smtp4dev): on Windows with
-    # WSL Containers, elsewhere (CI's Linux runners) with Docker. Every target from IntegrationTest on runs it.
-    $needsContainers = $Target -in 'IntegrationTest', 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run'
+    # Aspire runs a local container (smtp4dev) and Package builds a container image: on Windows with
+    # WSL Containers, elsewhere (CI's Linux runners) with Docker. The database is SQLite, so tests need none.
+    $needsContainers = $Target -in 'E2E', 'Package', 'Plan', 'Deploy', 'Smoke', 'Run'
     $containerProblem = $null
     if ($IsWindows) {
         $env:ASPIRE_CONTAINER_RUNTIME = 'wslc'
@@ -159,10 +159,12 @@ function Invoke-TestProject([string]$Project, [switch]$AllowNoTests) {
 }
 
 function Invoke-Test {
-    Write-Step 'Test: unit, property, architecture'
+    Write-Step 'Test: unit, property, architecture, API'
     Invoke-TestProject 'Unit'
     Invoke-TestProject 'Property'
     Invoke-TestProject 'Architecture'
+    # The main test layer: every endpoint over HTTP against the real host in process, a SQLite club per test class.
+    Invoke-TestProject 'Api'
     # Deploy refuses to run unless the architecture checks (Screaming, Hexagonal, Modular Monolith) passed in this run.
     $script:ArchitecturePassed = $true
     if ((Test-Command 'az') -and (Test-Path (Join-Path $Root 'infra/main.bicep'))) {
@@ -173,17 +175,7 @@ function Invoke-Test {
 
 function Invoke-IntegrationTest {
     Write-Step 'IntegrationTest'
-    Remove-LeftoverSqlContainers
     Invoke-TestProject 'Integration'
-}
-
-# A test run that is killed (timed out, cancelled) never removes its SQL Server container, and a few of
-# those fill the memory so the next one can't start. Each run starts clean. Runs must not overlap.
-function Remove-LeftoverSqlContainers {
-    if (-not (Get-Command wslc -ErrorAction SilentlyContinue)) { return }
-    $names = wslc ps -a | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[-1] } | Where-Object { $_ -like 'sql-*' }
-    foreach ($name in $names) { wslc rm -f $name | Out-Null }
-    if ($names) { Write-Host "Removed $(@($names).Count) leftover SQL Server test container(s)." }
 }
 
 function Invoke-E2E {

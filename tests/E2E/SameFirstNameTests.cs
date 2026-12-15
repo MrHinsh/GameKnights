@@ -45,7 +45,8 @@ public class SameFirstNameTests(RunningApp app)
                 // could find no button while the panel was still rendering, leave the name on the night, and the
                 // other size's run then sees two "Bellatrix K." rows.
                 var leave = page.GetByRole(AriaRole.Button, new() { Name = "Can't make it" });
-                var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
+                // While Voting is open, signing up is "Pick your games" (T200); otherwise "I'm coming".
+                var coming = page.GetByRole(AriaRole.Link, new() { Name = "Pick your games" }).Or(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
                 await Assertions.Expect(leave.Or(coming)).ToBeVisibleAsync();
                 if (await leave.IsVisibleAsync())
                 {

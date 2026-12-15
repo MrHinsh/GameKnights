@@ -37,7 +37,7 @@ public class ExportJourneyTests(RunningApp app)
         download = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Link, new() { Name = "Tables CSV" }).ClickAsync());
         Assert.Matches(@"^tables-\d{4}-\d{2}-\d{2}\.csv$", download.SuggestedFilename);
         var tables = (await File.ReadAllTextAsync((await download.PathAsync())!, TestContext.Current.CancellationToken)).TrimStart('﻿');
-        Assert.StartsWith("Table,Game,Host,Player,Role\r\n", tables, StringComparison.Ordinal);
+        Assert.StartsWith("Table,Game,Host,Player,Role,Teaching,Tutorial link\r\n", tables, StringComparison.Ordinal);
 
         // The print view: tables and everyone's picks, without the top bar or buttons when printed.
         await page.GetByRole(AriaRole.Link, new() { Name = "Print the night" }).ClickAsync();

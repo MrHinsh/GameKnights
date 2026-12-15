@@ -24,11 +24,11 @@ public class StatsWeightAndCollectionTests
     /// </summary>
     private static ClubHistory History() => new(
         [
-            new HeldNight(GameNightId.New(), new DateOnly(2025, 12, 1), [new PlayedTable(A, P[1], [P[3]])], [P[1], P[3]], [new Offer(A, P[1], false)], []),
+            new HeldNight(GameNightId.New(), new DateOnly(2025, 12, 1), [new PlayedTable(A, P[1], [P[3]])], [P[1], P[3]], [new Offer(A, P[1])], []),
             new HeldNight(GameNightId.New(), new DateOnly(2026, 1, 5),
                 [new PlayedTable(A, P[1], [P[2]]), new PlayedTable(B, P[3], [P[4]])],
                 [P[1], P[2], P[3], P[4]],
-                [new Offer(A, P[1], false), new Offer(B, P[3], false)],
+                [new Offer(A, P[1]), new Offer(B, P[3])],
                 [new Vote(P[2], [A, B]), new Vote(P[4], [B])]),
             new HeldNight(GameNightId.New(), new DateOnly(2026, 2, 2),
                 [new PlayedTable(C, P[1], [P[2]]), new PlayedTable(B, P[2], [P[1]])],

@@ -287,6 +287,25 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task An_organiser_changes_an_open_night_and_a_member_cannot()
+    {
+        // NM-17: change_night (M50), an open night's venue, closing time and limits.
+        await using var client = await ConnectAsync("Alex Organiser");
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(40);
+        var night = await CallAsync(client, "create_one_off_night", new() { ["night"] = new Dictionary<string, object?> { ["date"] = date.ToString("yyyy-MM-dd"), ["startTime"] = "13:00", ["name"] = "Change Test" } });
+        var id = night.GetProperty("id") is { ValueKind: JsonValueKind.Object } o ? o.GetProperty("value").GetGuid() : night.GetProperty("id").GetGuid();
+
+        var changed = await CallAsync(client, "change_night", new() { ["nightId"] = id, ["change"] = new Dictionary<string, object?> { ["venue"] = "Upstairs", ["capacity"] = 10 } });
+        Assert.Equal("Upstairs", changed.GetProperty("venue").GetString());
+        Assert.Equal(10, changed.GetProperty("capacity").GetInt32());
+
+        await using var member = await ConnectAsync("Dana Player");
+        var refused = await member.CallToolAsync("change_night", new Dictionary<string, object?> { ["nightId"] = id, ["change"] = new Dictionary<string, object?> { ["capacity"] = 2 } }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(refused.IsError);
+        await CallAsync(client, "cancel_night", new() { ["nightId"] = id, ["confirm"] = true });
+    }
+
+    [Fact]
     public async Task An_organiser_lists_the_selection_strategies_and_a_member_cannot()
     {
         await using var client = await ConnectAsync("Alex Organiser");

@@ -55,6 +55,11 @@ public sealed class SchedulingTools
     public static async Task<GameNightDto> MoveNight(IClubApi api, Guid nightId, [Description("The new date, yyyy-MM-dd.")] DateOnly date, CancellationToken ct) =>
         Answer.From(await api.MoveNightAsync(nightId, date, ct));
 
+    [McpServerTool(Name = "change_night", Idempotent = true)]
+    [Description("Organisers: change an open night's venue, closing time, attendee limit or table limit. Leave out what stays; 0 clears a limit (no limit). To change its date use move_night.")]
+    public static async Task<GameNightDto> ChangeNight(IClubApi api, Guid nightId, NightChange change, CancellationToken ct) =>
+        Answer.From(await api.ChangeNightAsync(nightId, change, ct));
+
     [McpServerTool(Name = "cancel_night", Destructive = true)]
     [Description("Organisers: cancel a night; it leaves the club link. Ask the person to confirm, then call with confirm=true.")]
     public static async Task<GameNightDto> CancelNight(IClubApi api, Guid nightId, [Description("True only once the person has confirmed.")] bool confirm, CancellationToken ct) =>

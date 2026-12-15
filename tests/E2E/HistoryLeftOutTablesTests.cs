@@ -89,7 +89,7 @@ public class HistoryLeftOutTablesTests(ImportApp app) : IClassFixture<ImportApp>
             Assert.Contains(warnings, w => w.Contains("2019-03-04 already has 1 published tables", StringComparison.Ordinal)
                 && w.Contains("3 tables were not added", StringComparison.Ordinal));
             Assert.Contains(warnings, w => w.Contains("1 past tables have no BGG game", StringComparison.Ordinal) && w.Contains("2019-03-11", StringComparison.Ordinal));
-            Assert.Contains(warnings, w => w.Contains("1 past tables name nobody", StringComparison.Ordinal) && w.Contains("2019-03-11", StringComparison.Ordinal));
+            Assert.Contains(warnings, w => w.Contains("1 past tables in the file have a game but no host and no players", StringComparison.Ordinal) && w.Contains("2019-03-11", StringComparison.Ordinal));
             Assert.Contains("2019-03-18: added 1 tables beside the 1 already published", warnings);
         }
 

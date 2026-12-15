@@ -243,6 +243,38 @@ public sealed class ScheduleNights(
         return await WithNoticeAsync(result, movedFrom, ct);
     }
 
+    public Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct) =>
+        ChangeNightAsync(nightId, organiser, n =>
+        {
+            if (n.Status != GameNightStatus.Open)
+            {
+                return Refuse.Conflict("night-not-open", "Only an open game night can change.");
+            }
+
+            if (change.Capacity is < 0 || change.Tables is < 0)
+            {
+                return Refuse.Invalid("night-invalid", "A limit can't be below 0; 0 means no limit.");
+            }
+
+            if (change.Venue is { } v && string.IsNullOrWhiteSpace(v))
+            {
+                return Refuse.Invalid("night-invalid", "Give the venue, or leave it out to keep it.");
+            }
+
+            var before = Describe(n);
+            n.Edit(null, change.ClosingTime, change.Venue?.Trim(), change.Tables, change.Capacity);
+            var after = Describe(n);
+            if (after != before)
+            {
+                nights.Outbox.Add(new GameNightChanged(n.Id, before, after, organiser) { OccurredAt = Now });
+            }
+
+            return null;
+        }, ct);
+
+    private static string Describe(GameNight n) =>
+        $"{n.Venue}; until {n.ClosingTime:HH\\:mm}; attendee limit {(n.Capacity is { } c ? c.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}; table limit {(n.Tables is { } t ? t.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}";
+
     /// <summary>The text to post in the club's WhatsApp group after a cancel or a move (T072).</summary>
     private async Task<Result<GameNightDto>> WithNoticeAsync(Result<GameNightDto> result, DateOnly? movedFrom, CancellationToken ct)
     {

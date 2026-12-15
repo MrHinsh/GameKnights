@@ -49,6 +49,9 @@ public static class GameNightsApi
         api.MapPost("/game-nights/{id:guid}/move", (Guid id, DateBody body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
             As(me, o => s.MoveAsync(new GameNightId(id), body.Date, o, ct)));
 
+        api.MapPut("/game-nights/{id:guid}/settings", (Guid id, NightChange body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
+            As(me, o => s.ChangeAsync(new GameNightId(id), body, o, ct)));
+
         return app;
     }
 

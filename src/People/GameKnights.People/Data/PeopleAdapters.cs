@@ -70,7 +70,8 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
     public Task<Person?> GetAsync(PersonId id, CancellationToken ct) => db.People.FirstOrDefaultAsync(p => p.Id == id, ct);
 
     public Task<Person?> FindByNormalizedNameAsync(string normalizedName, CancellationToken ct) =>
-        db.People.FirstOrDefaultAsync(p => p.NormalizedName == normalizedName && p.MergedInto == null, ct);
+        // Merged name-only members keep their row and name, and the unique index counts them: so does this.
+        db.People.FirstOrDefaultAsync(p => p.NormalizedName == normalizedName, ct);
 
     public async Task<Person?> FindByIdentityAsync(string provider, string subject, CancellationToken ct)
     {
@@ -115,6 +116,7 @@ public static class PeopleModule
         services.AddScoped<IAddNameOnlyMember, AddNameOnlyMember>();
         services.AddScoped<ISignIn, SignIn>();
         services.AddScoped<ITestAccountLinks, TestAccountLinks>();
+        services.AddScoped<IApplyTestSiteData, ApplyTestSiteData>();
         services.AddScoped<IImportBggUsernames, ImportBggUsernames>();
         services.AddScoped<IMergePeople, MergePeople>();
         services.AddScoped<IRenameMember, RenameMember>();

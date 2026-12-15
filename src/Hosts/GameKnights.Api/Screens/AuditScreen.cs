@@ -66,8 +66,11 @@ public sealed class AuditScreen(
             e.Channel.ToString(),
             e.Action,
             string.Join(" / ", e.Subject.Split('/').Select(Name)),
-            e.Before,
-            e.After)).ToList();
+            Hide(e) ? null : e.Before,
+            Hide(e) ? "Details hidden: a Keep-apart pair. Expand to see them." : e.After,
+            OriginLabel(e.Origin),
+            e.Visibility == AuditVisibility.Restricted)).ToList();
+        bool Hide(AuditEntryDto e) => e.Visibility == AuditVisibility.Restricted && !query.Expand;
 
         var upcoming = await nights.GetUpcomingAsync(ct);
         var nightChoices = upcoming.Select(n => new AuditChoiceView(n.Id.Value, NightName(n))).ToList();
@@ -83,6 +86,16 @@ public sealed class AuditScreen(
 
         return ApiResult<AuditView>.Success(new AuditView(rows, found.Total, page, size, found.Actions, nightChoices, everyone));
     }
+
+    /// <summary>Readable origin (T263); entries from before origins were kept say so rather than guess.</summary>
+    private static string OriginLabel(Origin? origin) => origin switch
+    {
+        Origin.Screen => "A screen",
+        Origin.Api => "The API",
+        Origin.Mcp => "An AI assistant",
+        Origin.System => "The app",
+        _ => "Not recorded",
+    };
 
     private static string NightName(GameNightDto n) => $"{n.Name ?? "Game night"} {n.Date.ToString("ddd d MMM yyyy", En)}";
 

@@ -33,7 +33,7 @@
   --mark-size: 2.4rem;     /* header mark; larger where the theme has a logo */
   --mark-ink: var(--accent-ink);
 
-  /* Fixed for every theme: 3rd pick, warnings and errors (docs/design.md). */
+  /* OK (3rd pick), warnings and errors: the same hues in every theme (FR-038); a dark theme may use lighter tints of them, as SSBG does. */
   --ok: #2d7a3e;
   --warn: #8a4b00;
   --warn-bg: #fff3df;
@@ -803,6 +803,11 @@ button.me-cancel, a.button.me-cancel { background: transparent; color: var(--ink
 .me-rows { gap: 0; padding-top: .5rem; padding-bottom: .5rem; }
 .me-rows a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; padding: 1rem 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .me-rows a:first-child { border-top: 0; }
+/* Board 22 v3 (T251): the sign-in line and the notifications email's state. */
+.me-page > section.panel { margin-block: 0; }
+.me-signin {margin: 0; font-size: 1rem; font-weight: 500; overflow-wrap: anywhere; }
+.me-state { margin: 0; padding: .75rem .9rem; border-radius: var(--radius); font-size: .875rem; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); color: var(--ink); overflow-wrap: anywhere; }
+.me-state.ok { background: color-mix(in srgb, var(--ok) 14%, var(--surface)); color: var(--ink); }
 .me-rows strong { display: block; font-size: 1.06rem; }
 
 .nt-email { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .75rem; }
@@ -885,11 +890,6 @@ a.pn-row:hover, a.pn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accen
 .pn-other .pn-short { display: none; }
 @media (max-width: 600px) {
     .pn-other .pn-long { display: none; }
-/* Board 22 v3 (T251): the sign-in line and the notifications email's state. */
-.me-page > section.panel { margin-block: 0; }
-.me-signin {margin: 0; font-size: 1rem; font-weight: 500; overflow-wrap: anywhere; }
-.me-state { margin: 0; padding: .75rem .9rem; border-radius: var(--radius); font-size: .875rem; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); color: var(--ink); overflow-wrap: anywhere; }
-.me-state.ok { background: color-mix(in srgb, var(--ok) 14%, var(--surface)); color: var(--ink); }
     .pn-other .pn-short { display: inline; }
 }
 
@@ -1006,62 +1006,6 @@ button.pol-ghost { background: transparent; color: var(--ink); border: 2px solid
   .gn-who table.picks td:nth-of-type(1) { grid-column: 1 / -1; grid-row: 2; }
   .gn-who table.picks td:nth-of-type(2) { grid-column: 2; grid-row: 1; }
 }
-/* Collection (board 21 v2) and club interest (boards 7 v2 and 21 v2): from members' BGG collections (T236, T240, T241). */
-.co-choice { flex: 1 1 10rem; }
-.co-choice select { width: 100%; min-height: 44px; }
-.co-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.6rem), 1fr)); }
-.co-game { display: flex; flex-direction: column; height: 100%; background: var(--surface); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
-.co-game img, .co-game .co-img { width: 100%; height: 130px; object-fit: cover; flex: none; }
-.co-game .co-img { display: grid; place-items: center; background: var(--bar); color: var(--bar-ink); font-family: var(--font-head); font-weight: 900; font-size: 2rem; }
-.co-body { padding: 1rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
-.co-body h3 { margin: 0; font-size: 1.25rem; }
-.co-body p { margin: 0; }
-.co-body > a { margin-top: auto; font-weight: 600; font-size: .875rem; }
-.owned { margin: 0; font-size: .875rem; }
-.wtp summary { cursor: pointer; font-weight: 600; font-size: .875rem; min-height: 2.75rem; display: flex; align-items: center; }
-.wtp ul { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .875rem; }
-.wtp-list { margin: 0; padding-left: 1.25rem; line-height: 1.7; }
-
-/* The public welcome (boards 23 and 23b, FR-001e): the club's own text and links from Club settings. */
-.wl-page { display: flex; flex-direction: column; gap: 1.75rem; }
-.wl-hero { background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 3rem 1.75rem 3.5rem; display: flex; flex-direction: column; gap: 1rem; }
-.wl-hero .lead { margin: 0; font-size: 1rem; color: inherit; opacity: .85; }
-.wl-lead { font-size: 1.19rem; max-width: 45rem; }
-.wl-lead p { margin: 0; }
-.wl-lead a { color: var(--accent); }
-.wl-page .panel { margin: 0; }
-.wl-page .panel h2 { margin: 0; font-size: 1.5rem; }
-.panel.wl-join { box-shadow: 0 0 0 3px var(--accent); }
-.panel.wl-join h2 { font-size: 1.75rem; }
-.wl-text { font-size: 1rem; display: flex; flex-direction: column; gap: .6rem; }
-.wl-text p, .wl-text ol, .wl-text ul, .wl-text h3 { margin: 0; }
-.wl-text ol, .wl-text ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: .4rem; }
-.wl-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.wl-actions a.button { font-weight: 600; }
-a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
-.wl-pair { display: flex; flex-wrap: wrap; gap: 1.25rem; }
-.wl-pair > .panel { flex: 1 1 30rem; min-width: 0; }
-.wl-facts { display: flex; flex-wrap: wrap; gap: .5rem; }
-.wl-facts .fact { font-size: .82rem; color: var(--ink); background: var(--surface-2); border-radius: 6px; padding: .2rem .5rem; }
-.wl-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
-@media (max-width: 40rem) {
-  .wl-page { gap: .75rem; }
-  .wl-hero { border-radius: 0; margin: -1rem -.8rem 0; padding: 1.25rem 1rem 1.75rem; gap: .6rem; }
-  .wl-hero h1.display { font-size: 2.125rem; }
-  .wl-lead { font-size: 1rem; }
-  .wl-page .panel { padding: 1rem; gap: .6rem; }
-  .wl-page .panel h2 { font-size: 1.25rem; }
-  .panel.wl-join h2 { font-size: 1.375rem; }
-  .wl-actions a.button.primary { flex: 1 1 100%; justify-content: center; }
-  .wl-actions a.wl-ghost, .wl-links .wl-first { display: none; }
-  .wl-pair { gap: .75rem; }
-  .wl-pair > .panel { flex-basis: 100%; }
-  .wl-links { flex-direction: column; gap: .5rem; }
-}
-/* Club settings: the welcome page's text and links (FR-001e). */
-.panel fieldset.wl-edit { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
-.panel fieldset.wl-edit legend { font-weight: 600; margin-bottom: .25rem; }
-.panel textarea#wtext { width: 100%; }
 
 /* Admin pages (boards 25 to 28 and 30; T191 to T194, T227): Theme, Email, Import, Export and System admins. */
 .adm-page { display: flex; flex-direction: column; gap: 1.75rem; }
@@ -1106,6 +1050,62 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
   .adm-actions > button { flex: 1 1 auto; }
 }
 
+/* The public welcome (boards 23 and 23b, FR-001e): the club's own text and links from Club settings. */
+.wl-page { display: flex; flex-direction: column; gap: 1.75rem; }
+.wl-hero { background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 3rem 1.75rem 3.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.wl-hero .lead { margin: 0; font-size: 1rem; color: inherit; opacity: .85; }
+.wl-lead { font-size: 1.19rem; max-width: 45rem; }
+.wl-lead p { margin: 0; }
+.wl-lead a { color: var(--accent); }
+.wl-page .panel { margin: 0; }
+.wl-page .panel h2 { margin: 0; font-size: 1.5rem; }
+.panel.wl-join { box-shadow: 0 0 0 3px var(--accent); }
+.panel.wl-join h2 { font-size: 1.75rem; }
+.wl-text { font-size: 1rem; display: flex; flex-direction: column; gap: .6rem; }
+.wl-text p, .wl-text ol, .wl-text ul, .wl-text h3 { margin: 0; }
+.wl-text ol, .wl-text ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: .4rem; }
+.wl-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.wl-actions a.button { font-weight: 600; }
+a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.wl-pair { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+.wl-pair > .panel { flex: 1 1 30rem; min-width: 0; }
+.wl-facts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.wl-facts .fact { font-size: .82rem; color: var(--ink); background: var(--surface-2); border-radius: 6px; padding: .2rem .5rem; }
+.wl-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+@media (max-width: 40rem) {
+  .wl-page { gap: .75rem; }
+  .wl-hero { border-radius: 0; margin: -1rem -.8rem 0; padding: 1.25rem 1rem 1.75rem; gap: .6rem; }
+  .wl-hero h1.display { font-size: 2.125rem; }
+  .wl-lead { font-size: 1rem; }
+  .wl-page .panel { padding: 1rem; gap: .6rem; }
+  .wl-page .panel h2 { font-size: 1.25rem; }
+  .panel.wl-join h2 { font-size: 1.375rem; }
+  .wl-actions a.button.primary { flex: 1 1 100%; justify-content: center; }
+  .wl-actions a.wl-ghost, .wl-links .wl-first { display: none; }
+  .wl-pair { gap: .75rem; }
+  .wl-pair > .panel { flex-basis: 100%; }
+  .wl-links { flex-direction: column; gap: .5rem; }
+}
+/* Club settings: the welcome page's text and links (FR-001e). */
+.panel fieldset.wl-edit { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.panel fieldset.wl-edit legend { font-weight: 600; margin-bottom: .25rem; }
+.panel textarea#wtext { width: 100%; }
+/* Collection (board 21 v2) and club interest (boards 7 v2 and 21 v2): from members' BGG collections (T236, T240, T241). */
+.co-choice { flex: 1 1 10rem; }
+.co-choice select { width: 100%; min-height: 44px; }
+.co-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.6rem), 1fr)); }
+.co-game { display: flex; flex-direction: column; height: 100%; background: var(--surface); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.co-game img, .co-game .co-img { width: 100%; height: 130px; object-fit: cover; flex: none; }
+.co-game .co-img { display: grid; place-items: center; background: var(--bar); color: var(--bar-ink); font-family: var(--font-head); font-weight: 900; font-size: 2rem; }
+.co-body { padding: 1rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+.co-body h3 { margin: 0; font-size: 1.25rem; }
+.co-body p { margin: 0; }
+.co-body > a { margin-top: auto; font-weight: 600; font-size: .875rem; }
+.owned { margin: 0; font-size: .875rem; }
+.wtp summary { cursor: pointer; font-weight: 600; font-size: .875rem; min-height: 2.75rem; display: flex; align-items: center; }
+.wtp ul { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .875rem; }
+.wtp-list { margin: 0; padding-left: 1.25rem; line-height: 1.7; }
+
 /* Header in bounds and site footer (shared layout). The bar runs edge to edge; its content sits in the
    page column (60rem, or 76rem with a side menu) with the same side padding as main, so the logo lines
    up with the page's left edge and the Me menu with its right. The footer carries BGG's attribution on
@@ -1138,7 +1138,6 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
   body:has(.picks-bar) .site-foot-in { padding-bottom: 14rem; }
 }
 @media print { .site-foot { display: none; } }
-
 /* The claim step (FR-006a, UX-0003; ClaimNameSheet): a short card over the night page, a bottom sheet on a phone. */
 .cn-backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 1rem; background: color-mix(in srgb, var(--bar) 55%, transparent); }
 .cn-sheet { width: 100%; max-width: 30rem; max-height: calc(100dvh - 2rem); overflow-y: auto; box-sizing: border-box; background: var(--surface); color: var(--ink); border-radius: 16px; padding: 1.25rem; box-shadow: 0 0 0 1px var(--line), 0 12px 32px color-mix(in srgb, var(--bar) 35%, transparent); display: flex; flex-direction: column; gap: .75rem; }
@@ -1208,6 +1207,7 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
 .st-months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .25rem; font-size: .75rem; height: 100%; }
 .st-months b { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
 .st-note { background: var(--surface-2); border-radius: 12px; padding: 1rem 1.25rem; font-size: .8125rem; color: var(--ink); }
+.st-note ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 .st-ach { display: grid; grid-template-columns: 1.75rem 1fr; column-gap: .5rem; }
 .st-yax { position: relative; height: 8.75rem; font-size: .75rem; color: var(--ink-muted); }
 .st-yax span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
@@ -1234,7 +1234,6 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
 .st-empty { text-align: center; align-items: center; padding: 2rem; }
 .st-tipbox { background: var(--warn-bg); color: var(--ink); border-left: 4px solid var(--accent); padding: .9rem 1.1rem; border-radius: 8px; }
 .st-list li.st-demand { flex-wrap: wrap; gap: .4rem; align-items: center; }
-.st-note ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 @media (max-width: 40rem) {
   .st-grid2, .st-grid3 { grid-template-columns: 1fr; gap: .9rem; }
   .st-nums { grid-template-columns: 1fr 1fr; gap: .6rem; }
@@ -1245,7 +1244,7 @@ button.adm-danger:disabled { opacity: .55; cursor: not-allowed; }
   .st-tabs button { flex: 1; justify-content: center; padding: 0 .5rem; white-space: nowrap; }
   .st-cols { height: 6.25rem; gap: 1px; }
   .st-months { gap: .2rem; }
+  .st-months div { font-size: .625rem; }
   .st-ach { grid-template-columns: 1.25rem 1fr; column-gap: .4rem; }
   .st-yax { height: 6.25rem; font-size: .6875rem; }
-  .st-months div { font-size: .625rem; }
 }

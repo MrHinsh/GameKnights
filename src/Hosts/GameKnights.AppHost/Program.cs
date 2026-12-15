@@ -7,13 +7,10 @@ if (OperatingSystem.IsWindows())
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Azure SQL, the same resource the deploy creates. Locally it runs as a SQL Server container;
-// tests start this AppHost too, so they run against the same setup (Aspire.Hosting.Testing).
-var sql = builder.AddAzureSqlServer("sql")
-    .RunAsContainer(c => c.WithLifetime(ContainerLifetime.Persistent));
-// The sheet club gets its own database, so switching seeds needs no reset.
+// SQLite, the one database every deployment uses (constitution). The sheet club gets its own file, so switching
+// seeds needs no reset. The files live beside the AppHost's output, outside the repository's tracked files.
 var seedClub = builder.Configuration["SeedClub"] ?? "Sample";
-var db = sql.AddDatabase("club", seedClub == "Sheet" ? "club_sheet" : "club");
+var dbFile = Path.Combine(builder.AppHostDirectory, "bin", "data", seedClub == "Sheet" ? "club_sheet.db" : "club.db");
 
 // SMTP catcher so no real email leaves a developer's machine.
 var mail = builder.AddContainer("mail", "rnwood/smtp4dev")
@@ -21,8 +18,7 @@ var mail = builder.AddContainer("mail", "rnwood/smtp4dev")
     .WithEndpoint(targetPort: 25, name: "smtp", scheme: "tcp");
 
 builder.AddDotnetProject("app", "../GameKnights.Host/GameKnights.Host.csproj")
-    .WithReference(db)
-    .WaitFor(db)
+    .WithEnvironment("Database__Sqlite", $"Data Source={dbFile}")
     .WithEnvironment("Email__Enabled", "true")
     .WithEnvironment("Email__SmtpHost", mail.GetEndpoint("smtp").Property(EndpointProperty.Host))
     .WithEnvironment("Email__SmtpPort", mail.GetEndpoint("smtp").Property(EndpointProperty.Port))
@@ -34,7 +30,7 @@ builder.AddDotnetProject("app", "../GameKnights.Host/GameKnights.Host.csproj")
     .WithEnvironment("Seed__SheetFile", Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "tests", "assets", builder.Configuration["SheetFile"] ?? "senario-democracy-01.json")))
     // Scenario people's BGG usernames, from the git-ignored private file; a missing file gives nobody one.
     .WithEnvironment("Seed__BggUsernamesFile", Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "private", "test-bgg-usernames.json")))
-    // ResetDatabase=true drops the dev database on start (no migrations: new columns need it).
+    // ResetDatabase=true starts the dev database again from empty.
     .WithEnvironment("Database__ResetOnStart", builder.Configuration["ResetDatabase"] ?? "false")
     .WithExternalHttpEndpoints();
 

@@ -384,6 +384,17 @@ public class BuildTablesUseCaseTests
         public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night));
         public Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<SeatingPlan>>(_all.ToList());
         public void Add(SeatingPlan plan) => _all.Add(plan);
+        public async Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct)
+        {
+            if (await GetAsync(night, ct) is { } found)
+            {
+                return found;
+            }
+
+            var plan = SeatingPlan.Start(night);
+            _all.Add(plan);
+            return plan;
+        }
         public List<TablesBuild> Builds { get; } = [];
         public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>(Builds.Where(b => b.NightId == night).OrderBy(b => b.At).ToList());
         public void AddBuild(TablesBuild build) => Builds.Add(build);

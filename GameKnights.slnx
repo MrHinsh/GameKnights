@@ -95,6 +95,7 @@
     <Project Path="src/Stats/GameKnights.Stats/GameKnights.Stats.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Api/Api.csproj" />
     <Project Path="tests/Architecture/Architecture.csproj" />
     <Project Path="tests/E2E/E2E.csproj" />
     <Project Path="tests/Fakes/Fakes.csproj" />

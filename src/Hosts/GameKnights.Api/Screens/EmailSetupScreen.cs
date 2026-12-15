@@ -23,7 +23,7 @@ public sealed class EmailSetupScreen(
     public async Task<ApiResult<EmailSetupView>> GetAsync(CancellationToken ct)
     {
         var organiser = await OrganiserAsync(ct);
-        return organiser.Ok ? ApiResult<EmailSetupView>.Success(await setup.GetAsync(ct)) : ApiResult<EmailSetupView>.Fail(organiser.Code!, organiser.Message!);
+        return organiser.Ok ? ApiResult<EmailSetupView>.Success(await setup.GetAsync(ct)) : organiser.As<EmailSetupView>();
     }
 
     public async Task<ApiResult<EmailSetupView>> SaveAsync(EmailSetupChange change, CancellationToken ct)
@@ -31,7 +31,7 @@ public sealed class EmailSetupScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<EmailSetupView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<EmailSetupView>();
         }
 
         var saved = await setup.SaveAsync(change, organiser.Value, ct);
@@ -44,7 +44,7 @@ public sealed class EmailSetupScreen(
         var organiser = await OrganiserAsync(ct);
         if (!organiser.Ok)
         {
-            return ApiResult<EmailTestView>.Fail(organiser.Code!, organiser.Message!);
+            return organiser.As<EmailTestView>();
         }
 
         if (await smtp.GetAsync(ct) is null)

@@ -14,7 +14,8 @@ namespace GameKnights.Api.Screens;
 /// The club import (contracts/club-import.md): brings a club data file into the running club, adding only
 /// what is missing. It never changes or removes anything already there: accounts, sign-in identities,
 /// roles, the club link, people, games and nights stay as they are. People are matched by display name
-/// (ignoring case) against everyone, account holders included; anyone else becomes a name-only member.
+/// (ignoring case, spacing and accents) against everyone, account holders and merged names included; anyone
+/// else becomes a name-only member.
 /// Past nights are written straight as closed nights with their tables, so nobody is told and no phase
 /// opens. This week's night gets the nominations, registrations and ballots of name-only people only.
 /// Every addition is audited with the Import channel and the organiser who ran it. A dry run reads the
@@ -63,10 +64,18 @@ public sealed class ClubImport(
         }
     }
 
-    // The file's shape (contracts/club-import.md); unknown properties are ignored.
+    /// <summary>
+    /// The newest file format this app writes and reads (T257). A file without one is format 1, from before formats
+    /// were written, and is read as before; a newer file than this is refused rather than half read.
+    /// </summary>
+    public const int CurrentFormatVersion = 2;
+
+    // The file's shape (contracts/club-import.md); unknown properties are ignored. FormatVersion and ExportedAt (UTC)
+    // are written by the export (T257).
     public sealed record ClubFile(
         ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current,
-        SeriesData[]? Series = null, OneOffData[]? OneOffs = null, Dictionary<string, string>? BggUsernames = null);
+        SeriesData[]? Series = null, OneOffData[]? OneOffs = null, Dictionary<string, string>? BggUsernames = null,
+        int? FormatVersion = null, DateTimeOffset? ExportedAt = null);
 
     /// <summary>A weekly series; the file's past nights and this week's night on its weekday are its nights.</summary>
     public sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
@@ -151,6 +160,12 @@ public sealed class ClubImport(
             return ApiResult<ImportSummaryView>.Fail("file-invalid", "That is not a club data file: it has no club.");
         }
 
+        if (file.FormatVersion is > CurrentFormatVersion or < 1)
+        {
+            return ApiResult<ImportSummaryView>.Fail("file-format-unsupported",
+                $"That file is format {file.FormatVersion}; this site reads formats 1 to {CurrentFormatVersion}. Update the site, or export the file again from a site of this version.");
+        }
+
         var tallies = new Dictionary<string, Tally>();
         Tally T(string kind) => tallies.TryGetValue(kind, out var t) ? t : tallies[kind] = new Tally();
         var warnings = new List<string>();
@@ -170,18 +185,26 @@ public sealed class ClubImport(
             warnings.Add($"The file's selection mode {club.SelectionMode} is not applied; the club keeps {settings.SelectionMode}.");
         }
 
-        // People: everyone already known is reused; anyone else becomes a name-only member.
-        var known = new Dictionary<string, (PersonId Id, bool NameOnly)>(StringComparer.OrdinalIgnoreCase);
+        // People: everyone already known is reused; anyone else becomes a name-only member. Names are matched by
+        // PersonNames.MatchKey: the database's own rule (spaces collapsed, case ignored) and accents ignored too, so a
+        // name the club already holds, a merged name-only member's included, is never added again.
+        var known = new Dictionary<string, (PersonId Id, bool NameOnly)>(StringComparer.Ordinal);
         foreach (var a in await people.GetAccountsAsync(ct))
         {
-            known.TryAdd(a.DisplayName.Trim(), (a.Id, false));
+            known.TryAdd(PersonNames.MatchKey(a.DisplayName), (a.Id, false));
         }
 
         foreach (var n in await people.GetNameOnlyMembersAsync(ct))
         {
-            known.TryAdd(n.DisplayName.Trim(), (n.Id, true));
+            known.TryAdd(PersonNames.MatchKey(n.DisplayName), (n.Id, true));
         }
 
+        foreach (var m in await people.GetMergedNamesAsync(ct))
+        {
+            known.TryAdd(PersonNames.MatchKey(m.DisplayName), (m.Into, false));
+        }
+
+        var spellings = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var names = (file.Members ?? [])
             .Concat((file.History ?? []).SelectMany(h => (h.Tables ?? []).SelectMany(t => (t.Players ?? []).Prepend(t.Host ?? ""))))
             .Concat((file.History ?? []).SelectMany(h => (h.Nominations ?? []).Select(n => n.Host).Concat((h.Ballots ?? []).Select(b => b.Voter))))
@@ -189,13 +212,25 @@ public sealed class ClubImport(
             .Concat((file.Current?.Ballots ?? []).Select(b => b.Voter))
             .Concat(file.Current?.Registered ?? [])
             .Append(file.Current?.Organiser ?? "")
-            .Select(n => n.Trim())
+            .Select(PersonNames.Clean)
             .Where(n => n.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         foreach (var name in names)
         {
-            if (known.ContainsKey(name))
+            (spellings.TryGetValue(PersonNames.MatchKey(name), out var s) ? s : spellings[PersonNames.MatchKey(name)] = new(StringComparer.Ordinal)).Add(name);
+        }
+
+        // Two spellings of one name in the file (case, spacing or accents) are one person, under the first spelling.
+        var alike = spellings.Values.Count(v => v.Count > 1);
+        if (alike > 0)
+        {
+            warnings.Add($"{alike} names appear in the file in more than one spelling (case, spacing or accents); each is taken as one person.");
+        }
+
+        foreach (var name in names.DistinctBy(PersonNames.MatchKey))
+        {
+            var key = PersonNames.MatchKey(name);
+            if (known.ContainsKey(key))
             {
                 T("Members").Skipped++;
                 continue;
@@ -203,7 +238,7 @@ public sealed class ClubImport(
 
             if (dry)
             {
-                known[name] = (PersonId.New(), true);
+                known[key] = (PersonId.New(), true);
             }
             else
             {
@@ -216,13 +251,13 @@ public sealed class ClubImport(
 
                 // Membership follows the added event; join now so the person can host and register straight away.
                 await join.JoinAsync(added.Value!.Id, ct);
-                known[name] = (added.Value!.Id, true);
+                known[key] = (added.Value!.Id, true);
             }
 
             T("Members").Added++;
         }
 
-        PersonId? Who(string? name) => name is not null && known.TryGetValue(name.Trim(), out var p) ? p.Id : null;
+        PersonId? Who(string? name) => name is not null && known.TryGetValue(PersonNames.MatchKey(name), out var p) ? p.Id : null;
         bool IsNameOnly(PersonId id) => known.Values.Any(v => v.Id == id && v.NameOnly);
 
         await ImportBggUsernamesAsync(file, organiser, dry, Who, T, warnings, ct);
@@ -760,7 +795,7 @@ public sealed class ClubImport(
 
         // Registrations: hosts and everyone with a ballot, an empty ballot included.
         var comers = (week.Hosts ?? []).Select(h => h.Name).Concat((week.Ballots ?? []).Select(b => b.Voter)).Concat(week.Registered ?? [])
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            .DistinctBy(PersonNames.MatchKey).ToList();
         foreach (var name in comers)
         {
             if (NameOnly(name) is not { } id)

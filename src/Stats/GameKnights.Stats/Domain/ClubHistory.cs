@@ -10,7 +10,7 @@ public sealed record PlayedTable(GameId Game, PersonId Host, IReadOnlyList<Perso
 }
 
 /// <summary>A game a host offered for a night, and whether they offered to teach it.</summary>
-public sealed record Offer(GameId Game, PersonId Host, bool WillingToTeach);
+public sealed record Offer(GameId Game, PersonId Host);
 
 /// <summary>A voter's ranked choices for a night, best first.</summary>
 public sealed record Vote(PersonId Person, IReadOnlyList<GameId> Ranks);
