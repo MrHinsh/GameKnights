@@ -19,6 +19,7 @@
   --line: #d9d9d4;         /* borders */
   --bar: #23262d;          /* header and dark panels */
   --bar-ink: #ffffff;      /* text on the bar */
+  --bar-accent: #7ea6ef;   /* accent text on the bar */
   --accent: #2e5aac;       /* main accent: primary buttons, 1st pick */
   --accent-ink: #ffffff;   /* text on the main accent */
   --accent-2: #0f766e;     /* second accent: 2nd pick, open stages */
@@ -34,7 +35,7 @@
   --mark-ink: var(--accent-ink);
 
   /* OK (3rd pick), warnings and errors: the same hues in every theme (FR-038); a dark theme may use lighter tints of them, as SSBG does. */
-  --ok: #2d7a3e;
+  --ok: #2a7339;
   --warn: #8a4b00;
   --warn-bg: #fff3df;
   --no: #b42318;
@@ -55,6 +56,7 @@
   --line: #333333;
   --bar: #0b0b0b;
   --bar-ink: #ffffff;
+  --bar-accent: #fdb515;
   --accent: #fdb515;
   --accent-ink: #0b0b0b;
   --accent-2: #2b8fe0;
@@ -326,7 +328,7 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .badge { display: inline-block; align-self: flex-start; padding: .15rem .6rem; border-radius: 999px; background: var(--bar); color: var(--bar-ink); font-size: .85rem; font-weight: 600; }
 /* Build tables (design canvas board 16) */
 .help { background: var(--bar); color: var(--bar-ink); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 1rem; }
-.help strong { color: var(--accent); }
+.help strong { color: var(--bar-accent); }
 .eyebrow { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--link); }
 .build-head h1 { margin-top: .1rem; }
 .build-grid { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
@@ -898,7 +900,7 @@ a.pn-row:hover, a.pn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accen
 h1.display { margin: 0; font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 900; line-height: 1.05; }
 h1.display .date, .nl-card h3 .date { color: var(--accent); }
 .gn-hero { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-end; background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 1.75rem; margin: .5rem 0 1.75rem; }
-.gn-hero .eyebrow { color: var(--accent); }
+.gn-hero .eyebrow, .gn-hero .date, .gn-hero a { color: var(--bar-accent); }
 .gn-hero-main { flex: 1 1 28rem; min-width: 0; display: flex; flex-direction: column; gap: .6rem; }
 .gn-hero .where { margin: 0; font-size: 1.1rem; opacity: .9; }
 .gn-phases { list-style: none; margin: .3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -962,7 +964,7 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 
 /* Published tables (board 4, FR-026): where you're sitting, then every table in several columns on wider screens. */
 .tables-hero { background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 1.5rem; margin-bottom: 1.25rem; }
-.tables-hero .eyebrow { color: var(--accent); }
+.tables-hero .eyebrow, .tables-hero .date, .tables-hero a { color: var(--bar-accent); }
 .tables-hero .where { margin: .4rem 0 0; opacity: .9; }
 .your-table { background: var(--accent); color: var(--accent-ink); border-radius: 16px; padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; }
 .your-table .eyebrow, .your-table .note { color: inherit; }
