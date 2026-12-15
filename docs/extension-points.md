@@ -4,9 +4,9 @@ GameKnights lets each club run its nights its own way without changing code. An 
 where the app can work in more than one way. A **strategy** is one named way of doing it, chosen in settings.
 Items marked *(later)* are planned but not built.
 
-Every extension point offers at least two working strategies (decided 2026-12-11). Where the first slice has only
-one, such as host selection (Open host call; Raffle is later) and game offering (Host picks; Curated is later),
-feature 002 closes the gap; [docs/archive/design.md](archive/design.md#two-options-at-every-extension-point-decided-by-martin-2026-12-11)
+The aim is that every extension point offers at least two working strategies (decided 2026-12-11). Many have only
+one today, such as host selection (Open host call; Raffle is later) and game offering (Host picks; Curated is
+later); feature 002 closes the gap, and [docs/archive/design.md](archive/design.md#two-options-at-every-extension-point-decided-by-martin-2026-12-11)
 lists each point and what is built.
 
 ## The extension points
@@ -14,7 +14,7 @@ lists each point and what is built.
 1. **Selection mode**: the whole recipe for a night, made from points 2 to 5.
    - Democracy: hosts volunteer, each offers up to X games, players vote, and the organiser builds the tables (By hand by default).
    - Sortition *(later)*: hosts are drawn by raffle, each brings 1 game, there's no vote, and players claim seats.
-   - Custom: the club's own saved mix of stage strategies.
+   - Custom *(later)*: the club's own saved mix of stage strategies.
    - Electoral College *(later)*: players vote for hosts, and the elected hosts pick the games.
    - Curated *(later)*: the organiser or a theme curator picks every game, and players vote.
    - Rota *(later)*: hosts take turns from a fixed rota.
@@ -22,24 +22,25 @@ lists each point and what is built.
    - Take turns *(later)*: players pick seats in turn, those who missed out recently first.
    - Matchmaking *(later)*: no hosts; tables form from tastes, then an owner is asked to bring each game.
 2. **Host selection**: who hosts.
-   - Open host call (`open-host-call`; named Volunteer until 2026-12-10, renamed in the code by task T219): members put themselves forward.
+   - Open host call (still named `Volunteer` in the code; the rename to `open-host-call` is task T219): members put themselves forward.
    - Raffle *(later)*: X hosts are drawn at random, weighted by tickets earned by attending. It adds a "Volunteer as Table Host" switch to every member's profile, the opt-in to the draw, only when the club uses it; a member without an account opts in on the club link, or an organiser sets it for them. Each member sees their own ticket count, the night page explains how hosts are drawn, and everyone's counts show once the draw is done.
    - Elected *(later)*: players vote for hosts, and the votes are counted when the host vote closes.
    - Rota *(later)*: hosts take turns in a fixed order.
    - None *(later)*: the night has no hosts.
 3. **Game offering**: which games are put up.
    - Host picks: each host offers up to X games (exactly 1 in Sortition).
-   - Curated: the organiser sets the list.
+   - Curated *(later)*: the organiser sets the list.
    - From requests *(later)*: the games come from members' requests.
 4. **Participant choice**: how players vote. Voting only collects ballots; they are assessed at table building.
    - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional).
-   - None: no vote.
+   - No choice *(later)*: no vote.
    - Approval *(later)*: players tick every game they'd play.
    - Points bidding *(later)*: players spend points on games.
 5. **Table building**: decides the games that run and who sits where, together. The organiser always has the final say and publishes.
    - By hand: the organiser picks the games and seats everyone. Works with any ballot.
    - Borda: points by rank decide the games, then players are seated 1st choices first, then 2nd, and so on. Stack-ranked ballots only.
    - STV: fills the most-wanted games first and passes their surplus on; when no game is full, drops the weakest. OK marks count as an equal last choice, a vote split equally across the OK games still running once all ranked games are out; warns when players can rank 3 or fewer games.
+   - [Choosing an autobuilder](guides/choosing-an-autobuilder.md) compares Borda and STV on the same night.
    - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.
@@ -60,8 +61,8 @@ lists each point and what is built.
    - Fairness *(later)*: who has missed their top choices recently.
    - What-if *(later)*: previews the effect of a change.
 8. **Host suggestions**: games suggested to a host to bring. Visual only.
-   - Requests: games members have asked for.
-   - Most popular: games the club most wants to play.
+   - Requests *(later)*: games members have asked for.
+   - Most popular *(later)*: games the club most wants to play.
    - Shelf of shame *(later)*: owned games never played.
    - Fits tonight *(later)*: games that fit the expected numbers and time.
    - Not seen lately *(later)*: games the club hasn't played for a while.
@@ -69,9 +70,9 @@ lists each point and what is built.
    - Newcomer-friendly *(later)*: light games that are easy to teach.
    - New on the shelf *(later)*: games recently added to collections.
 9. **Ranking algorithms**: how games are ordered for each member. Visual only.
-   - BGG community: by BGG's average rating.
-   - My ratings: by the member's own ratings.
-   - Similar to my favourites: by how alike they are to games the member rates highly.
+   - BGG community *(later)*: by BGG's average rating.
+   - My ratings *(later)*: by the member's own ratings.
+   - Similar to my favourites *(later)*: by how alike they are to games the member rates highly.
    - Friends' ratings *(later)*: by ratings from people the member plays with.
    - Taste model *(later)*: an optional AI prediction.
    - Not played yet *(later)*: games the member hasn't played first.
@@ -81,9 +82,10 @@ lists each point and what is built.
     - Native app push *(later)*.
 11. **Game reference**: where game details come from.
     - BGG XML API.
+    - Recorded: game details saved from BGG, for tests and offline runs.
     - Board Game Arena *(later)*, if it has an API.
 12. **Collection import**: where a member's games come from.
-    - BGG collection: owned games, want-to-play games and ratings.
+    - BGG collection: owned and want-to-play games, synced each night or on request. Ratings *(later)*.
 13. **Sale listing sources** *(later)*: where the games in the For sale section come from.
     - In-app listings: what members list themselves.
     - BGG GeekMarket: what a member with a BGG username has for sale or trade on BGG, as far as BGG allows, with a link to it.
@@ -93,7 +95,9 @@ extension point.
 
 ## Where each extension point lives in the code
 
-The app is built from **capabilities** (People, Membership, Library, GameNights, Selection, Seating, Notifications).
+The app is built from **capabilities** (People, Membership, Library, GameNights, Selection, Seating, Notifications,
+Stats and the SharedKernel; Stats has no extension points). The numbered list above covers the choices a club
+makes; the tables also show the deployment's choices (sign-in, backups, signed links, live updates).
 Each capability has **extension points**: a decision a club makes (how hosts are chosen, how tables are built) or an
 outside service it uses (sign-in, game data, email). A **strategy** is one way to fill an extension point, in its own
 folder `src/<Capability>/<ExtensionPoint>/<Name>/` with its code, its settings record with defaults, and its own
@@ -117,7 +121,8 @@ contribute a new one by pull request. Each extension point's README lists its st
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [Reference](../src/Library/Reference/README.md) | Where game details come from | The deployment | [Bgg](../src/Library/Reference/Bgg/README.md), [Recorded](../src/Library/Reference/Recorded/README.md), Board Game Arena (not built) |
-| Collection import | Where a member's games come from | The member | BGG collection (not built) |
+| Collection import | Where a member's games come from | The member | BGG collection (built in Library core, no strategy folder yet) |
+| Ranking algorithms | How games are ordered for each member | The member | BGG community, My ratings, Similar to my favourites (none built) |
 | Sale listing sources | Where games for sale come from | The club; a member for their own BGG listings | In-app listings, BGG GeekMarket (neither built) |
 
 ### GameNights

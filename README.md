@@ -8,6 +8,8 @@ from a draft built from the votes, publishes the tables, and everyone is told wh
 
 It was built first for South Side Board Games in Glasgow, about 50 people a week. Any club can run its own copy.
 
+![The home page: the next game night, and each member's pages](docs/images/home.jpg)
+
 ## Why
 
 Most clubs run their nights from a shared spreadsheet. Members type their name to sign up, hosts add their games,
@@ -62,6 +64,24 @@ it, not an evening.
    everyone is told their table.
 
 Each stage has interchangeable strategies, so a club can run its nights its own way.
+
+**A game night**: who's coming and the games each person picked, in order.
+
+![A game night: 43 people coming, each with their three picks](docs/images/night-votes.jpg)
+
+**Building tables**: the same night drafted two ways, by points (Borda) and by runoff (STV). The organiser checks
+the draft, moves anyone, and publishes. See [choosing an autobuilder](docs/guides/choosing-an-autobuilder.md) for
+how they differ.
+
+| Points (Borda) | Runoff (STV) |
+| --- | --- |
+| ![Build tables with a Borda draft](docs/images/table-builder-borda.jpg) | ![Build tables with an STV draft](docs/images/table-builder-stv.jpg) |
+
+**Stats**: what the club has played, offered and voted for, and each member's own nights.
+
+![The club's stats: nights, plays, most played and most wanted games](docs/images/stats.jpg)
+
+The screenshots use the generic Neutral theme and made-up people.
 
 ## Principles
 
