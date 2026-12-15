@@ -169,3 +169,14 @@ Fix: Preferred: split into slices, each ending with its entry removed from Known
 - Phone-width E2E checks for picks (Remove not clipped, list not covering games) and admin email/actions.
 - Parity (API operation and MCP tool) for any screen that changes.
 
+
+Design approved: not needed: no new layout. Picks builds to R01 (revised, approved by Martin 2026-12-14) and System admins to R02 (approved), per `docs/archive/001-first-slice/completion-plan.md:22,30`. The contrast colours are theme-role values Martin chose without a board ("make it so", Q-1, 2026-12-15). Labels, tab markup and copy don't change the layout.
+
+## Code check
+Checked against `main` at `5eee562`.
+- Stats tabs point only at panels on the page: not built. `Stats.razor:33-35` names all three panels, but only the active one of lines 60, 199 and 305 is rendered.
+- Button names contain their visible text: not built. Found by the axe run on 2026-12-15 (Close now, Open now, Move up, Move down, Open this night); `ClubSettings.razor:154-156` (Up, Down, Remove).
+- Bar text and game facts meet AA in both themes: not built. Measured at 2.28:1 and 4.47:1 in the axe run on 2026-12-15.
+- Picks and System admins on a phone match R01 and R02: not built. `completion-plan.md:22,30` records the implementation as outstanding; each is re-checked first.
+- `Channels.razor:94` copy follows the organiser-settings rule: not built. The line still says "An organiser can change these for you".
+- No known-bug skip: not built. `KnownProductBugs` is at `AccessibilityTests.cs:116`, used at line 171.
