@@ -40,6 +40,7 @@ Run: 546ec16b
   - Seeds: `SampleClub.cs:91` and `SheetClub.cs:185` pass `Channel.System` with no actor.
 
 ## Reproduction
+Reproduced on: the deployed test site, 2026-12-15 16:12 UTC, through the club link in a browser with no account. A new name, "Audit Test 54", registered for Christmas Games Day, nominated Azul and withdrew it. `get_audit_log` for that night then listed only `Registered` (OpenLink) and `NominationWithdrawn` with channel **SignedIn**. The nomination had no row.
 1. Not reproduced on a running site; recorded from the code on `main` (the issue says the same). Open the club link as a person with no account, add a name, Host games, nominate a game → one `GamesOffered` event is saved; it is not auditable, so `/organiser/audit` has no row for it.
 2. Withdraw that nomination through the club link → a `NominationWithdrawn` row is listed with Origin "Signed in", not "Club link" (its `Channel` is fixed to `SignedIn`).
 3. Change its players or expansions through the club link → listed as "Signed in" (actor equals host).
@@ -68,7 +69,8 @@ After this, an organiser opening `/organiser/audit` sees who nominated, withdrew
 - Application (Selection): the use cases accept the channel and raise audited events with Actor, Channel, Before and After.
 - Data: not needed: the audit saves any `IAuditableEvent` already; no new table or column. Confirm the stored kind value needs no migration.
 - API: the open-link and signed-in host-call screens pass the channel they already work out (`AsHostAsync`, `AsMeAsync`).
-- Razor: not needed: no page changes. MCP: not needed: its tools call the same operations, signed in. Parity: unchanged.
+- Screen: not needed: `/organiser/audit` already lists every audited event; no page changes.
+- MCP: not needed: `get_audit_log` already returns every audited event, and the nominate tools call the same signed-in operations. Parity: unchanged.
 - Docs: the Selection README and docs/specs for Selection and the audit trail say hosting is audited; the root README is checked.
 - Tests: tests through `OpenLinkScreen` and the signed-in host call (not the use cases directly) for nominate, change, withdraw and mark preferred, plus an organiser withdrawing for a member and a club import. Each reads the audit trail back and checks Origin and Actor. E2E `AuditTrailCoverageTests` gains the same cases, and unit tests cover each event's channel.
 
@@ -84,6 +86,22 @@ After this, an organiser opening `/organiser/audit` sees who nominated, withdrew
 - Changing `INominate`'s signature touches every caller (`HostCallScreen`, `ClubImport`, `SampleClub`, `SheetClub`; MCP goes through the screens). Settle by giving the channel a default of signed in only if that cannot hide a missed caller; otherwise make it required. Settled by Q-3: required.
 Open findings: 0
 
+## Principles check
+- I. No Harder Than the Sheet: not affected.
+- II. Rules, Not AI: not affected.
+- III. Organisers Have the Final Say: holds; organisers see every host change in the audit trail.
+- IV. Keep Data Small, Keep It Fixable: holds; no new table or column, and past rows are kept.
+- V. Named After the Club's Work: holds; `Nominated` and `NominationPreferred` are the club's own words.
+- VI. Help on Every Screen: not affected.
+- VII. Login Required Is Shown, Not Hidden: not affected.
+- VIII. Open Votes, Private Reasons: not affected.
+- IX. Parity: holds; no screen or journey moment is added or changed.
+- X. Two Working Options at Every Extension Point: not affected.
+- XI. One Club per Deployment: not affected.
+- XII. Accessible on Phone and Desktop: not affected.
+- XIII. No Design, No Page: not affected.
+- XIV. The App Carries the Workflow, Not the Conversation: not affected.
+- XV. Free and Open Source: not affected.
 ## Decisions
 - Past audit rows are not rewritten (the audit records what was saved). Settled by the rule "At no time lose anything" in AGENTS.md.
 
