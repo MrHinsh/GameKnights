@@ -73,9 +73,19 @@ Each stage has interchangeable strategies, so a club can run its nights its own 
 the draft, moves anyone, and publishes. See [choosing an autobuilder](docs/guides/choosing-an-autobuilder.md) for
 how they differ.
 
-| Points (Borda) | Runoff (STV) |
-| --- | --- |
-| ![Build tables with a Borda draft](docs/images/table-builder-borda.jpg) | ![Build tables with an STV draft](docs/images/table-builder-stv.jpg) |
+<details open>
+<summary><b>Points (Borda)</b>: 13 tables, 40 of 43 seated, 19 first choices</summary>
+
+![Build tables with a Borda draft](docs/images/table-builder-borda.jpg)
+
+</details>
+
+<details>
+<summary><b>Runoff (STV)</b>: 12 tables, 40 of 43 seated, 20 first choices</summary>
+
+![Build tables with an STV draft](docs/images/table-builder-stv.jpg)
+
+</details>
 
 **Stats**: what the club has played, offered and voted for, and each member's own nights.
 
