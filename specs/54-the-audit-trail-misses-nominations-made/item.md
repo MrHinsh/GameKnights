@@ -185,3 +185,16 @@ Checked against `main` at 51e9975. Everything the spec asks for is unbuilt:
 - `/speckit-analyze`: not applicable: a Bug item has no plan.md or tasks.md.
 
 Slice reached: Step 1: Shows: `/organiser/audit` lists the new rows, made true by `src/Selection/GameKnights.Selection/Application/SelectionApplication.cs` (audited events with actor and channel) and `src/Selection/GameKnights.Selection.Contracts/SelectionContracts.cs` (`Nominated`, `NominationPreferred`, channel on withdrawn and changed). Screen: not needed: `/organiser/audit` already lists every audited event. API: `src/Hosts/GameKnights.Api/Screens/HostCallScreen.cs`, `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs`, `src/Hosts/GameKnights.Api/Screens/ClubImport.cs`. MCP: not needed: `get_audit_log` already returns every audited event and the nominate tools call the signed-in operations. Data: not needed: the audit trail saves any `IAuditableEvent`; no table or column changes.
+
+## Output done evidence
+- Automated: unit 492/492, architecture 535/535 (parity included), API 88/88, and the item's E2E scenarios 28/28 (NominationAuditTests, AuditJourneyTests, HostCallJourneyTests, OpenLinkJourneyTests, McpJourneyTests), plus ClubImportTests, NominationSignsUpHostTests, HostAfterVotingTests, BallotJourneyTests and AuditTrailCoverageTests. NominationAuditTests failed before the fix (no Nominated row; withdrawal SignedIn) and passes after.
+- By hand, run locally (Build.ps1 -Target Run, this branch at 0c9d0b2), no account: through the club link as Jo on Monday 4 January, nominated Azul, changed its players and teaching, withdrew it. Signed in as the organiser, `/organiser/audit` lists `Nominated`, `Nomination changed` and `Nomination withdrawn` for Jo with How "Club link"; before the fix (seen on an older build) the nomination had no row and the withdrawal said "Signed in".
+- Not checked by hand: a signed-in member acting through the club link for a name-only person, and an organiser acting for a member; both are covered by NominationAuditTests through the HTTP API.
+Confidence: 92%
+
+## Feature check
+- Club link host call (nominate, players, teaching, withdraw), desktop 1024 wide: works; matches the design (no page changed). Screenshot: `C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-fervent-lewin-e735e4\b726d2fb-d057-443f-8a82-632a24a0710e\tool-results\mcp-Claude_Browser-blob-1797361342611-mrrvi4.jpg`.
+- `/organiser/audit` desktop: works, the new rows show with Who, How "Club link" and What; matches the design. Screenshot: `C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-fervent-lewin-e735e4\b726d2fb-d057-443f-8a82-632a24a0710e\tool-results\mcp-Claude_Browser-blob-1797361377910-h3ffo1.jpg`.
+- `/organiser/audit` phone 375x812: works, the rows show as cards with "Club link"; matches the design. Screenshot: `C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-fervent-lewin-e735e4\b726d2fb-d057-443f-8a82-632a24a0710e\tool-results\mcp-Claude_Browser-blob-1797361385286-isctnu.jpg`.
+- The Kind filter lists the new "Nominated" kind. Seeded nominations now show as "Nominated" by "The app".
+Confidence: 90%
