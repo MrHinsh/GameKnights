@@ -6,8 +6,6 @@ metadata:
   author: nkdAgility
   source: engineering-checks:commands/api-story.md
   version: 0.1.0
-user-invocable: true
-disable-model-invocation: false
 ---
 
 # API story
