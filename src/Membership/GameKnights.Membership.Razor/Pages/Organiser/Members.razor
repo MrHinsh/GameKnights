@@ -108,11 +108,11 @@ else
                             <button disabled="@Busy" aria-label="@NewLabel(a)" @onclick="() => ToggleNew(a)">@(a.IsNew ? "Not new" : "Mark new")</button>
                             @if (a.Role == "Organiser")
                             {
-                                <button disabled="@Busy" aria-label="@($"Step {a.Name} down to member")" @onclick="() => StepDown(a)">Step down to member</button>
+                                <button disabled="@Busy" aria-label="@($"Step down to member: {a.Name}")" @onclick="() => StepDown(a)">Step down to member</button>
                             }
                             else if (a.Role == "Member")
                             {
-                                <button disabled="@Busy" aria-label="@($"Make {a.Name} organiser")" @onclick="() => MakeOrganiser(a)">Make organiser</button>
+                                <button disabled="@Busy" aria-label="@($"Make organiser: {a.Name}")" @onclick="() => MakeOrganiser(a)">Make organiser</button>
                             }
                         </span>
                     </li>

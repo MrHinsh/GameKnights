@@ -926,7 +926,8 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .gn-coming p { margin: 0 0 .3rem; }
 .gn-coming .note, .gn-coming .ok { color: inherit; }
 .gn-coming input, .gn-coming select { flex: 1 1 10rem; min-width: 0; }
-.gn-coming button.primary { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); }
+.gn-coming button.primary, .gn-coming a.button.primary { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); }
+.gn-coming a.button:not(.primary) { background: var(--surface); color: var(--ink); }
 .gn-coming button.gn-host { margin: .5rem 0; background: var(--surface); color: var(--ink); border: 2px solid var(--bar); font-weight: 600; }
 .gn-hosting { margin: 1.75rem 0; padding: 1.4rem; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 3px var(--accent-2); }
 .gn-hosting .eyebrow { color: var(--accent-2); }
@@ -1271,3 +1272,12 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .pol-trail { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .5rem; font-size: .95rem; }
 .pol-trail a, .pol-trail span[aria-current] { display: inline-flex; align-items: center; min-height: 44px; }
 .pol-trail span[aria-current] { font-weight: 600; }
+
+/* R01: the picks are a panel in the page, never laid over the games; each pick row wraps rather than clipping Remove. */
+.picks-panel h1 { margin: 0 0 .3rem; }
+.picks-panel .picks-h2 { font-size: 1.15rem; margin: 1rem 0 .2rem; }
+.picks-panel .ranked li { flex-wrap: wrap; }
+.picks-panel .ranked .name { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.picks-panel .ranked button { min-height: 44px; min-width: 44px; }
+.picks-save { margin-top: 1rem; }
+.picks-save p { margin: .75rem 0 0; }

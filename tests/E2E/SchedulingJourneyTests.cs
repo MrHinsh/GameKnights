@@ -154,7 +154,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         var edit = attendee.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" });
         // Wait until the picks area has rendered (either the edit button or the ballot) before choosing.
-        var first = attendee.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" });
+        var first = attendee.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" });
         await Assertions.Expect(edit.Or(first).First).ToBeVisibleAsync();
         if (await edit.CountAsync() > 0)
         {

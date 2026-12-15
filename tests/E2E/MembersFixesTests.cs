@@ -42,6 +42,6 @@ public class MembersFixesTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
         var row = page.GetByRole(AriaRole.List, new() { Name = "Name-only members" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Nameonlyorg" });
         await Assertions.Expect(row).ToBeVisibleAsync();
-        await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "Make Nameonlyorg organiser" })).ToHaveCountAsync(0);
+        await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "Make organiser: Nameonlyorg" })).ToHaveCountAsync(0);
     }
 }

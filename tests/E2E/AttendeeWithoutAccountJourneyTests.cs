@@ -47,7 +47,7 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Rowan's picks", Exact = true })).ToBeVisibleAsync();
         await WaitUntilLive(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Pandemic" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Rowan's picks saved.")).ToBeAttachedAsync();
 
