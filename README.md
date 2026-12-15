@@ -138,4 +138,9 @@ for what is built but wrong or still to finish.
 
 Every change is a backlog item that moves through the workflow in `.specify/memory/workflow.json`. No screen is
 built until its design is approved, and nothing merges until its tests pass and it has been checked on phone and
-desktop. A new strategy for any extension point is welcome by pull request.
+desktop. A new strategy for any extension point is welcome by pull request. See
+[CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
+## Licence
+
+GameKnights is released under the [MIT licence](LICENSE).
