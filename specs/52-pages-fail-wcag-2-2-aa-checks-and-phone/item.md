@@ -46,6 +46,10 @@ Not re-run in this step: running the E2E accessibility tests is a build and test
 1. `dotnet test tests/E2E --filter FullyQualifiedName~AccessibilityTests` (or `./Build.ps1 -Target E2E`) → pages whose only violations are `color-contrast`, `label-content-name-mismatch` or `aria-valid-attr-value` are skipped with "Product bug"; none of the 13 December audit items is covered by an automated check (they are phone layout checks).
 2. Phone-width audit items: open each page named above at a phone width in both themes on `main` → recorded as defective by the 13 December audit at revision `97d33a7`, not confirmed today.
 
+Reproduced on: locally, 2026-12-15, `dotnet test tests/E2E --filter FullyQualifiedName~AccessibilityTests` on this branch (based on `main`): 84 cases, 10 passed, 74 skipped as "Product bug", 0 failed. Found:
+- `color-contrast`: accent `#2e5aac` on bar `#23262d` is 2.28:1 ("Help:", the night eyebrow, the date, the hero link); game facts in the success role `#2d7a3e` on `#ecece8` are 4.47:1 (needs 4.5:1).
+- `label-content-name-mismatch`: also "Open this night" on the club link page (`aria-label="Open <date> · <name>"`), besides Close now, Open now, Move up and Move down.
+
 ## Rubber duck
 A person on a phone, or using a screen reader, or with low vision, meets text they cannot read (the help note, night date and game facts), buttons whose spoken name differs from what is on them (voice control "click Close now" fails), and a tab strip that points at panels that are not there. The automated check knows this and skips those pages, so it protects nothing on them. This item fixes those three, then works through the phone defects from the audit, and takes away the skip, so a regression fails the build.
 
@@ -63,16 +67,16 @@ Today a person using a phone, a screen reader, voice control or a low-vision set
 ### Step 1: Every page passes axe at both widths, with no skip
 - Shows: all pages, phone and desktop, both themes.
 - Screen: contrast roles in `app.css`; labels on Close now, Open now, Move up, Move down; Stats tab and panel association.
-- API: not needed: no operation is added or changed.
-- MCP: not needed: no journey moment is added or changed, so no tool is.
-- Data: not needed: no stored data changes.
+- API: not needed: nothing in the API changes.
+- MCP: not needed: journey moments are unchanged, so tools are too.
+- Data: not needed: stored data is unchanged.
 
 ### Step 2: The phone and readability defects from the audit are fixed or closed
 - Shows: Picks, System admins, Stats, Notifications, the organiser Dashboard and the Policies pages.
 - Screen: each defect confirmed on `main`, then fixed to its approved design (R01, R02) or, where there is none, to the existing design; a defect that needs a new layout waits for approval.
 - API: not needed: layout, copy and links only.
-- MCP: not needed: no journey moment changes.
-- Data: not needed.
+- MCP: not needed: journey moments are unchanged.
+- Data: not needed: stored data is unchanged.
 
 Step 2 may be split off by the operator (Q-2); Step 1 stands alone.
 
@@ -86,7 +90,25 @@ None.
 - Constitution IX (parity): no journey moment changes, so no API or MCP work; the parity test must still pass. If the Dashboard "intended action" is a new journey moment, it needs both (Q-3).
 - Constitution V and Architecture Rules (boundaries): each fix stays in the `.Razor` project that owns the page, and shared styling stays in `GameKnights.Web`; no `.Razor` project references server code. No finding.
 - `rules.md` "Organisers cannot open or change another member's settings": `Channels.razor:94` breaks it today; settle by correcting the copy.
-Open findings: 3
+Settled at the WP gate (Martin: "Accept as written", 2026-12-15): XII by changing theme roles only, checked by the AA unit test in both themes; XIII by building only to approved designs (R01, R02 and the approved board for the contrast change), with anything that has no approved design waiting for it; the organiser-settings rule by correcting the copy at `Channels.razor:94` in Step 2.
+Open findings: 0
+
+## Principles check
+- I No Harder Than the Sheet: holds (no step is added to any journey).
+- II Rules, Not AI: not affected.
+- III Organisers Have the Final Say: not affected.
+- IV Keep Data Small, Keep It Fixable: not affected (data unchanged).
+- V Named After the Club's Work: holds (fixes stay in the owning `.Razor` project).
+- VI Help on Every Screen: holds (the help note is kept; `HelpTests` must pass).
+- VII Login Required Is Shown, Not Hidden: not affected.
+- VIII Open Votes, Private Reasons: not affected.
+- IX Parity: holds (no journey moment changes; the parity test must pass).
+- X Two Working Options at Every Extension Point: not affected.
+- XI One Club per Deployment: not affected.
+- XII Accessible on Phone and Desktop: holds (this item is its fix).
+- XIII No Design, No Page: holds (only approved designs are built; the rest waits for approval).
+- XIV The App Carries the Workflow, Not the Conversation: not affected.
+- XV Free and Open Source: not affected.
 
 ## Questions
 - Q-1 Does making text darker or lighter in a theme role, to pass contrast, need your design approval, or can it go in as a fix against the approved designs? open
