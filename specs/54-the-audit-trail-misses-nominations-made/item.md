@@ -35,7 +35,7 @@ Run: 546ec16b
 - Out: votes and registration (already audited); the audit page's layout; any change to what the club link may do.
 - Rules the fix follows:
   - Actor: the person signed in when there is one, otherwise the person named through the club link. The account-holder refusal in `AsHostAsync` stays as it is, apart from this.
-  - Origin: club link, signed in, or for someone else. Nominating for someone else raises `NominatedForMember` only, with no second `Nominated` row. A withdrawal or change records "for someone else" whenever the actor is not the host, whatever channel the caller passed (as `GameNightsApplication.cs:125` does). That covers an organiser withdrawing for a member (`HostCallScreen.cs:182-185`).
+  - Origin: club link, signed in, or for someone else. Nominating for someone else raises `NominatedForMember` only, with no second `Nominated` row. A withdrawal or change records "for someone else" when the actor is an organiser who is not the host and the channel is not Import, as `GameNightsApplication.cs:125` does; otherwise it records the channel passed. That covers an organiser withdrawing for a member (`HostCallScreen.cs:182-185`).
   - The club import: `ClubImport.cs:778` passes `Channel.Import` with the person who ran the import as Actor (`behaviour.md:77`), so each imported nomination gets one Import row.
   - Seeds: `SampleClub.cs:91` and `SheetClub.cs:185` pass `Channel.System` with no actor.
 

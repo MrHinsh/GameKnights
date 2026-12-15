@@ -47,13 +47,18 @@ The nominate and withdraw operations in Selection never learned about the channe
 
 ## Proposed Remediation
 
-**Fix:** pass a required `Channel` into every `INominate` method, as `IRegister` and `IRankOfferedGames` already take one.
+**Fix:** every `INominate` method takes the host and the actor separately, with a required `Channel`, as `IRegister` and `IRankOfferedGames` already do. The host is used for the "is it yours" check, unchanged, so what the club link allows does not change. The actor and channel are used only for the audit row.
 - A nomination someone makes for themselves raises a new audited `Nominated` event with Actor and Channel. `GamesOffered` stays a plain event, so its live-count and sign-up handlers are unchanged.
 - Nominating for someone else raises `NominatedForMember` only, with no second `Nominated` row.
-- `NominationWithdrawn` and `NominationChanged` take their channel from the caller. They record Proxy whenever the actor is not the host, whatever channel was passed (as `GameNightsApplication.cs:125` does).
+- The Proxy rule is the one registration and votes use (`GameNightsApplication.cs:125`, `SelectionApplication.cs:213-215`): Proxy only when the actor is an organiser, is not the host, and the channel is not Import. Otherwise the channel passed is recorded. This applies to `Nominated`, `NominationWithdrawn`, `NominationChanged` and `NominationPreferred`.
+- Which event a nomination raises:
+  - a host for themselves: `Nominated` (SignedIn, or OpenLink through the club link);
+  - an organiser for a member: `NominatedForMember` only (Proxy);
+  - a signed-in non-organiser through the club link for a name-only person: `Nominated`, OpenLink, with the signed-in person as Actor;
+  - the import: `Nominated`, Channel Import, with the importer as Actor.
 - Mark preferred raises an audited `NominationPreferred` event.
 - Actor: the person signed in when there is one, otherwise the person named through the club link. `AsHostAsync` keeps the actor from `ActorForAsync` instead of throwing it away. The account-holder refusal is unchanged.
-- The club import (`ClubImport.cs:778`) passes `Channel.Import`, with the person who ran the import as Actor (`behaviour.md:77`).
+- The club import (`ClubImport.cs:778`) passes the host, the organiser who ran it as actor (as lines 245, 814 and 851 do), and `Channel.Import` (`behaviour.md:77`).
 - The seeds (`SampleClub.cs:91`, `SheetClub.cs:185`) pass `Channel.System` with no actor.
 
 **Alternatives rejected:**
@@ -75,13 +80,14 @@ The nominate and withdraw operations in Selection never learned about the channe
 **Tests:**
 - Through `OpenLinkScreen` and the signed-in host call, not the use cases directly: nominate, change, withdraw and mark preferred. Each reads the audit trail back and checks Origin and Actor.
 - An organiser withdrawing for a member is recorded as Proxy, and an organiser nomination for a member appears once, as Proxy.
+- A signed-in non-organiser changes and withdraws a name-only person's nomination through the club link. It is allowed as today, and recorded as OpenLink with the signed-in person as Actor.
 - A club import gives one Import row per nomination, with the importer as Actor.
 - `AuditTrailCoverageTests` gains the same cases. Unit tests cover each event's channel.
 
 ## Risks & Considerations
 
 - Changing `INominate` and the event shapes touches every caller (screen, API, MCP, import, tests); the API/MCP parity test must still pass.
-- Outbox events already stored use the old shape. `OutboxDispatcher.cs:66` reads them with System.Text.Json, which fills a missing constructor parameter with its default. A pending `NominationWithdrawn` saved before the change therefore reads with `Channel` = SignedIn, the label it had before. No migration is needed.
+- Outbox events already stored use the old shape. They are written with `JsonSerializerDefaults.Web`, which includes the computed `Channel` property, so an old `NominationWithdrawn` payload already carries `"channel"`. When it is read into the new constructor, that value binds to the new `Channel` parameter (SignedIn, the label it had). No migration is needed.
 - Past withdrawals stay recorded as SignedIn: the audit trail is a record of what was saved, and AGENTS.md says nothing is lost.
 - Double entries if `GamesOffered` becomes auditable alongside `NominatedForMember`.
 - Any change to docs or spec wording (FR-031, SC-006) must reconcile the spec, plan, data model, contracts and tasks, then run `/speckit-analyze`.
@@ -96,7 +102,7 @@ All settled when the work package was approved (`item.md` Q-1 to Q-3):
 
 ## Assumptions
 
-- Old outbox payloads read with `Channel` = SignedIn. Validated: `OutboxDispatcher.cs:66` uses `JsonSerializer.Deserialize` with constructor binding, which defaults a missing parameter.
+- Old outbox payloads still deliver with their old label. Not validated: inferred from the serializer options (`JsonSerializerDefaults.Web`, `OutboxDispatcher.cs:66`); not run. A unit test in the fix deserialises an old-shape payload to confirm it.
 - The audit trail saves any `IAuditableEvent` without a new table. Validated: `WriteAuditTrail` (`MembershipApplication.cs:316`) handles every `IAuditableEvent` and builds the row with `AuditEntry.From` (`Membership.cs:148`).
 
 ## Permanent names
