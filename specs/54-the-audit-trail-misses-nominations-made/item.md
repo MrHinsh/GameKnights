@@ -115,7 +115,7 @@ Open findings: 0
   Reviewed: Claude (refine), 2026-12-15
 
 ## End-to-end scenarios
-- `tests/E2E/AuditTrailCoverageTests.cs`: a club-link nomination, change and withdrawal, and a signed-in one, each listed on `/organiser/audit` with the right Actor, Origin and time (the item's own proof).
+- `tests/E2E/NominationAuditTests.cs` (on the `AuditTrailCoverageTests` app): a club-link nomination, change, preferred mark and withdrawal, a signed-in one, one by a signed-in member through the club link for a name-only person, an organiser acting for a member, and the refusals, each listed on `/organiser/audit` with the right Actor, Origin and time (the item's own proof).
 - `tests/E2E/AuditJourneyTests.cs`: the organiser reads the audit trail and filters it by night or person, so the new nomination rows show and filter.
 - `tests/E2E/HostCallJourneyTests.cs`: hosting a game signed in (nominate, players, expansion, teaching, withdraw) still works with the channel now required.
 - `tests/E2E/OpenLinkJourneyTests.cs`: a name-only person hosts through the club link and the account-holder refusal still holds.
@@ -170,3 +170,12 @@ Checked against `main` at 51e9975. Everything the spec asks for is unbuilt:
 - Mark preferred audited: not built. No event is raised (`SelectionApplication.cs:316-328`).
 - Club-link screen keeps the actor: not built. `var (_, channel)` (`OpenLinkScreen.cs:341`).
 - Tests through the screens: not built. `AuditTrailCoverageTests.cs` has no nomination case.
+
+## Docs updated
+- Selection: `src/Selection/README.md`: "Every `INominate` call names who acts and through which channel"
+- Selection: `docs/specs/selection/behaviour.md`: "Every nomination, preferred mark, change and withdrawal is in the audit trail"
+- Membership: `docs/specs/membership/behaviour.md`: "Hosting is audited"
+- Docs unchanged: root README and `src/README.md`: they already say the audit trail shows who did what, when and how. `docs/specs/rules.md`: Audit already says every auditable change records how it was made. `/speckit-analyze`: not applicable, a Bug item has no plan or tasks.
+
+## Slice reached
+- Step 1: reached in daa4d9e. The use cases take the actor and channel, the screens pass them, and NominationAuditTests reads each change back from the audit trail.
