@@ -127,3 +127,20 @@ Fix: Preferred (item.md way out A): defaults count only on a night that was open
 
 
 Design approved: not needed: no screen changes; existing screens show the corrected points.
+
+## Slice reached
+Slice reached: Step 1: an imported past week shows the sheet's points: src/Selection/GameKnights.Selection/Application/SelectionApplication.cs (CountingAsync and GetOfferedGamesAsync add host defaults only on a night opened for voting) and src/Selection/GameKnights.Selection/Domain/Votes/Ballot.cs; proven by tests/Integration/GoldenMasterTests.cs passing with no skip.
+- Screen: not needed: existing screens show the corrected points.
+- API: not needed: no operation changes.
+- MCP: not needed: no tool changes.
+- Data: not needed: defaults are never stored; no migration.
+
+## Docs updated
+- selection: `docs/specs/rules.md`: "A night brought in by the club import counts only the ballots cast on the sheet; no default is added."
+- selection: `docs/specs/selection/behaviour.md`: "A night the club import brought in was never opened for voting, so it counts only the ballots cast on the sheet"
+
+## Docs reconciled
+- docs/specs/: rules.md and selection/behaviour.md changed in this pull request; they now say an imported night counts only the ballots cast on the sheet, no default added. No other page under docs/specs/ states the host-default rule (searched).
+- docs/guides/: not needed: no guide describes host default picks (searched).
+- src/Selection/README.md: not needed: it does not describe the host-default rule.
+- README.md (root): not needed: it does not describe scoring rules.
