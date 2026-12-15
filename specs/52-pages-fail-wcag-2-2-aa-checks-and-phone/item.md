@@ -1,5 +1,5 @@
 ---
-purpose: Every page passes the WCAG 2.2 AA axe checks at phone and desktop widths with no known-bug skip, and the phone and readability defects from the 13 December audit are fixed or closed as not reproducible.
+purpose: Every page passes the WCAG 2.2 AA axe checks at phone and desktop widths with no known-bug skip, and the Picks and System admin phone defects from the 13 December audit are fixed or closed as not reproducible (the rest is #64).
 paths:
   - src/Hosts/GameKnights.Web/wwwroot/app.css
   - src/Hosts/GameKnights.Web/Pages/**
@@ -42,13 +42,9 @@ Run: 56af2e2c
 - Out: new pages or new journey moments; the unapproved designs R03 to R24 and C01 (a layout that needs one waits for Martin's approval); the Table-building drag work in `BuildTables`, apart from contrast and label fixes axe finds; any API or MCP change (nothing here adds or changes a journey moment, see Vertical slice).
 
 ## Reproduction
-Not re-run in this step: running the E2E accessibility tests is a build and test run, and the guard asks the operator first while the paths are not agreed. The result below is what the test's own record says.
-1. `dotnet test tests/E2E --filter FullyQualifiedName~AccessibilityTests` (or `./Build.ps1 -Target E2E`) → pages whose only violations are `color-contrast`, `label-content-name-mismatch` or `aria-valid-attr-value` are skipped with "Product bug"; none of the 13 December audit items is covered by an automated check (they are phone layout checks).
-2. Phone-width audit items: open each page named above at a phone width in both themes on `main` → recorded as defective by the 13 December audit at revision `97d33a7`, not confirmed today.
 
-Reproduced on: locally, 2026-12-15, `dotnet test tests/E2E --filter FullyQualifiedName~AccessibilityTests` on this branch (based on `main`): 84 cases, 10 passed, 74 skipped as "Product bug", 0 failed. Found:
-- `color-contrast`: accent `#2e5aac` on bar `#23262d` is 2.28:1 ("Help:", the night eyebrow, the date, the hero link); game facts in the success role `#2d7a3e` on `#ecece8` are 4.47:1 (needs 4.5:1).
-- `label-content-name-mismatch`: also "Open this night" on the club link page (`aria-label="Open <date> · <name>"`), besides Close now, Open now, Move up and Move down.
+1. Run `tests/E2E/AccessibilityTests.cs`. Affected pages show as skipped with "Product bug (...)" and the axe detail.
+2. Phone audit items: open each page at phone width in both themes. [NEEDS CLARIFICATION: the audit predates today and each item must be re-checked before fixing.]
 
 ## Rubber duck
 A person on a phone, or using a screen reader, or with low vision, meets text they cannot read (the help note, night date and game facts), buttons whose spoken name differs from what is on them (voice control "click Close now" fails), and a tab strip that points at panels that are not there. The automated check knows this and skips those pages, so it protects nothing on them. This item fixes those three, then works through the phone defects from the audit, and takes away the skip, so a regression fails the build.
@@ -72,7 +68,7 @@ Today a person using a phone, a screen reader, voice control or a low-vision set
 - Data: not needed: stored data is unchanged.
 
 ### Step 2: The phone and readability defects from the audit are fixed or closed
-- Shows: Picks, System admins, Stats, Notifications, the organiser Dashboard and the Policies pages.
+- Shows: Picks, System admins and My account notifications copy (the rest moved to #64).
 - Screen: each defect confirmed on `main`, then fixed to its approved design (R01, R02) or, where there is none, to the existing design; a defect that needs a new layout waits for approval.
 - API: not needed: layout, copy and links only.
 - MCP: not needed: journey moments are unchanged.
@@ -111,9 +107,65 @@ Open findings: 0
 - XV Free and Open Source: not affected.
 
 ## Questions
-- Q-1 Does making text darker or lighter in a theme role, to pass contrast, need your design approval, or can it go in as a fix against the approved designs? open
+- Q-1 Does making text darker or lighter in a theme role, to pass contrast, need your design approval, or can it go in as a fix against the approved designs? answered: "make it so" (Martin, 2026-12-15): pick a passing theme-role colour, without waiting for the board.
   Reviewed: refine worker, 2026-12-15
-- Q-2 Should this stay one item, or split into Step 1 (axe, no skip) and Step 2 (the audit items), with Step 2 waiting for the designs for Notifications, Dashboard, Stats and Policies links? open
+- Q-2 Should this stay one item, or split into Step 1 (axe, no skip) and Step 2 (the audit items), with Step 2 waiting for the designs for Notifications, Dashboard, Stats and Policies links? answered: "split" (Martin, 2026-12-15): Notifications, Dashboard, the Stats tooltip and Policies links moved to #64.
   Reviewed: refine worker, 2026-12-15
-- Q-3 On the Dashboard, which "intended action" is missing, and is it a new journey moment (it would then need an API operation and an MCP tool)? open
+- Q-3 On the Dashboard, which "intended action" is missing, and is it a new journey moment (it would then need an API operation and an MCP tool)? answered: "no idea" (Martin, 2026-12-15): moved to #64 with Q-2.
   Reviewed: refine worker, 2026-12-15
+
+## End-to-end scenarios
+- `AccessibilityTests` (axe WCAG 2.2 AA, 36 signed-in and 8 public paths, phone and desktop, both themes, `KnownProductBugs` removed): shows no page fails contrast, label-content-name or aria-valid-attr-value, and none is skipped.
+- `PhoneWidthTests` and `TargetSizeTests`: show no control is clipped, hidden or too small on a phone after the shared-CSS and label changes.
+- `ThemeJourneyTests` and `LayoutFrameTests`: show the role changes in `app.css` hold in `neutral` and `ssbg` and the shared layout is intact.
+- `StatsPageTests`: shows the three Stats tabs and their panels are associated and the first tooltip no longer clips.
+- `OpenLinkJourneyTests` and `BallotJourneyTests`: show Picks on a phone has Remove visible, the list does not cover games and the teaching text is readable.
+- `SystemAdminAreaTests`: shows System admin email addresses and actions are readable on a phone.
+- `OrganiserRoleJourneyTests` and `NightsAndSeriesBoardTests`: show Close now and Open now still work after their labels change.
+- `PoliciesBoardTests` and `BuildTablesRulesJourneyTests`: show Move up and Move down still reorder policies, and the club, series and night policy links work.
+- `NotificationsEmailTests` and `MyPagesTests`: show the "no email set" state and the corrected Channels copy.
+- `NavigationTests` and `McpDiscoveryTests`: show navigation is unchanged and no API or MCP surface changed (parity).
+
+## Spec
+
+Working spec: `specs/52-pages-fail-wcag-2-2-aa-checks-and-phone/assessment.md` (the bug assessment the operator approves).
+
+## Cause
+
+Cause: ARIA: two mechanical defects. Tabs reference panels that are not rendered, and aria-labels override visible text without containing it. Confidence: high.
+
+- **ARIA:** two mechanical defects. Tabs reference panels that are not rendered, and aria-labels override visible text without containing it. Confidence: high.
+- **Contrast:** theme-role colour pairs in app.css fall below 4.5:1 (or 3:1 for large text) in one or both themes. Which tokens fail needs the axe output per theme. Confidence: medium.
+- **Phone layout and the other audit items:** unverified. They come from the 13 December audit and several depend on designs not yet approved. Confidence: low.
+
+
+## Proposed fix
+
+Fix: Preferred: split into slices, each ending with its entry removed from KnownProductBugs.
+
+**Preferred**: split into slices, each ending with its entry removed from `KnownProductBugs`.
+
+1. **ARIA.** Render all three tab panels and hide the inactive ones with `hidden`, so the `aria-controls` ids always exist. Alternatively, emit `aria-controls` only on the selected tab. For the labels, make each begin with the visible text ("Close now: {phase}", "Move up: {name}"), or drop the aria-label and use visually-hidden context text inside the button.
+2. **Contrast.** Fix at theme-role level in app.css and the theme definitions, not per page (AGENTS.md: no page names a colour). Check every theme and both light and dark. Remove `color-contrast` from the list only when axe passes in both.
+3. **Phone and audit items.** Re-check each of F07 and V01 to V11 on the deployed site. Implement the approved designs R01 (picks) and R02 (admin). For items whose design is not approved (R03/R05/R06/R19), get approval first (AGENTS.md: no page built before design approval). Close unreproducible items with evidence.
+
+**Alternatives**:
+- One large change: simpler tracking, but it mixes approved and unapproved designs and risks blocking the quick ARIA wins. Not recommended.
+- Narrow the axe check instead of fixing it: rejected, since the issue requires an empty `KnownProductBugs`.
+
+**Files likely to change**:
+- `src/Stats/GameKnights.Stats.Razor/Pages/Stats.razor`
+- `src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Nights.razor`
+- `src/Seating/GameKnights.Seating.Razor/Pages/Organiser/PlacementRules.razor`
+- `src/Hosts/GameKnights.Web/Pages/Organiser/ClubSettings.razor`
+- `src/Hosts/GameKnights.Web/wwwroot/app.css` and theme roles
+- Picks, admin, Notifications and Dashboard pages, as the audit items need
+- `tests/E2E/AccessibilityTests.cs` (empty `KnownProductBugs`)
+- `docs/` and READMEs, reconciled per AGENTS.md
+
+**Tests to add or update**:
+- Empty `KnownProductBugs` and remove the skip branch, so the axe theory fails on any violation.
+- Run the axe theory under the dark theme as well. It currently seems to run only the default theme. [NEEDS CLARIFICATION]
+- Phone-width E2E checks for picks (Remove not clipped, list not covering games) and admin email/actions.
+- Parity (API operation and MCP tool) for any screen that changes.
+
