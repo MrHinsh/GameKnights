@@ -111,7 +111,7 @@
       "category": "Proposed",
       "kind": "work",
       "wipLimit": 2,
-      "stuckAfterMinutes": 240
+      "stuckAfterMinutes": 4320
     },
     {
       "name": "Refined",
@@ -125,7 +125,7 @@
       "category": "In Progress",
       "kind": "work",
       "wipLimit": 2,
-      "stuckAfterMinutes": 240
+      "stuckAfterMinutes": 4320
     },
     {
       "name": "Specified",
@@ -141,14 +141,14 @@
       "category": "In Progress",
       "kind": "work",
       "wipLimit": 2,
-      "stuckAfterMinutes": 480
+      "stuckAfterMinutes": 2880
     },
     {
       "name": "Validating",
       "editsCode": true,
       "category": "In Progress",
       "kind": "work",
-      "wipLimit": 2,
+      "wipLimit": 3,
       "stuckAfterMinutes": 240
     },
     {
@@ -156,7 +156,7 @@
       "editsCode": true,
       "category": "In Progress",
       "kind": "work",
-      "wipLimit": 3,
+      "wipLimit": 2,
       "stuckAfterMinutes": 1440
     },
     {
@@ -262,6 +262,14 @@
           "type": "section",
           "name": "Architecture check",
           "message": "'Architecture check' is missing or still has open findings"
+        },
+        {
+          "message": "a Bug needs a 'Reproduced on:' line: where it was reproduced (the deployed site or locally) and how",
+          "pattern": "(?im)^Reproduced (on|at):[ \\t]*\\S",
+          "type": "pattern",
+          "types": [
+            "Bug"
+          ]
         }
       ]
     },
@@ -278,6 +286,11 @@
     "Specifying>Specified": {
       "name": "Specified",
       "checks": [
+        {
+          "pattern": "(?m)^Design approved:[ \\t]*\\S",
+          "type": "pattern",
+          "message": "no 'Design approved:' line: for an item with a Screen layer, the operator's words approving its design canvas at phone and desktop (after plan, before Spec agreed); otherwise 'Design approved: not needed: <reason>'"
+        },
         {
           "type": "specAgreed",
           "source": "wkr",
@@ -434,6 +447,16 @@
         {
           "type": "e2eProof",
           "message": "no end-to-end proof for the head commit: run at least one relevant end-to-end scenario through the repo's e2eProof command"
+        },
+        {
+          "name": "Feature check",
+          "type": "section",
+          "message": "no 'Feature check' section: on the PR's head commit, run locally (Build.ps1 -Target Run), every feature in the journey list used in the browser at phone (375x812) and desktop width, each recorded as works or does not, matches the design canvas or does not, with a screenshot; any failure keeps the section open"
+        },
+        {
+          "name": "Feature check",
+          "type": "confidence",
+          "message": "the Feature check is below the minimum confidence"
         }
       ]
     },
