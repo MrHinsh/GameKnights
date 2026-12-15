@@ -17,6 +17,32 @@ Playwright's Chromium for the end-to-end tests.
 
 See [docs/archive/001-first-slice/quickstart.md](archive/001-first-slice/quickstart.md) for a walkthrough.
 
+You don't need Azure or Auth0 to run it locally: a local run uses a development sign-in instead, and its database
+is a local file. Under `-Target Run`, email goes to a local mail catcher in the Aspire dashboard rather than to
+anyone.
+
+### Signing in locally
+
+Open `/dev/sign-in` (the **Sign in** link goes there). It stands in for Auth0:
+
+- **Sample members** lists the club's account holders; click one to sign in as them. The first is an organiser
+  and system admin, so you can reach Organise and Admin.
+- **Someone new** signs in with any email and name, as if its one-time code had been entered, to try the app as a
+  new member.
+
+### The club's data
+
+A local run starts with a club already set up, so there is something to look at:
+
+- **Sample** (the default): a small club with a couple of nights, for quick checks.
+- **Sheet**: the anonymised scenario from `tests/assets/senario-democracy-01.json`, a real club's history with
+  made-up names: about 50 past nights and a current night with 43 people and their votes. Start it with
+  `./Build.ps1 -Target Run` after setting `SeedClub=Sheet` for the AppHost, or set `Seed__Club=Sheet` and
+  `Seed__SheetFile` when running `src/Hosts/GameKnights.Host` on its own.
+
+The club link, which members use to sign up without an account, is printed in the log at start-up:
+`Development: the club link is /n/…`.
+
 ## Test accounts for a scenario (test data only)
 
 A scenario seed (`Seed:Club` = `Sheet`) can hand scenario people to testers. The mapping lives in the git-ignored
