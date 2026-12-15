@@ -29,7 +29,8 @@ a Democracy night runs.
 ## Voting
 
 - The vote area lists the offered games with search, filters (including game type) and sorting.
-- Picks are ranked best first, by dragging or with Move up, Move down and Remove. OK and "Not for me" mark other
+- "Your ranked picks" is a panel in the page, above the games and never laid over them. Each game has Pick, which adds it as the next rank (pressing it again takes it out; a full list takes no more).
+- Picks are ranked best first, by dragging or with Move up, Move down and Remove, on every pick at any count; on a phone the three buttons sit in a row under the name. OK and "Not for me" mark other
   games. Changes are kept with Save picks or dropped with Cancel.
 - For each game listed, the voter may answer "Needs a teach" or "Knows the game".
 - Picks can be changed while voting is open. An organiser can set anyone's picks at any time.

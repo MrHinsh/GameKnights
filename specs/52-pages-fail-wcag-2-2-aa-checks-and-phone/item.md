@@ -213,7 +213,7 @@ Not built, outside what the audit found and the spec names:
 - R01's multiselect dismissal.
 
 ## Docs reconciled
-- `docs/specs/`: not needed: no rule, term, contract or data changes. The theme roles are described in `app.css` and `ClubThemes.cs`, which the theme test keeps in step.
+- `docs/specs/`: changed. game-nights, seating, selection, membership, notifications, stats and hosts now describe what this item added (see Docs updated).
 - `docs/guides/`: not needed: no setup or operating step changes.
 - `docs/design-canvas/review-2026-12-13/README.md`: changed. It records R05 and R19, R03's Dashboard page and R09's Policies page (with the trail) as approved on 2026-12-15, and the pages not shown as still pending.
 - `src/Stats/README.md`: changed. It says R19 keeps the first and last tips inside the chart, puts the tabs before the year on a phone, and that every tab names a panel on the page.
@@ -231,7 +231,10 @@ Run locally with Build.ps1 -Target Run on 2026-12-15, signed in as the sample or
 - Notifications (R05): works; matches the design: browser turn-on panel, email line, per-kind choices. Phone and desktop, neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358592266-x73q0u.jpg
 - Picks (R01): works; matches the design after the fix in 924b6c2 (pick rows on a phone). Pick added CATAN as 3rd; ↑ ↓ Remove are aligned under each name; teach answers and Save are readable. Phone neutral and ssbg, desktop neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358670084-s4hgm0.jpg
 Confidence: 90%
-Why: every changed page was used at both widths, and four of the six in the ssbg theme too. The Dashboard and Notifications were not seen by hand in ssbg; the axe test checks their contrast in both themes. It was not checked on a real phone or on the deployed site; AGENTS.md needs that before it goes to Martin.
+Reasons:
+- Every changed page was used by hand at 375x812 and 1280x900, and four of the six in the ssbg theme too.
+- The Dashboard and Notifications were not seen by hand in ssbg; the axe test checks their contrast in both themes.
+- Not yet checked on a real phone or on the deployed site. It was not checked on a real phone or on the deployed site; AGENTS.md needs that before it goes to Martin.
 
 ## Output done evidence
 - Accessibility: AccessibilityTests pass with no skip, 84 of 84 page checks, phone and desktop.
@@ -239,4 +242,17 @@ Why: every changed page was used at both widths, and four of the six in the ssbg
 - Unit tests 484 of 484, including the theme contrast pairs; architecture tests 535 of 535.
 - Hand check: the Feature check above, which found and fixed three defects the tests had missed.
 Confidence: 90%
-Why: the blind review passed (three minor findings, dealt with), the architecture tests pass, and the change meets the ask when used by hand at both widths. Not yet on the deployed site or a real phone (see .specify/reviews/output-confidence.md).
+Reasons:
+- Blind review of 319be84: pass, 0 open findings.
+- Architecture tests pass (535 of 535); the change is layout, copy, links and theme roles, with no new dependency.
+- Meets the ask: axe passes with no skip at both widths, and each audit item is built to its approved design and was checked by hand.
+- Not yet used on the deployed site or a real phone.
+
+## Docs updated
+- game-nights: `docs/specs/game-nights/behaviour.md`: "opens Night control on that night"
+- seating: `docs/specs/seating/behaviour.md`: "A trail at the top, Club → Series → Nights"
+- selection: `docs/specs/selection/behaviour.md`: "Each game has Pick, which adds it as the next rank"
+- membership: `docs/specs/membership/behaviour.md`: "the system admins as cards"
+- notifications: `docs/specs/notifications/behaviour.md`: "No confirmed notification email"
+- stats: `docs/specs/stats/README.md`: "Every tab names a panel on the page"
+- hosts: `docs/specs/hosts/README.md`: "Night control and Build tables"

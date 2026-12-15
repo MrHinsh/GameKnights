@@ -55,14 +55,15 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 ## Theme
 
 `/admin/theme`: a system admin chooses the club's theme from those the app ships. Every theme passes WCAG AA
-contrast, checked by a test.
+contrast, checked by a test. Each theme has an accent colour for text on the dark bar (`bar-accent`), used by the help block, the hero and links on the bar.
 
 ## System admins
 
-- `/admin/people`: the system admins with name and email, "You" marked, Remove (off for the last one), and Add a
+- `/admin/people`: the system admins as cards, each with name, email and a "You" or "System admin" chip, Remove (off for the last one, with a note saying why), and Add a
   member with an account.
 - A system admin is a flag on a membership. First run gives it to whoever ran it. A system admin may also be an
   organiser.
+- Adding and removing each ask for confirmation naming the person ("Add <name> as system admin", "Remove <name> as system admin").
 - Every change is audited.
 
 ## Import

@@ -28,7 +28,8 @@ What the system does today.
 - On `/me/notifications` a member chooses, for each message, email, a browser notification or both. Email is on
   for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
   their own rows.
-- Only the member changes their own choices.
+- Only the member changes their own choices; the page says "Only you can change these".
+- A member with no confirmed notifications email sees "No confirmed notification email" and a link to set or confirm it in My account.
 
 ## Email setup
 

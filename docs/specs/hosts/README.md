@@ -69,8 +69,8 @@ See [architecture.md](../architecture.md), Background work and Data.
 | Use with your AI assistant | `/me/ai-assistant` | Signed-in members |
 | Notice, Not found, Error | `/notice/{code}`, `/not-found`, `/error` | Everyone |
 
-The **dashboard** shows names claimed (until dismissed), where the night stands, and the WhatsApp reminder to
-copy.
+The **dashboard** shows names claimed (until dismissed), where the night stands, Night control and Build tables
+buttons for that night, and the WhatsApp reminder to copy.
 
 ## Composed screens in the API
 
