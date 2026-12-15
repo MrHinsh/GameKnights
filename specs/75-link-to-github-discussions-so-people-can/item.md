@@ -48,9 +48,13 @@ Today a person who finds a bug or has an idea has no route from the app to the p
 ### Step 1: A person on any page can open the project's Discussions from the footer
 - Shows: the site footer on every page, signed in or out, phone and desktop.
 - Screen: a link in the shared `SiteFooter` in `MainLayout.razor`, styled with the existing footer link style (theme roles only), to the Discussions URL.
-- API: not needed: it is an external link, not a journey moment, so there is no operation (see Parity above).
-- MCP: not needed: no journey moment, so no tool; an assistant's user uses the same link.
+- API: not needed: external link, not a journey moment, so there is no operation (see Parity above).
+- MCP: not needed: footer link is not a journey moment, so no tool; an assistant's user uses the same link.
 - Data: not needed: nothing is stored or read.
+
+## Feature changed
+- Existing feature: "Footer on every page" (docs/specs/hosts/README.md), today holding "Powered by BGG", "Built with GameKnights · open source on GitHub" and the version.
+- What changes: the footer gains one link to the project's GitHub Discussions (https://github.com/MrHinsh/GameKnights/discussions) for feedback, issues and possible bugs. Nothing else in the footer changes.
 
 ## Permanent names
 - Public URL target https://github.com/MrHinsh/GameKnights/discussions: the project's Discussions page on GitHub. Right because it is the address the issue names and is on the same repository the footer already links; GitHub owns it, so it is not ours to rename.
@@ -62,18 +66,35 @@ Today a person who finds a bug or has an idea has no route from the app to the p
 - Modular monolith, capability folders, contracts, options and strategies: not broken; only `src/Hosts/GameKnights.Web` is touched, and Hosts own layout.
 - Every capability and option folder has a README: `src/Hosts/README.md` and `docs/specs/hosts/README.md` describe the footer and must change with it, or the docs disagree.
 - Look and layout / XII: no colour or font named on the page; reuse the footer's theme roles. It must pass WCAG 2.2 AA contrast under both themes and have a clear link name.
-- XIII No Design, No Page: breaks the rule if built before the footer design is approved. Settled by getting the design approved first (Q-2).
+- XIII No Design, No Page: holds, because no page code changes until Martin approves the footer design at phone and desktop; that approval is a step of this item before Building (Q-2 is settled there).
 - XIV conversation stays in the club's channels: not broken; the app holds no comment, only a link out.
-- XI one club per deployment / configuration: a hard-coded upstream URL is not a club id, but sends other groups' members upstream. Settled by Q-1.
+- XI one club per deployment / configuration: settled by Q-1. Martin chose to keep the URL fixed upstream, like the footer's repository link, so no setting is added.
 - Public repo and privacy (AGENTS.md): the URL is public project data, not a deployment value, so it needs neither `private/` nor Key Vault.
-Open findings: 2
+Open findings: 0
+
+## Principles check
+- I. No Harder Than the Sheet: not affected.
+- II. Rules, Not AI: not affected.
+- III. Organisers Have the Final Say: not affected.
+- IV. Keep Data Small, Keep It Fixable: not affected; nothing is stored.
+- V. Named After the Club's Work: holds; the link text names what it is for (feedback and issues), settled in the design.
+- VI. Help on Every Screen: not affected; help blocks are per page, not per footer.
+- VII. Login Required Is Shown, Not Hidden: holds; the link is shown to everyone, and its wording does not hide that GitHub asks for a GitHub account to post.
+- VIII. Open Votes, Private Reasons: not affected.
+- IX. Parity: holds; a footer link is not a journey moment, so it needs no API operation or MCP tool.
+- X. Two Working Options at Every Extension Point: not affected; no extension point is added.
+- XI. One Club per Deployment: holds; the URL is fixed upstream by Martin's answer to Q-1 and is not a club setting.
+- XII. Accessible on Phone and Desktop: holds; the link uses the footer's theme roles, a clear link name, and must meet WCAG 2.2 AA contrast in both themes.
+- XIII. No Design, No Page: holds; the footer design is approved before any page change.
+- XIV. The App Carries the Workflow, Not the Conversation: holds; the conversation happens on GitHub, the app only links out.
+- XV. Free and Open Source: holds; it points people at the open-source project's own Discussions.
 
 ## Decisions
 - D-1 The link goes in the existing shared footer, not a new page or the Me menu. Settled by: the issue wants it for "folks" generally, and the footer is the one element on every page for signed-in and signed-out people (docs/specs/hosts/README.md, "Footer on every page").
 - D-2 No API operation or MCP tool. Settled by: it is an external link, not a journey moment (constitution IX; lexicon "Journey moment").
 
 ## Questions
-- Q-1 Should the Discussions URL stay fixed on the upstream project (MrHinsh/GameKnights), as the footer's repository link already is, or can a deployment point it at its own place for feedback? The fixed link is the smaller change. A setting would add a club or deployment setting, a settings page entry and a new permanent name. open
+- Q-1 Should the Discussions URL stay fixed on the upstream project (MrHinsh/GameKnights), as the footer's repository link already is, or can a deployment point it at its own place for feedback? The fixed link is the smaller change. A setting would add a club or deployment setting, a settings page entry and a new permanent name. answered: keep the URL fixed upstream (Martin, 2026-12-15)
   Reviewed: refine step, 2026-12-15
 - Q-2 What should the link say, and where in the footer should it sit on a phone? This needs Martin's approved design before any page change. open
   Reviewed: refine step, 2026-12-15
