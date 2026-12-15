@@ -53,6 +53,11 @@ public interface IStatsStore
 
     Task SetCollectionsVersionAsync(string version, CancellationToken ct);
 
+    /// <summary>The build of the stats code the stored stats were computed by (null: never stamped).</summary>
+    Task<string?> GetCodeVersionAsync(CancellationToken ct);
+
+    Task SetCodeVersionAsync(string version, CancellationToken ct);
+
     /// <summary>Clear marks made no later than read: a mark made while recomputing stays for the next run.</summary>
     Task ClearStaleAsync(IReadOnlyList<(string Period, DateTimeOffset MarkedAt)> read, CancellationToken ct);
 }
@@ -139,6 +144,14 @@ public sealed class RecomputeStats(ReadClubHistory history, ReadClubCollections 
             return count;
         }
 
+        // A new build of the stats code (a changed calculation) recomputes every period once, so a deploy never
+        // leaves stats computed the old way until the data next changes.
+        var codeChanged = await store.GetCodeVersionAsync(ct) != CodeVersion;
+        if (codeChanged)
+        {
+            await store.MarkStaleAsync([IStatsStore.EveryPeriod], clock.GetUtcNow(), ct);
+        }
+
         var stale = await store.GetStaleAsync(ct);
         // A cheap stamp (one row per linked member) says whether any collection was read again.
         var collectionsChanged = await collections.VersionAsync(ct) != await store.GetCollectionsVersionAsync(ct);
@@ -167,6 +180,11 @@ public sealed class RecomputeStats(ReadClubHistory history, ReadClubCollections 
         }
 
         await store.ClearStaleAsync(stale, ct);
+        if (codeChanged)
+        {
+            await store.SetCodeVersionAsync(CodeVersion, ct);
+        }
+
         return periods.Count;
     }
 
@@ -177,8 +195,14 @@ public sealed class RecomputeStats(ReadClubHistory history, ReadClubCollections 
         var periods = Every(h, await store.GetPeriodsAsync(ct));
         await ComputeAsync(h, cols, periods, ct);
         await store.SetCollectionsVersionAsync(cols.Version, ct);
+        await store.SetCodeVersionAsync(CodeVersion, ct);
         return periods.Count;
     }
+
+    /// <summary>The build of the stats code: its informational version (version and commit), stamped on what it computed.</summary>
+    internal static readonly string CodeVersion =
+        typeof(RecomputeStats).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            is [System.Reflection.AssemblyInformationalVersionAttribute v, ..] ? v.InformationalVersion : "";
 
     private static int? YearOf(string period) =>
         period == StatsPeriod.AllTime ? null : int.Parse(period, System.Globalization.CultureInfo.InvariantCulture);

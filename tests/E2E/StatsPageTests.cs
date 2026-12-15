@@ -187,6 +187,20 @@ public class StatsPageTests(StatsApp app)
     }
 
     [Fact]
+    public async Task A_new_build_of_the_stats_code_recomputes_every_period_once()
+    {
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var recompute = sp.GetRequiredService<IRecomputeStats>();
+        await recompute.RecomputeStaleAsync(Ct);
+
+        // Stats stored by an older build: the next run recomputes every period, then nothing until something changes.
+        await sp.GetRequiredService<IStatsStore>().SetCodeVersionAsync("an older build", Ct);
+        Assert.True(await recompute.RecomputeStaleAsync(Ct) >= 3, "every year and all time");
+        Assert.Equal(0, await recompute.RecomputeStaleAsync(Ct));
+    }
+
+    [Fact]
     public async Task Got_their_pick_matches_the_published_nights_ballots_and_seats()
     {
         int seated = 0, first = 0, second = 0, third = 0, none = 0;
