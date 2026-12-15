@@ -220,3 +220,20 @@ Not built, outside what the audit found and the spec names:
 - `src/Selection/README.md`: changed. It says bug #52 builds R01: the picks are a panel in the page, each game has Pick, and every pick has drag, ↑, ↓ and Remove.
 - Other `src/` READMEs (GameNights, Seating, Membership, Notifications, Hosts): not needed: none describes the labels, colours or layout changed here.
 - Root `README.md`: not needed: nothing it says changes.
+
+## Feature check
+Run locally with Build.ps1 -Target Run on 2026-12-15, signed in as the sample organiser, at 375x812 and 1280x900, in the neutral and ssbg themes. Head 2925c69 (924b6c2 merged with origin/main).
+- System admins (R02): works; matches the design: cards, email on one line, the You chip, the last-admin note. Phone neutral and ssbg, desktop neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358130068-2vmaa6.jpg
+- Policies (R09): works; matches the design: Club → Series → Nights trail, with links. Phone neutral and ssbg, desktop neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358140262-tpk62j.jpg
+- Stats (R19): works; matches the design after the fix in d5f9633 (the gap under the title on a phone). Tabs come before the year on a phone. Phone neutral and ssbg, desktop neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358582112-j4eleb.jpg
+- Dashboard (R03): works; matches the design: Night control and Build tables under the counts. Desktop neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797359550703-hyqu5o.jpg
+- Notifications (R05): works; matches the design: browser turn-on panel, email line, per-kind choices. Phone neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358592266-x73q0u.jpg
+- Picks (R01): works; matches the design after the fix in 924b6c2 (pick rows on a phone). Pick added CATAN as 3rd; ↑ ↓ Remove are aligned under each name; teach answers and Save are readable. Phone neutral and ssbg, desktop neutral. Screenshot: C:\Users\MartinHinshelwoodNKD\.claude\projects\D--source-repos-BoardGameClub--claude-worktrees-magical-clarke-7fc4ed\06fcbe43-8463-48ae-b5a0-2efe9e71cca7\tool-results\mcp-Claude_Browser-blob-1797358670084-s4hgm0.jpg
+Feature check confidence: 85%: every changed page was used at both widths and in both themes, except the Dashboard and Notifications, which were each seen at one width. It was not checked on a real phone or on the deployed site; AGENTS.md needs that before it goes to Martin.
+
+## Output done evidence
+- Accessibility: AccessibilityTests pass with no skip, 84 of 84 page checks, phone and desktop.
+- Full end-to-end proof on a35a906: 379 passed, 2 skipped, 0 failed. Affected suites rerun on 924b6c2: 160 of 160.
+- Unit tests 484 of 484, including the theme contrast pairs; architecture tests 535 of 535.
+- Hand check: the Feature check above, which found and fixed three defects the tests had missed.
+Output Done manual validation confidence: 85%: built and used locally with sample data, not yet on the deployed site or a real phone.
