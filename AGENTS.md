@@ -24,6 +24,8 @@ This repository is public, and other groups host their own copies.
 - No work goes in without parity: every commit that adds or changes a screen or a journey moment also
   adds or changes its API operation and its MCP tool, unless the journey list exempts that moment with a
   reason. The parity test must pass on every commit.
+- Work moves through the Definition of Workflow in `.specify/memory/workflow.json`: every change is a
+  backlog item on the board, one spec per item, and its state changes only through the workflow commands.
 - Everything that runs containers uses WSL Containers (`wslc`), never Docker Desktop.
 - No feature goes to Martin until it is tested and validated: its automated tests pass, and it has been used by hand on the deployed site with real data, on a phone as well as a desktop where it is a screen.
 - Nothing is deployed until it is tested and validated: automated tests pass, the Screaming, Hexagonal and Modular Monolith architecture checks pass, and it has been checked by hand that it works, looks as designed on phone and desktop, and is done well.
