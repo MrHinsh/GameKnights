@@ -40,11 +40,12 @@ Run: 546ec16b
   - Seeds: `SampleClub.cs:91` and `SheetClub.cs:185` pass `Channel.System` with no actor.
 
 ## Reproduction
-Reproduced on: the deployed test site, 2026-12-15 16:12 UTC, through the club link in a browser with no account. A new name, "Audit Test 54", registered for Christmas Games Day, nominated Azul and withdrew it. `get_audit_log` for that night then listed only `Registered` (OpenLink) and `NominationWithdrawn` with channel **SignedIn**. The nomination had no row.
-1. Not reproduced on a running site; recorded from the code on `main` (the issue says the same). Open the club link as a person with no account, add a name, Host games, nominate a game → one `GamesOffered` event is saved; it is not auditable, so `/organiser/audit` has no row for it.
-2. Withdraw that nomination through the club link → a `NominationWithdrawn` row is listed with Origin "Signed in", not "Club link" (its `Channel` is fixed to `SignedIn`).
-3. Change its players or expansions through the club link → listed as "Signed in" (actor equals host).
-4. A signed-in member nominating their own game also has no row (only the organiser's proxy is audited).
+
+1. Open the club link as a name-only person, nominate a game, then withdraw it.
+2. As an organiser, open `/organiser/audit`.
+3. Observe: no nomination row; the withdrawal row shows channel SignedIn.
+
+[NEEDS CLARIFICATION: not run on a live site; confirmed by code reading only.]
 
 ## Rubber duck
 A person hosts a game on a night. Today the nomination is saved and `GamesOffered` goes to the outbox for live counts and to sign the host up, but nothing says who nominated or how, so the audit trail is blind to the most common host action for both name-only members (club link) and account holders (signed in). Withdrawing and changing a nomination do reach the audit trail but claim "signed in" even from the club link, because the event hard-codes the channel and the use case is never told the channel. The channel is known in the API screen (`ActorForAsync`) and is passed for votes and registration; hosting just never got it.
@@ -112,3 +113,49 @@ Open findings: 0
   Reviewed: Claude (refine), 2026-12-15
 - Q-3 Should the channel be a required parameter on every `INominate` method? Settled: required. A default could hide a missed caller and save a wrong Origin, which is this bug again.
   Reviewed: Claude (refine), 2026-12-15
+
+## End-to-end scenarios
+- `tests/E2E/AuditTrailCoverageTests.cs`: a club-link nomination, change and withdrawal, and a signed-in one, each listed on `/organiser/audit` with the right Actor, Origin and time (the item's own proof).
+- `tests/E2E/AuditJourneyTests.cs`: the organiser reads the audit trail and filters it by night or person, so the new nomination rows show and filter.
+- `tests/E2E/HostCallJourneyTests.cs`: hosting a game signed in (nominate, players, expansion, teaching, withdraw) still works with the channel now required.
+- `tests/E2E/OpenLinkJourneyTests.cs`: a name-only person hosts through the club link and the account-holder refusal still holds.
+- `tests/E2E/NominationSignsUpHostTests.cs`: a nomination still signs the host up, since `GamesOffered` is unchanged.
+- `tests/E2E/ClubImportTests.cs`: an imported nomination gets one Import row with the importer as Actor.
+- `tests/E2E/McpJourneyTests.cs`: nominating through MCP is signed in and `get_audit_log` returns it (parity unchanged).
+
+## Spec
+
+Working spec: `specs/54-the-audit-trail-misses-nominations-made/assessment.md` (the bug assessment the operator approves).
+
+## Cause
+
+Cause: The nominate and withdraw operations in Selection never learned about the channel. The services take no channel, so the open-link screen cannot say "club link". The nomination event is not audited at all, and the withdrawal event assumes SignedIn. Confidence: high (code evidence is direct; not run live).
+
+The nominate and withdraw operations in Selection never learned about the channel. The services take no channel, so the open-link screen cannot say "club link". The nomination event is not audited at all, and the withdrawal event assumes `SignedIn`. Confidence: high (code evidence is direct; not run live).
+
+
+## Proposed fix
+
+Fix: Preferred: Thread a Channel through INominate the way VotesChanged does. Make GamesOffered auditable (or add an audited NominationMade event) that carries the actor and channel. Make NominationWithdrawn take its channel from the caller instead of fixing it to SignedIn. OpenLinkScreen passes Channel.OpenLink; signed-in callers pass SignedIn; organiser proxy actions keep Proxy. Apply the same channel to NominationChanged. Keep the NominatedForMember proxy entry from double-listing: either fold it into the new audited nomination event (Proxy channel) or leave the plain event unaudited when a proxy entry exists.
+
+**Preferred**: Thread a `Channel` through `INominate` the way `VotesChanged` does. Make `GamesOffered` auditable (or add an audited `NominationMade` event) that carries the actor and channel. Make `NominationWithdrawn` take its channel from the caller instead of fixing it to `SignedIn`. `OpenLinkScreen` passes `Channel.OpenLink`; signed-in callers pass `SignedIn`; organiser proxy actions keep `Proxy`. Apply the same channel to `NominationChanged`. Keep the `NominatedForMember` proxy entry from double-listing: either fold it into the new audited nomination event (Proxy channel) or leave the plain event unaudited when a proxy entry exists.
+
+**Alternatives**:
+- Derive the channel in the audit handler from ambient request context. Smaller change, but hidden coupling, and workers and imports would be unreliable.
+- Only change the withdrawal label and the nomination event. Fixes the issue's two symptoms but leaves `NominationChanged` inconsistent.
+
+**Files likely to change**:
+- `src/Selection/GameKnights.Selection.Contracts/SelectionContracts.cs`
+- `src/Selection/GameKnights.Selection/Application/SelectionApplication.cs`
+- `src/Hosts/GameKnights.Api/Screens/HostCallScreen.cs`
+- `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs`
+- `src/Hosts/GameKnights.Api/Screens/ClubImport.cs` (import callers, `Channel.Import`)
+- `src/Selection/README.md` and `src/Membership/README.md` if they list audited events
+- `tests/E2E/AuditTrailCoverageTests.cs`
+
+**Tests to add or update**:
+- E2E in `AuditTrailCoverageTests`: club-link nomination is listed with channel OpenLink and the right actor and time.
+- E2E: club-link withdrawal is listed as OpenLink, not SignedIn.
+- E2E: signed-in nomination and withdrawal are listed as SignedIn; organiser proxy nomination appears once, as Proxy.
+- Unit: `NominationChanged` over the club link reports OpenLink.
+
