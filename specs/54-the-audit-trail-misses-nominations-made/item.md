@@ -159,3 +159,14 @@ Fix: Preferred: Thread a Channel through INominate the way VotesChanged does. Ma
 - E2E: signed-in nomination and withdrawal are listed as SignedIn; organiser proxy nomination appears once, as Proxy.
 - Unit: `NominationChanged` over the club link reports OpenLink.
 
+
+Design approved: not needed: no page changes; `/organiser/audit` already lists every audited event.
+
+## Code check
+Checked against `main` at 51e9975. Everything the spec asks for is unbuilt:
+- Audited self-made nomination (`Nominated`): not built. `GamesOffered` is a plain event (`SelectionContracts.cs:169`), and the test site showed no row.
+- Channel and actor on `INominate`: not built. No method takes a channel (`SelectionContracts.cs:98-115`).
+- Withdrawal and change labelled with their real Origin: not built. Fixed to SignedIn or Proxy (`SelectionContracts.cs:183`, `:194`).
+- Mark preferred audited: not built. No event is raised (`SelectionApplication.cs:316-328`).
+- Club-link screen keeps the actor: not built. `var (_, channel)` (`OpenLinkScreen.cs:341`).
+- Tests through the screens: not built. `AuditTrailCoverageTests.cs` has no nomination case.
