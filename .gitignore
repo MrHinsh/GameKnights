@@ -41,3 +41,8 @@ private/*
 
 # Local backups next to the SQLite file (T195)
 *.db.backups/
+
+# Workflow run state (specify workflow run)
+.specify/workflows/runs/
+# Codex local config: holds a deployment's site address
+.codex/
