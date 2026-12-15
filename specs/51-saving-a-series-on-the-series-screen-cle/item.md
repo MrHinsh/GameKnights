@@ -151,3 +151,17 @@ Slice reached: Step 1: `src/GameNights/GameKnights.GameNights.Razor/Pages/Organi
 - docs/guides/: not needed: no guide describes the Series screen's fields or these settings.
 - `src/GameNights/README.md` changed: the Series screen entry says saving keeps these three settings; the stale "nor are a selection mode or a table limit per series or night" is removed (they are built).
 - Root `README.md`: not needed: it does not describe series settings.
+
+## Feature check
+
+Run locally (Build.ps1 -Target Run) on aab830a, http://localhost:5080, signed in as an organiser and system admin, at 1280x900 and 375x812. Open: two failures and gaps keep it open.
+
+- /organiser/series (the change): works at both widths. Edit, Save series unchanged: "Monday Game Night saved.", series unchanged. Screenshots: organiser-series-edit-1280, organiser-series-saved-1280, organiser-series-375.
+- 35 other screens load, render, show no error and do not overflow at either width (scripted check; main feature not used; not compared with the canvas by eye).
+- Does not: /n/{Link}/nights/{NightId}/picks/{PersonId} heading reads "You's picks" for the viewer's own picks (`EditPicks.razor:9`, `PicksPage.razor:8`). Pre-existing, outside this item's paths.
+- Does not match (to confirm against the canvas): /organiser/series and /organiser/series/{SeriesId}/policies have no "Organise ›" breadcrumb, unlike other organiser pages. Pre-existing.
+- Not checked yet: a member sign-in, each screen's main feature, screenshots of every screen, a by-eye canvas comparison.
+- Known, tracked in #52: WCAG contrast of the shared "Help:" note.
+
+Confidence: 40%
+
