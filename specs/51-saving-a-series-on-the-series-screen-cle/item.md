@@ -186,5 +186,4 @@ Confidence: 88%
 
 ## Blind review
 
-Reviews of the diff from aba0bc6: the first found three minor points (the "You" literal, the Scope list, the whole-spec record) and the second two record points (the Design line, Docs updated); all fixed. The third, of 27c7075, found none.
-
+Reviews of the diff from aba0bc6: the first found three minor points (the "You" literal, the Scope list, the whole-spec record) and the second two record points (the Design line, Docs updated); all fixed. Later reviews of 27c7075 and 827de50 found none, but their files did not meet the review file format, so the review is run again on the head commit.
