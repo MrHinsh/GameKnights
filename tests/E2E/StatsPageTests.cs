@@ -396,7 +396,7 @@ public class StatsPageTests(StatsApp app)
         await page.GetByRole(AriaRole.Tab, new() { Name = "Me" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Tab, new() { Name = "Me" })).ToHaveAttributeAsync("aria-selected", "true");
         await Assertions.Expect(page.GetByText($"Signed in as {app.Organiser}. Only you see this tab.")).ToBeVisibleAsync();
-        foreach (var heading in new[] { "My games", "Did I get my pick?", "My nominations", "Hosted and taught", "Played with most", "New to me", "My wish list" })
+        foreach (var heading in new[] { "My games", "Did I get my pick?", "My nominations", "Hosted", "Played with most", "New to me", "My wish list" })
         {
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
         }

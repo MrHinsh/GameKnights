@@ -109,7 +109,6 @@ public static class StatsCalculator
         var offers = nights.SelectMany(n => n.Offers.Where(o => o.Host == me).Select(o => (Night: n, Offer: o))).ToList();
         var offeredRun = offers.Count(o => o.Night.Tables.Any(t => t.Host == me && t.Game == o.Offer.Game));
         var hosted = nights.SelectMany(n => n.Tables.Where(t => t.Host == me).Select(t => (Night: n, Table: t))).ToList();
-        var taught = hosted.Count(t => t.Night.Offers.Any(o => o.Host == me && o.Game == t.Table.Game && o.WillingToTeach));
 
         var firstPlayed = FirstDates(h.Nights.SelectMany(n => n.Tables.Where(t => t.Players.Contains(me)).Select(t => (n.Date, t.Game))));
         var newToMe = firstPlayed.Where(f => year is null || f.Value.Year == year)
@@ -135,7 +134,6 @@ public static class StatsCalculator
             offeredRun,
             offers.Count == 0 ? 0 : (int)Math.Round(100m * offeredRun / offers.Count, MidpointRounding.AwayFromZero),
             hosted.Count,
-            taught,
             // Shown only to this member (board 34): who they shared the most tables with.
             Top(Counted(mine.SelectMany(t => t.Table.Players).Where(p => p != me)).Select(c => (h.PersonName(c.Key), c.Count)), 5),
             newToMe.Count,

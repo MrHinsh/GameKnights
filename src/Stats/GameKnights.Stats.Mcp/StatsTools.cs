@@ -19,7 +19,7 @@ public sealed class StatsTools
         CancellationToken ct) => From(await api.GetClubStatsAsync(year, ct));
 
     [McpServerTool(Name = "get_my_stats", ReadOnly = true, Idempotent = true)]
-    [Description("Your own stats for a year or all time, as last computed: nights attended with your longest and current streak, games played, unique games, H-index, games played 5 and 10 times, how often you got your pick, your nominations and how many got a table, tables hosted and taught, who you played with most (only ever shown to you), games new to you, your wish list (games you ranked but never played here) and your weight: the average BGG weight of the tables you played against the club's, the percentage of members you play heavier than, and your average month by month (games with no weight left out). Members only.")]
+    [Description("Your own stats for a year or all time, as last computed: nights attended with your longest and current streak, games played, unique games, H-index, games played 5 and 10 times, how often you got your pick, your nominations and how many got a table, tables hosted, who you played with most (only ever shown to you), games new to you, your wish list (games you ranked but never played here) and your weight: the average BGG weight of the tables you played against the club's, the percentage of members you play heavier than, and your average month by month (games with no weight left out). Members only.")]
     public static async Task<MyStatsView> GetMyStats(
         IClubApi api,
         [Description("A year such as 2026, or \"all\" for all time; leave empty for the newest year with stats.")] string? year,

@@ -65,7 +65,7 @@ whether people got the game they voted for. That is where GameKnights is differe
 | Nights attended and streak | Count, longest and current run of weeks | Registration | Partly (sign-ups) | The hook that brings people back |
 | My games played | Count, unique, most played; fives and dimes; H-index | Seats | Yes | Martin's ask, for me |
 | My nominations | Offered, run, hit rate | Nomination, tables | Yes | For hosts |
-| Hosted and taught | Tables hosted; teaching tables | Table, Nomination.Teaching | Yes | Recognition |
+| Hosted | Tables hosted | Table | Yes | Recognition |
 | New to me | Games first played at the club, per year | Seats | Yes | Discovery |
 | Got my pick | How often I was seated at my 1st, 2nd, 3rd choice | Ballot, seats | Yes | Fairness, seen by the person it is about |
 | Most played with (P) | People I shared the most tables with; people I have never played with | Seats | Yes | Mixing; show to me only |

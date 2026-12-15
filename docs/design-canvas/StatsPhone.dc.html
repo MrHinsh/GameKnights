@@ -216,9 +216,8 @@ h2.sec{font-size:22px}
           <ul class="list"><li><span>Games offered</span><strong>{{m.offered}}</strong></li><li><span>Got a table</span><strong>{{m.run}}</strong></li><li><span>Hit rate</span><strong>{{m.hit}}%</strong></li></ul>
         </section>
         <section class="card" aria-labelledby="ht">
-          <h2 id="ht" class="sec">Hosted and taught</h2>
-          <ul class="list"><li><span>Tables hosted</span><strong>{{m.hosted}}</strong></li><li><span>Tables I taught</span><strong>{{m.taught}}</strong></li></ul>
-          <p class="help">Taught counts tables you offered as "Willing to teach".</p>
+          <h2 id="ht" class="sec">Hosted</h2>
+          <ul class="list"><li><span>Tables hosted</span><strong>{{m.hosted}}</strong></li></ul>
         </section>
         <section class="card" aria-labelledby="pw">
           <h2 id="pw" class="sec">Played with most</h2>
@@ -360,7 +359,7 @@ class Component extends DCLogic {
       top: bars(y === '2025' ? [['Cascadia', 5], ['Azul', 4], ['Wingspan', 4], ['Codenames', 3], ['Splendor', 3]] : y === '2026' ? [['Heat: Pedal to the Metal', 6], ['Ark Nova', 5], ['Cascadia', 5], ['Keyflower', 4], ['Wavelength', 3]] : [['Cascadia', 10], ['Heat: Pedal to the Metal', 9], ['Azul', 7], ['Ark Nova', 7], ['Wingspan', 6]]),
       voted: sum(35, 42), p1: pm[0], p2: pm[1], p3: pm[2], p0: pm[3], pickAria: pm[0] + '% 1st, ' + pm[1] + '% 2nd, ' + pm[2] + '% 3rd, ' + pm[3] + '% none',
       offered: sum(14, 17), run: sum(9, 12), hit: Math.round(sum(9, 12) / sum(14, 17) * 100),
-      hosted: sum(9, 12), taught: sum(4, 6),
+      hosted: sum(9, 12),
       with: [['Willow Carter', pick(11, 13) || 24], ['Jonah', pick(10, 12) || 22], ['Priya', pick(9, 10) || 19], ['Grace', pick(7, 9) || 16], ['Omar Price', pick(8, 7) || 15]].map((r, i) => ({ rk: i + 1, name: r[0], v: r[1] })),
       newCount: pick(18, 14) || 32,
       newGames: y === '2025' ? ['Cascadia', 'Lost Ruins of Arnak', 'Wavelength', 'Splendor', '7 Wonders', 'Just One'] : ['Vantage', 'Keyflower', 'Dinosaur Island', 'The Crew: Mission Deep Sea', 'Patchwork', 'Root'],

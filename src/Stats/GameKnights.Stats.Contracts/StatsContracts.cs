@@ -87,7 +87,6 @@ public sealed record MyStatsView(
     int OfferedRun,
     int HitRatePct,
     int Hosted,
-    int Taught,
     IReadOnlyList<NamedCount> PlayedWith,
     int NewGamesCount,
     IReadOnlyList<string> NewGames,
@@ -95,7 +94,7 @@ public sealed record MyStatsView(
     WeightComparison? Weight = null)
 {
     public static MyStatsView Empty(string period) => new(
-        period, [], null, false, 0, 0, 0, 0, 0, 0, 0, 0, [], PickShares.Empty, 0, 0, 0, 0, 0, 0, [], 0, [], [], WeightComparison.Empty);
+        period, [], null, false, 0, 0, 0, 0, 0, 0, 0, 0, [], PickShares.Empty, 0, 0, 0, 0, 0, [], 0, [], [], WeightComparison.Empty);
 }
 
 /// <summary>An average BGG weight for one month of one year.</summary>

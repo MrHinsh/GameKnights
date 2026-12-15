@@ -83,7 +83,7 @@ public sealed class ReadClubHistory(
 
             var signedUp = (await nights.GetRegistrationsAsync(n.Id, ct)).Select(r => r.PersonId).ToList();
             var offers = (await selection.GetOfferedGamesAsync(n.Id, ct))
-                .SelectMany(o => o.Hosts.Select(x => new Offer(o.GameId, x.Host, x.Teaching == TeachingChoice.WillingToTeach)))
+                .SelectMany(o => o.Hosts.Select(x => new Offer(o.GameId, x.Host)))
                 .ToList();
             // A host's untouched default ballot is not a vote (FR-016a).
             var votes = (await selection.GetBallotsAsync(n.Id, ct)).Where(b => !b.IsDefault && b.Ranks.Count > 0)
