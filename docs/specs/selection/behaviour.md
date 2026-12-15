@@ -33,7 +33,8 @@ a Democracy night runs.
   games. Changes are kept with Save picks or dropped with Cancel.
 - For each game listed, the voter may answer "Needs a teach" or "Knows the game".
 - Picks can be changed while voting is open. An organiser can set anyone's picks at any time.
-- A host's picks start as their own nominations, preferred first.
+- A host's picks start as their own nominations, preferred first. A night the club import brought in was never opened
+  for voting, so it counts only the ballots cast on the sheet; no default is added.
 - Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.
 
 ## Phases and messages

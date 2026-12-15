@@ -69,10 +69,17 @@ public sealed class Ballot
     /// <summary>
     /// The ballots that count (FR-016a): every cast ballot, and for each host who has not cast one,
     /// a default of their own active nominations, preferred first. Once a host saves picks, their own ballot replaces it.
+    /// A night never opened for voting (one the club import brought in) counts only the ballots cast (SC-005).
     /// </summary>
     public static IReadOnlyList<Ballot> WithHostDefaults(
-        GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations)
+        GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations,
+        bool openedForVoting = true)
     {
+        if (!openedForVoting)
+        {
+            return cast;
+        }
+
         var voted = cast.Select(b => b.PersonId).ToHashSet();
         var defaults = activeNominations
             .Where(n => !voted.Contains(n.Host))

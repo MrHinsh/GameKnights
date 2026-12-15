@@ -43,4 +43,14 @@ public class HostDefaultPicksTests
         Assert.DoesNotContain(ballots, b => b.PersonId == Voter && b.IsDefault);
         Assert.Contains(ballots, b => b.PersonId == Host && b.IsDefault && b.Ranks.SequenceEqual([C]));
     }
+
+    [Fact]
+    public void A_night_never_opened_for_voting_counts_only_the_ballots_cast()
+    {
+        var voter = Ballot.Start(Night, Voter);
+
+        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, A, true)], openedForVoting: false);
+
+        Assert.Same(voter, Assert.Single(ballots));
+    }
 }
