@@ -67,7 +67,7 @@ A member can be told, and rely on, exactly who can see their full name. Hypothes
 - Tests: `ClubLinkNameTests` (names as typed), `PrivacyTests` (stored names shown, no emails), `MyPagesTests` (menu follows a rename, phone and desktop), `SameFirstNameTests`, `McpJourneyTests`.
 
 ## Permanent names
-None.
+- API and MCP fields `name`, `names` and `hostName` (were `firstName`, `firstNames`, `hostFirstName`); approved by Martin, recorded in assessment.md.
 
 ## Decisions
 - D-1 The word "visitor" in this item means the lexicon's Visitor (welcome page, not a member); the club link audience is treated as a separate case. Settled by: the lexicon definition.
@@ -144,4 +144,22 @@ Slice reached: Step 1 Shows: true by `src/Hosts/GameKnights.Api/Screens/OpenLink
 - people: `docs/specs/rules.md`: People show everywhere by their "Your name", exactly as they typed it
 - people: `docs/guides/members.md`: Everyone sees you by your "Your name", exactly as you typed it
 - seating: `docs/specs/seating/behaviour.md`: players by their "Your name"
-- seating: `src/Seating/README.md`: each person by their "Your name"
+- library: `docs/specs/library/behaviour.md`: each person shows by their "Your name", exactly as stored
+- hosts: `docs/specs/hosts/README.md`: the person's "Your name" as a Me menu
+
+## Output done evidence
+
+Checked by hand on the test site (ssbg, version 0.0.672-agent-funny-sinoussi-930d00.22+3560375) in Martin's browser, signed in as Martin, with the club's real data:
+- Desktop, club-link night page: the one attendee shows as "MrHinsh" (the stored "Your name"), and the Me menu reads "MrHinsh". The page doesn't scroll sideways.
+- Phone (375px frame), same page: the bottom tab reads "Me". The sign-in service's name appears nowhere, and the page doesn't scroll sideways.
+- Desktop, past night of 2026-12-07 (9 tables): every player and host shows by their full "Your name", for example "Hosted by MrHinsh". The help reads "Each person by their "Your name".", and the past-nights API returns `names` and `hostName`.
+- Phone (375px frame), same past night: the tables show the same names, and the page doesn't scroll sideways.
+- Visitor (no sign-in), club-link nights list and night page: the hint "How you show to everyone with the club link…" is under the name box. No email address is in the page.
+No test data was created.
+
+## Feature check
+
+Confidence: 90%
+Reasons:
+- The automated proof passed on 3560375, the blind review found 0 open findings, and the hand check on the deployed site matched the spec on desktop and phone.
+- Not covered by hand: renaming an account on the live site, which was left out so as not to change real data. MyPagesTests covers it end to end.
