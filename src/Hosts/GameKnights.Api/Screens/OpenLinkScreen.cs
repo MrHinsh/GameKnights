@@ -356,7 +356,7 @@ public sealed class OpenLinkScreen(
 
         if (person.Kind == PersonKindDto.Account && channel == Channel.OpenLink)
         {
-            return ApiResult<HostCallView>.Fail("account-holder", $"{FirstName(person.DisplayName.Trim())} has an account, so they need to sign in to change their nominations.");
+            return ApiResult<HostCallView>.Fail("account-holder", $"{(await NightLinkViewAsync(target.Value, person, ct)).Name} has an account, so they need to sign in to change their nominations.");
         }
 
         return await action(target.Value, person.Id);
@@ -447,6 +447,13 @@ public sealed class OpenLinkScreen(
             }
 
             var shown = char.ToUpperInvariant(surname[0]) + surname[1..length];
+            if (length == surname.Length && parts.Length > 2 && rivals.Any(r => string.Equals(r, surname, StringComparison.CurrentCultureIgnoreCase)))
+            {
+                // Same first name and surname, told apart by a middle name's initial ("Anna J. Smith" beside "Anna Smith").
+                var middle = string.Join(' ', parts[1..^1].Select(m => char.ToUpperInvariant(m[0]) + "."));
+                return $"{parts[0]} {middle} {shown}";
+            }
+
             return length == surname.Length ? $"{parts[0]} {shown}" : $"{parts[0]} {shown}.";
         };
     }

@@ -48,4 +48,18 @@ public sealed class ClubLinkNameTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal("Quinn Ko.", Name(b));
         Assert.Equal("Quinn A.", Name(c));
     }
+
+    [Fact]
+    [Covers("GET", "/api/n/{link}/nights")]
+    public async Task Two_name_only_members_who_differ_only_by_a_middle_name_are_told_apart()
+    {
+        var a = (await app.Anonymous.Post($"{Link}/people", new { name = "Tamsin Orrell" }).Ok<JsonElement>()).GetProperty("id").GetGuid();
+        var b = (await app.Anonymous.Post($"{Link}/people", new { name = "Tamsin Jo Orrell" }).Ok<JsonElement>()).GetProperty("id").GetGuid();
+
+        var nights = await app.Anonymous.Get($"{Link}/nights").Ok<AttendeeNightsView>();
+        string Name(Guid id) => nights.KnownNames.Single(p => p.Id == id).Name;
+
+        Assert.NotEqual(Name(a), Name(b));
+        Assert.Equal("Tamsin J. Orrell", Name(b));
+    }
 }

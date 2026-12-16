@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using GameKnights.People.Contracts;
 using GameKnights.People.SignIn.Development;
@@ -75,9 +76,21 @@ public class McpJourneyTests(RunningApp app)
     public async Task An_assistant_sees_people_on_a_night_by_first_name_never_a_full_surname()
     {
         // #42: get_night reads the same view as the club link, so name-only members show by first name too.
+        string link;
+        using (var scope = app.Services.CreateScope())
+        {
+            link = Uri.EscapeDataString(await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(TestContext.Current.CancellationToken));
+        }
+
         await using var client = await ConnectAsync("Ellis Player");
         var (first, _) = await NightsAsync(client);
+        using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+        var added = await http.PostAsJsonAsync($"/api/n/{link}/people", new { name = "Wren Halloway" }, TestContext.Current.CancellationToken);
+        var id = (await added.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("id").GetGuid();
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
+
+        Assert.Contains(night.GetProperty("knownNames").EnumerateArray(), p => p.GetProperty("id").GetGuid() == id && p.GetProperty("name").GetString() == "Wren");
+        Assert.DoesNotContain("Halloway", night.GetRawText(), StringComparison.Ordinal);
 
         var shown = night.GetProperty("knownNames").EnumerateArray()
             .Concat(night.GetProperty("registeredPeople").EnumerateArray())
