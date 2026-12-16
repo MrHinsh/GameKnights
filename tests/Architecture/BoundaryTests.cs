@@ -285,6 +285,14 @@ public class BoundaryTests
     }
 
     [Fact]
+    public void Screens_references_only_the_API_client()
+    {
+        // FR-101-9: the shared screen parts reach the app only through the API client.
+        var ours = References(Screens).Where(r => r.StartsWith("GameKnights.", StringComparison.Ordinal)).ToList();
+        Assert.Equal([ApiClient], ours);
+    }
+
+    [Fact]
     public void The_API_client_holds_only_the_client_and_cross_capability_screen_views()
     {
         // A capability's own requests and responses live in its Contracts project.
