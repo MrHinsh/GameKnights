@@ -210,15 +210,15 @@ public sealed class ArrangeSeating(
     public const string DefaultStrategy = "ByHand";
 
     /// <summary>
-    /// The strategy Build tables opens with: the night's own (chosen when it was set up, T070, T100), else the
-    /// club's default (board 11), whichever is offered; else By hand.
+    /// The strategy Build tables opens with: the night's own (fixed when it opened, T070, T100, #55) when the club
+    /// offers it, else By hand. The club's default is never read here: a later change to it reaches only nights
+    /// opened after it.
     /// </summary>
     private async Task<string> NightStrategyAsync(GameNightId night, IEnumerable<ITableBuildingStrategy> offered, CancellationToken ct)
     {
         var list = offered.ToList();
         string? Offered(string? name) => list.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
         return Offered((await nights.GetAsync(night, ct))?.TableBuilding)
-            ?? Offered((await membership.GetClubSettingsAsync(ct)).TableBuilding)
             ?? DefaultStrategy;
     }
 
