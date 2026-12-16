@@ -68,7 +68,7 @@ public sealed class GameNight
     {
         if (TableBuilding is null && !string.IsNullOrWhiteSpace(name))
         {
-            TableBuilding = name.Trim();
+            TableBuilding = name; // the club's default as stored (FR-004a)
         }
     }
 

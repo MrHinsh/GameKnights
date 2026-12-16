@@ -31,4 +31,12 @@ public class GameNightFillTableBuildingTests
         night.FillTableBuilding(" ");
         Assert.Null(night.TableBuilding);
     }
+
+    [Fact]
+    public void The_clubs_value_is_stored_as_it_is()
+    {
+        var night = Night(null);
+        night.FillTableBuilding(" Borda ");
+        Assert.Equal(" Borda ", night.TableBuilding);
+    }
 }

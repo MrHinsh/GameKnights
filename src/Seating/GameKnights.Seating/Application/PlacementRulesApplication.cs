@@ -616,7 +616,7 @@ internal static class KeptRuleData
 /// The stored form of freezing a night's policies (#55): reads the night's series' (else the club's) list as text,
 /// lets <see cref="PolicyLevels.FreezeNight"/> freeze it, and answers the write, or none when the night has its own list.
 /// </summary>
-public static class NightPolicyFreezing
+internal static class NightPolicyFreezing
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

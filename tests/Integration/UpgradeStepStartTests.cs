@@ -33,13 +33,15 @@ public sealed class UpgradeStepStartTests : IDisposable
                 s.AddSingleton(runs);
                 s.AddScoped<IUpgradeStep, FirstStep>();
                 s.AddScoped<IUpgradeStep, SecondStep>();
+                s.AddScoped<IUpgradeStep>(sp => new FactoryStep(runs, sp, sp.GetRequiredService<GameNightsDbContext>(), sp.GetRequiredService<DatabasePreparation>()));
             }));
         _ = factory.Services;
 
-        Assert.Equal(2, runs.Count);
+        Assert.Equal(3, runs.Count);
         Assert.Single(runs, r => r.Step == nameof(FirstStep));
         Assert.Single(runs, r => r.Step == nameof(SecondStep));
-        Assert.NotEqual(runs.First().Scope, runs.Last().Scope);
+        Assert.Single(runs, r => r.Step == nameof(FactoryStep));
+        Assert.Equal(3, runs.Select(r => r.Scope).Distinct().Count());
         Assert.All(runs, r =>
         {
             Assert.True(r.TablesExist, "The database is made before a step runs.");
@@ -90,5 +92,9 @@ public sealed class UpgradeStepStartTests : IDisposable
         : RecordingStep(runs, scope, db, preparation);
 
     private sealed class SecondStep(ConcurrentBag<Run> runs, IServiceProvider scope, GameNightsDbContext db, DatabasePreparation preparation)
+        : RecordingStep(runs, scope, db, preparation);
+
+    /// <summary>A step registered by factory, not by type.</summary>
+    private sealed class FactoryStep(ConcurrentBag<Run> runs, IServiceProvider scope, GameNightsDbContext db, DatabasePreparation preparation)
         : RecordingStep(runs, scope, db, preparation);
 }
