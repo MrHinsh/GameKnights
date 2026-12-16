@@ -1,7 +1,16 @@
 ---
-purpose: Anyone holding only the club link sees name-only members by first name (surname initial only on a clash), as rules.md already requires, in the "Pick your name" list and the registered list, through the screen, the API and the MCP tools alike.
+purpose: Everyone is shown by their "Your name", exactly as stored, everywhere in the app (club link, tables, past nights, the Me menu), through the screen, the API and the MCP tools alike; the club link's name box says so.
 paths:
   - src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs
+  - src/Hosts/GameKnights.Api/Screens/SeatingScreen.cs
+  - src/Hosts/GameKnights.Api/Screens/PastNightsScreen.cs
+  - src/Hosts/GameKnights.Web/Shared/MainLayout.razor
+  - src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/**
+  - src/Seating/README.md
+  - docs/guides/**
+  - docs/specs/seating/behaviour.md
+  - tests/**
+  - src/Hosts/GameKnights.Web/wwwroot/app.css
   - tests/Api/GameNights/**
   - tests/Integration/PrivacyTests.cs
   - tests/E2E/AttendeeWithoutAccountJourneyTests.cs
@@ -35,8 +44,8 @@ Run: 62698837
 3. The same view feeds the club-link page, the API and the MCP tools (`get_night`, `list_upcoming_nights`).
 
 ## Scope
-- In: the club-link night and nights-list reads (`KnownNames`, `RegisteredPeople`, and the person returned when a name is added or registered) show every person by short name, using the existing `ShortNames` rule. One change in `OpenLinkScreen` covers the web page, the API operation and the MCP tools, which all read the same view.
-- Out: Past nights' host name and organiser full names (Q-3, Q-4: members-only and organiser audiences, not the club link; proposed follow-up); the R23 claim-card redesign (pending design); the welcome page (already shows no names).
+- In (revised, D-2): every place the app names a person shows their "Your name" as stored: club link reads (`KnownNames`, `RegisteredPeople`, participants, picks, the person returned by add and register, the account-holder refusal), published tables, past nights and the Me menu; the club link's name box says how the name is shown. Screen, API and MCP read the same views.
+- Out: the R23 claim-card redesign (pending design); the welcome page (shows no names).
 
 ## Rubber duck
 Today a visitor sees no name at all, only the next night's date, so nothing is exposed to a visitor and the question looks answered: no. What the title may be reaching for is the next audience up, and there the app is inconsistent:
@@ -49,133 +58,90 @@ So the gaps: (a) the item does not say whether "visitor" means the welcome page 
 A member can be told, and rely on, exactly who can see their full name. Hypothesis: one rule per audience (visitor, club link, member, organiser) removes today's inconsistencies. Signal: `rules.md`, the member guide and the screens, API and MCP tools agree, and a test per audience proves it.
 
 ## Vertical slice
-### Step 1: Someone holding only the club link sees name-only members by first name
-- Shows: the club link's "Pick your name" list and registered list show "Bella" (or "Bella K." on a clash), never "Bella Kirk".
-- Screen: club link nights list and night page, unchanged markup; names come from the view.
-- API: `GET` club-link nights and night operations return short names in `knownNames`/`registeredPeople`.
-- MCP: `get_night` and `list_upcoming_nights` (club-link reads) return the same view.
-- Data: not needed: names are stored whole; only what is shown changes.
-- Names: one clash set per page, everyone that page shows (name-only members, registered people and hosts), so one person reads the same in every list. Where two people share both the first name and the surname initial, the surname is lengthened until they differ ("Bella Ki." / "Bella Ko."); never the full surname unless that is the only difference left. The person returned by add and register carries the same short name the list shows. The "account-holder" refusal (`OpenLinkScreen.cs:357`) names the account holder by first name too.
-- Tests: API tests assert the JSON of both club-link reads (nights list, night) contains no name-only member's full name; tests for the clash and lengthened-initial cases; `PrivacyTests` extended to name-only members.
+### Step 1: Everyone is shown by their "Your name", everywhere
+- Shows: a person reads exactly as their "Your name" on the club link ("Pick your name", who's coming, picks), the published tables, past nights and the Me menu; after a rename ("Hannah Hughes" to "MrHinsh") only the new name shows.
+- Screen: club link pages unchanged in layout, with one hint under the name box (existing `note` style); the Me menu (`MainLayout.razor`) shows "Your name".
+- API: club-link, seating and past-night reads return the stored name (`OpenLinkScreen.ShownNames`/`ToView`).
+- MCP: `get_night` returns the same `OpenLinkView`.
+- Data: not needed: "Your name" is the stored `DisplayName`.
+- Tests: `ClubLinkNameTests` (names as typed), `PrivacyTests` (stored names shown, no emails), `MyPagesTests` (menu follows a rename, phone and desktop), `SameFirstNameTests`, `McpJourneyTests`.
 
 ## Permanent names
 None.
 
 ## Decisions
 - D-1 The word "visitor" in this item means the lexicon's Visitor (welcome page, not a member); the club link audience is treated as a separate case. Settled by: the lexicon definition.
+- D-2 (revision, Martin): "Your name" is the only name that represents a person anywhere; no shortening. Approved with the revised assessment ("Accept as written").
 
 ## Questions
-- Q-1 Is the question about the club link audience as well as the welcome-page visitor? settled: yes. The welcome page shows no names; the finding (UX-0009, 273 full names without signing in) is the club link's "Pick your name" list. Settled by: the issue's finding and `docs/specs/membership/behaviour.md`.
-- Q-2 Should name-only members show by first name on the club link? settled: yes. Settled by: `docs/specs/rules.md:166` ("On the club link and published tables, people show by first name, with their surname's initial only when someone else on the same page shares the first name"), constitution VIII and `docs/guides/members.md:102`.
-- Q-3 Past nights host full name: out of scope (members-only page, not the club link); proposed follow-up.
-- Q-4 Organiser full names in `rules.md`: out of scope (organiser audience); proposed follow-up.
-
-## Blind review responses
-- Constitution VIII: the first blind review found it out of step with rules.md. Martin approved the exact wording in this session ("Accept as written"): "a surname initial only when two names collide; where the initial is shared too, enough of the surname to tell them apart".
-- Docs reconciliation: a Bug has an assessment, not a spec, plan, data model, contracts or tasks, so `/speckit-analyze` has nothing to compare. The assessment, rules.md, members.md and constitution VIII all carry the same wording. The READMEs need no change. The only one that mentions name display is `src/Seating/README.md:32` ("first names only"), and that is still true.
-- Two people with the same full name: they cannot both exist, because a person's name is unique in the club (`docs/specs/people/README.md:26`).
-- `list_upcoming_nights` returns no person names (`NightTools.NightSummary`), so only `get_night` has names to test; `McpJourneyTests` covers it.
-- E2E pick list at phone and desktop: `SameFirstNameTests` runs at 375 and 1280 and checks the "Pick your name" rows show no full surname. `AttendeeWithoutAccountJourneyTests` checks the added name reads by first name only. The Integration `PrivacyTests` checks the club-link JSON.
-- Nights list compared with the night page: the rule applies per page ("someone else on the same page", rules.md:166). The nights list names only name-only members, so it compares only them.
+- Q-1 Is the question about the club link audience as well as the welcome-page visitor? settled: yes. Settled by: the issue's finding and `docs/specs/membership/behaviour.md`.
+- Q-2 How are people named on the club link? settled: by "Your name" as typed (D-2).
+- Q-3 Past nights' host full name: settled by D-2 (one name everywhere).
+- Q-4 Organiser full names: settled by D-2.
 
 ## Proposed follow-ups
-- Past nights shows the host's full name to members while players show by first name (`PastNightsViews.cs:33-39`); and Q24's organiser full-name allowance is not written into `rules.md`.
+None.
 
 ## Architecture check
-- Constitution VIII (Open Votes, Private Reasons): a full name on an open page would break the first-name wording; settled by Q-2 and Q-3. Today's name-only display and the host's full name on Past nights already differ from it.
-- IX Parity: any display change needs the same policy in the screen, the API operation and the MCP tool, in one commit. Not broken by a decision-only item.
-- Modular Monolith / Hexagonal: the display policy is `OpenLinkScreen.ShortNames`/`ToView` in the API host, while Past nights reuses it from another screen; a change should stay in one shared place and not be copied per module. Noted for the follow-up item, not broken by this one.
-VIII is what this fix restores; IX parity holds because screen, API and MCP share the one view; the display policy stays in `OpenLinkScreen.ShortNames`, not copied.
+- VIII: reworded with Martin's approval to "shown with each person's "Your name"".
+- IX Parity: screen, API and MCP read one view; the menu reads `GetMyAccountAsync`, the same operation as My account and `who_am_i`.
+- Modular Monolith / Hexagonal: the display rule is one function, `OpenLinkScreen.ShownNames`, used by the seating and past-night screens; not copied.
 Open findings: 0
 
 ## Principles check
-- I No Harder Than the Sheet: holds (pick list still works; names stay distinguishable).
+- I No Harder Than the Sheet: holds (people pick the name they typed).
 - II Rules, Not AI: not affected.
-- III Organisers Have the Final Say: not affected.
-- IV Keep Data Small, Keep It Fixable: holds (stored names unchanged).
+- III Organisers Have the Final Say: holds (organisers can rename a member).
+- IV Keep Data Small, Keep It Fixable: holds (no new data).
 - V Named After the Club's Work: not affected.
-- VI Help on Every Screen: not affected.
+- VI Help on Every Screen: holds (the name box now says how the name is shown).
 - VII Login Required Is Shown, Not Hidden: not affected.
-- VIII Open Votes, Private Reasons: holds (this fix restores first names on the club link).
-- IX Parity: holds (screen, API and MCP read the one view).
+- VIII Open Votes, Private Reasons: holds with the approved wording.
+- IX Parity: holds.
 - X Two Working Options at Every Extension Point: not affected.
 - XI One Club per Deployment: not affected.
-- XII Accessible on Phone and Desktop: not affected.
-- XIII No Design, No Page: not affected (no markup change).
+- XII Accessible on Phone and Desktop: holds (menu test at both widths).
+- XIII No Design, No Page: not affected (no new page or layout; one line of help text in the existing style).
 - XIV The App Carries the Workflow: not affected.
 - XV Free and Open Source: not affected.
+
 ## Spec
 
-Working spec: `specs/42-decide-whether-visitors-may-see-every-me/assessment.md` (the bug assessment the operator approves).
+Working spec: `specs/42-decide-whether-visitors-may-see-every-me/assessment.md` (revised; approved by Martin).
 
 ## Cause
 
-Cause: The first-name rule is applied by kind of person (accounts only), not as one policy for everything the club link shows. Name-only members were assumed to have typed what they want shown. Confidence: high (code read plus the item's reproduction on the test site; I did not re-run the request).
-
-The first-name rule is applied by kind of person (accounts only), not as one policy for everything the club link shows. Name-only members were assumed to have typed what they want shown. Confidence: high (code read plus the item's reproduction on the test site; I did not re-run the request).
-
+Cause: The app had two names for a person besides "Your name": a shortened first name on public pages (applied only to account holders), and the sign-in service's name in the Me menu. "Your name" is what My account promises "How you show on nights and tables", and it is already unique. Confidence: high (code read: `OpenLinkScreen.ShortNames`, `MainLayout.razor:41`).
 
 ## Proposed fix
 
-Fix: Preferred: In OpenLinkScreen, build one ShortNames clash set per page covering name-only members, registered people and hosts. Use it for KnownNames, RegisteredPeople and the person returned by add and register, and in the "account-holder" refusal. Lengthen the surname initial ("Bella Ki." / "Bella Ko.") only where first name and initial still clash. Stored names stay unchanged. One change covers screen, API and MCP, so parity holds in one commit. Record the decision in the spec (rules.md) and in the members guide; the welcome text stays unchanged (assessment.md, Decisions).
-
-**Preferred**: In `OpenLinkScreen`, build one `ShortNames` clash set per page covering name-only members, registered people and hosts. Use it for `KnownNames`, `RegisteredPeople` and the person returned by add and register, and in the "account-holder" refusal. Lengthen the surname initial ("Bella Ki." / "Bella Ko.") only where first name and initial still clash. Stored names stay unchanged. One change covers screen, API and MCP, so parity holds in one commit. Record the decision in the spec (rules.md) and in the members guide; the welcome text stays unchanged (assessment.md, Decisions).
-
-**Alternatives**:
-- Keep full names for name-only members and say so in the welcome text. This is the issue's second branch, but it contradicts rules.md and the members guide and leaves accounts and name-only members treated differently.
-- Make the list searchable (type to find) instead of listed. A larger change that needs a design, and it still exposes names.
-
-**Files likely to change**:
-- `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs`
-- `docs/specs/rules.md`, `docs/guides/members.md`, and the reconciled spec, plan and contracts (per AGENTS.md)
-- `tests/Api/GameNights/**`, `tests/Integration/PrivacyTests.cs`
-
-**Tests to add or update**:
-- API: both club-link reads (nights list, night) contain no name-only member's full name.
-- Clash and lengthened-initial cases; one person reads the same in every list on the page.
-- `PrivacyTests` extended to name-only members; a parity test covering the MCP tools.
+Fix: Show the stored "Your name" everywhere (`OpenLinkScreen.ShownNames`/`ToView`, used by the seating and past-night screens), the Me menu reads "Your name" from `GetMyAccountAsync`, the club link's name box gets a hint, and rules.md, the guides, the seating behaviour spec, the Seating README and constitution VIII say the same.
 
 ## End-to-end scenarios
-- `OpenLinkJourneyTests` (club link, no sign-in): the "Pick your name" list and registered list show "Bella" or "Bella Ki."/"Bella Ko." on a clash, never a name-only member's full name.
-- `PrivacyTests` (E2E): someone holding only the club link sees no full surname for a name-only member on the nights list or night page, at phone and desktop width.
-- `SameFirstNameTests`: two people sharing a first name read the same short name in every list on the page, and the person returned by add and register matches the list.
-- `McpJourneyTests`: `get_night` and `list_upcoming_nights` return the same short names as the club-link page and API.
+- `MyPagesTests.The_Me_menu_names_you_by_Your_name_and_follows_a_rename` at phone and desktop.
+- `SameFirstNameTests`: two people sharing a first name show by their own names, at 375 and 1280.
+- `AttendeeWithoutAccountJourneyTests`: "You're Sasha Newcomer on this device."
+- `McpJourneyTests`: `get_night` returns names as typed.
 
-Design approved: not needed: no markup or layout changes; only the name text the existing views carry changes.
+Design approved: not needed: no new page or layout; one help line in the existing `note` style, the menu shows a different name in the same place, and the filter choice list is capped at 22rem (was 34rem) so longer names stay on screen at 1280 wide.
 
 ## Code check
 Checked against main at 2acd111.
-- Club link shows name-only members by first name: not built (`OpenLinkScreen.cs` `LinkView` passes `DisplayName` whole).
-- One clash set per club-link page, lengthened initial on a shared initial: not built (`ShortNames` gives identical labels on a shared initial).
-- Returned person and account-holder refusal by short name: not built (`LinkView`; `OpenLinkScreen.cs` refusal uses `DisplayName`).
-- Rule wording in rules.md and members guide: not built.
+- Public pages shorten names (`OpenLinkScreen.ShortNames`): to change.
+- Me menu shows `User.Identity.Name` (`MainLayout.razor:41`): to change.
 
-Slice reached: Step 1 Shows: true by `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs` (`LinkViews`/`ShortNames`; proven by `tests/Api/GameNights/ClubLinkNameTests.cs`). Screen: not needed: the club-link pages show the view's names unchanged in markup; their names change through `OpenLinkScreen.cs`. API: `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs`. MCP: not needed: `NightTools.cs` returns the same `OpenLinkView`, changed in `OpenLinkScreen.cs`. Data: not needed: stored names unchanged.
+Slice reached: Step 1 Shows: true by `src/Hosts/GameKnights.Api/Screens/OpenLinkScreen.cs` (`ShownNames`/`ToView`; proven by `tests/Api/GameNights/ClubLinkNameTests.cs`) and `src/Hosts/GameKnights.Web/Shared/MainLayout.razor` (proven by `tests/E2E/MyPagesTests.cs`). Screen: `MainLayout.razor`, `GameNightPage.razor`, `NightsListPage.razor`. API: `OpenLinkScreen.cs`, `SeatingScreen.cs`, `PastNightsScreen.cs`. MCP: not needed: `NightTools.cs` returns the same `OpenLinkView`. Data: not needed: "Your name" is the stored `DisplayName`.
 
 ## Docs reconciled
-- docs/specs/: `docs/specs/rules.md` changed: First names now adds "where the initial is shared too, enough of the surname to tell them apart".
-- docs/guides/: `docs/guides/members.md` changed: "if they share the initial too, enough of your surname to tell you apart".
-- src/ READMEs: not needed: no src/ README describes name display (searched for "initial" in src/**/*.md).
+- docs/specs/: `docs/specs/rules.md` (Your name), `docs/specs/seating/behaviour.md` (players by their "Your name").
+- docs/guides/: `members.md`, `hosts.md`.
+- src/ READMEs: `src/Seating/README.md` (tables show each person by their "Your name").
 - root README.md: not needed: it does not describe name display.
+- Constitution VIII: approved wording.
+- `/speckit-analyze`: not applicable: a Bug has an assessment, not a spec, plan, data model, contracts or tasks.
 
 ## Docs updated
-- people: `docs/specs/rules.md`: where the initial is shared too, enough of the surname to tell them apart
-- people: `docs/guides/members.md`: enough of your surname to tell you apart
-
-## Output done evidence
-- Automated: full suite on d553b0c: 1,555 tests; the only 3 failures were E2E expectations of the old full names, updated and re-run (E2E 0 failed); Architecture tests pass.
-- Manual, local run of this branch (`Build.ps1 -Target Run`), signed out: added "Quinn Kirkwood", "Quinn Kowalski", "Rowan Tasker" through the club link. `knownNames` returned "Quinn Ki.", "Quinn Ko.", "Rowan"; no entry with a surname. The add call returned the short name.
-Confidence: 92%
-Reasons:
-- Cause and fix proven by API, integration and E2E tests and by hand.
-- Not yet seen on the deployed site (the gate after merge).
-
-## Feature check
-On d553b0c, run locally (`Build.ps1 -Target Run`), signed out:
-- Club link nights list, desktop (1024): works; "Pick your name" shows "Quinn Ki.", "Quinn Ko.", "Rowan"; matches the design canvas (no markup change). Screenshot taken in the session.
-- Club link night page, phone (375x812): works; "Who's coming" shows first names; "Been before? Pick your name" shows "Quinn Ki.", "Quinn Ko.", "Rowan"; matches the design canvas. Screenshot taken in the session.
-- Other journeys: not affected by this change (only name text from `OpenLinkScreen`); covered by the E2E suite, 0 failed.
-Confidence: 90%
-Reasons:
-- The two pages this change touches checked by hand at phone and desktop width.
-- The rest of the journey list relies on the E2E run, not a hand check.
+- people: `docs/specs/rules.md`: People show everywhere by their "Your name", exactly as they typed it
+- people: `docs/guides/members.md`: Everyone sees you by your "Your name", exactly as you typed it
+- seating: `docs/specs/seating/behaviour.md`: players by their "Your name"
+- seating: `src/Seating/README.md`: each person by their "Your name"

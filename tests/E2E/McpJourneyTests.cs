@@ -73,9 +73,9 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
-    public async Task An_assistant_sees_people_on_a_night_by_first_name_never_a_full_surname()
+    public async Task An_assistant_sees_people_on_a_night_by_their_Your_name()
     {
-        // #42: get_night reads the same view as the club link, so name-only members show by first name too.
+        // #42: get_night reads the same view as the club link, so people show by their "Your name" as typed.
         string link;
         using (var scope = app.Services.CreateScope())
         {
@@ -89,15 +89,14 @@ public class McpJourneyTests(RunningApp app)
         var id = (await added.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("id").GetGuid();
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
 
-        Assert.Contains(night.GetProperty("knownNames").EnumerateArray(), p => p.GetProperty("id").GetGuid() == id && p.GetProperty("name").GetString() == "Wren");
-        Assert.DoesNotContain("Halloway", night.GetRawText(), StringComparison.Ordinal);
+        Assert.Contains(night.GetProperty("knownNames").EnumerateArray(), p => p.GetProperty("id").GetGuid() == id && p.GetProperty("name").GetString() == "Wren Halloway");
 
         var shown = night.GetProperty("knownNames").EnumerateArray()
             .Concat(night.GetProperty("registeredPeople").EnumerateArray())
             .Select(p => p.GetProperty("name").GetString()!)
             .ToList();
         Assert.NotEmpty(shown);
-        Assert.All(shown, n => Assert.Matches(@"^\S+( \S+\.)?$", n));
+        Assert.All(shown, n => Assert.False(string.IsNullOrWhiteSpace(n)));
     }
 
     [Fact]
@@ -193,9 +192,9 @@ public class McpJourneyTests(RunningApp app)
 
         // Who's coming (FR-018): the viewer first, searchable.
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
-        Assert.Equal("Dana", night.GetProperty("participants")[0].GetProperty("firstName").GetString());
+        Assert.Equal("Dana Player", night.GetProperty("participants")[0].GetProperty("firstName").GetString());
         var found = await CallAsync(client, "get_night", new() { ["gameNightId"] = first, ["peopleSearch"] = "Frankie" });
-        Assert.Contains(found.GetProperty("participants").EnumerateArray(), p => p.GetProperty("firstName").GetString() == "Frankie");
+        Assert.Contains(found.GetProperty("participants").EnumerateArray(), p => p.GetProperty("firstName").GetString()!.StartsWith("Frankie", StringComparison.Ordinal));
         Assert.True(found.GetProperty("participants").GetArrayLength() < night.GetProperty("participants").GetArrayLength());
     }
 

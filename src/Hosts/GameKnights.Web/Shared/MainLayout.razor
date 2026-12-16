@@ -38,7 +38,7 @@
                 @* Stats (board 34): a header link on a wide screen, under Me on a phone. *@
                 <a href="/stats" class="areas-sub @(Path == "/stats" ? "active" : null)" aria-current="@(Path == "/stats" ? "page" : null)">Stats</a>
             }
-            <button type="button" class="link me-toggle" popovertarget="me-menu">@context.User.Identity?.Name <span aria-hidden="true">▾</span></button>
+            <button type="button" class="link me-toggle" popovertarget="me-menu">@(MyName ?? context.User.Identity?.Name) <span aria-hidden="true">▾</span></button>
         </div></header>
         <div class="nav-progress" aria-hidden="true"></div>
         <nav id="me-menu" class="me-menu" popover aria-label="Me">
@@ -144,6 +144,9 @@
     private string ClubName = "Game night";
     private string NightsHref = "/";
 
+    // The Me menu names the person by their "Your name" (rules.md, Your name; #42), not the sign-in service's name.
+    private string? MyName;
+
     /// <summary>Up to two capitals from the club's name, for the mark beside it ("Game night" → "GN").</summary>
     private string Initials => string.Concat(ClubName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Where(w => char.IsLetterOrDigit(w[0])).Take(2).Select(w => char.ToUpperInvariant(w[0])));
@@ -181,9 +184,20 @@
         {
             NightsHref = link.Link;
         }
+
+        await LoadMyNameAsync();
     }
 
-    private void Changed(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    private async Task LoadMyNameAsync()
+    {
+        if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await Api.GetMyAccountAsync() is { Ok: true, Value: { } me })
+        {
+            MyName = me.Name;
+        }
+    }
+
+    // A rename on My account shows in the menu on the next page.
+    private void Changed(object? sender, LocationChangedEventArgs e) => InvokeAsync(async () => { await LoadMyNameAsync(); StateHasChanged(); });
 
     public void Dispose() => Nav.LocationChanged -= Changed;
 }

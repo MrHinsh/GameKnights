@@ -83,7 +83,7 @@ else
             ? new PersonView(known.Id, known.Name, known.HasAccount)
             : View.SignedInAs == PersonId ? new PersonView(PersonId, "You", true) : null) is { } person)
         {
-            Who = new ParticipantView(person.Id, person.Name.Split(' ')[0], person.HasAccount, [], []);
+            Who = new ParticipantView(person.Id, person.Name, person.HasAccount, [], []);
             SignsUp = true;
         }
 

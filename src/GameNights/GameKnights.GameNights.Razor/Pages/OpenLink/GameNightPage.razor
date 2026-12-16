@@ -201,6 +201,7 @@ else
                         <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
                         <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
                     </div>
+                    <p class="note">How you show to everyone with the club link. Use a first name or nickname if you'd rather not show your surname.</p>
                     @if (View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
                     {
                         <label for="known">Been before? Pick your name</label>

@@ -98,7 +98,7 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GetByLabel("Your name", new() { Exact = true }).FillAsync("Sasha Newcomer");
         await page.GetByRole(AriaRole.Button, new() { Name = "Join", Exact = true }).ClickAsync();
 
-        await Assertions.Expect(page.GetByText("You're Sasha on this device.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("You're Sasha Newcomer on this device.")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Open ") }).First).ToBeVisibleAsync();
     }
     [Fact]

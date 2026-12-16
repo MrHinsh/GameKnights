@@ -189,7 +189,7 @@ public sealed class SeatingScreen(
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
         // What a strategy could not satisfy names people and games by id; the organiser reads names (FR-045).
         string Words(string warning) => WarningText.Resolve(warning, p => Person(p).Name, g => gameNames.GetValueOrDefault(g, "a game"));
-        var First = OpenLinkScreen.ShortNames(names);
+        var First = OpenLinkScreen.ShownNames(names);
         List<string> Firsts(IEnumerable<PersonId> ps) => ps.Select(First).Order(StringComparer.CurrentCulture).ToList();
         var ballots = voters.Ballots.ToDictionary(b => b.Voter);
         var runningGames = s.Draft.Select(t => t.GameId).ToHashSet();
@@ -376,7 +376,7 @@ public sealed class SeatingScreen(
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var tableName = TableNames(offered, await GameNamesAsync(tables.Select(t => t.GameId), ct));
         var names = await people.GetManyAsync(tables.SelectMany(t => t.Seats.Append(t.Host)), ct);
-        var First = OpenLinkScreen.ShortNames(names);
+        var First = OpenLinkScreen.ShownNames(names);
         return Public(tables, tableName, Learning(offered), First);
     }
 

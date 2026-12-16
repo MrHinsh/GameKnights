@@ -71,7 +71,7 @@ public sealed class OpenLinkScreen(
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
             settings.Name,
             list,
-            known.Select(LinkViews(known)).ToList(),
+            known.Select(ToView).ToList(),
             await SignedInAccountAsync(ct)));
     }
 
@@ -85,7 +85,7 @@ public sealed class OpenLinkScreen(
         }
 
         var added = await addNameOnly.AddAsync(name, await current.GetPersonIdAsync(), Channel.OpenLink, ct);
-        return added.IsSuccess ? ApiResult<PersonView>.Success(await LinkViewAsync(added.Value!, ct)) : Fail<PersonView>(added.Refusal!);
+        return added.IsSuccess ? ApiResult<PersonView>.Success(ToView(added.Value!)) : Fail<PersonView>(added.Refusal!);
     }
 
     public async Task<ApiResult<OpenLinkView>> GetAsync(string link, Guid night, CancellationToken ct)
@@ -107,9 +107,9 @@ public sealed class OpenLinkScreen(
         var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
         var nameOnly = await people.GetNameOnlyMembersAsync(ct);
 
-        // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, first names only.
+        // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
-        var linkView = LinkViews(names.Values.Concat(nameOnly));
+        Func<PersonSummary, PersonView> linkView = ToView;
         var First = (PersonId id) => names.TryGetValue(id, out var s) ? linkView(s).Name : "?";
         var hosting = hostIds.ToHashSet();
         var participants = registrations
@@ -200,7 +200,7 @@ public sealed class OpenLinkScreen(
         }
 
         var registered = await register.RegisterAsync(nightId.Value, added.Value!.Id, actor, Channel.OpenLink, ct);
-        return registered.IsSuccess ? ApiResult<PersonView>.Success(await NightLinkViewAsync(nightId.Value, added.Value, ct)) : Fail<PersonView>(registered.Refusal!);
+        return registered.IsSuccess ? ApiResult<PersonView>.Success(ToView(added.Value)) : Fail<PersonView>(registered.Refusal!);
     }
 
     public async Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid night, Guid personId, CancellationToken ct)
@@ -220,7 +220,7 @@ public sealed class OpenLinkScreen(
 
         // Sign-up stays open in the Host call and after Voting closes; a late sign-up has no ballot (FR-001; NM-8).
         var registered = await register.RegisterAsync(nightId.Value, person.Id, actor, channel, ct);
-        return registered.IsSuccess ? ApiResult<PersonView>.Success(await NightLinkViewAsync(nightId.Value, person, ct)) : Fail<PersonView>(registered.Refusal!);
+        return registered.IsSuccess ? ApiResult<PersonView>.Success(ToView(person)) : Fail<PersonView>(registered.Refusal!);
     }
 
     public async Task<ApiResult<bool>> WithdrawAsync(string link, Guid night, Guid personId, CancellationToken ct)
@@ -356,7 +356,7 @@ public sealed class OpenLinkScreen(
 
         if (person.Kind == PersonKindDto.Account && channel == Channel.OpenLink)
         {
-            return ApiResult<HostCallView>.Fail("account-holder", $"{(await NightLinkViewAsync(target.Value, person, ct)).Name} has an account, so they need to sign in to change their nominations.");
+            return ApiResult<HostCallView>.Fail("account-holder", $"{person.DisplayName.Trim()} has an account, so they need to sign in to change their nominations.");
         }
 
         return await action(target.Value, person.Id);
@@ -404,85 +404,14 @@ public sealed class OpenLinkScreen(
     }
     internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r);
 
-    internal static string FirstName(string displayName) => displayName.Split(' ', 2)[0];
-
     /// <summary>
-    /// The short name of each person on a page: their first name, with their surname's initial ("Bella K.") when
-    /// someone else on the same page has the same first name (UX-0007); where that initial is shared too, enough of the
-    /// surname to tell them apart ("Bella Ki.", #42). Someone with no surname stays as they are.
+    /// The name each person on a page is shown by: their "Your name", exactly as stored (rules.md, Your name; #42).
+    /// It is unique in the club, so no one needs telling apart.
     /// </summary>
-    internal static Func<PersonId, string> ShortNames(IReadOnlyDictionary<PersonId, PersonSummary> names)
-    {
-        static string[] Parts(PersonSummary p) => p.DisplayName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var byFirst = names.Values
-            .GroupBy(p => FirstName(p.DisplayName.Trim()), StringComparer.CurrentCultureIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Select(Parts).ToList(), StringComparer.CurrentCultureIgnoreCase);
-        return p =>
-        {
-            if (!names.TryGetValue(p, out var x))
-            {
-                return "?";
-            }
+    internal static Func<PersonId, string> ShownNames(IReadOnlyDictionary<PersonId, PersonSummary> names) =>
+        id => names.TryGetValue(id, out var p) ? p.DisplayName.Trim() : "?";
 
-            var parts = Parts(x);
-            if (parts.Length < 2)
-            {
-                return FirstName(x.DisplayName.Trim());
-            }
-
-            var surname = parts[^1];
-            var others = byFirst[parts[0]]
-                .Where(o => !string.Equals(string.Join(' ', o), string.Join(' ', parts), StringComparison.CurrentCultureIgnoreCase))
-                .ToList();
-            if (others.Count == 0)
-            {
-                return parts[0];
-            }
-
-            var rivals = others.Where(o => o.Length > 1).Select(o => o[^1]).ToList();
-            var length = 1;
-            while (length < surname.Length && rivals.Any(r => r.StartsWith(surname[..length], StringComparison.CurrentCultureIgnoreCase)))
-            {
-                length++;
-            }
-
-            var shown = char.ToUpperInvariant(surname[0]) + surname[1..length];
-            if (length == surname.Length && parts.Length > 2 && rivals.Any(r => string.Equals(r, surname, StringComparison.CurrentCultureIgnoreCase)))
-            {
-                // Same first name and surname, told apart by a middle name's initial ("Anna J. Smith" beside "Anna Smith").
-                var middle = string.Join(' ', parts[1..^1].Select(m => char.ToUpperInvariant(m[0]) + "."));
-                return $"{parts[0]} {middle} {shown}";
-            }
-
-            return length == surname.Length ? $"{parts[0]} {shown}" : $"{parts[0]} {shown}.";
-        };
-    }
-
-    internal static PersonView ToView(PersonSummary p) => new(p.Id.Value, p.DisplayName, p.Kind == PersonKindDto.Account);
-
-    /// <summary>
-    /// The people a club-link page shows, by short name over everyone on that page (rules.md, First names; #42), so one
-    /// person reads the same in every list on it and no full name reaches someone holding only the link.
-    /// </summary>
-    private static Func<PersonSummary, PersonView> LinkViews(IEnumerable<PersonSummary> page)
-    {
-        var all = page.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First());
-        var shortName = ShortNames(all);
-        return p => new PersonView(p.Id.Value, all.ContainsKey(p.Id) ? shortName(p.Id) : FirstName(p.DisplayName.Trim()), p.Kind == PersonKindDto.Account);
-    }
-
-    /// <summary>One person returned to the club link, named as the "Pick your name" list names them.</summary>
-    private async Task<PersonView> LinkViewAsync(PersonSummary p, CancellationToken ct) =>
-        LinkViews((await people.GetNameOnlyMembersAsync(ct)).Append(p))(p);
-
-    /// <summary>The short name the night page shows for this person: told apart from everyone that page names (its people, hosts and name-only members).</summary>
-    private async Task<PersonView> NightLinkViewAsync(GameNightId nightId, PersonSummary p, CancellationToken ct)
-    {
-        var registrations = await nights.GetRegistrationsAsync(nightId, ct);
-        var hostIds = (await selection.GetOfferedGamesAsync(nightId, ct)).SelectMany(o => o.Hosts.Select(h => h.Host));
-        var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
-        return LinkViews(names.Values.Concat(await people.GetNameOnlyMembersAsync(ct)).Append(p))(p);
-    }
+    internal static PersonView ToView(PersonSummary p) => new(p.Id.Value, p.DisplayName.Trim(), p.Kind == PersonKindDto.Account);
 
     internal static GameView ToView(GameDto g) => GameSearchHitView.ToView(g);
 

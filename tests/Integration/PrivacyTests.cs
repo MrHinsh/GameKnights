@@ -83,17 +83,8 @@ public class PrivacyTests(PrivacyApp app) : IClassFixture<PrivacyApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly string[] FullNames = ["Alex Organiser", "Blair Organiser", "Casey Host", "Dana Player", "Ellis Player"];
-
-    internal static void NoFullNamesOrEmails(string json)
-    {
-        foreach (var full in FullNames)
-        {
-            Assert.DoesNotContain(full, json, StringComparison.Ordinal);
-        }
-
-        Assert.DoesNotContain("@example", json, StringComparison.Ordinal);
-    }
+    // People show by their "Your name" (rules.md, Your name; #42), so names are not secret; emails are.
+    internal static void NoEmails(string json) => Assert.DoesNotContain("@example", json, StringComparison.Ordinal);
 
     private async Task<Guid> RegisterAsync(HttpClient http, string name)
     {
@@ -106,7 +97,7 @@ public class PrivacyTests(PrivacyApp app) : IClassFixture<PrivacyApp>
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Two_people_sharing_a_first_name_show_with_their_surnames_initial_and_never_the_surname()
+    public async Task Two_people_sharing_a_first_name_show_by_their_own_names_as_typed()
     {
         using var http = app.Client();
         var north = await RegisterAsync(http, "Bellamy Northcott");
@@ -122,27 +113,18 @@ public class PrivacyTests(PrivacyApp app) : IClassFixture<PrivacyApp>
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
 
-        // Everyone's picks (participants, and each game's pickedBy): the surname's initial only for the collision.
+        // Everyone's picks (participants, and each game's pickedBy) show each person by their "Your name" (#42).
         var participants = root.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("firstName").GetString()).ToList();
         var pickedBy = root.GetProperty("offeredGames").EnumerateArray()
             .SelectMany(g => g.GetProperty("pickedBy").EnumerateArray()).Select(p => p.GetProperty("firstName").GetString()).ToList();
         foreach (var shown in new[] { participants, pickedBy })
         {
-            Assert.Contains("Bellamy N.", shown);
-            Assert.Contains("Bellamy S.", shown);
-            Assert.DoesNotContain(shown, n => n!.Contains("Northcott", StringComparison.Ordinal) || n.Contains("Southwell", StringComparison.Ordinal));
+            Assert.Contains("Bellamy Northcott", shown);
+            Assert.Contains("Bellamy Southwell", shown);
         }
 
-        // No collision, no initial.
-        Assert.Contains("Dana", participants);
-        // No surface carries a surname, the name lists a name-only person picks themselves from included (#42).
-        Assert.DoesNotContain("Northcott", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("Southwell", json, StringComparison.Ordinal);
-        // Everyone else's picks are there with first names.
-        Assert.Contains("Dana", json, StringComparison.Ordinal);
-        NoFullNamesOrEmails(json);
+        NoEmails(json);
     }
-
     [Fact]
     [Trait("Category", "Integration")]
     public async Task An_account_holders_picks_and_registration_cannot_be_changed_through_the_club_link()
@@ -180,7 +162,7 @@ public class PublishedTablesPrivacyTests(PrivacyApp app) : IClassFixture<Privacy
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Keep_apart_pairs_are_never_readable_without_an_organiser_and_the_published_tables_name_none_and_show_first_names()
+    public async Task Keep_apart_pairs_are_never_readable_without_an_organiser_and_the_published_tables_name_none_and_show_names_as_typed()
     {
         var organiser = await app.SignedInAsync("Alex Organiser");
         var member = await app.SignedInAsync("Dana Player");
@@ -216,7 +198,7 @@ public class PublishedTablesPrivacyTests(PrivacyApp app) : IClassFixture<Privacy
         Assert.DoesNotContain("keep apart", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("keepapart", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("kept apart", json, StringComparison.OrdinalIgnoreCase);
-        PrivacyTests.NoFullNamesOrEmails(json);
+        PrivacyTests.NoEmails(json);
         organiser.Dispose();
         member.Dispose();
     }
