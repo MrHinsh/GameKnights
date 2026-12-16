@@ -19,7 +19,7 @@ public sealed record NotificationsEmailChange(string? Email);
 
 /// <summary>
 /// Where the signed-in person sits on one night: nothing until its tables are published; then their table
-/// (game, host, first names), or null when they were not seated.
+/// (game, host, people by "Your name"), or null when they were not seated.
 /// </summary>
 public sealed record MyTableView(Guid GameNightId, DateOnly Date, bool TablesPublished, PublicTableView? Table, bool Hosting);
 

@@ -193,9 +193,16 @@
 
     private async Task LoadMyNameAsync()
     {
-        if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await Api.GetMyAccountAsync() is { Ok: true, Value: { } me })
+        try
         {
-            MyName = me.Name;
+            if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await Api.GetMyAccountAsync() is { Ok: true, Value: { } me })
+            {
+                MyName = me.Name;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            // The menu keeps the name it had; a failed read never breaks the page.
         }
     }
 

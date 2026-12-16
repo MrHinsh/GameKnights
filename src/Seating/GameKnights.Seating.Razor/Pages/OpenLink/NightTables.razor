@@ -3,7 +3,7 @@
 @inject IClubApi Api
 @inject IAttendeePassReader Pass
 @* The night's published tables (board 4, docs/design-canvas/Tables.dc.html; FR-026, T238): where you're sitting
-   first, then every table, several columns on wider screens (the tables view of board 16), first names only. *@
+   first, then every table, several columns on wider screens (the tables view of board 16), each person by "Your name". *@
 
 <PageTitle>@(View is null ? "Tables" : $"Tables — {View.Date:dddd d MMMM}")</PageTitle>
 
@@ -40,7 +40,7 @@ else
     </section>
 }
 
-<p class="help" role="note"><strong>Help:</strong> These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the first names of the people at it.</p>
+<p class="help" role="note"><strong>Help:</strong> These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it, each by their "Your name".</p>
 
 @code {
     [Parameter] public string Link { get; set; } = "";
@@ -76,7 +76,7 @@ else
         Error = r.Ok ? null : r.Message;
     }
 
-    /// <summary>The viewer's own table, by their first name at a table they registered for (FR-026: first names only).</summary>
+    /// <summary>The viewer's own table, by their name at a table they registered for (FR-026; #42).</summary>
     private PublicTableView? Mine(IReadOnlyList<PublicTableView> tables)
     {
         var me = View?.Participants.FirstOrDefault(p => p.Id == Me);

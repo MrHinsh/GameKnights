@@ -32,7 +32,7 @@ public sealed class GameChoiceTools
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         [Description("Optional: only games whose name, host or a player who picked it contains this text.")] string? search = null,
         [Description("Optional complexity bands, any of: Light, Medium, Heavy, Very heavy.")] string[]? complexity = null,
-        [Description("Optional host first names; a game hosted by any of them matches.")] string[]? hosts = null,
+        [Description("Optional host names, each a host's \"Your name\"; a game hosted by any of them matches.")] string[]? hosts = null,
         [Description("Optional BGG mechanisms (for example \"Tile Placement\"); a game with any of them matches.")] string[]? mechanisms = null,
         [Description("Sort: wanted (most wanted first, the default), host or name.")] string? sort = null,
         [Description("Optional game types, any of: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames, Unclassified; a game of any of them matches.")] string[]? gameTypes = null,

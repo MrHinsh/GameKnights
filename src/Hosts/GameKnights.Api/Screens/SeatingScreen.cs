@@ -154,7 +154,7 @@ public sealed class SeatingScreen(
             d.Analyses.Select(a => new TableAnalysisView(a.Name, a.DisplayName, a.Lines.Select(l => l with { Label = Words(l.Label), Value = Words(l.Value) }).ToList())).ToList())).ToList()));
     }
 
-    /// <summary>A night's published tables as members see them through the club link: first names only, no sign-in; null until published.</summary>
+    /// <summary>A night's published tables as members see them through the club link: each person by "Your name", no sign-in; null until published.</summary>
     public async Task<IReadOnlyList<PublicTableView>?> PublishedTablesAsync(GameNightId nightId, CancellationToken ct) =>
         await published.GetPublishedAsync(nightId, ct) is { } tables ? await PublicAsync(nightId, tables, ct) : null;
 

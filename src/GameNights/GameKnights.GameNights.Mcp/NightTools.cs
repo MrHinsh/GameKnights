@@ -26,11 +26,11 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (first names only; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, and the tables once published.")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, and the tables once published.")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
-        [Description("Optional: only the people whose first name, or one of whose picks, contains this text.")] string? peopleSearch = null,
+        [Description("Optional: only the people whose name, or one of whose picks, contains this text.")] string? peopleSearch = null,
         CancellationToken ct = default)
     {
         var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
@@ -38,7 +38,7 @@ public sealed class NightTools
         string Name(Guid g) => night.OfferedGames.FirstOrDefault(o => o.Game.Id == g)?.Game.Name ?? "";
         return night with
         {
-            // The same order as the game night page (FR-018): you first, then by first name.
+            // The same order as the game night page (FR-018): you first, then by name.
             Participants = night.Participants
                 .Where(p => text.Length == 0
                     || p.FirstName.Contains(text, StringComparison.CurrentCultureIgnoreCase)
