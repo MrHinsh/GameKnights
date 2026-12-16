@@ -4,6 +4,12 @@ paths:
   - src/Hosts/GameKnights.Web/wwwroot/app.css
   - src/Hosts/GameKnights.Web/Pages/**
   - src/Hosts/GameKnights.Web/Shared/**
+  - src/Hosts/GameKnights.Web/GameKnights.Web.csproj
+  - src/Hosts/GameKnights.Screens/**
+  - src/*/GameKnights.*.Razor/*.csproj
+  - src/*/*/*/GameKnights.*.Razor/*.csproj
+  - GameKnights.slnx
+  - docs/specs/architecture.md
   - src/Hosts/GameKnights.Api/**
   - src/Hosts/GameKnights.Api.Client/**
   - src/Hosts/GameKnights.Mcp/**

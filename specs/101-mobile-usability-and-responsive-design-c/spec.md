@@ -34,7 +34,7 @@ A person on a phone can use every main page without long scrolling, sideways scr
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Members come and pick games within a screen or two (Priority: P1)
+### User Story 1 - Members come and pick games within two screens (Priority: P1)
 
 A member opens the night on a phone, says they are coming, and picks games without scrolling thousands of pixels. Covers riders T305, T313, T314.
 
@@ -44,8 +44,8 @@ A member opens the night on a phone, says they are coming, and picks games witho
 
 **Acceptance Scenarios**:
 
-1. **Given** the seeded night on a phone, **When** I open it, **Then** "I'm coming" is in the first screen.
-2. **Given** a night, **When** I join with one name field, **Then** typing shows matching club names with "last came" and one tap joins.
+- **Given** the seeded night on a phone, **When** I open it, **Then** "I'm coming" is in the first screen.
+- **Given** a night, **When** I join with one name field, **Then** typing shows matching club names with "last came" and one tap joins.
 
 ### User Story 2 - Organisers find and act on a person by search (Priority: P1)
 
@@ -55,8 +55,8 @@ Covers T306, T309, T312.
 
 **Acceptance Scenarios**:
 
-1. **Given** Members, **When** I search or choose All / New / Matches, **Then** one row per person shows, 25 or 50 per page.
-2. **Given** any compact list (Audit trail, Collection, Past nights, Nights and series), **When** I search or filter, **Then** the list shows 25 at a time and the same parameters work on its API and MCP operation.
+- **Given** Members, **When** I search, or tap All / New / Matches, **Then** one row per person shows, 25 or 50 per page.
+- **Given** any compact list (Audit trail, Collection, Past nights, Nights and series), **When** I search or filter, **Then** the list shows 25 at a time and the same parameters work on its API and MCP operation.
 
 ### User Story 3 - Forms save from one visible place; organisers work from a phone (Priority: P2)
 
@@ -66,8 +66,8 @@ Covers T307, T308, T310, T311.
 
 **Acceptance Scenarios**:
 
-1. **Given** any of the eight form pages, **When** I change a value, **Then** one Save bar is visible without scrolling.
-2. **Given** Build tables on a phone, **When** I seat a person, **Then** the ranked "Seat at…" and Undo are one tap away.
+- **Given** any of the eight form pages, **When** I change a value, **Then** one Save bar is visible without scrolling.
+- **Given** Build tables on a phone, **When** I seat a person, **Then** the ranked "Seat at…" and Undo are one tap away.
 
 ### User Story 4 - Regressions fail a test (Priority: P2)
 
@@ -75,7 +75,7 @@ Covers T315.
 
 **Acceptance Scenarios**:
 
-1. **Given** the page list, **When** the guard tests run at 320, 390 and 1280 px, **Then** any sideways overflow or phone page over its screen budget fails.
+- **Given** the page list, **When** the guard tests run at 320, 390 and 1280 px, **Then** any sideways overflow or phone page over its screen budget fails.
 
 ### Edge Cases
 
@@ -160,6 +160,8 @@ Each rider has its own checks. Every layout check is made on a phone and a deskt
 - **FR-101-6** (F6): The new parameters are optional. With none given an operation returns what it returns today, so no existing caller loses data; the pages ask for `pageSize=25`. A paged response carries `total`. A page past the end returns the last page. Exports are not paged. *Check*: contract tests with and without parameters.
 - **FR-101-7** (F7): For Stats, "draws only the active tab" means only the active tab fetches and renders its rows; the other two panels exist as empty elements with `hidden`, so each `aria-controls` target exists and is out of the accessibility tree. *Check*: `AccessibilityTests` and a test that inactive panels are empty.
 - **FR-101-8** (F8, F10): Build order is the item's six steps: shared parts and guard tests first (T307, T308, T315), then T305/T313/T314, T306, T309/T312, T310, T311. Each rider is its own commit that passes every check on its own, so one rider that cannot be finished does not hold the others; any rider not finished goes to Martin. Martin accepted the full set as one item at the WP gate on 2026-12-16.
+- **FR-101-9** (found in the build): The shared parts (`BottomSheet`, `SaveBar`, `CompactList`, `RememberedChoice`) move from `GameKnights.Web/Shared` to a new Razor class library, `src/Hosts/GameKnights.Screens`, because each capability's `.Razor` project may reference only Contracts, the SharedKernel and the API client and so cannot reach `Web`. Every `.Razor` project and `Web` reference it; it references only the API client. The boundary rule becomes "front ends reference only Contracts, the SharedKernel, the API client and Screens", in `BoundaryTests` and `docs/specs/architecture.md`. *Check*: `BoundaryTests` and `ArchitectureStyleTests` pass, and a capability page renders a `CompactList`.
+- **FR-101-10** (found in the build): A past night (`/past-nights/{past}`, 8.3 screens) and the print page (`/organiser/nights/{id}/print`, 8.6 screens) are over the 6-screen phone budget. This item brings both within budget: the past night uses `CompactList` for its tables and people, and the print page keeps its printed layout but folds each table's seats on a phone screen. *Check*: both come off the guard's `StillOverBudget` list.
 
 #### Whole item
 
@@ -169,7 +171,7 @@ Each rider has its own checks. Every layout check is made on a phone and a deskt
 
 ### Key Entities
 
-- **SaveBar / CompactList**: shared UI components in `GameKnights.Web`.
+- **SaveBar / CompactList**: shared screen parts in `GameKnights.Screens`.
 - **suggestedAccountId**: the account a name-only member probably is, computed on read; not stored.
 - **Remembered view choice**: browser-local setting for the Games / Who's coming switch and filters; not stored on the server.
 
@@ -192,4 +194,5 @@ Each rider has its own checks. Every layout check is made on a phone and a deskt
 - Browser local storage holds the remembered switch and filters, for club link attendees too. Not validated: a design choice (research R-3), checked by FR-101-3 tests when built.
 - The guard budgets are measured on the seeded club (43-person night, 275 name-only members). Validated: issue #101 audit figures; FR-101-1 adds a larger seed for overflow.
 - Permanent names confirmed by this spec: `suggestedAccountId`, `suggest_names`, `GET /api/n/{link}/people/suggest`, `search`, `filter`, `page`, `pageSize`, `SaveBar`, `CompactList`. Validated: a search of src/ finds none of these names in use.
+- New permanent names: `GameKnights.Screens` (project, `src/Hosts/GameKnights.Screens`). Validated: Martin approved the name in chat on 2026-12-16 ("Approve GameKnights.Screens"); no project of that name exists.
 - Terms such as "save bar", "compact list", "Admin page" selector and "sheet" (a bottom sheet for filters and actions) are added to the lexicon when built. Not validated: docs/specs/lexicon.md has none of them yet; added with the rider that builds each.
