@@ -28,7 +28,7 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 
 Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): the vote screen [board 2](../../docs/design-canvas/EditPicks.dc.html) and [board 3](../../docs/design-canvas/Phone.dc.html) (phone); nominating [board 7](../../docs/design-canvas/Nominate.dc.html), in place on the night's page [board 1](../../docs/design-canvas/Main.dc.html).
 
-- R01 (approved 14 December 2026) refines the vote screen: always-visible numbered ranking and direct reordering at any configured K, aligned actions, explicit Save/Cancel, and transient multiselect dismissal. Implementation remains T094/T095/T269.
+- R01 (approved 14 December 2026) refines the vote screen: always-visible numbered ranking and direct reordering at any configured K, aligned actions, explicit Save/Cancel, and transient multiselect dismissal. Bug #52 builds all of it except the multiselect dismissal, which is not built yet: the picks are a panel in the page (never laid over the games), each game has Pick, and every pick has drag, ↑, ↓ and Remove.
 - The phase banner (`GameKnights.Selection.Razor`), shown on the night's pages.
 
 ## AI assistant tools (MCP)

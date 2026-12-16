@@ -27,15 +27,15 @@ public static class ClubThemes
     public static IReadOnlyDictionary<string, string> Neutral { get; } = new Dictionary<string, string>
     {
         ["paper"] = "#f6f6f4", ["surface"] = "#ffffff", ["surface-2"] = "#ecece8", ["ink"] = "#1b1b1f", ["ink-muted"] = "#5c5c63",
-        ["bar"] = "#23262d", ["bar-ink"] = "#ffffff", ["accent"] = "#2e5aac", ["accent-ink"] = "#ffffff",
+        ["bar"] = "#23262d", ["bar-ink"] = "#ffffff", ["bar-accent"] = "#7ea6ef", ["accent"] = "#2e5aac", ["accent-ink"] = "#ffffff",
         ["accent-2"] = "#0f766e", ["accent-2-ink"] = "#ffffff", ["link"] = "#1d4fae",
-        ["ok"] = "#2d7a3e", ["warn"] = "#8a4b00", ["warn-bg"] = "#fff3df", ["no"] = "#b42318", ["no-bg"] = "#fdecea",
+        ["ok"] = "#2a7339", ["warn"] = "#8a4b00", ["warn-bg"] = "#fff3df", ["no"] = "#b42318", ["no-bg"] = "#fdecea",
     };
 
     public static IReadOnlyDictionary<string, string> Ssbg { get; } = new Dictionary<string, string>
     {
         ["paper"] = "#0b0b0b", ["surface"] = "#1a1a1a", ["surface-2"] = "#262626", ["ink"] = "#ffffff", ["ink-muted"] = "#bdbdbd",
-        ["bar"] = "#0b0b0b", ["bar-ink"] = "#ffffff", ["accent"] = "#fdb515", ["accent-ink"] = "#0b0b0b",
+        ["bar"] = "#0b0b0b", ["bar-ink"] = "#ffffff", ["bar-accent"] = "#fdb515", ["accent"] = "#fdb515", ["accent-ink"] = "#0b0b0b",
         ["accent-2"] = "#2b8fe0", ["accent-2-ink"] = "#0b0b0b", ["link"] = "#fdb515",
         ["ok"] = "#6fcf86", ["warn"] = "#f5b65a", ["warn-bg"] = "#2b2112", ["no"] = "#ff8a80", ["no-bg"] = "#2e1513",
     };
@@ -56,12 +56,14 @@ public static class ClubThemes
         ("Quiet text on cards", "ink-muted", "surface", TextAa),
         ("Text on chips and tiles", "ink", "surface-2", TextAa),
         ("Header text", "bar-ink", "bar", TextAa),
+        ("Accent text on the bar", "bar-accent", "bar", TextAa),
         ("Text on the main accent", "accent-ink", "accent", TextAa),
         ("Text on the second accent", "accent-2-ink", "accent-2", TextAa),
         ("Links on the page", "link", "paper", TextAa),
         ("Links on cards", "link", "surface", TextAa),
         ("OK on the page", "ok", "paper", TextAa),
         ("OK on cards", "ok", "surface", TextAa),
+        ("OK on chips and tiles", "ok", "surface-2", TextAa),
         ("Warnings on the page", "warn", "paper", TextAa),
         ("Warnings on their panel", "warn", "warn-bg", TextAa),
         ("Errors on the page", "no", "paper", TextAa),

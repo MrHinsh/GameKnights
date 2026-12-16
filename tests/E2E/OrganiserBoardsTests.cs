@@ -23,6 +23,10 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var stages = page.GetByRole(AriaRole.List, new() { Name = "Where the night stands" });
         await Assertions.Expect(stages.Locator(".dash-stage").Last).ToContainTextAsync("Tables announced");
         await Assertions.Expect(stages.Locator(".dash-stage-state").First).ToHaveTextAsync(new Regex("^(Closed|Open now|Not open yet)$"));
+        // R03: tonight's actions open Night control and Build tables on this same night.
+        var actions = page.GetByRole(AriaRole.Navigation, new() { Name = "Tonight's actions" });
+        await Assertions.Expect(actions.GetByRole(AriaRole.Link, new() { Name = "Night control" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/nights\?night=[0-9a-f-]{36}$"));
+        await Assertions.Expect(actions.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
 
         await Assertions.Expect(page.Locator(".dash-stat")).ToHaveCountAsync(3);
         await Assertions.Expect(page.Locator(".dash-stat.lead dt")).ToHaveTextAsync("Registered");

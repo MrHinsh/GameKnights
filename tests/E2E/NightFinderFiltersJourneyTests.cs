@@ -29,7 +29,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         // The URL changes before the vote screen replaces the night page (the night page's own live marker is still
         // there), so wait for the vote screen's own buttons: filtering the night page as it is swapped out reopened
         // nothing and the choice was never shown.
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^1st: ") }).First).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick: ") }).First).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await EveryFilterNarrowsAsync(page);
         await page.GotoAsync(app.BaseUrl + app.NightPath);

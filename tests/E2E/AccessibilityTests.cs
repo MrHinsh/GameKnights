@@ -109,17 +109,6 @@ public class AccessibilityTests(AccessibilityApp app)
         RunOnly = new RunOnlyOptions { Type = "tag", Values = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     };
 
-    /// <summary>
-    /// Violations found by the first run of these checks (2026-12-15) and reported as product bugs. A page whose only
-    /// violations are these is skipped with the reason; any other violation fails. Remove an entry once it is fixed.
-    /// </summary>
-    private static readonly Dictionary<string, string> KnownProductBugs = new()
-    {
-        ["color-contrast"] = "Text below WCAG AA contrast (the shared help note's \"Help:\", the night eyebrow and date, game facts).",
-        ["label-content-name-mismatch"] = "Buttons whose aria-label does not contain their visible text (\"Move up\", \"Close now\", \"Open now\").",
-        ["aria-valid-attr-value"] = "Stats tabs name an aria-controls panel that is not in the page.",
-    };
-
     public static TheoryData<string, bool> PublicPages => Sizes(["/", "/notice/invite-invalid", "/not-found", "/no-such-page", "/sign-in", "{link}", "{night}", "{picks}"]);
 
     public static TheoryData<string, bool> SignedInPages => Sizes([
@@ -164,16 +153,15 @@ public class AccessibilityTests(AccessibilityApp app)
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
         }
 
-        var result = await page.RunAxe(Wcag);
         static string Describe(AxeResultItem v) =>
             $"{v.Id} ({v.Impact}): {v.Help} -> {string.Join(" | ", v.Nodes.Take(3).Select(n => n.Html + " [" + string.Join("; ", n.Any.Select(c => c.Message)) + "]"))}";
-        var where = $"{path} at {page.ViewportSize?.Width}px";
-        var unknown = result.Violations.Where(v => !KnownProductBugs.ContainsKey(v.Id)).ToList();
-        Assert.True(unknown.Count == 0, $"{where}:{Environment.NewLine}{string.Join(Environment.NewLine, unknown.Select(Describe))}");
-        if (result.Violations.Length > 0)
+        // Every page passes in both club themes: the club's own (neutral in the scenario) and the dark ssbg theme.
+        foreach (var theme in new[] { "neutral", "ssbg" })
         {
-            // Only violations already reported as product bugs: skipped with the reason, until the product is fixed.
-            Assert.Skip($"Product bug ({where}): " + string.Join(" || ", result.Violations.Select(v => KnownProductBugs[v.Id] + " Found: " + Describe(v))));
+            await page.EvaluateAsync("t => document.documentElement.setAttribute('data-theme', t)", theme);
+            var result = await page.RunAxe(Wcag);
+            var where = $"{path} at {page.ViewportSize?.Width}px in the {theme} theme";
+            Assert.True(result.Violations.Length == 0, $"{where}:{Environment.NewLine}{string.Join(Environment.NewLine, result.Violations.Select(Describe))}");
         }
     }
 
