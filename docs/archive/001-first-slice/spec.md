@@ -755,7 +755,7 @@ paper.
   change their settings. Before opening, order inherits from the parent; on opening the night MUST freeze its policy order and settings. A later club reorder MUST NOT change it. An organiser MAY explicitly change that night's order (Q01, 2026-12-13). Groups shown: Keep apart always; Newcomers
   when NewcomerNights is 1 or more; Teaching when any series uses a teaching choice; and any policy
   that is on. "Manage pairs (n)" MUST expand in place; "Mark new" leaves the page for Members (board
-  10). One "Save policies" and "Cancel" save or discard the page; pairs save at once. Fairness
+  10). The page saves and discards through the shared save bar ("Save policies" and "Cancel", FR-055f); pairs save at once. Fairness
   (feature 002) is not built here, so it MUST NOT show until feature 002 builds it.
 - **FR-045**: Every table building strategy MUST use the rules that are on. By hand: a hard rule
   MUST show as a warning on the seat and a soft rule as a hint. Borda: a seat a hard rule blocks
@@ -1000,6 +1000,14 @@ paper.
   yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current
   look, only to a browser with no name. Each night MUST show its phase, its close time and "you're
   hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn.
+- **FR-055f** (design: [board S1](../../design-canvas/options/save-bar/SaveBar.dc.html)): (Decided 2026-12-16.) Every
+  form saved by a button (Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups,
+  Series) MUST use one shared save bar in place of its own Save buttons: hidden until something
+  changes, then "{n} unsaved changes" with Cancel and "Save {thing}" (for example "Save policies"), sticky at the bottom of the form and never covering
+  the focused field; each changed setting marked "Changed"; one Save for everything changed on the page,
+  using the page's existing operations; "Saved ✓" on success; when a part fails, the parts that saved stop counting as changed and the bar stays with the failed parts, their reason and their values kept;
+  Cancel restores the saved values; leaving with unsaved changes asks to save, leave or stay. Actions that
+  save at once are unchanged. A changed notifications email still needs confirming (FR-027b).
 - **FR-055b** (design: [navigation layout C](../../design-canvas/navigation/project/OptionC.dc.html), [board 1](../../design-canvas/Main.dc.html)): (Decided 2026-12-10, like the sheet.) The default view MUST be the current night:
   arriving by the club link, at Home for a person whose club link is known, or through Nights, when
   exactly one night is active that night's page MUST be shown directly; when two or more are

@@ -55,7 +55,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 
 | # | Board | File | Built as | Approved by Martin | Status |
 |---|-------|------|----------|--------------------|--------|
-| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 | Current |
+| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 | Current; its two Saves become one on the shared save bar (board S1, T307) |
 | 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (decided 2026-12-10; `/me/emails` redirects there), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 | Current |
 | 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved"; 21 v3, awaiting approval (2026-12-11): adds the approved Game type filter and chips, and the footer; 21 v4 DRAFT (2026-12-11): Want to play view and toggle | Current (holds v3, awaiting approval, and the v4 DRAFT) |
 | 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | `/stats` (decided 2026-12-11); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note. 34 / 34b NEW (approved by Martin 2026-12-11): My collection tab. 34 / 34b NEW (approved by Martin 2026-12-11, not built): Attendance per night has a y-axis (0, 30, 60, gridline at 30) and no x-axis, the range in its heading, and a bar's date and count on hover or tap. 34 / 34b NEW (approved by Martin 2026-12-11, not built): "Your weight" on the Me tab, from weight option 4 | Approved by Martin 2026-12-11 | Current |
@@ -81,6 +81,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 | Current |
 | 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current; laid out as board 10b (NEW, approved 2026-12-16, not built) |
 | 10b | Members: search first, merges suggested (phone and desktop) | [options/members/Members.dc.html](options/members/Members.dc.html) | `/organiser/members`: the layout of board 10 on a phone and on desktop (FR-042, T306); board 10's actions and rules stand | Approved by Martin 2026-12-16: "Approve as drawn" | T306 NEW (approved 2026-12-16, not built) |
+| S1 | One save bar for every form (shared) | [options/save-bar/SaveBar.dc.html](options/save-bar/SaveBar.dc.html) | The save bar on Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups, and Series (FR-055f, T307) | Approved by Martin 2026-12-16: "Approve as drawn" | T307 NEW (approved 2026-12-16, not built) |
 | 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
 
 ### 7. System admin
@@ -206,7 +207,7 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   opens; it turns policies on or off and changes their settings, in the club's order. Groups shown:
   Keep apart always; Newcomers when NewcomerNights is 1 or more; Teaching when any series uses a
   teaching choice; any policy that is on. "Manage pairs (n)" expands in place; "Mark new" leaves the
-  page and stays on Members (board 10). One "Save policies" and "Cancel"; pairs save at once. The
+  page and stays on Members (board 10). "Save policies" and "Cancel" are on the shared save bar (board S1); pairs save at once. The
   host's table-teach switch is `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, tool
   `set_table_teach` (T221). Item 18.8: fairness stays hidden, since it is feature 002's and not built.
 - **"Are you one of these people?"** (no board; decided by Martin 2026-12-10,
@@ -305,6 +306,17 @@ Decided by Martin 2026-12-11, on later boards and layout:
   desktop Merge… (the same picker) and Mark new stay on each row; 25 a page on a phone, 50 on desktop, with
   "Show more"; "Add a name-only member" is a button that opens the field; the help is one line with a link.
   The suggested match is decided by Membership and returned with the members list (`GET /api/members`, `list_members`); the rest is layout only.
+- **Board S1, the shared save bar** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055f](../archive/001-first-slice/spec.md), [T307](../archive/001-first-slice/tasks.md)): every form that saves
+  on a button has one bar instead of its own Save buttons. It is hidden until something changes, then reads
+  "{n} unsaved changes" with Cancel and Save {thing}, sticky at the bottom of the form (above the tab bar on a
+  phone, at the foot of the content column on desktop), with scroll padding so a focused field is never under
+  it. Each edited setting shows "Changed". Save saves every changed part of the page together (My account's
+  You and Notifications email; Club settings' defaults and welcome page), then shows "Saved ✓" briefly; if a
+  part fails, the parts that saved stop counting and the bar stays with the failed parts and their reason, nothing lost. Cancel restores every value. Leaving with unsaved
+  changes asks: Save and leave, Leave without saving, or Stay. A changed notifications email still needs
+  confirming ("Check your inbox to confirm"). Actions that save at once (Manage pairs, Reset link, Members'
+  merges and roles) keep doing so. Every board's own Save buttons on these pages give way to the bar.
 - **Boards35–36b, newcomer guidance**: historical source boards; revised R08 remains pending. Attendance first, hidden provenance, configured/manual times and the stable night-ID guide route are settled in design/spec (FR-062/T265).
 - **Board 22 v3, My account** (approved by Martin 2026-12-11): sign-in is handled by Auth0 and identified by the
   Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or
