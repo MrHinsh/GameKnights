@@ -15,6 +15,6 @@ foreach ($k in 'Refining>Refined', 'Specifying>Specified') {
     }
 }
 $j | ConvertTo-Json -Depth 30 | Set-Content $p -Encoding utf8
-Import-Module ./.specify/extensions/engineering-checks/workflow/Workflow.psm1 -Force
+Import-Module ./.specify/extensions/workflow-gates/workflow/Workflow.psm1 -Force
 $null = Get-WorkflowConfig
 git commit -m "Workflow: directToMain off; a principles conflict refuses the gate without an approved exception" -- $p
