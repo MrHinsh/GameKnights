@@ -674,7 +674,7 @@ table.audit .fact { font-size: .82rem; color: var(--ink); background: var(--surf
 .filter { position: relative; }
 .filter > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
 .filter[open] > summary { background: var(--bar); color: var(--bar-ink); }
-.filter .choices { position: absolute; z-index: 30; top: calc(100% + .3rem); left: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; display: flex; flex-wrap: wrap; gap: .3rem; width: max-content; max-width: min(34rem, 90vw); max-height: 20rem; overflow: auto; }
+.filter .choices { position: absolute; z-index: 30; top: calc(100% + .3rem); left: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; display: flex; flex-wrap: wrap; gap: .3rem; width: max-content; max-width: min(22rem, 90vw); max-height: 20rem; overflow: auto; }
 .choice[aria-pressed="true"], .pick[aria-pressed="true"] { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-2-ink); }
 .pick.p1[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .pick.p3[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }

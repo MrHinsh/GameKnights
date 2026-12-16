@@ -66,7 +66,7 @@
                 }
                 @foreach (var g in PickerGroups())
                 {
-                    <p class="picked"><span class="@($"pill p{Math.Min(g.Key, 4)}")">@Ordinals[Math.Min(g.Key, Ordinals.Length) - 1]</span> @string.Join(", ", g.Select(p => p.FirstName))</p>
+                    <p class="picked"><span class="@($"pill p{Math.Min(g.Key, 4)}")">@Ordinals[Math.Min(g.Key, Ordinals.Length) - 1]</span> @string.Join(", ", g.Select(p => p.Name))</p>
                 }
             </div>
         }

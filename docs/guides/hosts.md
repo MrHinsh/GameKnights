@@ -53,7 +53,7 @@ On your games you can see how many voters said they need a teach. You see the nu
 You are seated at your own table when your game runs. The organiser decides which games run, using everyone's
 picks, and publishes the tables. If none of your games runs, you are seated like any other player.
 
-When the tables are published, your table shows its players by first name.
+When the tables are published, your table shows its players by their "Your name".
 
 **Table teach.** You can turn table teach on or off for your own table. It tells the organiser's seating rules
 whether to prefer seating people who need a teach with you.

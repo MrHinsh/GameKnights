@@ -13,8 +13,8 @@ public sealed record SeatingTableView(
     public bool BelowMinimum => Seats.Count < MinPlayers;
 }
 
-/// <summary>A table as members see it: game and first names only, with how the game is learned and its tutorial link (FR-012a, FR-012b).</summary>
-public sealed record PublicTableView(int TableNo, string GameName, string HostFirstName, IReadOnlyList<string> FirstNames, string? Teaching = null, string? TutorialLink = null);
+/// <summary>A table as members see it: game and people by "Your name", with how the game is learned and its tutorial link (FR-012a, FR-012b).</summary>
+public sealed record PublicTableView(int TableNo, string GameName, string HostName, IReadOnlyList<string> Names, string? Teaching = null, string? TutorialLink = null);
 
 /// <summary>The publish review (FR-025): who was told, who is unseated, short tables and each seat that breaks a hard rule ("Ann at Brass: Keep-apart pairs").</summary>
 public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum, IReadOnlyList<string>? Breaks = null);
@@ -38,7 +38,7 @@ public sealed record BoardView(
 /// </summary>
 public sealed record BoardItemView(string Kind, string Icon, string Text, int? TableNo, Guid? FixPerson, string? Fix, IReadOnlyList<string> Names);
 
-/// <summary>One offered game on Points and voters by game: its points, whether it runs, and first names by place.</summary>
+/// <summary>One offered game on Points and voters by game: its points, whether it runs, and names by place.</summary>
 public sealed record OfferPointsView(
     Guid OfferId, string GameName, PersonView Host, decimal Points, bool Runs,
     IReadOnlyList<string> First, IReadOnlyList<string> Second, IReadOnlyList<string> Third, IReadOnlyList<string> Ok);
@@ -67,7 +67,7 @@ public sealed record ProposalView(
     Guid Id, string Strategy, int? GamesToRun, DateTimeOffset At, IReadOnlyList<ProposalTableView> Tables, int Seated,
     IReadOnlyList<string> Unseated, IReadOnlyList<string> Warnings, int FirstChoices);
 
-/// <summary>One table of a kept draft: its game, host and first names.</summary>
+/// <summary>One table of a kept draft: its game, host and people's names.</summary>
 public sealed record ProposalTableView(int TableNo, string GameName, string Host, IReadOnlyList<string> Players);
 
 /// <summary>A placement rule's result on one seat: a hard rule's warning or a soft rule's hint (FR-045).</summary>

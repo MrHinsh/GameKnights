@@ -8,7 +8,7 @@
 
 <section aria-labelledby="mine" class="panel picks-panel">
     @* The signed-in viewer's own name is given as "You": "Your picks", never "You's picks" (#51). *@
-    <h1 id="mine">@(Who.FirstName == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.FirstName}'s picks")</h1>
+    <h1 id="mine">@(Who.Name == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.Name}'s picks")</h1>
     <p>Choose up to @View.MaxRanks @(View.MaxRanks == 1 ? "game" : "games"), best first.@(View.ShowOkMarks ? " You can also mark games OK" + (View.ShowNoMarks ? " or Not for me." : ".") : "")@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
     @if (Who.PicksAreDefault && !_changed)
     {
@@ -77,7 +77,7 @@
         <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="SaveBallot">Save picks</button>
         <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
     </div>
-    <p>@Who.FirstName can't come? <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">Withdraw from this night</button></p>
+    <p>@Who.Name can't come? <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">Withdraw from this night</button></p>
 </section>
 @code {
     [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;

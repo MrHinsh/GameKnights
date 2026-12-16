@@ -35,7 +35,7 @@ and weight, how it is learned, and who is bringing it. Hover over or tap a card 
 You can search, filter (for example by game type) and sort the list.
 
 **Who's coming and their picks** shows everyone signed up and what they picked. Picks are open: everyone with the
-club link can see them, by first name.
+club link can see them, by their "Your name".
 
 ## Picking your games
 
@@ -56,7 +56,7 @@ Your picks do not choose the games on their own. The organiser uses everyone's p
 ## Finding your table
 
 When the organiser publishes the tables, they appear on the night's page. Each table shows its game, its host, the
-players by first name, how the game is learned, and a tutorial link if the host added one.
+players by their "Your name", how the game is learned, and a tutorial link if the host added one.
 
 If the organiser changes your seat later, the tables update when they publish again.
 
@@ -99,7 +99,7 @@ can see nights, sign up, pick games and ask where you are sitting.
 
 ## Your privacy
 
-- Others see your first name, with your surname's initial only if someone else shares your first name.
+- Everyone sees you by your "Your name", exactly as you typed it. Use a first name or nickname if you'd rather not show your surname.
 - Your picks are open to everyone with the club link.
 - Whether you need a game taught is seen only by you and the organisers.
 - Organisers cannot open or change your account settings.

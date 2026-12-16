@@ -8,7 +8,7 @@ public partial interface IClubApi
 {
     /// <summary>
     /// Past nights, newest first, a page at a time. Search matches a game, a host or a player (any part of a name);
-    /// year keeps one year; game and person (a first name) narrow the list as before.
+    /// year keeps one year; game and person (part of a name) narrow the list as before.
     /// </summary>
     Task<ApiResult<PastNightsView>> GetPastNightsAsync(
         string? game = null, string? person = null, int page = 1, string? search = null, int? year = null, CancellationToken ct = default);

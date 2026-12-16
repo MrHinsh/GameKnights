@@ -93,6 +93,51 @@ public class MyPagesTests(RunningApp app)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task The_Me_menu_names_you_by_Your_name_and_follows_a_rename(bool phone)
+    {
+        // #42: "Your name" is the only name that represents a person; the menu does not use the sign-in service's name.
+        var page = await SignInAsync("Dana Player", "/me", phone);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var menu = phone ? page.Locator(".tabbar button[popovertarget='me-menu']") : page.Locator(".topbar .me-toggle");
+        var renamed = phone ? "Dana P (phone)" : "Dana P (desk)";
+        var form = page.GetByRole(AriaRole.Form, new() { Name = "You" });
+        try
+        {
+            if (!phone)
+            {
+                await Assertions.Expect(menu).ToContainTextAsync("Dana Player");
+            }
+
+            await page.GetByLabel("Your name").FillAsync(renamed);
+            await form.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+            await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
+            await page.GotoAsync(app.BaseUrl + "/past-nights");
+            await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
+            if (phone)
+            {
+                // On a phone the tab bar's Me shows no name, and nothing on the page names Dana the old way.
+                await Assertions.Expect(menu).ToHaveTextAsync("Me");
+                await Assertions.Expect(page.GetByText("Dana Player")).ToHaveCountAsync(0);
+            }
+            else
+            {
+                await Assertions.Expect(menu).ToContainTextAsync(renamed);
+            }
+            await NoSideScrollAsync(page);
+        }
+        finally
+        {
+            await page.GotoAsync(app.BaseUrl + "/me");
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+            await page.GetByLabel("Your name").FillAsync("Dana Player");
+            await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+            await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task A_member_sets_and_clears_their_BGG_username_on_My_account(bool phone)
     {
         var page = await SignInAsync("Dana Player", "/me", phone);
