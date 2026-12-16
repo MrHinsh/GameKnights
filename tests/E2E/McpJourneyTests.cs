@@ -192,9 +192,9 @@ public class McpJourneyTests(RunningApp app)
 
         // Who's coming (FR-018): the viewer first, searchable.
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
-        Assert.Equal("Dana Player", night.GetProperty("participants")[0].GetProperty("firstName").GetString());
+        Assert.Equal("Dana Player", night.GetProperty("participants")[0].GetProperty("name").GetString());
         var found = await CallAsync(client, "get_night", new() { ["gameNightId"] = first, ["peopleSearch"] = "Frankie" });
-        Assert.Contains(found.GetProperty("participants").EnumerateArray(), p => p.GetProperty("firstName").GetString()!.StartsWith("Frankie", StringComparison.Ordinal));
+        Assert.Contains(found.GetProperty("participants").EnumerateArray(), p => p.GetProperty("name").GetString()!.StartsWith("Frankie", StringComparison.Ordinal));
         Assert.True(found.GetProperty("participants").GetArrayLength() < night.GetProperty("participants").GetArrayLength());
     }
 

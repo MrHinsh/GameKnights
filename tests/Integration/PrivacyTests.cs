@@ -114,9 +114,9 @@ public class PrivacyTests(PrivacyApp app) : IClassFixture<PrivacyApp>
         var root = doc.RootElement;
 
         // Everyone's picks (participants, and each game's pickedBy) show each person by their "Your name" (#42).
-        var participants = root.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("firstName").GetString()).ToList();
+        var participants = root.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToList();
         var pickedBy = root.GetProperty("offeredGames").EnumerateArray()
-            .SelectMany(g => g.GetProperty("pickedBy").EnumerateArray()).Select(p => p.GetProperty("firstName").GetString()).ToList();
+            .SelectMany(g => g.GetProperty("pickedBy").EnumerateArray()).Select(p => p.GetProperty("name").GetString()).ToList();
         foreach (var shown in new[] { participants, pickedBy })
         {
             Assert.Contains("Bellamy Northcott", shown);

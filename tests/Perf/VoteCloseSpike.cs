@@ -111,7 +111,7 @@ public sealed class VoteCloseSpike : IAsyncLifetime
         // Everyone's picks are on the night.
         using var check = NewClient();
         using var doc = JsonDocument.Parse(await check.GetStringAsync(NightApi, Ct));
-        var participants = doc.RootElement.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("firstName").GetString()).ToHashSet();
+        var participants = doc.RootElement.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToHashSet();
         Assert.All(Enumerable.Range(1, Voters), i => Assert.Contains($"Spike{i:D2}", participants));
     }
 
@@ -153,7 +153,7 @@ public sealed class VoteCloseSpike : IAsyncLifetime
             {
                 foreach (var p in arr.EnumerateArray())
                 {
-                    var shown = p.TryGetProperty("firstName", out var f) ? f.GetString() : p.TryGetProperty("name", out var n) ? n.GetString() : null;
+                    var shown = p.TryGetProperty("name", out var f) ? f.GetString() : p.TryGetProperty("name", out var n) ? n.GetString() : null;
                     if (shown == name && p.TryGetProperty("id", out var id) && id.TryGetGuid(out var g))
                     {
                         return g;

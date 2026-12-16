@@ -14,7 +14,7 @@ public sealed record SeatingTableView(
 }
 
 /// <summary>A table as members see it: game and people by "Your name", with how the game is learned and its tutorial link (FR-012a, FR-012b).</summary>
-public sealed record PublicTableView(int TableNo, string GameName, string HostFirstName, IReadOnlyList<string> FirstNames, string? Teaching = null, string? TutorialLink = null);
+public sealed record PublicTableView(int TableNo, string GameName, string HostName, IReadOnlyList<string> Names, string? Teaching = null, string? TutorialLink = null);
 
 /// <summary>The publish review (FR-025): who was told, who is unseated, short tables and each seat that breaks a hard rule ("Ann at Brass: Keep-apart pairs").</summary>
 public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum, IReadOnlyList<string>? Breaks = null);

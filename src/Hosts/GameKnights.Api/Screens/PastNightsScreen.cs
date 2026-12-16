@@ -127,13 +127,13 @@ public sealed class PastNightsScreen(
 
     private static bool Finds(PastNightView night, IReadOnlyList<TableDto> tables, IReadOnlyDictionary<PersonId, PersonSummary> names, string search) =>
         night.Tables.Any(t => t.GameName.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-            || t.FirstNames.Append(t.HostFirstName).Any(f => f.Contains(search, StringComparison.CurrentCultureIgnoreCase)))
+            || t.Names.Append(t.HostName).Any(f => f.Contains(search, StringComparison.CurrentCultureIgnoreCase)))
         || tables.SelectMany(Everyone).Any(p => names.TryGetValue(p, out var x) && x.DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase));
 
     private static bool Matches(PastNightView night, string? game, string? person) =>
         (game is null && person is null)
         || night.Tables.Any(t =>
             (game is null || t.GameName.Contains(game, StringComparison.OrdinalIgnoreCase))
-            && (person is null || t.HostFirstName.Contains(person, StringComparison.OrdinalIgnoreCase)
-                || t.FirstNames.Any(f => f.Contains(person, StringComparison.OrdinalIgnoreCase))));
+            && (person is null || t.HostName.Contains(person, StringComparison.OrdinalIgnoreCase)
+                || t.Names.Any(f => f.Contains(person, StringComparison.OrdinalIgnoreCase))));
 }

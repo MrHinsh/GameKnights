@@ -132,7 +132,7 @@ public sealed class OpenLinkScreen(
                 var pickedBy = ballots.Values
                     .Where(b => b.Ranks.Contains(o.GameId) && names.ContainsKey(b.PersonId))
                     .Select(b => new PickerView(First(b.PersonId), b.Ranks.ToList().IndexOf(o.GameId) + 1))
-                    .OrderBy(p => p.Position).ThenBy(p => p.FirstName)
+                    .OrderBy(p => p.Position).ThenBy(p => p.Name)
                     .ToList();
                 return new OfferedGameView(
                     ToView(g),

@@ -17,7 +17,7 @@ public sealed record PastNightView(
     Guid GameNightId, DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, string Status,
     IReadOnlyList<PublicTableView> Tables, int People = 0)
 {
-    public int Seated => Tables.Sum(t => t.FirstNames.Count);
+    public int Seated => Tables.Sum(t => t.Names.Count);
 }
 
 /// <summary>

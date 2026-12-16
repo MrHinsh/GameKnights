@@ -321,7 +321,7 @@ public sealed class PublishTablesTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.False(draft.HasUnpublishedChanges);
         Assert.NotNull(draft.PublishedAt);
         // What members see: game, and each person by their "Your name" (rules.md, Your name; #42).
-        Assert.All(draft.Preview, t => Assert.All(t.FirstNames, n => Assert.False(string.IsNullOrWhiteSpace(n) || n == "?")));
+        Assert.All(draft.Preview, t => Assert.All(t.Names, n => Assert.False(string.IsNullOrWhiteSpace(n) || n == "?")));
 
         var again = await app.Organiser.Post($"{N}/seating/publish").Ok<PublishView>();
         Assert.False(again.First);

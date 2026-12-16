@@ -3,7 +3,7 @@ namespace GameKnights.Selection.Contracts;
 public sealed record PhaseView(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string State);
 
 /// <summary>Someone who picked a game, and at what position (1 = first). Votes are open (FR-018).</summary>
-public sealed record PickerView(string FirstName, int Position);
+public sealed record PickerView(string Name, int Position);
 
 /// <summary>
 /// A ballot to save. <c>Teach</c> is optional: per listed game, "NeedsTeach" or "KnowsGame"; when given, a

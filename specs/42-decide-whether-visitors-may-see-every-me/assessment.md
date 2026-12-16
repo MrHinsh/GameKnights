@@ -97,4 +97,6 @@ Constitution VIII, first sentence:
 
 ## Permanent names
 
-None.
+- API and MCP field `name` (was `firstName`) on who's coming (`ParticipantView`) and who picked a game (`PickerView`).
+- API and MCP fields `names` and `hostName` (were `firstNames` and `hostFirstName`) on published tables (`PublicTableView`).
+Approved by Martin in this session ("Accept as written").

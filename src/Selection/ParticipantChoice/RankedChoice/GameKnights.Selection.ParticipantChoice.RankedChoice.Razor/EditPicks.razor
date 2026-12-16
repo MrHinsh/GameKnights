@@ -7,7 +7,7 @@
 
 <section aria-labelledby="mine" class="picks-bar">
     @* The signed-in viewer's own name is given as "You": "Your picks", never "You's picks" (#51). *@
-    <h1 id="mine">@(Who.FirstName == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.FirstName}'s picks")</h1>
+    <h1 id="mine">@(Who.Name == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.Name}'s picks")</h1>
     <p>Tap @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
     @if (Who.PicksAreDefault && !_changed)
     {
@@ -37,7 +37,7 @@
     <div class="row">
         <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="SaveBallot">Save picks</button>
         <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
-        <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.FirstName can't come</button>
+        <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.Name can't come</button>
     </div>
 
     <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="() => _changed = true" Busy="Busy" />

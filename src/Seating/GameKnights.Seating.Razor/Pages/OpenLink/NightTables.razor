@@ -31,7 +31,7 @@ else
         <section class="your-table" aria-labelledby="yours">
             <p id="yours" class="eyebrow">You're at</p>
             <p class="your-game">Table @mine.TableNo: @mine.GameName</p>
-            <p class="note">Hosted by @mine.HostFirstName</p>
+            <p class="note">Hosted by @mine.HostName</p>
         </section>
     }
     <section aria-labelledby="tables">
@@ -80,6 +80,6 @@ else
     private PublicTableView? Mine(IReadOnlyList<PublicTableView> tables)
     {
         var me = View?.Participants.FirstOrDefault(p => p.Id == Me);
-        return me is null ? null : tables.FirstOrDefault(t => t.FirstNames.Contains(me.FirstName) || t.HostFirstName == me.FirstName);
+        return me is null ? null : tables.FirstOrDefault(t => t.Names.Contains(me.Name) || t.HostName == me.Name);
     }
 }

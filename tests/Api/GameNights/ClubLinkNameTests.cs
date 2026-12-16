@@ -28,7 +28,7 @@ public sealed class ClubLinkNameTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Contains(nights.KnownNames, p => p.Id == id && p.Name == "Rowan T");
         Assert.Contains(night.KnownNames, p => p.Id == id && p.Name == "Rowan T");
         Assert.Contains(night.RegisteredPeople, p => p.Id == id && p.Name == "Rowan T");
-        Assert.Contains(night.Participants, p => p.Id == id && p.FirstName == "Rowan T");
+        Assert.Contains(night.Participants, p => p.Id == id && p.Name == "Rowan T");
     }
 
     [Fact]

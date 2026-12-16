@@ -41,10 +41,10 @@ public sealed class NightTools
             // The same order as the game night page (FR-018): you first, then by name.
             Participants = night.Participants
                 .Where(p => text.Length == 0
-                    || p.FirstName.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+                    || p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                     || p.Picks.Any(g => Name(g).Contains(text, StringComparison.CurrentCultureIgnoreCase)))
                 .OrderByDescending(p => p.Id == night.SignedInAs)
-                .ThenBy(p => p.FirstName, StringComparer.CurrentCulture)
+                .ThenBy(p => p.Name, StringComparer.CurrentCulture)
                 .ToList(),
         };
     }
