@@ -16,7 +16,7 @@ public sealed class FreezeOpenNightPolicies(IGameNightQueries nights, IPlacement
     {
         var all = await repo.GetAllAsync(ct);
         var writes = (await nights.GetOpenAsync(ct))
-            .SelectMany(n => PolicyLevels.OnOpening(all, n.Id, n.SeriesId).Concat(PolicyLevels.FreezeNight(all, n.Id, n.SeriesId)))
+            .SelectMany(n => PolicyLevels.OnOpening(all, n.Id, n.SeriesId).Concat(NightPolicyFreezing.Writes(all, n.Id, n.SeriesId)))
             .ToList();
         foreach (var (key, value) in writes)
         {

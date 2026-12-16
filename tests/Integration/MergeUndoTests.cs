@@ -125,6 +125,9 @@ public sealed class MergeUndoTests : IDisposable
             Assert.Contains($"plan:{_clash.Value}:proposals", kept.Keys);
             Assert.Contains(_from.Value.ToString(), kept[$"plan:{_clash.Value}:proposals"], StringComparison.OrdinalIgnoreCase);
         }
+
+        await HandleAsync(new NameClaimUndone(_to, _from, _other));
+        Assert.Equal(0, _planSaves); // each handler commits once, through the one Seating context
     }
 
     [Fact]
@@ -163,9 +166,12 @@ public sealed class MergeUndoTests : IDisposable
 
         using (var db = Seating())
         {
-            await new RepointPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock, new SeatingRepository(db)).HandleAsync(e, default);
+            await new RepointPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock, CountingSaves.Wrap<ISeatingRepository>(new SeatingRepository(db), () => _planSaves++)).HandleAsync(e, default);
         }
     }
+
+    /// <summary>Saves made through the plans repository by the placement-data handlers: none, as each commits once (#55).</summary>
+    private int _planSaves;
 
     private async Task HandleAsync(NameClaimUndone e)
     {
@@ -191,7 +197,7 @@ public sealed class MergeUndoTests : IDisposable
 
         using (var db = Seating())
         {
-            await new UndoMergedPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock, new SeatingRepository(db)).HandleAsync(e, default);
+            await new UndoMergedPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock, CountingSaves.Wrap<ISeatingRepository>(new SeatingRepository(db), () => _planSaves++)).HandleAsync(e, default);
         }
     }
 
@@ -254,5 +260,30 @@ public sealed class MergeUndoTests : IDisposable
         _membership.Dispose();
         _selection.Dispose();
         _seating.Dispose();
+    }
+}
+/// <summary>Forwards every call to the real repository, counting each SaveAsync.</summary>
+public class CountingSaves : DispatchProxy
+{
+    private object _inner = null!;
+    private Action _saved = null!;
+
+    public static T Wrap<T>(T inner, Action saved) where T : class
+    {
+        var proxy = Create<T, CountingSaves>();
+        var counting = (CountingSaves)(object)proxy;
+        counting._inner = inner;
+        counting._saved = saved;
+        return proxy;
+    }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        if (targetMethod!.Name == "SaveAsync")
+        {
+            _saved();
+        }
+
+        return targetMethod.Invoke(_inner, args);
     }
 }

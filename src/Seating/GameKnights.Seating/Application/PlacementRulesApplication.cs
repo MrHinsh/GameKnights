@@ -498,7 +498,7 @@ public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDoma
         var all = await repo.GetAllAsync(cancellationToken);
         var night = domainEvent.GameNightId;
         var writes = PolicyLevels.OnOpening(all, night, domainEvent.SeriesId).ToList();
-        writes.AddRange(PolicyLevels.FreezeNight(all, night, domainEvent.SeriesId));
+        writes.AddRange(NightPolicyFreezing.Writes(all, night, domainEvent.SeriesId));
 
         foreach (var (key, value) in writes)
         {
@@ -546,8 +546,8 @@ public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMer
         }
 
         records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
+        // One commit: the settings, the plans and the merge record share the one SeatingDbContext.
         await repo.SaveAsync(cancellationToken);
-        await plans.SaveAsync(cancellationToken);
     }
 }
 
@@ -581,8 +581,8 @@ public sealed class UndoMergedPlacementData(IPlacementSettingsRepository repo, I
         }
 
         record.UndoneAt = clock.GetUtcNow();
+        // One commit: the settings, the plans and the merge record share the one SeatingDbContext.
         await repo.SaveAsync(cancellationToken);
-        await plans.SaveAsync(cancellationToken);
     }
 }
 
@@ -610,4 +610,26 @@ internal static class KeptRuleData
     private sealed record Row(Guid Proposal, List<PairRow> KeepApart, List<Guid> Newcomers);
 
     private sealed record PairRow(Guid Id, Guid PersonA, Guid PersonB);
+}
+
+/// <summary>
+/// The stored form of freezing a night's policies (#55): reads the night's series' (else the club's) list as text,
+/// lets <see cref="PolicyLevels.FreezeNight"/> freeze it, and answers the write, or none when the night has its own list.
+/// </summary>
+public static class NightPolicyFreezing
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static IReadOnlyList<(string Key, string? Value)> Writes(IReadOnlyDictionary<string, string> stored, GameNightId night, Guid? series)
+    {
+        if (PolicyLevels.NightDiffers(stored, night))
+        {
+            return [];
+        }
+
+        var text = PolicyLevels.Series(stored, series ?? PolicyLevels.SeriesOfNight(stored, night));
+        var parent = string.IsNullOrWhiteSpace(text) ? [] : JsonSerializer.Deserialize<List<PlacementRuleChoice>>(text, Json) ?? [];
+        var frozen = PolicyLevels.FreezeNight(parent, name => stored.GetValueOrDefault($"rule:{name}:settings"));
+        return [(PolicyLevels.NightKey(night), JsonSerializer.Serialize(frozen, Json))];
+    }
 }

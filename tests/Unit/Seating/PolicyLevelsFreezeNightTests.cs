@@ -1,3 +1,5 @@
+using GameKnights.Seating.Application;
+using GameKnights.Seating.Contracts;
 using GameKnights.Seating.Domain;
 using GameKnights.SharedKernel;
 
@@ -23,7 +25,7 @@ public class PolicyLevelsFreezeNightTests
             ["rule:NewcomersOffHeavyGames:settings"] = """{"weightLimit":2.5}""",
         };
 
-        var writes = PolicyLevels.FreezeNight(stored, _night, _series);
+        var writes = NightPolicyFreezing.Writes(stored, _night, _series);
 
         var (key, value) = Assert.Single(writes);
         Assert.Equal(PolicyLevels.NightKey(_night), key);
@@ -37,8 +39,8 @@ public class PolicyLevelsFreezeNightTests
     public void A_one_off_night_freezes_the_clubs_list_and_one_with_no_list_anywhere_freezes_an_empty_one()
     {
         var club = new Dictionary<string, string> { ["rules"] = """[{"name":"KeepApart","on":true}]""" };
-        Assert.Equal("""[{"name":"KeepApart","on":true,"settings":null}]""", Assert.Single(PolicyLevels.FreezeNight(club, _night, null)).Value);
-        Assert.Equal("[]", Assert.Single(PolicyLevels.FreezeNight(new Dictionary<string, string>(), _night, null)).Value);
+        Assert.Equal("""[{"name":"KeepApart","on":true,"settings":null}]""", Assert.Single(NightPolicyFreezing.Writes(club, _night, null)).Value);
+        Assert.Equal("[]", Assert.Single(NightPolicyFreezing.Writes(new Dictionary<string, string>(), _night, null)).Value);
     }
 
     [Fact]
@@ -51,7 +53,7 @@ public class PolicyLevelsFreezeNightTests
             [PolicyLevels.SeriesKey(_series)] = """[{"name":"KeepApart","on":false}]""",
         };
 
-        Assert.Equal("""[{"name":"KeepApart","on":false,"settings":null}]""", Assert.Single(PolicyLevels.FreezeNight(stored, _night, null)).Value);
+        Assert.Equal("""[{"name":"KeepApart","on":false,"settings":null}]""", Assert.Single(NightPolicyFreezing.Writes(stored, _night, null)).Value);
     }
 
     [Fact]
@@ -64,6 +66,15 @@ public class PolicyLevelsFreezeNightTests
         };
 
         Assert.True(PolicyLevels.NightDiffers(stored, _night));
-        Assert.Empty(PolicyLevels.FreezeNight(stored, _night, _series));
+        Assert.Empty(NightPolicyFreezing.Writes(stored, _night, _series));
+    }
+    [Fact]
+    public void The_domain_freezes_a_typed_list_filling_each_policys_missing_settings_from_the_club()
+    {
+        IReadOnlyList<PlacementRuleChoice> parent = [new("KeepApart", true, null), new("NewcomersOffHeavyGames", false, "own")];
+
+        var frozen = PolicyLevels.FreezeNight(parent, name => name == "KeepApart" ? "club" : "unused");
+
+        Assert.Equal([new("KeepApart", true, "club"), new("NewcomersOffHeavyGames", false, "own")], frozen);
     }
 }
