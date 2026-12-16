@@ -128,6 +128,15 @@ function Invoke-Setup {
         if ($needsContainers) { $problems += $containerProblem }
         else { Write-Host "  note $containerProblem (not needed for -Target $Target)" -ForegroundColor DarkYellow }
     }
+    if ($Target -eq 'Deploy') {
+        # Only main is ever deployed: a clean checkout whose commit is exactly origin/main.
+        & git fetch --quiet origin main
+        $head = (& git rev-parse HEAD).Trim()
+        $main = (& git rev-parse origin/main).Trim()
+        if ($head -ne $main) { $problems += "Deploy refused: only main is deployed. HEAD is $head, origin/main is $main." }
+        elseif (& git status --porcelain --untracked-files=no) { $problems += 'Deploy refused: the checkout has uncommitted changes; only main as committed is deployed.' }
+        else { Write-Host "  ok  Deploying origin/main ($main)" }
+    }
     if ($Target -in 'Plan', 'Deploy', 'Smoke') {
         if (-not (Test-Command 'az')) { $problems += 'Azure CLI not found. Install it: https://aka.ms/installazurecli' }
         else {
