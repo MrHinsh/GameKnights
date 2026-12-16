@@ -4,6 +4,7 @@ using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel.Events;
 using GameKnights.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
@@ -201,7 +202,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         Assert.True(made.IsSuccess, made.Refusal?.Message);
         var night = made.Value!.Id;
         var offered = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, ct))[0].GameId;
-        var nominated = await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(night, offered, true, null, null), organiser, organiser, ct);
+        var nominated = await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(night, offered, true, null, null), organiser, organiser, Channel.SignedIn, ct);
         Assert.True(nominated.IsSuccess, nominated.Refusal?.Message);
         // The night's phases are set up from its opened event, through the outbox.
         for (var i = 0; i < 100 && (await sp.GetRequiredService<ISelectionQueries>().GetPhasesAsync(night, ct)).Count == 0; i++)

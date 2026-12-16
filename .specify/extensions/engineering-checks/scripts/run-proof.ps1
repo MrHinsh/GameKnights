@@ -21,7 +21,7 @@ $cur0 = Join-Path $Root '.specify/items/current.json'
 $id0 = if (Test-Path $cur0) { "$((Get-Content $cur0 -Raw | ConvertFrom-Json).number)" } else { '' }
 if ($id0) {
     $p0 = & (Get-Module Workflow) { param($r, $i) $script:StoreRoot = $r; Get-StoredProof $i } (Resolve-Path $Root).Path $id0
-    if ($p0 -and "$($p0['sha'])") {
+    if ($p0 -and "$($p0['sha'])" -and -not ($p0.Contains('full') -and -not $p0['full'])) {
         $said = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'code-changed.ps1') -From "$($p0['sha'])" -To $head0 -Root $Root 2>&1
         if ($LASTEXITCODE -eq 0) { "end-to-end proof for #$id0 stands: $said"; exit 0 }
         "$said"
@@ -44,4 +44,9 @@ if ($env:SPECKIT_INTEGRATION_CLAUDE_EXTRA_ARGS) {
 Push-Location $Root
 try { & pwsh -NoProfile -Command $cmd; $code = $LASTEXITCODE } finally { Pop-Location }
 if ($code -ne 0) { Write-Error "the end-to-end proof failed (exit $code): fix the change and run the step again"; exit 1 }
+# A proof command that does not record itself (GameKnights' Build.ps1, say) is recorded here, so it stands until code changes.
+if ($id0) {
+    $p1 = & (Get-Module Workflow) { param($r, $i) $script:StoreRoot = $r; Get-StoredProof $i } (Resolve-Path $Root).Path $id0
+    if (-not $p1 -or "$($p1['sha'])" -ne $head0) { & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'record-proof.ps1') -Id $id0 -Summary "run-proof.ps1: $cmd passed" -Root $Root }
+}
 exit 0

@@ -7,7 +7,8 @@
    uses them (hidden on a night that starts as STV, FR-016b); teach answers and Save come after the games (FR-016, FR-033). *@
 
 <section aria-labelledby="mine" class="panel picks-panel">
-    <h1 id="mine">@Who.FirstName's picks</h1>
+    @* The signed-in viewer's own name is given as "You": "Your picks", never "You's picks" (#51). *@
+    <h1 id="mine">@(Who.FirstName == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.FirstName}'s picks")</h1>
     <p>Choose up to @View.MaxRanks @(View.MaxRanks == 1 ? "game" : "games"), best first.@(View.ShowOkMarks ? " You can also mark games OK" + (View.ShowNoMarks ? " or Not for me." : ".") : "")@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
     @if (Who.PicksAreDefault && !_changed)
     {

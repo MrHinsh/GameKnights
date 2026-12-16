@@ -34,6 +34,9 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - A series repeats every 1 to 8 weeks on a weekday, or monthly on a weekday (first to fourth, or last).
 - It has a name, times, a first and optional last night, a venue, an optional attendee limit, and its own phase
   schedule or the club's.
+- It may also have its own selection mode, table building strategy and table limit, from those the club offers;
+  empty means the club's. They are set through the API or the `edit_series` tool. The Series screen does not show
+  them, and saving a series there keeps them as they are.
 - Creating a series opens its next night at once. After that the minute worker opens the next night once the
   series has no open night from today on.
 - A date can be skipped, with an optional reason shown beside it, and put back.

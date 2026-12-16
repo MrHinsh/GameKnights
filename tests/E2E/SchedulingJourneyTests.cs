@@ -4,6 +4,7 @@ using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.People.SignIn.Development;
 using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel.Events;
 using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -136,7 +137,7 @@ public class SchedulingJourneyTests(FreshApp app)
         using (var scope = app.Services.CreateScope())
         {
             var game = await scope.ServiceProvider.GetRequiredService<IFindAGame>().GetOrFetchAsync(266192, TestContext.Current.CancellationToken);
-            await scope.ServiceProvider.GetRequiredService<INominate>().NominateAsync(new NominateRequest(night, game.Value!.Id, true, null, null), app.Organiser, TestContext.Current.CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<INominate>().NominateAsync(new NominateRequest(night, game.Value!.Id, true, null, null), app.Organiser, app.Organiser, Channel.SignedIn, TestContext.Current.CancellationToken);
         }
 
         // The club link shows the night; an attendee adds their name.

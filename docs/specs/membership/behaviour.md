@@ -49,6 +49,8 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, or the app), newest
   first, 50 to a page, with Previous and Next.
 - Filters: night, person (who did it or whom it was about), kind, and a date range in the club's local dates.
+- Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),
+  preferred marks (`NominationPreferred`), changes and withdrawals, each with the channel it was made through.
 - Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the
   assistant are returned only when asked for with `expand`.
 
