@@ -145,9 +145,9 @@
 
 **Independent Test**: widen one page deliberately; the guard fails. Open a page that errors; the guard fails.
 
-- [ ] T055 [US4] Add `tests/E2E/ResponsiveGuardTests.cs` reusing the `AccessibilityTests` page lists: open every page at 320x568, 390x844 and 1280x800 on the seeded club; wait for network idle and the page's loaded marker; fail on `scrollWidth > clientWidth`, on an empty page or an error notice, and on a phone page taller than its budget (night page, Members, Build tables 4 screens; others 6) (FR-315-1, FR-101-1, research R-7).
-- [ ] T056 [US4] Add the large seed (120 attendees, 60-character game titles, 40-character names) and run the overflow check on it for the night page and Build tables (FR-101-1, FR-101-2). Depends on T055.
-- [ ] T057 [US4] Prove the guard fails: a test case that widens one page and one that serves an empty page, both asserted to fail (FR-101-1 check). Depends on T055.
+- [X] T055 [US4] Add `tests/E2E/ResponsiveGuardTests.cs` reusing the `AccessibilityTests` page lists: open every page at 320x568, 390x844 and 1280x800 on the seeded club; wait for network idle and the page's loaded marker; fail on `scrollWidth > clientWidth`, on an empty page or an error notice, and on a phone page taller than its budget (night page, Members, Build tables 4 screens; others 6) (FR-315-1, FR-101-1, research R-7).
+- [X] T056 [US4] Add the large seed (120 attendees, 60-character game titles, 40-character names) and run the overflow check on it for the night page and Build tables (FR-101-1, FR-101-2). Depends on T055.
+- [X] T057 [US4] Prove the guard fails: a test case that widens one page and one that serves an empty page, both asserted to fail (FR-101-1 check). Depends on T055.
 - [ ] T058 [US4] In `ResponsiveGuardTests`, keep one named list of pages still over budget; each rider in Phases 3 to 5 removes its pages from that list in its own commit; the list is empty before the item is done. Nothing is silently skipped (AGENTS.md: find it, fix it).
 
 **Checkpoint**: guard green on every listed page at all three widths.
