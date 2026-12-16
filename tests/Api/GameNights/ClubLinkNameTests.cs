@@ -32,6 +32,28 @@ public sealed class ClubLinkNameTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
+    [Covers("PUT", "/api/me/account")]
+    public async Task A_renamed_account_holder_shows_on_the_club_link_by_the_new_name_only()
+    {
+        var before = await app.As(app.Ellis).Get("/api/me/account").Ok<JsonElement>();
+        var old = before.GetProperty("name").GetString()!;
+        // Ellis comes along, signed in, so the night names them (already coming is fine).
+        await app.As(app.Ellis).Post($"{Link}/nights/{app.Night.Value}/registrations", new { personId = app.Ellis.Value });
+        try
+        {
+            await app.As(app.Ellis).Put("/api/me/account", new { name = "MrEllis", bggUsername = (string?)null }).Ok<JsonElement>();
+
+            var json = (await app.Anonymous.Get($"{Link}/nights/{app.Night.Value}/").Ok<JsonElement>()).GetRawText();
+            Assert.Contains("MrEllis", json, StringComparison.Ordinal);
+            Assert.DoesNotContain(old, json, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await app.As(app.Ellis).Put("/api/me/account", new { name = old, bggUsername = (string?)null }).Ok<JsonElement>();
+        }
+    }
+
+    [Fact]
     [Covers("GET", "/api/n/{link}/nights")]
     public async Task People_who_share_a_first_name_are_shown_by_their_own_names_unchanged()
     {

@@ -113,7 +113,16 @@ public class MyPagesTests(RunningApp app)
             await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
             await page.GotoAsync(app.BaseUrl + "/past-nights");
             await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
-            await Assertions.Expect(page.Locator(".topbar .me-toggle")).ToContainTextAsync(renamed);
+            if (phone)
+            {
+                // On a phone the tab bar's Me shows no name, and nothing on the page names Dana the old way.
+                await Assertions.Expect(menu).ToHaveTextAsync("Me");
+                await Assertions.Expect(page.GetByText("Dana Player")).ToHaveCountAsync(0);
+            }
+            else
+            {
+                await Assertions.Expect(menu).ToContainTextAsync(renamed);
+            }
             await NoSideScrollAsync(page);
         }
         finally
