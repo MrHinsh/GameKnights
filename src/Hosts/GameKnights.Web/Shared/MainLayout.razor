@@ -38,7 +38,7 @@
                 @* Stats (board 34): a header link on a wide screen, under Me on a phone. *@
                 <a href="/stats" class="areas-sub @(Path == "/stats" ? "active" : null)" aria-current="@(Path == "/stats" ? "page" : null)">Stats</a>
             }
-            <button type="button" class="link me-toggle" popovertarget="me-menu">@(MyName ?? context.User.Identity?.Name) <span aria-hidden="true">▾</span></button>
+            <button type="button" class="link me-toggle" popovertarget="me-menu">@(MyName ?? "Me") <span aria-hidden="true">▾</span></button>
         </div></header>
         <div class="nav-progress" aria-hidden="true"></div>
         <nav id="me-menu" class="me-menu" popover aria-label="Me">
