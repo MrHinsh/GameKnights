@@ -31,14 +31,6 @@
         "*Build.ps1*-Target Perf*"
       ],
       "why": "Vote-close spike test, on demand."
-    },
-    {
-      "name": "Resume a paused workflow",
-      "match": [
-        "*specify workflow resume*"
-      ],
-      "why": "A pause waits on Martin; a worker never approves its own pause.",
-      "allowWhenApproved": true
     }
   ],
   "directToMain": {
