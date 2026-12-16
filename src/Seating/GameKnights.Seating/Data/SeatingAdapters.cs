@@ -95,7 +95,23 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
         v => DraftToJson(v).GetHashCode(StringComparison.Ordinal),
         v => v.ToList());
 
-    private sealed record ProposalRow(Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, List<TableRow> Tables, List<string> Warnings, bool Adopted = false);
+    /// <summary>A proposal as stored; <see cref="Snapshot"/> is absent from proposals built before #55, which read as null.</summary>
+    private sealed record ProposalRow(Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, List<TableRow> Tables, List<string> Warnings, bool Adopted = false,
+        SnapshotRow? Snapshot = null);
+
+    private sealed record SnapshotRow(RuleDataRow RuleData);
+
+    private sealed record RuleDataRow(List<PairRow> KeepApart, List<Guid> Newcomers);
+
+    private sealed record PairRow(Guid Id, Guid PersonA, Guid PersonB);
+
+    private static SnapshotRow? Row(SeatingSnapshot? s) => s is null ? null : new(new(
+        s.RuleData.KeepApart.Select(p => new PairRow(p.Id, p.PersonA.Value, p.PersonB.Value)).ToList(),
+        s.RuleData.Newcomers.Select(p => p.Value).ToList()));
+
+    private static SeatingSnapshot? Snapshot(SnapshotRow? r) => r?.RuleData is not { } d ? null : new(new(
+        (d.KeepApart ?? []).Select(p => new KeepApartPairDto(p.Id, new PersonId(p.PersonA), new PersonId(p.PersonB))).ToList(),
+        (d.Newcomers ?? []).Select(p => new PersonId(p)).ToList()));
 
     private static TableRow Row(TableDto t) => new(t.TableNo, t.GameId.Value, t.Host.Value, t.MinPlayers, t.MaxPlayers, t.Seats.Select(p => p.Value).ToList());
 
@@ -103,11 +119,11 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
         new(r.TableNo, new GameId(r.GameId), new PersonId(r.Host), r.MinPlayers, r.MaxPlayers, r.Seats.Select(p => new PersonId(p)).ToList());
 
     internal static string ProposalsToJson(List<Proposal> v) =>
-        JsonSerializer.Serialize(v.Select(p => new ProposalRow(p.Id, p.Strategy, p.GamesToRun, p.Seed, p.At, p.Tables.Select(Row).ToList(), p.Warnings.ToList(), p.Adopted)));
+        JsonSerializer.Serialize(v.Select(p => new ProposalRow(p.Id, p.Strategy, p.GamesToRun, p.Seed, p.At, p.Tables.Select(Row).ToList(), p.Warnings.ToList(), p.Adopted, Row(p.Snapshot))));
 
     internal static List<Proposal> ProposalsFromJson(string json) =>
         (string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<List<ProposalRow>>(json))?
-            .Select(r => new Proposal(r.Id, r.Strategy, r.GamesToRun, r.Seed, r.At, r.Tables.Select(Dto).ToList(), r.Warnings, r.Adopted))
+            .Select(r => new Proposal(r.Id, r.Strategy, r.GamesToRun, r.Seed, r.At, r.Tables.Select(Dto).ToList(), r.Warnings, r.Adopted, Snapshot(r.Snapshot)))
             .ToList() ?? [];
 
     private static readonly ValueComparer<List<Proposal>> ProposalsComparer = new(

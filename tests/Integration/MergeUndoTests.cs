@@ -76,6 +76,10 @@ public sealed class MergeUndoTests : IDisposable
             plan.SetGames([new TableGame(_game, _from, 2, 4), new TableGame(_game2, _other, 2, 4)]);
             plan.Seat(_to, 2);
             plan.Publish([_from, _to, _other], Now);
+            // A proposal that names the name-only person in the rule data it was built with (#55).
+            plan.Keep("Borda", null, 1, Now, new GameKnights.Seating.Contracts.TableProposal([], null), new SeatingSnapshot(new ProposalRuleData(
+                [new GameKnights.Seating.Contracts.KeepApartPairDto(Guid.NewGuid(), _from, _other)], [_from, _other])));
+            plan.Keep("ByHand", null, 1, Now, new GameKnights.Seating.Contracts.TableProposal([], null));
             db.Add(plan);
             db.SaveChanges();
             var repo = new PlacementSettingsRepository(db);
@@ -101,6 +105,26 @@ public sealed class MergeUndoTests : IDisposable
         await HandleAsync(new NameClaimUndone(_to, _from, _other));
 
         Assert.Equal(before, await StateAsync());
+    }
+
+    [Fact]
+    public async Task A_merge_repoints_a_proposals_rule_data_and_keeps_it_as_it_was_for_undo()
+    {
+        await HandleAsync(new PeopleMerged(_from, _to, _to, Channel.SignedIn));
+
+        using (var db = Seating())
+        {
+            var plan = await db.Set<SeatingPlan>().SingleAsync(TestContext.Current.CancellationToken);
+            var data = plan.Proposals[0].Snapshot!.RuleData;
+            Assert.False(data.Names(_from));
+            Assert.Equal([_to, _other], data.Newcomers);
+            Assert.Equal((_to, _other), (data.KeepApart[0].PersonA, data.KeepApart[0].PersonB));
+            Assert.Null(plan.Proposals[1].Snapshot);
+            var record = await new MergeRecords<RepointPlacementData>(db).FindAsync(_from, _to, TestContext.Current.CancellationToken);
+            var kept = JsonSerializer.Deserialize<Dictionary<string, string>>(record!.Payload, MergeJson.Options)!;
+            Assert.Contains($"plan:{_clash.Value}:proposals", kept.Keys);
+            Assert.Contains(_from.Value.ToString(), kept[$"plan:{_clash.Value}:proposals"], StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
@@ -139,7 +163,7 @@ public sealed class MergeUndoTests : IDisposable
 
         using (var db = Seating())
         {
-            await new RepointPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock).HandleAsync(e, default);
+            await new RepointPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock, new SeatingRepository(db)).HandleAsync(e, default);
         }
     }
 
@@ -167,7 +191,7 @@ public sealed class MergeUndoTests : IDisposable
 
         using (var db = Seating())
         {
-            await new UndoMergedPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock).HandleAsync(e, default);
+            await new UndoMergedPlacementData(new PlacementSettingsRepository(db), new MergeRecords<RepointPlacementData>(db), _clock, new SeatingRepository(db)).HandleAsync(e, default);
         }
     }
 
@@ -199,6 +223,7 @@ public sealed class MergeUndoTests : IDisposable
             var plan = await db.Set<SeatingPlan>().SingleAsync(TestContext.Current.CancellationToken);
             state.Add(plan.Draft.Select(t => new { t.TableNo, t.Host, t.Seats }).ToList());
             state.Add(plan.Published!.Select(t => new { t.TableNo, t.Host, t.Seats }).ToList());
+            state.Add(plan.Proposals.Select(p => new { p.Id, p.Snapshot?.RuleData.KeepApart, p.Snapshot?.RuleData.Newcomers }).ToList());
             state.Add(await new PlacementSettingsRepository(db).GetAllAsync(default));
         }
 

@@ -196,14 +196,24 @@ public sealed class ArrangeSeating(
             : runs.Propose(input with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
         var analyses = chosen.Analyses ?? [];
 
-        DraftAnalysesDto Analyse(Guid? proposal, string by, IReadOnlyList<TableDto> draft) => new(proposal, by,
-            analyses.Select(a => new TableAnalysisDto(a.Name, a.Description.Name, a.Analyse(new TableAnalysisInput(input, draft, forecast)))).ToList());
+        // A proposal is analysed with the rule data it was built with (#55, FR-005); one built before reads it as it
+        // is now. The draft uses its adopted proposal's while unchanged by hand, else as it is now.
+        async Task<DraftAnalysesDto> AnalyseAsync(Guid? proposal, string by, IReadOnlyList<TableDto> draft, SeatingSnapshot? built)
+        {
+            var with = built is not null && placement is IProposalRuleData rules
+                ? input with { Rules = await rules.ForNightAsync(night, input.Ballots, built.RuleData, ct) }
+                : input;
+            return new(proposal, by,
+                analyses.Select(a => new TableAnalysisDto(a.Name, a.Description.Name, a.Analyse(new TableAnalysisInput(with, draft, forecast)))).ToList());
+        }
 
-        return Result<TableAnalysesDto>.Ok(new TableAnalysesDto(night,
-        [
-            Analyse(null, "Draft", plan.DraftView),
-            .. plan.Proposals.Select(p => Analyse(p.Id, p.Strategy, p.Tables)),
-        ]));
+        List<DraftAnalysesDto> drafts = [await AnalyseAsync(null, "Draft", plan.DraftView, plan.HandChanges == 0 ? plan.AdoptedProposal?.Snapshot : null)];
+        foreach (var p in plan.Proposals)
+        {
+            drafts.Add(await AnalyseAsync(p.Id, p.Strategy, p.Tables, p.Snapshot));
+        }
+
+        return Result<TableAnalysesDto>.Ok(new TableAnalysesDto(night, drafts));
     }
 
     /// <summary>The default strategy for slice 1 (FR-019): By hand; Borda is offered.</summary>
@@ -418,7 +428,9 @@ public sealed class ArrangeSeating(
             var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
             var now = clock.GetUtcNow();
             var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = games, Seed = seed });
-            var kept = plan.Keep(option.Name, games, seed, now, proposal);
+            // The proposal keeps the rule data it was built with, so its analyses never move (#55, FR-005).
+            var snapshot = placement is IProposalRuleData rules ? new SeatingSnapshot(await rules.RuleDataAsync(night, ct)) : null;
+            var kept = plan.Keep(option.Name, games, seed, now, proposal, snapshot);
             warnings = proposal.Warnings ?? [];
             if (adopt && plan.Draft.Count == 0)
             {
