@@ -14,7 +14,8 @@
 - Alternatives: server-side preference (adds stored data, Principle IV); cookies (sent on every request).
 
 ## R-4 Paging shape
-- Decision: optional `search`, `filter`, `page` (1-based), `pageSize` (25 or 50; others clamped to 50). No parameters means today's response. Paged responses add `total`, `page`, `pageSize`; a page past the end returns the last page. Exports are not paged.
+- Decision: optional `search`, `filter`, `page` (1-based), `pageSize` (25 or 50; any other size is refused with 400). No parameters means today's response. Paged responses add `total`, `page`, `pageSize`; a page past the end returns the last page. Exports are not paged.
+- Placement (T008): `Paging` and `PagedResult<T>` in `GameKnights.Api.Client/Screens` (the shared screen views; the boundary test keeps other shapes out of the client), which the API screens, the MCP tools and every page already reference; each capability still searches and filters its own rows and the screen pages them, so no capability reads another's internals. A page size other than 25 or 50 is refused (400, code `page-size`), as tasks T008 says, not clamped.
 - Rationale: FR-101-6; `/api/audit` and `/api/collection` already take `page`/`pageSize`-like parameters, so this extends the existing pattern.
 
 ## R-5 `suggestedAccountId` matching

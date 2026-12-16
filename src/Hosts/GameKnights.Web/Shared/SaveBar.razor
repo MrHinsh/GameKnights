@@ -1,0 +1,26 @@
+@*
+    The save bar (lexicon: save bar, board S1): the one place a form saves from. Sticky at the bottom on a phone,
+    at the form's end on desktop. One per page. The result is announced in a live region.
+*@
+<div class="save-bar" data-dirty="@(IsDirty ? "true" : "false")">
+    <p class="save-bar-state" role="status" aria-live="polite">@StateText</p>
+    <div class="save-bar-actions">
+        @if (OnDiscard.HasDelegate)
+        {
+            <button type="button" class="save-bar-discard" disabled="@(!IsDirty || IsSaving)" @onclick="OnDiscard">Discard</button>
+        }
+        <button type="button" class="primary save-bar-save" disabled="@(!IsDirty || IsSaving)"
+                aria-busy="@(IsSaving ? "true" : null)" @onclick="OnSave">@(IsSaving ? "Saving" : "Save")</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool IsDirty { get; set; }
+    [Parameter] public bool IsSaving { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnDiscard { get; set; }
+    /// <summary>The last result ("Saved", or why it failed); shown when there are no unsaved changes.</summary>
+    [Parameter] public string? Message { get; set; }
+
+    private string StateText => IsSaving ? "Saving…" : IsDirty ? "Unsaved changes" : Message ?? "";
+}

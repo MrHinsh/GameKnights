@@ -90,6 +90,14 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Export | One JSON file of the club's data, in the import file's shape | Backup |
 | Import | Adding what is missing from a club data file. It never changes or removes anything | Restore |
 
+## Screens
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Save bar | The one place a form saves from: Save, Discard and whether there are unsaved changes. Sticky at the bottom on a phone, at the form's end on a desktop; one per page | Save button, footer |
+| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and Show more; search and filters run over every row on the server | Table, grid |
+| Sheet | A panel that rises from the bottom on a phone (centred on a desktop) for filters, a row's actions, a person or a table's menu. Close or Escape dismisses it | Bottom sheet, modal, popup |
+| Admin page selector | Under 768 px the System admin side menu as one labelled "Admin page" select of the same pages | Admin dropdown |
 ## Code
 
 | Term | Meaning | Not |
