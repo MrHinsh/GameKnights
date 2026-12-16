@@ -168,4 +168,7 @@ Reasons:
 
 ## Feature check
 
-See Output done evidence: checked on the deployed site, desktop and phone.
+Confidence: 90%
+Reasons:
+- Every screen #42 changes was checked on the deployed site with real data, on desktop and a 375px phone frame, and matched the spec.
+- A rename is covered end to end by MyPagesTests, not done by hand on live data.
