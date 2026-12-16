@@ -35,6 +35,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | # | Board | File | Built as | Approved by Martin | Status |
 |---|-------|------|----------|--------------------|--------|
 | 1 | Game night (overview) | Main.dc.html | `/n/{link}/nights/{id}`, the night's page | Not recorded | Current (approval of the board itself not recorded; its body is the design by the 2026-12-10 decisions below) |
+| 1c | Night page: vote first, people on demand (phone and desktop) | [options/night-page/NightPage.dc.html](options/night-page/NightPage.dc.html) | `/n/{link}/nights/{id}`: the layout of board 1's body on a phone and on desktop (FR-055c, T305); board 1 still holds the content, hero lines and claim card | Approved by Martin 2026-12-16: "Approve as drawn" | T305 NEW (approved 2026-12-16, not built) |
 | 7 | Nominate games (host) | Nominate.dc.html (v2 copied over it; Nominate.v2.dc.html kept) | The host's nomination screen | Approved 2026-12-10: "2 Host games - aproved with the games listed as cards with more info... (also no expansions hsould be listed)"; v2, with "Want to play: n" per game (T241), approved 2026-12-10: "all approved" | Current (holds v2) |
 | 2 | Edit picks (desktop) | EditPicks.dc.html | The vote screen | Approved 2026-12-10: "1 VOte - Aproved" | Current |
 | 3 | Edit picks (phone) | Phone.dc.html | The vote screen on a phone | Approved 2026-12-10: "1 VOte - Aproved" | Current |
@@ -187,8 +188,8 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   Published tables move to the board 4 page, linked from the night once published; "Join the club"
   and sign-in go to layout C's header and Me menu. The "Game nights" list above the night is
   dropped. The help note stays, at the end. One hero line for each state: voting closed (late
-  sign-up, no ballot), tables published, cancelled or moved. Phone: the sections stacked in the
-  board's order above the bottom tabs, accepted for now.
+  sign-up, no ballot), tables published, cancelled or moved. Phone: superseded 2026-12-16 by board
+  1c (below); the sections no longer stack in the board's order.
 - **Board 5, Your emails**: at `/me/emails` (was `/me/channels`; superseded 2026-12-10: the page is board 19 at `/me/notifications`, and `/me/emails` redirects there), inside the account page `/me`;
   the MCP page is `/me/ai-assistant`, reached only from inside `/me` (T218).
 - **Board 17, the nights list** ([FR-055d](../archive/001-first-slice/spec.md), [T230](../archive/001-first-slice/tasks.md)):
@@ -282,6 +283,16 @@ Decided by Martin 2026-12-11, on later boards and layout:
   3 others is 4 players). This holds on every board that shows a table, seat count or player range.
 - **Boards 34 and 34b, Stats**: approved; the stats are stored and recomputed when what they depend on
   changes ([T249](../archive/001-first-slice/tasks.md)).
+- **Board 1c, the night's page layout** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055c](../archive/001-first-slice/spec.md), [T305](../archive/001-first-slice/tasks.md)): on a phone the
+  hero is compact and holds "I'm coming" (or "You're coming ✓" with Change and Host games); a Games / Who's
+  coming switch follows, Games first for everyone, remembered per browser; game rows are compact with 1st, 2nd
+  and 3rd buttons and a "who" expansion holding the voters' names, video and BGG links; the filters open in a
+  bottom sheet from a "Filters (n)" button, hidden when a night has fewer than 8 games (search stays); people
+  rows are one line and expand to their picks and Edit; the picks bar is one line and expands on tap; the help
+  is one line with a link to How this night works. On desktop the games (filters inline, cards two across)
+  and the full Who's coming table sit side by side, with "I'm coming" in the hero. Layout only: no API or MCP
+  operation changes (picking from a game row uses the existing picks operation, `set_my_picks`).
 - **Boards35–36b, newcomer guidance**: historical source boards; revised R08 remains pending. Attendance first, hidden provenance, configured/manual times and the stable night-ID guide route are settled in design/spec (FR-062/T265).
 - **Board 22 v3, My account** (approved by Martin 2026-12-11): sign-in is handled by Auth0 and identified by the
   Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or

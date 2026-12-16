@@ -985,8 +985,13 @@ paper.
   search; published tables on the board 4 page, linked from the night once published; "Join the
   club" and sign-in only in layout C's header and Me menu; no "Game nights" list above the night;
   the help note at the end; one line in the hero for each state (voting closed, with late sign-up
-  and no ballot; tables published; cancelled or moved). On a phone the sections stack in the board's
-  order above the bottom tabs (accepted for now).
+  and no ballot; tables published; cancelled or moved). The layout follows
+  [board 1c](../../design-canvas/options/night-page/NightPage.dc.html) (approved 2026-12-16): "I'm coming"
+  (or "You're coming ✓") in the hero; on a phone a Games / Who's coming switch with Games first, remembered per
+  browser, compact game rows with 1st/2nd/3rd buttons and the voters' names on expansion, filters in a bottom
+  sheet (hidden under 8 games), one-line people rows that expand to picks and Edit, and a one-line picks bar
+  that expands on tap; on desktop the games and the Who's coming table side by side. The help is one line with
+  a link to How this night works and never asks a phone user to hover.
 - **FR-055d** (design: [board 17](../../design-canvas/NightsList.dc.html)): (Decided 2026-12-10.) The nights list MUST list every scheduled
   night, tagged "Open now" or "Next night"; an unopened night opens the night's page with "Not open
   yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current

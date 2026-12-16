@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Night page, vote first (NEW) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1760px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:28px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.lbl{margin:0;font:800 13px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
+.row{display:flex;gap:32px;align-items:flex-start}
+.notes{width:300px;display:flex;flex-direction:column;gap:14px;font-size:14px}
+.notes h3{margin:0;font:900 18px Outfit,sans-serif}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.p1{background:#FDB515;color:#111}.p2{background:#2B8FE0;color:#fff}.p3{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
+.ph-open{background:#2E7D5B;color:#fff}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.y{background:#FDB515;color:#111}.k{background:#111;color:#fff}.g{background:#F0EDE5;color:#111}
+.link{background:none;border:0;font:600 13px Inter,sans-serif;color:#1767B5;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+.in{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;box-sizing:border-box;width:100%}
+/* phone */
+.phone{width:390px;height:844px;background:#F5F3EE;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #111;display:flex;flex-direction:column}
+.ph-scroll{flex:1;overflow-y:auto}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit,sans-serif;display:flex;align-items:center;justify-content:center}
+.hero{background:#0B0B0B;color:#fff;padding:6px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.hero h2{margin:0;font:900 26px/1.05 Outfit,sans-serif}.hero h2 span{color:#FDB515}
+.hero p{margin:0;font-size:14px;color:#D9D9D9}
+.att{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden;margin:12px 16px 0}
+.seg button{flex:1;font:600 14px Inter,sans-serif;min-height:44px;border:0;background:transparent;cursor:pointer;color:#111}
+.seg button[aria-selected="true"]{background:#111;color:#fff}
+.tools{display:flex;gap:8px;padding:10px 16px 4px}
+.tools .in{flex:1}
+.list{list-style:none;margin:0;padding:6px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.gm{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px;display:grid;grid-template-columns:52px 1fr;gap:4px 10px}
+.art{width:52px;height:52px;border-radius:8px;grid-row:span 2}
+.gm strong{font:800 15px/1.2 Outfit,sans-serif}
+.meta{font-size:12px;color:#555}
+.picks{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.pk{min-height:44px;min-width:52px;border-radius:10px;border:0;background:#F0EDE5;font:700 13px Inter,sans-serif;cursor:pointer}
+.pk[aria-pressed="true"].r1{background:#FDB515}.pk[aria-pressed="true"].r2{background:#2B8FE0;color:#fff}.pk[aria-pressed="true"].r3{background:#111;color:#fff}
+.votes{margin-left:auto;background:none;border:0;font:600 12px Inter,sans-serif;color:#1767B5;cursor:pointer;min-height:44px;text-align:right}
+.who{grid-column:1/-1;font-size:13px;margin:0;padding:6px 8px;background:#F5F3EE;border-radius:8px}
+.pp{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.pp button.h{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;background:none;border:0;padding:4px 12px;font:inherit;text-align:left;cursor:pointer}
+.pp .ch{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#555}
+.pp .x{padding:0 12px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.host{background:#111;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px}
+.bar{position:absolute;left:0;right:0;bottom:56px;background:#1F3E9E;color:#fff;box-shadow:0 -2px 8px rgba(0,0,0,.15)}
+.bar button{width:100%;min-height:44px;background:none;border:0;color:#fff;font:600 13px Inter,sans-serif;display:flex;align-items:center;gap:8px;padding:0 16px;cursor:pointer;text-align:left}
+.bar .sum{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .x{padding:0 16px 10px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}
+.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.4);display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:14px 16px 16px;display:none;flex-direction:column;gap:12px}
+.sheet.open,.sheet-bg.open{display:flex}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;border-radius:999px;border:2px solid #111;background:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed="true"]{background:#111;color:#fff}
+.foot{padding:4px 16px 130px;display:flex;flex-direction:column;gap:8px}
+/* desktop */
+.desk{width:1040px;background:#F5F3EE;border-radius:12px;box-shadow:0 0 0 2px #111;overflow:hidden}
+.dtop{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:22px;padding:12px 24px;font-size:14px}
+.dhero{background:#0B0B0B;color:#fff;margin:16px 24px;border-radius:16px;padding:20px 24px;display:flex;align-items:flex-end;gap:24px}
+.dhero h2{margin:4px 0;font:900 40px/1 Outfit,sans-serif}.dhero h2 span{color:#FDB515}
+.dcols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;padding:0 24px 24px}
+.dcard{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:16px;display:flex;flex-direction:column;gap:10px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dg{border:1px solid #E7E3D9;border-radius:12px;padding:10px;display:grid;grid-template-columns:56px 1fr;gap:4px 10px;font-size:12px}
+.dg strong{font:800 14px Outfit,sans-serif}
+table.ppl{border-collapse:collapse;width:100%;font-size:12px}
+table.ppl td,table.ppl th{border-bottom:1px solid #EEE;padding:6px 4px;text-align:left;vertical-align:top}
+.dpicks{background:#1F3E9E;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl">Board 1 option · the night's page · <span class="draft">NEW</span> approved by Martin 2026-12-16, not built</p>
+    <h1 class="b">Night page: vote first, people on demand</h1>
+    <p class="help" style="font-size:15px;max-width:900px;margin-top:6px">From the mobile audit: with 43 people the phone page is 18,379 px and the games start 6,355 px down. Here the games come first on a phone, the people list is one tap away, "I'm coming" is in the hero and the filters open in a sheet. On desktop the games and the people sit side by side. Nothing is removed. The phone frame works: try picking, the People tab, Filters and the picks bar. Yellow dashed labels mark what changed from today's page.</p>
+  </div>
+  <div class="row">
+    <div>
+      <p class="lbl" style="font-size:12px;margin-bottom:6px">Phone · 390 × 844</p>
+      <div class="phone" id="phone">
+        <div class="ph-scroll" id="scroll">
+          <div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>
+          <section class="hero" aria-label="Monday 21 December 2026">
+            <span class="ann" style="align-self:flex-start">compact hero ≈ 200 px (was ≈ 330)</span>
+            <h2>Monday <span>21 December 2026</span></h2>
+            <p>18:30–22:30 · [Venue name] · 43 coming · 14 tables of about 3</p>
+            <div><span class="pill ph-open">Voting open · until an organiser closes it</span></div>
+            <div class="att" id="att"></div>
+          </section>
+          <div class="seg" role="tablist" aria-label="Show">
+            <button role="tab" id="t-g" aria-selected="true">Games (33)</button>
+            <button role="tab" id="t-p" aria-selected="false">Who's coming (43)</button>
+          </div>
+          <p style="margin:6px 16px 0"><span class="ann">new: Games | People switch, games first</span></p>
+          <div id="pane"></div>
+          <div class="foot">
+            <p class="help">Pick your top 3. Tap "who" to see who else picked a game. <a href="#">How this night works</a></p>
+            <span class="ann" style="align-self:flex-start">Help: one line and a link (was a paragraph saying "hover")</span>
+            <p class="help">Club link: <a href="#">ssbg.link/n/…</a> <button class="link">Copy</button></p>
+          </div>
+        </div>
+        <div class="bar" id="bar"></div>
+        <nav class="tabs" aria-label="Tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></nav>
+        <div class="sheet-bg" id="sbg"></div>
+        <div class="sheet" id="sheet" role="dialog" aria-label="Filters">
+          <div style="display:flex;align-items:center"><strong style="font:900 20px Outfit,sans-serif;flex:1">Filters</strong><button class="link" id="clr">Clear</button><button class="btn g" id="sx" aria-label="Close filters">✕</button></div>
+          <div><p class="lbl" style="font-size:11px;margin-bottom:6px">Complexity</p><div class="chips" data-f="cx"></div></div>
+          <div><p class="lbl" style="font-size:11px;margin-bottom:6px">Game type</p><div class="chips" data-f="ty"></div></div>
+          <div><p class="lbl" style="font-size:11px;margin-bottom:6px">Host</p><div class="chips" data-f="ho"></div></div>
+          <div><p class="lbl" style="font-size:11px;margin-bottom:6px">Sort</p><select class="in" id="sort"><option>Most wanted</option><option>Name</option><option>Shortest first</option></select></div>
+          <p class="help">BGG mechanisms: in "More filters" (kept, not shown here)</p>
+          <button class="btn y" id="show">Show games</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What changes on a phone</h3>
+      <ul>
+        <li>The order is <b>hero → I'm coming → games</b>. The people list moves behind a tab with its count, so nothing is lost and it is one tap away.</li>
+        <li><b>I'm coming</b> sits in the hero. Once you are signed up it reads "You're coming ✓" with Change and Host games.</li>
+        <li><b>Game rows</b> are about 120 px (cards were about 266 px). 1st, 2nd and 3rd buttons let you pick from the list. "Who picked" expands to the names, which are kept, not dropped.</li>
+        <li><b>Filters</b> are a button with the active count, and they open a sheet (about 600 px given back). Search stays inline. The bar is hidden when a night has fewer than 8 games.</li>
+        <li>The <b>picks bar</b> is one line (44 px, was about 100 px) and expands on tap.</li>
+        <li><b>People rows</b> are one line (name, hosting and picks) and expand to show the picks and Edit, so editing anyone is still possible.</li>
+      </ul>
+      <h3>Unchanged</h3>
+      <ul><li>Layout C header and tabs, footer, phase pills, claim-name sheet, the hosting panel (opened by Host games), the vote screen (boards 2 and 3) and every API and MCP operation. This is layout only.</li></ul>
+      <h3>Decided with the approval</h3>
+      <ul>
+        <li>The switch remembers the last tab in this browser.</li>
+        <li>Organisers open on Games like everyone else.</li>
+        <li>With fewer than 8 games the filters button is hidden; search stays.</li>
+      </ul>
+      <p class="help">Estimate, not measured: the first game is at about 520 px (was 6,355 px), and the phone page is about 5,000 px with 33 games (was 18,379 px).</p>
+    </div>
+
+    <div>
+      <p class="lbl" style="font-size:12px;margin-bottom:6px">Desktop · 1280 (scaled to 1040)</p>
+      <div class="desk">
+        <div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span style="color:#FDB515;font-weight:700">Nights</span><span>Organise</span><span>Admin</span><span style="margin-left:auto">Past nights</span><span>Collection</span><span>Stats</span><span>Hannah ▾</span></div>
+        <div class="dhero">
+          <div style="flex:1"><p style="margin:0;font:800 12px Outfit,sans-serif;letter-spacing:.12em;color:#2B8FE0">MONDAY GAME NIGHT</p><h2>Monday <span>21 December 2026</span></h2><p style="margin:0;color:#D9D9D9">18:30–22:30 · [Venue name]</p><div style="margin-top:8px;display:flex;gap:6px"><span class="pill" style="background:#333;color:#fff">Host call closed</span><span class="pill ph-open">Voting open · until an organiser closes it</span></div></div>
+          <div style="text-align:right"><div style="font:900 40px Outfit,sans-serif">43 <span style="font-size:16px">coming</span></div><p style="margin:0 0 8px;color:#D9D9D9;font-size:13px">14 tables of about 3</p><span class="btn y" style="min-height:36px">You're coming ✓ · Change</span> <span class="btn" style="min-height:36px;background:#333;color:#fff">Host games</span></div>
+        </div>
+        <p style="margin:0 24px 8px"><span class="ann">new: two columns, games left and people right; "I'm coming" in the hero</span></p>
+        <div class="dcols">
+          <div class="dcard">
+            <div style="display:flex;align-items:baseline;gap:8px"><strong style="font:900 22px Outfit,sans-serif">Games offered</strong><span class="help">(33)</span></div>
+            <div class="dpicks"><b>Your picks</b><span class="pill p1">1 Galactic Cruise</span><span class="pill p2">2 Sankoré</span><span class="pill p3">3 Space Cadets</span><span style="margin-left:auto;font-size:12px">sticky at the top, as now</span></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:12px"><span class="in" style="width:200px;display:flex;align-items:center;color:#777;min-height:36px">Find a game or host</span><span class="chip" style="min-height:32px;display:inline-flex;align-items:center">Complexity: Any</span><span class="chip" style="min-height:32px;display:inline-flex;align-items:center">Type: Any</span><span class="chip" style="min-height:32px;display:inline-flex;align-items:center">Host: Any</span><span class="chip" style="min-height:32px;display:inline-flex;align-items:center">Mechanisms</span><span class="chip" style="min-height:32px;display:inline-flex;align-items:center">Most wanted ▾</span></div>
+            <span class="ann" style="align-self:flex-start">filters stay inline on desktop, as now</span>
+            <div class="dgrid" id="dgrid"></div>
+          </div>
+          <div class="dcard" style="position:sticky;top:0">
+            <div style="display:flex;align-items:baseline;gap:8px"><strong style="font:900 22px Outfit,sans-serif">Who's coming</strong><span class="help">(43) · anyone can edit</span></div>
+            <span class="in" style="display:flex;align-items:center;color:#777;min-height:36px;font-size:13px">Find a person or game</span>
+            <div style="max-height:560px;overflow:auto"><table class="ppl"><thead><tr><th>Name</th><th>Picks</th><th></th></tr></thead><tbody id="dppl"></tbody></table></div>
+            <span class="ann" style="align-self:flex-start">full table kept; scrolls in its own column</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const GAMES=[
+ {n:'Santa\'s Workshop (Second Edition)',h:'Jasmine',p:'2–5',t:60,w:2.1,ty:'Family',c:'#C0392B',v:[5,2,3],who:'1st Alex, Isla, Jasmine, Leo, Samuel · 2nd Amber, Kieran · 3rd Dylan, Quinn, Rory J.'},
+ {n:'Galactic Cruise',h:'Hannah',p:'1–4',t:150,w:3.9,ty:'Strategy',c:'#34495E',v:[4,3,1],who:'1st Hannah, Rosie, William, Katie · 2nd Leo, Nina, Owen · 3rd Tara'},
+ {n:'Smartphone Inc.',h:'Isaac',p:'1–5',t:90,w:3.2,ty:'Strategy',c:'#2980B9',v:[6,2,1],who:'1st Chloe, Dylan, Nina, Tara, Max, Zoe · 2nd Ethan, Ivy · 3rd Ben'},
+ {n:'Cascadia',h:'Daisy',p:'1–4',t:45,w:1.9,ty:'Family',c:'#27AE60',v:[3,1,2],who:'1st Ava, Ruby, Sam · 2nd Tom · 3rd Tara, Lily'},
+ {n:'Sankoré: The Pride of Mansa Musa',h:'Eve',p:'1–4',t:120,w:3.8,ty:'Strategy',c:'#D68910',v:[2,3,2],who:'1st Mia, Jack · 2nd Hannah, Ella, Finn · 3rd Eve, Gus'},
+ {n:'Space Cadets',h:'Owen',p:'3–6',t:90,w:2.5,ty:'Party',c:'#8E44AD',v:[1,2,4],who:'1st Owen · 2nd Ivy, Ben · 3rd Hannah, Kai, Lea, Rob'},
+ {n:'Amun-Re',h:'Kieran',p:'3–5',t:90,w:3.1,ty:'Strategy',c:'#B9770E',v:[2,2,1],who:'1st Kieran, Paul · 2nd Chloe, Sue · 3rd Ann'}];
+const PEOPLE=[['Hannah',1,['Galactic Cruise','Sankoré','Space Cadets']],['Alex',1,['Santa\'s Workshop','Planet Unknown','Cartographers']],['Amber',0,['Wally House','Santa\'s Workshop','Reign of Cthulhu']],['Chloe',0,['Smartphone Inc.','Amun-Re','Salton Sea']],['Daisy',1,['Mechs vs. Minions','Flamme Rouge','Takenoko']],['Dylan',0,['Smartphone Inc.','Luthier','Santa\'s Workshop']],['Ethan',1,['Luthier','Smartphone Inc.','Greenwood']],['Eve',0,['Greenwood','Planet Unknown','Sankoré']],['Isaac',1,['Terraforming Mars','The Fox Experiment','Cascadia']]];
+const S={tab:'g',picks:['Galactic Cruise','Sankoré: The Pride of Mansa Musa','Space Cadets'],coming:true,open:{},popen:{},bar:false,f:{cx:[],ty:[],ho:[]}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function att(){ $('att').innerHTML = S.coming
+  ? '<span class="pill p1" style="font-size:13px;padding:6px 10px">You\'re coming ✓</span><button class="link" style="color:#9CC3FF" id="chg">Change</button><button class="btn" style="background:#333;color:#fff;margin-left:auto" id="hg">Host games</button>'
+  : '<button class="btn y" id="im" style="flex:1">I\'m coming</button><button class="btn" style="background:#333;color:#fff" id="hg">Host games</button><span class="ann">was 6,150 px down</span>';
+  ($('chg')||{}).onclick=()=>{S.coming=false;att()}; ($('im')||{}).onclick=()=>{S.coming=true;att()}; }
+function nf(){return S.f.cx.length+S.f.ty.length+S.f.ho.length}
+function games(){
+  let g=GAMES.filter(x=>(!S.f.ty.length||S.f.ty.includes(x.ty))&&(!S.f.ho.length||S.f.ho.includes(x.h))&&(!S.f.cx.length||S.f.cx.includes(x.w<2.5?'Light':x.w<3.5?'Medium':'Heavy')));
+  return '<div class="tools"><input class="in" placeholder="Find a game or host" aria-label="Find a game or host"><button class="btn k" id="fb">Filters'+(nf()?' ('+nf()+')':'')+'</button></div>'
+  +'<p style="margin:0 16px"><span class="ann">filters in a sheet (was ≈ 600 px inline)</span></p>'
+  +'<ul class="list">'+g.map((x,i)=>{const r=S.picks.indexOf(x.n);return '<li class="gm"><div class="art" style="background:'+x.c+'"></div><strong>'+esc(x.n)+'</strong><span class="meta">Host <b>'+esc(x.h)+'</b> · '+x.p+' players · '+x.t+' min · weight '+x.w+'</span>'
+   +'<div class="picks">'+[1,2,3].map(k=>'<button class="pk r'+k+'" aria-pressed="'+(r===k-1)+'" data-g="'+i+'" data-k="'+(k-1)+'" aria-label="'+['1st','2nd','3rd'][k-1]+' choice: '+esc(x.n)+'">'+['1st','2nd','3rd'][k-1]+'</button>').join('')
+   +'<button class="votes" data-w="'+i+'" aria-expanded="'+!!S.open[i]+'">'+x.v[0]+' · '+x.v[1]+' · '+x.v[2]+'<br>who ▾</button></div>'
+   +(S.open[i]?'<p class="who">'+esc(x.who)+'<br><a href="#">Watch a video</a> · <a href="#">BGG page</a> · mechanisms</p>':'')+'</li>'}).join('')
+  +(g.length<GAMES.length?'':'<li class="help" style="text-align:center">…26 more games</li>')+'</ul>';
+}
+function people(){
+  return '<div class="tools"><input class="in" placeholder="Find a person or game" aria-label="Find a person or game"></div><p class="help" style="margin:0 16px">Anyone can edit anyone without a lock.</p>'
+  +'<ul class="list">'+PEOPLE.map(([n,h,p],i)=>'<li class="pp"><button class="h" data-p="'+i+'" aria-expanded="'+!!S.popen[i]+'"><strong style="font-size:14px">'+n+'</strong>'+(h?'<span class="host">Hosting</span>':'')+'<span class="ch">'+p.map((g,k)=>(k+1)+' '+esc(g)).join(' · ')+'</span><span aria-hidden="true">'+(S.popen[i]?'▴':'▾')+'</span></button>'
+   +(S.popen[i]?'<div class="x">'+p.map((g,k)=>'<span class="pill p'+(k+1)+'">'+(k+1)+' '+esc(g)+'</span>').join('')+'<button class="btn g" style="margin-left:auto">Edit</button></div>':'')+'</li>').join('')
+  +'<li class="help" style="text-align:center">…34 more · 48 px a row (was 125 px)</li></ul>';
+}
+function bar(){
+  const sum=S.picks.map((g,k)=>g?(k+1)+' '+g:'').filter(Boolean).join(' · ')||'none yet';
+  $('bar').innerHTML='<button id="bt" aria-expanded="'+S.bar+'"><b>Your picks</b><span class="sum">'+esc(sum)+'</span><span>'+(S.bar?'▾':'▴')+'</span></button>'
+   +(S.bar?'<div class="x">'+S.picks.map((g,k)=>'<span><span class="pill p'+(k+1)+'">'+(k+1)+'</span> '+esc(g||'—')+'</span>').join('')+'<span style="opacity:.8">Saved. Tap a 1st/2nd/3rd button on any game to change.</span></div>':'');
+  $('bt').onclick=()=>{S.bar=!S.bar;bar()};
+}
+function render(){
+  $('t-g').setAttribute('aria-selected',S.tab=='g');$('t-p').setAttribute('aria-selected',S.tab=='p');
+  $('pane').innerHTML=S.tab=='g'?games():people(); bar();
+  document.querySelectorAll('.pk').forEach(b=>b.onclick=()=>{const g=GAMES[+b.dataset.g].n,k=+b.dataset.k;S.picks=S.picks.map(x=>x===g?'':x);S.picks[k]=g;render()});
+  document.querySelectorAll('.votes').forEach(b=>b.onclick=()=>{S.open[b.dataset.w]=!S.open[b.dataset.w];render()});
+  document.querySelectorAll('.pp .h').forEach(b=>b.onclick=()=>{S.popen[b.dataset.p]=!S.popen[b.dataset.p];render()});
+  if($('fb'))$('fb').onclick=openSheet;
+}
+const OPTS={cx:['Light','Medium','Heavy'],ty:['Strategy','Family','Party'],ho:[...new Set(GAMES.map(g=>g.h))]};
+function chips(){document.querySelectorAll('.chips').forEach(c=>{const f=c.dataset.f;c.innerHTML=OPTS[f].map(o=>'<button class="chip" aria-pressed="'+S.f[f].includes(o)+'">'+o+'</button>').join('');c.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const o=b.textContent;S.f[f]=S.f[f].includes(o)?S.f[f].filter(x=>x!==o):[...S.f[f],o];chips()})})}
+function openSheet(){chips();$('sheet').classList.add('open');$('sbg').classList.add('open');$('sx').focus()}
+function closeSheet(){$('sheet').classList.remove('open');$('sbg').classList.remove('open');render();$('fb')&&$('fb').focus()}
+$('sx').onclick=closeSheet;$('sbg').onclick=closeSheet;$('show').onclick=closeSheet;$('clr').onclick=()=>{S.f={cx:[],ty:[],ho:[]};chips()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('open'))closeSheet()});
+$('t-g').onclick=()=>{S.tab='g';render()};$('t-p').onclick=()=>{S.tab='p';render()};
+document.querySelector('.seg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){S.tab=S.tab=='g'?'p':'g';render();$(S.tab=='g'?'t-g':'t-p').focus()}});
+att();render();
+$('dgrid').innerHTML=GAMES.slice(0,6).map(x=>'<div class="dg"><div class="art" style="background:'+x.c+';width:56px;height:56px"></div><strong>'+esc(x.n)+'</strong><span>Host <b>'+esc(x.h)+'</b> · '+x.p+' · '+x.t+' min · weight '+x.w+'</span><span style="grid-column:1/-1"><span class="pill p1">1st</span> '+x.v[0]+' &nbsp;<span class="pill p2">2nd</span> '+x.v[1]+' &nbsp;<span class="pill p3">3rd</span> '+x.v[2]+' · <a href="#">who</a> · <a href="#">BGG</a></span></div>').join('');
+$('dppl').innerHTML=PEOPLE.map(([n,h,p])=>'<tr><td><b>'+n+'</b>'+(h?' <span class="host">Hosting</span>':'')+'</td><td>'+p.map((g,k)=>'<span class="pill p'+(k+1)+'" style="font-size:11px;margin:1px">'+(k+1)+' '+esc(g)+'</span>').join('')+'</td><td><button class="btn g" style="min-height:30px;font-size:12px">Edit</button></td></tr>').join('');
+</script>
+</body>
+</html>
