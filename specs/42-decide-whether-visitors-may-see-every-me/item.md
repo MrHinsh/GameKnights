@@ -123,7 +123,7 @@ Fix: Show the stored "Your name" everywhere (`OpenLinkScreen.ShownNames`/`ToView
 - `AttendeeWithoutAccountJourneyTests`: "You're Sasha Newcomer on this device."
 - `McpJourneyTests`: `get_night` returns names as typed.
 
-Design approved: not needed: no new page or layout; one help line in the existing `note` style, the menu shows a different name in the same place, and the filter choice list is capped at 22rem (was 34rem) so longer names stay on screen at 1280 wide.
+Design approved: not needed: no new page or layout; one help line in the existing `note` style, the menu shows a different name in the same place, and the filter choice list is capped at 22rem (was 34rem) so longer names stay on screen at 1280 wide; Martin approved this change in this session ("Accept as written").
 
 ## Code check
 Checked against main at 2acd111.
