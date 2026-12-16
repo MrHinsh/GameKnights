@@ -79,8 +79,8 @@ Seating works out who is new for a night from Membership's marks and the night c
 
 Demand vs seats (votes for each game against the seats a draft gives it) and Forecast tables (what the tables would
 look like on the votes so far) are served by `GET …/seating/analyses` and `get_table_analyses`. They never change
-the tables. A kept draft is analysed with the rule data it stored; the draft is analysed with its adopted draft's
-while it has no changes by hand, else with the rule data as it is now. There is no screen for them.
+the tables. A kept draft is analysed with the rule data it stored; the draft with the rule data as it is now. There is no
+screen for them.
 
 ## Print and CSV
 

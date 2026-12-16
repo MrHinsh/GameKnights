@@ -197,7 +197,7 @@ public sealed class ArrangeSeating(
         var analyses = chosen.Analyses ?? [];
 
         // A proposal is analysed with the rule data it was built with (#55, FR-005); one built before reads it as it
-        // is now. The draft uses its adopted proposal's while unchanged by hand, else as it is now.
+        // is now, as is the draft.
         async Task<DraftAnalysesDto> AnalyseAsync(Guid? proposal, string by, IReadOnlyList<TableDto> draft, SeatingSnapshot? built)
         {
             var with = built is not null && placement is IProposalRuleData rules
@@ -207,7 +207,7 @@ public sealed class ArrangeSeating(
                 analyses.Select(a => new TableAnalysisDto(a.Name, a.Description.Name, a.Analyse(new TableAnalysisInput(with, draft, forecast)))).ToList());
         }
 
-        List<DraftAnalysesDto> drafts = [await AnalyseAsync(null, "Draft", plan.DraftView, plan.HandChanges == 0 ? plan.AdoptedProposal?.Snapshot : null)];
+        List<DraftAnalysesDto> drafts = [await AnalyseAsync(null, "Draft", plan.DraftView, null)];
         foreach (var p in plan.Proposals)
         {
             drafts.Add(await AnalyseAsync(p.Id, p.Strategy, p.Tables, p.Snapshot));

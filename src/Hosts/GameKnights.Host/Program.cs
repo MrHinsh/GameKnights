@@ -254,14 +254,12 @@ async Task PrepareAsync(CancellationToken ct)
     await Database.EnsureCreatedAsync(app.Services, ct);
 
     // Each module's upgrade steps fill what older data lacks (#55), each in its own scope, before any seeding.
-    using (var steps = app.Services.CreateScope())
+    // Each step is made, once, in its own scope, from its registration, so its writes are its own.
+    foreach (var step in builder.Services.Where(d => d.ServiceType == typeof(GameKnights.SharedKernel.Application.IUpgradeStep)).ToList())
     {
-        var count = steps.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().Count();
-        for (var i = 0; i < count; i++)
-        {
-            using var scope = app.Services.CreateScope();
-            await scope.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().ElementAt(i).RunAsync(ct);
-        }
+        using var scope = app.Services.CreateScope();
+        var run = (GameKnights.SharedKernel.Application.IUpgradeStep)ActivatorUtilities.CreateInstance(scope.ServiceProvider, step.ImplementationType!);
+        await run.RunAsync(ct);
     }
 
     if (!useDevSignIn && (config["Seed:TestAccounts"] is { Length: > 0 } || config["Seed:BggUsernames"] is { Length: > 0 }))
