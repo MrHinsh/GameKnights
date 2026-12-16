@@ -775,7 +775,7 @@ public sealed class ClubImport(
 
                 if (!dry)
                 {
-                    var nominated = await nominate.NominateAsync(new NominateRequest(nightId!.Value, game.Id, i == 0 && !hasAny, null, null), hostId, ct);
+                    var nominated = await nominate.NominateAsync(new NominateRequest(nightId!.Value, game.Id, i == 0 && !hasAny, null, null), hostId, organiser, Channel.Import, ct);
                     if (!nominated.IsSuccess)
                     {
                         warnings.Add($"{host.Name} could not nominate {game.Name}: {nominated.Refusal!.Message}");
