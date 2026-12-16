@@ -36,7 +36,7 @@ Screens (Blazor)   MCP server (/mcp)
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats, stored and recomputed in the background | [stats](stats/README.md) |
-| SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port | [shared-kernel](shared-kernel/README.md) |
+| SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port, upgrade steps (`IUpgradeStep`) | [shared-kernel](shared-kernel/README.md) |
 
 The design named ten modules, including Games, Tastes and Play history. Those three are not in the code: games live
 in Library, and Stats is a capability the design did not list.
