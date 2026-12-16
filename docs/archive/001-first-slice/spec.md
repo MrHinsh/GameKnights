@@ -353,7 +353,7 @@ paper.
 - Fewer than two organisers: the club cannot remove its second-to-last organiser.
 - A returning member without an account uses a new device and types their name afresh instead of
   picking it from the list: they get a new person record, so the app flags them as a newcomer (a
-  false positive). The name picker encourages picking an existing name; an organiser can unmark
+  false positive). The one name field suggests existing names as you type (board 17d); an organiser can unmark
   them or merge the duplicate person; and the flag is only a hint for placement rules, never a
   block on the person. A signed-in member is always matched to their own person record, so this
   never happens to them.
@@ -606,8 +606,13 @@ paper.
   games by game, host or player; filter them by complexity band, game type (FR-013; added 2026-12-11, also on Collection and every
   other game list using the shared game finder), host and BGG mechanism, choosing
   several in each (a game matches any choice within a filter and every filter used); and sort them by
-  most wanted, by host or by name. The list MUST say how many games are shown.
-  Multiselect popups MUST close 400 ms after pointer leave, cancel dismissal on re-entry and close on outside click/tap or Escape, preserving selections and keyboard use (R01 approved 14 December 2026). Verify timing and keyboard/touch usability locally during implementation.
+  most wanted, by host or by name. The list MUST say how many games are shown. On a phone the night page,
+  Collection and Edit picks MUST put the filters behind a "Filters · n" button opening a sheet, with search
+  inline, a removable chip for each filter on and "Show n games" ([board S4](../../design-canvas/options/filter-sheet/FilterSheet.dc.html),
+  approved 2026-12-16, T312; the night page by board 1c, T305); filters are remembered per browser for each
+  page. Collection and Edit picks MUST also filter by players, playing time and teaching, and Edit picks by
+  "Hide what I've picked"; their API operations and MCP tools take the same filters.
+  On desktop, multiselect popups MUST close 400 ms after pointer leave, cancel dismissal on re-entry and close on outside click/tap or Escape, preserving selections and keyboard use (R01 approved 14 December 2026). Verify timing and keyboard/touch usability locally during implementation.
 
 - **FR-019** (design: [board 16](../../design-canvas/BuildTables.dc.html)): Each night MUST offer one or more table building strategies, with one as its default,
   chosen by the organiser; Democracy's default is By hand, with Borda and STV also offered. This slice builds By hand (the organiser picks the games that run and
@@ -650,7 +655,7 @@ paper.
 
 **Seating and publishing**
 
-- **FR-022** (design: [board 16 v3](../../design-canvas/BuildTables.v3.dc.html), phone [16b v3](../../design-canvas/BuildTablesPhone.v3.dc.html)): The Build tables screen MUST show, under every strategy, By hand included, and before
+- **FR-022** (design: [board 16 v3](../../design-canvas/BuildTables.v3.dc.html), phone [16c](../../design-canvas/options/build-tables/BuildTablesPhone.dc.html), superseding 16b v3): The Build tables screen MUST show, under every strategy, By hand included, and before
   any strategy is run, the games that run, the unseated list, each offered game's points (worked out
   from the ballots with the night's points per rank, FR-021a) and Voters by game: for any offered game,
   everyone who voted for it, each person's rank for it, those who marked it OK, each voter's teach
@@ -660,19 +665,25 @@ paper.
   The points are on the shared screen, so Borda brings no points table of its own. It MUST also
   show each game's teaching choice (FR-012b), each seat's placement rule warnings and hints, and
   the list of what a strategy could not satisfy (FR-045).
-- **FR-022c** (approved by Martin 2026-12-14; boards 16 v3 and 16b v3; T280): Build tables MUST be
+- **FR-022c** (approved by Martin 2026-12-14 with boards 16 v3 and 16b v3, T280; phone layout replaced by board 16c on 2026-12-16, T311): Build tables MUST be
   one workspace, the tables, with tools opened from it and never steps, and the phone is the primary
   layout. The header MUST show seated of total, tables against the limit, first choices met, draft or
   published, and one Publish with the problem count; Publish confirms and lists the problems. Auto
   build (By hand, Points (Borda) or Runoff (STV)), Games by points, Checks and History are tools; on a
-  phone Tools is a bottom sheet and Games, Checks and History open full screen. A built draft shows as
+  phone Tools is a sheet opened from the top bar, and Games by points opens full screen. A built draft shows as
   a preview with "Use this" and "Undo". Table cards are three across on a desktop and one column on a
   phone, with rank badges (Host, 1st, 2nd, 3rd, OK, didn't vote) and the actions Focus, Who wants
   this, Swap game, Teaching and Remove table. People move by drag, by "Seat at…", or by focusing a
-  table and tapping unseated names; a Not seated tray (collapsed on a phone) lists the rest. It has
+  table and tapping unseated names; a Not seated tray lists the rest (on a phone docked to the tab bar and open while anyone is not seated). It has
   undo and redo, Add table and Clear all with a confirm, and every disabled control says why. The page
   opens on the soonest night not yet past, and the date in the header is a switcher listing the other
-  open nights (decided by Martin 2026-12-14, "Next night, with a switcher").
+  open nights (decided by Martin 2026-12-14, "Next night, with a switcher"). On a phone the layout is
+  [board 16c](../../design-canvas/options/build-tables/BuildTablesPhone.dc.html) (approved 2026-12-16, T311): Tools and
+  Publish in the top bar with a status line under it; tables collapse to one line and open; a seated person's
+  actions are in a sheet (Move to…, Not seated), with no one-tap unseat; the Not seated tray is docked to the tab
+  bar and offers each person's best place; "Seat at…" lists that person's picks with room first, then other
+  tables with room, then full tables; every move offers Undo. Desktop keeps drag and drop and gains the ranked
+  "Seat at…", the status line and Undo after each move.
 - **FR-022a**: (With the library, a later feature.) Beside a game with more voters than it can seat,
   the Build tables screen MUST list the other members who own it, so the organiser can ask one to
   host another table. Until the library is built nothing is listed.
@@ -684,8 +695,8 @@ paper.
   above the weight limit, and Borda not placing them there unless they ranked it, are now the
   placement rule Newcomers off heavy games (FR-046; changed 2026-12-09, when the weight limit also
   moved from the club's settings to that rule's). Known limitation: a person without an account who
-  types their name afresh on a new device gets a new person record and is flagged; the name picker
-  MUST offer existing names first, and an organiser can unmark them or merge the duplicate. A
+  types their name afresh on a new device gets a new person record and is flagged; the name field
+  MUST suggest existing names as the person types (board 17d), and an organiser can unmark them or merge the duplicate. A
   signed-in member is always matched to their own person record. Organisers are not flagged as
   newcomers automatically (decided 2026-12-10, as built); an organiser can still be marked by hand.
 - **FR-023** (design: [board 16](../../design-canvas/BuildTables.dc.html)): The organiser MUST be able to seat participants by drag and drop and by buttons; each
@@ -755,7 +766,7 @@ paper.
   change their settings. Before opening, order inherits from the parent; on opening the night MUST freeze its policy order and settings. A later club reorder MUST NOT change it. An organiser MAY explicitly change that night's order (Q01, 2026-12-13). Groups shown: Keep apart always; Newcomers
   when NewcomerNights is 1 or more; Teaching when any series uses a teaching choice; and any policy
   that is on. "Manage pairs (n)" MUST expand in place; "Mark new" leaves the page for Members (board
-  10). One "Save policies" and "Cancel" save or discard the page; pairs save at once. Fairness
+  10). The page saves and discards through the shared save bar ("Save policies" and "Cancel", FR-055f); pairs save at once. Fairness
   (feature 002) is not built here, so it MUST NOT show until feature 002 builds it.
 - **FR-045**: Every table building strategy MUST use the rules that are on. By hand: a hard rule
   MUST show as a warning on the seat and a soft rule as a hint. Borda: a seat a hard rule blocks
@@ -825,12 +836,15 @@ paper.
 - **FR-041** (design: [board 16](../../design-canvas/BuildTables.dc.html)): For each game night the organiser MUST be able to run any available table building
   strategy that the night's ballots allow on the night's seating snapshot, compare the drafts with
   the table analyses, pick one, adjust it and publish.
-- **FR-042** (design: [board 10](../../design-canvas/Members.dc.html)): An active organiser MUST be able to make a member with an account an organiser, and to
+- **FR-042** (design: [board 10](../../design-canvas/Members.dc.html), laid out as [board 10b](../../design-canvas/options/members/Members.dc.html)): An active organiser MUST be able to make a member with an account an organiser, and to
   step an organiser down to member, themself included, from the Members screen. A name-only member
   cannot be an organiser (an organiser signs in); the screen shows the action disabled with the
   reason. The club MUST never be left with no organiser, and once it has two or more organisers it
   MUST keep at least two: a step-down that would leave fewer is refused with a plain message. Each
-  change is audited (who, whom, from, to, when) and takes effect on the person's next request.
+  change is audited (who, whom, from, to, when) and takes effect on the person's next request. The
+  Members screen's layout (board 10b, approved 2026-12-16): a name search over everyone; on a phone Accounts and Name-only tabs (opening on Name-only)
+  with each person's actions in a sheet, on desktop both lists side by side; suggested merge targets (same
+  full name, or same first name and surname initial), decided by Membership and returned with the members list; 25 a page on a phone and 50 on desktop.
 - **FR-037** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
   range, and add expansions from BGG's expansion list or as free text. The game night page and the
   Build tables screen MUST show the expansions with the game and use the host's player range.
@@ -966,7 +980,7 @@ paper.
   - a footer on every page with the "Powered by BGG" logo and a link to the GameKnights repository
     (decided 2026-12-11);
   - a side menu inside Organise: Dashboard, Nights and series, Build tables, Members, Policies, Club
-    settings, Audit trail; and inside Admin: Theme, Email, Import, Export, Backups, System admins;
+    settings, Audit trail; and inside Admin: Theme, Email, Import, Export, Backups, System admins (on a phone an "Admin page" selector, FR-055h);
   - on a phone, at most three bottom tabs (Nights, Organise, Me), with Admin under Me for system
     admins;
   - Organise and Admin items MUST be hidden, not disabled, for people without the role.
@@ -985,13 +999,46 @@ paper.
   search; published tables on the board 4 page, linked from the night once published; "Join the
   club" and sign-in only in layout C's header and Me menu; no "Game nights" list above the night;
   the help note at the end; one line in the hero for each state (voting closed, with late sign-up
-  and no ballot; tables published; cancelled or moved). On a phone the sections stack in the board's
-  order above the bottom tabs (accepted for now).
+  and no ballot; tables published; cancelled or moved). The layout follows
+  [board 1c](../../design-canvas/options/night-page/NightPage.dc.html) (approved 2026-12-16): "I'm coming"
+  (or "You're coming ✓") in the hero; on a phone a Games / Who's coming switch with Games first, remembered per
+  browser, compact game rows with 1st/2nd/3rd buttons and the voters' names on expansion, filters in a bottom
+  sheet (hidden under 8 games), one-line people rows that expand to picks and Edit, and a one-line picks bar
+  that expands on tap; on desktop the games and the Who's coming table side by side. The help is one line with
+  a link to How this night works and never asks a phone user to hover.
 - **FR-055d** (design: [board 17](../../design-canvas/NightsList.dc.html)): (Decided 2026-12-10.) The nights list MUST list every scheduled
   night, tagged "Open now" or "Next night"; an unopened night opens the night's page with "Not open
-  yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current
-  look, only to a browser with no name. Each night MUST show its phase, its close time and "you're
-  hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn.
+  yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, only to a browser
+  with no name, as one name field ([board 17d](../../design-canvas/options/join/JoinName.dc.html), approved 2026-12-16,
+  T314): from 2 letters it suggests up to 5 club names from the server (`suggest_names`), each with when they last
+  came, with "I'm new: join as …" always last; picking a name asks to confirm; an exact existing name MUST NOT be
+  added again (names stay unique) and the person is asked to pick it or tell themselves apart. The nights view
+  MUST NOT send the full list of known names. Each night MUST show its phase, its close time and "you're
+  hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn. Each open
+  night MUST also offer "I'm coming" ([board 17c](../../design-canvas/options/nights-list/NightsListComing.dc.html),
+  approved 2026-12-16, T313): one tap signs the person up (the name step first for a browser with no name), then
+  "You're coming ✓" and "Pick your games →", with Undo; a night not open shows no button, one at its places limit
+  "Full"; after Voting closes it signs up a latecomer with no ballot. The card shows no hosting actions. The nights view already returns whether the
+  person is coming (`list_upcoming_nights`).
+- **FR-055g** (design: [board S2](../../design-canvas/options/compact-list/CompactList.dc.html)): (Decided 2026-12-16.) Every
+  long list (Audit trail, Collection, Past nights, Nights and series; Members per FR-042) MUST show a search over
+  every item, filter chips, a count of shown and total, one summary row per item that expands in place, and
+  "Show more" adding 25 on a phone and 50 on desktop; search, filters and paging MUST run on the server, and the
+  list's API operation and MCP tool MUST take the same search, filter and page parameters. Audit trail filters:
+  All, Nights, Members, Settings.
+- **FR-055h** (design: [board S3](../../design-canvas/options/organiser-phone/OrganiserPhone.dc.html)): (Decided 2026-12-16.) On a
+  phone: the Dashboard MUST open on the current night's next action (Build tables, Close voting or Publish) with
+  "Copy reminder for WhatsApp" beside it, the rest below; the Admin side menu MUST be an "Admin page" selector
+  that opens the chosen page; Stats MUST draw only the active tab, its first panel open and the rest collapsed.
+  Desktop is unchanged. Layout only (the Build tables frame of board S3 is not approved).
+- **FR-055f** (design: [board S1](../../design-canvas/options/save-bar/SaveBar.dc.html)): (Decided 2026-12-16.) Every
+  form saved by a button (Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups,
+  Series) MUST use one shared save bar in place of its own Save buttons: hidden until something
+  changes, then "{n} unsaved changes" with Cancel and "Save {thing}" (for example "Save policies"), sticky at the bottom of the form and never covering
+  the focused field; each changed setting marked "Changed"; one Save for everything changed on the page,
+  using the page's existing operations; "Saved ✓" on success; when a part fails, the parts that saved stop counting as changed and the bar stays with the failed parts, their reason and their values kept;
+  Cancel restores the saved values; leaving with unsaved changes asks to save, leave or stay. Actions that
+  save at once are unchanged. A changed notifications email still needs confirming (FR-027b).
 - **FR-055b** (design: [navigation layout C](../../design-canvas/navigation/project/OptionC.dc.html), [board 1](../../design-canvas/Main.dc.html)): (Decided 2026-12-10, like the sheet.) The default view MUST be the current night:
   arriving by the club link, at Home for a person whose club link is known, or through Nights, when
   exactly one night is active that night's page MUST be shown directly; when two or more are

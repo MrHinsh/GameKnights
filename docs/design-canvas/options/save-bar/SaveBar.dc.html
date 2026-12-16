@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shared save bar (NEW) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1760px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:28px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.lbl{margin:0;font:800 13px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
+.row{display:flex;gap:28px;align-items:flex-start}
+.notes{width:300px;display:flex;flex-direction:column;gap:14px;font-size:14px}
+.notes h3{margin:0;font:900 18px Outfit,sans-serif}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.y{background:#FDB515;color:#111}.k{background:#111;color:#fff}.g{background:#F0EDE5;color:#111}
+.in{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;box-sizing:border-box;width:100%}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+.phone{width:390px;height:844px;background:#F5F3EE;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #111;display:flex;flex-direction:column}
+.sc{flex:1;overflow-y:auto;scroll-padding-bottom:140px}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit,sans-serif;display:flex;align-items:center;justify-content:center}
+.pad{padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.panel{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:12px;display:flex;flex-direction:column;gap:8px}
+.panel h3{margin:0;font:900 17px Outfit,sans-serif}
+.tg{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px;cursor:pointer}
+.tg input{width:22px;height:22px;accent-color:#111}
+.chg{font-size:11px;font-weight:700;color:#5A4500;background:#FFF3C4;border-radius:6px;padding:1px 6px;display:none}
+.tg.dirty .chg,.fld.dirty .chg{display:inline}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}
+.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.sbar{position:sticky;bottom:0;margin:0 -16px -24px;background:#111;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 16px;transform:translateY(110%);transition:transform .18s;box-shadow:0 -4px 12px rgba(0,0,0,.18)}
+.sbar.show{transform:none}.sbar.done .btn{display:none}
+.sbar .msg{flex:1;min-width:0;font-size:14px}
+.sbar .btn.g{background:#333;color:#fff}
+@media (prefers-reduced-motion:reduce){.sbar{transition:none}}
+.dlg{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
+.dlg.open{display:flex}
+.dlg>div{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.desk{width:900px;background:#F5F3EE;border-radius:12px;box-shadow:0 0 0 2px #111;overflow:hidden;position:relative}
+.dtop{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:22px;padding:12px 24px;font-size:14px}
+.dwrap{display:grid;grid-template-columns:170px 1fr;gap:20px;padding:16px 24px 0;height:640px}
+.side{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.side a{padding:8px 10px;border-radius:8px;color:#141414;text-decoration:none}.side .on{background:#fff;font-weight:700;box-shadow:inset 3px 0 0 #1F3E9E}
+.dmain{overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:0;position:relative}
+.dmain .sbar{margin:0;border-radius:12px 12px 0 0}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl">Shared component · forms · <span class="draft">NEW</span> approved by Martin 2026-12-16, not built</p>
+    <h1 class="b">One save bar for every form</h1>
+    <p class="help" style="font-size:15px;max-width:960px;margin-top:6px">From the mobile audit: "Save policies" is 1,856 px down on a phone, Club settings' saves are at the end of a 5,019 px page, and My account has two forms with a Save each. Here one bar appears as soon as something changes and stays at the bottom of the screen until you save or cancel. Changed settings are marked, and leaving with unsaved changes asks first. The frames work: change something, then Save, Cancel or tap a menu link. The settings shown stand in for each page's real ones, which this board does not change.</p>
+  </div>
+  <div class="row">
+    <div>
+      <p class="lbl" style="font-size:12px;margin-bottom:6px">Phone · Policies</p>
+      <div class="phone" id="p1">
+        <div class="sc">
+          <div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>
+          <div class="pad">
+            <p class="help">Organise › Policies</p>
+            <h2 style="margin:0;font:900 26px Outfit,sans-serif">Policies</h2>
+            <section class="panel"><h3>Keep apart</h3>
+              <label class="tg"><input type="checkbox" checked> Keep apart pairs never share a table <span class="chg">Changed</span></label>
+              <p class="help">Manage pairs (3) saves at once, as now.</p></section>
+            <section class="panel"><h3>Newcomers</h3>
+              <label class="tg"><input type="checkbox" checked> Seat newcomers with a host who teaches <span class="chg">Changed</span></label>
+              <label class="tg"><input type="checkbox"> No more than two newcomers a table <span class="chg">Changed</span></label></section>
+            <section class="panel"><h3>Teaching</h3>
+              <label class="tg"><input type="checkbox" checked> Prefer people who asked to be taught <span class="chg">Changed</span></label>
+              <label class="fld">Weight <span class="chg" style="align-self:flex-start">Changed</span><input class="in" type="number" value="3" inputmode="numeric"></label></section>
+            <section class="panel"><h3>Mixing</h3>
+              <label class="tg"><input type="checkbox"> Mix people who rarely sit together <span class="chg">Changed</span></label>
+              <label class="tg"><input type="checkbox" checked> Keep groups who came together <span class="chg">Changed</span></label></section>
+            <span class="ann" style="align-self:flex-start">no Save at the end: the bar below is the only Save</span>
+            <div class="sbar" role="region" aria-label="Unsaved changes"><span class="msg" aria-live="polite"></span><button class="btn g" data-cancel>Cancel</button><button class="btn y" data-save>Save policies</button></div>
+          </div>
+        </div>
+        <nav class="tabs"><span>Nights</span><span class="on" data-leave>Organise</span><span data-leave>Me</span></nav>
+        <div class="dlg" role="dialog" aria-modal="true" aria-label="Unsaved changes"><div><strong style="font:900 20px Outfit,sans-serif">Leave without saving?</strong><p class="help">You have unsaved changes to Policies.</p><button class="btn y" data-dsave>Save and leave</button><button class="btn g" data-dleave>Leave without saving</button><button class="btn g" data-dstay>Stay</button></div></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="lbl" style="font-size:12px;margin-bottom:6px">Phone · My account</p>
+      <div class="phone" id="p2">
+        <div class="sc">
+          <div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>
+          <div class="pad">
+            <h2 style="margin:0;font:900 26px Outfit,sans-serif">My account</h2>
+            <section class="panel"><h3>Sign-in</h3><p class="help">Signed in with Google as Hannah Hughes</p></section>
+            <section class="panel"><h3>You</h3>
+              <label class="fld">Name <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="Hannah Hughes" autocomplete="name"></label>
+              <label class="fld">BGG username <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="hannahh" autocapitalize="off"></label>
+              <label class="fld">BGA username <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="" autocapitalize="off"></label></section>
+            <section class="panel"><h3>Notifications email</h3>
+              <label class="fld">Email <span class="chg" style="align-self:flex-start">Changed</span><input class="in" type="email" inputmode="email" value="hannah@example.test" data-email></label>
+              <p class="help" data-emailnote>Confirmed.</p></section>
+            <span class="ann" style="align-self:flex-start">one Save for both sections (was two)</span>
+            <div class="sbar" role="region" aria-label="Unsaved changes"><span class="msg" aria-live="polite"></span><button class="btn g" data-cancel>Cancel</button><button class="btn y" data-save>Save</button></div>
+          </div>
+        </div>
+        <nav class="tabs"><span data-leave>Nights</span><span>Organise</span><span class="on">Me</span></nav>
+        <div class="dlg" role="dialog" aria-modal="true" aria-label="Unsaved changes"><div><strong style="font:900 20px Outfit,sans-serif">Leave without saving?</strong><p class="help">You have unsaved changes to My account.</p><button class="btn y" data-dsave>Save and leave</button><button class="btn g" data-dleave>Leave without saving</button><button class="btn g" data-dstay>Stay</button></div></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>How the bar behaves</h3>
+      <ul>
+        <li>It is <b>hidden until something changes</b>, then it slides up and reads "2 unsaved changes". Changing a value back counts it down. The bar shows nothing when there is nothing to save.</li>
+        <li>It is <b>sticky at the bottom of the form</b>, above the tab bar on a phone and at the foot of the content column on desktop. With the keyboard open it sits above the keyboard, and fields scroll clear of it (scroll padding).</li>
+        <li>A <b>"Changed" mark</b> sits beside each edited setting, so you can see what will be saved.</li>
+        <li><b>Save</b> saves everything changed on the page in one go: both parts of My account, and Club settings' defaults and welcome page. The bar then shows "Saved ✓" for a moment and hides. A failure keeps the bar open with the reason, and nothing is lost.</li>
+        <li><b>Cancel</b> puts every change back.</li>
+        <li><b>Leaving with changes</b> (a menu link, a tab or the browser's back) asks: Save and leave, Leave without saving, or Stay.</li>
+        <li>Actions that already save at once stay as they are and don't use the bar: Manage pairs, Reset link, and the merge and role actions on Members.</li>
+      </ul>
+      <h3>Used on</h3>
+      <ul><li>Policies, Club settings, My account, Notifications, Admin › Theme, Email and Backups, and Series. One-off night keeps its "Create night" button: it creates, it doesn't save changes.</li></ul>
+      <h3>Decided with the approval</h3>
+      <ul>
+        <li>Club settings has one Save for the defaults and the welcome page together.</li>
+        <li>Leaving with unsaved changes asks first.</li>
+        <li>A changed notifications email still asks for confirmation; after Save the note reads "Check your inbox to confirm".</li>
+      </ul>
+    </div>
+
+    <div>
+      <p class="lbl" style="font-size:12px;margin-bottom:6px">Desktop · Club settings (scaled)</p>
+      <div class="desk" id="d1">
+        <div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span>Nights</span><span style="color:#FDB515;font-weight:700">Organise</span></div>
+        <div class="dwrap">
+          <nav class="side"><a href="#" data-leave>Dashboard</a><a href="#" data-leave>Nights and series</a><a href="#" data-leave>Members</a><a href="#" data-leave>Policies</a><a href="#" class="on">Club settings</a><a href="#" data-leave>Audit trail</a></nav>
+          <div class="dmain">
+            <p class="help" style="margin:0">Organise › Club settings</p>
+            <h2 style="margin:0;font:900 30px Outfit,sans-serif">Club settings</h2>
+            <section class="panel"><h3>The club</h3><label class="fld">Club name <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="South Side Board Games"></label><label class="fld">Usual venue <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="[Venue name]"></label></section>
+            <section class="panel"><h3>Phase schedule</h3><label class="fld">Host call closes <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="2 days before, 18:00"></label><label class="fld">Voting closes <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="The day before, 20:00"></label></section>
+            <section class="panel"><h3>How games are chosen</h3><label class="tg"><input type="checkbox" checked> Ranked voting (STV) <span class="chg">Changed</span></label></section>
+            <section class="panel"><h3>Welcome page</h3><label class="fld">Opening line <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="Board games every Monday on the south side."></label></section>
+            <div class="sbar" role="region" aria-label="Unsaved changes"><span class="msg" aria-live="polite"></span><button class="btn g" data-cancel>Cancel</button><button class="btn y" data-save>Save club settings</button></div>
+          </div>
+        </div>
+        <div class="dlg" role="dialog" aria-modal="true" aria-label="Unsaved changes" style="align-items:center;justify-content:center"><div style="width:380px;border-radius:14px"><strong style="font:900 20px Outfit,sans-serif">Leave without saving?</strong><p class="help">You have unsaved changes to Club settings.</p><button class="btn y" data-dsave>Save and leave</button><button class="btn g" data-dleave>Leave without saving</button><button class="btn g" data-dstay>Stay</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+for (const root of document.querySelectorAll('#p1,#p2,#d1')) {
+  const fields=[...root.querySelectorAll('.tg input,.fld input')];
+  const orig=new Map(fields.map(f=>[f,f.type==='checkbox'?f.checked:f.value]));
+  const bar=root.querySelector('.sbar'),msg=bar.querySelector('.msg'),dlg=root.querySelector('.dlg');
+  const val=f=>f.type==='checkbox'?f.checked:f.value;
+  let timer;
+  function update(){
+    let n=0;fields.forEach(f=>{const d=val(f)!==orig.get(f);f.closest('.tg,.fld').classList.toggle('dirty',d);if(d)n++});
+    clearTimeout(timer);bar.classList.remove('done');
+    if(n){msg.textContent=n+' unsaved change'+(n>1?'s':'');bar.classList.add('show')}else bar.classList.remove('show');
+    return n;
+  }
+  function save(){
+    fields.forEach(f=>orig.set(f,val(f)));update();
+    const em=root.querySelector('[data-email]');
+    if(em&&em.closest('.fld').dataset.was!==undefined&&em.closest('.fld').dataset.was!==em.value){root.querySelector('[data-emailnote]').textContent='Check your inbox to confirm '+em.value+'. Until then emails go to the old address.'}
+    if(em)em.closest('.fld').dataset.was=em.value;
+    msg.textContent='Saved ✓';bar.classList.add('show','done');timer=setTimeout(()=>bar.classList.remove('show','done'),1600);
+  }
+  const em=root.querySelector('[data-email]');if(em)em.closest('.fld').dataset.was=em.value;
+  fields.forEach(f=>f.addEventListener(f.type==='checkbox'?'change':'input',update));
+  bar.querySelector('[data-save]').onclick=save;
+  bar.querySelector('[data-cancel]').onclick=()=>{fields.forEach(f=>{if(f.type==='checkbox')f.checked=orig.get(f);else f.value=orig.get(f)});update()};
+  root.querySelectorAll('[data-leave]').forEach(a=>a.onclick=e=>{e.preventDefault();if(update()){dlg.classList.add('open');dlg.querySelector('[data-dstay]').focus()}});
+  dlg.querySelector('[data-dstay]').onclick=()=>dlg.classList.remove('open');
+  dlg.querySelector('[data-dleave]').onclick=()=>{bar.querySelector('[data-cancel]').click();dlg.classList.remove('open')};
+  dlg.querySelector('[data-dsave]').onclick=()=>{save();dlg.classList.remove('open')};
+  dlg.addEventListener('keydown',e=>{if(e.key==='Escape')dlg.classList.remove('open')});
+}
+</script>
+</body>
+</html>

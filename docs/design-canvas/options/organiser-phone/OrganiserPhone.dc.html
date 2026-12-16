@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Organiser and admin on a phone (NEW) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1760px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:24px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px}
+.lbl{margin:0 0 6px;font:800 12px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
+.row{display:flex;gap:22px;align-items:flex-start}
+.phone{width:390px;height:844px;background:#F5F3EE;border-radius:28px;box-shadow:0 0 0 2px #111;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sc{flex:1;overflow-y:auto;padding-bottom:140px}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit,sans-serif;display:flex;align-items:center;justify-content:center}
+.pad{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font:900 24px Outfit,sans-serif}
+.panel{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:12px;display:flex;flex-direction:column;gap:8px}
+.panel h3{margin:0;font:900 17px Outfit,sans-serif}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;background:#F0EDE5;color:#111}
+.y{background:#FDB515}.k{background:#111;color:#fff}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex;z-index:2}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.tray{position:absolute;left:0;right:0;bottom:56px;background:#111;color:#fff;z-index:1;border-radius:14px 14px 0 0}
+.tray .hd{display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+.tray .bd{display:none;padding:0 12px 12px;gap:6px;flex-wrap:wrap}.tray.open .bd{display:flex}
+.pp{background:#333;border-radius:999px;padding:6px 10px;font-size:13px}
+.tbl{background:#fff;border-radius:12px;padding:10px;font-size:13px}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;align-self:flex-start}
+select.in{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;width:100%}
+.seg{display:flex;background:#fff;border-radius:10px;box-shadow:0 0 0 1px #DDD}.seg button{flex:1;min-height:44px;border:0;background:none;font:600 13px Inter;cursor:pointer}.seg button[aria-selected=true]{background:#111;color:#fff;border-radius:10px}
+.acc{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}.acc button.h{width:100%;min-height:48px;border:0;background:none;text-align:left;font:900 16px Outfit;padding:0 12px;cursor:pointer;display:flex;justify-content:space-between}.acc .c{display:none;padding:0 12px 12px;font-size:13px}.acc.open .c{display:block}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl">Organiser and admin screens on a phone · <span class="draft">NEW</span> Dashboard, Admin and Stats approved by Martin 2026-12-16, not built; Build tables not approved</p>
+    <h1 class="b">Four phone fixes for organisers and admins</h1>
+    <p class="help" style="font-size:15px;max-width:1000px;margin-top:6px">From the mobile audit's backlog: B-09 Dashboard (next action first), B-08 Build tables (tray docked to the tab bar), B-12 Admin (side menu as a selector), B-11 Stats (only the active tab drawn, panels collapsed). Desktop is unchanged on all four. The frames work: tap the tray, change the Admin selector, switch Stats tabs and open a panel.</p>
+  </div>
+  <div class="row">
+    <div><p class="lbl">B-09 · Dashboard</p>
+      <div class="phone"><div class="sc"><div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div><div class="pad">
+        <h2>Dashboard</h2>
+        <section class="panel" style="box-shadow:0 0 0 2px #111"><p class="help" style="font-weight:700;color:#111">Next: Mon 21 Dec · Voting closes in 3 h</p><button class="btn y">Build tables</button><button class="btn" id="cp">Copy reminder for WhatsApp</button><p class="help" id="cpm" aria-live="polite"></p></section>
+        <span class="ann">the next action and Copy are first; everything else below</span>
+        <section class="panel"><h3>Mon 21 Dec</h3><p class="help">43 coming · 12 games · Voting</p></section>
+        <section class="panel"><h3>Members</h3><p class="help">3 name-only match an account</p></section>
+        <section class="panel"><h3>Next nights</h3><p class="help">Mon 28 Dec · Mon 4 Jan</p></section>
+      </div></div><nav class="tabs"><span>Nights</span><span class="on">Organise</span><span>Me</span></nav></div></div>
+
+    <div><p class="lbl">B-08 · Build tables · <span style="color:#B00020">not approved: the Build tables page itself is not approved yet</span></p>
+      <div class="phone"><div class="sc"><div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div><div class="pad">
+        <h2>Build tables</h2>
+        <div class="tbl"><b>Table 1 · Brass</b><br>Hannah, Sam, Ravi, Priya</div>
+        <div class="tbl"><b>Table 2 · Cascadia</b><br>Amber, Joe, Lee</div>
+        <div class="tbl"><b>Table 3 · Heat</b><br>Mo, Kat, Tom, Ana, Ben</div>
+        <div class="tbl"><b>Table 4 · Azul</b><br>Ed, Fay</div>
+        <span class="ann">tables scroll above the tray; the tray never covers the last table</span>
+      </div></div>
+      <div class="tray" id="tray"><div class="hd" role="button" tabindex="0" aria-expanded="false"><b>Not seated (6)</b><span style="flex:1"></span><span>Show ⌃</span></div><div class="bd"><span class="pp">Gus</span><span class="pp">Ivy</span><span class="pp">Jai</span><span class="pp">Kim</span><span class="pp">Liv</span><span class="pp">Nat</span><p class="help" style="color:#ccc;width:100%">Tap a name, then "Move to table…".</p></div></div>
+      <nav class="tabs"><span>Nights</span><span class="on">Organise</span><span>Me</span></nav></div></div>
+
+    <div><p class="lbl">B-12 · Admin</p>
+      <div class="phone"><div class="sc"><div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div><div class="pad">
+        <label class="help" style="font-weight:600;color:#111">Admin page<select class="in" id="adm"><option>Theme</option><option>Email</option><option>Import</option><option>Export</option><option>Backups</option><option>System admins</option></select></label>
+        <span class="ann">replaces the side menu on a phone; the page opens on change</span>
+        <h2 id="admh">Theme</h2><section class="panel"><p class="help" id="admp">Choose the club's theme.</p></section>
+      </div></div><nav class="tabs"><span>Nights</span><span>Organise</span><span class="on">Me</span></nav></div></div>
+
+    <div><p class="lbl">B-11 · Stats</p>
+      <div class="phone"><div class="sc"><div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div><div class="pad">
+        <h2>Stats</h2>
+        <div class="seg" role="tablist"><button role="tab" aria-selected="true">Club</button><button role="tab" aria-selected="false">Games</button><button role="tab" aria-selected="false">You</button></div>
+        <span class="ann">only the active tab is drawn; its panels start closed</span>
+        <div id="stp"></div>
+      </div></div><nav class="tabs"><span>Nights</span><span>Organise</span><span class="on">Me</span></nav></div></div>
+
+    <div style="width:250px;font-size:14px;display:flex;flex-direction:column;gap:10px">
+      <h3 style="margin:0;font:900 18px Outfit">Decided with the approval</h3>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+        <li>Dashboard: the next action is whatever the current night needs (Build tables, Close voting, Publish).</li>
+        <li>Stats: the first panel of each tab opens, the rest closed.</li>
+        <li>Build tables (B-08) is not approved: it waits for the Build tables page's own design.</li>
+      </ul>
+      <p class="help">All four are layout only: no new API or MCP operation.</p>
+    </div>
+  </div>
+</div>
+<script>
+cp.onclick=()=>{cpm.textContent='Copied. Paste it into WhatsApp.'};
+const tr=document.getElementById('tray'),hd=tr.querySelector('.hd');hd.onclick=()=>{const o=!tr.classList.contains('open');tr.classList.toggle('open',o);hd.setAttribute('aria-expanded',o);hd.lastElementChild.textContent=o?'Hide ⌄':'Show ⌃'};
+const txt={Theme:"Choose the club's theme.",Email:'Email sending and its status.',Import:'Bring in a club export.',Export:'Download all club data.',Backups:'When backups run, and restore.','System admins':'Who can open Admin.'};
+adm.onchange=()=>{admh.textContent=adm.value;admp.textContent=txt[adm.value]};
+const panels={Club:['Nights run','Most played','Busiest night'],Games:['Top games','Newcomer friendly','Rarely chosen'],You:['Your nights','Your games','Who you sit with']};
+function st(t){stp.innerHTML=panels[t].map((p,i)=>`<div class="acc${i==0?' open':''}" style="margin-top:8px"><button class="h" aria-expanded="${i==0}">${p}<span>${i==0?'⌄':'›'}</span></button><div class="c">${t} · ${p}: chart and figures here.</div></div>`).join('');stp.querySelectorAll('.acc .h').forEach(b=>b.onclick=()=>{const a=b.parentElement,o=!a.classList.contains('open');a.classList.toggle('open',o);b.setAttribute('aria-expanded',o);b.lastElementChild.textContent=o?'⌄':'›'})}
+document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));st(b.textContent)});st('Club');
+</script>
+</body>
+</html>

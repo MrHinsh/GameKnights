@@ -9,13 +9,17 @@ namespace GameKnights.Tests.E2E;
 public class PhoneWidthTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 {
     [Theory]
-    [InlineData("/organiser/series", true)]
-    [InlineData("/admin/import", true)]
-    [InlineData("/organiser/series", false)]
-    [InlineData("/admin/import", false)]
-    public async Task The_page_is_no_wider_than_a_375px_phone(string path, bool mobile)
+    [InlineData("/organiser/series", true, 375)]
+    [InlineData("/admin/import", true, 375)]
+    [InlineData("/organiser/series", false, 375)]
+    [InlineData("/admin/import", false, 375)]
+    // Hand test of #52 on the deployed site: the phase schedule on Club settings and the Stats charts ran off a phone.
+    [InlineData("/organiser/club", true, 375)]
+    [InlineData("/organiser/club", true, 320)]
+    [InlineData("/stats", true, 320)]
+    public async Task The_page_is_no_wider_than_a_phone(string path, bool mobile, int width)
     {
-        var page = await PhoneOrganiserAtAsync(app, path, 375, mobile);
+        var page = await PhoneOrganiserAtAsync(app, path, width, mobile);
         if (path == "/organiser/series")
         {
             // The series form, with its date and time fields, as an organiser fills it in.
@@ -24,7 +28,7 @@ public class PhoneWidthTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         }
 
         var (scroll, widest) = await WidthAsync(page);
-        Assert.True(scroll <= 375 && widest.Length == 0, $"{path} is {scroll}px wide at 375px; widest element: {widest}.");
+        Assert.True(scroll <= width && widest.Length == 0, $"{path} is {scroll}px wide at {width}px; widest element: {widest}.");
     }
 
     /// <summary>An organiser signed in on a phone (mobile emulation, so the page lays out as a phone does).</summary>

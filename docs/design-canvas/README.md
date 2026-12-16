@@ -27,7 +27,9 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 | Current (reference for every page) |
 | 23 | Public welcome (J01) | Welcome.dc.html | `/` for a visitor (P01) | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; its links stand in for the configured welcome content, edited by organisers in Club settings (FR-001e; NM-37 closed 2026-12-10); [TBD]s open (plan NM-38) | Current |
 | 23b | Public welcome (phone, J01) | WelcomePhone.dc.html | `/` for a visitor on a phone | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; [TBD]s open (plan NM-38) | Current |
-| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 | Current |
+| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 | Current; "I'm coming" added by board 17c (T313) |
+| 17c | "I'm coming" on the nights list | [options/nights-list/NightsListComing.dc.html](options/nights-list/NightsListComing.dc.html) | Nights list (FR-055d, T313): one-tap sign-up on each open night's card, then "Pick your games →" and Undo; the name step first for a browser with no name | Approved by Martin 2026-12-16: "Approve as drawn" | T313 NEW (approved 2026-12-16, not built) |
+| 17d | Join with one name field | [options/join/JoinName.dc.html](options/join/JoinName.dc.html) | "Join the club" on the nights list, the night page and the "I'm coming" sheet (FR-055d, T314): one field suggesting club names from the server as you type, "I'm new: join as …" last, a confirm before taking a name, names unique | Approved by Martin 2026-12-16: "Approve as drawn"; duplicates "Keep today's rule" | T314 NEW (approved 2026-12-16, not built) |
 | 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's | Current |
 
 ### 2. A night: sign up, vote, host
@@ -35,6 +37,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | # | Board | File | Built as | Approved by Martin | Status |
 |---|-------|------|----------|--------------------|--------|
 | 1 | Game night (overview) | Main.dc.html | `/n/{link}/nights/{id}`, the night's page | Not recorded | Current (approval of the board itself not recorded; its body is the design by the 2026-12-10 decisions below) |
+| 1c | Night page: vote first, people on demand (phone and desktop) | [options/night-page/NightPage.dc.html](options/night-page/NightPage.dc.html) | `/n/{link}/nights/{id}`: the layout of board 1's body on a phone and on desktop (FR-055c, T305); board 1 still holds the content, hero lines and claim card | Approved by Martin 2026-12-16: "Approve as drawn" | T305 NEW (approved 2026-12-16, not built) |
 | 7 | Nominate games (host) | Nominate.dc.html (v2 copied over it; Nominate.v2.dc.html kept) | The host's nomination screen | Approved 2026-12-10: "2 Host games - aproved with the games listed as cards with more info... (also no expansions hsould be listed)"; v2, with "Want to play: n" per game (T241), approved 2026-12-10: "all approved" | Current (holds v2) |
 | 2 | Edit picks (desktop) | EditPicks.dc.html | The vote screen | Approved 2026-12-10: "1 VOte - Aproved" | Current |
 | 3 | Edit picks (phone) | Phone.dc.html | The vote screen on a phone | Approved 2026-12-10: "1 VOte - Aproved" | Current |
@@ -54,21 +57,23 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 
 | # | Board | File | Built as | Approved by Martin | Status |
 |---|-------|------|----------|--------------------|--------|
-| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 | Current |
+| 22 v3 | My account: sign-in shown read-only, "Notifications email" with Save and its confirmation state | MeProfile.v3.dc.html | `/me` (FR-027b, T251) | Approved by Martin 2026-12-11 | Current; its two Saves become one on the shared save bar (board S1, T307) |
 | 19 | Notifications (replaces board 5) | Notifications.dc.html | `/me/notifications` (decided 2026-12-10; `/me/emails` redirects there), inside `/me` | Approved 2026-12-10: "All approved"; replaces board 5 | Current |
 | 21 | Collection (the club library) | Collection.dc.html (v2 copied over it; Collection.v2.dc.html kept) | `/collection`, signed-in members, under Nights (decided 2026-12-11; library is release 2) | Approved 2026-12-10: "All approved"; v2, with each game's owners and "Want to play: n" (T236), approved 2026-12-10: "all approved"; 21 v3, awaiting approval (2026-12-11): adds the approved Game type filter and chips, and the footer; 21 v4 DRAFT (2026-12-11): Want to play view and toggle | Current (holds v3, awaiting approval, and the v4 DRAFT) |
-| 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | `/stats` (decided 2026-12-11); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note. 34 / 34b NEW (approved by Martin 2026-12-11): My collection tab. 34 / 34b NEW (approved by Martin 2026-12-11, not built): Attendance per night has a y-axis (0, 30, 60, gridline at 30) and no x-axis, the range in its heading, and a bar's date and count on hover or tap. 34 / 34b NEW (approved by Martin 2026-12-11, not built): "Your weight" on the Me tab, from weight option 4 | Approved by Martin 2026-12-11 | Current |
-| 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top. 34 / 34b NEW (approved by Martin 2026-12-11): My collection tab. 34 / 34b NEW (approved by Martin 2026-12-11, not built): Attendance per night has a y-axis (0, 30, 60, gridline at 30) and no x-axis, the range in its heading, and a bar's date and count on hover or tap. 34 / 34b NEW (approved by Martin 2026-12-11, not built): "Your weight" on the Me tab, from weight option 4 | Approved by Martin 2026-12-11 | Current |
+| 34 | Stats: Club and Me tabs, year filter | Stats.dc.html | `/stats` (decided 2026-12-11); only stats from data already held ([research](../research/stats.md)), with a "Not possible yet" note. 34 / 34b NEW (approved by Martin 2026-12-11): My collection tab. 34 / 34b NEW (approved by Martin 2026-12-11, not built): Attendance per night has a y-axis (0, 30, 60, gridline at 30) and no x-axis, the range in its heading, and a bar's date and count on hover or tap. 34 / 34b NEW (approved by Martin 2026-12-11, not built): "Your weight" on the Me tab, from weight option 4 | Approved by Martin 2026-12-11 | Current; on a phone laid out as board S3 (T310) |
+| 34b | Stats (phone) | StatsPhone.dc.html | The same on a phone, stacked, tabs at the top. 34 / 34b NEW (approved by Martin 2026-12-11): My collection tab. 34 / 34b NEW (approved by Martin 2026-12-11, not built): Attendance per night has a y-axis (0, 30, 60, gridline at 30) and no x-axis, the range in its heading, and a bar's date and count on hover or tap. 34 / 34b NEW (approved by Martin 2026-12-11, not built): "Your weight" on the Me tab, from weight option 4 | Approved by Martin 2026-12-11 | Current; on a phone laid out as board S3 (T310) |
 
 ### 5. Organiser runs a night
 
 | # | Board | File | Built as | Approved by Martin | Status |
 |---|-------|------|----------|--------------------|--------|
-| 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Approved 2026-12-10: "5 - approved - love the "tables" view ..." | Current |
+| 8 | Organiser dashboard | Dashboard.dc.html | `/organiser` | Approved 2026-12-10: "5 - approved - love the "tables" view ..." | Current; on a phone laid out as board S3 (T310) |
 | 14 | Night control (organiser) | NightControl.dc.html | Night control | Approved 2026-12-10: "5 - approved ..." | Current |
 | 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Approved 2026-12-10: "5 - approved ..." | Current |
 | 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Replaced 2026-12-10 by option B, revised: Martin "approve revised B". Two panes: games ranked by points (tick to run) and tables; unseated tray filtered "Voted for this game" (on by default, can be turned off); "Who wants this (n)" on each table, grouped 1st/2nd/3rd/OK with one-tap Seat and "Seat all 1st choices" up to max; pick chips; full names; panes stack on narrow screens. Earlier approval of the first board 16 is superseded. Differences as built, accepted by Martin 2026-12-10 ("accept recommend"): club theme colours; inside the shared layout with the Organise menu (narrower column, tray column-width); a "full" message when seating at a full table; Strategy and drafts, Points and voters, Policies, publish summary and warnings, drag and drop and seat notes kept as closed sections below the panes; the real header and menu. Not accepted: on phone the whole game chip must be tappable. | T254 NEW (approved by Martin 2026-12-11, not built) |
-| 16b | Build tables (phone) | BuildTablesPhone.dc.html | `/organiser/build-tables` | Approved 2026-12-10 with revised B: collapsible games picker, table tabs with ‹ ›, unseated tray as a bottom sheet, 44px targets. | T254 NEW (approved by Martin 2026-12-11, not built) |
+| 16b | Build tables (phone) | BuildTablesPhone.dc.html | `/organiser/build-tables` | Approved 2026-12-10 with revised B: collapsible games picker, table tabs with ‹ ›, unseated tray as a bottom sheet, 44px targets. | T254 NEW (approved by Martin 2026-12-11, not built); on a phone superseded by board 16c (T311) |
+| 16b v3 | Build tables (phone), phone first | BuildTablesPhone.v3.dc.html | `/organiser/build-tables` | Approved by Martin 2026-12-14 (T280) | Superseded 2026-12-16 by board 16c |
+| 16c | Build tables on a phone, reworked | [options/build-tables/BuildTablesPhone.dc.html](options/build-tables/BuildTablesPhone.dc.html) | `/organiser/build-tables` (FR-022c, T311): status line, docked tray with a best place per person, ranked "Seat at…", one-line tables, no ✕ beside names, Undo after every move, Tools in the top bar; every live feature kept | Approved by Martin 2026-12-16: v1 "approved", v2 with the ten live features put back "Approve v2" | T311 NEW (approved 2026-12-16, not built) |
 
 ### 6. Organiser sets up
 
@@ -78,7 +83,12 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | 13 | One-off night (organiser) | OneOffNight.dc.html | One-off night | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
 | 11 | Club defaults (organiser) | ClubDefaults.dc.html | Club defaults | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 | Current |
-| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
+| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current; laid out as board 10b (NEW, approved 2026-12-16, not built) |
+| 10b | Members: search first, merges suggested (phone and desktop) | [options/members/Members.dc.html](options/members/Members.dc.html) | `/organiser/members`: the layout of board 10 on a phone and on desktop (FR-042, T306); board 10's actions and rules stand | Approved by Martin 2026-12-16: "Approve as drawn" | T306 NEW (approved 2026-12-16, not built) |
+| S1 | One save bar for every form (shared) | [options/save-bar/SaveBar.dc.html](options/save-bar/SaveBar.dc.html) | The save bar on Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups, and Series (FR-055f, T307) | Approved by Martin 2026-12-16: "Approve as drawn" | T307 NEW (approved 2026-12-16, not built) |
+| S2 | One compact list for every long list (shared) | [options/compact-list/CompactList.dc.html](options/compact-list/CompactList.dc.html) | Audit trail, Collection, Past nights, Nights and series; Members already follows it (board 10b) (FR-055g, T309) | Approved by Martin 2026-12-16: "Approve as drawn" | T309 NEW (approved 2026-12-16, not built) |
+| S3 | Organiser and admin on a phone (shared) | [options/organiser-phone/OrganiserPhone.dc.html](options/organiser-phone/OrganiserPhone.dc.html) | Dashboard next action first, Admin side menu as a selector, Stats draws only the active tab with collapsed panels (FR-055h, T310); its Build tables frame (B-08) is not approved | Approved by Martin 2026-12-16 except Build tables: "Build tables is not aproved yet. but the otehrs are" | T310 NEW (approved 2026-12-16, not built) |
+| S4 | Game list filters on a phone (shared) | [options/filter-sheet/FilterSheet.dc.html](options/filter-sheet/FilterSheet.dc.html) | Collection and Edit picks on a phone: search inline, "Filters · n", a sheet with "Show n games", chips that remove (FR-018a, T312) | Approved by Martin 2026-12-16: "Approve as drawn" | T312 NEW (approved 2026-12-16, not built) |
 | 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
 
 ### 7. System admin
@@ -187,8 +197,8 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   Published tables move to the board 4 page, linked from the night once published; "Join the club"
   and sign-in go to layout C's header and Me menu. The "Game nights" list above the night is
   dropped. The help note stays, at the end. One hero line for each state: voting closed (late
-  sign-up, no ballot), tables published, cancelled or moved. Phone: the sections stacked in the
-  board's order above the bottom tabs, accepted for now.
+  sign-up, no ballot), tables published, cancelled or moved. Phone: superseded 2026-12-16 by board
+  1c (below); the sections no longer stack in the board's order.
 - **Board 5, Your emails**: at `/me/emails` (was `/me/channels`; superseded 2026-12-10: the page is board 19 at `/me/notifications`, and `/me/emails` redirects there), inside the account page `/me`;
   the MCP page is `/me/ai-assistant`, reached only from inside `/me` (T218).
 - **Board 17, the nights list** ([FR-055d](../archive/001-first-slice/spec.md), [T230](../archive/001-first-slice/tasks.md)):
@@ -204,7 +214,7 @@ Decided by Martin on 2026-12-10 (he accepted every recommendation):
   opens; it turns policies on or off and changes their settings, in the club's order. Groups shown:
   Keep apart always; Newcomers when NewcomerNights is 1 or more; Teaching when any series uses a
   teaching choice; any policy that is on. "Manage pairs (n)" expands in place; "Mark new" leaves the
-  page and stays on Members (board 10). One "Save policies" and "Cancel"; pairs save at once. The
+  page and stays on Members (board 10). "Save policies" and "Cancel" are on the shared save bar (board S1); pairs save at once. The
   host's table-teach switch is `PUT /api/game-nights/{id}/nominations/{nid}/table-teach`, tool
   `set_table_teach` (T221). Item 18.8: fairness stays hidden, since it is feature 002's and not built.
 - **"Are you one of these people?"** (no board; decided by Martin 2026-12-10,
@@ -282,6 +292,85 @@ Decided by Martin 2026-12-11, on later boards and layout:
   3 others is 4 players). This holds on every board that shows a table, seat count or player range.
 - **Boards 34 and 34b, Stats**: approved; the stats are stored and recomputed when what they depend on
   changes ([T249](../archive/001-first-slice/tasks.md)).
+- **Board 1c, the night's page layout** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055c](../archive/001-first-slice/spec.md), [T305](../archive/001-first-slice/tasks.md)): on a phone the
+  hero is compact and holds "I'm coming" (or "You're coming ✓" with Change and Host games); a Games / Who's
+  coming switch follows, Games first for everyone, remembered per browser; game rows are compact with 1st, 2nd
+  and 3rd buttons and a "who" expansion holding the voters' names, video and BGG links; the filters open in a
+  bottom sheet from a "Filters (n)" button, hidden when a night has fewer than 8 games (search stays); people
+  rows are one line and expand to their picks and Edit; the picks bar is one line and expands on tap; the help
+  is one line with a link to How this night works. On desktop the games (filters inline, cards two across)
+  and the full Who's coming table sit side by side, with "I'm coming" in the hero. Layout only: no API or MCP
+  operation changes (picking from a game row uses the existing picks operation, `set_my_picks`).
+- **Board 10b, the Members layout** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-042](../archive/001-first-slice/spec.md), [T306](../archive/001-first-slice/tasks.md)): the club link is one
+  row with Copy, and Reset (with its confirm) in its ⋯ menu on a phone; Accounts and Name-only are tabs on a
+  phone, opening on Name-only, and side by side on desktop; a name search covers everyone; Name-only filters
+  All, New and "Matches an account", a match being the same full name or the same first name and surname
+  initial as an account holder; one row per person, with New and "Matches {name}" badges; on a phone ⋯ opens a
+  sheet with the person's actions (merge into an account with the suggested match first and a search of the
+  rest, the same confirm; Mark new or Not new; for accounts Make organiser or Step down and Undo merge); on
+  desktop Merge… (the same picker) and Mark new stay on each row; 25 a page on a phone, 50 on desktop, with
+  "Show more"; "Add a name-only member" is a button that opens the field; the help is one line with a link.
+  The suggested match is decided by Membership and returned with the members list (`GET /api/members`, `list_members`); the rest is layout only.
+- **Board 16c, Build tables on a phone** (approved by Martin 2026-12-16, "Approve v2";
+  [FR-022c](../archive/001-first-slice/spec.md), [T311](../archive/001-first-slice/tasks.md)): supersedes board 16b's
+  phone layout. Top bar: the night switcher, Tools and Publish. A status line under it: seated of total, Draft or
+  Published, the problem count (opening Checks), tables against the limit and first choices met. Tables are one
+  line each (number, game, seats, ⚠ when a hard rule is broken) and open to show points, players, teaching,
+  "Watch a video", each person's rank badge and New mark, and rule warnings and hints on the seat. No ✕ beside
+  names: a person's sheet has Move to… and Not seated. Each table's ⋯: Focus, Who wants this, Swap game,
+  Teaching, Remove table; focusing filters the tray to that game's voters and a tap seats them there. The Not
+  seated tray is docked to the tab bar, open while anyone is not seated, each person with their best place and
+  "Other table…". "Seat at…" is ranked: their picks with room, other tables with room, then over the limit.
+  Every move shows Undo. Tools: How to build (preview, Use these or Keep my tables), Rebuild, Undo, Redo, Games
+  by points (games to run, points per rank, voters by game), Add a table, Checks, History, This night's
+  policies, On paper, Clear all, Keyboard help; every disabled control says why. Desktop keeps its layout and
+  drag and drop and gains the ranked "Seat at…", the status line and Undo after each move.
+- **Board 17d, join with one name field** (approved by Martin 2026-12-16, "Approve as drawn"; names stay unique,
+  "Keep today's rule"; [FR-055d](../archive/001-first-slice/spec.md), [T314](../archive/001-first-slice/tasks.md)):
+  "Join the club" is one name field. From 2 letters a new `suggest_names` operation returns up to 5 club names
+  starting with what's typed (first name or surname), each with "last came {date}"; the last line is always
+  "I'm new: join as …". Picking a name confirms ("Join as Sam Pike?", That's me / Not me). An exact existing name
+  is not added again: "If that's you, pick it; if not, add something to tell you apart". A combobox for keyboard
+  and screen readers. The nights view no longer sends every known name. Replaces the separate "Been before? Pick
+  your name" drop-down.
+- **Board 17c, "I'm coming" on the nights list** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055d](../archive/001-first-slice/spec.md), [T313](../archive/001-first-slice/tasks.md)): each open night's card has
+  "I'm coming"; one tap signs the person up, the button becomes "You're coming ✓" with "Pick your games →", and a
+  message offers Undo. A browser with no name gets the name step in a sheet first. Not open yet: no button; at the
+  places limit: "Full"; after Voting closes it signs up a latecomer with no ballot (J27). The person stays on the
+  list; hosting actions stay on the night page.
+- **Board S4, game list filters on a phone** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-018a](../archive/001-first-slice/spec.md), [T312](../archive/001-first-slice/tasks.md)): on a phone, Collection
+  and Edit picks use board 1c's pattern: search inline and sticky, a "Filters · n" button opening a sheet of 44 px
+  toggles (mechanisms under "More filters"), "Show n games", Clear and Cancel, a chip under the search for each filter
+  on (tap to remove), and "n of m games". Filters are remembered per browser for each page. New filters: players,
+  playing time and teaching on both pages, and "Hide what I've picked" on Edit picks. Desktop keeps its inline filters.
+- **Board S3, organiser and admin on a phone** (approved by Martin 2026-12-16 for Dashboard, Admin and Stats;
+  Build tables not approved; [FR-055h](../archive/001-first-slice/spec.md), [T310](../archive/001-first-slice/tasks.md)):
+  on a phone the Dashboard opens on the current night's next action (Build tables, Close voting or Publish) with
+  "Copy reminder for WhatsApp" beside it, the rest below; the Admin side menu is an "Admin page" selector that
+  opens the chosen page; Stats draws only the active tab, its first panel open and the rest collapsed. Desktop
+  is unchanged. Layout only. The Build tables tray frame is not approved and is not built.
+- **Board S2, the shared compact list** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055g](../archive/001-first-slice/spec.md), [T309](../archive/001-first-slice/tasks.md)): every long list
+  (Audit trail, Collection, Past nights, Nights and series; Members as board 10b) is a search over every item,
+  filter chips, a count ("Showing 25 of 212", announced politely), one summary row per item at least 56 px tall
+  that expands in place, and "Show more" (25 a page on a phone, 50 on desktop); "Nothing matches" offers Clear
+  search. Search, filters and paging run on the server. Desktop keeps a table with the same controls. Audit
+  trail filters: All, Nights, Members, Settings. Board 20's ten past nights a page gives way to this.
+- **Board S1, the shared save bar** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055f](../archive/001-first-slice/spec.md), [T307](../archive/001-first-slice/tasks.md)): every form that saves
+  on a button has one bar instead of its own Save buttons. It is hidden until something changes, then reads
+  "{n} unsaved changes" with Cancel and Save {thing}, sticky at the bottom of the form (above the tab bar on a
+  phone, at the foot of the content column on desktop), with scroll padding so a focused field is never under
+  it. Each edited setting shows "Changed". Save saves every changed part of the page together (My account's
+  You and Notifications email; Club settings' defaults and welcome page), then shows "Saved ✓" briefly; if a
+  part fails, the parts that saved stop counting and the bar stays with the failed parts and their reason, nothing lost. Cancel restores every value. Leaving with unsaved
+  changes asks: Save and leave, Leave without saving, or Stay. A changed notifications email still needs
+  confirming ("Check your inbox to confirm"). Actions that save at once (Manage pairs, Reset link, Members'
+  merges and roles) keep doing so. Every board's own Save buttons on these pages give way to the bar.
 - **Boards35–36b, newcomer guidance**: historical source boards; revised R08 remains pending. Attendance first, hidden provenance, configured/manual times and the stable night-ID guide route are settled in design/spec (FR-062/T265).
 - **Board 22 v3, My account** (approved by Martin 2026-12-11): sign-in is handled by Auth0 and identified by the
   Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or

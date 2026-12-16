@@ -29,6 +29,10 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
+- Layout (board 1c, approved 2026-12-16): "I'm coming" sits in the hero. On a phone a Games / Who's coming switch
+  shows the games first (the browser remembers the last tab); each game row picks 1st, 2nd or 3rd in place, the
+  filters open in a sheet (hidden under 8 games), and people rows expand to their picks and Edit. On desktop the
+  games and the Who's coming table sit side by side.
 
 ## Series
 

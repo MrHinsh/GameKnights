@@ -76,7 +76,8 @@ is also the invite link and opens the full attendee system (decided 2026-12-09).
 | POST | /n/{link}/registrations | Open | Register `{ name }` or `{ personId }` (name-only only) |
 | DELETE | /n/{link}/registrations/{personId} | Open | Withdraw a name-only member |
 | GET · PUT | /n/{link}/ballots/{personId} | Open | `{ ranks: [gameId], ok: [gameId], no: [gameId], teach?: { gameId: "NeedsTeach" \| "KnowsGame" } }`; `teach` is optional, holds only games in `ranks` or `ok`, and a game left out is unanswered (FR-016d) |
-| GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs), the names to pick from, and whether each night's tables are published. Decided 2026-12-10 (board 17, FR-055d, T230): every scheduled night, each with its phase, its close time and whether you're hosting; `GET /me/nights` gains the same fields |
+| GET | /n/{link}/people/suggest?q= | Open | Decided 2026-12-16, not built (board 17d, FR-055d, T314): for 2 or more letters, up to 5 club names starting with them (first name or surname), each with id, name and the date they last came; 400 for fewer letters. Replaces the nights view's list of names to pick from; joining with an exact existing name still answers 409 duplicate name |
+| GET | /n/{link}/nights | Open | Every upcoming game night (all series and one-offs) and whether each night's tables are published. Decided 2026-12-10 (board 17, FR-055d, T230): every scheduled night, each with its phase, its close time and whether you're hosting; `GET /me/nights` gains the same fields |
 | POST | /n/{link}/people | Open | Join as a name-only member `{ name }` (the club link needs no sign-in) |
 | GET | /n/{link}/games/search?q=&gameTypes= | Open | Search cached games, then BGG, to nominate without an account; same hits as `/games/search`; each game carries `gameTypes` and `gameTypes` filters them (T248, built f6f8f32) |
 | GET | /n/{link}/nights/{nightId} | Open | One upcoming night's page, as `GET /n/{link}` |
@@ -158,7 +159,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | GET / PUT | `/api/me/nights/{id}/ballot` | `BallotView`; PUT takes `BallotInput` |
 | GET | `/api/me/nights/{id}/table` | `MyTableView`: your published table, or `TablesPublished: false` |
 | GET · PUT | `/api/me/account` | `MyAccountView` (id, name, email, bggUsername, bgaUsername): My account (board 22, T237, T242). PUT takes `{ name, bggUsername, bgaUsername? }` (bgaUsername left out keeps it, empty clears it; same rules as the BGG username): the display name (1 to 40 characters, 409 `name-taken`) and an optional BoardGameGeek username (at most 50 letters, digits, spaces, dots, dashes and underscores; empty clears it; 400 `bgg-username-too-long`, `bgg-username-invalid`). The email is the sign-in and is not changed here. Each change is audited with the member as actor (MemberSettingsChanged) |
-| GET | `/api/past-nights?game=&person=&page=` | `PastNightsView`: Past nights (board 20, M111, T235), for members and organisers (403 `members-only` otherwise): nights before today, newest first, ten a page, each with its published tables (game, host, seated first names); `game` and `person` narrow by part of a game name or first name; `older` says a further page exists |
+| GET | `/api/past-nights?game=&person=&search=&page=&pageSize=` | `PastNightsView`: Past nights (board 20, M111, T235), for members and organisers (403 `members-only` otherwise): nights before today, newest first, `pageSize` a page (25 on a phone, 50 on desktop; T309, board S2), each with its published tables (game, host, seated first names); `game` and `person` narrow by part of a game name or first name; `older` says a further page exists |
 
 ## Organisers
 
@@ -565,3 +566,7 @@ Required contract (planned implementation; current authorisation and module boun
 | POST | /me/notifications-email/confirm | Open (the link's token) | Required by Q05: confirms a pending replacement address from the link emailed to it when SMTP is configured; with no SMTP the address is stored unconfirmed. MCP `confirm_notifications_email`. Not built |
 
 There is no operation to change sign-in. Q06: organisers receive contact/delivery status only, never addresses. Q05: pending replacement remains separate from the old active confirmed address until confirmed or explicitly removed.
+
+Decided 2026-12-16, not built (T309, board S2, FR-055g): the audit trail, collection, past nights and series GET operations take `search`, their filters, `page` and `pageSize` for the shared compact list.
+
+Decided 2026-12-16, not built (T312, board S4, FR-018a): `GET /api/collection` and the night's offered-games GET (`list_offered_games`) also take `players`, `playingTime` and `teaching`, and offered games `hidePicked`.
