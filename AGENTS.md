@@ -28,4 +28,5 @@ This repository is public, and other groups host their own copies.
   backlog item on the board, one spec per item, and its state changes only through the workflow commands.
 - Everything that runs containers uses WSL Containers (`wslc`), never Docker Desktop.
 - No feature goes to Martin until it is tested and validated: its automated tests pass, and it has been used by hand on the deployed site with real data, on a phone as well as a desktop where it is a screen.
+- Before a worker moves an item to In review, it asks the manager to deploy the item's work to the test site (`Build.ps1 -Target Deploy -Environment ssbg`), then checks by hand on the deployed site, on a phone and a desktop, that it works. Only the manager deploys.
 - Nothing is deployed until it is tested and validated: automated tests pass, the Screaming, Hexagonal and Modular Monolith architecture checks pass, and it has been checked by hand that it works, looks as designed on phone and desktop, and is done well.

@@ -182,7 +182,7 @@ public static class SheetClub
                 var game = await find.GetOrFetchAsync(host.Games[i], ct);
                 if (game.Value is { } g && !offeredNow.Any(o => o.GameId == g.Id && o.Hosts.Any(h2 => h2.Host == organiser)))
                 {
-                    await nominate.NominateAsync(new NominateRequest(thisWeekId, g.Id, i == 0, null, null), organiser, ct);
+                    await nominate.NominateAsync(new NominateRequest(thisWeekId, g.Id, i == 0, null, null), organiser, null, Channel.System, ct);
                 }
             }
         }

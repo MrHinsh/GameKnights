@@ -79,6 +79,10 @@ copy.
 `GameKnights.Api/Screens/` composes journeys that span systems: Night control, the dashboard, Club settings (club
 defaults), the club link's pages, email setup, system admins, the club import and the club export.
 
+The club link's host call passes Selection who acts and how: the person signed in, or the chosen name when nobody
+is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the
+sample and sheet seeds as the app (System), so every nomination is audited with its channel.
+
 ## Related
 
 - Design history: [docs/archive/design.md](../../archive/design.md) (Information architecture; Navigation: layout
