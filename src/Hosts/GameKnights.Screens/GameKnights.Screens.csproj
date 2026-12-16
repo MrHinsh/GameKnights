@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup><RootNamespace>GameKnights.Screens</RootNamespace></PropertyGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GameKnights.Api.Client\GameKnights.Api.Client.csproj" />
+  </ItemGroup>
+</Project>

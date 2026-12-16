@@ -7,7 +7,7 @@ namespace GameKnights.Tests.Architecture;
 /// The layout rules from docs/archive/design.md (Project layout) and the constitution's Architecture Rules,
 /// checked on the compiled assemblies: each capability's core project with its layers kept apart by
 /// namespace and a Contracts project shared across the API; options in their own projects; front ends
-/// that reach the app only through GameKnights.Api.Client; and only the hosts wiring options in.
+/// that reach the app only through GameKnights.Api.Client and share parts through GameKnights.Screens; and only the hosts wiring options in.
 /// </summary>
 public class BoundaryTests
 {
@@ -83,6 +83,9 @@ public class BoundaryTests
     private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers", "GameKnights.Web", McpHost];
 
     private const string ApiClient = "GameKnights.Api.Client";
+
+    /// <summary>The shared screen parts (sheet, save bar, compact list): every front end may use them (FR-101-9).</summary>
+    private const string Screens = "GameKnights.Screens";
 
     /// <summary>The front ends: the screen host and every .Razor and .Mcp project.</summary>
     private static IEnumerable<string> FrontEnds() =>
@@ -242,7 +245,7 @@ public class BoundaryTests
     }
 
     [Fact]
-    public void Front_ends_reference_only_Contracts_the_SharedKernel_and_the_API_client()
+    public void Front_ends_reference_only_Contracts_the_SharedKernel_the_API_client_and_Screens()
     {
         Assert.Contains(Web, FrontEnds());
         foreach (var frontEnd in FrontEnds())

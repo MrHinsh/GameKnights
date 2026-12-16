@@ -1,5 +1,5 @@
 using GameKnights.Api.Client.Screens;
-using GameKnights.Web.Shared;
+using GameKnights.Screens;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
@@ -238,11 +238,11 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone: true))).NewPageAsync();
         // A plain file from the app, so nothing else on the page changes the DOM under the sheet; the module comes from the same place pages load it.
-        await page.GotoAsync(app.BaseUrl + "/_content/Web/Shared/BottomSheet.razor.js");
+        await page.GotoAsync(app.BaseUrl + "/_content/GameKnights.Screens/BottomSheet.razor.js");
         await page.EvaluateAsync("""
             async markup => {
               document.body.innerHTML = '<button id="behind">Behind</button>' + markup;
-              window.sheet = await import('/_content/Web/Shared/BottomSheet.razor.js');
+              window.sheet = await import('/_content/GameKnights.Screens/BottomSheet.razor.js');
               window.closes = 0;
               window.dialogEl = document.querySelector('dialog.sheet');
               window.dialogEl.querySelector('.sheet-close').addEventListener('click', () => window.sheet.close(window.dialogEl));

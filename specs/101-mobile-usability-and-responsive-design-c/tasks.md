@@ -185,3 +185,9 @@
 ## Counts
 
 - Total 62 tasks. Setup 3; Foundational 6; US1 16; US2 16; US3 13; US4 4; Polish 4.
+
+## Found in the build
+
+- [X] T063 Move `BottomSheet` (with `BottomSheet.razor.js`), `SaveBar`, `CompactList` (with `CompactListQuery`) and `RememberedChoice` from `GameKnights.Web/Shared` to the new Razor class library `src/Hosts/GameKnights.Screens` (namespace `GameKnights.Screens`, references only `GameKnights.Api.Client`); `GameKnights.Web` and every `.Razor` project reference it; `BoundaryTests` and `docs/specs/architecture.md` say front ends reference only Contracts, the SharedKernel, the API client and Screens; `BoundaryTests`, `ArchitectureStyleTests` and `SharedComponentsTests` pass (FR-101-9).
+- [ ] T064 [US4] The past night (`/past-nights/{past}`) uses `CompactList` for its tables and people and comes within the 6-screen phone budget; remove it from `ResponsiveGuardTests`' `StillOverBudget` list (FR-101-10).
+- [ ] T065 [US4] The print page (`/organiser/nights/{id}/print`) keeps its printed layout but folds each table's seats on a phone screen and comes within the 6-screen phone budget; remove it from `ResponsiveGuardTests`' `StillOverBudget` list (FR-101-10).

@@ -30,7 +30,7 @@
         {
             shown = true;
             self ??= DotNetObjectReference.Create(this);
-            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Web/Shared/BottomSheet.razor.js");
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Screens/BottomSheet.razor.js");
             await module.InvokeVoidAsync("open", dialog, self);
         }
         else if (!Open && shown)

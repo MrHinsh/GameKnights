@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.JSInterop;
 
-namespace GameKnights.Web.Shared;
+namespace GameKnights.Screens;
 
 /// <summary>
 /// A viewer's view choice (a switch, a filter) kept in the browser, per club and page, not per night (FR-101-3).
