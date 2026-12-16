@@ -76,8 +76,11 @@ public class SignedInComingTests(RunningApp app)
         if (await night.CountAsync() > 0 && !page.Url.Contains("/nights/", StringComparison.Ordinal))
         {
             await night.ClickAsync();
+            // Wait for the night's own page, not the list it came from, before looking for the box.
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/[0-9a-f-]+(\\?|$)"));
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         }
 
-        await Assertions.Expect(page.Locator("aside.gn-coming")).ToContainTextAsync("No account needed");
+        await Assertions.Expect(page.Locator("aside.gn-coming")).ToContainTextAsync("No account needed", new() { Timeout = 15000 });
     }
 }
