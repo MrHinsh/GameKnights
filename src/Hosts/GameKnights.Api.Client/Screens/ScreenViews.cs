@@ -21,7 +21,7 @@ public sealed record OfferedGameView(
 /// are still their own nominations, not yet changed (FR-016a); <c>Hosting</c>: they offered a game.
 /// </summary>
 public sealed record ParticipantView(
-    Guid Id, string FirstName, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok,
+    Guid Id, string Name, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok,
     bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null);
 
 public sealed record OpenLinkView(

@@ -22,8 +22,6 @@ public class PrivacyTests(AuditApp app)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly string[] FullNames = ["Alex Organiser", "Blair Organiser", "Casey Host", "Dana Player", "Ellis Player"];
-
     private async Task<(string Link, GameNightId Night, PersonId Dana, IReadOnlyList<GameId> Offered, PersonId Alex)> SeedAsync()
     {
         using var scope = app.Services.CreateScope();
@@ -37,19 +35,11 @@ public class PrivacyTests(AuditApp app)
 
     private HttpClient Client() => new() { BaseAddress = new Uri(app.BaseUrl + "/") };
 
-    /// <summary>Everything on the night, the name lists (knownNames and registeredPeople) included, has first names only.</summary>
-    private static void FirstNamesOnly(string json)
-    {
-        foreach (var full in FullNames)
-        {
-            Assert.DoesNotContain(full, json, StringComparison.Ordinal);
-        }
-
-        Assert.DoesNotContain("@example.test", json, StringComparison.Ordinal);
-    }
+    /// <summary>People show by their "Your name" (rules.md, Your name; #42); no email reaches the club link.</summary>
+    private static void NoEmails(string json) => Assert.DoesNotContain("@example.test", json, StringComparison.Ordinal);
 
     [Fact]
-    public async Task Everyones_picks_are_visible_on_the_club_link_with_first_names_only()
+    public async Task Everyones_picks_are_visible_on_the_club_link_by_Your_name()
     {
         var (link, night, _, _, _) = await SeedAsync();
         using var http = Client();
@@ -58,7 +48,7 @@ public class PrivacyTests(AuditApp app)
 
         Assert.Contains("Dana", json, StringComparison.Ordinal);
         Assert.Contains("Frankie", json, StringComparison.Ordinal);
-        FirstNamesOnly(json);
+        NoEmails(json);
     }
 
     [Fact]
@@ -77,7 +67,7 @@ public class PrivacyTests(AuditApp app)
     }
 
     [Fact]
-    public async Task The_published_tables_show_first_names_only_on_the_club_link()
+    public async Task The_published_tables_show_Your_names_on_the_club_link()
     {
         var (link, night, _, _, alex) = await SeedAsync();
         using (var scope = app.Services.CreateScope())
@@ -93,6 +83,6 @@ public class PrivacyTests(AuditApp app)
         var json = await http.GetStringAsync($"api/n/{Uri.EscapeDataString(link)}/nights/{night.Value}", Ct);
 
         Assert.Contains("Casey", json, StringComparison.Ordinal);
-        FirstNamesOnly(json);
+        NoEmails(json);
     }
 }

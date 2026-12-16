@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// UX-0007: where two people on the night page share a first name, each has their surname's initial ("Bella K.").
+/// Two people on the night page who share a first name each show by their own "Your name" (rules.md, Your name; #42).
 /// Two browsers add Bella Kirk and Bella Stone through the club link, then each takes their name off again.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -31,10 +31,11 @@ public class SameFirstNameTests(RunningApp app)
         {
             var viewer = pages[0];
             await OpenTheNightAsync(viewer);
-            var rows = viewer.GetByRole(AriaRole.Rowheader);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[0][0]}\\.") })).ToHaveCountAsync(1);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex($"^Bellatrix {surnames[1][0]}\\.") })).ToHaveCountAsync(1);
-            await Assertions.Expect(rows.Filter(new() { HasTextRegex = new Regex("^Bellatrix(?! [KS]\\.)") })).ToHaveCountAsync(0);
+            var rows = viewer.GetByRole(AriaRole.Rowheader).Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
+            await Assertions.Expect(rows).Not.ToHaveCountAsync(0);
+            var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim()).ToList();
+            // Each Bellatrix shows by the name they typed, so they are told apart (rules.md, Your name; #42).
+            Assert.All(surnames, s => Assert.Contains(shown, n => n.StartsWith($"Bellatrix {s}", StringComparison.Ordinal)));
         }
         finally
         {
@@ -43,7 +44,7 @@ public class SameFirstNameTests(RunningApp app)
                 await OpenTheNightAsync(page);
                 // Wait for the "Coming along?" panel to show this browser's status before deciding: counting at once
                 // could find no button while the panel was still rendering, leave the name on the night, and the
-                // other size's run then sees two "Bellatrix K." rows.
+                // other size's run then sees two Bellatrix rows.
                 var leave = page.GetByRole(AriaRole.Button, new() { Name = "Can't make it" });
                 // While Voting is open, signing up is "Pick your games" (T200); otherwise "I'm coming".
                 var coming = page.GetByRole(AriaRole.Link, new() { Name = "Pick your games" }).Or(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));

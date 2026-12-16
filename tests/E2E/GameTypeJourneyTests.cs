@@ -131,8 +131,8 @@ public class GameTypeJourneyTests(RunningApp app)
         await page.WaitForURLAsync(new Regex("/picks/"));
         await Live(page);
         await ChooseType(page, page.Locator(".finder").First, "Abstract");
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "1st: Azul" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" })).ToHaveCountAsync(0);
         await MyPagesTests.NoSideScrollAsync(page);
         await Shot(page, $"vote-filter-{width}.png");
     }

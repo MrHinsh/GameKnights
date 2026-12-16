@@ -30,3 +30,6 @@ This repository is public, and other groups host their own copies.
 - No feature goes to Martin until it is tested and validated: its automated tests pass, and it has been used by hand on the deployed site with real data, on a phone as well as a desktop where it is a screen.
 - Before a worker moves an item to In review, it asks the manager to deploy the item's work to the test site (`Build.ps1 -Target Deploy -Environment ssbg`), then checks by hand on the deployed site, on a phone and a desktop, that it works. Only the manager deploys.
 - Nothing is deployed until it is tested and validated: automated tests pass, the Screaming, Hexagonal and Modular Monolith architecture checks pass, and it has been checked by hand that it works, looks as designed on phone and desktop, and is done well.
+- No agent creates an issue without Martin's explicit approval in chat. This overrides any shared rule that says to file one.
+- The item that finds a problem fixes it within its own work: a bug, a gap, a leftover or a failing test. It is never split off, handed back as a follow-up or filed as Feedback. Only a problem too large for the item goes to Martin, who decides.
+- The manager pushes back on any request to file or split off a finding, with "you found it, you fix it".

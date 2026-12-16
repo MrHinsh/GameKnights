@@ -77,8 +77,8 @@ public class HistoryPastNightsTests(ImportApp app) : IClassFixture<ImportApp>
         foreach (var (game, host, seats) in new[] { ("Vantage", "Willow", 4), ("Dinosaur Island", "Alex", 4), ("Keyflower", "Finn", 5) })
         {
             var t = Assert.Single(tables, t => t.GameName.StartsWith(game, StringComparison.Ordinal));
-            Assert.StartsWith(host, t.HostFirstName, StringComparison.Ordinal);
-            Assert.Equal(seats, t.FirstNames.Count);
+            Assert.StartsWith(host, t.HostName, StringComparison.Ordinal);
+            Assert.Equal(seats, t.Names.Count);
         }
     }
 

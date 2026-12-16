@@ -39,7 +39,7 @@ public sealed record OfferedGameFinder(
             (text.Length == 0
                 || g.Game.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                 || g.HostNames.Any(h => h.Contains(text, StringComparison.CurrentCultureIgnoreCase))
-                || g.PickedBy.Any(p => p.FirstName.Contains(text, StringComparison.CurrentCultureIgnoreCase)))
+                || g.PickedBy.Any(p => p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)))
             && (Complexity is not { Count: > 0 } || Complexity.Contains(Band(g.Game.Weight), StringComparer.OrdinalIgnoreCase))
             && Library.Contracts.GameTypes.Matches(g.Game.GameTypes, GameTypes)
             && (Hosts is not { Count: > 0 } || g.HostNames.Any(h => Hosts.Contains(h, StringComparer.CurrentCultureIgnoreCase)))

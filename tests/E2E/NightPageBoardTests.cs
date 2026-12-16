@@ -198,9 +198,9 @@ public class NightPageBoardTests(RunningApp app)
         await page.GetByLabel("Not on the list? Type your name").FillAsync("Phonebar");
         await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
 
-        // The vote screen (board 3): the picks bar stays at the bottom of the screen.
+        // The vote screen (R01): the picks are part of the page, never laid over the games.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Phonebar's picks", Exact = true })).ToBeVisibleAsync();
-        await AssertFixedToBottom(page, page.Locator(".picks-bar").First);
+        Assert.NotEqual("fixed", await page.Locator(".picks-panel").First.EvaluateAsync<string>("e => getComputedStyle(e).position"));
         await Shot(page, "vote-bar-375.png");
 
         // The night's page (board 1): the same bar, and Who's coming reflowed to the width.
@@ -291,7 +291,7 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"Voter{width}'s picks", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Game night, ") })).ToBeVisibleAsync();
         await Live(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Azul" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" }).ClickAsync();
         await Shot(page, $"vote-{width}.png");
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText($"Voter{width}'s picks saved.")).ToBeAttachedAsync();
@@ -317,7 +317,7 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(second).ToContainTextAsync(new Regex("Host call open · (closes|until)"));
         await Shot(page, $"nights-{width}.png");
 
-        await second.GetByRole(AriaRole.Link, new() { Name = $"Open {When(nights[1])}" }).ClickAsync();
+        await second.GetByRole(AriaRole.Link, new() { Name = When(nights[1]) }).ClickAsync();
         await page.WaitForURLAsync(new Regex($"/nights/{nights[1].Id.Value}$"));
     }
 

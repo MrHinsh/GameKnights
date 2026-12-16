@@ -10,7 +10,7 @@ namespace GameKnights.Seating.Mcp;
 public sealed class TableTools
 {
     [McpServerTool(Name = "where_am_i_sitting", ReadOnly = true, Idempotent = true)]
-    [Description("Your table on a game night once the organisers have published the tables: table number, game, host and who else is at it (first names). Says so when tables are not published yet or you were not seated. Leave gameNightId out for the next night you are coming to.")]
+    [Description("Your table on a game night once the organisers have published the tables: table number, game, host and who else is at it (each by their \"Your name\"). Says so when tables are not published yet or you were not seated. Leave gameNightId out for the next night you are coming to.")]
     public static async Task<MyTableView> WhereAmISitting(
         IClubApi api,
         [Description("The night's gameNightId; omit for the next night you are registered for.")] Guid? gameNightId = null,

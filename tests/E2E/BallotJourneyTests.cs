@@ -33,7 +33,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         await WaitUntilLive(page);
 
         // Pandemic is picked but not saved yet: its teach question is there already, and is answered.
-        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Pandemic" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic" }).ClickAsync();
         var question = page.GetByRole(AriaRole.Group, new() { Name = "Do you know Pandemic?" });
         await question.GetByRole(AriaRole.Button, new() { Name = "Needs a teach" }).ClickAsync();
         await Assertions.Expect(question.GetByRole(AriaRole.Button, new() { Name = "Needs a teach" })).ToHaveAttributeAsync("aria-pressed", "true");
@@ -52,7 +52,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         await WaitUntilLive(page);
         await Assertions.Expect(page.GetByRole(AriaRole.Group, new() { Name = "Do you know Pandemic?" }).GetByRole(AriaRole.Button, new() { Name = "Needs a teach" }))
             .ToHaveAttributeAsync("aria-pressed", "true");
-        await page.GetByRole(AriaRole.Button, new() { Name = $"2nd: {other}", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {other}", Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText($"{name}'s picks saved.")).ToBeAttachedAsync();
         var teach = await TeachAsync(http, night, person, ct, view);
@@ -79,7 +79,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             await WaitUntilLive(page);
 
             // The ballot is the ranked list with OK as an equal last choice; the no mark stays hidden (FR-016b, T297).
-            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"1st: {game}" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {game}" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {game}" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {game}" })).ToHaveCountAsync(0);
             await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).Not.ToContainTextAsync("OK or Not for me");
@@ -165,9 +165,9 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var games = view.GetProperty("offeredGames").EnumerateArray()
             .ToDictionary(g => g.GetProperty("game").GetProperty("name").GetString()!, g => g.GetProperty("game").GetProperty("id").GetGuid());
         var (a, b, c) = ("Pandemic", games.Keys.First(n => n != "Pandemic"), games.Keys.Where(n => n != "Pandemic").Skip(1).First());
-        await page.GetByRole(AriaRole.Button, new() { Name = $"1st: {a}", Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = $"2nd: {b}", Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = $"3rd: {c}", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {a}", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {b}", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {c}", Exact = true }).ClickAsync();
         var ranked = page.GetByRole(AriaRole.List, new() { Name = "Your ranked picks" });
         await Assertions.Expect(ranked.Locator("li .name")).ToHaveTextAsync([a, b, c]);
 

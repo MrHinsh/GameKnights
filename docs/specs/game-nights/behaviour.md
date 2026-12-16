@@ -9,6 +9,7 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   is active from its host call opening until it has happened.
 - The person types a new name ("Add me") or picks an existing one ("That's me") once. After that they can sign up
   for, withdraw from, pick games for and host on any night, and see its tables once published.
+- Everyone on the night (who's coming, who picked what) shows by their "Your name", exactly as stored. A hint under the name box suggests a first name or nickname.
 - **The attendee cookie.** Opening the link sets a first-party cookie (HttpOnly, SameSite=Lax, protected, one year,
   renewed on each visit) holding the link and, once given, the name-only member's id. A later visit to the home
   page goes straight back in. "Forget me on this device" clears it.
@@ -53,6 +54,8 @@ A single night outside any series. It uses the club's times, venue, limit and ph
 - The organiser closes a phase now, opens one early, extends it, reopens it, and moves or cancels the night.
 - Phases cannot change once tables are published.
 - "On paper" links to the registrations CSV, the tables CSV and the print view.
+- "Night policies" opens the policies for that night.
+- `/organiser/nights?night=<id>` opens Night control on that night; the dashboard's Night control button uses it.
 
 ## Phase schedule
 

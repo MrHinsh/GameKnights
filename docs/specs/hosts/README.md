@@ -14,7 +14,7 @@ workers, and the one deployable that runs them. Only hosts reference strategies.
 ### Navigation and layout
 
 - **Header:** Nights (the club's nights list; for a signed-in member the app resolves the club's current link),
-  Organise for organisers, Admin for system admins, and the person's name as a Me menu with Sign out.
+  Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name).
 - **Side menus:** Organise has Dashboard, Nights and series, Build tables, Members, Policies, Club settings and
   Audit trail. Admin has Theme, Email, Import, Export, Backups and System admins. The current page is marked, and a
   line above the page names the area and the menu item it is under ("Organise › Members"). The series pages
@@ -71,8 +71,8 @@ See [architecture.md](../architecture.md), Background work and Data.
 | Use with your AI assistant | `/me/ai-assistant` | Signed-in members |
 | Notice, Not found, Error | `/notice/{code}`, `/not-found`, `/error` | Everyone |
 
-The **dashboard** shows names claimed (until dismissed), where the night stands, and the WhatsApp reminder to
-copy.
+The **dashboard** shows names claimed (until dismissed), where the night stands, Night control and Build tables
+buttons for that night, and the WhatsApp reminder to copy.
 
 ## Composed screens in the API
 

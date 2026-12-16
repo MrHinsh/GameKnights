@@ -1,4 +1,4 @@
-@* Tables as members see them: each game and its players by first name only (FR-026), in the tables view of
+@* Tables as members see them: each game and its players by "Your name" (FR-026; #42), in the tables view of
    board 16 that Build tables uses (TableCard): several columns on a wider screen, one on a phone (J29). *@
 <ol class="bt-cards public-tables" aria-label="Tables">
     @foreach (var t in Tables)
@@ -7,11 +7,11 @@
             <TableCard HeadingId="@($"{IdPrefix}t{t.TableNo}")">
                 <Heading><span class="sr-only">Table @t.TableNo:</span> @t.GameName</Heading>
                 <ChildContent>
-                    <p class="bt-rank">Hosted by @t.HostFirstName · table @t.TableNo@if (t.Teaching is not null) {<text> · @t.Teaching</text>}@if (t.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
+                    <p class="bt-rank">Hosted by @t.HostName · table @t.TableNo@if (t.Teaching is not null) {<text> · @t.Teaching</text>}@if (t.TutorialLink is { } tutorial) {<text> · </text><a href="@tutorial" target="_blank" rel="noopener nofollow">Tutorial</a>}</p>
                     <ul aria-label="@($"Table {t.TableNo} players")">
-                        @foreach (var name in t.FirstNames)
+                        @foreach (var name in t.Names)
                         {
-                            <li class="seat"><span class="name"><strong>@name</strong>@if (name == t.HostFirstName) {<text> </text><span class="bt-rank">Host</span>}</span></li>
+                            <li class="seat"><span class="name"><strong>@name</strong>@if (name == t.HostName) {<text> </text><span class="bt-rank">Host</span>}</span></li>
                         }
                     </ul>
                 </ChildContent>

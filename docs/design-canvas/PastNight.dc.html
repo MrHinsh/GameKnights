@@ -89,7 +89,7 @@ a{color:#1767B5}a:hover{color:#0E4B86}
       <ul class="who">
         <sc-for list="{{n.people}}" as="p" hint-placeholder-count="42"><li>{{p}}</li></sc-for>
       </ul>
-      <p class="help">First names, with a surname initial where two share a name.</p>
+      <p class="help">Each person by their "Your name".</p>
     </section>
 
     <nav class="pn" aria-label="Other nights">
@@ -125,7 +125,7 @@ class Component extends DCLogic {
       ['Wingspan', 'Nina Ford', ['Esme', 'Luca']]
     ];
     const extra = [['Brass: Birmingham', 'Alex Archer'], ['Spirit Island', 'Ruth Doyle'], ['Just One', 'Leah Quinn'], ['Lost Ruins of Arnak', 'Omar Price'], ['Patchwork', 'Nina Ford'], ['Terra Mystica', 'Finn Irving']];
-    const first = (full) => full === 'Sam Bell' ? 'Sam B' : full.split(' ')[0];
+    const first = (full) => full; // #42: each person by their "Your name", as stored
     const tables = T.map((t, i) => ({ no: i + 1, game: t[0], host: t[1], count: t[2].length + 1, players: t[2].join(', ') }));
     const ran = { status: 'Ran', cls: '', pillStyle: 'background: #FDB515; color: #111' };
     const not = { status: 'No table', cls: 'off', pillStyle: 'background: #fff; color: #141414; box-shadow: inset 0 0 0 2px #141414' };

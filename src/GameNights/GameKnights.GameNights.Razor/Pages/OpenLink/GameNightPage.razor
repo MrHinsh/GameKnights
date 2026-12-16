@@ -105,7 +105,7 @@ else
                         @foreach (var p in People())
                         {
                             <tr class="@(IsViewer(p) ? "me" : null)">
-                                <th scope="row">@p.FirstName@if (p.HasAccount) {@* A drawn padlock in the text's own colour, not an emoji (T210). *@<svg class="has-account" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false" style="margin-left:0.3em;vertical-align:-1px"><path d="M5 7V5a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg><span class="sr-only"> (has an account)</span>}@if (IsViewer(p)) {<span class="pill p1 you">You</span><span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill dark">Hosting</span>}</th>
+                                <th scope="row">@p.Name@if (p.HasAccount) {@* A drawn padlock in the text's own colour, not an emoji (T210). *@<svg class="has-account" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false" style="margin-left:0.3em;vertical-align:-1px"><path d="M5 7V5a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg><span class="sr-only"> (has an account)</span>}@if (IsViewer(p)) {<span class="pill p1 you">You</span><span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill dark">Hosting</span>}</th>
                                 <td>
                                     @if (p.Picks.Count == 0)
                                     {
@@ -126,7 +126,7 @@ else
                                     }
                                     else if (CanEdit(p))
                                     {
-                                        <button aria-label="@($"Edit {p.FirstName}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">Edit</button>
+                                        <button aria-label="@($"Edit {p.Name}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">Edit</button>
                                     }
                                     else
                                     {
@@ -188,7 +188,7 @@ else
                             <button disabled="@Busy" @onclick="NotComing">Can't make it</button>
                         </div>
                     }
-                    @if (SignedIn is null && (View.KnownNames.FirstOrDefault(k => k.Id == known)?.Name ?? View.Participants.FirstOrDefault(p => p.Id == known)?.FirstName) is { } myName)
+                    @if (SignedIn is null && (View.KnownNames.FirstOrDefault(k => k.Id == known)?.Name ?? View.Participants.FirstOrDefault(p => p.Id == known)?.Name) is { } myName)
                     {
                         <p class="note">You're @myName on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you?</a></p>
                     }
@@ -201,6 +201,7 @@ else
                         <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
                         <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
                     </div>
+                    <p class="note">How you show to everyone with the club link. Use a first name or nickname if you'd rather not show your surname.</p>
                     @if (View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
                     {
                         <label for="known">Been before? Pick your name</label>
@@ -408,10 +409,10 @@ else
         var text = PeopleSearch.Trim();
         return View!.Participants
             .Where(p => text.Length == 0
-                || p.FirstName.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+                || p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                 || p.Picks.Any(g => NameOf(g).Contains(text, StringComparison.CurrentCultureIgnoreCase)))
             .OrderByDescending(IsViewer)
-            .ThenBy(p => p.FirstName, StringComparer.CurrentCulture);
+            .ThenBy(p => p.Name, StringComparer.CurrentCulture);
     }
 
     private async Task Reload()

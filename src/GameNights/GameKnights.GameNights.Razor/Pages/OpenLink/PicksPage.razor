@@ -5,9 +5,9 @@
 @inject NavigationManager Nav
 @* The vote screen (design canvas: Edit picks): one participant's picks, through the club link, no account needed. *@
 
-<PageTitle>@(Who is null ? "Edit picks" : Who.FirstName == "You" && Who.Id == View?.SignedInAs ? "Your picks" : $"{Who.FirstName}'s picks")</PageTitle>
+<PageTitle>@(Who is null ? "Edit picks" : Who.Name == "You" && Who.Id == View?.SignedInAs ? "Your picks" : $"{Who.Name}'s picks")</PageTitle>
 
-<p class="help" role="note"><strong>Help:</strong> Press 1st, 2nd or 3rd on the games you want most@((View?.ShowOkMarks ?? true) ? ((View?.ShowNoMarks ?? true) ? ", and OK or Not for me on others" : ", and OK on others you'd also play") : ""). Reorder your picks with the arrows, then Save picks. Hover, focus or tap a game's name to see its BGG mechanisms and description.</p>
+<p class="help" role="note"><strong>Help:</strong> Press Pick on the games you want most, best first@((View?.ShowOkMarks ?? true) ? ((View?.ShowNoMarks ?? true) ? ", and OK or Not for me on others" : ", and OK on others you'd also play") : ""). Reorder your picks with the arrows, then Save picks. Hover, focus or tap a game's name to see its BGG mechanisms and description.</p>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
@@ -27,7 +27,7 @@
 }
 else if (Who.HasAccount && View.SignedInAs != Who.Id)
 {
-    <p class="problem" role="alert">@Who.FirstName has an account, so only they can change their picks, signed in.</p>
+    <p class="problem" role="alert">@Who.Name has an account, so only they can change their picks, signed in.</p>
 }
 else
 {
@@ -83,7 +83,7 @@ else
             ? new PersonView(known.Id, known.Name, known.HasAccount)
             : View.SignedInAs == PersonId ? new PersonView(PersonId, "You", true) : null) is { } person)
         {
-            Who = new ParticipantView(person.Id, person.Name.Split(' ')[0], person.HasAccount, [], []);
+            Who = new ParticipantView(person.Id, person.Name, person.HasAccount, [], []);
             SignsUp = true;
         }
 
@@ -122,7 +122,7 @@ else
         if (r.Ok)
         {
             // A full load, so the night page reads the name this device now remembers (the attendee cookie).
-        Nav.NavigateTo($"{NightHref}?saved={Uri.EscapeDataString(Who!.FirstName)}", forceLoad: true);
+        Nav.NavigateTo($"{NightHref}?saved={Uri.EscapeDataString(Who!.Name)}", forceLoad: true);
         }
 
         return r.Ok ? null : r.Message;

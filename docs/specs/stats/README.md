@@ -27,6 +27,7 @@ Not here: a published yearly summary, and a true record of who played built from
   are left out).
 - **My collection tab:** from the member's BGG collection in Library. A member with no BGG username sees an empty
   state. It is recomputed when collections are read again.
+- **Tabs and tips.** Every tab names a panel on the page; the panels not shown are hidden. On a phone the tabs come straight after the title, then the year. The attendance tips for the first and last bars open inwards, inside the chart.
 - **Privacy.** Top hosts lists five only. "Played with most" is only in the member's own sheet and only returned
   to them. No stat lists who sat apart.
 

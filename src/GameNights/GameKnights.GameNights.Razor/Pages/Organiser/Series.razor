@@ -56,6 +56,7 @@
                                 else
                                 {
                                     <button class="link" aria-label="@($"Edit {s.Name}")" @onclick="() => Edit(s)">Edit</button>
+                                    <a href="@($"/organiser/series/{s.Id}/policies")" aria-label="@($"Policies: {s.Name}")">Policies</a>
                                 }
                             </td>
                         </tr>

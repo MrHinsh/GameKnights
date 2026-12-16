@@ -35,8 +35,8 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         // 3 points each for Casey (a host's default picks rank their own nomination 1st), Dana and Harper, 2 for Ellis; nobody ticked it OK.
         await Assertions.Expect(catan.Locator(".bw-pts")).ToHaveTextAsync(new Regex(@"^\s*11\s*$"));
         await catan.GetByRole(AriaRole.Button, new() { Name = "CATAN", Exact = true }).ClickAsync();
-        await Assertions.Expect(catan).ToContainTextAsync("1st: Casey, Dana, Harper");
-        await Assertions.Expect(catan).ToContainTextAsync("2nd: Ellis");
+        await Assertions.Expect(catan).ToContainTextAsync(new Regex("1st: Casey Host, Dana Player, Harper"));
+        await Assertions.Expect(catan).ToContainTextAsync("2nd: Ellis Player");
         await page.GetByRole(AriaRole.Button, new() { Name = "Close Games by points" }).ClickAsync();
 
         // The organiser decides the games that run.
@@ -95,10 +95,9 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         var tables = member.GetByRole(AriaRole.List, new() { Name = "Tables", Exact = true });
         var pandemic = tables.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Pandemic" }).First;
         await Assertions.Expect(pandemic).ToContainTextAsync("Gus");
-        await Assertions.Expect(pandemic).ToContainTextAsync("Hosted by Blair");
-        await Assertions.Expect(tables.GetByText("Organiser")).ToHaveCountAsync(0);
-        await Assertions.Expect(tables.GetByText("Dana Player")).ToHaveCountAsync(0);
-        await Assertions.Expect(tables.GetByText("Dana", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(pandemic).ToContainTextAsync("Hosted by Blair Organiser");
+        // Each person by their "Your name" (rules.md, Your name; #42).
+        await Assertions.Expect(tables.GetByText("Dana Player", new() { Exact = true })).ToBeVisibleAsync();
 
         // The night on the club link's list says its tables are published.
         await member.GotoAsync(app.BaseUrl + app.ClubLinkPath);

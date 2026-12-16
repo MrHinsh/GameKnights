@@ -29,8 +29,8 @@ public class MembersBoardTests(RunningApp app)
         await Assertions.Expect(page.GetByLabel("Add a name-only member")).ToBeVisibleAsync();
 
         // Mark new stays on Members (the Policies page's "Mark new" lands here).
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Mark Alex Organiser new to the club" }).Or(
-            page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser is no longer new" }))).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Mark new: Alex Organiser" }).Or(
+            page.GetByRole(AriaRole.Button, new() { Name = "Not new: Alex Organiser" }))).ToBeVisibleAsync();
 
         // Organisers can't open a member's settings (T243): no Settings link beside anyone.
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true })).ToHaveCountAsync(0);

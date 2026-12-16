@@ -50,7 +50,7 @@ weekly cycle (register, nominate, vote, see your table) is ever locked.
 
 ### VIII. Open Votes, Private Reasons
 
-Picks are open, shown with first names (a surname initial only when two names collide). Teach
+Picks are open, shown with each person's "Your name". Teach
 answers, keep-apart pairs and the reasons behind a seat are seen only by those who need them.
 
 ### IX. Parity

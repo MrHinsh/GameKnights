@@ -86,8 +86,8 @@ public sealed class PastNightsScreen(
         var names = await people.GetManyAsync(
             tables.SelectMany(Everyone).Concat(offered.SelectMany(o => o.Hosts).Select(h => h.Host)).Distinct().ToList(), ct);
         var cameIds = tables.SelectMany(Everyone).Distinct().ToList();
-        var first = OpenLinkScreen.ShortNames(names.Where(kv => cameIds.Contains(kv.Key)).ToDictionary());
-        string Full(PersonId p) => names.TryGetValue(p, out var x) ? x.DisplayName : "Unknown";
+        var first = OpenLinkScreen.ShownNames(names.Where(kv => cameIds.Contains(kv.Key)).ToDictionary());
+        string Full(PersonId p) => names.TryGetValue(p, out var x) ? x.DisplayName.Trim() : "Unknown";
 
         var gameNames = (await games.GetManyAsync(offered.Select(o => o.GameId).Concat(tables.Select(t => t.GameId)).Distinct().ToList(), ct))
             .ToDictionary(kv => kv.Key, kv => kv.Value.Name);
@@ -127,13 +127,13 @@ public sealed class PastNightsScreen(
 
     private static bool Finds(PastNightView night, IReadOnlyList<TableDto> tables, IReadOnlyDictionary<PersonId, PersonSummary> names, string search) =>
         night.Tables.Any(t => t.GameName.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-            || t.FirstNames.Append(t.HostFirstName).Any(f => f.Contains(search, StringComparison.CurrentCultureIgnoreCase)))
+            || t.Names.Append(t.HostName).Any(f => f.Contains(search, StringComparison.CurrentCultureIgnoreCase)))
         || tables.SelectMany(Everyone).Any(p => names.TryGetValue(p, out var x) && x.DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase));
 
     private static bool Matches(PastNightView night, string? game, string? person) =>
         (game is null && person is null)
         || night.Tables.Any(t =>
             (game is null || t.GameName.Contains(game, StringComparison.OrdinalIgnoreCase))
-            && (person is null || t.HostFirstName.Contains(person, StringComparison.OrdinalIgnoreCase)
-                || t.FirstNames.Any(f => f.Contains(person, StringComparison.OrdinalIgnoreCase))));
+            && (person is null || t.HostName.Contains(person, StringComparison.OrdinalIgnoreCase)
+                || t.Names.Any(f => f.Contains(person, StringComparison.OrdinalIgnoreCase))));
 }

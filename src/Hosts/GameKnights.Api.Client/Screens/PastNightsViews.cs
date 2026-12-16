@@ -4,7 +4,7 @@ namespace GameKnights.Api.Client.Screens;
 
 /// <summary>
 /// Past nights (board 20 v2, M111, T235): every game night before today, newest first, with its tables as published
-/// (game, host and who was seated, by first name), a page at a time. A search (a game, a host or a player) and a
+/// (game, host and who was seated, by "Your name"), a page at a time. A search (a game, a host or a player) and a
 /// year narrow the list; Years are the years that have past nights, newest first, for the year filter.
 /// </summary>
 public sealed record PastNightsView(IReadOnlyList<PastNightView> Nights, int Matching, int Page, int PageSize, bool Older, IReadOnlyList<int>? Years = null);
@@ -17,7 +17,7 @@ public sealed record PastNightView(
     Guid GameNightId, DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue, string Status,
     IReadOnlyList<PublicTableView> Tables, int People = 0)
 {
-    public int Seated => Tables.Sum(t => t.FirstNames.Count);
+    public int Seated => Tables.Sum(t => t.Names.Count);
 }
 
 /// <summary>
@@ -30,8 +30,7 @@ public sealed record PastNightPageView(
     DateOnly? Previous, DateOnly? Next);
 
 /// <summary>
-/// A published table: the game, its host's full name, the other players by first name (a surname initial where two
-/// share one), and how many played, the host counted once.
+/// A published table: the game, its host and the other players, each by their "Your name" (#42), and how many played, the host counted once.
 /// </summary>
 public sealed record PastNightTableView(int TableNo, string GameName, string Host, IReadOnlyList<string> Players, int PlayerCount);
 

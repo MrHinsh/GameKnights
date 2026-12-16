@@ -49,6 +49,7 @@ else
                 <input id="joinname" @bind="JoinName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
                 <button class="primary" disabled="@(string.IsNullOrWhiteSpace(JoinName) || Busy)" @onclick="Join">Join</button>
             </div>
+            <p class="note">How you show to everyone with the club link. Use a first name or nickname if you'd rather not show your surname.</p>
             @if (Nights.KnownNames.Count > 0)
             {
                 <label for="joinknown">Been before? Pick your name</label>
@@ -219,7 +220,7 @@ else
                     </div>
                 }
             </div>
-            <a class="button primary" href="@href" aria-label="@($"Open {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
+            <a class="button primary" href="@href" aria-label="@($"{(n.NotOpenYet ? "See this night" : "Open this night")}: {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
         </article>
     };
 
