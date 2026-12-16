@@ -459,20 +459,12 @@ public sealed class ManagePlacementRules(
 /// </summary>
 public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDomainEventHandler<GameNightOpened>
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task HandleAsync(GameNightOpened domainEvent, CancellationToken cancellationToken)
     {
         var all = await repo.GetAllAsync(cancellationToken);
         var night = domainEvent.GameNightId;
         var writes = PolicyLevels.OnOpening(all, night, domainEvent.SeriesId).ToList();
-        if (!PolicyLevels.NightDiffers(all, night))
-        {
-            var text = PolicyLevels.Series(all, domainEvent.SeriesId ?? PolicyLevels.SeriesOfNight(all, night));
-            var list = string.IsNullOrWhiteSpace(text) ? [] : JsonSerializer.Deserialize<List<PlacementRuleChoice>>(text, Json) ?? [];
-            var frozen = list.Select(c => c with { Settings = c.Settings ?? all.GetValueOrDefault($"rule:{c.Name}:settings") }).ToList();
-            writes.Add((PolicyLevels.NightKey(night), JsonSerializer.Serialize(frozen, Json)));
-        }
+        writes.AddRange(PolicyLevels.FreezeNight(all, night, domainEvent.SeriesId));
 
         foreach (var (key, value) in writes)
         {

@@ -94,6 +94,44 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
+    public async Task A_night_opened_before_the_upgrade_keeps_what_it_had_at_upgrade_when_the_club_changes()
+    {
+        await SetClubAsync("Borda", FirstRules, 2.5m);
+        var night = await OpenOneOffAsync(61);
+        await DeliverAsync();
+
+        // As a night opened before #55 left it: no strategy of its own and no policy list of its own.
+        await UseAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<GameKnights.GameNights.Data.GameNightsDbContext>();
+            var stored = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.GameNights, n => n.Id == night, Ct);
+            db.Entry(stored).Property(n => n.TableBuilding).CurrentValue = null;
+            await db.SaveChangesAsync(Ct);
+            var repo = sp.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>();
+            await repo.SetAsync(GameKnights.Seating.Domain.PolicyLevels.NightKey(night), null, Ct);
+            await repo.SaveAsync(Ct);
+            return 0;
+        });
+
+        foreach (var step in new[] { typeof(GameKnights.GameNights.Application.FillNightTableBuilding), typeof(GameKnights.Seating.Application.FreezeOpenNightPolicies) })
+        {
+            await UseAsync(async sp =>
+            {
+                await sp.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().Single(s => s.GetType() == step).RunAsync(Ct);
+                return 0;
+            });
+        }
+
+        var atUpgrade = (Strategy: await StrategyAsync(night), Policies: await PoliciesAsync(night));
+        Assert.Equal("Borda", atUpgrade.Strategy);
+
+        await SetClubAsync("ByHand", LaterRules, 4m);
+
+        Assert.Equal(atUpgrade, (await StrategyAsync(night), await PoliciesAsync(night)));
+        Assert.Equal("Borda", await BuildAsync(night, await StrategyAsync(night)));
+    }
+
+    [Fact]
     public async Task Before_its_opening_is_handled_a_night_follows_the_clubs_list_and_once_handled_the_list_is_frozen()
     {
         await SetClubAsync("Borda", FirstRules, 2.5m);

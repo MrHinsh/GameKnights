@@ -1,3 +1,5 @@
+using System.Text.Json;
+using GameKnights.Seating.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Seating.Domain;
@@ -48,6 +50,26 @@ public static class PolicyLevels
     /// <summary>A night goes back to its series' or the club's list as it is now: its own list goes.</summary>
     public static IReadOnlyList<(string Key, string? Value)> NightBackToParent(IReadOnlyDictionary<string, string> stored, GameNightId night) =>
         [(NightKey(night), null)];
+
+    /// <summary>
+    /// Freeze a night's policies (decided 2026-12-10; #55): unless it has its own list, its series' (the series given,
+    /// else the one it opened in) or the club's list as it is now, with each policy's settings, becomes the night's
+    /// own. Used when a night opens and by the upgrade for nights opened before freezing.
+    /// </summary>
+    public static IReadOnlyList<(string Key, string? Value)> FreezeNight(IReadOnlyDictionary<string, string> stored, GameNightId night, Guid? series)
+    {
+        if (NightDiffers(stored, night))
+        {
+            return [];
+        }
+
+        var text = Series(stored, series ?? SeriesOfNight(stored, night));
+        var list = string.IsNullOrWhiteSpace(text) ? [] : JsonSerializer.Deserialize<List<PlacementRuleChoice>>(text, Json) ?? [];
+        var frozen = list.Select(c => c with { Settings = c.Settings ?? stored.GetValueOrDefault($"rule:{c.Name}:settings") }).ToList();
+        return [(NightKey(night), JsonSerializer.Serialize(frozen, Json))];
+    }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The series a night opened in, if any.</summary>
     public static Guid? SeriesOfNight(IReadOnlyDictionary<string, string> stored, GameNightId night) => SeriesOf(stored, night);

@@ -231,6 +231,7 @@ public static class SeatingModule
         services.AddScoped<IManagePlacementRules, ManagePlacementRules>();
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointPlacementData>();
         services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, RecordNightSeries>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FreezeOpenNightPolicies>();
         services.AddScoped<IRecordPastTables, RecordPastTables>();
         services.AddScoped<IDomainEventHandler<TablesPublished>, ClosePhasesWhenTablesPublished>();
         services.AddScoped<IMergeRecords<SeatingPlan>>(sp => new MergeRecords<SeatingPlan>(sp.GetRequiredService<SeatingDbContext>()));
