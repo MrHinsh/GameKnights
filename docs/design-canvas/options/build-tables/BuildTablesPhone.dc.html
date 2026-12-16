@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build tables on a phone (NEW) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1800px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:24px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px}
+.lbl{margin:0 0 6px;font:800 12px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
+.row{display:flex;gap:24px;align-items:flex-start}
+.notes{width:400px;font-size:14px;display:flex;flex-direction:column;gap:12px}
+.notes h3{margin:0;font:900 18px Outfit}.notes ul,.notes ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.before{width:300px;font-size:14px}.before li{margin-bottom:6px}
+.phone{width:390px;height:844px;background:#F5F3EE;border-radius:28px;box-shadow:0 0 0 2px #111;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:8px;padding:8px 12px}
+.night{background:none;border:0;color:#fff;font:700 15px Inter;min-height:40px;cursor:pointer;padding:0}
+.status{background:#fff;border-bottom:1px solid #E7E3D9;padding:6px 12px;display:flex;flex-direction:column;gap:6px;flex:none}
+.status .l1{display:flex;align-items:center;gap:6px}
+.status .l2{display:flex;gap:10px;font-size:12px;color:#555;flex-wrap:wrap}
+.status .l2 b{color:#111}
+.st{font:700 11px Inter;padding:2px 7px;border-radius:999px;background:#F0EDE5}
+.prob{background:#FDECEC;color:#8A1C1C;border:0;border-radius:999px;min-height:36px;padding:0 10px;font:700 13px Inter;cursor:pointer}
+.prob.ok{background:#E6F4EA;color:#1E5631}
+.btn{font:600 14px Inter;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;background:#F0EDE5;color:#111}
+.btn:disabled{opacity:.5;cursor:default}
+.y{background:#FDB515;color:#111}.blu{background:#1F3E9E;color:#fff}
+.sc{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:8px}
+.tc{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.tc.foc{box-shadow:0 0 0 3px #1F3E9E}
+.tc .hdr{display:flex;align-items:center}
+.tc .hd{flex:1;display:flex;align-items:center;gap:6px;min-height:56px;padding:6px 4px 6px 12px;background:none;border:0;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.tc .n{font:900 15px Outfit;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc .pts{font:800 13px Outfit;color:#1F3E9E}
+.cap{font:700 12px Inter;border-radius:6px;padding:2px 7px;background:#F0EDE5;white-space:nowrap}.cap.full{background:#E6F4EA;color:#1E5631}.cap.open{background:#FFF3C4;color:#5A4500}.cap.over,.cap.low{background:#FDECEC;color:#8A1C1C}
+.warn{font-size:13px}
+.tc .bd{display:none;padding:0 12px 10px}.tc.open .bd{display:block}
+.meta{font-size:12px;color:#555;display:flex;gap:8px;flex-wrap:wrap;padding-bottom:4px}
+.meta a{color:#1F3E9E}
+.who{display:flex;align-items:center;gap:6px;min-height:44px;border:0;border-top:1px solid #F0EDE5;font-size:14px;width:100%;background:none;text-align:left;cursor:pointer;padding:0}
+.who .nm{flex:1}
+.rk{font:700 11px Inter;padding:1px 6px;border-radius:6px;background:#E8F1FB;color:#1F3E9E}.rk.ok{background:#F0EDE5;color:#333}.rk.dv{background:#F0EDE5;color:#777}.rk.h{background:#1F3E9E;color:#fff}
+.nw{font:700 11px Inter;padding:1px 6px;border-radius:6px;background:#E6F4EA;color:#1E5631}
+.rule{font-size:12px;padding:3px 8px;border-radius:6px;margin:2px 0 4px 0}.rule.hard{background:#FDECEC;color:#8A1C1C}.rule.soft{background:#FFF3C4;color:#5A4500}
+.tray{background:#111;color:#fff;border-radius:14px 14px 0 0;max-height:50%;display:flex;flex-direction:column;flex:none}
+.tray .th{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;cursor:pointer;border:0;background:none;color:#fff;font:inherit;width:100%;text-align:left}
+.tray .tb{display:none;overflow-y:auto;padding:0 10px 10px;flex-direction:column;gap:6px}.tray.open .tb{display:flex}
+.flt{display:flex;align-items:center;gap:8px;font-size:13px;min-height:40px;color:#ddd}
+.flt input{width:20px;height:20px}
+.up{background:#222;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.up .r{display:flex;gap:6px}.up .r .btn{flex:1;font-size:13px}
+.up .btn:not(.y){background:#333;color:#fff}
+.tabs{height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex;flex:none}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}.sheet.open{display:flex}
+.sheet>div{background:#fff;width:100%;max-height:86%;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.sheet.full>div{max-height:100%;height:100%;border-radius:0}
+.opt{display:flex;align-items:center;gap:8px;min-height:52px;border:0;border-top:1px solid #EEE;background:none;text-align:left;font:inherit;cursor:pointer;padding:0 4px;width:100%;box-sizing:border-box}
+.opt:disabled{color:#999;cursor:default}
+.opt .t{flex:1}.opt small{display:block;color:#555;font-size:12px}
+.sec{font:800 11px Outfit;letter-spacing:.12em;text-transform:uppercase;color:#555;margin-top:8px}
+.toast{position:absolute;left:12px;right:12px;top:150px;background:#111;color:#fff;border-radius:12px;padding:8px 12px;display:none;align-items:center;gap:8px;z-index:4;font-size:14px}.toast.show{display:flex}.toast button{background:#FDB515;border:0;border-radius:8px;min-height:36px;padding:0 12px;font:700 13px Inter;cursor:pointer}
+.in{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #BDBDBD;width:70px}
+.ten{display:inline-block;background:#1F3E9E;color:#fff;border-radius:50%;width:20px;height:20px;font:800 11px Outfit;text-align:center;line-height:20px;margin-right:4px}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;align-self:flex-start}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl">Build tables · organiser · phone · <span class="draft">NEW</span> board 16c, v2 approved by Martin 2026-12-16 ("Approve v2"), not built</p>
+    <h1 class="b">Build tables on a phone: everything the page does, in reach</h1>
+    <p class="help" style="font-size:15px;max-width:1100px;margin-top:6px">Version 2 keeps everything in version 1 (status line, docked tray with a best place per person, ranked "Seat at…", one-line tables, no ✕ beside names, Undo after every move, Tools in the top bar) and puts back the ten things the live page does that version 1 left out. Each is numbered <span class="ten">1</span>…<span class="ten">10</span> on the frame and in the notes. Everything works: open a table, Focus it, tap a name, open Tools and each item in it, tap the problems.</p>
+  </div>
+  <div class="row">
+    <div class="before">
+      <p class="lbl">What we saw on the live page (390 px)</p>
+      <ul>
+        <li>4.9 screens for 13 tables; every name a large chip.</li>
+        <li>An ✕ beside every seated name unseats in one tap, with no confirm.</li>
+        <li>"Seat at…" lists all 13 tables in table order, most "full", every one "didn't vote".</li>
+        <li>The tray floats above the tab bar with a gap beneath it.</li>
+        <li>"Publish (1 problem)" doesn't say what the problem is.</li>
+        <li>Rebuild, Undo, Add table and Checks are behind "☰ Tools".</li>
+      </ul>
+    </div>
+
+    <div><p class="lbl">Phone · 13 tables (sample names)</p>
+      <div class="phone" id="ph">
+        <div class="top"><button class="night" id="nightb">Mon 21 Dec ▾</button><span style="flex:1"></span><button class="btn" id="tools" style="min-height:40px;background:#333;color:#fff">Tools</button><button class="btn blu" id="pub" style="min-height:40px">Publish</button></div>
+        <div class="status">
+          <div class="l1"><span class="ten">1</span><span style="font-size:14px;flex:1"><b id="cnt" style="font:900 16px Outfit"></b> seated</span><span class="st" id="dst">Draft</span><button class="prob" id="pb"></button></div>
+          <div class="l2"><span><b id="ntab"></b> of 14 tables</span><span><b id="first"></b> first choices met</span></div>
+        </div>
+        <div class="sc" id="tables"></div>
+        <div class="tray" id="tray"><button class="th" aria-expanded="false" aria-controls="tb"><b id="tc"></b><span style="flex:1"></span><span id="tg"></span></button><div class="tb" id="tb"></div></div>
+        <nav class="tabs"><span>Nights</span><span class="on">Organise</span><span>Me</span></nav>
+        <div class="toast" id="toast" role="status"><span id="tt" style="flex:1"></span><button id="undo">Undo</button></div>
+        <div class="sheet" id="sh" role="dialog" aria-modal="true" aria-labelledby="shh"><div><div style="display:flex;align-items:center;gap:8px"><strong id="shh" style="font:900 19px Outfit;flex:1"></strong><button class="btn" id="shx" aria-label="Close" style="min-width:44px">✕</button></div><div id="shb" style="display:flex;flex-direction:column;gap:4px"></div><button class="btn" id="shc">Cancel</button></div></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>The ten put back</h3><p class="help">Checked against the live page on the 43-person night: 1, 3, 4, 5, 7, 8, 9 and 10 are there today; 2 and 6 are there in part, as noted.</p>
+      <ol>
+        <li><b>Header:</b> seated of total, Draft or Published, the problem count, tables against tonight's limit ("13 of 14 tables") and first choices met. Tapping the night opens the switcher.</li>
+        <li><b>Table details</b> when a table is opened: its points, minimum and maximum players, "Watch a video", and the teaching choice (the live card shows only the video link today), and a "New" mark on newcomers.</li>
+        <li><b>Rule warnings</b> on the seat they apply to: a hard rule in red ("Kept apart from Leo Bell"), a soft rule in yellow, and a ⚠ on the closed table row so you see it without opening.</li>
+        <li><b>All problems</b> in the problems list, each with its Fix: not seated, below minimum, over maximum, and hard rules broken. Soft hints are listed under "Suggestions".</li>
+        <li><b>Focus a table</b> (from its ⋯): it gets a blue edge, the tray switches on "Only those who voted for Table n", and tapping a name in the tray seats them there.</li>
+        <li><b>Voters by game</b> in Games by points: tap a game to see who voted, at what rank, who marked it OK, and whether each is seated, with a Seat button. The teach answers and "Needs a teach" count are required by FR-022 but <b>not on the live page today</b>; shown here as specified.</li>
+        <li><b>Games to run and points:</b> the number of games that run, and the points for 1st, 2nd, 3rd and OK, with Save points and Use the club's points.</li>
+        <li><b>This night's policies</b> and <b>On paper</b> (download the tables as CSV, print) are in Tools.</li>
+        <li><b>History:</b> earlier builds with their time and method, each with Restore.</li>
+        <li><b>Every disabled control says why</b>, under it ("Tonight's limit is 14 tables" when Add a table is off).</li>
+      </ol>
+      <h3>Kept from version 1 (approved)</h3>
+      <ul>
+        <li>Status at the top, Publish asks first when there are problems.</li>
+        <li>Tray docked, open while anyone is not seated, with each person's best place.</li>
+        <li>"Seat at…" ranked: their picks with room, other tables with room, then over the limit.</li>
+        <li>One-line tables; no ✕ beside names; a person's sheet has Move to… and Not seated.</li>
+        <li>Undo after every move; Tools › How to build with a preview, Use these or Keep my tables.</li>
+        <li>Desktop keeps its layout and drag and drop, and gains the ranked "Seat at…", the status line and Undo after each move.</li>
+      </ul>
+      <p class="help">Layout over what the build view already returns; to be confirmed when specifying.</p>
+    </div>
+  </div>
+</div>
+<script>
+const LIMIT=14;
+const T=[{g:'Galactic Cruise',max:4,min:3,pts:22.5,teach:'Host teaches',vid:1,p:['Hannah Hughes|h','Rosie Shaw|1','William Archer|1','Katie Norris|2']},
+{g:'Santa\'s Workshop',max:5,min:3,pts:22,teach:'Host teaches',vid:1,p:['Amelia Clarke|h','Samuel Turner|1','Isla Lawson|1','Noah Price|2','Ella Ward|ok']},
+{g:'Amun-Re',max:5,min:3,pts:19,teach:'Everyone knows it',p:['Jack Hill|h','Mia Scott|1','Leo Bell|2','Ava Cox|1','Finn Gray|3']},
+{g:'Luthier',max:4,min:2,pts:17.5,teach:'Host teaches',vid:1,p:['Ruby Hart|h','Theo King|1','Lily Fox|n']},
+{g:'Greenwood',max:4,min:2,pts:16,teach:'Host teaches',p:['Oscar Lee|h','Grace Cole|1','Harry Webb|2','Poppy Dean|1']},
+{g:'Planet Unknown',max:5,min:2,pts:15,teach:'Host teaches',p:['Max Reed|h','Evie Shaw|1','Zoe Hunt|ok','Alfie Rose|2']},
+{g:'Rebirth',max:4,min:2,pts:14.5,teach:'Host teaches',p:['Sophie Ross|h','Ben Hale|1','Jade Moss|2','Ryan Holt|dv']},
+{g:'Mechs vs. Minions',max:4,min:2,pts:13,teach:'Learn as we play',p:['Kai Nash|h','Amy Lowe|1','Dan Frost|3']},
+{g:'Glass Road',max:4,min:1,pts:12,teach:'Host teaches',p:['Nina Bird|h','Sam Pike|1','Tom Hext|2','Kim Lyle|1']},
+{g:'The Fox Experiment',max:4,min:3,pts:11,teach:'Host teaches',p:['Ivy Sharp|h','Leah Vale|1','Cal Moore|ok']},
+{g:'Salamandra',max:4,min:3,pts:10,teach:'Host teaches',p:['Joe Dyer|h','Pip Wade|1']},
+{g:'Cosmoctopus',max:4,min:2,pts:9.5,teach:'Host teaches',p:['Ali Khan|h','Bea Lund|2']},
+{g:'Autobahn',max:4,min:2,pts:9,teach:'Host teaches',p:['Rob Tate|h','Uma Patel|1']}];
+const NEW=new Set(['Lily Fox','Olivia Jennings']);
+const APART=[['Mia Scott','Leo Bell']];
+const SOFT={'Lily Fox':'New to the club at a table whose host isn\'t marked as teaching newcomers'};
+const picks={'Olivia Jennings':['Reign of Cthulhu','Luthier','Salamandra'],'Zach Carter':['Molly House','Cosmoctopus','Planet Unknown'],'Priya Kemp':['Lords of Waterdeep','The Fox Experiment','Autobahn']};
+const G=[['Galactic Cruise',22.5],['Santa\'s Workshop',22],['Amun-Re',19],['Luthier',17.5],['Greenwood',16],['Planet Unknown',15],['Rebirth',14.5],['Mechs vs. Minions',13],['Glass Road',12],['The Fox Experiment',11],['Salamandra',10],['Cosmoctopus',9.5],['Autobahn',9],['Reign of Cthulhu',8.5],['Molly House',8],['Lords of Waterdeep',7]];
+const M=[['By hand','You seat everyone yourself; nothing is placed for you.'],['Points (Borda)','Each vote scores points by rank; people are seated round by round, first choices first.'],['Runoff (STV)','Games with too few votes drop out and their voters move to their next choice, until every table is full.']];
+let seat=T.map(t=>t.p.map(x=>x.split('|')[0])),rank={};T.forEach(t=>t.p.forEach(x=>{const[a,b]=x.split('|');rank[a]=b}));
+let un=Object.keys(picks),hist=[],openT=new Set(),focus=null,onlyFocus=false,published=false,METHOD='Points (Borda)';
+const TOTAL=seat.flat().length+un.length;const $=id=>document.getElementById(id);
+const RK={h:['Host','h'],'1':['1st',''],'2':['2nd',''],'3':['3rd',''],ok:['OK','ok'],dv:['didn\'t vote','dv'],n:['1st','']};
+function hardAt(i){return seat[i].filter(p=>APART.some(([a,b])=>(a===p&&seat[i].includes(b))||(b===p&&seat[i].includes(a))))}
+function problems(){const l=[];un.forEach(p=>l.push({t:p+' is not seated',fix:'Choose a table',k:'un',p}));T.forEach((t,i)=>{const n=seat[i].length;if(n<t.min)l.push({t:'Table '+(i+1)+', '+t.g+': '+n+' of minimum '+t.min,fix:'Seat someone',k:'low',i});if(n>t.max)l.push({t:'Table '+(i+1)+', '+t.g+': '+n+' over maximum '+t.max,fix:'Move someone',k:'over',i});const h=hardAt(i);if(h.length)l.push({t:'Table '+(i+1)+': '+h.join(' and ')+' are kept apart',fix:'Move '+h[1],k:'hard',i,p:h[1]})});return l}
+function sugg(){const l=[];T.forEach((t,i)=>seat[i].forEach(p=>{if(SOFT[p])l.push('Table '+(i+1)+': '+p+' — '+SOFT[p])}));return l}
+function firstMet(){let a=0,b=0;T.forEach((t,i)=>seat[i].forEach(p=>{if(rank[p]&&rank[p]!=='h'){b++;if(rank[p]==='1'||rank[p]==='n')a++}}));un.forEach(()=>b++);return a+' of '+b}
+function rankFor(p){const pk=picks[p]||[];const rows=T.map((t,i)=>({i,g:t.g,room:seat[i].length<t.max,pick:pk.indexOf(t.g)}));return{a:rows.filter(r=>r.room&&r.pick>=0).sort((x,y)=>x.pick-y.pick),b:rows.filter(r=>r.room&&r.pick<0),c:rows.filter(r=>!r.room),pk}}
+function best(p){const r=rankFor(p);return r.a[0]||r.b[0]}
+function draw(){
+  $('cnt').textContent=seat.flat().length+' of '+TOTAL;$('ntab').textContent=T.length;$('first').textContent=firstMet();
+  $('dst').textContent=published?'Published':'Draft';
+  const pr=problems();$('pb').textContent=pr.length?pr.length+' problem'+(pr.length>1?'s':''):'No problems';$('pb').classList.toggle('ok',!pr.length);
+  $('tables').innerHTML=T.map((t,i)=>{const n=seat[i].length,cl=n>t.max?'over':n<t.min?'low':n===t.max?'full':'open',h=hardAt(i),o=openT.has(i);
+    return `<div class="tc${o?' open':''}${focus===i?' foc':''}"><div class="hdr"><button class="hd" aria-expanded="${o}" data-t="${i}"><span class="help" style="width:16px">${i+1}</span><span class="n">${t.g}</span>${h.length?'<span class="warn" title="A hard rule is broken">⚠</span>':''}<span class="cap ${cl}">${n}/${t.max}</span><span aria-hidden="true">${o?'⌄':'›'}</span></button><button class="btn" data-tm="${i}" aria-label="Table ${i+1} actions" style="background:none;min-width:44px">⋯</button></div>
+    <div class="bd">${i===0&&o?'<span class="ten">2</span>':''}<div class="meta"><span class="pts">${t.pts} points</span><span>${t.min}–${t.max} players</span><span>${t.teach}</span>${t.vid?'<a href="#" onclick="return false">Watch a video</a>':''}</div>
+    ${seat[i].map(p=>{const r=RK[rank[p]]||['didn\'t vote','dv'];const hard=h.includes(p)&&p!==h[0];return `<button class="who" data-p="${p}" data-t="${i}"><span class="nm">${p}</span>${NEW.has(p)?'<span class="nw">New</span>':''}<span class="rk ${r[1]}">${r[0]}</span><span aria-hidden="true">⋯</span></button>${hard?`<div class="rule hard">${i===2?'<span class="ten">3</span>':''}⚠ Kept apart from ${h[0]} (hard rule). <a href="#" data-fixmv="${p}">Move</a></div>`:''}${SOFT[p]?`<div class="rule soft">Hint: ${SOFT[p]}</div>`:''}`}).join('')}</div></div>`}).join('');
+  const fl=focus!==null&&onlyFocus;const shown=fl?un.filter(p=>(picks[p]||[]).includes(T[focus].g)):un;
+  $('tc').textContent='Not seated ('+un.length+')';
+  $('tb').innerHTML=(focus!==null?`<label class="flt"><span class="ten">5</span><input type="checkbox" id="of" ${onlyFocus?'checked':''}> Only those who voted for Table ${focus+1}, ${T[focus].g}. Tap a name to seat them there.</label>`:'')+
+    (shown.length?shown.map(p=>{const b=best(p);const nr=(picks[p]||[]).find(g=>!T.some(t=>t.g===g));
+      return focus!==null?`<button class="up btn" data-seat="${p}" data-to="${focus}" style="text-align:left;background:#222;color:#fff"><b>${p}</b> ${NEW.has(p)?'<span class="nw">New</span>':''}<span style="font-size:12px;color:#ccc">Seat at ${T[focus].g}</span></button>`
+      :`<div class="up"><b>${p} ${NEW.has(p)?'<span class="nw">New</span>':''}</b><span style="font-size:12px;color:#ccc">${nr?'1st pick '+nr+' is not running. ':''}Best: ${b?b.g+(b.pick>=0?' ('+['1st','2nd','3rd'][b.pick]+' pick, has room)':' (has room)'):'no room anywhere'}</span><div class="r">${b?`<button class="btn y" data-seat="${p}" data-to="${b.i}">Seat at ${b.g}</button>`:''}<button class="btn" data-other="${p}">Other table…</button></div></div>`}).join(''):`<p class="help" style="color:#ccc">${un.length?'Nobody not seated voted for this game.':'Everyone is seated.'}</p>`);
+  if(!un.length)$('tray').classList.remove('open');
+  const op=$('tray').classList.contains('open');$('tg').textContent=op?'Hide ⌄':'Show ⌃';$('tray').querySelector('.th').setAttribute('aria-expanded',op);
+  bind();
+}
+function snap(){hist.push(JSON.stringify([seat,un,T.map(t=>t.g)]))}
+function move(p,to,label){snap();const from=seat.findIndex(x=>x.includes(p));if(from>=0)seat[from]=seat[from].filter(x=>x!==p);else un=un.filter(x=>x!==p);if(to===null)un.push(p);else{seat[to].push(p);if(!rank[p]){const k=(picks[p]||[]).indexOf(T[to].g);rank[p]=k>=0?String(k+1):'dv'}}published=false;toast(label);draw()}
+function toast(m){$('tt').textContent=m;$('toast').classList.add('show');clearTimeout(window._t);window._t=setTimeout(()=>$('toast').classList.remove('show'),4000)}
+$('undo').onclick=()=>{if(hist.length){let g;[seat,un,g]=JSON.parse(hist.pop());g.forEach((x,i)=>T[i].g=x);draw()}$('toast').classList.remove('show')};
+function sheet(title,html,full){$('shh').textContent=title;$('shb').innerHTML=html;$('sh').classList.add('open');$('sh').classList.toggle('full',!!full);bind();$('shx').focus()}
+function close(){$('sh').classList.remove('open')}
+$('shc').onclick=close;$('shx').onclick=close;
+const opt=(t,s,attr,dis,why)=>`<button class="opt" ${attr||''} ${dis?'disabled aria-describedby="w'+t.length+'"':''}><span class="t">${t}${s?'<small>'+s+'</small>':''}${dis?'<small id="w'+t.length+'" style="color:#8A1C1C">'+why+'</small>':''}</span></button>`;
+function seatList(p){const r=rankFor(p);const row=(x,note)=>`<button class="opt" data-seat="${p}" data-to="${x.i}"><span class="t">${x.i+1}. ${x.g}<small>${note}</small></span><span class="cap ${seat[x.i].length<T[x.i].max?'open':'full'}">${seat[x.i].length}/${T[x.i].max}</span></button>`;
+  return (r.a.length?'<div class="sec">Their picks, with room</div>'+r.a.map(x=>row(x,['1st','2nd','3rd'][x.pick]+' pick')).join(''):'')+(r.b.length?'<div class="sec">Other tables with room</div>'+r.b.map(x=>row(x,'Didn\'t pick this')).join(''):'')+(r.c.length?'<div class="sec">Over the limit</div>'+r.c.map(x=>row(x,'Full: seating here goes over '+T[x.i].max)).join(''):'')}
+function toolsSheet(){const atLimit=T.length>=LIMIT;sheet('Tools',
+  opt('How to build…','Now: '+METHOD,'data-k="method"')+opt('↻ Rebuild with '+METHOD,'','data-k="rebuild"')+
+  opt('↶ Undo','','data-k="undo"',!hist.length,'Nothing to undo yet.')+opt('↷ Redo','','',true,'Nothing to redo.')+
+  `<div class="sec">Games</div>`+opt('Games by points','Which games run, and who voted for each','data-k="games"')+opt('＋ Add a table','For a game not running','data-k="add"',atLimit,'<span class="ten">10</span>Not available: tonight\'s limit is '+LIMIT+' tables.')+
+  `<div class="sec">Check and keep</div>`+opt('Checks','Problems and suggestions','data-k="checks"')+opt('History','Earlier builds, to restore','data-k="hist"')+opt('This night\'s policies','Placement rules in force tonight','data-k="pol"')+opt('On paper','Download as CSV, print','data-k="paper"')+
+  `<div class="sec">More</div>`+opt('Clear all tables','','data-k="clear"')+opt('Keyboard help',''));
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>({method:methodSheet,rebuild:()=>{close();snap();toast('Rebuilt with '+METHOD+'.')},undo:()=>{close();$('undo').click()},games:gamesSheet,add:()=>{},checks:checksSheet,hist:histSheet,pol:polSheet,paper:paperSheet,clear:()=>sheet('Clear all tables?','<p class="help">Everyone goes back to Not seated. Undo brings them back.</p><button class="btn y" onclick="close()">Clear all</button>')})[b.dataset.k]())}
+function methodSheet(){sheet('How to build the tables','<p class="help">Choose a method to see its tables as a preview. Your tables stay until you choose "Use these".</p>'+M.map(([m,d])=>`<button class="opt" data-m="${m}" role="radio" aria-checked="${m===METHOD}"><span class="t">${m===METHOD?'● ':'○ '}${m}<small>${d}</small></span></button>`).join(''));document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;sheet('Tables by '+m,'<p class="help">Preview: '+(m==='By hand'?'every table empty, everyone not seated.':'13 tables, 41 of '+TOTAL+' seated, 2 problems, 34 first choices met.')+' Now: '+seat.flat().length+' of '+TOTAL+' seated, '+problems().length+' problems.</p><button class="btn y" id="use">Use these</button><button class="btn" id="keep">Keep my tables</button>');$('use').onclick=()=>{METHOD=m;close();snap();toast('Tables built by '+m+'.')};$('keep').onclick=close})}
+function gamesSheet(){sheet('Games by points','<span class="ten">6</span><span class="ten">7</span><div class="sec">Games to run and points</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;font-size:13px"><label>Games that run<br><input class="in" type="number" value="13" inputmode="numeric"></label><label>1st<br><input class="in" type="number" value="3"></label><label>2nd<br><input class="in" type="number" value="2"></label><label>3rd<br><input class="in" type="number" value="1"></label><label>OK<br><input class="in" type="number" value="0.5"></label></div><div style="display:flex;gap:8px"><button class="btn">Save points</button><button class="btn" style="background:none;text-decoration:underline">Use the club\'s points</button></div><div class="sec">Games, best points first</div><p class="help">Tick to run. Tap a game for its voters.</p>'+
+  G.map(([g,p],k)=>{const on=T.some(t=>t.g===g);return `<div style="display:flex;align-items:center;border-top:1px solid #EEE"><input type="checkbox" ${on?'checked':''} aria-label="Run ${g}" style="width:22px;height:22px;margin:0 8px 0 4px"><button class="opt" data-v="${g}" style="border:0"><span class="t">${g}<small>${p} points${on?' · running':''}</small></span><span aria-hidden="true">›</span></button></div>`}).join('')+'<button class="btn y" id="rb">Rebuild with these games</button>',true);
+  $('rb').onclick=()=>{close();snap();toast('Rebuilt with the ticked games.')};document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>votersSheet(b.dataset.v))}
+function votersSheet(g){const vs=[];Object.entries(picks).forEach(([p,pk])=>{const k=pk.indexOf(g);if(k>=0)vs.push([p,String(k+1),'Needs a teach',null])});const ti=T.findIndex(t=>t.g===g);if(ti>=0)seat[ti].forEach(p=>vs.push([p,rank[p],['Knows it','Needs a teach','Knows it'][p.length%3],ti]));
+  const teach=vs.filter(v=>v[2]==='Needs a teach').length;sheet(g+': voters','<p class="help">'+vs.length+' voted for it or marked it OK · '+teach+' said "Needs a teach"</p>'+vs.map(([p,r,tc,s])=>{const rr=RK[r]||['didn\'t vote','dv'];return `<div class="opt" style="cursor:default"><span class="t">${p} <span class="rk ${rr[1]}">${rr[0]}</span>${NEW.has(p)?' <span class="nw">New</span>':''}<small>${tc} · ${s===null?'not seated':'seated at Table '+(s+1)}</small></span>${s===null&&ti>=0?`<button class="btn y" data-seat="${p}" data-to="${ti}" style="min-height:40px">Seat</button>`:''}</div>`}).join(''),true)}
+function checksSheet(){const pr=problems(),sg=sugg();sheet('Checks','<span class="ten">4</span><div class="sec">Problems ('+pr.length+')</div>'+(pr.length?pr.map(x=>`<button class="opt" ${x.k==='un'?'data-other="'+x.p+'"':x.k==='hard'?'data-mv="'+x.p+'"':'data-open="'+x.i+'"'}><span class="t">${x.t}<small>Fix: ${x.fix}</small></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="help">None.</p>')+'<div class="sec">Suggestions ('+sg.length+')</div>'+(sg.length?sg.map(s=>`<div class="opt" style="cursor:default"><span class="t">${s}</span></div>`).join(''):'<p class="help">None.</p>'))}
+function histSheet(){sheet('History','<span class="ten">9</span><p class="help">Each build, newest first. Restore puts it back; Undo brings back what you had.</p>'+[['21:04','Points (Borda), changed by hand'],['20:51','Points (Borda)'],['20:47','Runoff (STV)']].map(([t,m])=>`<div class="opt" style="cursor:default"><span class="t">${t}<small>${m}</small></span><button class="btn" style="min-height:40px" onclick="close();snap();toast('Restored the ${m} build from ${t}.')">Restore</button></div>`).join(''))}
+function polSheet(){sheet('This night\'s policies','<span class="ten">8</span><p class="help">Frozen when the night opened. Change them on Policies.</p>'+['Keep apart pairs never share a table (hard)','Seat newcomers with a host who teaches (soft)','Prefer people who asked to be taught (soft)'].map(x=>`<div class="opt" style="cursor:default"><span class="t">${x}</span></div>`).join(''))}
+function paperSheet(){sheet('On paper','<span class="ten">8</span>'+opt('Download the tables (CSV)','')+opt('Download the sign-ups (CSV)','')+opt('Print the tables','One table a block, names large'))}
+function bind(){
+  document.querySelectorAll('.tc .hd').forEach(b=>b.onclick=()=>{const i=+b.dataset.t;openT.has(i)?openT.delete(i):openT.add(i);draw()});
+  document.querySelectorAll('[data-seat]').forEach(b=>b.onclick=()=>{close();const to=+b.dataset.to;move(b.dataset.seat,to,b.dataset.seat+' seated at '+T[to].g+'.');openT.add(to);draw()});
+  document.querySelectorAll('[data-other]').forEach(b=>b.onclick=()=>sheet('Seat '+b.dataset.other+' at…',seatList(b.dataset.other)));
+  document.querySelectorAll('.who').forEach(b=>b.onclick=()=>{const p=b.dataset.p;sheet(p,`<button class="opt" data-mv="${p}"><span class="t">Move to…</span></button><button class="opt" data-un="${p}"><span class="t">Not seated<small>Back to the tray</small></span></button>`)});
+  document.querySelectorAll('[data-mv],[data-fixmv]').forEach(b=>b.onclick=e=>{e.preventDefault();const p=b.dataset.mv||b.dataset.fixmv;sheet('Move '+p+' to…',seatList(p))});
+  document.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{close();move(b.dataset.un,null,b.dataset.un+' is not seated.')});
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{close();openT.add(+b.dataset.open);draw()});
+  document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tm;sheet('Table '+(i+1)+', '+T[i].g,`<button class="opt" data-k2="focus"><span class="t">${focus===i?'Stop focusing':'Focus'}<small>Seat people here by tapping their names in the tray</small></span></button>`+opt('Who wants this','Its voters, to seat from there','data-k2="who"')+opt('Swap game…','The players stay; the game changes','data-k2="swap"')+opt('Teaching…','Who teaches, and a video link','')+opt('Remove table','Its players go back to Not seated',''));
+    document.querySelectorAll('[data-k2]').forEach(x=>x.onclick=()=>({focus:()=>{focus=focus===i?null:i;onlyFocus=focus!==null;close();if(focus!==null)$('tray').classList.add('open');draw()},who:()=>votersSheet(T[i].g),swap:()=>swapSheet(i)})[x.dataset.k2]())});
+  const of=$('of');if(of)of.onchange=()=>{onlyFocus=of.checked;draw()};
+}
+function swapSheet(i){sheet('Swap '+T[i].g+' for…','<p class="help">The players stay at the table; the game changes.</p>'+G.filter(([g])=>!T.some(t=>t.g===g)).map(([g,p])=>`<button class="opt" data-sw="${g}"><span class="t">${g}<small>${p} points · not running</small></span></button>`).join(''));document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const old=T[i].g;snap();T[i].g=b.dataset.sw;close();toast('Table '+(i+1)+': '+old+' swapped for '+b.dataset.sw+'.');draw()})}
+$('tray').querySelector('.th').onclick=()=>{$('tray').classList.toggle('open');draw()};
+$('tools').onclick=toolsSheet;
+$('pb').onclick=checksSheet;
+$('nightb').onclick=()=>sheet('Which night?',opt('Mon 21 Dec','Open now · this one')+opt('Mon 28 Dec','Opens Mon 21 Dec, 21:00'));
+$('pub').onclick=()=>{const pr=problems();sheet('Publish tonight\'s tables?',`<p class="help">Members see the tables at once.</p>${pr.length?'<div class="sec">'+pr.length+' problems</div>'+pr.map(x=>'<p class="help">• '+x.t+'</p>').join(''):''}<button class="btn blu" id="pubgo">Publish${pr.length?' anyway':''}</button><button class="btn">Keep editing</button>`);$('pubgo').onclick=()=>{published=true;close();draw();toast('Published.')}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('tray').classList.add('open');openT.add(2);draw();
+</script>
+</body>
+</html>

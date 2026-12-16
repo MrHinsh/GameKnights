@@ -650,7 +650,7 @@ paper.
 
 **Seating and publishing**
 
-- **FR-022** (design: [board 16 v3](../../design-canvas/BuildTables.v3.dc.html), phone [16b v3](../../design-canvas/BuildTablesPhone.v3.dc.html)): The Build tables screen MUST show, under every strategy, By hand included, and before
+- **FR-022** (design: [board 16 v3](../../design-canvas/BuildTables.v3.dc.html), phone [16c](../../design-canvas/options/build-tables/BuildTablesPhone.dc.html), superseding 16b v3): The Build tables screen MUST show, under every strategy, By hand included, and before
   any strategy is run, the games that run, the unseated list, each offered game's points (worked out
   from the ballots with the night's points per rank, FR-021a) and Voters by game: for any offered game,
   everyone who voted for it, each person's rank for it, those who marked it OK, each voter's teach
@@ -660,19 +660,25 @@ paper.
   The points are on the shared screen, so Borda brings no points table of its own. It MUST also
   show each game's teaching choice (FR-012b), each seat's placement rule warnings and hints, and
   the list of what a strategy could not satisfy (FR-045).
-- **FR-022c** (approved by Martin 2026-12-14; boards 16 v3 and 16b v3; T280): Build tables MUST be
+- **FR-022c** (approved by Martin 2026-12-14 with boards 16 v3 and 16b v3, T280; phone layout replaced by board 16c on 2026-12-16, T311): Build tables MUST be
   one workspace, the tables, with tools opened from it and never steps, and the phone is the primary
   layout. The header MUST show seated of total, tables against the limit, first choices met, draft or
   published, and one Publish with the problem count; Publish confirms and lists the problems. Auto
   build (By hand, Points (Borda) or Runoff (STV)), Games by points, Checks and History are tools; on a
-  phone Tools is a bottom sheet and Games, Checks and History open full screen. A built draft shows as
+  phone Tools is a sheet opened from the top bar, and Games by points opens full screen. A built draft shows as
   a preview with "Use this" and "Undo". Table cards are three across on a desktop and one column on a
   phone, with rank badges (Host, 1st, 2nd, 3rd, OK, didn't vote) and the actions Focus, Who wants
   this, Swap game, Teaching and Remove table. People move by drag, by "Seat at…", or by focusing a
-  table and tapping unseated names; a Not seated tray (collapsed on a phone) lists the rest. It has
+  table and tapping unseated names; a Not seated tray lists the rest (on a phone docked to the tab bar and open while anyone is not seated). It has
   undo and redo, Add table and Clear all with a confirm, and every disabled control says why. The page
   opens on the soonest night not yet past, and the date in the header is a switcher listing the other
-  open nights (decided by Martin 2026-12-14, "Next night, with a switcher").
+  open nights (decided by Martin 2026-12-14, "Next night, with a switcher"). On a phone the layout is
+  [board 16c](../../design-canvas/options/build-tables/BuildTablesPhone.dc.html) (approved 2026-12-16, T311): Tools and
+  Publish in the top bar with a status line under it; tables collapse to one line and open; a seated person's
+  actions are in a sheet (Move to…, Not seated), with no one-tap unseat; the Not seated tray is docked to the tab
+  bar and offers each person's best place; "Seat at…" lists that person's picks with room first, then other
+  tables with room, then full tables; every move offers Undo. Desktop keeps drag and drop and gains the ranked
+  "Seat at…", the status line and Undo after each move.
 - **FR-022a**: (With the library, a later feature.) Beside a game with more voters than it can seat,
   the Build tables screen MUST list the other members who own it, so the organiser can ask one to
   host another table. Until the library is built nothing is listed.

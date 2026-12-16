@@ -69,7 +69,9 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | 14 | Night control (organiser) | NightControl.dc.html | Night control | Approved 2026-12-10: "5 - approved ..." | Current |
 | 15 | Night control (phone) | NightControlPhone.dc.html | Night control on a phone | Approved 2026-12-10: "5 - approved ..." | Current |
 | 16 | Build tables (organiser) | BuildTables.dc.html | `/organiser/build-tables` | Replaced 2026-12-10 by option B, revised: Martin "approve revised B". Two panes: games ranked by points (tick to run) and tables; unseated tray filtered "Voted for this game" (on by default, can be turned off); "Who wants this (n)" on each table, grouped 1st/2nd/3rd/OK with one-tap Seat and "Seat all 1st choices" up to max; pick chips; full names; panes stack on narrow screens. Earlier approval of the first board 16 is superseded. Differences as built, accepted by Martin 2026-12-10 ("accept recommend"): club theme colours; inside the shared layout with the Organise menu (narrower column, tray column-width); a "full" message when seating at a full table; Strategy and drafts, Points and voters, Policies, publish summary and warnings, drag and drop and seat notes kept as closed sections below the panes; the real header and menu. Not accepted: on phone the whole game chip must be tappable. | T254 NEW (approved by Martin 2026-12-11, not built) |
-| 16b | Build tables (phone) | BuildTablesPhone.dc.html | `/organiser/build-tables` | Approved 2026-12-10 with revised B: collapsible games picker, table tabs with ‹ ›, unseated tray as a bottom sheet, 44px targets. | T254 NEW (approved by Martin 2026-12-11, not built) |
+| 16b | Build tables (phone) | BuildTablesPhone.dc.html | `/organiser/build-tables` | Approved 2026-12-10 with revised B: collapsible games picker, table tabs with ‹ ›, unseated tray as a bottom sheet, 44px targets. | T254 NEW (approved by Martin 2026-12-11, not built); on a phone superseded by board 16c (T311) |
+| 16b v3 | Build tables (phone), phone first | BuildTablesPhone.v3.dc.html | `/organiser/build-tables` | Approved by Martin 2026-12-14 (T280) | Superseded 2026-12-16 by board 16c |
+| 16c | Build tables on a phone, reworked | [options/build-tables/BuildTablesPhone.dc.html](options/build-tables/BuildTablesPhone.dc.html) | `/organiser/build-tables` (FR-022c, T311): status line, docked tray with a best place per person, ranked "Seat at…", one-line tables, no ✕ beside names, Undo after every move, Tools in the top bar; every live feature kept | Approved by Martin 2026-12-16: v1 "approved", v2 with the ten live features put back "Approve v2" | T311 NEW (approved 2026-12-16, not built) |
 
 ### 6. Organiser sets up
 
@@ -308,6 +310,20 @@ Decided by Martin 2026-12-11, on later boards and layout:
   desktop Merge… (the same picker) and Mark new stay on each row; 25 a page on a phone, 50 on desktop, with
   "Show more"; "Add a name-only member" is a button that opens the field; the help is one line with a link.
   The suggested match is decided by Membership and returned with the members list (`GET /api/members`, `list_members`); the rest is layout only.
+- **Board 16c, Build tables on a phone** (approved by Martin 2026-12-16, "Approve v2";
+  [FR-022c](../archive/001-first-slice/spec.md), [T311](../archive/001-first-slice/tasks.md)): supersedes board 16b's
+  phone layout. Top bar: the night switcher, Tools and Publish. A status line under it: seated of total, Draft or
+  Published, the problem count (opening Checks), tables against the limit and first choices met. Tables are one
+  line each (number, game, seats, ⚠ when a hard rule is broken) and open to show points, players, teaching,
+  "Watch a video", each person's rank badge and New mark, and rule warnings and hints on the seat. No ✕ beside
+  names: a person's sheet has Move to… and Not seated. Each table's ⋯: Focus, Who wants this, Swap game,
+  Teaching, Remove table; focusing filters the tray to that game's voters and a tap seats them there. The Not
+  seated tray is docked to the tab bar, open while anyone is not seated, each person with their best place and
+  "Other table…". "Seat at…" is ranked: their picks with room, other tables with room, then over the limit.
+  Every move shows Undo. Tools: How to build (preview, Use these or Keep my tables), Rebuild, Undo, Redo, Games
+  by points (games to run, points per rank, voters by game), Add a table, Checks, History, This night's
+  policies, On paper, Clear all, Keyboard help; every disabled control says why. Desktop keeps its layout and
+  drag and drop and gains the ranked "Seat at…", the status line and Undo after each move.
 - **Board S3, organiser and admin on a phone** (approved by Martin 2026-12-16 for Dashboard, Admin and Stats;
   Build tables not approved; [FR-055h](../archive/001-first-slice/spec.md), [T310](../archive/001-first-slice/tasks.md)):
   on a phone the Dashboard opens on the current night's next action (Build tables, Close voting or Publish) with
