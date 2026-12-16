@@ -93,7 +93,7 @@ and are designed around journeys rather than one per API operation.
 | `export_registrations_csv` | GameNights | Organisers: everyone registered for a night with their picks, as CSV text (FR-030) | `GET /api/game-nights/{id}/exports/registrations.csv` |
 | `export_tables_csv` | Seating | Organisers: a night's published tables as CSV text, one row per player (FR-030). The print view has no tool: an assistant gets the same lists as CSV | `GET /api/game-nights/{id}/exports/tables.csv` |
 | `get_club_link`, `reset_club_link` (confirm) | Membership | Organisers: the club link, and resetting it | `GET /api/club-link`, `POST /api/club-link/reset` |
-| `list_members` | Membership | Organisers: accounts and name-only members | `GET /api/members` |
+| `list_members` | Membership | Organisers: accounts and name-only members; each name-only member carries `suggestedAccountId`, the account holder with the same full name or the same first name and surname initial (T306) | `GET /api/members` |
 | `get_audit_log` | Membership | Organisers: the audit trail, newest first, filtered by night, person, kind and dates, a page at a time (FR-031); each entry's origin, and Keep-apart details only with `expand` (FR-031a, T263) | `GET /api/audit` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |

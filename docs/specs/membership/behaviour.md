@@ -13,6 +13,10 @@ What the system does today. Role, audit and data-safety rules are in [rules.md](
 
 - The organiser's list of members with accounts and name-only members.
 - Add a name-only member; merge a name-only member into an account; undo a member's own claim ("Undo merge").
+- Layout (board 10b, approved 2026-12-16): search first; on a phone Accounts and Name-only tabs, opening on
+  Name-only, with each person's actions in a sheet; on desktop both lists side by side. Name-only can be
+  filtered to New or to names that match an account holder (the same full name, or the same first name and
+  surname initial), and the match is offered first when merging. Membership decides the match and returns it with the members list. 25 a page on a phone, 50 on desktop.
 - Make a member with an account an organiser, or step an organiser down, themself included.
 - Mark someone new or not new.
 - The person whose role another organiser changed gets an email saying so, unless they turned it off. Nobody is

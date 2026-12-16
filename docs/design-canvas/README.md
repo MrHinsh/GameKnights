@@ -79,7 +79,8 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | 13 | One-off night (organiser) | OneOffNight.dc.html | One-off night | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
 | 11 | Club defaults (organiser) | ClubDefaults.dc.html | Club defaults | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
 | 18 | Policies | Policies.dc.html | `/organiser/placement-rules`, Policies (P14) | Approved 2026-12-10 | Current |
-| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current |
+| 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current; laid out as board 10b (NEW, approved 2026-12-16, not built) |
+| 10b | Members: search first, merges suggested (phone and desktop) | [options/members/Members.dc.html](options/members/Members.dc.html) | `/organiser/members`: the layout of board 10 on a phone and on desktop (FR-042, T306); board 10's actions and rules stand | Approved by Martin 2026-12-16: "Approve as drawn" | T306 NEW (approved 2026-12-16, not built) |
 | 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
 
 ### 7. System admin
@@ -293,6 +294,17 @@ Decided by Martin 2026-12-11, on later boards and layout:
   is one line with a link to How this night works. On desktop the games (filters inline, cards two across)
   and the full Who's coming table sit side by side, with "I'm coming" in the hero. Layout only: no API or MCP
   operation changes (picking from a game row uses the existing picks operation, `set_my_picks`).
+- **Board 10b, the Members layout** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-042](../archive/001-first-slice/spec.md), [T306](../archive/001-first-slice/tasks.md)): the club link is one
+  row with Copy, and Reset (with its confirm) in its ⋯ menu on a phone; Accounts and Name-only are tabs on a
+  phone, opening on Name-only, and side by side on desktop; a name search covers everyone; Name-only filters
+  All, New and "Matches an account", a match being the same full name or the same first name and surname
+  initial as an account holder; one row per person, with New and "Matches {name}" badges; on a phone ⋯ opens a
+  sheet with the person's actions (merge into an account with the suggested match first and a search of the
+  rest, the same confirm; Mark new or Not new; for accounts Make organiser or Step down and Undo merge); on
+  desktop Merge… (the same picker) and Mark new stay on each row; 25 a page on a phone, 50 on desktop, with
+  "Show more"; "Add a name-only member" is a button that opens the field; the help is one line with a link.
+  The suggested match is decided by Membership and returned with the members list (`GET /api/members`, `list_members`); the rest is layout only.
 - **Boards35–36b, newcomer guidance**: historical source boards; revised R08 remains pending. Attendance first, hidden provenance, configured/manual times and the stable night-ID guide route are settled in design/spec (FR-062/T265).
 - **Board 22 v3, My account** (approved by Martin 2026-12-11): sign-in is handled by Auth0 and identified by the
   Auth0 identity, never by email; My account shows it read-only ("Signed in with Google as {name or

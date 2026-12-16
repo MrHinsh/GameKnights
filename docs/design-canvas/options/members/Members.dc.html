@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Members, search first (NEW) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1760px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:28px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.lbl{margin:0;font:800 13px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
+.row{display:flex;gap:32px;align-items:flex-start}
+.notes{width:300px;display:flex;flex-direction:column;gap:14px;font-size:14px}
+.notes h3{margin:0;font:900 18px Outfit,sans-serif}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.y{background:#FDB515;color:#111}.k{background:#111;color:#fff}.g{background:#F0EDE5;color:#111}
+.link{background:none;border:0;font:600 13px Inter,sans-serif;color:#1767B5;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+.in{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;box-sizing:border-box;width:100%}
+.badge{background:#2B8FE0;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px}
+.role{font-size:12px;color:#555}
+.match{background:#FFF3C4;color:#5A4500;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:2px solid #111;background:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed="true"]{background:#111;color:#fff}
+/* phone */
+.phone{width:390px;height:844px;background:#F5F3EE;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #111;display:flex;flex-direction:column}
+.ph-scroll{flex:1;overflow-y:auto;padding-bottom:70px}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit,sans-serif;display:flex;align-items:center;justify-content:center}
+.pad{padding:10px 16px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:12px;display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden}
+.seg button{flex:1;font:600 14px Inter,sans-serif;min-height:44px;border:0;background:transparent;cursor:pointer;color:#111}
+.seg button[aria-selected="true"]{background:#111;color:#fff}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.list li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-bottom:1px solid #EEE;min-height:52px}
+.list li:last-child{border-bottom:0}
+.nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.nm strong{font-size:15px}
+.more{min-width:48px;min-height:48px;border:0;background:none;font-size:20px;cursor:pointer;border-radius:10px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}
+.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.4);display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:14px 16px 16px;display:none;flex-direction:column;gap:10px;max-height:80%;overflow:auto}
+.sheet.open,.sheet-bg.open{display:flex}
+.opt{display:flex;align-items:center;gap:8px;min-height:48px;border:1px solid #E7E3D9;border-radius:10px;padding:0 12px;background:#fff;font:inherit;text-align:left;cursor:pointer}
+.opt[aria-pressed="true"]{border:2px solid #111}
+.toast{position:absolute;left:16px;right:16px;bottom:68px;background:#111;color:#fff;border-radius:10px;padding:10px 12px;font-size:13px;display:none;align-items:center;gap:8px}
+.toast.open{display:flex}
+/* desktop */
+.desk{width:1040px;background:#F5F3EE;border-radius:12px;box-shadow:0 0 0 2px #111;overflow:hidden}
+.dtop{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:22px;padding:12px 24px;font-size:14px}
+.dwrap{display:grid;grid-template-columns:180px 1fr;gap:20px;padding:16px 24px 24px}
+.side{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.side span{padding:8px 10px;border-radius:8px}.side .on{background:#fff;font-weight:700;box-shadow:inset 3px 0 0 #1F3E9E}
+.dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t td,table.t th{border-bottom:1px solid #EEE;padding:7px 6px;text-align:left;vertical-align:middle}
+.sb{min-height:32px;padding:0 10px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl">Board 10 option · Organise › Members · <span class="draft">NEW</span> approved by Martin 2026-12-16, not built</p>
+    <h1 class="b">Members: search first, merges suggested</h1>
+    <p class="help" style="font-size:15px;max-width:920px;margin-top:6px">From the mobile audit: with 275 name-only members the phone page is 35,177 px (41.7 screens), and each row has a merge list, Merge and Mark new (827 controls under 44 px). Account holders start 31,406 px down. Here the two lists are tabs, a search finds anyone, likely duplicates are suggested, and every row's actions sit behind one ⋯ button. Nothing is removed. The phone frame works: switch tabs, search, try the filters, and open ⋯ on a row and merge. Yellow dashed labels mark what changed.</p>
+  </div>
+  <div class="row">
+    <div>
+      <p class="lbl" style="font-size:12px;margin-bottom:6px">Phone · 390 × 844</p>
+      <div class="phone">
+        <div class="ph-scroll">
+          <div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>
+          <div class="pad">
+            <p class="help" style="margin:0">Organise › Members</p>
+            <h2 style="margin:0;font:900 26px Outfit,sans-serif">Members</h2>
+            <div class="card" style="flex-direction:row;align-items:center;gap:8px">
+              <div style="flex:1;min-width:0"><strong style="font-size:14px">Club link</strong><div class="help" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ssbg.link/n/CfDJ8Dz3Fa5j…</div></div>
+              <button class="btn y" id="copy">Copy</button><button class="more" aria-label="More for the club link" id="linkmore">⋯</button>
+            </div>
+            <span class="ann" style="align-self:flex-start">club link one row; Reset moves into ⋯ (was a card ≈ 400 px)</span>
+            <div class="seg" role="tablist" aria-label="Members">
+              <button role="tab" id="t-a" aria-selected="false">Accounts (<span id="ca"></span>)</button>
+              <button role="tab" id="t-n" aria-selected="true">Name-only (<span id="cn"></span>)</button>
+            </div>
+            <input class="in" id="q" placeholder="Search names" aria-label="Search names">
+            <div style="display:flex;gap:6px;flex-wrap:wrap" id="filters"></div>
+            <span class="ann" style="align-self:flex-start">new: tabs, search and filters</span>
+            <ul class="list" id="list" aria-label="Members"></ul>
+            <div id="pager" style="display:flex;align-items:center;gap:8px"></div>
+            <div id="add"></div>
+            <p class="help">Merge a name-only member into their account when they sign up. "New" overrides the club's first-nights rule. <a href="#">More about members</a></p>
+          </div>
+        </div>
+        <div class="toast" id="toast" role="status"></div>
+        <nav class="tabs" aria-label="Tabs"><span>Nights</span><span class="on">Organise</span><span>Me</span></nav>
+        <div class="sheet-bg" id="sbg"></div>
+        <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What changes</h3>
+      <ul>
+        <li><b>Tabs</b>: Accounts and Name-only, each with its count. It opens on Name-only, where the tidying happens.</li>
+        <li><b>Search</b> filters by name as you type. The <b>filters</b> are All, New and "Matches an account".</li>
+        <li><b>One row per person</b> (52 px; it was 109 px with three controls). The badges show New and "Matches Amber D." when a name looks like an account holder's.</li>
+        <li><b>⋯ opens a sheet</b> with that person's actions. For a name-only member: Merge into an account (suggested matches first, then a search of all accounts), and Mark new or Not new. For an account: Make organiser or Step down, Mark new, and Undo merge where they claimed a name.</li>
+        <li><b>Merge</b> still asks you to confirm, with the same wording ("can't be undone"). After a merge, the row goes and a short message names who moved.</li>
+        <li><b>25 a page</b>, with "Show 25 more". Search covers everyone, not just the page.</li>
+        <li><b>Add a name-only member</b> is a button on the Name-only tab that opens the field.</li>
+        <li><b>Help</b> is one line with a link; the long paragraph goes.</li>
+      </ul>
+      <h3>Unchanged</h3>
+      <ul><li>What each action does and its rules: an organiser always remains, name-only members can't be organisers, and Undo merge is a full undo. The club link's Reset confirm wording and every API and MCP operation are unchanged. The suggested match is decided by Membership and returned with the members list, so the API and MCP tool show it too.</li></ul>
+      <h3>Decided with the approval</h3>
+      <ul>
+        <li>The page opens on Name-only.</li>
+        <li>25 a page on a phone, 50 on desktop.</li>
+        <li>A match is the same full name, or the same first name and surname initial.</li>
+      </ul>
+      <p class="help">Estimate, not measured: about 2.5 phone screens with 25 rows (was 41.7 screens), and a merge takes 4 taps: ⋯, the suggestion, Merge, Yes.</p>
+    </div>
+
+    <div>
+      <p class="lbl" style="font-size:12px;margin-bottom:6px">Desktop · 1280 (scaled to 1040)</p>
+      <div class="desk">
+        <div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span>Nights</span><span style="color:#FDB515;font-weight:700">Organise</span><span>Admin</span><span style="margin-left:auto">Hannah ▾</span></div>
+        <div class="dwrap">
+          <nav class="side"><span>Dashboard</span><span>Nights and series</span><span>Build tables</span><span class="on">Members</span><span>Policies</span><span>Club settings</span><span>Audit trail</span></nav>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <p class="help" style="margin:0">Organise › Members</p>
+            <h2 style="margin:0;font:900 30px Outfit,sans-serif">Members</h2>
+            <div class="card" style="flex-direction:row;align-items:center;gap:10px"><strong>Club link</strong><span class="in" style="flex:1;display:flex;align-items:center;min-height:36px;font-size:13px;color:#555">https://ssbg.link/n/CfDJ8Dz3Fa5jfRtOopOR3OakKL…</span><button class="btn y sb">Copy</button><button class="btn g sb">Reset link…</button></div>
+            <span class="ann" style="align-self:flex-start">desktop keeps both lists on view, side by side; Accounts first since there are few</span>
+            <div class="dcols">
+              <div class="card"><strong style="font:900 18px Outfit,sans-serif">Account holders (12)</strong><input class="in" placeholder="Search accounts" style="min-height:36px;font-size:13px">
+                <table class="t"><tbody id="dacc"></tbody></table></div>
+              <div class="card"><div style="display:flex;align-items:center;gap:8px"><strong style="font:900 18px Outfit,sans-serif;flex:1">Name-only (275)</strong><button class="btn k sb">+ Add</button></div>
+                <div style="display:flex;gap:6px"><input class="in" placeholder="Search names" style="min-height:36px;font-size:13px;flex:1"><button class="chip" aria-pressed="true" style="min-height:32px">All</button><button class="chip" style="min-height:32px">New</button><button class="chip" style="min-height:32px">Matches an account (4)</button></div>
+                <table class="t"><thead><tr><th>Name</th><th></th><th></th></tr></thead><tbody id="dno"></tbody></table>
+                <p class="help">1–50 of 275 · <a href="#">Next 50</a> · <a href="#">Show all</a></p>
+                <span class="ann" style="align-self:flex-start">Merge… and Mark new stay inline on desktop; Merge… opens the same picker as the phone</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const ACC=[{n:'Hannah Hughes',r:'Organiser'},{n:'Amber Dawson',r:'Member',newb:1},{n:'Isaac Reid',r:'Member',claimed:'Isaac'},{n:'Rosie Shaw',r:'Organiser'},{n:'Leo Owens',r:'Member'},{n:'Katie Norris',r:'Member'}];
+const FIRST=['Alex','Amber','Ava','Ben','Chloe','Daisy','Dylan','Ella','Ethan','Eve','Finn','Gus','Isla','Ivy','Jack','Jasmine','Kai','Katie','Kieran','Lea','Leo','Lily','Max','Mia','Nina','Owen','Paul','Quinn','Rory','Rosie','Ruby','Sam','Samuel','Sue','Tara','Tom','William','Zoe'];
+const LAST=['Archer','Dawson','Fletcher','Hughes','Palmer','Shaw','Vaughan','Reid','Owens','Norris','Lawson','Turner','Jennings','Carter','Baker'];
+let NO=[{n:'Amber Dawson'},{n:'Leo O'},{n:'Katie Norris',newb:1},{n:'Rosie Shaw'}];for(let i=0;NO.length<275;i++){const n=FIRST[i%FIRST.length]+' '+LAST[(i*7)%LAST.length];if(!NO.find(x=>x.n===n))NO.push({n,newb:i%9===0})}
+NO.sort((a,b)=>a.n.localeCompare(b.n));
+const ini=s=>s.split(' ')[0]+' '+(s.split(' ')[1]||'')[0];
+const matchOf=n=>ACC.find(a=>a.n===n||ini(a.n)===ini(n));
+const S={tab:'n',q:'',f:'All',shown:25,sheet:null,pick:null,confirm:false,reset:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rows(){
+  const src=S.tab==='n'?NO:ACC;let r=src.filter(p=>p.n.toLowerCase().includes(S.q.toLowerCase()));
+  if(S.tab==='n'&&S.f==='New')r=r.filter(p=>p.newb);if(S.tab==='n'&&S.f==='Matches')r=r.filter(p=>matchOf(p.n));
+  return r;
+}
+function render(){
+  $('ca').textContent=ACC.length;$('cn').textContent=NO.length;
+  $('t-a').setAttribute('aria-selected',S.tab==='a');$('t-n').setAttribute('aria-selected',S.tab==='n');
+  const mc=NO.filter(p=>matchOf(p.n)).length;
+  $('filters').innerHTML=S.tab==='n'?[['All','All'],['New','New'],['Matches','Matches an account ('+mc+')']].map(([k,t])=>'<button class="chip" data-f="'+k+'" aria-pressed="'+(S.f===k)+'">'+t+'</button>').join(''):'';
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.f=b.dataset.f;S.shown=25;render()});
+  const r=rows();
+  $('list').innerHTML=r.slice(0,S.shown).map(p=>{const m=S.tab==='n'&&matchOf(p.n);return '<li><span class="nm"><strong>'+esc(p.n)+'</strong><span>'+(p.newb?'<span class="badge">New</span> ':'')+(m?'<span class="match">Matches '+esc(ini(m.n))+'.</span>':'')+(p.r?'<span class="role">'+p.r+(p.claimed?' · said they\'re '+esc(p.claimed):'')+'</span>':'')+'</span></span><button class="more" aria-label="Actions for '+esc(p.n)+'" data-n="'+esc(p.n)+'">⋯</button></li>'}).join('')||'<li class="help">No one matches.</li>';
+  document.querySelectorAll('#list .more').forEach(b=>b.onclick=()=>openSheet(b.dataset.n,S.tab));
+  $('pager').innerHTML=r.length>S.shown?'<span class="help" style="flex:1">'+Math.min(S.shown,r.length)+' of '+r.length+'</span><button class="btn g" id="more">Show 25 more</button>':'<span class="help">'+r.length+' shown</span>';
+  if($('more'))$('more').onclick=()=>{S.shown+=25;render()};
+  $('add').innerHTML=S.tab==='n'?'<button class="btn k" id="addb">+ Add a name-only member</button>':'';
+  if($('addb'))$('addb').onclick=()=>{$('add').innerHTML='<label class="help" for="nn">Name</label><div style="display:flex;gap:6px"><input class="in" id="nn" maxlength="40"><button class="btn k" id="addok">Add</button></div>';$('nn').focus();$('addok').onclick=()=>{const v=$('nn').value.trim();if(v){NO.push({n:v,newb:1});NO.sort((a,b)=>a.n.localeCompare(b.n));toast('Added '+v+'.')}render()}};
+}
+function toast(t){$('toast').innerHTML=esc(t)+'<button class="link" style="color:#9CC3FF;margin-left:auto" id="tx">OK</button>';$('toast').classList.add('open');$('tx').onclick=()=>$('toast').classList.remove('open')}
+function closeSheet(){$('sheet').classList.remove('open');$('sbg').classList.remove('open');S.sheet=null;S.pick=null;S.confirm=false;S.reset=false}
+function openSheet(n,k){S.sheet=n;S.kind=k;S.pick=null;S.confirm=false;drawSheet();$('sheet').classList.add('open');$('sbg').classList.add('open');($('sheet').querySelector('button')||{}).focus?.()}
+function drawSheet(){
+  const sh=$('sheet');
+  if(S.reset){sh.innerHTML='<strong id="sh-t" style="font:900 20px Outfit,sans-serif">Reset the club link?</strong><p class="help">The old link stops working at once, and so does every device it remembered. Share the new link in the WhatsApp group.</p><button class="btn k" id="ry">Yes, reset</button><button class="btn g" id="rn">Cancel</button>';$('ry').onclick=()=>{closeSheet();toast('Club link reset. Share the new one.')};$('rn').onclick=closeSheet;return}
+  const n=S.sheet,acc=S.kind==='a'?ACC.find(a=>a.n===n):null,p=acc||NO.find(x=>x.n===n);
+  if(S.confirm){sh.innerHTML='<strong id="sh-t" style="font:900 20px Outfit,sans-serif">Merge '+esc(n)+' into '+esc(S.pick)+'?</strong><p class="help">Their registrations, votes and seats move across. This can\'t be undone.</p><button class="btn k" id="my">Yes, merge</button><button class="btn g" id="mn">Cancel</button>';
+    $('my').onclick=()=>{NO=NO.filter(x=>x.n!==n);const t=S.pick;closeSheet();render();toast(n+' merged into '+t+'.')};$('mn').onclick=()=>{S.confirm=false;drawSheet()};return}
+  let h='<div style="display:flex;align-items:center"><strong id="sh-t" style="font:900 20px Outfit,sans-serif;flex:1">'+esc(n)+'</strong><button class="btn g" id="sx" aria-label="Close">✕</button></div>';
+  if(acc){h+='<p class="help">'+acc.r+(acc.claimed?' · said they\'re '+esc(acc.claimed):'')+'</p>'
+    +'<button class="opt">'+(acc.r==='Organiser'?'Step down to member':'Make organiser')+'</button>'
+    +'<button class="opt">'+(acc.newb?'Not new':'Mark new')+'</button>'+(acc.claimed?'<button class="opt">Undo merge of '+esc(acc.claimed)+'</button>':'');}
+  else{const m=matchOf(n),others=ACC.filter(a=>a!==m);
+    h+='<p class="lbl" style="font-size:11px">Merge into an account</p>'+(m?'<p class="help">Suggested</p><button class="opt" data-a="'+esc(m.n)+'" aria-pressed="'+(S.pick===m.n)+'"><span class="match">Match</span> '+esc(m.n)+'</button>':'')
+     +'<input class="in" placeholder="Search accounts" aria-label="Search accounts" id="as">'+others.map(a=>'<button class="opt" data-a="'+esc(a.n)+'" aria-pressed="'+(S.pick===a.n)+'">'+esc(a.n)+'</button>').join('')
+     +'<button class="btn k" id="mg" '+(S.pick?'':'disabled style="opacity:.4"')+'>Merge'+(S.pick?' into '+esc(S.pick):'')+'</button>'
+     +'<p class="lbl" style="font-size:11px;margin-top:6px">Other</p><button class="opt" id="nw">'+(p.newb?'Not new':'Mark new')+'</button><p class="help">Name-only members can\'t be organisers: merge them into their account first.</p>';}
+  sh.innerHTML=h;$('sx').onclick=closeSheet;
+  sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{S.pick=b.dataset.a;drawSheet()});
+  if($('mg'))$('mg').onclick=()=>{if(S.pick){S.confirm=true;drawSheet()}};
+  if($('nw'))$('nw').onclick=()=>{p.newb=!p.newb;closeSheet();render();toast(n+(p.newb?' marked new.':' marked not new.'))};
+  if($('as'))$('as').oninput=e=>sh.querySelectorAll('[data-a]').forEach(b=>b.style.display=b.dataset.a.toLowerCase().includes(e.target.value.toLowerCase())?'':'none');
+}
+$('sbg').onclick=closeSheet;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet!==null||e.key==='Escape'&&S.reset)closeSheet()});
+$('t-a').onclick=()=>{S.tab='a';S.shown=25;render()};$('t-n').onclick=()=>{S.tab='n';S.shown=25;render()};
+$('q').oninput=e=>{S.q=e.target.value;S.shown=25;render()};
+$('copy').onclick=()=>toast('Club link copied.');
+$('linkmore').onclick=()=>{S.reset=true;S.sheet='';drawSheet();$('sheet').classList.add('open');$('sbg').classList.add('open')};
+render();
+$('dacc').innerHTML=ACC.map(a=>'<tr><td><b>'+esc(a.n)+'</b> '+(a.newb?'<span class="badge">New</span>':'')+'<div class="role">'+a.r+(a.claimed?' · said they\'re '+esc(a.claimed):'')+'</div></td><td style="text-align:right"><button class="btn g sb">⋯</button></td></tr>').join('');
+$('dno').innerHTML=NO.slice(0,8).map(p=>{const m=matchOf(p.n);return '<tr><td><b>'+esc(p.n)+'</b> '+(p.newb?'<span class="badge">New</span> ':'')+(m?'<span class="match">Matches '+esc(ini(m.n))+'.</span>':'')+'</td><td><button class="btn k sb">Merge…</button></td><td><button class="btn g sb">'+(p.newb?'Not new':'Mark new')+'</button></td></tr>'}).join('');
+</script>
+</body>
+</html>

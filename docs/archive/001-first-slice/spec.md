@@ -825,12 +825,15 @@ paper.
 - **FR-041** (design: [board 16](../../design-canvas/BuildTables.dc.html)): For each game night the organiser MUST be able to run any available table building
   strategy that the night's ballots allow on the night's seating snapshot, compare the drafts with
   the table analyses, pick one, adjust it and publish.
-- **FR-042** (design: [board 10](../../design-canvas/Members.dc.html)): An active organiser MUST be able to make a member with an account an organiser, and to
+- **FR-042** (design: [board 10](../../design-canvas/Members.dc.html), laid out as [board 10b](../../design-canvas/options/members/Members.dc.html)): An active organiser MUST be able to make a member with an account an organiser, and to
   step an organiser down to member, themself included, from the Members screen. A name-only member
   cannot be an organiser (an organiser signs in); the screen shows the action disabled with the
   reason. The club MUST never be left with no organiser, and once it has two or more organisers it
   MUST keep at least two: a step-down that would leave fewer is refused with a plain message. Each
-  change is audited (who, whom, from, to, when) and takes effect on the person's next request.
+  change is audited (who, whom, from, to, when) and takes effect on the person's next request. The
+  Members screen's layout (board 10b, approved 2026-12-16): a name search over everyone; on a phone Accounts and Name-only tabs (opening on Name-only)
+  with each person's actions in a sheet, on desktop both lists side by side; suggested merge targets (same
+  full name, or same first name and surname initial), decided by Membership and returned with the members list; 25 a page on a phone and 50 on desktop.
 - **FR-037** (design: [board 1](../../design-canvas/Main.dc.html) with [board 7](../../design-canvas/Nominate.dc.html) in place): A host MUST be able to set a nomination's minimum and maximum players, defaulting to BGG's
   range, and add expansions from BGG's expansion list or as free text. The game night page and the
   Build tables screen MUST show the expansions with the game and use the host's player range.
