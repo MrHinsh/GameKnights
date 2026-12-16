@@ -103,3 +103,9 @@ can see nights, sign up, pick games and ask where you are sitting.
 - Your picks are open to everyone with the club link.
 - Whether you need a game taught is seen only by you and the organisers.
 - Organisers cannot open or change your account settings.
+
+## Feedback, issues and bugs
+
+The footer of every page has **Feedback and issues on GitHub**. It opens the GameKnights project's Discussions on
+GitHub in a new tab, where you can share an idea, ask a question or report a possible bug. You need a GitHub account
+to post, and posts there are public, so leave out names, emails and your club's link.
