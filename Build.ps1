@@ -128,6 +128,15 @@ function Invoke-Setup {
         if ($needsContainers) { $problems += $containerProblem }
         else { Write-Host "  note $containerProblem (not needed for -Target $Target)" -ForegroundColor DarkYellow }
     }
+    if ($Target -eq 'Deploy') {
+        # Only main is ever deployed: a clean checkout whose commit is exactly origin/main.
+        & git fetch --quiet origin main
+        $head = (& git rev-parse HEAD).Trim()
+        $main = (& git rev-parse origin/main).Trim()
+        if ($head -ne $main) { $problems += "Deploy refused: only main is deployed. HEAD is $head, origin/main is $main." }
+        elseif (& git status --porcelain --untracked-files=no) { $problems += 'Deploy refused: the checkout has uncommitted changes; only main as committed is deployed.' }
+        else { Write-Host "  ok  Deploying origin/main ($main)" }
+    }
     if ($Target -in 'Plan', 'Deploy', 'Smoke') {
         if (-not (Test-Command 'az')) { $problems += 'Azure CLI not found. Install it: https://aka.ms/installazurecli' }
         else {
@@ -189,6 +198,12 @@ function Invoke-E2E {
     }
     Invoke-TestProject 'E2E'
     $script:E2EPassed = $true
+    # A passing proof run records itself against the item it ran for, so no one records it by hand.
+    $recordProof = Join-Path $Root '.specify/extensions/engineering-checks/scripts/record-proof.ps1'
+    if ($Target -eq 'E2E' -and (Test-Path $recordProof) -and (Test-Path (Join-Path $Root '.specify/items/current.json'))) {
+        & $recordProof -Root $Root -Summary 'Build.ps1 -Target E2E: every stage through E2E passed'
+        if ($LASTEXITCODE -ne 0) { throw 'The end-to-end run passed but its proof was not recorded; see the message above.' }
+    }
 }
 
 function Invoke-Package {
