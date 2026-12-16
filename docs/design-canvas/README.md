@@ -29,6 +29,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | 23b | Public welcome (phone, J01) | WelcomePhone.dc.html | `/` for a visitor on a phone | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; [TBD]s open (plan NM-38) | Current |
 | 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 | Current; "I'm coming" added by board 17c (T313) |
 | 17c | "I'm coming" on the nights list | [options/nights-list/NightsListComing.dc.html](options/nights-list/NightsListComing.dc.html) | Nights list (FR-055d, T313): one-tap sign-up on each open night's card, then "Pick your games →" and Undo; the name step first for a browser with no name | Approved by Martin 2026-12-16: "Approve as drawn" | T313 NEW (approved 2026-12-16, not built) |
+| 17d | Join with one name field | [options/join/JoinName.dc.html](options/join/JoinName.dc.html) | "Join the club" on the nights list, the night page and the "I'm coming" sheet (FR-055d, T314): one field suggesting club names from the server as you type, "I'm new: join as …" last, a confirm before taking a name, names unique | Approved by Martin 2026-12-16: "Approve as drawn"; duplicates "Keep today's rule" | T314 NEW (approved 2026-12-16, not built) |
 | 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's | Current |
 
 ### 2. A night: sign up, vote, host
@@ -326,6 +327,14 @@ Decided by Martin 2026-12-11, on later boards and layout:
   by points (games to run, points per rank, voters by game), Add a table, Checks, History, This night's
   policies, On paper, Clear all, Keyboard help; every disabled control says why. Desktop keeps its layout and
   drag and drop and gains the ranked "Seat at…", the status line and Undo after each move.
+- **Board 17d, join with one name field** (approved by Martin 2026-12-16, "Approve as drawn"; names stay unique,
+  "Keep today's rule"; [FR-055d](../archive/001-first-slice/spec.md), [T314](../archive/001-first-slice/tasks.md)):
+  "Join the club" is one name field. From 2 letters a new `suggest_names` operation returns up to 5 club names
+  starting with what's typed (first name or surname), each with "last came {date}"; the last line is always
+  "I'm new: join as …". Picking a name confirms ("Join as Sam Pike?", That's me / Not me). An exact existing name
+  is not added again: "If that's you, pick it; if not, add something to tell you apart". A combobox for keyboard
+  and screen readers. The nights view no longer sends every known name. Replaces the separate "Been before? Pick
+  your name" drop-down.
 - **Board 17c, "I'm coming" on the nights list** (approved by Martin 2026-12-16, "Approve as drawn";
   [FR-055d](../archive/001-first-slice/spec.md), [T313](../archive/001-first-slice/tasks.md)): each open night's card has
   "I'm coming"; one tap signs the person up, the button becomes "You're coming ✓" with "Pick your games →", and a

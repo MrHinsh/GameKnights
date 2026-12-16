@@ -835,7 +835,7 @@ Keep-apart pairs and the newcomer flag were already in the first slice, so their
 
 **Who is a newcomer.** This is not a rule. It is shared data, kept in one place, Membership's newcomer mark, and read by both newcomer rules and by the Build tables screen's newcomer flag. The app flags newcomers automatically: a person counts as new for the first N game nights of their person record (a club setting, default 3), and an organiser can mark or unmark anyone at any time. The count is by attendance: the nights the person checked in at, and, until check-in is built, the nights they registered for (decided 2026-12-09). The flag is a hint for placement rules; it never blocks the person from registering, voting, hosting or playing.
 
-Known limitation: without an account, a person is recognised by their device's cookie and their name. A returning member on a new device who types their name afresh gets a new person record and so looks new, a false positive. It does not happen when they pick their existing name from the club link's name list, which matches their existing person record, and it never happens to a signed-in member, who is always matched to their own person record; so it affects only people taking part without an account. Mitigations: the club link's name picker encourages picking an existing name before typing a new one; an organiser can unmark the newcomer, or merge the duplicate person into the original with the existing merge (Merge a name-only member), which keeps the earlier nights; and the flag only ever feeds placement rules, which an organiser can override.
+Known limitation: without an account, a person is recognised by their device's cookie and their name. A returning member on a new device who types their name afresh gets a new person record and so looks new, a false positive. It does not happen when they pick their existing name as it is suggested, which matches their existing person record, and it never happens to a signed-in member, who is always matched to their own person record; so it affects only people taking part without an account. Mitigations: the club link's one name field suggests existing names as they type, before a new one (board 17d); an organiser can unmark the newcomer, or merge the duplicate person into the original with the existing merge (Merge a name-only member), which keeps the earlier nights; and the flag only ever feeds placement rules, which an organiser can override.
 
 ### Analyses and forecasts
 
@@ -880,7 +880,7 @@ Layouts A and B (`Main.dc.html`, `OptionB.dc.html`) are history only.
   (decided 2026-12-11).
 - **Nights** opens the club's nights list, `/n/{link}`, next night first. Nothing is stored on the
   account: a deployment has one club, so for a signed-in member the app resolves the club's current
-  link itself (decided 2026-12-10, FR-055a). Each open night on the list has "I'm coming", which signs the person up without opening the night (board 17c, T313).
+  link itself (decided 2026-12-10, FR-055a). Each open night on the list has "I'm coming", which signs the person up without opening the night (board 17c, T313). "Join the club" is one name field that suggests club names as you type, with "I'm new" last (board 17d, T314).
 - **The current night first** (decided 2026-12-10, like the sheet): when someone arrives by the club
   link, at Home when their club link is known, or through Nights, and exactly one night is active,
   that night's page is shown directly; with two or more active nights, the nights list is shown.

@@ -353,7 +353,7 @@ paper.
 - Fewer than two organisers: the club cannot remove its second-to-last organiser.
 - A returning member without an account uses a new device and types their name afresh instead of
   picking it from the list: they get a new person record, so the app flags them as a newcomer (a
-  false positive). The name picker encourages picking an existing name; an organiser can unmark
+  false positive). The one name field suggests existing names as you type (board 17d); an organiser can unmark
   them or merge the duplicate person; and the flag is only a hint for placement rules, never a
   block on the person. A signed-in member is always matched to their own person record, so this
   never happens to them.
@@ -695,8 +695,8 @@ paper.
   above the weight limit, and Borda not placing them there unless they ranked it, are now the
   placement rule Newcomers off heavy games (FR-046; changed 2026-12-09, when the weight limit also
   moved from the club's settings to that rule's). Known limitation: a person without an account who
-  types their name afresh on a new device gets a new person record and is flagged; the name picker
-  MUST offer existing names first, and an organiser can unmark them or merge the duplicate. A
+  types their name afresh on a new device gets a new person record and is flagged; the name field
+  MUST suggest existing names as the person types (board 17d), and an organiser can unmark them or merge the duplicate. A
   signed-in member is always matched to their own person record. Organisers are not flagged as
   newcomers automatically (decided 2026-12-10, as built); an organiser can still be marked by hand.
 - **FR-023** (design: [board 16](../../design-canvas/BuildTables.dc.html)): The organiser MUST be able to seat participants by drag and drop and by buttons; each
@@ -1008,8 +1008,12 @@ paper.
   a link to How this night works and never asks a phone user to hover.
 - **FR-055d** (design: [board 17](../../design-canvas/NightsList.dc.html)): (Decided 2026-12-10.) The nights list MUST list every scheduled
   night, tagged "Open now" or "Next night"; an unopened night opens the night's page with "Not open
-  yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current
-  look, only to a browser with no name. Each night MUST show its phase, its close time and "you're
+  yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, only to a browser
+  with no name, as one name field ([board 17d](../../design-canvas/options/join/JoinName.dc.html), approved 2026-12-16,
+  T314): from 2 letters it suggests up to 5 club names from the server (`suggest_names`), each with when they last
+  came, with "I'm new: join as …" always last; picking a name asks to confirm; an exact existing name MUST NOT be
+  added again (names stay unique) and the person is asked to pick it or tell themselves apart. The nights view
+  MUST NOT send the full list of known names. Each night MUST show its phase, its close time and "you're
   hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn. Each open
   night MUST also offer "I'm coming" ([board 17c](../../design-canvas/options/nights-list/NightsListComing.dc.html),
   approved 2026-12-16, T313): one tap signs the person up (the name step first for a browser with no name), then

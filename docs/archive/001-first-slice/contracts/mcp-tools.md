@@ -97,6 +97,7 @@ and are designed around journeys rather than one per API operation.
 | `get_audit_log` | Membership | Organisers: the audit trail, newest first, filtered by night, person, kind and dates, a page at a time (FR-031); each entry's origin, and Keep-apart details only with `expand` (FR-031a, T263) | `GET /api/audit` |
 | `add_name_only_member` | Membership | Organisers: add a name-only member | `POST /api/people/name-only` |
 | `merge_name_only_member` (confirm) | Membership | Organisers: merge a name-only member into an account | `POST /api/people/{id}/merge` |
+| `suggest_names` | People | Anyone with the club link: for 2 or more letters, up to 5 club names starting with them (first name or surname), each with the date they last came (decided 2026-12-16, not built: board 17d, T314) | `GET /n/{link}/people/suggest?q=` |
 | `claim_name` | People | Members: the one-time "Are you one of these people?" step; with no arguments it gives up to 5 names closest to your sign-in name, with `query` up to 8 matches (never the whole list), then claim your own name-only record, or say none (FR-006a, T234) | `GET`, `POST /api/me/claim-name` |
 | `undo_member_merge` | People | Organisers: undo a member's self-merge (FR-006a, NM-29, T234); a full undo (decided by Martin 2026-12-11, "Take recommendations"): each module keeps a MergeRecord, and both people come back whole, with clashing entries kept | `POST /api/members/{id}/undo-merge` |
 | `list_name_claims` | People | Organisers: the members' claims not yet dismissed (FR-006a, T234) | `GET /api/members/claims` |
