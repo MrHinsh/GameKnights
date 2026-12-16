@@ -174,7 +174,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Nav.LocationChanged += Changed;
+        LastUri = Nav.Uri; Nav.LocationChanged += Changed;
         ClubName = (await Api.GetClubLookAsync()).ClubName;
 
         // Nights opens the club's nights through the club link (/n/{link}): the one this browser came
@@ -207,7 +207,14 @@
     }
 
     // A rename on My account shows in the menu on the next page.
-    private void Changed(object? sender, LocationChangedEventArgs e) => InvokeAsync(async () => { await LoadMyNameAsync(); StateHasChanged(); });
+    // Re-read "Your name" only on leaving My account, where it is changed, not on every page.
+    private string LastUri = "";
+    private void Changed(object? sender, LocationChangedEventArgs e)
+    {
+        var left = LastUri; LastUri = e.Location;
+        if (new Uri(left, UriKind.RelativeOrAbsolute) is { IsAbsoluteUri: true } u && u.AbsolutePath.TrimEnd('/').Equals("/me", StringComparison.OrdinalIgnoreCase))
+            InvokeAsync(async () => { await LoadMyNameAsync(); StateHasChanged(); });
+    }
 
     public void Dispose() => Nav.LocationChanged -= Changed;
 }

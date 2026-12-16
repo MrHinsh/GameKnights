@@ -153,7 +153,7 @@ public sealed class VoteCloseSpike : IAsyncLifetime
             {
                 foreach (var p in arr.EnumerateArray())
                 {
-                    var shown = p.TryGetProperty("name", out var f) ? f.GetString() : p.TryGetProperty("name", out var n) ? n.GetString() : null;
+                    var shown = p.TryGetProperty("name", out var n) ? n.GetString() : null;
                     if (shown == name && p.TryGetProperty("id", out var id) && id.TryGetGuid(out var g))
                     {
                         return g;

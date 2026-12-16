@@ -110,7 +110,7 @@ public sealed class OpenLinkScreen(
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
         Func<PersonSummary, PersonView> linkView = ToView;
-        var First = (PersonId id) => names.TryGetValue(id, out var s) ? linkView(s).Name : "?";
+        var First = ShownNames(names);
         var hosting = hostIds.ToHashSet();
         var participants = registrations
             .Where(r => names.ContainsKey(r.PersonId))
