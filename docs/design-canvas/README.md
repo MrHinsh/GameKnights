@@ -86,6 +86,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | S1 | One save bar for every form (shared) | [options/save-bar/SaveBar.dc.html](options/save-bar/SaveBar.dc.html) | The save bar on Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups, and Series (FR-055f, T307) | Approved by Martin 2026-12-16: "Approve as drawn" | T307 NEW (approved 2026-12-16, not built) |
 | S2 | One compact list for every long list (shared) | [options/compact-list/CompactList.dc.html](options/compact-list/CompactList.dc.html) | Audit trail, Collection, Past nights, Nights and series; Members already follows it (board 10b) (FR-055g, T309) | Approved by Martin 2026-12-16: "Approve as drawn" | T309 NEW (approved 2026-12-16, not built) |
 | S3 | Organiser and admin on a phone (shared) | [options/organiser-phone/OrganiserPhone.dc.html](options/organiser-phone/OrganiserPhone.dc.html) | Dashboard next action first, Admin side menu as a selector, Stats draws only the active tab with collapsed panels (FR-055h, T310); its Build tables frame (B-08) is not approved | Approved by Martin 2026-12-16 except Build tables: "Build tables is not aproved yet. but the otehrs are" | T310 NEW (approved 2026-12-16, not built) |
+| S4 | Game list filters on a phone (shared) | [options/filter-sheet/FilterSheet.dc.html](options/filter-sheet/FilterSheet.dc.html) | Collection and Edit picks on a phone: search inline, "Filters · n", a sheet with "Show n games", chips that remove (FR-018a, T312) | Approved by Martin 2026-12-16: "Approve as drawn" | T312 NEW (approved 2026-12-16, not built) |
 | 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
 
 ### 7. System admin
@@ -324,6 +325,12 @@ Decided by Martin 2026-12-11, on later boards and layout:
   by points (games to run, points per rank, voters by game), Add a table, Checks, History, This night's
   policies, On paper, Clear all, Keyboard help; every disabled control says why. Desktop keeps its layout and
   drag and drop and gains the ranked "Seat at…", the status line and Undo after each move.
+- **Board S4, game list filters on a phone** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-018a](../archive/001-first-slice/spec.md), [T312](../archive/001-first-slice/tasks.md)): on a phone, Collection
+  and Edit picks use board 1c's pattern: search inline and sticky, a "Filters · n" button opening a sheet of 44 px
+  toggles (mechanisms under "More filters"), "Show n games", Clear and Cancel, a chip under the search for each filter
+  on (tap to remove), and "n of m games". Filters are remembered per browser for each page. New filters: players,
+  playing time and teaching on both pages, and "Hide what I've picked" on Edit picks. Desktop keeps its inline filters.
 - **Board S3, organiser and admin on a phone** (approved by Martin 2026-12-16 for Dashboard, Admin and Stats;
   Build tables not approved; [FR-055h](../archive/001-first-slice/spec.md), [T310](../archive/001-first-slice/tasks.md)):
   on a phone the Dashboard opens on the current night's next action (Build tables, Close voting or Publish) with

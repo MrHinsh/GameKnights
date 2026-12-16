@@ -567,3 +567,5 @@ Required contract (planned implementation; current authorisation and module boun
 There is no operation to change sign-in. Q06: organisers receive contact/delivery status only, never addresses. Q05: pending replacement remains separate from the old active confirmed address until confirmed or explicitly removed.
 
 Decided 2026-12-16, not built (T309, board S2, FR-055g): the audit trail, collection, past nights and series GET operations take `search`, their filters, `page` and `pageSize` for the shared compact list.
+
+Decided 2026-12-16, not built (T312, board S4, FR-018a): `GET /api/collection` and the night's offered-games GET (`list_offered_games`) also take `players`, `playingTime` and `teaching`, and offered games `hidePicked`.

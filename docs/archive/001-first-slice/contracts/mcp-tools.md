@@ -239,3 +239,5 @@ Exemptions: native browser permission/subscription key acquisition, current-brow
 Q44 amends existing `get_night` to include the same optional `estimatedTableSize` read projection as existing club-link/signed-in night HTTP responses (M07/P03/R24/T267). Null/omitted for insufficient meaningful attendance/configuration; label as an estimate, not guaranteed seats. Use the applicable night configuration and privacy policy; no new tool or independent assistant-side calculation.
 
 Decided 2026-12-16, not built (T309, board S2, FR-055g): `get_audit_log`, `get_collection`, `list_past_nights` and `list_series` take `search`, their filters, `page` and `pageSize` (25 on a phone, 50 on desktop) for the shared compact list; `list_past_nights` no longer pages by ten.
+
+Decided 2026-12-16, not built (T312, board S4, FR-018a): `get_collection` and `list_offered_games` also take `players`, `playingTime` and `teaching` filters, and `list_offered_games` a `hidePicked` flag for the person's own picks.

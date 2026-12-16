@@ -606,8 +606,13 @@ paper.
   games by game, host or player; filter them by complexity band, game type (FR-013; added 2026-12-11, also on Collection and every
   other game list using the shared game finder), host and BGG mechanism, choosing
   several in each (a game matches any choice within a filter and every filter used); and sort them by
-  most wanted, by host or by name. The list MUST say how many games are shown.
-  Multiselect popups MUST close 400 ms after pointer leave, cancel dismissal on re-entry and close on outside click/tap or Escape, preserving selections and keyboard use (R01 approved 14 December 2026). Verify timing and keyboard/touch usability locally during implementation.
+  most wanted, by host or by name. The list MUST say how many games are shown. On a phone the night page,
+  Collection and Edit picks MUST put the filters behind a "Filters · n" button opening a sheet, with search
+  inline, a removable chip for each filter on and "Show n games" ([board S4](../../design-canvas/options/filter-sheet/FilterSheet.dc.html),
+  approved 2026-12-16, T312; the night page by board 1c, T305); filters are remembered per browser for each
+  page. Collection and Edit picks MUST also filter by players, playing time and teaching, and Edit picks by
+  "Hide what I've picked"; their API operations and MCP tools take the same filters.
+  On desktop, multiselect popups MUST close 400 ms after pointer leave, cancel dismissal on re-entry and close on outside click/tap or Escape, preserving selections and keyboard use (R01 approved 14 December 2026). Verify timing and keyboard/touch usability locally during implementation.
 
 - **FR-019** (design: [board 16](../../design-canvas/BuildTables.dc.html)): Each night MUST offer one or more table building strategies, with one as its default,
   chosen by the organiser; Democracy's default is By hand, with Borda and STV also offered. This slice builds By hand (the organiser picks the games that run and
