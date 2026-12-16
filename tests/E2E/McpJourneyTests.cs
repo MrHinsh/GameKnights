@@ -72,6 +72,22 @@ public class McpJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task An_assistant_sees_people_on_a_night_by_first_name_never_a_full_surname()
+    {
+        // #42: get_night reads the same view as the club link, so name-only members show by first name too.
+        await using var client = await ConnectAsync("Ellis Player");
+        var (first, _) = await NightsAsync(client);
+        var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
+
+        var shown = night.GetProperty("knownNames").EnumerateArray()
+            .Concat(night.GetProperty("registeredPeople").EnumerateArray())
+            .Select(p => p.GetProperty("name").GetString()!)
+            .ToList();
+        Assert.NotEmpty(shown);
+        Assert.All(shown, n => Assert.Matches(@"^\S+( \S+\.)?$", n));
+    }
+
+    [Fact]
     public async Task A_member_sees_their_sign_in_and_sets_and_clears_their_notifications_email()
     {
         await using var client = await ConnectAsync("Ellis Player");

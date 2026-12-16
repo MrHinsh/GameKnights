@@ -200,7 +200,7 @@ public sealed class OpenLinkScreen(
         }
 
         var registered = await register.RegisterAsync(nightId.Value, added.Value!.Id, actor, Channel.OpenLink, ct);
-        return registered.IsSuccess ? ApiResult<PersonView>.Success(await LinkViewAsync(added.Value, ct)) : Fail<PersonView>(registered.Refusal!);
+        return registered.IsSuccess ? ApiResult<PersonView>.Success(await NightLinkViewAsync(nightId.Value, added.Value, ct)) : Fail<PersonView>(registered.Refusal!);
     }
 
     public async Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid night, Guid personId, CancellationToken ct)
@@ -220,7 +220,7 @@ public sealed class OpenLinkScreen(
 
         // Sign-up stays open in the Host call and after Voting closes; a late sign-up has no ballot (FR-001; NM-8).
         var registered = await register.RegisterAsync(nightId.Value, person.Id, actor, channel, ct);
-        return registered.IsSuccess ? ApiResult<PersonView>.Success(await LinkViewAsync(person, ct)) : Fail<PersonView>(registered.Refusal!);
+        return registered.IsSuccess ? ApiResult<PersonView>.Success(await NightLinkViewAsync(nightId.Value, person, ct)) : Fail<PersonView>(registered.Refusal!);
     }
 
     public async Task<ApiResult<bool>> WithdrawAsync(string link, Guid night, Guid personId, CancellationToken ct)
@@ -467,6 +467,15 @@ public sealed class OpenLinkScreen(
     /// <summary>One person returned to the club link, named as the "Pick your name" list names them.</summary>
     private async Task<PersonView> LinkViewAsync(PersonSummary p, CancellationToken ct) =>
         LinkViews((await people.GetNameOnlyMembersAsync(ct)).Append(p))(p);
+
+    /// <summary>The short name the night page shows for this person: told apart from everyone that page names (its people, hosts and name-only members).</summary>
+    private async Task<PersonView> NightLinkViewAsync(GameNightId nightId, PersonSummary p, CancellationToken ct)
+    {
+        var registrations = await nights.GetRegistrationsAsync(nightId, ct);
+        var hostIds = (await selection.GetOfferedGamesAsync(nightId, ct)).SelectMany(o => o.Hosts.Select(h => h.Host));
+        var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
+        return LinkViews(names.Values.Concat(await people.GetNameOnlyMembersAsync(ct)).Append(p))(p);
+    }
 
     internal static GameView ToView(GameDto g) => GameSearchHitView.ToView(g);
 
