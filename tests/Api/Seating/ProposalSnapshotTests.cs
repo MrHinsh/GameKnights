@@ -38,6 +38,12 @@ public sealed class ProposalSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
         JsonSerializer.Serialize((await sp.GetRequiredService<IArrangeSeating>().GetAnalysesAsync(app.Night, app.Alex, Ct)).Value!.Drafts.Single(d => d.ProposalId == proposal)));
 
     [Fact]
+    public async Task The_composed_app_gives_seating_the_rule_data_so_a_built_proposal_stores_it()
+    {
+        await UseAsync(sp => Task.FromResult(Assert.IsAssignableFrom<IProposalRuleData>(sp.GetService<IProposalRuleData>())));
+        Assert.NotNull((await ProposeAsync()).Snapshot);
+    }
+    [Fact]
     public async Task A_proposal_never_changes_after_it_is_built_and_the_next_one_takes_the_edits()
     {
         var gus = app.NameOnly["Gus"];

@@ -49,7 +49,8 @@ public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strate
 public sealed class ArrangeSeating(
     ISeatingRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection, SeatingOptions options, TimeProvider clock,
     IManagePlacementRules? placement = null,
-    ILockPhases? phaseLock = null)
+    ILockPhases? phaseLock = null,
+    IProposalRuleData? ruleData = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -200,7 +201,7 @@ public sealed class ArrangeSeating(
         // is now, as is the draft.
         async Task<DraftAnalysesDto> AnalyseAsync(Guid? proposal, string by, IReadOnlyList<TableDto> draft, SeatingSnapshot? built)
         {
-            var with = built is not null && placement is IProposalRuleData rules
+            var with = built is not null && ruleData is { } rules
                 ? input with { Rules = await rules.ForNightAsync(night, input.Ballots, built.RuleData, ct) }
                 : input;
             return new(proposal, by,
@@ -429,7 +430,7 @@ public sealed class ArrangeSeating(
             var now = clock.GetUtcNow();
             var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = games, Seed = seed });
             // The proposal keeps the rule data it was built with, so its analyses never move (#55, FR-005).
-            var snapshot = placement is IProposalRuleData rules ? new SeatingSnapshot(await rules.RuleDataAsync(night, ct)) : null;
+            var snapshot = ruleData is { } rules ? new SeatingSnapshot(await rules.RuleDataAsync(night, ct)) : null;
             var kept = plan.Keep(option.Name, games, seed, now, proposal, snapshot);
             warnings = proposal.Warnings ?? [];
             if (adopt && plan.Draft.Count == 0)

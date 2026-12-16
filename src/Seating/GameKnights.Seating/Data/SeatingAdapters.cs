@@ -244,7 +244,10 @@ public static class SeatingModule
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
         services.AddScoped<IPlacementSettingsRepository, PlacementSettingsRepository>();
-        services.AddScoped<IManagePlacementRules, ManagePlacementRules>();
+        services.AddScoped<ManagePlacementRules>();
+        services.AddScoped<IManagePlacementRules>(sp => sp.GetRequiredService<ManagePlacementRules>());
+        // The rule data a proposal is built with (#55, FR-005), from the same placement rules in the scope.
+        services.AddScoped<IProposalRuleData>(sp => sp.GetRequiredService<ManagePlacementRules>());
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointPlacementData>();
         services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, RecordNightSeries>();
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FreezeOpenNightPolicies>();

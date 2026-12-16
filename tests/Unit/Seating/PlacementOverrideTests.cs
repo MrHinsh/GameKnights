@@ -65,7 +65,7 @@ public class PlacementOverrideTests
         _rules = new ManagePlacementRules(_settings, _membership, queries, _selection, new Games(), registry, _clock);
         var options = new SeatingOptions(
             new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()]));
-        _seating = new ArrangeSeating(_plans, _membership, queries, _selection, options, _clock, _rules);
+        _seating = new ArrangeSeating(_plans, _membership, queries, _selection, options, _clock, _rules, ruleData: _rules);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -318,7 +318,7 @@ public class PlacementOverrideTests
         // A new one per request, as the app's scoped service is: it reads the night's input once per request.
         ArrangeSeating Seating() => new ArrangeSeating(_plans, _membership, new GameNightQueries(_nights, _membership, _clock), _selection,
             new SeatingOptions(new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()]), new OptionRegistry<ITableAnalysis>([new RuleProbe(_ann, _ben, _ark, _rachel)])),
-            _clock, _rules);
+            _clock, _rules, ruleData: _rules);
         await _rules.SetNightAsync(_night, [new("KeepApart", true)], _organiser, Ct);
         var built = (await Seating().BuildAsync(_night, "Borda", null, _organiser, Ct)).Value!;
         Assert.Equal(0, built.HandChanges);
