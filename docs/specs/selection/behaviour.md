@@ -25,6 +25,9 @@ a Democracy night runs.
 - A host sees how many voters need a teach for each of their games, with no names.
 - A host can turn table teach on or off for their own table.
 - Organisers can nominate or withdraw for a chosen member at any time, through the API and the assistant.
+- Every nomination, preferred mark, change and withdrawal is in the audit trail with who made it and how: signed in,
+  the club link (by the person signed in, or the name chosen when nobody is), for someone else when an organiser acts
+  for another host, or the import. An organiser's nomination for a member appears once.
 
 ## Voting
 
@@ -32,8 +35,10 @@ a Democracy night runs.
 - Picks are ranked best first, by dragging or with Move up, Move down and Remove. OK and "Not for me" mark other
   games. Changes are kept with Save picks or dropped with Cancel.
 - For each game listed, the voter may answer "Needs a teach" or "Knows the game".
+- The picks screen is headed with the person's name ("Sky's picks"); the viewer's own picks are headed "Your picks".
 - Picks can be changed while voting is open. An organiser can set anyone's picks at any time.
-- A host's picks start as their own nominations, preferred first.
+- A host's picks start as their own nominations, preferred first. A night the club import brought in was never opened
+  for voting, so it counts only the ballots cast on the sheet; no default is added.
 - Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.
 
 ## Phases and messages

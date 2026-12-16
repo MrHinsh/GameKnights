@@ -142,11 +142,6 @@ public class GoldenMasterTests(SheetWeeksApp app) : IClassFixture<SheetWeeksApp>
         Assert.True(mismatches.Count == 0, $"{mismatches.Count} of {compared} games differ:{Environment.NewLine}{string.Join(Environment.NewLine, mismatches.Take(30))}");
         Assert.Equal(weeks.Count, replayed);
         Assert.True(compared > weeks.Count, $"Only {compared} games compared over {weeks.Count} weeks.");
-        if (onlyDefaults.Count > 0)
-        {
-            // Product bug, reported: the replayed past weeks carry default ballots for hosts who cast none on the
-            // sheet, and the points view counts them, so these games score more than the sheet's Vote Stats.
-            Assert.Skip($"Product bug: {onlyDefaults.Count} of {compared} games score more than Vote Stats, only because hosts' default ballots (FR-016a) are counted on past sheet weeks. First: {string.Join("; ", onlyDefaults.Take(5))}");
-        }
+        Assert.True(onlyDefaults.Count == 0, $"{onlyDefaults.Count} of {compared} games score more than Vote Stats because hosts' default ballots are counted on past sheet weeks: {string.Join("; ", onlyDefaults.Take(5))}");
     }
 }

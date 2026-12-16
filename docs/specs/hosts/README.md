@@ -16,7 +16,9 @@ workers, and the one deployable that runs them. Only hosts reference strategies.
 - **Header:** Nights (the club's nights list; for a signed-in member the app resolves the club's current link),
   Organise for organisers, Admin for system admins, and the person's name as a Me menu with Sign out.
 - **Side menus:** Organise has Dashboard, Nights and series, Build tables, Members, Policies, Club settings and
-  Audit trail. Admin has Theme, Email, Import, Export, Backups and System admins. The current page is marked.
+  Audit trail. Admin has Theme, Email, Import, Export, Backups and System admins. The current page is marked, and a
+  line above the page names the area and the menu item it is under ("Organise › Members"). The series pages
+  (`/organiser/series` and a series' policies) are under Nights and series.
 - **Phone:** up to three bottom tabs, Nights, Organise and Me, with Admin under Me.
 - **Hidden, not disabled.** People without a role do not see its links.
 - **Footer on every page:** "Powered by BGG", linking to boardgamegeek.com, "Built with GameKnights", linking to
@@ -76,6 +78,10 @@ copy.
 
 `GameKnights.Api/Screens/` composes journeys that span systems: Night control, the dashboard, Club settings (club
 defaults), the club link's pages, email setup, system admins, the club import and the club export.
+
+The club link's host call passes Selection who acts and how: the person signed in, or the chosen name when nobody
+is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the
+sample and sheet seeds as the app (System), so every nomination is audited with its channel.
 
 ## Related
 

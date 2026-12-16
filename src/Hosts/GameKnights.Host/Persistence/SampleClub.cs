@@ -88,7 +88,7 @@ public static class SampleClub
         async Task Offer(PersonId host, int bggId, bool preferred)
         {
             var game = await find.GetOrFetchAsync(bggId, ct);
-            await nominate.NominateAsync(new NominateRequest(night.Id, game.Value!.Id, preferred, null, null), host, ct);
+            await nominate.NominateAsync(new NominateRequest(night.Id, game.Value!.Id, preferred, null, null), host, null, Channel.System, ct);
         }
 
         await Offer(a, 266192, true);   // Wingspan

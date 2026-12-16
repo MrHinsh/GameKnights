@@ -304,43 +304,43 @@ public sealed class OpenLinkScreen(
     }
 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.GetForAsync(n, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, _, _) => hostCall.GetForAsync(n, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, me, actor, channel, ct), ct);
 
     /// <summary>A name-only host changes a game they added that is not on BGG (FR-012d).</summary>
     public Task<ApiResult<HostCallView>> EditGameAsync(string link, Guid night, Guid personId, Guid gameId, OwnGameInput input, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.EditGameForAsync(n, gameId, input, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.EditGameForAsync(n, gameId, input, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid night, Guid personId, Guid nominationId, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.WithdrawForAsync(n, nominationId, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.WithdrawForAsync(n, nominationId, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid night, Guid personId, Guid nominationId, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.MarkPreferredForAsync(n, nominationId, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.MarkPreferredForAsync(n, nominationId, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid night, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.SetPlayersForAsync(n, nominationId, minPlayers, maxPlayers, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.SetPlayersForAsync(n, nominationId, minPlayers, maxPlayers, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> AddExpansionAsync(string link, Guid night, Guid personId, Guid nominationId, int? bggId, string name, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.AddExpansionForAsync(n, nominationId, bggId, name, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.AddExpansionForAsync(n, nominationId, bggId, name, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid night, Guid personId, Guid nominationId, string name, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.RemoveExpansionForAsync(n, nominationId, name, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.RemoveExpansionForAsync(n, nominationId, name, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> SetTableTeachAsync(string link, Guid night, Guid personId, Guid nominationId, bool? on, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.SetTableTeachForAsync(n, nominationId, on, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.SetTableTeachForAsync(n, nominationId, on, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> SetTeachingAsync(string link, Guid night, Guid personId, Guid nominationId, string teaching, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.SetTeachingForAsync(n, nominationId, teaching, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.SetTeachingForAsync(n, nominationId, teaching, me, actor, channel, ct), ct);
 
     public Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid night, Guid personId, Guid nominationId, string? tutorialLink, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me) => hostCall.SetTutorialLinkForAsync(n, nominationId, tutorialLink, me, ct), ct);
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.SetTutorialLinkForAsync(n, nominationId, tutorialLink, me, actor, channel, ct), ct);
 
     private async Task<ApiResult<HostCallView>> AsHostAsync(
-        string link, Guid night, Guid personId, Func<GameNightId, PersonId, Task<ApiResult<HostCallView>>> action, CancellationToken ct)
+        string link, Guid night, Guid personId, Func<GameNightId, PersonId, PersonId, Channel, Task<ApiResult<HostCallView>>> action, CancellationToken ct)
     {
-        var (_, channel) = await ActorForAsync(personId);
+        var (actor, channel) = await ActorForAsync(personId);
         var target = await ResolveNightAsync(link, night, ct);
 
         if (!target.IsSuccess)
@@ -359,7 +359,8 @@ public sealed class OpenLinkScreen(
             return ApiResult<HostCallView>.Fail("account-holder", $"{person.DisplayName.Trim()} has an account, so they need to sign in to change their nominations.");
         }
 
-        return await action(target.Value, person.Id);
+        // The person signed in acts; with nobody signed in, the person named through the club link does (#54).
+        return await action(target.Value, person.Id, actor ?? person.Id, channel);
     }
 
     /// <summary>A signed-in member changing their own entries acts as themselves; anyone else acts through the club link.</summary>

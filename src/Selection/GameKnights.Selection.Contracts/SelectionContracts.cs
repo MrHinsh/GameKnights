@@ -95,23 +95,28 @@ public interface IRankOfferedGames
 
 public sealed record NominateRequest(GameNightId NightId, GameId GameId, bool Preferred, int? MinPlayers, int? MaxPlayers);
 
+/// <summary>
+/// The host call (#54): every method names who acts and how they reached the app, so each change is audited with
+/// both. The actor may act when they are an organiser, when they are the host, or through the club link for a
+/// name-only host; the seeds act as <see cref="Channel.System"/> with no actor.
+/// </summary>
 public interface INominate
 {
-    Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct);
+    Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time (M21; NM-17).</summary>
-    Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, CancellationToken ct);
-    Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId actor, CancellationToken ct);
-    Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, CancellationToken ct);
+    Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, Channel channel, CancellationToken ct);
+    Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct);
+    Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>Set the player range (FR-037): the host or an organiser.</summary>
-    Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId actor, CancellationToken ct);
-    Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct);
-    Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct);
-    /// <summary>How the game is learned (FR-012b): the host or an organiser; never refused for its value.</summary>
+    Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId? actor, Channel channel, CancellationToken ct);
+    Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId? actor, Channel channel, CancellationToken ct);
+    Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>The host's table-teach switch for their own table (FR-046a, T221); null follows the club's policy.</summary>
-    Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId actor, CancellationToken ct);
-    Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId actor, CancellationToken ct);
+    Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId? actor, Channel channel, CancellationToken ct);
+    /// <summary>How the game is learned (FR-012b): the host or an organiser; never refused for its value.</summary>
+    Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>The host's tutorial link for the game (FR-012a), or null to clear it: the host or an organiser.</summary>
-    Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct);
+    Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId? actor, Channel channel, CancellationToken ct);
 }
 
 public interface IControlPhases
@@ -178,20 +183,37 @@ public sealed record NominatedForMember(GameNightId GameNightId, GameId GameId, 
     public string? After => Host.ToString();
 }
 
-public sealed record NominationWithdrawn(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor) : DomainEvent, IAuditableEvent
+/// <summary>A host nominated a game themselves, or the club link or the import did it for them (#54); proxy nominations raise <see cref="NominatedForMember"/> instead.</summary>
+public sealed record Nominated(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor, Channel Channel) : DomainEvent, IAuditableEvent
 {
-    public Channel Channel => Channel.SignedIn;
+    public string Action => nameof(Nominated);
+    public string Subject => $"{GameNightId}/{GameId}";
+    public string? Before => null;
+    public string? After => Host.ToString();
+}
+
+/// <summary>The host marked one of their nominations as the one they would most like to run (#54).</summary>
+public sealed record NominationPreferred(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor, Channel Channel) : DomainEvent, IAuditableEvent
+{
+    public string Action => nameof(NominationPreferred);
+    public string Subject => $"{GameNightId}/{GameId}";
+    public string? Before => null;
+    public string? After => Host.ToString();
+}
+
+/// <summary>A nomination was withdrawn. Stored payloads from before #54 carry the channel they were labelled with (SignedIn).</summary>
+public sealed record NominationWithdrawn(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor, Channel Channel) : DomainEvent, IAuditableEvent
+{
     public string Action => nameof(NominationWithdrawn);
     public string Subject => $"{GameNightId}/{GameId}";
     public string? Before => Host.ToString();
     public string? After => null;
 }
 
-/// <summary>A nomination's player range or expansions changed; by someone else than the host (an organiser) it is a proxy change (NM-22).</summary>
-public sealed record NominationChanged(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor, string Change)
+/// <summary>A nomination's details changed; an organiser changing another host's is a proxy change (NM-22).</summary>
+public sealed record NominationChanged(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor, Channel Channel, string Change)
     : DomainEvent, IAuditableEvent
 {
-    public Channel Channel => Actor is { } a && a != Host ? Channel.Proxy : Channel.SignedIn;
     public string Action => nameof(NominationChanged);
     public string Subject => $"{GameNightId}/{GameId}";
     public string? Before => null;

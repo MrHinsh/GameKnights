@@ -61,7 +61,8 @@ A Democracy night has two phases, in order: the host call, then voting. (`Select
   other games OK or "Not for me". A ballot marks each game once and uses only games still offered. A ballot may
   rank nothing.
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
-- **A host's picks default to their own nominations**, preferred game first, until they change them.
+- **A host's picks default to their own nominations**, preferred game first, until they change them. A night
+  brought in by the club import counts only the ballots cast on the sheet; no default is added.
 - **Every reorder has buttons.** Picks are reordered by dragging or with Move up, Move down and Remove, and are
   saved with an explicit Save or Cancel. (Constitution XII.)
 - **Teach answers are optional.** For each game on their ballot a voter may say "Needs a teach" or "Knows the

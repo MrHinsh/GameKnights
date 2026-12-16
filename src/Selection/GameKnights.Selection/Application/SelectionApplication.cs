@@ -235,24 +235,51 @@ public sealed class Nominate(
     ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options)
     : INominate
 {
-    public Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, CancellationToken ct) =>
-        NominateCoreAsync(request, host, organiser: null, ct);
+    public Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct) =>
+        NominateCoreAsync(request, host, actor, channel, forMember: false, ct);
 
-    public async Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, CancellationToken ct) =>
+    public async Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, Channel channel, CancellationToken ct) =>
         await context.IsOrganiserAsync(organiser, ct)
-            ? await NominateCoreAsync(request, host, organiser, ct)
+            ? await NominateCoreAsync(request, host, organiser, channel, forMember: true, ct)
             : Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
 
-    // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
-    private async Task<Result<OfferedHostDto>> NominateCoreAsync(NominateRequest request, PersonId host, PersonId? organiser, CancellationToken ct)
+    /// <summary>
+    /// Who may act for a host (the shape of Permissions.CheckAsync): an organiser; the host themselves; anyone through the
+    /// club link for a name-only host; the app itself (seeds) and an organiser's import.
+    /// </summary>
+    private async Task<(bool Allowed, bool IsOrganiser)> MayActForAsync(PersonId host, PersonId? actor, Channel channel, CancellationToken ct)
     {
+        var isOrganiser = await context.IsOrganiserAsync(actor, ct);
+        var allowed = isOrganiser
+            || channel is Channel.System or Channel.Import
+            || actor == host
+            || (channel == Channel.OpenLink && await people.GetAsync(host, ct) is { Kind: PersonKindDto.NameOnly });
+        return (allowed, isOrganiser);
+    }
+
+    /// <summary>Proxy only when an organiser acts for someone else and it is not the import (as registration and votes).</summary>
+    private static Channel Recorded(bool isOrganiser, PersonId? actor, PersonId host, Channel channel) =>
+        isOrganiser && actor is { } a && a != host && channel != Channel.Import ? Channel.Proxy : channel;
+
+    // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
+    private async Task<Result<OfferedHostDto>> NominateCoreAsync(
+        NominateRequest request, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
+    {
+        var (allowed, isOrganiser) = await MayActForAsync(host, actor, channel, ct);
+        if (!allowed)
+        {
+            return Refuse.Forbidden("not-yours", "You can only nominate games for yourself.");
+        }
+
+        var recorded = Recorded(isOrganiser, actor, host, channel);
+        var proxy = recorded == Channel.Proxy;
         var chosen = await options.ChosenAsync(request.NightId, ct);
         var role = await membership.GetRoleAsync(host, ct);
         // A name-only member is a member with no account, and may host (decided 2026-12-09).
         var isMember = role is not null || await people.GetAsync(host, ct) is { Kind: PersonKindDto.NameOnly };
         var hostCall = await context.PhaseAsync(request.NightId, PhaseKind.HostCall, ct);
         var mayHost = chosen.HostSelection.MayHost(
-            new HostCandidate(isMember, role == RoleDto.Organiser, organiser is not null || (hostCall is not null && hostCall.IsOpen(context.Now))), chosen.Club);
+            new HostCandidate(isMember, role == RoleDto.Organiser, forMember || proxy || (hostCall is not null && hostCall.IsOpen(context.Now))), chosen.Club);
         if (mayHost is not null)
         {
             return mayHost;
@@ -277,16 +304,16 @@ public sealed class Nominate(
 
         repo.AddNomination(nomination.Value!);
         repo.Outbox.Add(new GamesOffered(request.NightId, game.Value.Id, host) { OccurredAt = context.Now });
-        if (organiser is { } by && by != host)
-        {
-            repo.Outbox.Add(new NominatedForMember(request.NightId, game.Value.Id, host, by) { OccurredAt = context.Now });
-        }
+        // One audit row each: a proxy nomination is NominatedForMember, any other is Nominated (#54).
+        repo.Outbox.Add(proxy
+            ? new NominatedForMember(request.NightId, game.Value.Id, host, actor) { OccurredAt = context.Now }
+            : new Nominated(request.NightId, game.Value.Id, host, actor, recorded) { OccurredAt = context.Now });
 
         await repo.SaveAsync(ct);
         return Result<OfferedHostDto>.Ok(nomination.Value!.ToHostDto());
     }
 
-    public async Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId actor, CancellationToken ct)
+    public async Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var all = await repo.GetNominationsAsync(nightId, ct);
         var nomination = all.FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn);
@@ -295,8 +322,8 @@ public sealed class Nominate(
             return Refuse.NotFound("nomination-not-found", "That nomination doesn't exist.");
         }
 
-        var isOrganiser = await context.IsOrganiserAsync(actor, ct);
-        if (nomination.HostPersonId != actor && !isOrganiser)
+        var (allowed, isOrganiser) = await MayActForAsync(nomination.HostPersonId, actor, channel, ct);
+        if (!allowed)
         {
             return Refuse.Forbidden("not-yours", "You can only withdraw your own nominations.");
         }
@@ -308,12 +335,13 @@ public sealed class Nominate(
         }
 
         HostCall.Withdraw(nomination);
-        repo.Outbox.Add(new NominationWithdrawn(nightId, nomination.GameId, nomination.HostPersonId, actor) { OccurredAt = context.Now });
+        repo.Outbox.Add(new NominationWithdrawn(nightId, nomination.GameId, nomination.HostPersonId, actor,
+            Recorded(isOrganiser, actor, nomination.HostPersonId, channel)) { OccurredAt = context.Now });
         await repo.SaveAsync(ct);
         return Result<bool>.Ok(true);
     }
 
-    public async Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, CancellationToken ct)
+    public async Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var all = await repo.GetNominationsAsync(nightId, ct);
         var nomination = all.FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn && n.HostPersonId == host);
@@ -322,35 +350,42 @@ public sealed class Nominate(
             return Refuse.NotFound("nomination-not-found", "That nomination doesn't exist.");
         }
 
+        var (allowed, isOrganiser) = await MayActForAsync(host, actor, channel, ct);
+        if (!allowed)
+        {
+            return Refuse.Forbidden("not-yours", "You can only change your own nominations.");
+        }
+
         HostCall.MarkPreferred(nomination, all.Where(n => n.HostPersonId == host && !n.Withdrawn).ToList());
+        repo.Outbox.Add(new NominationPreferred(nightId, nomination.GameId, host, actor, Recorded(isOrganiser, actor, host, channel)) { OccurredAt = context.Now });
         await repo.SaveAsync(ct);
         return Result<bool>.Ok(true);
     }
 
-    public Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"players {minPlayers}-{maxPlayers}", (offering, n, bgg) => HostCall.SetPlayers(offering, n, bgg, minPlayers, maxPlayers), ct);
+    public Task<Result<OfferedHostDto>> SetPlayersAsync(GameNightId nightId, Guid nominationId, int minPlayers, int maxPlayers, PersonId? actor, Channel channel, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, channel, $"players {minPlayers}-{maxPlayers}", (offering, n, bgg) => HostCall.SetPlayers(offering, n, bgg, minPlayers, maxPlayers), ct);
 
-    public Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"+{expansion.Name}",
+    public Task<Result<OfferedHostDto>> AddExpansionAsync(GameNightId nightId, Guid nominationId, ExpansionDto expansion, PersonId? actor, Channel channel, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, channel, $"+{expansion.Name}",
             (offering, n, _) => HostCall.AddExpansion(offering, n, new NominationExpansion(expansion.BggId, expansion.Name, expansion.MaxPlayers)), ct);
 
-    public Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"-{name}", (offering, n, bgg) => HostCall.RemoveExpansion(offering, n, bgg, name), ct);
+    public Task<Result<OfferedHostDto>> RemoveExpansionAsync(GameNightId nightId, Guid nominationId, string name, PersonId? actor, Channel channel, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, channel, $"-{name}", (offering, n, bgg) => HostCall.RemoveExpansion(offering, n, bgg, name), ct);
 
-    public Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"teaching {teaching}", (_, n, _) => HostCall.SetTeaching(n, teaching), ct, afterVoting: true);
+    public Task<Result<OfferedHostDto>> SetTeachingAsync(GameNightId nightId, Guid nominationId, TeachingChoice teaching, PersonId? actor, Channel channel, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, channel, $"teaching {teaching}", (_, n, _) => HostCall.SetTeaching(n, teaching), ct, afterVoting: true);
 
-    public Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"tutorial {tutorialLink?.Trim() ?? "none"}", (_, n, _) => HostCall.SetTutorialLink(n, tutorialLink), ct, afterVoting: true);
+    public Task<Result<OfferedHostDto>> SetTutorialLinkAsync(GameNightId nightId, Guid nominationId, string? tutorialLink, PersonId? actor, Channel channel, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, channel, $"tutorial {tutorialLink?.Trim() ?? "none"}", (_, n, _) => HostCall.SetTutorialLink(n, tutorialLink), ct, afterVoting: true);
 
-    public Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId actor, CancellationToken ct) =>
-        Change(nightId, nominationId, actor, $"table teach {(on is null ? "club policy" : on.Value ? "on" : "off")}", (_, n, _) => HostCall.SetTableTeach(n, on), ct, afterVoting: true);
+    public Task<Result<OfferedHostDto>> SetTableTeachAsync(GameNightId nightId, Guid nominationId, bool? on, PersonId? actor, Channel channel, CancellationToken ct) =>
+        Change(nightId, nominationId, actor, channel, $"table teach {(on is null ? "club policy" : on.Value ? "on" : "off")}", (_, n, _) => HostCall.SetTableTeach(n, on), ct, afterVoting: true);
 
     // The host, or an organiser, until voting closes (organisers any time), as for withdrawing. The teaching
     // choice and the tutorial link help the night itself, so the host can change them after voting closes too.
     private async Task<Result<OfferedHostDto>> Change(
-        GameNightId nightId, Guid nominationId, PersonId actor, string change, Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct,
-        bool afterVoting = false)
+        GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, string change,
+        Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct, bool afterVoting = false)
     {
         var nomination = (await repo.GetNominationsAsync(nightId, ct)).FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn);
         if (nomination is null)
@@ -358,8 +393,8 @@ public sealed class Nominate(
             return Refuse.NotFound("nomination-not-found", "That nomination doesn't exist.");
         }
 
-        var isOrganiser = await context.IsOrganiserAsync(actor, ct);
-        if (nomination.HostPersonId != actor && !isOrganiser)
+        var (allowed, isOrganiser) = await MayActForAsync(nomination.HostPersonId, actor, channel, ct);
+        if (!allowed)
         {
             return Refuse.Forbidden("not-yours", "You can only change your own nominations.");
         }
@@ -383,7 +418,8 @@ public sealed class Nominate(
             return done.Refusal!;
         }
 
-        repo.Outbox.Add(new NominationChanged(nightId, nomination.GameId, nomination.HostPersonId, actor, change) { OccurredAt = context.Now });
+        repo.Outbox.Add(new NominationChanged(nightId, nomination.GameId, nomination.HostPersonId, actor,
+            Recorded(isOrganiser, actor, nomination.HostPersonId, channel), change) { OccurredAt = context.Now });
         await repo.SaveAsync(ct);
         return Result<OfferedHostDto>.Ok(nomination.ToHostDto());
     }
@@ -539,7 +575,7 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
-        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)));
+        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct));
         return nominations.GroupBy(n => n.GameId)
             .Select(g => new OfferedGameDto(
                 g.Key,
@@ -559,7 +595,7 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, CancellationToken ct)
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn);
-        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)));
+        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct));
     }
 }
 

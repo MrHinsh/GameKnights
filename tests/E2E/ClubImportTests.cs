@@ -166,7 +166,7 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
         // Every addition is on the audit trail as an import by the organiser.
         var organiser = await AccountIdAsync("Alex Organiser");
         List<AuditEntryDto> imported = [];
-        for (var i = 0; i < 40 && imported.Count < 6 + 2 + 2; i++)
+        for (var i = 0; i < 40 && (imported.Count < 6 + 2 + 2 || imported.Count(a => a.Action == "Nominated") < 2); i++)
         {
             await Task.Delay(250, TestContext.Current.CancellationToken);
             using var scope = app.Services.CreateScope();
@@ -178,6 +178,8 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
         Assert.Equal(2, imported.Count(a => a.Action == "PastNightRecorded"));
         Assert.Equal(2, imported.Count(a => a.Action == "PastTablesRecorded"));
         Assert.Equal(1, imported.Count(a => a.Action == "PastSelectionRecorded"));
+        // One row per nomination this week, by the organiser who ran the import (#54).
+        Assert.Equal(2, imported.Count(a => a.Action == "Nominated"));
         Assert.All(imported, a => Assert.Equal(organiser, a.Actor));
     }
 
