@@ -678,6 +678,11 @@ table.audit .fact { font-size: .82rem; color: var(--ink); background: var(--surf
 .choice[aria-pressed="true"], .pick[aria-pressed="true"] { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-2-ink); }
 .pick.p1[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .pick.p3[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.picks-bar { position: sticky; top: 0; z-index: 10; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius); padding: .8rem 1rem; margin-bottom: 1rem; }
+.picks-bar h2 { margin: 0; }
+.picks-bar .ranked li { border-color: var(--accent-ink); }
+.picks-bar button, .picks-bar a.button { background: var(--surface); color: var(--ink); }
+.picks-bar .note, .picks-bar .meta, .picks-bar .empty { color: var(--accent-ink); }
 tr.me th, tr.me td { background: var(--surface-2); }
 .default-picks { font-style: italic; }
 
@@ -990,9 +995,12 @@ button.pol-ghost { background: transparent; color: var(--ink); border: 2px solid
 /* Phone (boards 1 and 3): the picks bar is fixed to the bottom; Who's coming reflows to fit 375px with no sideways scroll. */
 .gn-mybar { display: none; }
 @media (max-width: 640px) {
+  .picks-bar { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -2px 10px color-mix(in srgb, var(--ink) 18%, transparent); max-height: 50vh; overflow-y: auto; }
+  .picks-bar h1, .picks-bar .default-picks { font-size: 1rem; margin: 0 0 .3rem; }
   .gn-mybar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
   .gn-mybar .label { font-weight: 700; }
   .gn-mybar a.button { margin-left: auto; }
+  body:has(.picks-bar) main { padding-bottom: 14rem; }
   .gn-who table.picks { display: block; overflow: visible; }
   .gn-who table.picks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .gn-who table.picks tbody { display: block; }
@@ -1137,6 +1145,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .topbar-in, .site-foot-in { padding-left: .8rem; padding-right: .8rem; }
   /* Clear of the fixed tab bar, and of the fixed picks bar where a page has one. */
   body:has(.tabbar) .site-foot-in { padding-bottom: 5.5rem; }
+  body:has(.picks-bar) .site-foot-in { padding-bottom: 14rem; }
 }
 @media print { .site-foot { display: none; } }
 /* The claim step (FR-006a, UX-0003; ClaimNameSheet): a short card over the night page, a bottom sheet on a phone. */
