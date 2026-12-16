@@ -20,7 +20,7 @@ Rows marked Pending remain **DRAFT**; R01 and R02 are approved as recorded below
 | R02 | System-admin responsive cards, named add/remove confirmation and last-admin protection | Q19/Q20; FR-054a | Approved by Martin 2026-12-14 |
 | R03 | Build-table analyses comparison integrated with T254 preview/adopt; Dashboard direct actions/year | FR-041; V07; Q01/Q46 | Dashboard page (`r03-dashboard.html`) approved by Martin 2026-12-15; the builder page (`r03-builder.html`) was not shown and stays Pending |
 | R04 | Organiser audience → plain subject/Markdown body → preview → explicit send → outcomes | Q06–Q09; FR-028a | Pending |
-| R05 | Name-only/account browser opt-in and revocation, per-kind/channel pairs and no-email state | Q02/Q03/Q22/Q23/Q37; FR-056a; V04 | Approved by Martin 2026-12-15 (`r05-notifications.html` and `r05-notifications-name-only.html`) |
+| R05 | Name-only/account browser opt-in and revocation, per-kind/channel pairs and no-email state | Q02/Q03/Q22/Q23/Q37; FR-056a; V04 | Approved by Martin 2026-12-15 (`r05-notifications.html` and `r05-notifications-name-only.html`); bug #52 built the no-email state and copy, not yet the enabled-browsers list or the name-only page (they need API and MCP) |
 | R06 | My account active/pending email, confirm/resend/clear/expired/no-SMTP states; optional BGG field | Q05/Q06/Q11; FR-027c | Pending |
 | R07 | Members proxy person/night context for sign-up/nominate/picks; merge review and undo | FR-027/J28; F08 | Pending |
 | R08 | First steps and night guide, plus public club-default guide; no technical tags | Q16–Q18; FR-062; revised35–36b | Pending |

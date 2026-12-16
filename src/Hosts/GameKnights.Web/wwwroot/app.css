@@ -1035,7 +1035,6 @@ button.pol-ghost { background: transparent; color: var(--ink); border: 2px solid
 .adm-drop { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1.5rem; border: 2px dashed var(--line); border-radius: 12px; }
 .adm-banner { margin: 0; padding: .9rem 1.1rem; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
 .panel.adm-done { box-shadow: 0 0 0 2px var(--accent-2); }
-.adm-you { margin-left: .4rem; }
 .adm-people { list-style: none; margin: 0; padding: 0; }
 .adm-person { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
 .adm-who { flex: 1 1 14rem; min-width: 0; }
