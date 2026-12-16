@@ -27,7 +27,8 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | C | Navigation layout C | [navigation/project/OptionC.dc.html](navigation/project/OptionC.dc.html) | The header, side menus and phone tabs of every page | Approved 2026-12-10 | Current (reference for every page) |
 | 23 | Public welcome (J01) | Welcome.dc.html | `/` for a visitor (P01) | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; its links stand in for the configured welcome content, edited by organisers in Club settings (FR-001e; NM-37 closed 2026-12-10); [TBD]s open (plan NM-38) | Current |
 | 23b | Public welcome (phone, J01) | WelcomePhone.dc.html | `/` for a visitor on a phone | Approved 2026-12-10: "23 - approved (each of the links needs configured. maybe we can save markdown and links?" and "all approved"; [TBD]s open (plan NM-38) | Current |
-| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 | Current |
+| 17 | Nights list | NightsList.dc.html | `/n/{link}`, the nights list (P02) | Approved 2026-12-10 | Current; "I'm coming" added by board 17c (T313) |
+| 17c | "I'm coming" on the nights list | [options/nights-list/NightsListComing.dc.html](options/nights-list/NightsListComing.dc.html) | Nights list (FR-055d, T313): one-tap sign-up on each open night's card, then "Pick your games →" and Undo; the name step first for a browser with no name | Approved by Martin 2026-12-16: "Approve as drawn" | T313 NEW (approved 2026-12-16, not built) |
 | 6b | Home, fuller "Your pages" | HomeFuller.dc.html | `/` (answers NM-30) | Approved 2026-12-10: "All approved"; its "Your pages" replaces board 6's | Current |
 
 ### 2. A night: sign up, vote, host
@@ -325,6 +326,12 @@ Decided by Martin 2026-12-11, on later boards and layout:
   by points (games to run, points per rank, voters by game), Add a table, Checks, History, This night's
   policies, On paper, Clear all, Keyboard help; every disabled control says why. Desktop keeps its layout and
   drag and drop and gains the ranked "Seat at…", the status line and Undo after each move.
+- **Board 17c, "I'm coming" on the nights list** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055d](../archive/001-first-slice/spec.md), [T313](../archive/001-first-slice/tasks.md)): each open night's card has
+  "I'm coming"; one tap signs the person up, the button becomes "You're coming ✓" with "Pick your games →", and a
+  message offers Undo. A browser with no name gets the name step in a sheet first. Not open yet: no button; at the
+  places limit: "Full"; after Voting closes it signs up a latecomer with no ballot (J27). The person stays on the
+  list; hosting actions stay on the night page.
 - **Board S4, game list filters on a phone** (approved by Martin 2026-12-16, "Approve as drawn";
   [FR-018a](../archive/001-first-slice/spec.md), [T312](../archive/001-first-slice/tasks.md)): on a phone, Collection
   and Edit picks use board 1c's pattern: search inline and sticky, a "Filters · n" button opening a sheet of 44 px

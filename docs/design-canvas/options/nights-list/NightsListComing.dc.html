@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>"I'm coming" on the nights list (NEW) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:1400px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:24px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px}
+.lbl{margin:0 0 6px;font:800 12px Outfit;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit}
+.row{display:flex;gap:24px;align-items:flex-start}
+.notes{width:420px;font-size:14px;display:flex;flex-direction:column;gap:12px}
+.notes h3{margin:0;font:900 18px Outfit}.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.phone{width:390px;height:844px;background:#F5F3EE;border-radius:28px;box-shadow:0 0 0 2px #111;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit;display:flex;align-items:center;justify-content:center}
+.sc{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font:900 26px Outfit}
+.card{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:14px;display:flex;flex-direction:column;gap:8px}
+.card.now{box-shadow:0 0 0 2px #111}
+.tag{align-self:flex-start;font:800 11px Outfit;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#FDB515}
+.tag.next{background:#E8F1FB;color:#1F3E9E}
+.card h3{margin:0;font:900 20px Outfit}
+.meta{font-size:13px;color:#555}
+.btn{font:700 15px Inter;min-height:48px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;background:#F0EDE5;color:#111}
+.y{background:#FDB515}.ok{background:#E6F4EA;color:#1E5631}
+.r{display:flex;gap:8px}.r .btn{flex:1}
+.link{background:none;border:0;color:#1F3E9E;font:600 14px Inter;min-height:44px;cursor:pointer;text-align:left;padding:0}
+.tabs{height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex;flex:none}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.toast{position:absolute;left:12px;right:12px;bottom:68px;background:#111;color:#fff;border-radius:12px;padding:10px 12px;display:none;align-items:center;gap:8px;font-size:14px}.toast.show{display:flex}.toast button{background:#FDB515;border:0;border-radius:8px;min-height:36px;padding:0 12px;font:700 13px Inter;cursor:pointer}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}.sheet.open{display:flex}
+.sheet>div{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+.in{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;width:100%;box-sizing:border-box}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;align-self:flex-start}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl">Nights list · member · phone · <span class="draft">NEW</span> board 17c, approved by Martin 2026-12-16, not built</p>
+    <h1 class="b">Say "I'm coming" from the nights list</h1>
+    <p class="help" style="font-size:15px;max-width:980px;margin-top:6px">Today a member opens a night to say they're coming. Here each open night's card has "I'm coming", so one tap signs them up, and then the card offers "Pick your games". It uses the existing sign-up operation (register_for_night); picks are still made on the night page, as now. The left frame is a signed-in member; the right is a browser on the club link with no name yet. The frames work.</p>
+  </div>
+  <div class="row">
+    <div><p class="lbl">Signed in, or a browser with a name</p><div class="phone" id="a"></div></div>
+    <div><p class="lbl">Club link, no name yet</p><div class="phone" id="b"></div></div>
+    <div class="notes">
+      <h3>How it works</h3>
+      <ul>
+        <li><b>Each open night's card</b> has "I'm coming" (48 px, yellow). Tapping it signs the person up at once; the button becomes "You're coming ✓" and "Pick your games →" appears beside it.</li>
+        <li><b>A short message offers Undo</b> for a few seconds. Later, "Can't come after all" is on the night page, as now.</li>
+        <li><b>With no name in this browser</b>, "I'm coming" first asks for a name in a sheet (the existing "Join the club" name step, with its "Are you one of these?" matches), then signs up.</li>
+        <li><b>A night not open yet</b> shows "Opens Mon 21 Dec, 21:00" and no button. A night at its places limit shows "Full" and no button.</li>
+        <li><b>Voting closed</b>: "I'm coming" still signs up a latecomer with no ballot (as J27), with the note "Voting has closed; you'll be seated with what's left".</li>
+        <li><b>Desktop</b>: the same button on each card.</li>
+      </ul>
+      <h3>Decided with the approval</h3>
+      <ul>
+        <li>After "I'm coming" the person stays on the list, with "Pick your games →".</li>
+        <li>The card is coming or not only; hosting actions stay on the night page.</li>
+      </ul>
+      <p class="help">Parity: the sign-up moment gains a place, not a new operation: <code>register_for_night</code> and <code>PUT /api/me/nights/{id}/registration</code> already exist; the club-link name step uses its existing operation. The nights list's operation (<code>list_upcoming_nights</code>) already returns whether the person is coming, so no operation changes.</p>
+    </div>
+  </div>
+</div>
+<script>
+function build(root,named){
+  let name=named?'Hannah':null,coming=false;
+  root.innerHTML=`<div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div><div class="sc"><h2>Nights</h2>
+  <div class="card now"><span class="tag">Open now</span><h3>Mon 21 Dec</h3><span class="meta">[Venue], 19:00 · 43 coming · Voting closes Sun 20:00</span><div class="r act"></div></div>
+  <div class="card"><span class="tag next">Next night</span><h3>Mon 28 Dec</h3><span class="meta">Opens Mon 21 Dec, 21:00</span></div>
+  <div class="card"><h3>Mon 4 Jan</h3><span class="meta">Opens Mon 28 Dec, 21:00</span></div></div>
+  <nav class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></nav>
+  <div class="toast" role="status"><span class="tt" style="flex:1"></span><button class="un">Undo</button></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Your name"><div><strong style="font:900 20px Outfit">What's your name?</strong><p class="help">So the club knows who's coming. First name and surname initial is fine.</p><input class="in" autocomplete="name" placeholder="e.g. Sam P"><div class="match"></div><button class="btn y go">I'm coming</button><button class="btn cx">Cancel</button></div></div>`;
+  const $=s=>root.querySelector(s);
+  function draw(){$('.act').innerHTML=coming?`<button class="btn ok" disabled>You're coming ✓</button><button class="btn y">Pick your games →</button>`:`<button class="btn y im">I'm coming</button><a class="link" style="align-self:center;flex:none" href="#">Open night</a>`;const im=$('.im');if(im)im.onclick=say;root.querySelector('.meta').textContent='[Venue], 19:00 · '+(coming?44:43)+' coming · Voting closes Sun 20:00'}
+  function say(){if(!name){$('.sheet').classList.add('open');$('.in').focus();return}coming=true;draw();$('.tt').textContent=name+', you\'re coming on Mon 21 Dec.';$('.toast').classList.add('show');clearTimeout(root._t);root._t=setTimeout(()=>$('.toast').classList.remove('show'),5000)}
+  $('.un').onclick=()=>{coming=false;draw();$('.toast').classList.remove('show')};
+  $('.in').oninput=e=>{const v=e.target.value.trim();$('.match').innerHTML=v.length>1&&'sam'.startsWith(v.toLowerCase().slice(0,3))?`<p class="help">Are you one of these? <button class="link">Sam Pike</button> <button class="link">Sam Patel</button></p>`:''};
+  $('.go').onclick=()=>{const v=$('.in').value.trim();if(!v){$('.in').focus();return}name=v.split(' ')[0];$('.sheet').classList.remove('open');say()};
+  $('.cx').onclick=()=>$('.sheet').classList.remove('open');
+  draw();
+}
+build(document.getElementById('a'),true);build(document.getElementById('b'),false);
+</script>
+</body>
+</html>

@@ -1010,7 +1010,12 @@ paper.
   night, tagged "Open now" or "Next night"; an unopened night opens the night's page with "Not open
   yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current
   look, only to a browser with no name. Each night MUST show its phase, its close time and "you're
-  hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn.
+  hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn. Each open
+  night MUST also offer "I'm coming" ([board 17c](../../design-canvas/options/nights-list/NightsListComing.dc.html),
+  approved 2026-12-16, T313): one tap signs the person up (the name step first for a browser with no name), then
+  "You're coming ✓" and "Pick your games →", with Undo; a night not open shows no button, one at its places limit
+  "Full"; after Voting closes it signs up a latecomer with no ballot. The card shows no hosting actions. The nights view already returns whether the
+  person is coming (`list_upcoming_nights`).
 - **FR-055g** (design: [board S2](../../design-canvas/options/compact-list/CompactList.dc.html)): (Decided 2026-12-16.) Every
   long list (Audit trail, Collection, Past nights, Nights and series; Members per FR-042) MUST show a search over
   every item, filter chips, a count of shown and total, one summary row per item that expands in place, and
