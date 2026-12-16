@@ -319,6 +319,13 @@ input.num { width: 4.5rem; }
   .topbar { gap: .5rem; padding: .4rem .8rem; }
   .phase-row .row, .phase-row .row button { flex: 1 1 auto; }
   .schedule td .row { flex-wrap: wrap; }
+  /* On a phone each phase is a card: its cells stack, each under its column's name. */
+  .schedule, .schedule tbody, .schedule tr, .schedule th, .schedule td { display: block; }
+  .schedule thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .schedule tr { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  .schedule td { border: 0; padding: .25rem 0; }
+  .schedule td::before { content: attr(data-label); display: block; font-size: .8rem; color: var(--ink-muted); }
+  .schedule select { max-width: 100%; }
 }
 
 /* "Use with your AI assistant" (T155): a link styled as the primary button, and a locked tile for people without an account. */
@@ -1187,7 +1194,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-num { background: var(--surface); border-radius: 16px; padding: 1.25rem 1.5rem; box-shadow: 0 0 0 1px var(--line); }
 .st-num strong { display: block; font-family: var(--font-head); font-weight: 900; font-size: 2.5rem; line-height: 1; }
 .st-num span { font-size: .875rem; color: var(--ink-muted); }
-.st-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.st-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
 .st-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
 .st-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
 .st-bars li { display: grid; grid-template-columns: 1.5rem 1fr 3rem; align-items: center; gap: .6rem; font-size: .875rem; }
@@ -1218,7 +1225,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-months b { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
 .st-note { background: var(--surface-2); border-radius: 12px; padding: 1rem 1.25rem; font-size: .8125rem; color: var(--ink); }
 .st-note ul { margin: .4rem 0 0; padding-left: 1.1rem; }
-.st-ach { display: grid; grid-template-columns: 1.75rem 1fr; column-gap: .5rem; }
+.st-ach { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: .5rem; }
 .st-yax { position: relative; height: 8.75rem; font-size: .75rem; color: var(--ink-muted); }
 .st-yax span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
 .st-cols.scaled { border-bottom: 1px solid var(--ink-muted); background: repeating-linear-gradient(to top, transparent 0 calc(50% - 1px), var(--line) calc(50% - 1px) 50%); }
@@ -1248,7 +1255,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-tipbox { background: var(--warn-bg); color: var(--ink); border-left: 4px solid var(--accent); padding: .9rem 1.1rem; border-radius: 8px; }
 .st-list li.st-demand { flex-wrap: wrap; gap: .4rem; align-items: center; }
 @media (max-width: 40rem) {
-  .st-grid2, .st-grid3 { grid-template-columns: 1fr; gap: .9rem; }
+  .st-grid2, .st-grid3 { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
   .st-nums { grid-template-columns: 1fr 1fr; gap: .6rem; }
   .st-num { padding: .9rem 1rem; }
   .st-num strong { font-size: 1.875rem; }
@@ -1256,9 +1263,10 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .st-year { width: 100%; }
   .st-tabs button { flex: 1; justify-content: center; padding: 0 .5rem; white-space: nowrap; }
   .st-cols { height: 6.25rem; gap: 1px; }
+  .st-cols div { min-width: 0; }
   .st-months { gap: .2rem; }
   .st-months div { font-size: .625rem; }
-  .st-ach { grid-template-columns: 1.25rem 1fr; column-gap: .4rem; }
+  .st-ach { grid-template-columns: 1.25rem minmax(0, 1fr); column-gap: .4rem; }
   .st-yax { height: 6.25rem; font-size: .6875rem; }
   /* R19: on a phone the tabs come straight after the title, then the year. */
   .st-page { display: flex; flex-direction: column; }
