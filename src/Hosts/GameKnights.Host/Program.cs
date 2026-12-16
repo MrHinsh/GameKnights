@@ -252,6 +252,18 @@ async Task PrepareAsync(CancellationToken ct)
     }
 
     await Database.EnsureCreatedAsync(app.Services, ct);
+
+    // Each module's upgrade steps fill what older data lacks (#55), each in its own scope, before any seeding.
+    using (var steps = app.Services.CreateScope())
+    {
+        var count = steps.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().Count();
+        for (var i = 0; i < count; i++)
+        {
+            using var scope = app.Services.CreateScope();
+            await scope.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().ElementAt(i).RunAsync(ct);
+        }
+    }
+
     if (!useDevSignIn && (config["Seed:TestAccounts"] is { Length: > 0 } || config["Seed:BggUsernames"] is { Length: > 0 }))
     {
         // Test sites only (FR-038d): the testers' links and scenario people's BGG usernames, from Key Vault settings,
