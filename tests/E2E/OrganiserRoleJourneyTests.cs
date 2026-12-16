@@ -26,10 +26,10 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         var accounts = organiser.GetByRole(AriaRole.List, new() { Name = "Account holders" });
 
         // Name-only members can't be organisers: they are offered no button, and the note says why.
-        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Make Frankie organiser" })).ToHaveCountAsync(0);
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Make organiser: Frankie" })).ToHaveCountAsync(0);
         await Assertions.Expect(organiser.GetByText("Name-only members can't be organisers")).ToBeVisibleAsync();
 
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Make Ellis Player organiser" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Make organiser: Ellis Player" }).ClickAsync();
         await Assertions.Expect(Role(accounts, "Ellis Player")).ToHaveTextAsync("Organiser");
 
         // Organisers are never flagged new automatically (FR-022b): Ellis loses the flag on becoming one.
@@ -43,9 +43,9 @@ public class OrganiserRoleJourneyTests(RunningApp app)
         await Assertions.Expect(ellis.Locator("a.tile[href='/organiser/members']")).ToBeVisibleAsync();
 
         // Three organisers: Ellis steps down. Two left: neither may step down.
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Step Ellis Player down to member" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Step down to member: Ellis Player" }).ClickAsync();
         await Assertions.Expect(Role(accounts, "Ellis Player")).ToHaveTextAsync("Member");
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Step Blair Organiser down to member" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Step down to member: Blair Organiser" }).ClickAsync();
         await Assertions.Expect(organiser.GetByRole(AriaRole.Alert)).ToContainTextAsync("at least two organisers");
         await Assertions.Expect(Role(accounts, "Blair Organiser")).ToHaveTextAsync("Organiser");
     }

@@ -2,17 +2,20 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @implements IAsyncDisposable
-@* Ranked choice's vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game, OK and
-   no marks (hidden on a night that starts as STV, FR-016b), and the ranked list, reordered by drag or by buttons (FR-016, FR-033). *@
+@* Ranked choice's vote screen, to R01 (approved 2026-12-14): the ranked list is part of the page, never laid over the
+   games, with drag, ↑ ↓ and Remove on every pick at any count; each game has Pick, and OK and Not for me where the night
+   uses them (hidden on a night that starts as STV, FR-016b); teach answers and Save come after the games (FR-016, FR-033). *@
 
-<section aria-labelledby="mine" class="picks-bar">
+<section aria-labelledby="mine" class="panel picks-panel">
     @* The signed-in viewer's own name is given as "You": "Your picks", never "You's picks" (#51). *@
     <h1 id="mine">@(Who.FirstName == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.FirstName}'s picks")</h1>
-    <p>Tap @string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) on a game below.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
+    <p>Choose up to @View.MaxRanks @(View.MaxRanks == 1 ? "game" : "games"), best first.@(View.ShowOkMarks ? " You can also mark games OK" + (View.ShowNoMarks ? " or Not for me." : ".") : "")@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
     @if (Who.PicksAreDefault && !_changed)
     {
         <p class="default-picks">These are your own nominations, as your picks until you change them.</p>
     }
+    <h2 class="picks-h2">Your ranked picks</h2>
+    <p class="note">Best first. Drag to reorder or use the arrow buttons.</p>
     <ol class="ranked" aria-label="Your ranked picks" @ref="_ranked">
         @for (var i = 0; i < Ranks.Count; i++)
         {
@@ -26,21 +29,14 @@
                 <span class="name">@name</span>
                 <button aria-label="@($"Move {name} up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
                 <button aria-label="@($"Move {name} down")" disabled="@(index == Ranks.Count - 1)" @onclick="() => Move(index, 1)">↓</button>
-                <button aria-label="@($"Remove {name} from your picks")" @onclick="() => Unrank(Ranks[index])">Remove</button>
+                <button aria-label="@($"Remove: {name}")" @onclick="() => Unrank(Ranks[index])">Remove</button>
             </li>
         }
         @if (Ranks.Count == 0)
         {
-            <li class="empty">No picks yet.</li>
+            <li class="empty">No picks yet. Choose a game below to start ranking.</li>
         }
     </ol>
-    <div class="row">
-        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="SaveBallot">Save picks</button>
-        <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
-        <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">@Who.FirstName can't come</button>
-    </div>
-
-    <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="() => _changed = true" Busy="Busy" />
 </section>
 
 <ul class="games" aria-label="Games to pick from">
@@ -48,6 +44,7 @@
     {
         var id = g.Game.Id;
         var rank = Ranks.IndexOf(id);
+        var full = rank < 0 && Ranks.Count >= View.MaxRanks;
         <li class="@(rank >= 0 ? "ranked" : Ok.Contains(id) ? "ok" : No.Contains(id) ? "no" : null)">
             @if (Card is not null)
             {
@@ -57,13 +54,9 @@
             {
                 <h3>@g.Game.Name</h3>
             }
-            <div class="row" role="group" aria-label="@($"Pick {g.Game.Name}")">
-                @for (var p = 0; p < View.MaxRanks; p++)
-                {
-                    var pos = p;
-                    <button class="@($"pick p{Math.Min(pos + 1, 3)}")" aria-pressed="@(rank == pos ? "true" : "false")"
-                            aria-label="@($"{Ordinal(pos + 1)}: {g.Game.Name}")" @onclick="() => RankAt(id, pos)">@Ordinal(pos + 1)</button>
-                }
+            <div class="row" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
+                <button class="pick" aria-pressed="@(rank >= 0 ? "true" : "false")" disabled="@full" title="@(full ? $"You have {View.MaxRanks} picks: remove one first" : null)"
+                        aria-label="@(rank >= 0 ? $"Picked {Ordinal(rank + 1)}: {g.Game.Name}" : $"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">@(rank >= 0 ? $"Picked {Ordinal(rank + 1)}" : "Pick")</button>
                 @if (View.ShowOkMarks)
                 {
                     <button class="pick" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK</button>
@@ -78,6 +71,14 @@
     }
 </ul>
 
+<section class="panel picks-save" aria-label="Save your picks">
+    <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="() => _changed = true" Busy="Busy" />
+    <div class="row">
+        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="SaveBallot">Save picks</button>
+        <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
+    </div>
+    <p>@Who.FirstName can't come? <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">Withdraw from this night</button></p>
+</section>
 @code {
     [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;
 
@@ -162,26 +163,17 @@
 
     private string NameOf(Guid id) => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)?.Game.Name ?? "?";
 
-    /// <summary>Put a game at a position: pressing its current position again takes it out; a full list drops its last.</summary>
-    private void RankAt(Guid id, int position)
+    /// <summary>Pick adds a game as the next rank; pressing it on a picked game takes it out. A full list takes no more.</summary>
+    private void Pick(Guid id)
     {
         _changed = true;
-        var current = Ranks.IndexOf(id);
-        Ranks.Remove(id);
         Ok.Remove(id);
         No.Remove(id);
-        if (current == position)
+        if (!Ranks.Remove(id) && Ranks.Count < View.MaxRanks)
         {
-            return;
-        }
-
-        Ranks.Insert(Math.Min(position, Ranks.Count), id);
-        if (Ranks.Count > View.MaxRanks)
-        {
-            Ranks.RemoveAt(Ranks.Count - 1);
+            Ranks.Add(id);
         }
     }
-
     private void Unrank(Guid id)
     {
         _changed = true;

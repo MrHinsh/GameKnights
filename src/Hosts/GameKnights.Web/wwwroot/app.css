@@ -19,6 +19,7 @@
   --line: #d9d9d4;         /* borders */
   --bar: #23262d;          /* header and dark panels */
   --bar-ink: #ffffff;      /* text on the bar */
+  --bar-accent: #7ea6ef;   /* accent text on the bar */
   --accent: #2e5aac;       /* main accent: primary buttons, 1st pick */
   --accent-ink: #ffffff;   /* text on the main accent */
   --accent-2: #0f766e;     /* second accent: 2nd pick, open stages */
@@ -34,7 +35,7 @@
   --mark-ink: var(--accent-ink);
 
   /* OK (3rd pick), warnings and errors: the same hues in every theme (FR-038); a dark theme may use lighter tints of them, as SSBG does. */
-  --ok: #2d7a3e;
+  --ok: #2a7339;
   --warn: #8a4b00;
   --warn-bg: #fff3df;
   --no: #b42318;
@@ -55,6 +56,7 @@
   --line: #333333;
   --bar: #0b0b0b;
   --bar-ink: #ffffff;
+  --bar-accent: #fdb515;
   --accent: #fdb515;
   --accent-ink: #0b0b0b;
   --accent-2: #2b8fe0;
@@ -326,7 +328,7 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); font-wei
 .badge { display: inline-block; align-self: flex-start; padding: .15rem .6rem; border-radius: 999px; background: var(--bar); color: var(--bar-ink); font-size: .85rem; font-weight: 600; }
 /* Build tables (design canvas board 16) */
 .help { background: var(--bar); color: var(--bar-ink); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 1rem; }
-.help strong { color: var(--accent); }
+.help strong { color: var(--bar-accent); }
 .eyebrow { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--link); }
 .build-head h1 { margin-top: .1rem; }
 .build-grid { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
@@ -679,7 +681,7 @@ table.audit .fact { font-size: .82rem; color: var(--ink); background: var(--surf
 .picks-bar { position: sticky; top: 0; z-index: 10; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius); padding: .8rem 1rem; margin-bottom: 1rem; }
 .picks-bar h2 { margin: 0; }
 .picks-bar .ranked li { border-color: var(--accent-ink); }
-.picks-bar button { background: var(--surface); color: var(--ink); }
+.picks-bar button, .picks-bar a.button { background: var(--surface); color: var(--ink); }
 .picks-bar .note, .picks-bar .meta, .picks-bar .empty { color: var(--accent-ink); }
 tr.me th, tr.me td { background: var(--surface-2); }
 .default-picks { font-style: italic; }
@@ -709,7 +711,7 @@ input.mb-newname { flex: 0 1 320px; min-width: 0; }
 .mb-acts select, .mb-acts button { min-height: 40px; font-size: .85rem; }
 .mb-more { flex-basis: 100%; font-size: .85rem; }
 .mb-accounts { flex: 1 1 280px; background: var(--bar); color: var(--bar-ink); }
-.mb-accounts .mb-count { color: var(--accent); }
+.mb-accounts .mb-count { color: var(--bar-accent); }
 .mb-accounts ul { list-style: none; margin: 0; padding: 0; }
 .mb-accounts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--bar-ink) 15%, var(--bar)); }
 .mb-accounts .mb-role, .mb-accounts .mb-small { color: color-mix(in srgb, var(--bar-ink) 75%, var(--bar)); }
@@ -898,7 +900,7 @@ a.pn-row:hover, a.pn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accen
 h1.display { margin: 0; font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 900; line-height: 1.05; }
 h1.display .date, .nl-card h3 .date { color: var(--accent); }
 .gn-hero { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-end; background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 1.75rem; margin: .5rem 0 1.75rem; }
-.gn-hero .eyebrow { color: var(--accent); }
+.gn-hero .eyebrow, .gn-hero .date, .gn-hero h1.display .date, .gn-hero a:not(.button), .gn-hero .gn-line a { color: var(--bar-accent); }
 .gn-hero-main { flex: 1 1 28rem; min-width: 0; display: flex; flex-direction: column; gap: .6rem; }
 .gn-hero .where { margin: 0; font-size: 1.1rem; opacity: .9; }
 .gn-phases { list-style: none; margin: .3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -924,7 +926,8 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .gn-coming p { margin: 0 0 .3rem; }
 .gn-coming .note, .gn-coming .ok { color: inherit; }
 .gn-coming input, .gn-coming select { flex: 1 1 10rem; min-width: 0; }
-.gn-coming button.primary { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); }
+.gn-coming button.primary, .gn-coming a.button.primary { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); }
+.gn-coming a.button:not(.primary) { background: var(--surface); color: var(--ink); }
 .gn-coming button.gn-host { margin: .5rem 0; background: var(--surface); color: var(--ink); border: 2px solid var(--bar); font-weight: 600; }
 .gn-hosting { margin: 1.75rem 0; padding: 1.4rem; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 3px var(--accent-2); }
 .gn-hosting .eyebrow { color: var(--accent-2); }
@@ -943,7 +946,7 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .card .pickers { display: flex; flex-direction: column; gap: .25rem; margin: .4rem 0; }
 .card .picked { margin: 0; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
 .gn-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin: 2.5rem 0 1rem; padding: 1.2rem 1.4rem; border-radius: 16px; background: var(--bar); color: var(--bar-ink); }
-.gn-foot a { color: var(--accent); overflow-wrap: anywhere; }
+.gn-foot a { color: var(--bar-accent); overflow-wrap: anywhere; }
 .gn-foot button { min-height: 40px; }
 
 /* The nights list (board 17, FR-055d): a card per night with its phase, close time and you're coming or hosting. */
@@ -962,7 +965,7 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 
 /* Published tables (board 4, FR-026): where you're sitting, then every table in several columns on wider screens. */
 .tables-hero { background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 1.5rem; margin-bottom: 1.25rem; }
-.tables-hero .eyebrow { color: var(--accent); }
+.tables-hero .eyebrow, .tables-hero .date, .tables-hero h1.display .date, .tables-hero a:not(.button) { color: var(--bar-accent); }
 .tables-hero .where { margin: .4rem 0 0; opacity: .9; }
 .your-table { background: var(--accent); color: var(--accent-ink); border-radius: 16px; padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; }
 .your-table .eyebrow, .your-table .note { color: inherit; }
@@ -1032,7 +1035,13 @@ button.pol-ghost { background: transparent; color: var(--ink); border: 2px solid
 .adm-drop { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1.5rem; border: 2px dashed var(--line); border-radius: 12px; }
 .adm-banner { margin: 0; padding: .9rem 1.1rem; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
 .panel.adm-done { box-shadow: 0 0 0 2px var(--accent-2); }
-.adm-you { margin-left: .4rem; }
+.adm-people { list-style: none; margin: 0; padding: 0; }
+.adm-person { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.adm-who { flex: 1 1 14rem; min-width: 0; }
+.adm-who h3 { margin: 0; font-size: 1.1rem; }
+.adm-email { margin: .25rem 0; color: var(--ink-muted); overflow-wrap: anywhere; }
+.adm-person > button { flex: none; }
+.adm-person > .note { flex-basis: 100%; margin: 0; }
 /* Backups (board 29): the restore confirmation and its Restore button. */
 .adm-head { justify-content: space-between; }
 .panel.adm-restore { box-shadow: 0 0 0 2px var(--no); }
@@ -1172,6 +1181,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-tabs button:focus-visible { outline: 3px solid var(--focus); }
 .st-updated { margin: -1rem 0 0; }
 .st-panel { display: flex; flex-direction: column; gap: 1.25rem; }
+.st-panel[hidden] { display: none; }
 .st-panel .panel h2 { font-size: 1.75rem; font-weight: 900; margin: 0; }
 .st-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .st-num { background: var(--surface); border-radius: 16px; padding: 1.25rem 1.5rem; box-shadow: 0 0 0 1px var(--line); }
@@ -1217,6 +1227,9 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-cols.scaled div:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .st-tip { display: none; position: absolute; z-index: 5; bottom: 100%; left: 50%; transform: translate(-50%, -6px); pointer-events: none; background: var(--bar); color: var(--bar-ink); font-size: .75rem; padding: .25rem .5rem; border-radius: 6px; white-space: nowrap; }
 .st-cols div:hover .st-tip, .st-cols div:focus .st-tip { display: block; }
+/* R19: the first and last bars' tips open inwards, so a tip never leaves the chart. */
+.st-cols div:nth-child(-n+4) .st-tip { left: 0; transform: translateY(-6px); }
+.st-cols div:nth-last-child(-n+4) .st-tip { left: auto; right: 0; transform: translateY(-6px); }
 .st-big { margin: 0; font-family: var(--font-head); font-weight: 900; font-size: 1.25rem; }
 .st-scale { position: relative; height: 2.75rem; margin: .5rem .6rem 0; }
 .st-ln { position: absolute; left: 0; right: 0; top: 1.25rem; height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ok), var(--accent), var(--no)); }
@@ -1247,4 +1260,30 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .st-months div { font-size: .625rem; }
   .st-ach { grid-template-columns: 1.25rem 1fr; column-gap: .4rem; }
   .st-yax { height: 6.25rem; font-size: .6875rem; }
+  /* R19: on a phone the tabs come straight after the title, then the year. */
+  .st-page { display: flex; flex-direction: column; }
+  .st-page > *, .st-top { order: 3; }
+  .st-top { display: contents; }
+  .st-title { order: 0; flex: none; }
+  .st-tabs { order: 1; }
+  .st-year { order: 2; }
+}
+/* R09: the trail between club, series and night policies. */
+.pol-trail { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 .5rem; font-size: .95rem; }
+.pol-trail a, .pol-trail span[aria-current] { display: inline-flex; align-items: center; min-height: 44px; }
+.pol-trail span[aria-current] { font-weight: 600; }
+
+/* R01: the picks are a panel in the page, never laid over the games; each pick row wraps rather than clipping Remove. */
+.picks-panel h1 { margin: 0 0 .3rem; }
+.picks-panel .picks-h2 { font-size: 1.15rem; margin: 1rem 0 .2rem; }
+.picks-panel .ranked li { flex-wrap: wrap; }
+.picks-panel .ranked .name { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.picks-panel .ranked button { min-height: 44px; min-width: 44px; }
+.picks-save { margin-top: 1rem; }
+.picks-save p { margin: .75rem 0 0; }
+@media (max-width: 40rem) {
+  /* R01 on a phone: grip, rank and name on one line; up, down and Remove under them, aligned on every pick. */
+  .picks-panel .ranked li { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr); gap: .5rem; align-items: center; }
+  .picks-panel .ranked li.empty { display: block; }
+  .picks-panel .ranked .pill { justify-self: center; }
 }

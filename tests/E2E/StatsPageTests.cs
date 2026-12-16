@@ -371,6 +371,10 @@ public class StatsPageTests(StatsApp app)
         await MyPagesTests.NoSideScrollAsync(page);
         if (phone)
         {
+            // R19: the tabs come straight after the title, then the year, with no gap left by the title or the hidden panels.
+            var order = await page.EvaluateAsync<double[]>("() => ['.st-title', '.st-tabs', '.st-year'].map(s => document.querySelector(s).getBoundingClientRect()).flatMap(r => [r.top, r.bottom])");
+            Assert.True(order[2] - order[1] < 48, $"The tabs start {order[2] - order[1]:0}px below the title.");
+            Assert.True(order[4] >= order[3], "The year comes after the tabs.");
             // Board 34b: the cards stack in one column and the numbers sit two by two.
             var cards = await page.Locator(".st-grid2").First.Locator("> section").EvaluateAllAsync<double[]>("els => els.map(e => e.getBoundingClientRect().left)");
             Assert.Equal(cards[0], cards[1]);

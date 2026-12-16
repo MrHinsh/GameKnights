@@ -43,7 +43,7 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var panel = organiser.GetByRole(AriaRole.Region, new() { Name = "Welcome page" });
         await panel.GetByLabel("Welcome text (markdown)").FillAsync(Text);
         // Start from no links: an earlier run may have saved some.
-        var removes = panel.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Remove link") });
+        var removes = panel.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Remove: link") });
         for (var left = await removes.CountAsync(); left > 0; left--)
         {
             await removes.First.ClickAsync();
@@ -63,7 +63,7 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await panel.GetByLabel("Map link").FillAsync("https://maps.example/hall");
 
         // The WhatsApp link goes first: it is How to join's button.
-        await panel.GetByRole(AriaRole.Button, new() { Name = "Move link 2 up" }).ClickAsync();
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Up: link 2" }).ClickAsync();
         await panel.GetByRole(AriaRole.Button, new() { Name = "Save welcome page" }).ClickAsync();
         await Assertions.Expect(organiser.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
         await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Welcome page saved.");

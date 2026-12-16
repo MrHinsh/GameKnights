@@ -64,6 +64,15 @@
                 <a href="/me">Change it in My account</a>
             </section>
         }
+        else
+        {
+            @* R05 (approved 2026-12-15): the state with no notification email. *@
+            <section class="panel nt-email" aria-labelledby="email">
+                <h2 id="email">No confirmed notification email</h2>
+                <p>Ticked emails aren't sent until you set one. Browser notifications still work.</p>
+                <a href="/me">Set or confirm your email in My account</a>
+            </section>
+        }
 
         <section class="panel" aria-labelledby="list">
             <h2 id="list">What we send</h2>
@@ -91,7 +100,7 @@
                 <button class="primary" disabled="@(Busy || !Changed)" @onclick="Save">Save</button>
                 <a href="/me" class="button me-cancel">Cancel</a>
             </div>
-            <p class="me-hint">Every email has a link back here to turn it off. An organiser can change these for you, and that is recorded.</p>
+            <p class="me-hint">Every email has a link back here to turn it off. Only you can change these.</p>
         </section>
     }
 </div>

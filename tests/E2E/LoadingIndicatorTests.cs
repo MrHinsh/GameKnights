@@ -102,7 +102,7 @@ public sealed class LoadingIndicatorTests : IAsyncLifetime
         await Assertions.Expect(bar).ToBeHiddenAsync();
 
         // A button that waits on the server: disabled, with aria-busy and its spinner, then enabled again.
-        var button = await page.Locator("button[aria-label$=' new to the club'], button[aria-label$=' is no longer new']").First.ElementHandleAsync();
+        var button = await page.Locator("button[aria-label^='Mark new: '], button[aria-label^='Not new: ']").First.ElementHandleAsync();
         _slow = true;
         await button.ClickAsync();
         await page.WaitForFunctionAsync("b => b.disabled && b.getAttribute('aria-busy') === 'true'", button, new() { Timeout = 5000 });

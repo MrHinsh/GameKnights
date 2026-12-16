@@ -1,6 +1,6 @@
 # Slice 1 design review — started 13 December 2026
 
-**R01 and R02 visually approved 14 December 2026; R03–R24 await Martin's visual approval. Not implemented.** These candidates apply the [46 agreed decisions](../../archive/001-first-slice/decisions-2026-12-13.md) and preserve navigation C, theme roles, shared table cards and later accepted board changes. They are a separate review package, not an update to the original canvas's approval state. Original exports are preserved.
+**R01 and R02 visually approved 14 December 2026; R05, R19 and parts of R03 and R09 approved 15 December 2026 (bug #52); the rest await Martin's visual approval.** These candidates apply the [46 agreed decisions](../../archive/001-first-slice/decisions-2026-12-13.md) and preserve navigation C, theme roles, shared table cards and later accepted board changes. They are a separate review package, not an update to the original canvas's approval state. Original exports are preserved.
 
 Open the [local gallery](http://127.0.0.1:5193/review/index.html). It pairs **1280×900 desktop** with **390×844 phone**, lets you switch SSBG/Neutral and open full-size designs. To restart locally:
 
@@ -18,13 +18,13 @@ Rows marked Pending remain **DRAFT**; R01 and R02 are approved as recorded below
 |---|---|---|---|
 | R01 | Always-visible numbered ranking with direct arrow/drag reordering, including three picks; compact Save/Cancel summary; transient multiselect | FR-016/018a/033/038c; V01/V02; preserve ranked/OK/teach behaviour | Approved by Martin 2026-12-14 |
 | R02 | System-admin responsive cards, named add/remove confirmation and last-admin protection | Q19/Q20; FR-054a | Approved by Martin 2026-12-14 |
-| R03 | Build-table analyses comparison integrated with T254 preview/adopt; Dashboard direct actions/year | FR-041; V07; Q01/Q46 | Pending |
+| R03 | Build-table analyses comparison integrated with T254 preview/adopt; Dashboard direct actions/year | FR-041; V07; Q01/Q46 | Dashboard page (`r03-dashboard.html`) approved by Martin 2026-12-15; the builder page (`r03-builder.html`) was not shown and stays Pending |
 | R04 | Organiser audience → plain subject/Markdown body → preview → explicit send → outcomes | Q06–Q09; FR-028a | Pending |
-| R05 | Name-only/account browser opt-in and revocation, per-kind/channel pairs and no-email state | Q02/Q03/Q22/Q23/Q37; FR-056a; V04 | Pending |
+| R05 | Name-only/account browser opt-in and revocation, per-kind/channel pairs and no-email state | Q02/Q03/Q22/Q23/Q37; FR-056a; V04 | Approved by Martin 2026-12-15 (`r05-notifications.html` and `r05-notifications-name-only.html`); bug #52 built the no-email state and copy, not yet the enabled-browsers list or the name-only page (they need API and MCP) |
 | R06 | My account active/pending email, confirm/resend/clear/expired/no-SMTP states; optional BGG field | Q05/Q06/Q11; FR-027c | Pending |
 | R07 | Members proxy person/night context for sign-up/nominate/picks; merge review and undo | FR-027/J28; F08 | Pending |
 | R08 | First steps and night guide, plus public club-default guide; no technical tags | Q16–Q18; FR-062; revised35–36b | Pending |
-| R09 | Complete series controls/end preview; discoverable scoped policy editor and target-four preference | Q01/Q21/Q46; FR-008/039/044a/046b | Pending |
+| R09 | Complete series controls/end preview; discoverable scoped policy editor and target-four preference | Q01/Q21/Q46; FR-008/039/044a/046b | Policies page (`r09-policies.html`) approved by Martin 2026-12-15, with a Club → Series → This night trail added at the top; `r09-series.html` and `r09-night-control.html` were not shown and stay Pending |
 | R10 | Stacked phase/reminder editor with independent timer/channels and manual-close state | Q02/Q37; FR-056 | Pending |
 | R11 | Full recovery schedule/coverage/exact-name restore; maintenance, admin success/failure | Q04/Q14/Q15/Q28/Q29; FR-054b | Pending |
 | R12 | Import preservation/errors/warnings/conflicts and portable export contact/count/version boundary | Q10/Q25–Q27/Q30/Q40–Q42; FR-052a/053a | Pending |
@@ -34,7 +34,7 @@ Rows marked Pending remain **DRAFT**; R01 and R02 are approved as recorded below
 | R16 | Deployment-managed provider readiness and setup guidance, no credential editor | Q12/Q45; FR-050a | Pending |
 | R17 | Generic/tested-client assistant guides, examples and generated authorised searchable catalogue | Q38/Q39; FR-050a | Pending |
 | R18 | A4 portrait printable selected-night tables/registrations with repeated table headers | FR-030; previously missing print board | Pending |
-| R19 | Phone Stats tabs/year order and contained focus/tap date/count tooltip | FR-033; V05/V11 | Pending |
+| R19 | Phone Stats tabs/year order and contained focus/tap date/count tooltip | FR-033; V05/V11 | Approved by Martin 2026-12-15 |
 | R20 | Public welcome reading order/no banner/no public tabs; member home tile density and contact wording | Q31/Q32; board6b/23/23b; V08/V11 | Pending |
 | R21 | Shared invalid-link, not-found and safe error states | FR-038a/038c; no previously dedicated approved boards | Pending |
 | R22 | First organiser setup and used/invalid setup-link states | FR-035/036; previously no approved setup board | Pending |
