@@ -47,6 +47,15 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 
 A single night outside any series. It uses the club's times, venue, limit and phase schedule unless told otherwise.
 
+## A night's table building strategy
+
+- A night's table building strategy is fixed when it opens: its own, its series', or the club's default as it is then.
+  A later change to the club's default reaches only nights opened after it.
+- Nights opened before every night stored one are given the club's default once, at start-up, by the upgrade step
+  `FillNightTableBuilding`: only open nights with none, whatever their date; a stored strategy, and closed or
+  cancelled nights, are never changed, and running it again changes nothing. Seating builds a night whose strategy it
+  does not offer By hand.
+
 ## Night control
 
 - `/organiser/nights` lists the upcoming nights, skipped series dates among them.
