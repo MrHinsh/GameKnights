@@ -146,6 +146,8 @@ Slice reached: Step 1 Shows: true by `src/Hosts/GameKnights.Api/Screens/OpenLink
 - seating: `docs/specs/seating/behaviour.md`: players by their "Your name"
 - library: `docs/specs/library/behaviour.md`: each person shows by their "Your name", exactly as stored
 - hosts: `docs/specs/hosts/README.md`: the person's "Your name" as a Me menu
+- game-nights: `docs/specs/game-nights/behaviour.md`: shows by their "Your name", exactly as stored
+- selection: `docs/specs/selection/behaviour.md`: headed with the person's "Your name"
 
 ## Output done evidence
 
@@ -157,9 +159,13 @@ Checked by hand on the test site (ssbg, version 0.0.672-agent-funny-sinoussi-930
 - Visitor (no sign-in), club-link nights list and night page: the hint "How you show to everyone with the club link…" is under the name box. No email address is in the page.
 No test data was created.
 
-## Feature check
 
 Confidence: 90%
 Reasons:
 - The automated proof passed on 3560375, the blind review found 0 open findings, and the hand check on the deployed site matched the spec on desktop and phone.
 - Not covered by hand: renaming an account on the live site, which was left out so as not to change real data. MyPagesTests covers it end to end.
+
+
+## Feature check
+
+See Output done evidence: checked on the deployed site, desktop and phone.
