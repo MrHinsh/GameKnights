@@ -6,6 +6,8 @@ paths:
   - tests/Integration/PrivacyTests.cs
   - tests/E2E/AttendeeWithoutAccountJourneyTests.cs
   - tests/E2E/SameFirstNameTests.cs
+  - tests/E2E/McpJourneyTests.cs
+  - .specify/memory/constitution.md
   - docs/specs/rules.md
   - docs/guides/members.md
   - specs/42-decide-whether-visitors-may-see-every-me/**
@@ -67,6 +69,14 @@ None.
 - Q-2 Should name-only members show by first name on the club link? settled: yes. Settled by: `docs/specs/rules.md:166` ("On the club link and published tables, people show by first name, with their surname's initial only when someone else on the same page shares the first name"), constitution VIII and `docs/guides/members.md:102`.
 - Q-3 Past nights host full name: out of scope (members-only page, not the club link); proposed follow-up.
 - Q-4 Organiser full names in `rules.md`: out of scope (organiser audience); proposed follow-up.
+
+## Blind review responses
+- Constitution VIII: the first blind review found it out of step with rules.md. Martin approved the exact wording in this session ("Accept as written"): "a surname initial only when two names collide; where the initial is shared too, enough of the surname to tell them apart".
+- Docs reconciliation: a Bug has an assessment, not a spec, plan, data model, contracts or tasks, so `/speckit-analyze` has nothing to compare. The assessment, rules.md, members.md and constitution VIII all carry the same wording. The READMEs need no change. The only one that mentions name display is `src/Seating/README.md:32` ("first names only"), and that is still true.
+- Two people with the same full name: they cannot both exist, because a person's name is unique in the club (`docs/specs/people/README.md:26`).
+- `list_upcoming_nights` returns no person names (`NightTools.NightSummary`), so only `get_night` has names to test; `McpJourneyTests` covers it.
+- E2E pick list at phone and desktop: `SameFirstNameTests` runs at 375 and 1280 and checks the "Pick your name" rows show no full surname. `AttendeeWithoutAccountJourneyTests` checks the added name reads by first name only. The Integration `PrivacyTests` checks the club-link JSON.
+- Nights list compared with the night page: the rule applies per page ("someone else on the same page", rules.md:166). The nights list names only name-only members, so it compares only them.
 
 ## Proposed follow-ups
 - Past nights shows the host's full name to members while players show by first name (`PastNightsViews.cs:33-39`); and Q24's organiser full-name allowance is not written into `rules.md`.
