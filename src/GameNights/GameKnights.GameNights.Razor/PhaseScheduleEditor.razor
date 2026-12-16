@@ -11,7 +11,7 @@
             {
                 <tr>
                     <th scope="row">@row.Name</th>
-                    <td data-label="Opens">
+                    <td>
                         <div class="row">
                             <select aria-label="@($"{row.Name} opens on")" value="@DayValue(row.OpensDay)" @onchange="e => Set(row, opens: true, e.Value as string, null)">
                                 <option value="">@(row.Phase == "HostCall" ? "When the night opens" : "When the phase before closes")</option>
@@ -26,7 +26,7 @@
                             }
                         </div>
                     </td>
-                    <td data-label="Closes">
+                    <td>
                         <div class="row">
                             <select aria-label="@($"{row.Name} closes on")" value="@DayValue(row.ClosesDay)" @onchange="e => Set(row, opens: false, e.Value as string, null)">
                                 <option value="">By hand</option>
@@ -41,7 +41,7 @@
                             }
                         </div>
                     </td>
-                    <td data-label="Closes by" data-closes-by="@row.Phase">@(row.ClosesDay is null ? "By hand" : "Schedule")</td>
+                    <td data-closes-by="@row.Phase">@(row.ClosesDay is null ? "By hand" : "Schedule")</td>
                 </tr>
             }
         </tbody>

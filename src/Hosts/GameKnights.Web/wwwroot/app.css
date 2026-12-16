@@ -319,13 +319,10 @@ input.num { width: 4.5rem; }
   .topbar { gap: .5rem; padding: .4rem .8rem; }
   .phase-row .row, .phase-row .row button { flex: 1 1 auto; }
   .schedule td .row { flex-wrap: wrap; }
-  /* On a phone each phase is a card: its cells stack, each under its column's name. */
-  .schedule, .schedule tbody, .schedule tr, .schedule th, .schedule td { display: block; }
-  .schedule thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .schedule tr { padding: .5rem 0; border-bottom: 1px solid var(--line); }
-  .schedule td { border: 0; padding: .25rem 0; }
-  .schedule td::before { content: attr(data-label); display: block; font-size: .8rem; color: var(--ink-muted); }
-  .schedule select { max-width: 100%; }
+  /* On a phone the schedule stays a table: its selects and times shrink to the column, so nothing runs off the screen. */
+  .schedule { width: 100%; table-layout: fixed; }
+  .schedule th, .schedule td { padding: .35rem .25rem; overflow-wrap: anywhere; }
+  .schedule select, .schedule input[type=time] { width: 100%; min-width: 0; }
 }
 
 /* "Use with your AI assistant" (T155): a link styled as the primary button, and a locked tile for people without an account. */
