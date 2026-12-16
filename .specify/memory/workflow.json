@@ -1,5 +1,5 @@
 {
-  "sharedCommit": "209b9920b8cfa735c6416046582ff43a555eae92",
+  "sharedCommit": "5d9f20f2bbc959e3d9a512f68be7de826a732791",
   "$comment": "GameKnights' workflow settings, from docs/adoption-plan.md. Based on nkda-speckit's workflow.default.json; WIP limits, stuck limits, design approval and the feature check were set by Martin (D7).",
   "sharedSource": "../nkda-speckit",
   "docsRoot": "docs/specs",
@@ -443,17 +443,17 @@
         },
         {
           "type": "script",
-          "run": "pwsh -NoProfile -File .specify/extensions/engineering-checks/scripts/docs-check.ps1",
+          "run": "pwsh -NoProfile -File .specify/extensions/workflow-gates/scripts/docs-check.ps1",
           "message": "the docs are not reconciled into the spec root"
         },
         {
           "type": "script",
-          "run": "pwsh -NoProfile -File .specify/extensions/engineering-checks/scripts/done-checks.ps1",
+          "run": "pwsh -NoProfile -File .specify/extensions/workflow-gates/scripts/done-checks.ps1",
           "message": "the build or the tests do not pass"
         },
         {
           "type": "script",
-          "run": "pwsh -NoProfile -File .specify/extensions/engineering-checks/scripts/review-done.ps1",
+          "run": "pwsh -NoProfile -File .specify/extensions/workflow-gates/scripts/review-done.ps1",
           "message": "the blind review (unedited, of the current commit, no open findings) or the completion report is missing"
         },
         {

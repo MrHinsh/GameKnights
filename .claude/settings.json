@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.specify/events.py\" speckit.engineering-checks.guard pre_tool_use 30",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.specify/events.py\" speckit.workflow-gates.guard pre_tool_use 30",
             "timeout": 35,
             "__speckit_event__": true
           }
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.specify/events.py\" speckit.engineering-checks.auto-advance post_tool_use 60",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.specify/events.py\" speckit.workflow-gates.auto-advance post_tool_use 60",
             "timeout": 65,
             "__speckit_event__": true
           }
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.specify/events.py\" speckit.engineering-checks.chat-name stop 30",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.specify/events.py\" speckit.workflow-gates.name-session stop 30",
             "timeout": 35,
             "__speckit_event__": true
           }
@@ -71,12 +71,25 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "timeout": 35,
+            "type": "command",
+            "__speckit_event__": true,
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.specify/events.py\" speckit.workflow-gates.next-step user_prompt_submit 30"
+          }
+        ],
+        "matcher": "*"
+      }
     ]
   },
   "permissions": {
     "allow": [
-      "PowerShell(pwsh *.specify/extensions/engineering-checks/scripts/merge.ps1*)",
-      "PowerShell(pwsh *.specify/extensions/engineering-checks/scripts/wake.ps1*)",
+      "PowerShell(pwsh *.specify/extensions/workflow-gates/scripts/merge.ps1*)",
+      "PowerShell(pwsh *.specify/extensions/workflow-gates/scripts/wake.ps1*)",
       "PowerShell(pwsh *.specify/extensions/workflow-gates/scripts/merge.ps1*)",
       "PowerShell(pwsh *.specify/extensions/workflow-gates/scripts/wake.ps1*)"
     ]
