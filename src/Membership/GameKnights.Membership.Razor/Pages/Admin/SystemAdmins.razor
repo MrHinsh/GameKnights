@@ -50,7 +50,7 @@
             @if (Removing is { } r)
             {
                 <div class="mb-confirm" role="group" aria-label="Confirm removal">
-                    <p><strong>Remove @r.Name as system admin?</strong> @(r.You ? "Your Admin access ends straight away." : "They lose Admin access straight away.")</p>
+                    <p><strong>Remove @r.Name as system admin?</strong> @(r.You ? "Your system admin access ends straight away." : "They lose system admin access straight away.")</p>
                     <div class="adm-actions">
                         <button class="adm-danger" disabled="@Busy" aria-label="@($"Remove {r.Name} as system admin")" @onclick="() => Remove(r)">Remove</button>
                         <button disabled="@Busy" @onclick="() => Removing = null">Cancel</button>

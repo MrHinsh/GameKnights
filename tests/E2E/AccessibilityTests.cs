@@ -153,11 +153,16 @@ public class AccessibilityTests(AccessibilityApp app)
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
         }
 
-        var result = await page.RunAxe(Wcag);
         static string Describe(AxeResultItem v) =>
             $"{v.Id} ({v.Impact}): {v.Help} -> {string.Join(" | ", v.Nodes.Take(3).Select(n => n.Html + " [" + string.Join("; ", n.Any.Select(c => c.Message)) + "]"))}";
-        var where = $"{path} at {page.ViewportSize?.Width}px";
-        Assert.True(result.Violations.Length == 0, $"{where}:{Environment.NewLine}{string.Join(Environment.NewLine, result.Violations.Select(Describe))}");
+        // Every page passes in both club themes: the club's own (neutral in the scenario) and the dark ssbg theme.
+        foreach (var theme in new[] { "neutral", "ssbg" })
+        {
+            await page.EvaluateAsync("t => document.documentElement.setAttribute('data-theme', t)", theme);
+            var result = await page.RunAxe(Wcag);
+            var where = $"{path} at {page.ViewportSize?.Width}px in the {theme} theme";
+            Assert.True(result.Violations.Length == 0, $"{where}:{Environment.NewLine}{string.Join(Environment.NewLine, result.Violations.Select(Describe))}");
+        }
     }
 
     [Theory]
