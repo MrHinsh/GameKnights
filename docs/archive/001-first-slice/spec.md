@@ -969,7 +969,7 @@ paper.
   - a footer on every page with the "Powered by BGG" logo and a link to the GameKnights repository
     (decided 2026-12-11);
   - a side menu inside Organise: Dashboard, Nights and series, Build tables, Members, Policies, Club
-    settings, Audit trail; and inside Admin: Theme, Email, Import, Export, Backups, System admins;
+    settings, Audit trail; and inside Admin: Theme, Email, Import, Export, Backups, System admins (on a phone an "Admin page" selector, FR-055h);
   - on a phone, at most three bottom tabs (Nights, Organise, Me), with Admin under Me for system
     admins;
   - Organise and Admin items MUST be hidden, not disabled, for people without the role.
@@ -1006,6 +1006,11 @@ paper.
   "Show more" adding 25 on a phone and 50 on desktop; search, filters and paging MUST run on the server, and the
   list's API operation and MCP tool MUST take the same search, filter and page parameters. Audit trail filters:
   All, Nights, Members, Settings.
+- **FR-055h** (design: [board S3](../../design-canvas/options/organiser-phone/OrganiserPhone.dc.html)): (Decided 2026-12-16.) On a
+  phone: the Dashboard MUST open on the current night's next action (Build tables, Close voting or Publish) with
+  "Copy reminder for WhatsApp" beside it, the rest below; the Admin side menu MUST be an "Admin page" selector
+  that opens the chosen page; Stats MUST draw only the active tab, its first panel open and the rest collapsed.
+  Desktop is unchanged. Layout only (the Build tables frame of board S3 is not approved).
 - **FR-055f** (design: [board S1](../../design-canvas/options/save-bar/SaveBar.dc.html)): (Decided 2026-12-16.) Every
   form saved by a button (Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups,
   Series) MUST use one shared save bar in place of its own Save buttons: hidden until something
