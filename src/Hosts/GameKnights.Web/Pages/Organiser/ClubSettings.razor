@@ -151,9 +151,9 @@ else
                         <div class="field"><label for="wlabel@(n)">Label</label><input id="wlabel@(n)" @bind="link.Label" /></div>
                         <div class="field"><label for="waddr@(n)">Address</label><input id="waddr@(n)" type="url" @bind="link.Address" /></div>
                         <div class="row">
-                            <button disabled="@(n == 0)" aria-label="Move link @(n + 1) up" @onclick="() => MoveLink(n, -1)">Up</button>
-                            <button disabled="@(n == Welcome.Links.Count - 1)" aria-label="Move link @(n + 1) down" @onclick="() => MoveLink(n, 1)">Down</button>
-                            <button aria-label="Remove link @(n + 1)" @onclick="() => Welcome.Links.RemoveAt(n)">Remove</button>
+                            <button disabled="@(n == 0)" aria-label="Up: link @(n + 1)" @onclick="() => MoveLink(n, -1)">Up</button>
+                            <button disabled="@(n == Welcome.Links.Count - 1)" aria-label="Down: link @(n + 1)" @onclick="() => MoveLink(n, 1)">Down</button>
+                            <button aria-label="Remove: link @(n + 1)" @onclick="() => Welcome.Links.RemoveAt(n)">Remove</button>
                         </div>
                     </div>
                 }

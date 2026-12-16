@@ -108,11 +108,11 @@ else
                             <button disabled="@Busy" aria-label="@NewLabel(a)" @onclick="() => ToggleNew(a)">@(a.IsNew ? "Not new" : "Mark new")</button>
                             @if (a.Role == "Organiser")
                             {
-                                <button disabled="@Busy" aria-label="@($"Step {a.Name} down to member")" @onclick="() => StepDown(a)">Step down to member</button>
+                                <button disabled="@Busy" aria-label="@($"Step down to member: {a.Name}")" @onclick="() => StepDown(a)">Step down to member</button>
                             }
                             else if (a.Role == "Member")
                             {
-                                <button disabled="@Busy" aria-label="@($"Make {a.Name} organiser")" @onclick="() => MakeOrganiser(a)">Make organiser</button>
+                                <button disabled="@Busy" aria-label="@($"Make organiser: {a.Name}")" @onclick="() => MakeOrganiser(a)">Make organiser</button>
                             }
                         </span>
                     </li>
@@ -215,7 +215,7 @@ else
         Confirming = null;
     }
 
-    private static string NewLabel(MemberView m) => m.IsNew ? $"{m.Name} is no longer new" : $"Mark {m.Name} new to the club";
+    private static string NewLabel(MemberView m) => m.IsNew ? $"Not new: {m.Name}" : $"Mark new: {m.Name}";
 
     private async Task ToggleNew(MemberView m)
     {

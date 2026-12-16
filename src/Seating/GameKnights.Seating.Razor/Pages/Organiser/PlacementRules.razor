@@ -10,6 +10,21 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
+<nav class="pol-trail" aria-label="Policy levels">
+    @if (Scope == "club")
+    {
+        <span aria-current="page">Club</span> <span aria-hidden="true">→</span> <a href="/organiser/series">Series</a> <span aria-hidden="true">→</span> <a href="/organiser/nights">Nights</a>
+    }
+    else if (Scope == "series")
+    {
+        <a href="/organiser/placement-rules">Club</a> <span aria-hidden="true">→</span> <span aria-current="page">This series</span> <span aria-hidden="true">→</span> <a href="/organiser/nights">Nights</a>
+    }
+    else
+    {
+        <a href="/organiser/placement-rules">Club</a> <span aria-hidden="true">→</span> <a href="/organiser/series">Series</a> <span aria-hidden="true">→</span> <span aria-current="page">This night</span>
+    }
+</nav>
+
 @if (Scope == "club")
 {
     <h1 class="pol-title">Club policies</h1>
@@ -65,8 +80,8 @@ else
                         var soft = SoftOrder();
                         var at = soft.IndexOf(e);
                         <div class="row">
-                            <button class="pol-ghost" disabled="@(Busy || at == 0)" aria-label="@($"Move {r.DisplayName} up")" @onclick="() => Move(e, -1)">Move up</button>
-                            <button class="pol-ghost" disabled="@(Busy || at == soft.Count - 1)" aria-label="@($"Move {r.DisplayName} down")" @onclick="() => Move(e, 1)">Move down</button>
+                            <button class="pol-ghost" disabled="@(Busy || at == 0)" aria-label="@($"Move up: {r.DisplayName}")" @onclick="() => Move(e, -1)">Move up</button>
+                            <button class="pol-ghost" disabled="@(Busy || at == soft.Count - 1)" aria-label="@($"Move down: {r.DisplayName}")" @onclick="() => Move(e, 1)">Move down</button>
                         </div>
                     }
                     @if (Scope != "club")

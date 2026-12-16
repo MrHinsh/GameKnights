@@ -54,6 +54,8 @@ A single night outside any series. It uses the club's times, venue, limit and ph
 - The organiser closes a phase now, opens one early, extends it, reopens it, and moves or cancels the night.
 - Phases cannot change once tables are published.
 - "On paper" links to the registrations CSV, the tables CSV and the print view.
+- "Night policies" opens the policies for that night.
+- `/organiser/nights?night=<id>` opens Night control on that night; the dashboard's Night control button uses it.
 
 ## Phase schedule
 

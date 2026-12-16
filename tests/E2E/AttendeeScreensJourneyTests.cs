@@ -73,8 +73,8 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         // The vote screen: 1st, 2nd and 3rd buttons per game, OK and Not for me, and button reordering (FR-016, FR-033).
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Sky's picks", Exact = true })).ToBeVisibleAsync();
         await WaitUntilLive(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "2nd: Azul" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Move Azul up" }).ClickAsync();
         var ranked = page.GetByRole(AriaRole.List, new() { Name = "Your ranked picks" });
         await Assertions.Expect(ranked.GetByRole(AriaRole.Listitem).First).ToContainTextAsync("Azul");

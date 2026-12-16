@@ -90,6 +90,7 @@ else
                 <div class="row spread">
                     <h2 id="phases">Phases</h2>
                     <span class="meta">@(night.Name ?? "Game night") · @night.StartTime.ToString("HH:mm")–@night.ClosingTime.ToString("HH:mm") · @night.Venue</span>
+                    <a href="@($"/organiser/nights/{night.Id}/policies")">Night policies</a>
                 </div>
                 @foreach (var p in night.Phases)
                 {
@@ -104,7 +105,7 @@ else
                             }
                             else if (p.State == "Open")
                             {
-                                <button class="primary" disabled="@Busy" aria-label="@($"Close {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Close)">Close now</button>
+                                <button class="primary" disabled="@Busy" aria-label="@($"Close now: {p.Name.ToLowerInvariant()}")" @onclick="() => Change(p.Kind, Act.Close)">Close now</button>
                                 <button disabled="@Busy" aria-label="@($"Extend {p.Name.ToLowerInvariant()}")" @onclick="() => StartExtend(p)">Extend</button>
                             }
                             else if (p.State == "Closed")
@@ -113,7 +114,7 @@ else
                             }
                             else
                             {
-                                <button class="primary" disabled="@Busy" aria-label="@($"Open {p.Name.ToLowerInvariant()} now")" @onclick="() => Change(p.Kind, Act.Open)">Open now</button>
+                                <button class="primary" disabled="@Busy" aria-label="@($"Open now: {p.Name.ToLowerInvariant()}")" @onclick="() => Change(p.Kind, Act.Open)">Open now</button>
                             }
                         </div>
                     </div>

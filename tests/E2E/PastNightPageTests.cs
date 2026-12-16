@@ -202,7 +202,8 @@ public class PastNightPageTests(ScenarioApp app)
         // The night's sign-up sheet gives it its 13 hosts' nominations, so the page lists 37 games offered (three more since its unresolved games got their best BGG match):
         // the 10 that ran say so, the rest got no table.
         await Assertions.Expect(games).ToHaveCountAsync(37);
-        Assert.Equal(10, (await games.AllInnerTextsAsync()).Count(g => g.Contains("Ran", StringComparison.Ordinal)));
+        // Waited for, not read once: the games list can reach 37 before each one's "Ran" line has rendered.
+        await Assertions.Expect(games.Filter(new() { HasTextRegex = new Regex("Ran") })).ToHaveCountAsync(10);
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who came (42)" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("ul.pn-who > li")).ToHaveCountAsync(42);
         // Two people share a first name: each shows by their own "Your name" (#42).

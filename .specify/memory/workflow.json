@@ -1,5 +1,5 @@
 {
-  "sharedCommit": "bd6c5f048a464cb71ab847ac17627b30f13d4382",
+  "sharedCommit": "8d9f6acd94b3d0fc04cf9fc955060f8de8c3eee9",
   "$comment": "GameKnights' workflow settings, from docs/adoption-plan.md. Based on nkda-speckit's workflow.default.json; WIP limits, stuck limits, design approval and the feature check were set by Martin (D7).",
   "sharedSource": "../nkda-speckit",
   "docsRoot": "docs/specs",
@@ -31,14 +31,6 @@
         "*Build.ps1*-Target Perf*"
       ],
       "why": "Vote-close spike test, on demand."
-    },
-    {
-      "name": "Resume a paused workflow",
-      "match": [
-        "*specify workflow resume*"
-      ],
-      "why": "A pause waits on Martin; a worker never approves its own pause.",
-      "allowWhenApproved": true
     }
   ],
   "directToMain": {

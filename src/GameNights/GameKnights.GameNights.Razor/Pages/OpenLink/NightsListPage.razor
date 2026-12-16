@@ -220,7 +220,7 @@ else
                     </div>
                 }
             </div>
-            <a class="button primary" href="@href" aria-label="@($"Open {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
+            <a class="button primary" href="@href" aria-label="@($"{(n.NotOpenYet ? "See this night" : "Open this night")}: {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
         </article>
     };
 

@@ -119,7 +119,10 @@ public class SchedulingJourneyTests(FreshApp app)
         // The club has no usual start time: the night needs one before it can be created.
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" })).ToBeDisabledAsync();
         await organiser.GetByLabel("Starts").FillAsync("19:00");
+        // Wait until the form has the start time (the button turns on) before pressing it, or the press can be lost.
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" })).ToBeEnabledAsync();
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToHaveCountAsync(0, new() { Timeout = 15000 });
 
         // Night control: the host call is open until the organiser closes it; nobody is turned away.
         await SeriesJourneyTests.PhasesSetUpAsync(organiser);
@@ -146,7 +149,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
 
         // The organiser closes the host call by hand: voting opens.
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close host call now" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Open until you close it");
         // The board's words, never the code name ("HostCall closed.").
         await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Host call closed.");
@@ -155,7 +158,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         var edit = attendee.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" });
         // Wait until the picks area has rendered (either the edit button or the ballot) before choosing.
-        var first = attendee.GetByRole(AriaRole.Button, new() { Name = "1st: Wingspan" });
+        var first = attendee.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" });
         await Assertions.Expect(edit.Or(first).First).ToBeVisibleAsync();
         if (await edit.CountAsync() > 0)
         {
@@ -170,7 +173,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await organiser.ReloadAsync();
         // The organiser who nominated is signed up too, their game their default pick (NM-9): 2 of 2.
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("2 of 2 have picked");
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close voting now" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Close now: voting" }).ClickAsync();
         await Assertions.Expect(Phase(organiser, "Voting")).ToContainTextAsync("Closed");
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Reopen voting" })).ToBeVisibleAsync();
         // The nights list says voting has closed, not "Not open yet" (the side list's status for a series night).
@@ -240,7 +243,7 @@ public class SeriesJourneyTests(RunningApp app)
         await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync($"Closes {until:dddd d MMM}, 21:00");
         await Assertions.Expect(Phase(page, "Voting")).ToContainTextAsync($"Opens {until:dddd d MMM}, 21:00");
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Close host call now" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
         await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Closed");
         await page.GetByRole(AriaRole.Button, new() { Name = "Reopen host call" }).ClickAsync();
         await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Open until you close it");

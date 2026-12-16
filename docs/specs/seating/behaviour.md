@@ -51,6 +51,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - The Policies page groups the rules by feature: Keep apart, Newcomers and Teaching. Keep apart always shows;
   Newcomers shows once the club counts newcomer nights or someone is marked new; any policy that is on shows.
 - Organisers turn each policy on or off, order them and change their settings (the heavy-game weight limit).
+- A trail at the top, Club → Series → Nights (or This night), shows which level the page is for and links to the others. Series lists a Policies link for each series; Night control has "Night policies".
 - "Manage pairs" expands in place to add and remove keep-apart pairs; pairs save at once.
 - A series or a night can have its own list at its own address, or follow the level above. A night that differs
   can go back with "Use the club's policies" on Build tables.

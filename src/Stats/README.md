@@ -2,7 +2,7 @@
 
 ## Scope and acceptance
 
-The audit identified phone attendance tooltip clipping and tabs/year ordering; visual correction R19 awaits approval and verification. Required runtime evidence remains separate from existing stored-calculation tests. Do not pull later History/Collection request features into Slice1 through this amendment.
+The audit identified phone attendance tooltip clipping and tabs/year ordering; visual correction R19 (approved 15 December 2026, bug #52) keeps the first and last bars' tips inside the chart and puts the tabs before the year on a phone. Every tab names a panel that is on the page. Required runtime evidence remains separate from existing stored-calculation tests. Do not pull later History/Collection request features into Slice1 through this amendment.
 
 [Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 

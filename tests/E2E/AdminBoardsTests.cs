@@ -115,45 +115,57 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     [InlineData(375, 812)]
     public async Task System_admins_lists_them_adds_one_and_removes_one(int width, int height)
     {
+        // R02 (approved 2026-12-14): one card per system admin, named confirmation to add or remove.
         var page = await AdminAtAsync("/admin/people", width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("System admins");
         await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › System admins");
         var now = page.Locator("section[aria-labelledby=now]");
-        await Assertions.Expect(now.GetByRole(AriaRole.Row).Filter(new() { HasText = "Alex Organiser" })).ToContainTextAsync("You");
-        var before = await now.Locator("tbody tr").CountAsync();
-        await Assertions.Expect(now.GetByRole(AriaRole.Heading)).ToHaveTextAsync($"System admins ({before})");
+        var cards = now.Locator("li.adm-person");
+        await Assertions.Expect(cards.Filter(new() { HasText = "Alex Organiser" })).ToContainTextAsync("You");
+        var before = await cards.CountAsync();
+        await Assertions.Expect(now.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync($"System admins ({before})");
+
+        // An email reads on one line at phone width: not wrapped letter by letter.
+        var email = cards.First.Locator(".adm-email");
+        var box = await email.BoundingBoxAsync();
+        Assert.True(box is { Width: > 150 }, $"the email is {box?.Width}px wide at {width}px");
 
         var add = page.GetByRole(AriaRole.Region, new() { Name = "Add a system admin" });
-        await add.GetByLabel("Member with an account").SelectOptionAsync(new SelectOptionValue { Label = "Dana Player" });
-        await add.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
-        await Assertions.Expect(now.GetByRole(AriaRole.Heading)).ToHaveTextAsync($"System admins ({before + 1})");
-        await Assertions.Expect(now.GetByRole(AriaRole.Button, new() { Name = "Remove Alex Organiser" })).ToBeEnabledAsync();
+        await add.GetByLabel("Club member with an account").SelectOptionAsync(new SelectOptionValue { Label = "Dana Player" });
+        await add.GetByRole(AriaRole.Button, new() { Name = "Review addition" }).ClickAsync();
+        await add.GetByRole(AriaRole.Group, new() { Name = "Confirm addition" }).GetByRole(AriaRole.Button, new() { Name = "Add Dana Player as system admin" }).ClickAsync();
+        await Assertions.Expect(now.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync($"System admins ({before + 1})");
+        await Assertions.Expect(now.GetByRole(AriaRole.Button, new() { Name = "Remove: Alex Organiser" })).ToBeEnabledAsync();
         // Name-only members can't be picked.
-        await Assertions.Expect(add.GetByLabel("Member with an account").Locator("option", new() { HasText = "Harper" })).ToHaveCountAsync(0);
+        await Assertions.Expect(add.GetByLabel("Club member with an account").Locator("option", new() { HasText = "Harper" })).ToHaveCountAsync(0);
 
         await Shot(page, $"admin-system-admins-{width}.png");
 
-        await now.GetByRole(AriaRole.Button, new() { Name = "Remove Dana Player" }).ClickAsync();
-        await Assertions.Expect(now.GetByRole(AriaRole.Heading)).ToHaveTextAsync($"System admins ({before})");
+        await now.GetByRole(AriaRole.Button, new() { Name = "Remove: Dana Player" }).ClickAsync();
+        await now.GetByRole(AriaRole.Group, new() { Name = "Confirm removal" }).GetByRole(AriaRole.Button, new() { Name = "Remove Dana Player as system admin" }).ClickAsync();
+        await Assertions.Expect(now.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync($"System admins ({before})");
         await NoSidewaysScrollAsync(page);
     }
 
     [Fact]
     public async Task The_last_system_admin_cannot_be_removed()
     {
-        // Remove every other system admin through the API, then the last one's Remove is off and refused.
+        // Remove every other system admin, then the last one's Remove is off, says why, and is refused.
         var page = await AdminAtAsync("/admin/people", 1280, 900);
         var now = page.Locator("section[aria-labelledby=now]");
-        await Assertions.Expect(now.GetByRole(AriaRole.Row).Filter(new() { HasText = "Alex Organiser" })).ToBeVisibleAsync();
-        for (var left = await now.Locator("tbody tr").CountAsync(); left > 1; left--)
+        var cards = now.Locator("li.adm-person");
+        await Assertions.Expect(cards.Filter(new() { HasText = "Alex Organiser" })).ToBeVisibleAsync();
+        for (var left = await cards.CountAsync(); left > 1; left--)
         {
-            await now.Locator("tbody tr").Filter(new() { HasNotText = "Alex Organiser" }).First.GetByRole(AriaRole.Button).ClickAsync();
-            await Assertions.Expect(now.Locator("tbody tr")).ToHaveCountAsync(left - 1);
+            await cards.Filter(new() { HasNotText = "Alex Organiser" }).First.GetByRole(AriaRole.Button).ClickAsync();
+            await now.GetByRole(AriaRole.Group, new() { Name = "Confirm removal" }).GetByRole(AriaRole.Button).First.ClickAsync();
+            await Assertions.Expect(cards).ToHaveCountAsync(left - 1);
         }
 
-        await Assertions.Expect(now.GetByRole(AriaRole.Heading)).ToHaveTextAsync("System admins (1)");
-        await Assertions.Expect(now.GetByRole(AriaRole.Button, new() { Name = "Remove Alex Organiser" })).ToBeDisabledAsync();
+        await Assertions.Expect(now.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToHaveTextAsync("System admins (1)");
+        await Assertions.Expect(now.GetByRole(AriaRole.Button, new() { Name = "Remove: Alex Organiser" })).ToBeDisabledAsync();
+        await Assertions.Expect(now).ToContainTextAsync("Add another system admin before removing yourself.");
 
         Guid alex;
         using (var scope = app.Services.CreateScope())
@@ -161,7 +173,6 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             alex = (await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IPeopleQueries>().GetAccountsAsync(TestContext.Current.CancellationToken))
                 .Single(p => p.DisplayName == "Alex Organiser").Id.Value;
         }
-
         var refused = await page.APIRequest.DeleteAsync(app.BaseUrl + "/api/admin/system-admins/" + alex);
         Assert.Equal(409, refused.Status);
     }
