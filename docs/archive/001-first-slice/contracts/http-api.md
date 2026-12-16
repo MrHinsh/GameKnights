@@ -158,7 +158,7 @@ The signed-in account holder's own journey; the MCP server's tools use these (co
 | GET / PUT | `/api/me/nights/{id}/ballot` | `BallotView`; PUT takes `BallotInput` |
 | GET | `/api/me/nights/{id}/table` | `MyTableView`: your published table, or `TablesPublished: false` |
 | GET · PUT | `/api/me/account` | `MyAccountView` (id, name, email, bggUsername, bgaUsername): My account (board 22, T237, T242). PUT takes `{ name, bggUsername, bgaUsername? }` (bgaUsername left out keeps it, empty clears it; same rules as the BGG username): the display name (1 to 40 characters, 409 `name-taken`) and an optional BoardGameGeek username (at most 50 letters, digits, spaces, dots, dashes and underscores; empty clears it; 400 `bgg-username-too-long`, `bgg-username-invalid`). The email is the sign-in and is not changed here. Each change is audited with the member as actor (MemberSettingsChanged) |
-| GET | `/api/past-nights?game=&person=&page=` | `PastNightsView`: Past nights (board 20, M111, T235), for members and organisers (403 `members-only` otherwise): nights before today, newest first, ten a page, each with its published tables (game, host, seated first names); `game` and `person` narrow by part of a game name or first name; `older` says a further page exists |
+| GET | `/api/past-nights?game=&person=&search=&page=&pageSize=` | `PastNightsView`: Past nights (board 20, M111, T235), for members and organisers (403 `members-only` otherwise): nights before today, newest first, `pageSize` a page (25 on a phone, 50 on desktop; T309, board S2), each with its published tables (game, host, seated first names); `game` and `person` narrow by part of a game name or first name; `older` says a further page exists |
 
 ## Organisers
 
@@ -565,3 +565,5 @@ Required contract (planned implementation; current authorisation and module boun
 | POST | /me/notifications-email/confirm | Open (the link's token) | Required by Q05: confirms a pending replacement address from the link emailed to it when SMTP is configured; with no SMTP the address is stored unconfirmed. MCP `confirm_notifications_email`. Not built |
 
 There is no operation to change sign-in. Q06: organisers receive contact/delivery status only, never addresses. Q05: pending replacement remains separate from the old active confirmed address until confirmed or explicitly removed.
+
+Decided 2026-12-16, not built (T309, board S2, FR-055g): the audit trail, collection, past nights and series GET operations take `search`, their filters, `page` and `pageSize` for the shared compact list.

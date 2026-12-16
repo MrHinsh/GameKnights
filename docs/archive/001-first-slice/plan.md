@@ -501,7 +501,7 @@ stays usable on a phone because every drag has a button ("Move to table…"). Ga
 on hover on a laptop show on focus and from a tap on a phone (FR-013). A print stylesheet leaves
 out the top bar and buttons. Forms saved by a button (P12, P14, P15, P20, P21, P29 and the Me pages)
 use the shared save bar of [board S1](../../design-canvas/options/save-bar/SaveBar.dc.html) (FR-055f, T307) in
-place of their own Save buttons.
+place of their own Save buttons. Long lists (Nights and series, P10 and P12; the Audit trail; Collection; Past nights) use the shared compact list of [board S2](../../design-canvas/options/compact-list/CompactList.dc.html) (FR-055g, T309).
 
 | # | Route | Component · project | Who may open it | In the menu | Not in the menu: reached from | On a phone | Moments | Design board |
 |---|---|---|---|---|---|---|---|---|

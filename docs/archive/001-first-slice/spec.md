@@ -1000,6 +1000,12 @@ paper.
   yet — opens {when}" and no actions. "Join the club" (the name step) MUST show first, in its current
   look, only to a browser with no name. Each night MUST show its phase, its close time and "you're
   hosting"; the nights view's operation and MCP tool return the same fields. Phone tabs as drawn.
+- **FR-055g** (design: [board S2](../../design-canvas/options/compact-list/CompactList.dc.html)): (Decided 2026-12-16.) Every
+  long list (Audit trail, Collection, Past nights, Nights and series; Members per FR-042) MUST show a search over
+  every item, filter chips, a count of shown and total, one summary row per item that expands in place, and
+  "Show more" adding 25 on a phone and 50 on desktop; search, filters and paging MUST run on the server, and the
+  list's API operation and MCP tool MUST take the same search, filter and page parameters. Audit trail filters:
+  All, Nights, Members, Settings.
 - **FR-055f** (design: [board S1](../../design-canvas/options/save-bar/SaveBar.dc.html)): (Decided 2026-12-16.) Every
   form saved by a button (Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups,
   Series) MUST use one shared save bar in place of its own Save buttons: hidden until something

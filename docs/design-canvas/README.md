@@ -82,6 +82,7 @@ The boards are grouped by user journey, in the order a person meets them, as on 
 | 10 | Members (organiser) | Members.dc.html | `/organiser/members` | Approved 2026-12-10: "7/6 organaiser sets up is approved" | Current; laid out as board 10b (NEW, approved 2026-12-16, not built) |
 | 10b | Members: search first, merges suggested (phone and desktop) | [options/members/Members.dc.html](options/members/Members.dc.html) | `/organiser/members`: the layout of board 10 on a phone and on desktop (FR-042, T306); board 10's actions and rules stand | Approved by Martin 2026-12-16: "Approve as drawn" | T306 NEW (approved 2026-12-16, not built) |
 | S1 | One save bar for every form (shared) | [options/save-bar/SaveBar.dc.html](options/save-bar/SaveBar.dc.html) | The save bar on Policies, Club settings, My account, Notifications, Admin Theme, Email and Backups, and Series (FR-055f, T307) | Approved by Martin 2026-12-16: "Approve as drawn" | T307 NEW (approved 2026-12-16, not built) |
+| S2 | One compact list for every long list (shared) | [options/compact-list/CompactList.dc.html](options/compact-list/CompactList.dc.html) | Audit trail, Collection, Past nights, Nights and series; Members already follows it (board 10b) (FR-055g, T309) | Approved by Martin 2026-12-16: "Approve as drawn" | T309 NEW (approved 2026-12-16, not built) |
 | 24 | Audit trail (J18) | AuditTrail.dc.html | `/organiser/audit` (P18) | Approved 2026-12-10: "all approved"; [TBD]s open (plan NM-38) | Current |
 
 ### 7. System admin
@@ -306,6 +307,13 @@ Decided by Martin 2026-12-11, on later boards and layout:
   desktop Merge… (the same picker) and Mark new stay on each row; 25 a page on a phone, 50 on desktop, with
   "Show more"; "Add a name-only member" is a button that opens the field; the help is one line with a link.
   The suggested match is decided by Membership and returned with the members list (`GET /api/members`, `list_members`); the rest is layout only.
+- **Board S2, the shared compact list** (approved by Martin 2026-12-16, "Approve as drawn";
+  [FR-055g](../archive/001-first-slice/spec.md), [T309](../archive/001-first-slice/tasks.md)): every long list
+  (Audit trail, Collection, Past nights, Nights and series; Members as board 10b) is a search over every item,
+  filter chips, a count ("Showing 25 of 212", announced politely), one summary row per item at least 56 px tall
+  that expands in place, and "Show more" (25 a page on a phone, 50 on desktop); "Nothing matches" offers Clear
+  search. Search, filters and paging run on the server. Desktop keeps a table with the same controls. Audit
+  trail filters: All, Nights, Members, Settings. Board 20's ten past nights a page gives way to this.
 - **Board S1, the shared save bar** (approved by Martin 2026-12-16, "Approve as drawn";
   [FR-055f](../archive/001-first-slice/spec.md), [T307](../archive/001-first-slice/tasks.md)): every form that saves
   on a button has one bar instead of its own Save buttons. It is hidden until something changes, then reads

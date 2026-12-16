@@ -36,7 +36,7 @@ and are designed around journeys rather than one per API operation.
 | `who_am_i` | People | Your person id, name and role (decided 2026-12-10, T228: no club link; the app resolves the one club's link) | `GET /api/me` |
 | `list_upcoming_nights` | GameNights | Upcoming nights, whether you're coming, which stage is open; decided 2026-12-10 (board 17, T230): every scheduled night with its phase, close time and whether you're hosting | `GET /api/me/nights` |
 | `get_my_account`, `set_my_account` | People | Your account: display name, sign-in email and optional BoardGameGeek username; set changes the name and the BGG username (empty clears it) and, optionally, the Board Game Arena username (left out keeps it, empty clears it) (board 22, T237, T242) | `GET`/`PUT /api/me/account` |
-| `list_past_nights` | GameNights | Past nights, newest first, ten a page, each with its published tables; narrow by game or first name (board 20, T235) | `GET /api/past-nights` |
+| `list_past_nights` | GameNights | Past nights, newest first, a page at a time (`pageSize`, T309), each with its published tables; narrow by game or first name (board 20, T235) | `GET /api/past-nights` |
 | `get_night` | GameNights | One night in full: games offered, who's coming and their picks, tables | `GET /api/me/nights/{id}` |
 | `register_for_night` | GameNights | Sign yourself up for a night (in Democracy, signing up goes with your picks: follow it with `set_my_picks`; M23) | `PUT /api/me/nights/{id}/registration` |
 | `withdraw_from_night` | GameNights | Withdraw yourself from a night | `DELETE /api/me/nights/{id}/registration` |
@@ -237,3 +237,5 @@ Exemptions: native browser permission/subscription key acquisition, current-brow
 `get_restore_status` is the system-admin tool over `GET /api/admin/backups/restores/{restoreId}` (built 2026-12-14, T264). It reports readiness, completion or failure with explicit operator authorisation; `restore_backup` returns the matching restoreId, and refuses before maintenance when the caller is not a system admin in the backup.
 
 Q44 amends existing `get_night` to include the same optional `estimatedTableSize` read projection as existing club-link/signed-in night HTTP responses (M07/P03/R24/T267). Null/omitted for insufficient meaningful attendance/configuration; label as an estimate, not guaranteed seats. Use the applicable night configuration and privacy policy; no new tool or independent assistant-side calculation.
+
+Decided 2026-12-16, not built (T309, board S2, FR-055g): `get_audit_log`, `get_collection`, `list_past_nights` and `list_series` take `search`, their filters, `page` and `pageSize` (25 on a phone, 50 on desktop) for the shared compact list; `list_past_nights` no longer pages by ten.
