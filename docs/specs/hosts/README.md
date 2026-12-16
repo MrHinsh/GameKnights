@@ -22,7 +22,8 @@ workers, and the one deployable that runs them. Only hosts reference strategies.
 - **Phone:** up to three bottom tabs, Nights, Organise and Me, with Admin under Me.
 - **Hidden, not disabled.** People without a role do not see its links.
 - **Footer on every page:** "Powered by BGG", linking to boardgamegeek.com, "Built with GameKnights", linking to
-  the repository, and the app's version.
+  the repository, "Feedback and issues on GitHub", linking to the project's GitHub Discussions in a new tab with a
+  note that posts there are public (#75, board `Footer.dc.html`), and the app's version.
 - **Help on every page:** a plain-language help block saying what the page is for and what to do next. A test
   fails when a page has none.
 

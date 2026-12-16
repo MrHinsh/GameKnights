@@ -1144,6 +1144,10 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .app-version { font-size: .8rem; color: var(--ink-muted); white-space: nowrap; }
 .bgg-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .6rem; border-radius: 8px; background: var(--logo-chip); box-shadow: 0 0 0 1px var(--line); }
 .bgg-chip img { display: block; height: 28px; width: auto; }
+/* #75: the link to the project's GitHub Discussions (board Footer.dc.html), its own 44px tap target. */
+.foot-talk { display: flex; flex-direction: column; }
+.foot-talk-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; font-weight: 600; }
+.site-foot .foot-talk-cue { font-size: .8rem; color: var(--ink-muted); }
 @media (max-width: 40rem) {
   .topbar-in, .site-foot-in { padding-left: .8rem; padding-right: .8rem; }
   /* Clear of the fixed tab bar, and of the fixed picks bar where a page has one. */

@@ -36,6 +36,22 @@ public class LayoutFrameTests(RunningApp app)
     }
 
     [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task A_signed_out_visitor_and_the_not_found_page_have_the_Discussions_link(int width, int height)
+    {
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
+        foreach (var path in new[] { "/", "/no-such-page-75" })
+        {
+            await page.GotoAsync(app.BaseUrl + path);
+            var talk = page.GetByRole(AriaRole.Contentinfo).GetByRole(AriaRole.Link, new() { Name = "Feedback and issues on GitHub (opens in a new tab)" });
+            await Assertions.Expect(talk).ToHaveAttributeAsync("href", "https://github.com/MrHinsh/GameKnights/discussions");
+            await NoSidewaysScrollAsync(page);
+        }
+        await Shot(page, $"layout-footer-signed-out-{width}.png");
+    }
+
+    [Theory]
     [InlineData(641)]
     [InlineData(768)]
     [InlineData(1024)]
@@ -98,6 +114,13 @@ public class LayoutFrameTests(RunningApp app)
         Assert.True(await bgg.Locator("img").EvaluateAsync<bool>("i => i.complete && i.naturalWidth > 0"), "The BGG logo did not load.");
         var repo = footer.GetByRole(AriaRole.Link, new() { Name = "GameKnights" });
         await Assertions.Expect(repo).ToHaveAttributeAsync("href", "https://github.com/MrHinsh/GameKnights");
+        // #75: feedback, issues and bugs go to the project's Discussions, in a new tab, as its own 44px target.
+        var talk = footer.GetByRole(AriaRole.Link, new() { Name = "Feedback and issues on GitHub (opens in a new tab)" });
+        await Assertions.Expect(talk).ToHaveAttributeAsync("href", "https://github.com/MrHinsh/GameKnights/discussions");
+        await Assertions.Expect(talk).ToHaveAttributeAsync("target", "_blank");
+        await Assertions.Expect(talk).ToHaveAttributeAsync("rel", "noopener noreferrer");
+        Assert.True((await talk.BoundingBoxAsync())!.Height >= 44, "The Discussions link is under 44px tall.");
+        await Assertions.Expect(footer.GetByText("Posts there are public")).ToBeVisibleAsync();
 
         // The footer's links end above the phone's fixed tab bar when scrolled to the bottom.
         await page.EvaluateAsync("() => window.scrollTo(0, document.body.scrollHeight)");
