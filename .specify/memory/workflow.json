@@ -3,6 +3,7 @@
   "$comment": "GameKnights' workflow settings, from docs/adoption-plan.md. Based on nkda-speckit's workflow.default.json; WIP limits, stuck limits, design approval and the feature check were set by Martin (D7).",
   "sharedSource": "../nkda-speckit",
   "docsRoot": "docs/specs",
+  "itemDocs": "artifacts",
   "sliceLayers": [
     "Screen",
     "API",
@@ -17,13 +18,6 @@
   "mergeMethod": "merge",
   "e2eProof": "pwsh -NoProfile -File ./Build.ps1 -Target E2E",
   "operatorOnly": [
-    {
-      "name": "Deploy",
-      "match": [
-        "*Build.ps1*-Target Deploy*"
-      ],
-      "why": "Deploys the site."
-    },
     {
       "name": "Infrastructure plan",
       "match": [
