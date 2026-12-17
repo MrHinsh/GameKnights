@@ -37,6 +37,15 @@ else
     {
         <p class="problem" role="alert">@Error</p>
     }
+    @if (JustCame is not null && Status is { } said)
+    {
+        <p class="nl-toast">@said <button type="button" class="link" disabled="@Busy" @onclick="Undo">Undo</button></p>
+    }
+
+    <BottomSheet Title="Your name first" @bind-Open="NameSheet">
+        <p>No account needed. Give your name once and this browser remembers you; then you're signed up@(ComingTo is { } c ? $" for {NightName(c)}" : "").</p>
+        <JoinName Id="comingname" Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
+    </BottomSheet>
 
     @if (Me is null && SignedIn is null)
     {
@@ -105,6 +114,11 @@ else
     private Guid? Who => SignedIn ?? Me;
 
     private AttendeeNightsView? Nights;
+    /// <summary>The night "I'm coming" was tapped on while this browser had no name: the name sheet signs them up to it (board 17c).</summary>
+    private AttendeeNightView? ComingTo;
+    private bool NameSheet;
+    /// <summary>The night just signed up to from the list, for the message's Undo (board 17c).</summary>
+    private Guid? JustCame;
     private string? Error;
     private string? Status;
     private bool Busy;
@@ -199,7 +213,26 @@ else
                     </div>
                 }
             </div>
-            <a class="button primary" href="@href" aria-label="@($"{(n.NotOpenYet ? "See this night" : "Open this night")}: {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
+            <div class="nl-card-actions">
+                @if (!n.Cancelled && !n.NotOpenYet)
+                {
+                    @* "I'm coming" on each open night (board 17c, FR-313-1): one tap signs up through the existing operation. *@
+                    @if (coming)
+                    {
+                        <span class="nl-coming" data-coming>You're coming ✓</span>
+                        <a class="button" href="@href" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
+                    }
+                    else if (n.Capacity is { } cap && n.Registered >= cap)
+                    {
+                        <span class="pill dark">Full</span>
+                    }
+                    else
+                    {
+                        <button type="button" class="primary nl-im-coming" disabled="@Busy" aria-label="@($"I'm coming: {NightName(n)}")" @onclick="() => ImComing(n)">I'm coming</button>
+                    }
+                }
+                <a class="button @(coming || n.NotOpenYet || n.Cancelled ? "primary" : null)" href="@href" aria-label="@($"{(n.NotOpenYet ? "See this night" : "Open this night")}: {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
+            </div>
         </article>
     };
 
@@ -228,36 +261,111 @@ else
         };
     }
 
-    /// <summary>"I'm new": join with the typed name (names stay unique: the operation says when it is taken).</summary>
-    private async Task Join(string name)
+    /// <summary>"I'm coming" on a card (board 17c): a known viewer signs up at once; a browser with no name gives it first, in a sheet.</summary>
+    private async Task ImComing(AttendeeNightView n)
     {
-        Busy = true;
-        try
+        if (Who is null)
         {
-            var r = await Api.JoinByNameAsync(Link, name);
-            Error = r.Ok ? null : r.Message;
-            if (r.Ok)
-            {
-                await RememberAsync(r.Value!.Id, r.Value.Name);
-                Status = $"Welcome, {r.Value.Name}. Pick a game night.";
-            }
+            ComingTo = n;
+            NameSheet = true;
+            return;
         }
-        finally
-        {
-            Busy = false;
-        }
+
+        await SignUpAsync(n, Who.Value);
     }
 
+    private async Task SignUpAsync(AttendeeNightView n, Guid person) => await Run(async () =>
+    {
+        var r = SignedIn == person ? await Api.RegisterMeAsync(n.GameNightId) : await Api.RegisterExistingAsync(Link, n.GameNightId, person);
+        if (!r.Ok)
+        {
+            return r.Message;
+        }
+
+        JustCame = n.GameNightId;
+        await Reload();
+        Status = n.VotingOpen || n.HostCallOpen
+            ? $"You're coming on {NightName(n)}."
+            : $"You're coming on {NightName(n)}. Voting has closed; you'll be seated with what's left.";
+        return null;
+    });
+
+    /// <summary>The message's Undo: takes the sign-up just made off again.</summary>
+    private async Task Undo() => await Run(async () =>
+    {
+        if (JustCame is not { } night || Who is not { } person)
+        {
+            return null;
+        }
+
+        var r = SignedIn == person ? await Api.WithdrawMeAsync(night) : await Api.WithdrawAsync(Link, night, person);
+        JustCame = null;
+        await Reload();
+        Status = r.Ok ? "Undone: you're not signed up." : null;
+        return r.Ok ? null : r.Message;
+    });
+
+    /// <summary>"I'm new": join with the typed name (names stay unique: the operation says when it is taken).</summary>
+    private async Task Join(string name) => await Run(async () =>
+    {
+        var r = await Api.JoinByNameAsync(Link, name);
+        if (!r.Ok)
+        {
+            return r.Message;
+        }
+
+        await RememberAsync(r.Value!.Id, r.Value.Name);
+        Status = $"Welcome, {r.Value.Name}. Pick a game night.";
+        return await AfterNameAsync();
+    });
+
     /// <summary>A club name picked and confirmed (board 17d).</summary>
-    private async Task JoinKnown(NameSuggestion person)
+    private async Task JoinKnown(NameSuggestion person) => await Run(async () =>
     {
         await RememberAsync(person.Id, person.Name);
         Status = $"Welcome back, {person.Name}.";
-    }
+        return await AfterNameAsync();
+    });
 
     private async Task RememberAsync(Guid id, string name)
     {
         await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, id, "/"));
         Me = id;
         JoinedName = name;
-    }}
+    }
+
+    /// <summary>With a name given from the "I'm coming" sheet, the sign-up it was asked for goes ahead.</summary>
+    private async Task<string?> AfterNameAsync()
+    {
+        NameSheet = false;
+        if (ComingTo is { } night && Me is { } me)
+        {
+            ComingTo = null;
+            var r = await Api.RegisterExistingAsync(Link, night.GameNightId, me);
+            if (!r.Ok)
+            {
+                return r.Message;
+            }
+
+            JustCame = night.GameNightId;
+            await Reload();
+            Status = $"You're coming on {NightName(night)}.";
+        }
+
+        return null;
+    }
+
+    private async Task Run(Func<Task<string?>> action)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            Error = await action();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}
