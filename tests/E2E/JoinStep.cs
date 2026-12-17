@@ -41,19 +41,7 @@ internal static partial class JoinStep
             return;
         }
 
-        // The page can draw again just after it goes live (the remembered view is read then), so the tap is
-        // repeated until Who's coming stays shown.
-        var people = page.Locator(".gn-switch button").Filter(new() { HasTextRegex = new Regex("^Who's coming") });
-        for (var i = 0; i < 5; i++)
-        {
-            await people.ClickAsync();
-            await page.WaitForTimeoutAsync(500);
-            if (await page.Locator(".gn-who").IsVisibleAsync())
-            {
-                return;
-            }
-        }
-
+        await page.Locator(".gn-switch button").Filter(new() { HasTextRegex = new Regex("^Who's coming") }).ClickAsync();
         await Assertions.Expect(page.Locator(".gn-who")).ToBeVisibleAsync();
     }
     /// <summary>On the night page on a phone, a game row's "who" opens its card (board 1c); on desktop cards already show.</summary>

@@ -124,7 +124,7 @@ else
                     }
                     else
                     {
-                        <button class="primary gn-im-coming" disabled="@Busy" @onclick="() => JoinSheet = true">I'm coming</button>
+                        <button class="primary gn-im-coming" disabled="@(Busy || !Live)" @onclick="() => JoinSheet = true">I'm coming</button>
                     }
                     @if (CanHost)
                     {
@@ -177,9 +177,10 @@ else
     }
 
     @* On a phone a Games / Who's coming switch, Games first, remembered per browser (board 1c, FR-305-2, FR-305-3); on desktop both show side by side. *@
+    @* Off until the page is live: a tap on the server-drawn copy, before the circuit is up, has no handler and is lost. *@
     <div class="gn-switch" role="group" aria-label="Show">
-        <button type="button" aria-pressed="@(Show == GamesTab ? "true" : "false")" @onclick="() => ShowAsync(GamesTab)">Games (@View.OfferedGames.Count)</button>
-        <button type="button" aria-pressed="@(Show == PeopleTab ? "true" : "false")" @onclick="() => ShowAsync(PeopleTab)">Who's coming (@View.Participants.Count)</button>
+        <button type="button" aria-pressed="@(Show == GamesTab ? "true" : "false")" disabled="@(!Live)" @onclick="() => ShowAsync(GamesTab)">Games (@View.OfferedGames.Count)</button>
+        <button type="button" aria-pressed="@(Show == PeopleTab ? "true" : "false")" disabled="@(!Live)" @onclick="() => ShowAsync(PeopleTab)">Who's coming (@View.Participants.Count)</button>
     </div>
 
     <div class="gn-grid" data-show="@Show">
@@ -368,7 +369,6 @@ else
     private const string GamesTab = "games";
     private const string PeopleTab = "people";
     private string Show = GamesTab;
-    private bool _showChosen;
     /// <summary>A phone-width screen, read once the page is interactive: the filters then open in a sheet.</summary>
     private bool IsPhone;
     private const int FirstPeople = 25;
@@ -414,12 +414,8 @@ else
                 IsPhone = false;
             }
 
-            // A tap made while the remembered choice was being read wins over it.
-            var remembered = await RememberedChoice.ReadAsync(JS, ShowKey, GamesTab) is PeopleTab ? PeopleTab : GamesTab;
-            if (!_showChosen)
-            {
-                Show = remembered;
-            }
+            // The switch is off until Live, so nothing the viewer taps can come before the remembered choice.
+            Show = await RememberedChoice.ReadAsync(JS, ShowKey, GamesTab) is PeopleTab ? PeopleTab : GamesTab;
 
             Finder = await RememberedChoice.ReadAsync(JS, FiltersKey, new OfferedGameFinder());
             Live = true;
@@ -430,7 +426,6 @@ else
     private async Task ShowAsync(string tab)
     {
         Show = tab;
-        _showChosen = true;
         await RememberedChoice.WriteAsync(JS, ShowKey, tab);
     }
 
