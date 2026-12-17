@@ -50,6 +50,29 @@ public class McpJourneyTests(RunningApp app)
         return (nights[0].GetProperty("gameNightId").GetGuid(), nights[1].GetProperty("gameNightId").GetGuid());
     }
 
+    /// <summary>#114 SC-004a: get_my_emails gives today's My messages list: kinds, order, help and when.</summary>
+    [Fact]
+    public async Task get_my_emails_gives_todays_My_messages_list()
+    {
+        await using var client = await ConnectAsync("Ellis Player");
+        var answer = await CallAsync(client, "get_my_emails");
+        var rows = (answer.ValueKind == JsonValueKind.Array ? answer : answer.GetProperty("result")).EnumerateArray().ToList();
+        string? Text(JsonElement row, string name) => row.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        Assert.Equal(
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            rows.Select(r => Text(r, "kind")));
+        Assert.Equal(
+            ["When the Host call opens and hosts can put games forward", "When sign-up and picks open", "Only where voting's close is scheduled", null, null,
+             "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
+             "If a night you're coming to moves to another date", "If you become an organiser or step down", "Organisers: when a member says which name on the list is theirs"],
+            rows.Select(r => Text(r, "help")));
+        Assert.Equal(
+            ["When it opens", "When it opens", "When an organiser publishes", "When it happens", "When it happens", "When it happens", "When it happens", "When it happens"],
+            rows.Where((_, i) => i is < 2 or > 4).Select(r => Text(r, "when")));
+        Assert.All(rows.Skip(2).Take(3), r => Assert.Matches("^(.+ before the close|The club doesn't send this reminder)$", Text(r, "when")!));
+    }
+
     [Fact]
     public async Task An_account_holder_lists_nights_and_registers_and_withdraws()
     {
