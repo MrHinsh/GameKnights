@@ -7,7 +7,8 @@ Code: `src/Notifications/` ([README](../../../src/Notifications/README.md)). Beh
 
 Messages, each account holder's choices of which messages they get and how (email, browser notification or both),
 browser push subscriptions, and the club's email setup. It handles other systems' domain events and is called by
-none.
+none. It reads the club's phase schedule from GameNights (`IGameNightQueries.GetClubPhaseScheduleAsync`, #117), not
+from Membership.
 
 Not here: browser notifications for people without an account, default reminder times, organiser messages to the
 club, and messages for reserves or day-of changes (Feature issues #13 and #14).

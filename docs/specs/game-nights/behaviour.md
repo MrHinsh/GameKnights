@@ -54,11 +54,12 @@ A single night outside any series. It uses the club's times, venue, limit and ph
 ## A night's table building strategy
 
 - A night's table building strategy is fixed when it opens: its own, its series', or the club's default as it is then.
-  A later change to the club's default reaches only nights opened after it.
-- Nights opened before every night stored one are given the club's default once, at start-up, by the upgrade step
-  `FillNightTableBuilding`: only open nights with none, whatever their date; a stored strategy, and closed or
-  cancelled nights, are never changed, and running it again changes nothing. Seating builds a night whose strategy it
-  does not offer By hand.
+  A later change to the club's default reaches only nights opened after it. Seating fixes and keeps it (#117); a night
+  stores only a strategy an organiser chose.
+- Nights opened before Seating fixed them are given one once, at start-up, by Seating's upgrade step
+  `FillNightTableBuilding`: the night's stored strategy, else the club's default; only open nights, whatever their
+  date; closed or cancelled nights are never changed, and running it again changes nothing. Seating builds a night
+  whose strategy it does not offer By hand.
 
 ## Night control
 

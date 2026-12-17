@@ -123,11 +123,18 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **Upgrade steps:** a capability fills values its older data lacks with an `IUpgradeStep` (SharedKernel), run once
   per start after the database is made and before seeding, each in its own scope, before the workers start. A step
   only fills empty values, so a second run changes nothing, and it writes only its own capability's data, reading
-  others through their query contracts: `FillNightTableBuilding` (GameNights) and `FreezeOpenNightPolicies`
-  (Seating).
+  others through their query contracts: `FillNightTableBuilding` and `FreezeOpenNightPolicies` (Seating), and the
+  copy-first steps of #117 (`CopyClubTableBuildingDefaults` in Seating, `CopyClubSelectionDefaults` in Selection,
+  `CopyClubPhaseSchedule` in GameNights), which copy each value from Membership's club settings once.
+- **Club defaults have owners (#117):** Seating holds the club's points per rank, default table building strategy
+  and newcomer nights (`ClubTableBuildingDefaults`); Selection the default selection mode (`ClubSelectionDefaults`);
+  GameNights the phase schedule (`ClubPhaseSchedule`). Each owner has a query and a set use case; Club defaults
+  (`ClubDefaultsScreen`) checks every value, then writes each owner, then Membership, whose columns are kept and
+  still written until a later release drops them. No module but the owner reads these values from `ClubSettingsDto`;
+  a boundary test checks it.
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
-  each kept draft stores the rule data it was built with. Seating never reads the club's default strategy
-  (`ClubSettingsDto.TableBuilding`); a boundary test checks it.
+  each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens
+  (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with

@@ -31,7 +31,9 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   new series or one-off night).
 - An optional table limit and an optional attendee limit; none by default.
 - An optional phase schedule; with none, every phase closes by hand.
-- The selection mode, the table building strategy Build tables opens with, and the points per rank.
+- The selection mode, the table building strategy Build tables opens with, and the points per rank. These, the phase
+  schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
+  value before writing any, writes each owner, then keeps Membership's copy up to date.
 - How many first nights someone counts as new (default 3).
 - Which placement rules are on and their order.
 - The welcome page's text, links, cost and map link.
