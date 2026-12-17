@@ -66,6 +66,27 @@ public sealed class NameSuggestTests(ApiApp app) : IClassFixture<ApiApp>
 
     [Fact]
     [Covers("GET", "/api/n/{link}/people/suggest")]
+    public async Task Only_name_only_members_are_suggested_never_an_account_holder_or_a_merged_name()
+    {
+        // FR-101-4: suggestions are the club's name-only members alone. No hide flag exists; these are the people never shown.
+        var (_, accountId) = await app.NewAccountAsync("quillon.account@example.test", "Quillon Account");
+        var added = await app.Anonymous.Post($"{Link}/people", new { name = "Quillon Nameonly" }).Ok<JsonElement>();
+        var nameOnly = added.GetProperty("id").GetGuid();
+        var merged = (await app.Anonymous.Post($"{Link}/people", new { name = "Quillon Merged" }).Ok<JsonElement>()).GetProperty("id").GetGuid();
+
+        var before = await app.Anonymous.Get($"{Link}/people/suggest?q=Quil").Ok<JsonElement>();
+        Assert.Contains(before.EnumerateArray(), h => h.GetProperty("id").GetGuid() == merged);
+
+        await app.Organiser.Post($"/api/people/{merged}/merge", new { accountId }).Ok();
+        var hits = (await app.Anonymous.Get($"{Link}/people/suggest?q=Quil").Ok<JsonElement>()).EnumerateArray()
+            .Select(h => (Id: h.GetProperty("id").GetGuid(), Name: h.GetProperty("name").GetString())).ToList();
+
+        Assert.Equal([(nameOnly, "Quillon Nameonly")], hits);
+        Assert.DoesNotContain(hits, h => h.Id == accountId || h.Id == merged);
+    }
+
+    [Fact]
+    [Covers("GET", "/api/n/{link}/people/suggest")]
     public async Task An_unknown_link_is_not_found()
     {
         await app.Anonymous.Get("/api/n/not-a-link/people/suggest?q=Fr").Refused(HttpStatusCode.NotFound, "link-invalid");
