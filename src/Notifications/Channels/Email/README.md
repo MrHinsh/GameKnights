@@ -60,7 +60,7 @@ For development only, from configuration (the `Email` section), which Aspire swi
 
 - **Extension point interface:** `INotificationChannel` in `GameKnights.Notifications.Contracts`.
 - **Phases:** none.
-- **Messages:** sends Notifications' messages (`NominationsOpen`, `VotingOpen`, `VotingClosesSoon`, `TablesPublished`, `SeatChanged`, `NightCancelled`, `NightMoved`, `RoleChanged`); adds none.
+- **Messages:** sends whatever Notifications queues: the phase messages the night's strategies declare (`NominationsOpen`, `VotingOpen`, `VotingClosesSoon`, `VotingClosesSoon2`, `VotingClosesSoon3`) and Notifications' own (`TablesPublished`, `SeatChanged`, `NightCancelled`, `NightMoved`, `RoleChanged`, `NameClaimed`); adds none.
 - **Data:** none of its own; channel choices are Notifications' data.
 - **Projects:** `GameKnights.Notifications.Channels.Email` (core). No `.Razor` or `.Mcp` project.
 - **Status:** built.

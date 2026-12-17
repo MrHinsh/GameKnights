@@ -61,9 +61,9 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 
 ## Technical
 
-- **Extension point interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`. `Stages` names the strategy for each stage.
-- **Phases:** Host call, then Voting. Each comes from its stage's strategy; their timings are still fixed in Selection.
-- **Messages:** none of its own.
+- **Extension point interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`. `Stages` names the strategy for each stage; `Phases` lists the night's phases in order.
+- **Phases:** declared here (`Phases`): `HostCall`, run by host selection, then `Voting`, run by participant choice. Selection sets up a night's phases from this list and takes no other phase name; the ids are the stored values and the names on the API and MCP, so they never change (#114). Their times come from the night's phase schedule.
+- **Messages:** none of its own: each phase's messages are declared by the strategy that runs it (Volunteer: nominations open; RankedChoice: voting open and its three "closes soon" reminders).
 - **Data:** none of its own.
 - **Projects:** `GameKnights.Selection.Modes.Democracy` (core). No `.Razor` or `.Mcp` project.
 - **Status:** built.

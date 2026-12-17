@@ -28,13 +28,6 @@ public enum MessageChannel
     Browser,
 }
 
-/// <summary>The two phases a game night's messages follow.</summary>
-public enum PhaseKind
-{
-    HostCall,
-    Voting,
-}
-
 /// <summary>A member's email on/off per message kind (data-model.md ChannelPreference). Everything is on by default.</summary>
 public sealed class ChannelPreference
 {
@@ -137,15 +130,6 @@ public sealed class Message
 /// <summary>Which message an event sends, and who gets it.</summary>
 public static class MessageRules
 {
-    /// <summary>Opening sends "nominations open" or "voting open"; only voting has a "closes soon".</summary>
-    public static MessageKind? ForPhase(PhaseKind phase, bool closingSoon, int reminder = 1) => (phase, closingSoon) switch
-    {
-        (PhaseKind.HostCall, false) => MessageKind.NominationsOpen,
-        (PhaseKind.Voting, false) => MessageKind.VotingOpen,
-        (PhaseKind.Voting, true) => reminder switch { >= 3 => MessageKind.VotingClosesSoon3, 2 => MessageKind.VotingClosesSoon2, _ => MessageKind.VotingClosesSoon },
-        _ => null,
-    };
-
     /// <summary>The candidates who want this kind as a browser notification, each once, in order.</summary>
     public static IReadOnlyList<PersonId> BrowserRecipients(MessageKind kind, IEnumerable<PersonId> candidates, IEnumerable<ChannelPreference> preferences)
     {

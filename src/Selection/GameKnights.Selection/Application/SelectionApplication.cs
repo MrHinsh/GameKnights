@@ -42,12 +42,8 @@ public interface ISelectionRepository
 
 internal static class SelectionMap
 {
-    public static PhaseKindDto ToDto(this PhaseKind k) => k == PhaseKind.Voting ? PhaseKindDto.Voting : PhaseKindDto.HostCall;
-
-    public static PhaseKind ToDomain(this PhaseKindDto k) => k == PhaseKindDto.Voting ? PhaseKind.Voting : PhaseKind.HostCall;
-
     public static PhaseDto ToDto(this Phase p, DateTimeOffset now) =>
-        new(p.Kind.ToDto(), p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
+        new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
 
     public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault);
 
@@ -112,9 +108,43 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
             return taken;
         }
 
-        var snapshot = NightSettings.Take(night, SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct)), clock.GetUtcNow());
+        var snapshot = NightSettings.Take(night, await ClubNowAsync(ct), clock.GetUtcNow());
         return await repo.AddNightSettingsOnceAsync(snapshot, ct);
     }
+
+    /// <summary>The night's snapshot if it has one, else the club's current settings; stores nothing.</summary>
+    public async Task<SelectionClubSettings> PeekAsync(GameNightId night, CancellationToken ct) =>
+        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await ClubNowAsync(ct);
+
+    /// <summary>The club's current settings as Selection reads them.</summary>
+    public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>
+        SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct));
+}
+
+/// <summary>
+/// A night's phase list: the phases its selection mode (the one in the night's settings snapshot) declares, in order. A
+/// mode no longer offered gives way to the default mode's list.
+/// </summary>
+public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegistry<ISelectionMode> modes)
+{
+    /// <summary>
+    /// The night's list, from its settings snapshot. Only opening the night takes the snapshot (<paramref name="take"/>);
+    /// reading a night that has none uses the club's current settings and stores nothing.
+    /// </summary>
+    public async Task<IReadOnlyList<ModePhase>> ForNightAsync(GameNightId night, CancellationToken ct, bool take = false) =>
+        Of(take ? await snapshots.GetAsync(night, ct) : await snapshots.PeekAsync(night, ct));
+
+    public IReadOnlyList<ModePhase> Of(SelectionClubSettings club) => Mode(club.Mode).Phases(club);
+
+    /// <summary>The club's current settings as Selection reads them, for what no night has yet (the My messages list).</summary>
+    public Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) => snapshots.ClubNowAsync(ct);
+
+    public ISelectionMode Mode(string name) =>
+        modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? modes.Get(new SelectionClubSettings().Mode);
+
+    /// <summary>The stored phases in the order the list gives them; a phase the list doesn't name comes last.</summary>
+    public static IEnumerable<Phase> InOrder(IEnumerable<Phase> phases, IReadOnlyList<ModePhase> list) =>
+        phases.OrderBy(p => list.ToList().FindIndex(m => m.Id == p.Kind) is var i and >= 0 ? i : int.MaxValue);
 }
 
 /// <summary>When a game night opens, snapshot the club's Selection settings for it (FR-040, FR-021a; T101).</summary>
@@ -125,26 +155,32 @@ public sealed class TakeNightSettings(NightSettingsSnapshot snapshots) : IDomain
 }
 
 /// <summary>Shared look-ups used by several Selection use cases.</summary>
-public sealed class SelectionContext(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock)
+public sealed class SelectionContext(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock, NightPhaseList phaseList)
 {
     public DateTimeOffset Now => clock.GetUtcNow();
+
+    public NightPhaseList PhaseList => phaseList;
 
     public async Task<bool> IsOrganiserAsync(PersonId? person, CancellationToken ct) =>
         person is { } p && await membership.GetRoleAsync(p, ct) == RoleDto.Organiser;
 
-    public async Task<Phase?> PhaseAsync(GameNightId night, PhaseKind kind, CancellationToken ct) =>
-        (await repo.GetPhasesAsync(night, ct)).FirstOrDefault(p => p.Kind == kind);
+    /// <summary>The night's phase run by a stage (the first, if the mode gives it more than one); null when it has none.</summary>
+    public async Task<Phase?> PhaseAsync(GameNightId night, SelectionStage stage, CancellationToken ct)
+    {
+        var id = (await phaseList.ForNightAsync(night, ct)).FirstOrDefault(p => p.RunBy == stage)?.Id;
+        return id is null ? null : (await repo.GetPhasesAsync(night, ct)).FirstOrDefault(p => p.Kind == id);
+    }
 
     public static IReadOnlySet<GameId> Offered(IEnumerable<Nomination> nominations) =>
         nominations.Where(n => !n.Withdrawn).Select(n => n.GameId).ToHashSet();
 }
 
 /// <summary>
-/// When a game night opens, set up its phases from the times it was opened with (FR-009). Nothing is
-/// scheduled in code: a phase with no time closes when the organiser closes it, and the phase after it
-/// opens then. The host call opens at once unless the schedule says when.
+/// When a game night opens, set up the phases its selection mode declares, in order, from the times it was opened
+/// with (FR-009). Nothing is scheduled in code: a phase with no time closes when the organiser closes it, and the phase
+/// after it opens then. The first phase opens at once unless the schedule says when.
 /// </summary>
-public sealed class SetUpPhases(ISelectionRepository repo) : IDomainEventHandler<GameNightOpened>
+public sealed class SetUpPhases(ISelectionRepository repo, NightPhaseList phaseList) : IDomainEventHandler<GameNightOpened>
 {
     public async Task HandleAsync(GameNightOpened e, CancellationToken cancellationToken)
     {
@@ -154,12 +190,18 @@ public sealed class SetUpPhases(ISelectionRepository repo) : IDomainEventHandler
         }
 
         PhaseTimesDto? Times(string phase) => e.Phases?.FirstOrDefault(p => p.Phase == phase);
-        var hostCall = Times(nameof(PhaseKind.HostCall));
-        var voting = Times(nameof(PhaseKind.Voting));
-        var hostOpens = hostCall?.OpensAt ?? e.OccurredAt;
-        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.HostCall, hostOpens, hostCall?.ClosesAt, hostCall?.RemindMinutesBefore));
-        // Voting opens at its own time, else when the host call closes: at its scheduled close, or by hand.
-        repo.AddPhase(Phase.Create(e.GameNightId, PhaseKind.Voting, voting?.OpensAt ?? hostCall?.ClosesAt, voting?.ClosesAt, voting?.RemindMinutesBefore));
+        var first = true;
+        DateTimeOffset? beforeCloses = null;
+        foreach (var phase in await phaseList.ForNightAsync(e.GameNightId, cancellationToken, take: true))
+        {
+            var times = Times(phase.Id);
+            // Each phase opens at its own time, else when the one before it closes: at its scheduled close, or by hand.
+            var opens = times?.OpensAt ?? (first ? e.OccurredAt : beforeCloses);
+            repo.AddPhase(Phase.Create(e.GameNightId, phase.Id, opens, times?.ClosesAt, times?.RemindMinutesBefore));
+            beforeCloses = times?.ClosesAt;
+            first = false;
+        }
+
         await repo.SaveAsync(cancellationToken);
     }
 }
@@ -190,7 +232,7 @@ public sealed class RankOfferedGames(
                 return Refuse.Forbidden("not-yours", "You can only change your own votes.");
             }
 
-            var voting = await context.PhaseAsync(nightId, PhaseKind.Voting, ct);
+            var voting = await context.PhaseAsync(nightId, SelectionStage.ParticipantChoice, ct);
             if (voting is null || !voting.IsOpen(context.Now))
             {
                 return voting is not null && voting.StateAt(context.Now) == PhaseState.Pending
@@ -277,7 +319,7 @@ public sealed class Nominate(
         var role = await membership.GetRoleAsync(host, ct);
         // A name-only member is a member with no account, and may host (decided 2026-12-09).
         var isMember = role is not null || await people.GetAsync(host, ct) is { Kind: PersonKindDto.NameOnly };
-        var hostCall = await context.PhaseAsync(request.NightId, PhaseKind.HostCall, ct);
+        var hostCall = await context.PhaseAsync(request.NightId, SelectionStage.HostSelection, ct);
         var mayHost = chosen.HostSelection.MayHost(
             new HostCandidate(isMember, role == RoleDto.Organiser, forMember || proxy || (hostCall is not null && hostCall.IsOpen(context.Now))), chosen.Club);
         if (mayHost is not null)
@@ -328,7 +370,7 @@ public sealed class Nominate(
             return Refuse.Forbidden("not-yours", "You can only withdraw your own nominations.");
         }
 
-        var voting = await context.PhaseAsync(nightId, PhaseKind.Voting, ct);
+        var voting = await context.PhaseAsync(nightId, SelectionStage.ParticipantChoice, ct);
         if (!isOrganiser && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
         {
             return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
@@ -399,7 +441,7 @@ public sealed class Nominate(
             return Refuse.Forbidden("not-yours", "You can only change your own nominations.");
         }
 
-        var voting = await context.PhaseAsync(nightId, PhaseKind.Voting, ct);
+        var voting = await context.PhaseAsync(nightId, SelectionStage.ParticipantChoice, ct);
         if (!isOrganiser && !afterVoting && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
         {
             return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
@@ -431,27 +473,30 @@ public sealed class Nominate(
 /// </summary>
 public sealed class ControlPhases(ISelectionRepository repo, SelectionContext context) : IControlPhases
 {
-    public Task<Result<PhaseDto>> CloseAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct) =>
+    public Task<Result<PhaseDto>> CloseAsync(GameNightId nightId, string kind, PersonId organiser, CancellationToken ct) =>
         Change(nightId, kind, organiser, "Closed", p => p.CloseNow(context.Now), ct);
 
-    public Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
+    public Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, string kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
         Change(nightId, kind, organiser, "Extended", p => p.Extend(context.Now, until), ct);
 
-    public Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
+    public Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, string kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct) =>
         Change(nightId, kind, organiser, "Reopened", p => p.Reopen(context.Now, until), ct);
 
-    public Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct) =>
+    public Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, string kind, PersonId organiser, CancellationToken ct) =>
         Change(nightId, kind, organiser, "Opened", p => p.OpenNow(context.Now), ct);
 
-    private async Task<Result<PhaseDto>> Change(GameNightId nightId, PhaseKindDto kind, PersonId organiser, string change, Func<Phase, Refusal?> apply, CancellationToken ct)
+    private async Task<Result<PhaseDto>> Change(GameNightId nightId, string kind, PersonId organiser, string change, Func<Phase, Refusal?> apply, CancellationToken ct)
     {
         if (!await context.IsOrganiserAsync(organiser, ct))
         {
             return Refuse.Forbidden("organisers-only", "Only organisers can change phases.");
         }
 
+        // A name is checked against the night's mode's phase list (FR-003); the change is made and audited under its id.
+        var list = await context.PhaseList.ForNightAsync(nightId, ct);
+        var id = ModePhase.Find(list, kind);
         var phases = await repo.GetPhasesAsync(nightId, ct);
-        var phase = phases.FirstOrDefault(p => p.Kind == kind.ToDomain());
+        var phase = id is null ? null : phases.FirstOrDefault(p => p.Kind == id);
         if (phase is null)
         {
             return Refuse.NotFound("phase-not-found", "That phase doesn't exist for this game night.");
@@ -465,7 +510,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         // The phase after this one opens when this one closes; a moved close moves an opening that followed it.
-        var next = phases.Where(p => p.Kind > phase.Kind).OrderBy(p => p.Kind).FirstOrDefault();
+        var next = NightPhaseList.InOrder(phases, list).SkipWhile(p => p != phase).Skip(1).FirstOrDefault();
         if (next is not null && next.StateAt(context.Now) == PhaseState.Pending)
         {
             if (change == "Closed")
@@ -478,7 +523,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
             }
         }
 
-        repo.Outbox.Add(new PhaseChanged(nightId, kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
+        repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
         await repo.SaveAsync(ct);
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
@@ -488,7 +533,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
 /// open, or not yet opened, closes then. Each close is audited with PhaseChanged; no "voting closed" or "voting open"
 /// message goes out, as the tables published message is the one people get. Publishing again changes nothing.
 /// </summary>
-public sealed class LockPhases(ISelectionRepository repo, TimeProvider? clock = null) : ILockPhases
+public sealed class LockPhases(ISelectionRepository repo, NightPhaseList phaseList, TimeProvider? clock = null) : ILockPhases
 {
     public async Task LockAsync(GameNightId nightId, CancellationToken ct)
     {
@@ -508,11 +553,11 @@ public sealed class LockPhases(ISelectionRepository repo, TimeProvider? clock = 
     {
         var now = (clock ?? TimeProvider.System).GetUtcNow();
         var changed = false;
-        foreach (var phase in (await repo.GetPhasesAsync(nightId, ct)).OrderBy(p => p.Kind))
+        foreach (var phase in NightPhaseList.InOrder(await repo.GetPhasesAsync(nightId, ct), await phaseList.ForNightAsync(nightId, ct)).ToList())
         {
             if (phase.CloseForPublishedTables(now))
             {
-                repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind.ToDto(), "Closed", phase.ClosesAt, actor) { OccurredAt = now });
+                repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind, "Closed", phase.ClosesAt, actor) { OccurredAt = now });
                 changed = true;
             }
 
@@ -542,9 +587,9 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
             {
                 IDomainEvent e = a switch
                 {
-                    PhaseAnnouncement.Opened => new PhaseOpened(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt) { OccurredAt = now },
+                    PhaseAnnouncement.Opened => new PhaseOpened(phase.GameNightId, phase.Kind, phase.ClosesAt) { OccurredAt = now },
                     PhaseAnnouncement.ClosingSoon => ClosingSoon(phase, now),
-                    _ => new PhaseClosed(phase.GameNightId, phase.Kind.ToDto()) { OccurredAt = now },
+                    _ => new PhaseClosed(phase.GameNightId, phase.Kind) { OccurredAt = now },
                 };
                 repo.Outbox.Add(e);
                 count++;
@@ -560,22 +605,32 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
     {
         var number = Math.Max(1, phase.ReminderNumber(now));
         var minutes = phase.ReminderMinutes.Count >= number ? phase.ReminderMinutes[number - 1] : (int?)null;
-        return new PhaseClosingSoon(phase.GameNightId, phase.Kind.ToDto(), phase.ClosesAt!.Value, number, minutes) { OccurredAt = now };
+        return new PhaseClosingSoon(phase.GameNightId, phase.Kind, phase.ClosesAt!.Value, number, minutes) { OccurredAt = now };
     }
 }
 
-public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots) : ISelectionQueries
+public sealed class SelectionQueries(
+    ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots, NightPhaseList phaseList, PhaseMessageOwners messages) : ISelectionQueries
 {
     public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.GetAsync(night, ct);
 
     public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetPhasesAsync(night, ct)).OrderBy(p => p.Kind).Select(p => p.ToDto(clock.GetUtcNow())).ToList();
+        NightPhaseList.InOrder(await repo.GetPhasesAsync(night, ct), await phaseList.ForNightAsync(night, ct)).Select(p => p.ToDto(clock.GetUtcNow())).ToList();
+
+    public Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) => phaseList.ForNightAsync(night, ct);
+
+    public async Task<IReadOnlyList<(string Phase, PhaseMessage Message)>> GetPhaseMessagesAsync(GameNightId? night, CancellationToken ct) =>
+        messages.For(night is { } n ? await snapshots.GetAsync(n, ct) : await phaseList.ClubNowAsync(ct));
+
+    /// <summary>The id of the phase the night's participant choice runs.</summary>
+    private async Task<string?> ChoicePhaseAsync(GameNightId night, CancellationToken ct) =>
+        (await phaseList.ForNightAsync(night, ct)).FirstOrDefault(p => p.RunBy == SelectionStage.ParticipantChoice)?.Id;
 
     public async Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct)
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
-        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct));
+        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
         return nominations.GroupBy(n => n.GameId)
             .Select(g => new OfferedGameDto(
                 g.Key,
@@ -595,7 +650,7 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, CancellationToken ct)
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn);
-        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct));
+        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
     }
 }
 

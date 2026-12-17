@@ -88,6 +88,11 @@ The club link's host call passes Selection who acts and how: the person signed i
 is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the
 sample and sheet seeds as the app (System), so every nomination is audited with its channel.
 
+The composed screens and the seeds name a night's phases by Democracy's phase ids (`Democracy.HostCall`,
+`Democracy.Voting`), never their own strings; Night control checks a phase name against the night's phase list
+from Selection (#114). The API client's screen views still compare the ids as strings, as the client may reference
+only Contracts and the SharedKernel.
+
 ## Related
 
 - Design history: [docs/archive/design.md](../../archive/design.md) (Information architecture; Navigation: layout

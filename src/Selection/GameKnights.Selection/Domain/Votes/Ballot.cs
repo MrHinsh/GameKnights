@@ -70,14 +70,15 @@ public sealed class Ballot
     /// <summary>
     /// The ballots that count (FR-016a): every cast ballot, and for each host who has not cast one,
     /// a default of their own active nominations, preferred first. Once a host saves picks, their own ballot replaces it.
-    /// A night never opened for voting counts only the ballots cast (SC-005). Opening a night sets up its HostCall and Voting
-    /// phases together (SetUpPhases), so the only nights with no Voting phase are those the club import brought in.
+    /// A night never opened for voting counts only the ballots cast (SC-005): <paramref name="choicePhase"/> is the id of the phase its
+    /// participant choice runs. Opening a night sets up all its phases together (SetUpPhases), so the only nights without that
+    /// phase are those the club import brought in.
     /// </summary>
     public static IReadOnlyList<Ballot> WithHostDefaults(
         GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations,
-        IEnumerable<Phase> phases)
+        IEnumerable<Phase> phases, string? choicePhase)
     {
-        if (!phases.Any(p => p.Kind == PhaseKind.Voting))
+        if (choicePhase is null || !phases.Any(p => p.Kind == choicePhase))
         {
             return cast;
         }

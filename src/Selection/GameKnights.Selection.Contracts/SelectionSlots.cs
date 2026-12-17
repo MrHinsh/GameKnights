@@ -24,6 +24,9 @@ public sealed record SelectionStages(string HostSelection, string GameOffering, 
 public interface ISelectionMode : IOption
 {
     SelectionStages Stages(SelectionClubSettings club);
+
+    /// <summary>The night's phases, in the order they run, each named by its id and with the stage that runs it.</summary>
+    IReadOnlyList<ModePhase> Phases(SelectionClubSettings club);
 }
 
 /// <summary>Who is asking to host, as host selection sees them.</summary>
@@ -32,6 +35,9 @@ public sealed record HostCandidate(bool IsMember, bool IsOrganiser, bool HostCal
 /// <summary>Slot: who hosts a game night.</summary>
 public interface IHostSelectionPolicy : IOption
 {
+
+    /// <summary>The member messages this option sends for the phase it runs; none unless it declares some.</summary>
+    IReadOnlyList<PhaseMessage> Messages => [];
     /// <summary>Null when the person may nominate games now; otherwise why not.</summary>
     Refusal? MayHost(HostCandidate candidate, SelectionClubSettings club);
 }
@@ -48,6 +54,9 @@ public sealed record NewOffer(int MinPlayers, int MaxPlayers, bool Preferred);
 /// <summary>Slot: which games are offered for a night, and the rules for offering them.</summary>
 public interface IGameOfferingPolicy : IOption
 {
+
+    /// <summary>The member messages this option sends for the phase it runs; none unless it declares some.</summary>
+    IReadOnlyList<PhaseMessage> Messages => [];
     /// <summary>A host offers a game; <paramref name="hostsActive"/> are the host's other offers for the night.</summary>
     Result<NewOffer> Offer(
         IReadOnlyList<OfferState> hostsActive, GameId game, PlayerRange bgg, int? min, int? max, bool preferred, SelectionClubSettings club);
@@ -67,6 +76,9 @@ public interface IGameOfferingPolicy : IOption
 /// <summary>Slot: how participants say what they want to play.</summary>
 public interface IParticipantChoicePolicy : IOption
 {
+
+    /// <summary>The member messages this option sends for the phase it runs; none unless it declares some.</summary>
+    IReadOnlyList<PhaseMessage> Messages => [];
     /// <summary>Null when the choice is valid; otherwise why not.</summary>
     Refusal? Validate(
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,

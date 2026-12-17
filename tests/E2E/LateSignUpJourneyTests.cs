@@ -21,8 +21,8 @@ public class LateSignUpJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             var sp = scope.ServiceProvider;
             var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
             var phases = sp.GetRequiredService<IControlPhases>();
-            await phases.CloseAsync(app.CurrentNight, PhaseKindDto.HostCall, organiser, ct);
-            await phases.CloseAsync(app.CurrentNight, PhaseKindDto.Voting, organiser, ct);
+            await phases.CloseAsync(app.CurrentNight, "HostCall", organiser, ct);
+            await phases.CloseAsync(app.CurrentNight, "Voting", organiser, ct);
         }
 
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 390, Height = 844 } })).NewPageAsync();

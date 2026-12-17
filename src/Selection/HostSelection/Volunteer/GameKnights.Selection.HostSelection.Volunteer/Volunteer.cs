@@ -23,6 +23,15 @@ public sealed class Volunteer : IHostSelectionPolicy
 
     public Type SettingsType => typeof(VolunteerSettings);
 
+    /// <summary>"Nominations open", when the phase it runs (the host call) opens.</summary>
+    public IReadOnlyList<PhaseMessage> Messages { get; } =
+    [
+        new("NominationsOpen", PhaseMessageTrigger.Opened,
+            "Nominations are open for {day}",
+            "Hosting a game at {club} on {day}? Nominate what you'll bring{?by} by {by}{/by}.",
+            "Nominate games", PhaseMessageLink.Nominate,
+            "Nominations open", "When the Host call opens and hosts can put games forward", 0),
+    ];
     public Refusal? MayHost(HostCandidate candidate, SelectionClubSettings club)
     {
         if (!candidate.IsMember)

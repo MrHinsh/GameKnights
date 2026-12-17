@@ -46,8 +46,12 @@ a Democracy night runs.
 
 - Selection owns each phase's times and state. The minute worker announces phases that open or close on a schedule
   and sends "closes soon" reminders; it never closes a phase that closes by hand.
-- When a phase opens or closes, Notifications sends "nominations open" and "voting open". A reopened phase is not
-  announced again.
+- A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
+  the host call, then voting). A night whose mode is no longer offered gets the default mode's phases.
+- Each stage strategy declares the messages for the phase it runs: open host call declares "nominations open",
+  ranked choice "voting open" and the three "voting closes soon" reminders. When a phase opens or a reminder falls
+  due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
+  strategies declaring one message kind stop the app at start-up.
 - Live vote counts reach open pages through the live-updates port.
 
 ## Settings

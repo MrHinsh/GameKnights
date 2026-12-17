@@ -74,7 +74,7 @@ public class MemberSettingsTests
     public async Task An_organiser_turns_off_a_members_email_and_it_is_audited_as_theirs()
     {
         var repo = new Notifications();
-        var preferences = new ChannelPreferences(repo);
+        var preferences = new ChannelPreferences(repo, selection: new GameKnights.Tests.Unit.Notifications.DemocracyMessages());
         var member = PersonId.New();
 
         var set = await new SetMemberEmails(preferences, repo, TimeProvider.System)

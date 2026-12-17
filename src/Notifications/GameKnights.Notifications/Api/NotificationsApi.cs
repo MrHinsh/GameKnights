@@ -68,7 +68,7 @@ public static class NotificationsApi
             : ApiResult<IReadOnlyList<ChannelSettingView>>.Fail(set.Refusal!);
     }
 
-    private static List<ChannelSettingView> View(IReadOnlyList<ChannelSettingDto> s) => s.Select(x => new ChannelSettingView(x.Kind, x.Label, x.On, x.Browser, x.When)).ToList();
+    private static List<ChannelSettingView> View(IReadOnlyList<ChannelSettingDto> s) => s.Select(x => new ChannelSettingView(x.Kind, x.Label, x.On, x.Browser, x.When, x.Help)).ToList();
 
     private static ApiResult<IReadOnlyList<ChannelSettingView>> SignIn() =>
         ApiResult<IReadOnlyList<ChannelSettingView>>.Fail("sign-in-required", "Sign in to choose your emails.");
