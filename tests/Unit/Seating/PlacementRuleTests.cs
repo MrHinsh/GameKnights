@@ -1,3 +1,13 @@
+using GameKnights.GameNights.Application;
+using GameKnights.GameNights.Domain;
+using GameKnights.Membership.Contracts;
+using GameKnights.Seating.Application;
+using GameKnights.Seating.Domain;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel.Events;
+using GameKnights.SharedKernel.Options;
+using GameKnights.Tests.Fakes;
+using Microsoft.Extensions.Time.Testing;
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.PlacementRules.KeepApart;
 using GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables;
@@ -114,5 +124,105 @@ public class PlacementRuleTests
         var proposal = new Stv().Propose(Input());
 
         Assert.DoesNotContain(proposal.Tables, t => t.Seats.Contains(Ann) && t.Seats.Contains(Ben));
+    }
+}
+
+/// <summary>
+/// #55 WP1 (research.md R6): one place decides stored versus live newcomers. Worked out now is exactly today's rule
+/// (marks, the first nights with the limit now, less those marked not new); a proposal's stored set wins when given.
+/// </summary>
+public class NewcomersSplitTests
+{
+    private readonly InMemoryGameNights _nights = new();
+    private readonly FakeMembership _membership = new();
+    private readonly Settings _settings = new();
+    private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+    private readonly PersonId _organiser = PersonId.New(), _ann = PersonId.New(), _ben = PersonId.New(), _cat = PersonId.New();
+    private readonly ManagePlacementRules _rules;
+    private readonly GameNightId _night;
+
+    public NewcomersSplitTests()
+    {
+        _membership.Roles[_organiser] = RoleDto.Organiser;
+        _membership.Settings = new ClubSettingsDto(
+            "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 0, 15, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, NewcomerNights: 1);
+        var night = GameNight.Schedule(new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null);
+        _nights.Add(night);
+        _night = night.Id;
+        foreach (var p in new[] { _ann, _ben })
+        {
+            night.Register(p, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false);
+        }
+
+        _membership.Marks[_cat] = true;
+        _membership.Marks[_ben] = false;
+        _rules = new ManagePlacementRules(_settings, _membership, new GameNightQueries(_nights, _membership, _clock), new NoSelection(), new NoGames(),
+            new OptionRegistry<IPlacementRule>([new GameKnights.Seating.PlacementRules.KeepApart.KeepApart()]), _clock);
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Worked_out_now_is_todays_rule()
+    {
+        var computed = await _rules.ComputeNewcomersAsync(_night, Ct);
+        Assert.Equal((await _rules.GetNewcomersAsync(_night, Ct)).ToHashSet(), computed.ToHashSet());
+        Assert.Equal(new HashSet<PersonId> { _ann, _cat }, computed.ToHashSet());
+    }
+
+    [Fact]
+    public async Task A_stored_set_wins_and_none_stored_works_it_out_now()
+    {
+        var stored = new ProposalRuleData([], [_ben]);
+        Assert.Equal([_ben], await _rules.NewcomersForAsync(_night, stored, Ct));
+        Assert.Equal((await _rules.ComputeNewcomersAsync(_night, Ct)).ToHashSet(), (await _rules.NewcomersForAsync(_night, null, Ct)).ToHashSet());
+    }
+
+    [Fact]
+    public async Task The_rule_data_a_proposal_keeps_is_the_pairs_and_the_newcomers_now()
+    {
+        var pairs = (await _rules.AddPairAsync(_ann, _cat, _organiser, Ct)).Value!;
+        var data = await _rules.RuleDataAsync(_night, Ct);
+        Assert.Equal(pairs, data.KeepApart);
+        Assert.Equal(new HashSet<PersonId> { _ann, _cat }, data.Newcomers.ToHashSet());
+    }
+
+    private sealed class Settings : IPlacementSettingsRepository
+    {
+        private readonly Dictionary<string, string> _all = [];
+        public IOutbox Outbox { get; } = new ListOutbox();
+        public Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(_all));
+        public Task SetAsync(string key, string? value, CancellationToken ct)
+        {
+            if (value is null)
+            {
+                _all.Remove(key);
+            }
+            else
+            {
+                _all[key] = value;
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class NoGames : GameKnights.Library.Contracts.IGameQueries
+    {
+        public Task<GameKnights.Library.Contracts.GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameKnights.Library.Contracts.GameDto?>(null);
+        public Task<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>>(new Dictionary<GameId, GameKnights.Library.Contracts.GameDto>());
+        public bool FitsTheNight(GameKnights.Library.Contracts.GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;
+    }
+
+    private sealed class NoSelection : ISelectionQueries
+    {
+        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
+        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<OfferedGameDto>>([]);
+        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult<BallotDto?>(null);
+        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<BallotDto>>([]);
+        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(new SelectionClubSettings());
     }
 }

@@ -52,7 +52,9 @@ workers, and the one deployable that runs them. Only hosts reference strategies.
 
 ### Workers and start-up
 
-See [architecture.md](../architecture.md), Background work and Data.
+See [architecture.md](../architecture.md), Background work and Data. On every start the host readies the database,
+then runs each registered upgrade step (`IUpgradeStep`) in its own scope, then seeds (development and test sites),
+and only then lets the workers go.
 
 ### Health and version
 

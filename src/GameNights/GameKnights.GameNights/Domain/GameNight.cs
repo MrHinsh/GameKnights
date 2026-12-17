@@ -60,6 +60,18 @@ public sealed class GameNight
             Status = GameNightStatus.Open,
         };
 
+    /// <summary>
+    /// The upgrade for nights opened before a night kept its own strategy (#55): an empty strategy takes the
+    /// club's as it is now; a stored one is never changed.
+    /// </summary>
+    public void FillTableBuilding(string? name)
+    {
+        if (TableBuilding is null && !string.IsNullOrWhiteSpace(name))
+        {
+            TableBuilding = name; // the club's default as stored (FR-004a)
+        }
+    }
+
     public bool IsRegistered(PersonId person) => Active.Any(r => r.PersonId == person);
 
     /// <summary>

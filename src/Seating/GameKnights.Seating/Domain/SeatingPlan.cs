@@ -67,9 +67,34 @@ public sealed class Table
 /// about and who it tells is the seating approach's. Edits after publishing stay in the draft until
 /// Publish is clicked again (FR-024).
 /// </summary>
-/// <summary>A strategy's draft kept to compare with others before one is adopted (FR-019a, T134).</summary>
+/// <summary>
+/// A strategy's draft kept to compare with others before one is adopted (FR-019a, T134). <see cref="Snapshot"/> holds
+/// what it was built with (#55); null for a proposal built before, whose analyses read the rule data as it is now.
+/// </summary>
 public sealed record Proposal(
-    Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, IReadOnlyList<TableDto> Tables, IReadOnlyList<string> Warnings, bool Adopted = false);
+    Guid Id, string Strategy, int? GamesToRun, int Seed, DateTimeOffset At, IReadOnlyList<TableDto> Tables, IReadOnlyList<string> Warnings, bool Adopted = false,
+    SeatingSnapshot? Snapshot = null);
+
+/// <summary>What a proposal was built with, so its tables and analyses never move when the club's data changes later (#55, FR-005).</summary>
+public sealed record SeatingSnapshot(ProposalRuleData RuleData);
+
+/// <summary>
+/// A proposal's placement rule data as it was when built: the Keep-apart pairs, and the newcomers as worked out then
+/// (marks, the first nights with the limit then, less those marked not new). Person ids only.
+/// </summary>
+public sealed record ProposalRuleData(IReadOnlyList<KeepApartPairDto> KeepApart, IReadOnlyList<PersonId> Newcomers)
+{
+    /// <summary>A merge: the name-only person's id becomes the account's.</summary>
+    public ProposalRuleData Repoint(PersonId from, PersonId to)
+    {
+        PersonId Moved(PersonId p) => p == from ? to : p;
+        return new(KeepApart.Select(p => p with { PersonA = Moved(p.PersonA), PersonB = Moved(p.PersonB) }).ToList(),
+            Newcomers.Select(Moved).Distinct().ToList());
+    }
+
+    /// <summary>True when the data names the person.</summary>
+    public bool Names(PersonId person) => Newcomers.Contains(person) || KeepApart.Any(p => p.PersonA == person || p.PersonB == person);
+}
 
 public sealed class SeatingPlan
 {
@@ -94,9 +119,9 @@ public sealed class SeatingPlan
     public void SetPoints(PointsPerRank? points) => Points = points;
 
     /// <summary>Keep a strategy's draft to compare; the oldest is dropped past <see cref="ProposalsKept"/>.</summary>
-    public Proposal Keep(string strategy, int? gamesToRun, int seed, DateTimeOffset at, TableProposal proposal)
+    public Proposal Keep(string strategy, int? gamesToRun, int seed, DateTimeOffset at, TableProposal proposal, SeatingSnapshot? snapshot = null)
     {
-        var kept = new Proposal(Guid.NewGuid(), strategy, gamesToRun, seed, at, proposal.Tables, proposal.Warnings ?? []);
+        var kept = new Proposal(Guid.NewGuid(), strategy, gamesToRun, seed, at, proposal.Tables, proposal.Warnings ?? [], Snapshot: snapshot);
         _proposals.Add(kept);
         if (_proposals.Count > ProposalsKept)
         {
@@ -335,6 +360,23 @@ public sealed class SeatingPlan
             tables?.FirstOrDefault(t => t.TableNo == s.TableNo)?.Reset(new PersonId(s.Host), s.Seats.Select(p => new PersonId(p)));
         }
     }
+
+    /// <summary>
+    /// A merge (#55, FR-006): the proposals whose rule data names the name-only person now name the account. Answers
+    /// each changed proposal's rule data as it was, for the merge record.
+    /// </summary>
+    public IReadOnlyList<(Guid Proposal, ProposalRuleData RuleData)> RepointRuleData(PersonId from, PersonId to)
+    {
+        var was = _proposals.Where(p => p.Snapshot?.RuleData.Names(from) == true).Select(p => (p.Id, p.Snapshot!.RuleData)).ToList();
+        _proposals = _proposals.Select(p => p.Snapshot?.RuleData.Names(from) == true
+            ? p with { Snapshot = new SeatingSnapshot(p.Snapshot.RuleData.Repoint(from, to)) }
+            : p).ToList();
+        return was;
+    }
+
+    /// <summary>Undo a merge: a kept proposal's rule data goes back exactly as the merge record holds it.</summary>
+    public void RestoreRuleData(Guid proposal, ProposalRuleData ruleData) =>
+        _proposals = _proposals.Select(p => p.Id == proposal ? p with { Snapshot = new SeatingSnapshot(ruleData) } : p).ToList();
 
     public void Repoint(PersonId from, PersonId to)
     {

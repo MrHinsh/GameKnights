@@ -63,7 +63,8 @@ it, not an evening.
    starting from a draft that a strategy such as Borda or STV builds from the votes. They adjust it, publish, and
    everyone is told their table.
 
-Each stage has interchangeable strategies, so a club can run its nights its own way.
+Each stage has interchangeable strategies, so a club can run its nights its own way. A night keeps the table building
+strategy and policies it opened with, so changing the club's defaults never changes a night already open.
 
 **A game night**: who's coming and the games each person picked, in order.
 

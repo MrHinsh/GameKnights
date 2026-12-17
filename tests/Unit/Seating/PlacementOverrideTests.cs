@@ -65,7 +65,7 @@ public class PlacementOverrideTests
         _rules = new ManagePlacementRules(_settings, _membership, queries, _selection, new Games(), registry, _clock);
         var options = new SeatingOptions(
             new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()]));
-        _seating = new ArrangeSeating(_plans, _membership, queries, _selection, options, _clock, _rules);
+        _seating = new ArrangeSeating(_plans, _membership, queries, _selection, options, _clock, _rules, ruleData: _rules);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -309,6 +309,34 @@ public class PlacementOverrideTests
 
         await _membership.SetAsync(_ann, true, _organiser, Ct);
         Assert.Contains(_ann, await _rules.GetNewcomersAsync(_night, Ct));
+    }
+
+    [Fact]
+    public async Task The_draft_is_analysed_with_the_rule_data_as_it_is_now_and_a_kept_proposal_with_what_it_was_built_with()
+    {
+        // #55 WP1 (FR-005): only a proposal keeps its rule data; the draft reads it live, even while it equals its adopted proposal.
+        // A new one per request, as the app's scoped service is: it reads the night's input once per request.
+        ArrangeSeating Seating() => new ArrangeSeating(_plans, _membership, new GameNightQueries(_nights, _membership, _clock), _selection,
+            new SeatingOptions(new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()]), new OptionRegistry<ITableAnalysis>([new RuleProbe(_ann, _ben, _ark, _rachel)])),
+            _clock, _rules, ruleData: _rules);
+        await _rules.SetNightAsync(_night, [new("KeepApart", true)], _organiser, Ct);
+        var built = (await Seating().BuildAsync(_night, "Borda", null, _organiser, Ct)).Value!;
+        Assert.Equal(0, built.HandChanges);
+        await _rules.AddPairAsync(_ann, _ben, _organiser, Ct);
+
+        var drafts = (await Seating().GetAnalysesAsync(_night, _organiser, Ct)).Value!.Drafts;
+        Assert.Equal("1", drafts.Single(d => d.ProposalId is null).Analyses.Single().Lines.Single().Value);
+        Assert.Equal("0", drafts.Single(d => d.ProposalId is not null).Analyses.Single().Lines.Single().Value);
+    }
+
+    /// <summary>Counts the rules that block Ann next to Ben at a table: shows which rule data an analysis was given.</summary>
+    private sealed class RuleProbe(PersonId ann, PersonId ben, GameId game, PersonId host) : ITableAnalysis
+    {
+        public string Name => "RuleProbe";
+        public OptionDescription Description { get; } = new("Rule probe", "Test only.", []);
+        public Type SettingsType => typeof(object);
+        public IReadOnlyList<TableAnalysisLine> Analyse(TableAnalysisInput input) =>
+            [new("blocks", input.Night.PlacementRules.Check(ann, game, host, [ben]).Count.ToString(System.Globalization.CultureInfo.InvariantCulture))];
     }
 
     private sealed class Settings : IPlacementSettingsRepository

@@ -27,7 +27,7 @@ Not here: a published yearly summary, and a true record of who played built from
   are left out).
 - **My collection tab:** from the member's BGG collection in Library. A member with no BGG username sees an empty
   state. It is recomputed when collections are read again.
-- **Tabs and tips.** Every tab names a panel on the page; the panels not shown are hidden. On a phone the tabs come straight after the title, then the year. The attendance tips for the first and last bars open inwards, inside the chart.
+- **Tabs and tips.** Every tab names a panel on the page; the panels not shown are hidden. On a phone the tabs come straight after the title, then the year. The attendance tips for the first and last bars open inwards, inside the chart. On a screen 360px wide or narrower the Weight trend months show as single letters (J F M A M J J A S O N D) instead of Jan to Dec.
 - **Privacy.** Top hosts lists five only. "Played with most" is only in the member's own sheet and only returned
   to them. No stat lists who sat apart.
 

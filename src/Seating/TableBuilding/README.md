@@ -12,7 +12,7 @@ Votes have to become tables: which games run and who sits at each. Nothing is sc
 
 ## What choosing it decides
 
-How the first draft of a night's tables comes about. The organiser picks a strategy on the Build tables screen; By hand is the default, and Borda and STV are offered. Whatever the strategy, the draft is the organiser's to change by hand before publishing, and each game's points and voters show under every strategy.
+How the first draft of a night's tables comes about. The organiser picks a strategy on the Build tables screen; it opens on the night's own strategy, fixed when the night opened, and on By hand when the night has none or names one the club no longer offers. The club's default strategy only reaches nights opened after it is set. Borda and STV are offered. Whatever the strategy, the draft is the organiser's to change by hand before publishing, and each game's points and voters show under every strategy.
 
 ## How the choices differ
 
