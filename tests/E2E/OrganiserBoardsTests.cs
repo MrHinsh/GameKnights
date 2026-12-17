@@ -51,7 +51,7 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var page = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
         await page.SetViewportSizeAsync(width, height);
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Club defaults");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Club settings");
         foreach (var card in new[] { "The club", "Phase schedule", "How games are chosen" })
         {
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = card, Level = 2 })).ToBeVisibleAsync();

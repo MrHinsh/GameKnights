@@ -62,8 +62,8 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(yours.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^My account") })).ToHaveAttributeAsync("href", "/me");
         await Assertions.Expect(yours.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Past nights") })).ToHaveAttributeAsync("href", "/past-nights");
         var organise = page.GetByRole(AriaRole.List, new() { Name = "Organise" });
-        await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Dashboard", "Nights and series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
-        await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Dashboard") })).ToContainTextAsync("have picked");
+        await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Organise", "Nights and series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
+        await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Organise") })).ToContainTextAsync("have picked");
 
         // Build tables works while voting is open, so its tile says so rather than "Opens when voting closes" (UX-0005).
         var build = organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Build tables") });
@@ -149,7 +149,7 @@ public class MyPagesTests(RunningApp app)
         // The Me menu reaches it; the AI assistant page is linked only from here.
         var settings = page.GetByRole(AriaRole.Navigation, new() { Name = "Your settings" });
         await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Notifications") })).ToHaveAttributeAsync("href", "/me/notifications");
-        await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Use with your AI assistant") })).ToHaveAttributeAsync("href", "/me/ai-assistant");
+        await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^AI assistant") })).ToHaveAttributeAsync("href", "/me/ai-assistant");
         await Assertions.Expect(page.Locator("#me-menu a[href='/me']")).ToHaveTextAsync("My account");
         await NoSideScrollAsync(page);
         await Shot(page, phone ? "me-phone-375.png" : "me-desktop-1280.png");
@@ -196,9 +196,9 @@ public class MyPagesTests(RunningApp app)
     {
         var page = await SignInAsync("Dana Player", "/me", phone);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Use with your AI assistant") }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^AI assistant") }).ClickAsync();
         await page.WaitForURLAsync(app.BaseUrl + "/me/ai-assistant");
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Use with your AI assistant", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "AI assistant", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#mcp-address")).ToHaveTextAsync(app.BaseUrl.TrimEnd('/') + "/mcp");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^[123]\\. ") })).ToHaveTextAsync(
             ["1. Copy the server address", "2. Add it to your assistant", "3. What you can ask it"]);

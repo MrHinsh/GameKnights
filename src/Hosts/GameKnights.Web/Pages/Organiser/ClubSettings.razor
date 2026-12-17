@@ -7,13 +7,13 @@
 @using GameKnights.GameNights.Razor
 @using GameKnights.Seating.Razor
 
-@* Club defaults (design board 11, FR-008): the starting values for every new night. *@
-<PageTitle>Club defaults</PageTitle>
+@* Club settings (design board 11, FR-008): the starting values for every new night. *@
+<PageTitle>Club settings</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <p class="eyebrow">Club settings</p>
-<h1 class="cd-title">Club defaults</h1>
+<h1 class="cd-title">Club settings</h1>
 <p class="help" role="note"><strong>Help:</strong> These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.</p>
 
 @if (Error is not null)

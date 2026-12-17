@@ -112,7 +112,7 @@ public class SchedulingJourneyTests(FreshApp app)
 
         // No night yet: the dashboard offers to create the first one.
         await organiser.GetByRole(AriaRole.Link, new() { Name = "Create the first game night" }).ClickAsync();
-        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToBeVisibleAsync();
         await Assertions.Expect(organiser.Locator("[data-live=true]")).ToBeAttachedAsync();
         await organiser.GetByLabel("Name").FillAsync("First night");
         await organiser.GetByLabel("Date", new() { Exact = true }).FillAsync(date.ToString("yyyy-MM-dd"));
@@ -122,7 +122,7 @@ public class SchedulingJourneyTests(FreshApp app)
         // Wait until the form has the start time (the button turns on) before pressing it, or the press can be lost.
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" })).ToBeEnabledAsync();
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
-        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToHaveCountAsync(0, new() { Timeout = 15000 });
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToHaveCountAsync(0, new() { Timeout = 15000 });
 
         // Night control: the host call is open until the organiser closes it; nobody is turned away.
         await SeriesJourneyTests.PhasesSetUpAsync(organiser);

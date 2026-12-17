@@ -5,7 +5,7 @@
 @inject IJSRuntime Js
 
 @* The organiser dashboard (design board 8, FR-029): where the night stands, the counts and the WhatsApp reminder. *@
-<PageTitle>Dashboard</PageTitle>
+<PageTitle>Organise</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
@@ -29,13 +29,13 @@
 
 @if (Error is not null)
 {
-    <h1>Dashboard</h1>
+    <h1>Organise</h1>
     <p class="problem" role="alert">@Error</p>
 }
 else if (NoNight is not null)
 {
     @* No game night yet: the organiser starts with a night or a series. *@
-    <h1>Dashboard</h1>
+    <h1>Organise</h1>
     <p>@NoNight</p>
     <div class="row">
         <a class="button primary" href="/organiser/nights/new">Create the first game night</a>
@@ -44,7 +44,7 @@ else if (NoNight is not null)
 }
 else if (View is null)
 {
-    <h1>Dashboard</h1>
+    <h1>Organise</h1>
     <p class="skeleton" role="status">Loading…</p>
 }
 else

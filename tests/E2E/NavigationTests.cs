@@ -14,7 +14,7 @@ public class NavigationTests(RunningApp app)
 {
     private static readonly (string Name, string Path, string Heading)[] OrganiseItems =
     [
-        ("Dashboard", "/organiser", ""),
+        ("Organise", "/organiser", ""),
         ("Nights and series", "/organiser/nights", ""),
         ("Build tables", "/organiser/build-tables", ""),
         ("Members", "/organiser/members", "Members"),
@@ -374,8 +374,8 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "One-off night" }).TapAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "New night" }).TapAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         // The form's fields sit under each other at their own height, not 12rem apart.
@@ -388,7 +388,7 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Members", Exact = true })).ToBeVisibleAsync();
 
         await page.GoBackAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToBeVisibleAsync();
         await page.GoBackAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
     }
