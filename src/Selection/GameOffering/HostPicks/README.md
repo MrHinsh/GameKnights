@@ -1,6 +1,6 @@
 # HostPicks (Selection › GameOffering)
 
-Design: "Host games" is [board 7](../../../../docs/design-canvas/selection/game-offering/host-picks/Nominate.dc.html), shown in place on the night's page [board 1](../../../../docs/design-canvas/game-nights/core/NightPage.dc.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+Design: "Host games" is [board 7](../../../../docs/design-canvas/selection/game-offering/host-picks/Nominate.dc.html), shown in place on [the Night page](../../../../docs/design-canvas/game-nights/core/NightPage.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
 
 ## Why it exists
 
@@ -42,7 +42,7 @@ From `HostPicksSettings`:
 
 ### Host
 
-- Nominate a game, by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link. "Host games" is in the "Coming along?" card and opens the search and the host's nominations in place, above "Games offered"; a game not on BGG can be nominated too, from a "Not on BGG? Add it yourself" link in that search (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10; not built).
+- Nominate a game, by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link. "Host games" is in the Night page's hero and opens the search and the host's nominations in place, above "Games offered"; a game not on BGG can be nominated too, from a "Not on BGG? Add it yourself" link in that search (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10; not built).
 - Set players, add or remove expansions, mark a preferred game, withdraw a game → the same area.
 
 ### Attendee

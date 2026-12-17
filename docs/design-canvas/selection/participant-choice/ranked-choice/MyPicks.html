@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{box-sizing:border-box;padding:32px 24px 72px;display:flex;flex-direction:column;gap:30px;width:1560px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.lbl{margin:0;font:800 13px Outfit;letter-spacing:.12em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit}
+h2.s{margin:0;font:900 26px/1.1 Outfit;border-top:3px solid #111;padding-top:18px}
+.row{display:flex;gap:24px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px}
+.phone{width:390px;min-height:844px;background:#F5F3EE;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #111;display:flex;flex-direction:column;padding-bottom:60px;box-sizing:border-box}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;font:600 14px Inter}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit;display:flex;align-items:center;justify-content:center;flex:none}
+.hero{background:#0B0B0B;color:#fff;padding:6px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.hero h2{margin:0;font:900 26px/1.05 Outfit}.hero h2 span{color:#FDB515}
+.hero p{margin:0;font-size:14px;color:#D9D9D9}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.open{background:#2E7D5B;color:#fff}.y{background:#FDB515;color:#111}
+.btn{font:600 14px Inter;min-height:44px;padding:0 14px;border-radius:10px;border:0;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.k{background:#111;color:#fff}.g{background:#F0EDE5}.dk{background:#333;color:#fff}.bl{background:#1F3E9E;color:#fff}
+.seg{display:flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden;margin:12px 16px 0}
+.seg span{flex:1;font:600 14px Inter;min-height:44px;display:flex;align-items:center;justify-content:center}
+.seg .on{background:#111;color:#fff}
+.in{flex:1;font-size:15px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;display:flex;align-items:center;color:#777}
+.bar{display:flex;gap:8px;padding:10px 16px 0}
+.list{list-style:none;margin:0;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.gm{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px;display:grid;grid-template-columns:52px 1fr;gap:4px 10px}
+.art{width:52px;height:52px;border-radius:8px;grid-row:span 2}
+.gm strong{font:800 15px/1.2 Outfit}
+.meta{font-size:12px;color:#555}
+.act{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pk{min-height:44px;border-radius:10px;border:0;background:#F0EDE5;font:700 13px Inter;padding:0 10px}
+.pk.on1{background:#FDB515}.pk.ok{background:#111;color:#fff}
+.who{margin-left:auto;font:600 12px Inter;color:#1767B5;text-decoration:underline}
+.cnt{display:flex;gap:4px;align-items:center;font:600 12px Inter}
+.c{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700}
+.c1{background:#FDB515}.c2{background:#2B8FE0;color:#fff}.c3{background:#fff;box-shadow:inset 0 0 0 2px #111}
+.ppl{list-style:none;margin:0;padding:8px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.ppl li{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.ppl .n{display:flex;align-items:center;gap:6px;font:700 15px Inter}
+.tag{font:700 10px Inter;background:#111;color:#fff;border-radius:6px;padding:2px 6px}
+.me{background:#FFF6DA!important;box-shadow:0 0 0 2px #FDB515!important}
+.pp{display:flex;gap:4px;flex-wrap:wrap}
+.h3{margin:0;font:900 18px Outfit;padding:14px 16px 0;display:flex;align-items:baseline;gap:6px}
+.rk{list-style:none;margin:0;padding:10px 16px;display:flex;flex-direction:column;gap:6px}
+.rk li{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.08);padding:4px 6px 4px 10px;font-size:14px}
+.rk b{width:34px;font:800 14px Outfit}
+.rk .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq{min-height:44px;min-width:44px;border-radius:10px;border:0;background:#F5F3EE;font:700 15px Inter}
+.slot{border:2px dashed #BDBDBD!important;box-shadow:none!important;background:transparent!important;color:#777;min-height:48px}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid #E7E3D9;font:600 14px Inter}.crumb a{color:#1767B5;text-decoration:underline}.crumb i{font-style:normal;color:#999}.crumb b{color:#111}.scr{display:inline-block;background:#111;color:#fff;font:800 13px Outfit;letter-spacing:.06em;padding:4px 10px;border-radius:8px}
+.back{display:flex;align-items:center;gap:6px;padding:12px 16px 0;font:600 14px Inter;color:#1767B5;text-decoration:underline}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}
+.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.cta{margin:12px 16px 0;display:flex}
+.cta .btn{flex:1;font-size:15px}
+.wd{padding:4px 16px 12px;font-size:14px}.wd a{color:#B00020;text-decoration:underline}
+.desk{width:1080px;background:#F5F3EE;border-radius:12px;box-shadow:0 0 0 2px #111;overflow:hidden}
+.dtop{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:22px;padding:12px 24px;font-size:14px}
+.dhero{background:#0B0B0B;color:#fff;margin:16px 24px;border-radius:16px;padding:20px 24px;display:flex;align-items:flex-end;gap:24px}
+.dhero h2{margin:4px 0;font:900 40px/1 Outfit}.dhero h2 span{color:#FDB515}
+.dcols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;padding:0 24px 24px;align-items:start}
+.dcard{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:16px;display:flex;flex-direction:column;gap:10px}
+.dh{display:flex;align-items:baseline;gap:8px}.dh strong{font:900 22px Outfit}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;list-style:none;margin:0;padding:0}
+.dgrid .gm{box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.chip{min-height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;border:2px solid #111;font:600 12px Inter}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t td,table.t th{border-bottom:1px solid #EEE;padding:7px 4px;text-align:left;vertical-align:top}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+.flow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:600 14px Inter}
+.flow span{background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.1);padding:10px 12px}
+.flow i{font-style:normal;font-size:20px}
+.q{background:#fff;border-radius:14px;box-shadow:0 0 0 2px #B00020;padding:16px 20px;max-width:1080px}
+.q ol{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<div class="board" id="b"></div>
+<script>
+{
+const G=[['Galactic Cruise','#3B4A5E','Hannah','1–4 players · 150 min · weight 3.9',[5,2,3],4],
+['Santa\'s Workshop (Second Edition)','#B5452E','Jasmine','2–5 players · 60 min · weight 2.1',[4,6,1],5],
+['Smartphone Inc.','#2E7D5B','Isaac','1–5 players · 90 min · weight 3.2',[3,3,4],6],
+['Cascadia','#27AE60','Daisy','1–4 players · 45 min · weight 1.9',[2,1,2],3]];
+const P=[['Hannah',1,['Galactic Cruise','Sankoré','Space Cadets']],['Alex',1,['Santa\'s Workshop','Planet Unknown','Cartographers']],['Amber',0,['Wally House','Santa\'s Workshop','Reign of Cthulhu']],['Chloe',0,['Smartphone Inc.','Amun-Re','Salton Sea']],['Daisy',1,['Mechs vs. Minions','Flamme Rouge','Takenoko']],['Dylan',0,['Smartphone Inc.','Luthier']]];
+const ME=['You · Sam',0,['Galactic Cruise','Santa\'s Workshop']];
+const pills=a=>a.map((g,i)=>`<span class="c c${i+1}">${i+1} ${g}</span>`).join('');
+const top='<div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>';
+const tabs='<div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div>';
+const hero=coming=>`<section class="hero"><h2>Monday <span>21 December 2026</span></h2><p>18:30–22:30 · [Venue name] · 43 coming · 14 tables of about 3</p><div><span class="pill open">Voting open · until an organiser closes it</span></div>
+<div style="display:flex;align-items:center;gap:8px">${coming?'<span class="pill y" style="font-size:13px;padding:6px 10px">You\'re coming ✓</span><span style="color:#9CC3FF;font:600 13px Inter;text-decoration:underline">Change</span>':'<button class="btn y">I\'m coming</button>'}<button class="btn dk" style="margin-left:auto">Host games</button></div></section>`;
+const cta=coming=>coming?'<div class="cta"><button class="btn bl">Pick your games →</button></div>':'';
+const gNight=g=>`<li class="gm"><span class="art" style="background:${g[1]}"></span><strong>${g[0]}</strong><span class="meta">Host ${g[2]} · ${g[3]}</span><div class="act"><span class="cnt"><span class="c c1">1st ${g[4][0]}</span><span class="c c2">2nd ${g[4][1]}</span><span class="c c3">3rd ${g[4][2]}</span></span><span class="who">who (${g[5]})</span></div></li>`;
+const gSel=(g,i)=>`<li class="gm"><span class="art" style="background:${g[1]}"></span><strong>${g[0]}</strong><span class="meta">Host ${g[2]} · ${g[3]}${i==2?' · OK from last time':''}</span><div class="act">${i<2?`<button class="pk on1">Picked · ${i?'2nd':'1st'} ✓</button><button class="pk">OK</button>`:i==2?'<button class="pk">Pick</button><button class="pk ok">OK ✓</button>':'<button class="pk">Pick</button><button class="pk">OK</button>'}<button class="pk">Not for me</button><span class="who">who (${g[5]})</span></div></li>`;
+const pRow=(p,me)=>`<li class="${me?'me':''}"><span class="n">${p[0]}${p[1]?' <span class="tag">Hosting</span>':''}${me?'<span class="who" style="margin-left:auto">Edit my picks</span>':''}</span><span class="pp">${pills(p[2])||'<span class="meta">No picks yet</span>'}</span></li>`;
+const rank=(n)=>`<ul class="rk"><li><b>1st</b><span class="nm">Galactic Cruise</span><button class="sq" disabled>↑</button><button class="sq">↓</button><button class="sq">✕</button></li><li><b>2nd</b><span class="nm">Santa's Workshop (Second Edition)</span><button class="sq">↑</button><button class="sq" disabled>↓</button><button class="sq">✕</button></li><li class="slot"><b>3rd</b>Empty — tap Pick on a game below</li></ul>`;
+
+const nightGamesPhone=coming=>`<div class="phone">${top}<nav class="crumb"><a>Nights</a><i>›</i><b>Monday 21 December</b></nav>${hero(coming)}${cta(coming)}<div class="seg"><span>Who's coming (43)</span><span class="on">Games offered (33)</span></div><div class="bar"><span class="in">Find a game or host</span><button class="btn k">Filters</button></div><ul class="list">${G.map(gNight).join('')}<li class="meta" style="text-align:center">… 29 more games</li></ul>${tabs}</div>`;
+const nightWhoPhone=coming=>`<div class="phone">${top}<nav class="crumb"><a>Nights</a><i>›</i><b>Monday 21 December</b></nav>${hero(coming)}${cta(coming)}<div class="seg"><span class="on">Who's coming (43)</span><span>Games offered (33)</span></div><div class="bar"><span class="in">Find a person or game</span></div><ul class="ppl">${coming?pRow(ME,1):''}${P.map(p=>pRow(p)).join('')}<li class="meta" style="text-align:center;background:none;box-shadow:none">… 37 more people</li></ul>${tabs}</div>`;
+const nightDesk=coming=>`<div class="desk"><div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span style="color:#FDB515;font-weight:700">Nights</span><span>Organise</span><span>Admin</span><span style="margin-left:auto">Past nights</span><span>Collection</span><span>Stats</span><span>Sam ▾</span></div><nav class="crumb" style="padding:10px 24px"><a>Nights</a><i>›</i><b>Monday 21 December</b></nav>
+<div class="dhero"><div style="flex:1"><h2>Monday <span>21 December 2026</span></h2><p style="margin:0;color:#D9D9D9">18:30–22:30 · [Venue name]</p><div style="margin-top:8px"><span class="pill open">Voting open · until an organiser closes it</span></div></div><div style="text-align:right;display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div style="font:900 40px Outfit">43 <span style="font-size:16px">coming</span></div><div style="display:flex;gap:8px">${coming?'<span class="btn y">You\'re coming ✓ · Change</span><span class="btn bl">Pick your games →</span>':'<span class="btn y">I\'m coming</span>'}<span class="btn dk">Host games</span></div></div></div>
+<div class="dcols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
+<div class="dcard"><div class="dh"><strong>Who's coming</strong><span class="help">(43)</span></div><span class="in" style="min-height:36px">Find a person or game</span><table class="t"><thead><tr><th>Name</th><th>Picks</th></tr></thead><tbody>${(coming?[ME]:[]).concat(P).map((p,i)=>`<tr ${coming&&i==0?'style="background:#FFF6DA"':''}><td><b>${p[0]}</b>${p[1]?' <span class="tag">Hosting</span>':''}</td><td><span class="pp">${pills(p[2])}</span></td></tr>`).join('')}</tbody></table></div><div class="dcard"><div class="dh"><strong>Games offered</strong><span class="help">(33)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="in" style="flex:0 0 220px;min-height:36px">Find a game or host</span><span class="chip">Complexity</span><span class="chip">Type</span><span class="chip">Host</span><span class="chip">Mechanisms</span><span class="chip">Most wanted ▾</span></div><ul class="dgrid">${G.map(gNight).join('')}</ul></div></div></div>`;
+const selPhone=`<div class="phone">${top}<nav class="crumb"><a>Nights</a><i>›</i><a>Monday 21 December</a><i>›</i><b>My picks</b></nav><p class="h3" style="font-size:24px">My picks <span class="meta">· 2 of 3</span></p><p class="help" style="padding:2px 16px 0">Pick up to 3 and put them in order. Saved as you go.</p>${rank()}<p class="h3">Games offered <span class="meta">· 31 of 33</span><a style="margin-left:auto;font:500 12px Inter;color:#555;text-decoration:underline">Show Not for me (2)</a></p><div class="bar"><span class="in">Find a game or host</span><button class="btn k">Filters</button></div><ul class="list">${G.map(gSel).join('')}<li class="meta" style="text-align:center">… 27 more games</li></ul><p class="wd">Can't come? <a>Withdraw from this night</a></p>${tabs}</div>`;
+const selDesk=`<div class="desk"><div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span style="color:#FDB515;font-weight:700">Nights</span><span>Organise</span><span>Admin</span><span style="margin-left:auto">Past nights</span><span>Collection</span><span>Stats</span><span>Sam ▾</span></div>
+<nav class="crumb" style="padding:10px 24px"><a>Nights</a><i>›</i><a>Monday 21 December</a><i>›</i><b>My picks</b></nav><div style="padding:6px 24px 12px"><h2 style="margin:0;font:900 34px Outfit">My picks for Monday 21 December</h2><p class="help">Pick up to 3 and put them in order. Saved as you go.</p></div>
+<div class="dcols"><div class="dcard"><div class="dh"><strong>Games offered</strong><span class="help">(31 of 33)</span><a style="margin-left:auto;font:500 12px Inter;color:#555;text-decoration:underline">Show Not for me (2)</a></div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="in" style="flex:0 0 220px;min-height:36px">Find a game or host</span><span class="chip">Complexity</span><span class="chip">Type</span><span class="chip">Host</span><span class="chip">Mechanisms</span></div><ul class="dgrid">${G.map(gSel).join('')}</ul></div>
+<div style="display:flex;flex-direction:column;gap:20px;position:sticky;top:0"><div class="dcard"><div class="dh"><strong>My picks</strong><span class="help">(2 of 3)</span></div>${rank()}</div><p class="wd">Can't come? <a>Withdraw from this night</a></p></div></div></div>`;
+
+const pair=(lbl,ph,dk,note,scr)=>`<div class="col"><p><span class="scr">SCREEN: ${scr}</span></p><p class="lbl">${lbl}</p>${note?`<p class="help">${note}</p>`:''}<div class="row"><div class="col"><p class="lbl" style="font-size:11px">Phone · 390</p>${ph}</div><div class="col"><p class="lbl" style="font-size:11px">Desktop · 1280 (scaled)</p>${dk}</div></div></div>`;
+
+document.getElementById('b').innerHTML=`
+<div><p class="lbl">Approved by Martin 17 December 2026</p>
+<h1 class="b">My picks</h1>
+<p class="help" style="font-size:15px;max-width:1080px;margin-top:6px">Where you choose: your stack-ranked picks at the top, Games offered with Pick, OK and Not for me below. Phone beside desktop. Reached from the <a href="../../../game-nights/core/NightPage.html">Night page</a>.</p></div>
+<div><p class="lbl">Journeys</p>
+<div class="flow"><b style="width:150px">Not coming yet</b><span>Night page: see Who's coming first, then Games offered</span><i>→</i><span>I'm coming (name step if this browser has no name)</span><i>→</i><span>Pick your games →</span><i>→</i><span>My picks: rank</span><i>→</i><span>Breadcrumb: Monday 21 December (back to the night)</span></div>
+<div class="flow" style="margin-top:8px"><b style="width:150px">Already coming</b><span>Night page (your row first in Who's coming)</span><i>→</i><span>Pick your games → or Edit my picks</span><i>→</i><span>My picks: change ranking</span><i>→</i><span>Breadcrumb: Monday 21 December (back to the night)</span></div></div>
+${pair('Ranking two of three',selPhone,selDesk,'Reached by "Pick your games →" or "Edit my picks". Pick fills the next empty place; ↑ ↓ reorder; ✕ frees a place. The breadcrumb returns to the night.','Nights › Monday 21 December › My picks')}
+<div class="q" style="box-shadow:0 0 0 2px #111"><p class="lbl">Decisions</p><ol>
+<li><b>Saving:</b> picks save as you go. There is no Save or Cancel.</li>
+<li><b>Who's coming</b> is visible to everyone with the club link, before they say they're coming.</li>
+<li>Each person changes only their own picks.</li>
+<li><b>Nights without Democracy</b> use the same two pages; My picks shows 1st / 2nd / 3rd buttons instead of Pick.</li>
+<li>The selection page is called <b>My picks</b>. The night page links to it with "Pick your games →" and "Edit my picks"; its breadcrumb links back to the night.</li></ol></div>`;
+</script>
+</body>
+</html>

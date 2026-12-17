@@ -50,11 +50,11 @@ details summary{min-height:44px;display:flex;align-items:center;font:600 14px In
   <div>
     <p class="lbl">Game lists · phone · <span class="draft">NEW</span> board S4, approved by Martin 2026-12-16, not built</p>
     <h1 class="b">One filter button and sheet for every game list</h1>
-    <p class="help" style="font-size:15px;max-width:1000px;margin-top:6px">The night page already has this, approved with board 1c (T305). This board brings the same pattern to Collection and to Edit picks: search stays inline, then a "Filters" button showing how many are on, which opens a sheet. Each filter that's on is a chip under the search, and tapping the chip removes it. The sheet's button shows how many games match ("Show 14 games"). The frames work: open Filters, pick some, Show, remove a chip, Clear.</p>
+    <p class="help" style="font-size:15px;max-width:1000px;margin-top:6px">The Night page already has this. This board brings the same pattern to Collection and to My picks: search stays inline, then a "Filters" button showing how many are on, which opens a sheet. Each filter that's on is a chip under the search, and tapping the chip removes it. The sheet's button shows how many games match ("Show 14 games"). The frames work: open Filters, pick some, Show, remove a chip, Clear.</p>
   </div>
   <div class="row">
     <div><p class="lbl">Phone · Collection</p><div class="phone" id="c"></div></div>
-    <div><p class="lbl">Phone · Edit picks</p><div class="phone" id="p"></div></div>
+    <div><p class="lbl">Phone · My picks</p><div class="phone" id="p"></div></div>
     <div class="notes">
       <h3>The pattern</h3>
       <ul>
@@ -65,15 +65,15 @@ details summary{min-height:44px;display:flex;align-items:center;font:600 14px In
         <li><b>A count</b>: "14 of 120 games".</li>
         <li><b>Desktop</b> keeps the filters inline as now; only phones get the button and sheet.</li>
       </ul>
-      <h3>Filters per page</h3><p class="help">Collection's API takes game types, complexities, owners and mechanisms today; players, playing time and the Edit picks filters are the night page's (FR-018a). The exact list per page is confirmed when the task is written; any new filter then needs its API and MCP parameter.</p>
+      <h3>Filters per page</h3><p class="help">Collection's API takes game types, complexities, owners and mechanisms today; players, playing time and the My picks filters are the night page's (FR-018a). The exact list per page is confirmed when the task is written; any new filter then needs its API and MCP parameter.</p>
       <ul>
         <li><b>Collection:</b> game type, players, playing time, complexity, owner; mechanisms under More.</li>
-        <li><b>Edit picks:</b> game type, players, playing time, complexity, "Needs a teach" or "Everyone knows it", and "Hide what I've picked".</li>
+        <li><b>My picks:</b> game type, players, playing time, complexity, "Needs a teach" or "Everyone knows it", and "Hide what I've picked".</li>
       </ul>
       <h3>Decided with the approval</h3>
       <ul>
         <li>Filters are remembered per browser for each page.</li>
-        <li>Edit picks gains "Hide what I've picked".</li>
+        <li>My picks gains "Hide what I've picked".</li>
       </ul>
       <p class="help">Layout only: the same filters the pages and their API and MCP operations already take. "Hide what I've picked" filters on the page's own picks.</p>
     </div>

@@ -20,7 +20,7 @@ and #12).
 | --- | --- | --- |
 | Nights list (the club link) | `/n/{link}` | Anyone with the link |
 | One night | `/n/{link}/nights/{nightId}` | Anyone with the link |
-| Edit picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
+| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
 | Past nights | `/past-nights` | Club members |
 | One past night | `/past-nights/{date}` | Club members |
 | Nights and Night control | `/organiser/nights` | Organisers |

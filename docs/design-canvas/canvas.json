@@ -36,8 +36,7 @@
         "game-nights/core/JoinName.dc.html",
         "game-nights/core/NightControl.dc.html",
         "game-nights/core/NightControlPhone.dc.html",
-        "game-nights/core/NightPage.dc.html",
-        "game-nights/core/NightPageLayout.dc.html",
+        "game-nights/core/NightPage.html",
         "game-nights/core/NightsList.dc.html",
         "game-nights/core/NightsListComing.dc.html",
         "game-nights/core/OneOffNight.dc.html",
@@ -55,20 +54,14 @@
       "title": "Extension · Selection › Game offering › Host picks",
       "x": 0,
       "y": 9200,
-      "boards": [
-        "selection/game-offering/host-picks/Nominate.dc.html"
-      ]
+      "boards": [ "selection/game-offering/host-picks/Nominate.dc.html" ]
     },
     {
       "id": "selection/participant-choice/ranked-choice",
       "title": "Extension · Selection › Participant choice › Ranked choice",
       "x": 0,
       "y": 11400,
-      "boards": [
-        "selection/participant-choice/ranked-choice/EditPicks.html",
-        "selection/participant-choice/ranked-choice/EditPicksClosed.html",
-        "selection/participant-choice/ranked-choice/EditPicksEmpty.html"
-      ]
+      "boards": [ "selection/participant-choice/ranked-choice/MyPicks.html" ]
     },
     {
       "id": "seating/core",
@@ -139,15 +132,6 @@
         "stats/core/Stats.dc.html",
         "stats/core/StatsPhone.dc.html"
       ]
-    },
-    {
-      "id": "selection/modes/democracy",
-      "title": "Extension · Selection › Modes › Democracy",
-      "x": 0,
-      "y": 33500.0,
-      "boards": [
-        "selection/modes/democracy/NightPageRanks.dc.html"
-      ]
     }
   ],
   "order": [
@@ -163,8 +147,7 @@
     "game-nights/core/JoinName.dc.html",
     "game-nights/core/NightControl.dc.html",
     "game-nights/core/NightControlPhone.dc.html",
-    "game-nights/core/NightPage.dc.html",
-    "game-nights/core/NightPageLayout.dc.html",
+    "game-nights/core/NightPage.html",
     "game-nights/core/NightsList.dc.html",
     "game-nights/core/NightsListComing.dc.html",
     "game-nights/core/OneOffNight.dc.html",
@@ -176,9 +159,7 @@
     "game-nights/core/Welcome.dc.html",
     "game-nights/core/WelcomePhone.dc.html",
     "selection/game-offering/host-picks/Nominate.dc.html",
-    "selection/participant-choice/ranked-choice/EditPicks.html",
-    "selection/participant-choice/ranked-choice/EditPicksClosed.html",
-    "selection/participant-choice/ranked-choice/EditPicksEmpty.html",
+    "selection/participant-choice/ranked-choice/MyPicks.html",
     "seating/core/BuildTables.dc.html",
     "seating/core/BuildTablesPhone.dc.html",
     "seating/core/Policies.html",
@@ -200,8 +181,7 @@
     "membership/core/Members.dc.html",
     "membership/core/MembersLayout.dc.html",
     "stats/core/Stats.dc.html",
-    "stats/core/StatsPhone.dc.html",
-    "selection/modes/democracy/NightPageRanks.dc.html"
+    "stats/core/StatsPhone.dc.html"
   ],
   "boards": {
     "shared/CompactList.dc.html": {
@@ -306,22 +286,13 @@
       "x": 6800,
       "y": 2500
     },
-    "game-nights/core/NightPage.dc.html": {
+    "game-nights/core/NightPage.html": {
       "expand": "fill",
       "h": 6300,
       "is_interactive": true,
-      "title": "1 · Game night",
+      "title": "Night page (approved 2026-12-17)",
       "w": 1280,
       "x": 7270,
-      "y": 2500
-    },
-    "game-nights/core/NightPageLayout.dc.html": {
-      "expand": "fill",
-      "h": 1800,
-      "is_interactive": true,
-      "title": "1c · Night page layout: vote first",
-      "w": 1280,
-      "x": 8630,
       "y": 2500
     },
     "game-nights/core/NightsList.dc.html": {
@@ -414,31 +385,13 @@
       "x": 0,
       "y": 9500
     },
-    "selection/participant-choice/ranked-choice/EditPicks.html": {
+    "selection/participant-choice/ranked-choice/MyPicks.html": {
       "expand": "fill",
       "h": 1800,
       "is_interactive": true,
-      "title": "2 / 3 · Edit picks (R01, approved 2026-12-14)",
+      "title": "My picks (approved 2026-12-17)",
       "w": 1280,
       "x": 0,
-      "y": 11700
-    },
-    "selection/participant-choice/ranked-choice/EditPicksClosed.html": {
-      "expand": "fill",
-      "h": 1800,
-      "is_interactive": true,
-      "title": "2 / 3 · Edit picks, voting closed (R01)",
-      "w": 1280,
-      "x": 1360,
-      "y": 11700
-    },
-    "selection/participant-choice/ranked-choice/EditPicksEmpty.html": {
-      "expand": "fill",
-      "h": 1800,
-      "is_interactive": true,
-      "title": "2 / 3 · Edit picks, no picks yet (R01)",
-      "w": 1280,
-      "x": 2720,
       "y": 11700
     },
     "seating/core/BuildTables.dc.html": {
@@ -628,15 +581,6 @@
       "w": 390,
       "x": 1360,
       "y": 27900
-    },
-    "selection/modes/democracy/NightPageRanks.dc.html": {
-      "expand": "fill",
-      "h": 2600,
-      "is_interactive": true,
-      "title": "1d · Night page on Democracy nights (approved 2026-12-17)",
-      "w": 1280,
-      "x": 0,
-      "y": 33800.0
     }
   }
 }

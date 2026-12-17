@@ -21,7 +21,7 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 
 ## A night's page
 
-- "Coming along?": sign up ("I'm coming") or withdraw ("Can't make it").
+- "I'm coming" in the hero signs up; once coming it reads "You're coming ✓ · Change". Withdrawing is on My picks: "Can't come? Withdraw from this night".
 - "Who's coming and their picks": everyone registered, the viewer first and hosts marked, searchable by person or
   game.
 - "Games offered": each game's card, with search, filters and sorting.
@@ -29,10 +29,12 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
-- Layout (board 1c, approved 2026-12-16): "I'm coming" sits in the hero. On a phone a Games / Who's coming switch
-  shows the games first (the browser remembers the last tab); each game row picks 1st, 2nd or 3rd in place, the
-  filters open in a sheet (hidden under 8 games), and people rows expand to their picks and Edit. On desktop the
-  games and the Who's coming table sit side by side.
+- Layout (Night page, approved 2026-12-17): "I'm coming" and "Host games" sit in the hero, with a breadcrumb
+  (Nights › the night) above it. On a phone a Who's coming / Games offered switch shows Who's coming first; on
+  desktop Who's coming is the left column and Games offered the right. Who's coming lists everyone, hosts marked,
+  with their picks in order; once you're coming your row is first with "Edit my picks", and "Pick your games →"
+  appears under the hero. Game cards show how many picked each game 1st, 2nd and 3rd, and who. There is no
+  ranking on the Night page: choosing and ranking happen on My picks. Each person changes only their own picks.
 
 ## Series
 
