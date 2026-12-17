@@ -1,0 +1,42 @@
+
+function safeMarkdown(text){const e=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');const inline=s=>e(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[([^\]]+)\]\((https?:\/\/[^ )]+)\)/g,'<a href="$2" rel="noopener noreferrer">$1</a>');let output='',list=false;for(const line of text.split(/\n/)){if(line.startsWith('- ')){if(!list){output+='<ul>';list=true}output+='<li>'+inline(line.slice(2))+'</li>'}else{if(list){output+='</ul>';list=false}if(line.startsWith('# '))output+='<h3>'+inline(line.slice(2))+'</h3>';else if(line.trim())output+='<p>'+inline(line)+'</p>'}}return output+(list?'</ul>':'')}
+function audience(){const s=document.querySelector('#audience-status');if(!s)return{total:43,reachable:39,unreachable:4};const a=document.querySelector('select').value;let r=a==='All club members'?{total:189,reachable:170,unreachable:19}:a==='Selected individuals'?{total:document.querySelectorAll('.review-check input:checked').length,reachable:document.querySelectorAll('.review-check input:checked').length,unreachable:0}:{total:43,reachable:39,unreachable:4};s.textContent=r.total+' selected · '+r.reachable+' reachable · '+r.unreachable+' have no available delivery channel';return r}
+function updatePreview(){const b=document.querySelector('#message-body');if(!b)return;document.querySelector('.review-message-render').innerHTML=safeMarkdown(b.value);document.querySelector('#message-preview h3').textContent=document.querySelector('#message-subject').value;const r=audience();document.querySelector('#preview-recipients').textContent='To: '+r.total+' selected · '+r.reachable+' reachable · '+r.unreachable+' unreachable';document.querySelector('[data-action="message-send"]').textContent='Send to '+r.reachable+' reachable members'}
+const msg=document.querySelector('#review-status');let modalOpener=null;function announce(t){msg.textContent=t;msg.hidden=false;setTimeout(()=>msg.hidden=true,4000)}
+function closeModal(){document.querySelector('#review-modal').hidden=true;if(modalOpener?.isConnected)modalOpener.focus()}
+function modal(t,b){modalOpener=document.activeElement;document.querySelector('#dialog-title').textContent=t;document.querySelector('#dialog-copy').textContent=b;document.querySelector('#review-modal').hidden=false;document.querySelector('#dialog-confirm').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;
+if(a.startsWith('toggle:')){if(a==='toggle:message-preview')updatePreview();const x=document.getElementById(a.slice(7));x.hidden=!x.hidden;if(!x.hidden)x.scrollIntoView({block:'nearest',behavior:'smooth'})}
+else if(a.startsWith('theme:')){document.documentElement.dataset.theme=a.split(':')[1];document.querySelector('#theme-status').textContent='Preview only · not saved club-wide.'}
+else if(a==='theme-cancel'){document.documentElement.dataset.theme='ssbg';document.querySelector('#theme-status').textContent='Preview cancelled · saved theme SSBG.'}
+else if(a==='theme-save'){document.querySelector('#theme-status').textContent='Design preview: this would save the selected theme club-wide.'}
+else if(a==='remove'){b.closest('li').remove();announce('Removed from this unsaved pick list.')}
+else if(a==='move-up'){const x=b.closest('li');if(x.previousElementSibling)x.parentElement.insertBefore(x,x.previousElementSibling)}
+else if(a==='move-down'){const x=b.closest('li');if(x.nextElementSibling)x.parentElement.insertBefore(x.nextElementSibling,x)}
+else if(a==='choice'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')}
+else if(a==='message-send'){const r=audience();document.querySelector('#message-result').hidden=false;document.querySelector('#message-result p').textContent=r.reachable+' recipients queued · '+r.unreachable+' unreachable';document.querySelector('#message-preview').hidden=true;announce('Design preview only: no message sent.')}
+else if(a==='browser-enabled'){document.querySelector('#browser-state').innerHTML='<p>This browser · enabled</p><p>Your other enabled browsers remain active.</p>';announce('Design state: enabled. No real permission requested.')}
+else if(a==='browser-disabled'){document.querySelector('#browser-state').innerHTML='<p>This browser · disabled</p><p>Your other enabled browsers remain active.</p>'}
+else if(a==='remember-name'){document.querySelector('#remembered-name').hidden=false;announce('Design state: existing eligible name selected. Enable this browser separately.')}
+else if(a==='claim-pick')modal('You’re '+b.textContent+'?','Your past sign-ups, votes and nominations become yours. This is an explicit one-time claim, never an automatic email match.');
+else if(a==='claim-new'){document.querySelector('.review-claim').hidden=true;announce('Design state: I’m new selected; the one-time claim step ends.')}
+else if(a==='restore-check'){const x=document.querySelector('#restore-panel input');const ok=x.value==='Test Club';document.querySelector('#restore-error').hidden=ok;if(ok)modal('Ready to restore','Design confirmation only. A current-state backup would be taken, followed by maintenance, restoration and readiness checks. No data will be restored here.')}
+else if(a==='chart-tip'){document.querySelector('#chart-tip').textContent=b.getAttribute('aria-label')}
+else if(a.startsWith('rank:')){announce('Design state: '+a.split(':').slice(1).join(' · ')+'. Save remains explicit.')}
+else if(a==='close-dialog'){closeModal()}
+else if(a==='confirm-remove')modal('Remove '+b.closest('.review-person').querySelector('h3').textContent+' as system admin?','If this is your own role, Admin access ends immediately. The server refuses removal of the last system admin.');
+else if(a==='confirm-add'){const n=document.querySelector('select').value;if(n==='Choose a member')announce('Choose a member with an account first.');else modal('Add '+n+' as system admin?','This grants site administration and recovery access to the selected account.');}
+else if(a==='confirm-adopt')modal('Replace the current draft?','Review changes by hand before adopting Points. This prototype does not change a live seating plan.');
+else if(a.startsWith('confirm-'))modal('Review this change', 'Confirm the affected person, night and operation before applying. This prototype never changes live data.');
+else if(a==='max-reminders')announce('Maximum three reminders. Edit or remove an existing reminder.');
+else if(a==='email-failure')announce('Design state: test could not send. Check connection settings; no credentials shown.');
+else if(a==='print-design')announce('Print design only. Use the browser’s print preview to review this document; actual long-data pagination remains acceptance work.');
+else if(a==='maintenance-check')announce('Restoration is still in progress. Normal use remains paused.');
+else if(a==='copied')announce('Design preview: copy action selected.');
+else if(a==='export-preview')announce('Design preview only: no current-club file downloaded.');
+else announce('Design preview only · '+(a==='cancel'?'changes cancelled':'state updated')+'.');});
+document.addEventListener('focusin',e=>{if(e.target.dataset.action==='chart-tip')document.querySelector('#chart-tip').textContent=e.target.getAttribute('aria-label')});
+document.addEventListener('input',e=>{if(e.target.closest('details')&&e.target.closest('details').querySelector('.review-data')){const value=e.target.value.toLowerCase();e.target.closest('details').querySelectorAll('.review-data>div').forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(value))}});
+document.addEventListener('input',e=>{const p=document.querySelector('#message-preview');if(p){p.hidden=true;audience()}});document.addEventListener('change',e=>{const p=document.querySelector('#message-preview');if(p){p.hidden=true;audience()}});
+document.addEventListener('keydown',e=>{const m=document.querySelector('#review-modal');if(m.hidden)return;if(e.key==='Escape'){e.preventDefault();closeModal()}if(e.key==='Tab'){const buttons=[...m.querySelectorAll('button')];const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+const theme=new URLSearchParams(location.search).get('theme');if(['ssbg','neutral'].includes(theme))document.documentElement.dataset.theme=theme;

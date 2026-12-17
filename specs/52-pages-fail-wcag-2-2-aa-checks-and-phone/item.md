@@ -215,7 +215,7 @@ Not built, outside what the audit found and the spec names:
 ## Docs reconciled
 - `docs/specs/`: changed. game-nights, seating, selection, membership, notifications, stats and hosts now describe what this item added (see Docs updated).
 - `docs/guides/`: not needed: no setup or operating step changes.
-- `docs/design-canvas/review-2026-12-13/README.md`: changed. It records R05 and R19, R03's Dashboard page and R09's Policies page (with the trail) as approved on 2026-12-15, and the pages not shown as still pending.
+- `docs/archive/design-canvas/review-2026-12-13/README.md`: changed. It records R05 and R19, R03's Dashboard page and R09's Policies page (with the trail) as approved on 2026-12-15, and the pages not shown as still pending.
 - `src/Stats/README.md`: changed. It says R19 keeps the first and last tips inside the chart, puts the tabs before the year on a phone, and that every tab names a panel on the page.
 - `src/Selection/README.md`: changed. It says bug #52 builds R01: the picks are a panel in the page, each game has Pick, and every pick has drag, ↑, ↓ and Remove.
 - Other `src/` READMEs (GameNights, Seating, Membership, Notifications, Hosts): not needed: none describes the labels, colours or layout changed here.

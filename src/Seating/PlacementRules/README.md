@@ -6,7 +6,7 @@ Policy order/settings freeze for the night; later club changes do not reorder it
 
 [Approved decisions](../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
-Design: the Policies page is [board 18](../../../docs/design-canvas/Policies.dc.html), approved 2026-12-10, with the later decisions in [the design canvas](../../../docs/design-canvas/README.md).
+Design: the Policies page is [board 18](../../../docs/design-canvas/seating/core/Policies.html), approved 2026-12-10, with the later decisions in [the design canvas](../../../docs/design-canvas/README.md).
 
 ## Why it exists
 

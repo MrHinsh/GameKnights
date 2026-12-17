@@ -6,7 +6,7 @@ The proposed compact phone pick summary must avoid internal clipping and leave g
 
 [Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
-Design: the vote screen is [board 2](../../../../docs/design-canvas/EditPicks.dc.html) and, on a phone, [board 3](../../../../docs/design-canvas/Phone.dc.html), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+Design: the vote screen is [board 2](../../../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html) and, on a phone, [board 3](../../../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
 
 ## Why it exists
 
