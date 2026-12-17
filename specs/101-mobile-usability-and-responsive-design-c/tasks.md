@@ -184,7 +184,7 @@
 
 ## Counts
 
-- Total 62 tasks. Setup 3; Foundational 6; US1 16; US2 16; US3 13; US4 4; Polish 4.
+- Total 69 tasks. Setup 3; Foundational 6; US1 16; US2 16; US3 13; US4 4; Polish 4; found in the build 7 (T063 to T069).
 
 ## Found in the build
 

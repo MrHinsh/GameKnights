@@ -67,6 +67,7 @@ Order follows `item.md` and FR-101-8. Each rider is its own commit that passes e
 - **API**: new `GET /api/n/{link}/people/suggest?q=` composed in `GameKnights.Api/Screens/NameSuggestScreen.cs` from People Contracts (names, hidden flag) and GameNights Contracts (last-came date); rate limited per link and caller. `GET /api/n/{link}/nights` stops returning the full known-name list. T305 uses `set_my_picks`'s operation; T313 uses the register and upcoming-nights operations unchanged.
 - **MCP**: new `suggest_names` in `GameKnights.Mcp` (host-level, since the screen is composed), calling `IClubApi`.
 - **Data**: not needed: reads existing names and registrations through Contracts.
+- **Democracy nights (board 1d, FR-101-11, FR-101-12)**: "Your ranking" and "Games on offer" with Pick, OK and Not for me; on a desktop the two columns split 1.45fr to 1fr, with the filters as one line of chips and Who's coming as a Name and Picks table. `GET /api/n/{link}/link` and `get_my_picks` return the mode and places; the picks read and `get_my_picks` return the remembered marks. **Data**: Selection gains `RememberedMarks` (see data-model.md), moved to the account when a name is merged (FR-006a).
 
 ### Step 3: Members by search (T306)
 
