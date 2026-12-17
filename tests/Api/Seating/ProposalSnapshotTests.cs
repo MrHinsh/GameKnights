@@ -62,8 +62,9 @@ public sealed class ProposalSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
         {
             Assert.True((await sp.GetRequiredService<IManagePlacementRules>().AddPairAsync(app.Ellis, gus, app.Alex, Ct)).IsSuccess);
             Assert.True((await sp.GetRequiredService<IMarkNewcomers>().SetAsync(app.Blair, true, app.Alex, Ct)).IsSuccess);
-            var limit = (await sp.GetRequiredService<IMembershipQueries>().GetClubSettingsAsync(Ct)).NewcomerNights;
-            Assert.True((await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(new ClubSettingsChange(NewcomerNights: limit + 5), app.Alex, Ct)).IsSuccess);
+            // The newcomer-nights limit is Seating's own (#117).
+            var defaults = await sp.GetRequiredService<ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct);
+            Assert.True((await sp.GetRequiredService<ISetClubTableBuildingDefaults>().SetAsync(defaults with { NewcomerNights = defaults.NewcomerNights + 5 }, app.Alex, Ct)).IsSuccess);
             return 0;
         });
 

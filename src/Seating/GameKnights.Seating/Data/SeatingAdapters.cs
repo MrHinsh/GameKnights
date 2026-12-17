@@ -251,6 +251,12 @@ public static class SeatingModule
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointPlacementData>();
         services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, RecordNightSeries>();
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FreezeOpenNightPolicies>();
+        // #117: the club's table building defaults are Seating's. Copied from Membership first, then the open nights
+        // Seating has fixed no strategy for are filled; each night is fixed when it opens.
+        services.AddScoped<ISetClubTableBuildingDefaults, SetClubTableBuildingDefaults>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, CopyClubTableBuildingDefaults>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FillNightTableBuilding>();
+        services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, FixNightTableBuilding>();
         services.AddScoped<IRecordPastTables, RecordPastTables>();
         services.AddScoped<IDomainEventHandler<TablesPublished>, ClosePhasesWhenTablesPublished>();
         services.AddScoped<IMergeRecords<SeatingPlan>>(sp => new MergeRecords<SeatingPlan>(sp.GetRequiredService<SeatingDbContext>()));

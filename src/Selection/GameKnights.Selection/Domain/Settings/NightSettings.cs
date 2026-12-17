@@ -5,8 +5,8 @@ namespace GameKnights.Selection.Domain.Settings;
 
 /// <summary>
 /// The club's Selection settings as they stood when a game night opened (FR-040, FR-021a; T101): the selection
-/// mode, the most games a host may nominate, how many games each person ranks and the points per rank and for
-/// OK. The vote screen, the ballot's check and table building read these, never the club's current settings,
+/// mode, the most games a host may nominate and how many games each person ranks; a night opened before #117 also
+/// keeps the points per rank and for OK it opened with (Seating holds them for every later night). The vote screen, the ballot's check and table building read these, never the club's current settings,
 /// so changing the club's settings later leaves an open night as it was.
 /// </summary>
 public sealed class NightSettings
@@ -17,10 +17,10 @@ public sealed class NightSettings
     public string Mode { get; private set; } = "";
     public int MaxNominationsPerHost { get; private set; }
     public int MaxRanks { get; private set; }
-    public decimal PointsFirst { get; private set; }
-    public decimal PointsSecond { get; private set; }
-    public decimal PointsThird { get; private set; }
-    public decimal PointsOk { get; private set; }
+    public decimal? PointsFirst { get; private set; }
+    public decimal? PointsSecond { get; private set; }
+    public decimal? PointsThird { get; private set; }
+    public decimal? PointsOk { get; private set; }
     public DateTimeOffset TakenAt { get; private set; }
 
     /// <summary>Take the snapshot from the club's settings now.</summary>

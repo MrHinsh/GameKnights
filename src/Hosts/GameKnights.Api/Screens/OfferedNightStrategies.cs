@@ -7,9 +7,11 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// The selection modes and table building strategies a night can be given (T070, T100), answered from
-/// Selection's and Seating's registries so GameNights never names an option itself.
+/// Selection's and Seating's registries so GameNights never names an option itself. A night's answer is completed
+/// with its mode from Selection and its strategy from Seating when GameNights stores none (#117, FR-007).
 /// </summary>
-public sealed class OfferedNightStrategies(OptionRegistry<ISelectionMode> modes, OptionRegistry<ITableBuildingStrategy> strategies)
+public sealed class OfferedNightStrategies(
+    OptionRegistry<ISelectionMode> modes, OptionRegistry<ITableBuildingStrategy> strategies, ISelectionQueries selection, ISeatingQueries seating)
     : IOfferedNightStrategies
 {
     public string? SelectionMode(string name) =>
@@ -17,4 +19,10 @@ public sealed class OfferedNightStrategies(OptionRegistry<ISelectionMode> modes,
 
     public string? TableBuilding(string name) =>
         strategies.All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
+
+    public async Task<GameNightDto> AnswerAsync(GameNightDto night, CancellationToken ct) => night with
+    {
+        SelectionMode = night.SelectionMode ?? (await selection.GetNightSettingsAsync(night.Id, ct)).Mode,
+        TableBuilding = night.TableBuilding ?? await seating.GetNightTableBuildingAsync(night.Id, ct),
+    };
 }

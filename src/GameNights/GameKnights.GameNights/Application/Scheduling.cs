@@ -193,7 +193,7 @@ public sealed class ScheduleNights(
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
-        var schedule = PhaseSchedule.Parse(settings.PhaseSchedule);
+        var schedule = PhaseSchedule.Parse(await ClubSchedule.TextAsync(nights, ct));
         var venue = string.IsNullOrWhiteSpace(request.Venue) ? settings.Venue : request.Venue.Trim();
         var capacity = request.Capacity is 0 ? null : request.Capacity ?? settings.Capacity;
         var night = NightOpener.Open(nights, settings, schedule, request.Date, start,
@@ -418,6 +418,7 @@ public sealed class OpenNextNights(IGameNightRepository nights, IMembershipQueri
     public async Task<int> OpenDueAsync(CancellationToken ct)
     {
         var settings = await membership.GetClubSettingsAsync(ct);
+        var clubSchedule = await ClubSchedule.TextAsync(nights, ct);
         var now = clock.GetUtcNow();
         var today = ClubClock.Today(settings, now);
         var opened = 0;
@@ -441,7 +442,7 @@ public sealed class OpenNextNights(IGameNightRepository nights, IMembershipQueri
                 continue;
             }
 
-            var schedule = PhaseSchedule.Parse(series.PhaseSchedule ?? settings.PhaseSchedule);
+            var schedule = PhaseSchedule.Parse(series.PhaseSchedule ?? clubSchedule);
             NightOpener.Open(nights, settings, schedule, next, series.StartTime, series.ClosingTime, series.Venue ?? settings.Venue,
                 series.Tables ?? settings.Tables, series.Capacity ?? settings.Capacity, series.Id, series.Name, now, series.SelectionMode, series.TableBuilding);
             opened++;

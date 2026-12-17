@@ -26,6 +26,7 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
     public DbSet<Nomination> Nominations => Set<Nomination>();
     public DbSet<Ballot> Ballots => Set<Ballot>();
     public DbSet<NightSettings> NightSettings => Set<NightSettings>();
+    public DbSet<ClubSelectionDefaults> ClubDefaults => Set<ClubSelectionDefaults>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -111,6 +112,13 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.HasKey(s => s.GameNightId);
             e.Property(s => s.Mode).HasMaxLength(64);
         });
+        modelBuilder.Entity<ClubSelectionDefaults>(e =>
+        {
+            e.ToTable(TableName("ClubSelectionDefaults"));
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.Property(s => s.Mode).HasMaxLength(64);
+        });
         MapMergeRecords(modelBuilder);
     }
 }
@@ -164,6 +172,11 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
         }
     }
 
+    public async Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) =>
+        db.ClubDefaults.Local.FirstOrDefault() ?? await db.ClubDefaults.FirstOrDefaultAsync(ct);
+
+    public void AddClubDefaults(ClubSelectionDefaults defaults) => db.ClubDefaults.Add(defaults);
+
     public async Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct) =>
         await db.Ballots.Where(b => b.PersonId == person).ToListAsync(ct);
 
@@ -196,6 +209,9 @@ public static class SelectionModule
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, TakeNightSettings>();
+        // #117: the club's default selection mode is Selection's, copied from Membership first.
+        services.AddScoped<ISetClubSelectionDefaults, SetClubSelectionDefaults>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, CopyClubSelectionDefaults>();
         services.AddScoped<IMergeRecords<Ballot>>(sp => new MergeRecords<Ballot>(sp.GetRequiredService<SelectionDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedSelection>();
         services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedSelection>();

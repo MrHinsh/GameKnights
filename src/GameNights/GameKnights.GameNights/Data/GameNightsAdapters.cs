@@ -16,6 +16,7 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
 
     public DbSet<GameNight> GameNights => Set<GameNight>();
     public DbSet<GameNightSeries> Series => Set<GameNightSeries>();
+    public DbSet<ClubPhaseSchedule> ClubSchedules => Set<ClubPhaseSchedule>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -60,6 +61,13 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             e.Ignore(s => s.SkipReasonsByDate);
             e.Ignore(s => s.RRule);
         });
+        modelBuilder.Entity<ClubPhaseSchedule>(e =>
+        {
+            e.ToTable(TableName("ClubPhaseSchedule"));
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.Property(s => s.Schedule).HasMaxLength(4000);
+        });
         MapMergeRecords(modelBuilder);
     }
 }
@@ -96,6 +104,11 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
 
     public void AddSeries(GameNightSeries series) => db.Series.Add(series);
 
+    public async Task<ClubPhaseSchedule?> GetClubPhaseScheduleAsync(CancellationToken ct) =>
+        db.ClubSchedules.Local.FirstOrDefault() ?? await db.ClubSchedules.FirstOrDefaultAsync(ct);
+
+    public void AddClubPhaseSchedule(ClubPhaseSchedule schedule) => db.ClubSchedules.Add(schedule);
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
@@ -105,7 +118,9 @@ public static class GameNightsModule
     {
         services.AddScoped<IGameNightRepository, GameNightRepository>();
         services.AddScoped<IGameNightQueries, GameNightQueries>();
-        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FillNightTableBuilding>();
+        // #117: the club's phase schedule is GameNights', copied from Membership first.
+        services.AddScoped<ISetClubPhaseSchedule, SetClubPhaseSchedule>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, CopyClubPhaseSchedule>();
         services.AddScoped<IScheduleGameNight, ScheduleGameNightUseCase>();
         services.AddScoped<IScheduleNights, ScheduleNights>();
         services.AddScoped<IOpenNextNights, OpenNextNights>();

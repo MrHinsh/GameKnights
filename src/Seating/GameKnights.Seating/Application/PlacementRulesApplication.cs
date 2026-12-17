@@ -276,7 +276,7 @@ public sealed class ManagePlacementRules(
             return result;
         }
 
-        var limit = (await membership.GetClubSettingsAsync(ct)).NewcomerNights;
+        var limit = TableBuildingData.Club(await repo.GetAllAsync(ct)).NewcomerNights;
         if (limit > 0)
         {
             var registered = (await nights.GetRegistrationsAsync(n, ct)).Select(r => r.PersonId).ToList();
@@ -397,11 +397,11 @@ public sealed class ManagePlacementRules(
     /// The list at one level, in its order. Only policies whose feature is set up are shown (NM-16), and
     /// any policy that is on, so nothing on is ever hidden. Policies not built yet are not shown.
     /// </summary>
-    private async Task<Result<IReadOnlyList<PlacementRuleDto>>> ListAsync(
+    private Task<Result<IReadOnlyList<PlacementRuleDto>>> ListAsync(
         IReadOnlyDictionary<string, string> all, Func<IReadOnlyDictionary<string, string>, string?> level, CancellationToken ct,
         Func<IReadOnlyDictionary<string, string>, string?>? parent = null)
     {
-        var configured = await ConfiguredAsync(all, ct);
+        var configured = Configured(all);
         var parents = parent is null ? null : Choices(parent(all));
         string ClubSettings(IPlacementRule r) => all.GetValueOrDefault(SettingsKey(r.Name))
             ?? JsonSerializer.Serialize(Activator.CreateInstance(r.SettingsType), r.SettingsType, Json);
@@ -412,7 +412,7 @@ public sealed class ManagePlacementRules(
             return new PlacementRuleDto(r.Name, r.Description.Name, r.Kind, r.Description.HowItWorks, r.Help, true, c.On, i + 1, c.Settings ?? ClubSettings(r), r.Feature,
                 parents is null ? null : p?.On ?? false, parents is null ? null : p?.Settings ?? ClubSettings(r));
         });
-        return Result<IReadOnlyList<PlacementRuleDto>>.Ok(listed.Where(p => p.On || configured.Contains(p.Feature)).ToList());
+        return Task.FromResult(Result<IReadOnlyList<PlacementRuleDto>>.Ok(listed.Where(p => p.On || configured.Contains(p.Feature)).ToList()));
     }
 
     /// <summary>
@@ -420,10 +420,10 @@ public sealed class ManagePlacementRules(
     /// Policies page; every host chooses how they teach), newcomers when the club counts newcomer nights or
     /// someone is marked new.
     /// </summary>
-    private async Task<HashSet<PolicyFeature>> ConfiguredAsync(IReadOnlyDictionary<string, string> all, CancellationToken ct)
+    private static HashSet<PolicyFeature> Configured(IReadOnlyDictionary<string, string> all)
     {
         var features = new HashSet<PolicyFeature> { PolicyFeature.KeepApart, PolicyFeature.Teaching };
-        if ((await membership.GetClubSettingsAsync(ct)).NewcomerNights > 0)
+        if (TableBuildingData.Club(all).NewcomerNights > 0)
         {
             features.Add(PolicyFeature.Newcomers);
         }

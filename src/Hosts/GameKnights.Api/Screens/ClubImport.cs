@@ -181,9 +181,10 @@ public sealed class ClubImport(
             warnings.Add("The file's Borda weights are for reference only: club settings cannot change them, so the club's weights stay as they are.");
         }
 
-        if (!string.IsNullOrEmpty(club.SelectionMode) && !string.Equals(club.SelectionMode, settings.SelectionMode, StringComparison.OrdinalIgnoreCase))
+        var clubMode = await selection.GetClubSelectionModeAsync(ct);
+        if (!string.IsNullOrEmpty(club.SelectionMode) && !string.Equals(club.SelectionMode, clubMode, StringComparison.OrdinalIgnoreCase))
         {
-            warnings.Add($"The file's selection mode {club.SelectionMode} is not applied; the club keeps {settings.SelectionMode}.");
+            warnings.Add($"The file's selection mode {club.SelectionMode} is not applied; the club keeps {clubMode}.");
         }
 
         // People: everyone already known is reused; anyone else becomes a name-only member. Names are matched by

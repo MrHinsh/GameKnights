@@ -46,6 +46,15 @@ public interface IGameNightQueries
     /// in one read of the nights (a read per person made Members wait about 10 seconds).
     /// </summary>
     Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
+
+    /// <summary>The club's phase schedule, GameNights' own (#117), as <see cref="PhaseRules"/> text; empty when none is set.</summary>
+    Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => Task.FromResult("");
+}
+
+/// <summary>Set the club's phase schedule (#117); organisers only. Refuses reminders Club settings has always refused.</summary>
+public interface ISetClubPhaseSchedule
+{
+    Task<Result<string>> SetAsync(string schedule, PersonId organiser, CancellationToken ct);
 }
 
 /// <summary>Schedule a night; a series id (and its name) makes it one of that series' nights.</summary>

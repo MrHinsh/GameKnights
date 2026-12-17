@@ -85,6 +85,8 @@ public sealed class NightSnapshotUpgradeTests : IAsyncLifetime
         });
         await _factory.Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
         await SetAsync(PolicyLevels.NightKey(id), null);
+        // Nor a strategy fixed by Seating (#117).
+        await SetAsync($"night:{id.Value}:table-building", null);
         return id;
     }
 
@@ -93,7 +95,7 @@ public sealed class NightSnapshotUpgradeTests : IAsyncLifetime
     {
         var stored = (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.TableBuilding;
         var strategy = oldRule && stored is null
-            ? (await sp.GetRequiredService<IMembershipQueries>().GetClubSettingsAsync(Ct)).TableBuilding!
+            ? (await sp.GetRequiredService<GameKnights.Seating.Contracts.ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct)).TableBuilding
             : (await sp.GetRequiredService<IArrangeSeating>().GetVotersAsync(night, _organiser, Ct)).Value!.DefaultStrategy;
         var policies = string.Join("; ", (await sp.GetRequiredService<IManagePlacementRules>().GetNightAsync(night, _organiser, Ct)).Value!
             .OrderBy(r => r.Order).Select(r => $"{r.Name} {r.On} {r.Order} {r.Settings}"));
@@ -106,17 +108,17 @@ public sealed class NightSnapshotUpgradeTests : IAsyncLifetime
 
     private async Task UpgradeAsync()
     {
-        foreach (var step in new[] { typeof(GameKnights.GameNights.Application.FillNightTableBuilding), typeof(FreezeOpenNightPolicies) })
+        foreach (var step in new[] { "GameKnights.Seating.Application.FillNightTableBuilding", typeof(FreezeOpenNightPolicies).FullName })
         {
             using var scope = _factory.Services.CreateScope();
-            await scope.ServiceProvider.GetServices<IUpgradeStep>().Single(s => s.GetType() == step).RunAsync(Ct);
+            await scope.ServiceProvider.GetServices<IUpgradeStep>().Single(s => s.GetType().FullName == step).RunAsync(Ct);
         }
     }
 
     [Fact]
     public async Task Every_open_night_resolves_the_same_before_and_after_and_a_second_run_changes_nothing()
     {
-        await UseAsync(async sp => (await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(new ClubSettingsChange(TableBuilding: "Borda"), _organiser, Ct)).Value);
+        await UseAsync(async sp => (await sp.GetRequiredService<GameKnights.Seating.Contracts.ISetClubTableBuildingDefaults>().SetAsync(GameKnights.Seating.Contracts.ClubTableBuildingDefaults.Unset with { TableBuilding = "Borda" }, _organiser, Ct)).Value);
         var series = Guid.NewGuid();
         await SetAsync(PolicyLevels.ClubKey, """[{"name":"KeepApart","on":true},{"name":"NewcomersOffHeavyGames","on":true}]""");
         await SetAsync("rule:NewcomersOffHeavyGames:settings", """{"weightLimit":2.5}""");
@@ -156,7 +158,10 @@ public sealed class NightSnapshotUpgradeTests : IAsyncLifetime
         Assert.Contains(PolicyLevels.NightKey(inSeries), added);
         Assert.Contains(PolicyLevels.NightKey(oneOff), added);
         Assert.DoesNotContain(PolicyLevels.NightKey(closed), added);
-        Assert.All(added, k => Assert.Matches("^night:.*:rules$", k));
+        // and Seating's own strategy (and the points it reads) for each open night it had none for (#117, FR-008).
+        Assert.Contains($"night:{noStrategy.Value}:table-building", added);
+        Assert.DoesNotContain($"night:{closed.Value}:table-building", added);
+        Assert.All(added, k => Assert.Matches("^night:.*:(rules|table-building|points)$", k));
         Assert.Null(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(closed, Ct))!.TableBuilding));
 
         // A second run changes nothing.

@@ -76,9 +76,13 @@ public interface ISelectionQueries
 
     /// <summary>
     /// The night's settings snapshot, taken when it opened (FR-040, FR-021a; T101): how many games each person
-    /// ranks and the points per rank and for OK. Read this for a night, never the club's current settings.
+    /// ranks; for a night opened before #117 also the points per rank and for OK it opened with (Seating holds them for
+    /// every later night). Read this for a night, never the club's current settings.
     /// </summary>
     Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>The club's default selection mode, Selection's own (#117): the mode a new night's snapshot takes.</summary>
+    Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("Democracy");
 
     /// <summary>The night's phases as its selection mode declares them, in order, each with the stage that runs it.</summary>
     Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) =>
@@ -233,4 +237,10 @@ public sealed record VotesChanged(GameNightId GameNightId, PersonId PersonId, Pe
     public string Subject => $"{GameNightId}/{PersonId}";
     public string? Before => null;
     public string? After => Ballot;
+}
+
+/// <summary>Set the club's default selection mode (#117); organisers only. The mode is a name the club offers.</summary>
+public interface ISetClubSelectionDefaults
+{
+    Task<Result<string>> SetAsync(string mode, PersonId organiser, CancellationToken ct);
 }

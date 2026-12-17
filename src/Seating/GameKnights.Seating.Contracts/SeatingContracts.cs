@@ -43,6 +43,40 @@ public interface ISeatingQueries
 
     /// <summary>The points per rank the organiser set for this night on Build tables (FR-021a), or null to use the night's snapshot.</summary>
     Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>The club's table building defaults, Seating's own (#117): the strategy a new night opens with, the points per rank and the newcomer nights.</summary>
+    Task<ClubTableBuildingDefaults> GetClubTableBuildingDefaultsAsync(CancellationToken ct) => Task.FromResult(ClubTableBuildingDefaults.Unset);
+
+    /// <summary>
+    /// The night's table building strategy, fixed when it opened (#117, FR-006): the night's chosen one, else the club's
+    /// default then; a night opened before Seating fixed it reads GameNights' stored one. By hand for a night not known.
+    /// </summary>
+    Task<string> GetNightTableBuildingAsync(GameNightId night, CancellationToken ct) => Task.FromResult(ClubTableBuildingDefaults.ByHand);
+
+    /// <summary>
+    /// The points per rank the night opened with (#117, FR-003): fixed by Seating when it opened, else (a night opened
+    /// before) those Selection stored then. Not the organiser's own points for the night: see <see cref="GetNightPointsAsync"/>.
+    /// </summary>
+    Task<PointsPerRank> GetNightOpeningPointsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(new PointsPerRank());
+}
+
+/// <summary>
+/// The club's table building defaults (#117), stored by Seating: the strategy Build tables opens a new night with,
+/// the points per rank and for OK, and how many of a person's first game nights count them as new (FR-022b).
+/// A club that has set none has By hand, 3/2/1/0.5 and 3.
+/// </summary>
+public sealed record ClubTableBuildingDefaults(string TableBuilding, PointsPerRank Points, int NewcomerNights)
+{
+    public const string ByHand = "ByHand";
+
+    /// <summary>A club that has set none: By hand, 3/2/1/0.5, 3 newcomer nights.</summary>
+    public static ClubTableBuildingDefaults Unset { get; } = new(ByHand, new PointsPerRank(), 3);
+}
+
+/// <summary>Set the club's table building defaults (#117); organisers only. Refuses negative points and newcomer nights outside 0 to 52.</summary>
+public interface ISetClubTableBuildingDefaults
+{
+    Task<Result<ClubTableBuildingDefaults>> SetAsync(ClubTableBuildingDefaults defaults, PersonId organiser, CancellationToken ct);
 }
 
 /// <summary>The organiser's seating use cases. Every change is to the draft until Publish (FR-024).</summary>

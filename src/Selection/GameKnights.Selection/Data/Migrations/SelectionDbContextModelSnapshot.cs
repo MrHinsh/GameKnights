@@ -118,6 +118,21 @@ namespace GameKnights.Selection.Data.Migrations
                     b.ToTable("selection_Phase", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.Selection.Domain.Settings.ClubSelectionDefaults", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("selection_ClubSelectionDefaults", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.Selection.Domain.Settings.NightSettings", b =>
                 {
                     b.Property<Guid>("GameNightId")
@@ -134,16 +149,16 @@ namespace GameKnights.Selection.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("PointsFirst")
+                    b.Property<decimal?>("PointsFirst")
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("PointsOk")
+                    b.Property<decimal?>("PointsOk")
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("PointsSecond")
+                    b.Property<decimal?>("PointsSecond")
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("PointsThird")
+                    b.Property<decimal?>("PointsThird")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset>("TakenAt")

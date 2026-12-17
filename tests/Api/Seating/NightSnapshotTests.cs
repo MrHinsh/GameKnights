@@ -31,7 +31,8 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
     {
         await UseAsync(async sp =>
         {
-            Assert.True((await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(new ClubSettingsChange(TableBuilding: strategy), app.Alex, Ct)).IsSuccess);
+            var defaults = await sp.GetRequiredService<ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct);
+            Assert.True((await sp.GetRequiredService<ISetClubTableBuildingDefaults>().SetAsync(defaults with { TableBuilding = strategy }, app.Alex, Ct)).IsSuccess);
             var placement = sp.GetRequiredService<IManagePlacementRules>();
             Assert.True((await placement.ChooseAsync(rules, app.Alex, Ct)).IsSuccess);
             var settings = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{\"weightLimit\":{weightLimit}}}");
@@ -109,15 +110,17 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
             await db.SaveChangesAsync(Ct);
             var repo = sp.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>();
             await repo.SetAsync(GameKnights.Seating.Domain.PolicyLevels.NightKey(night), null, Ct);
+            // Nor a strategy fixed by Seating (#117).
+            await repo.SetAsync($"night:{night.Value}:table-building", null, Ct);
             await repo.SaveAsync(Ct);
             return 0;
         });
 
-        foreach (var step in new[] { typeof(GameKnights.GameNights.Application.FillNightTableBuilding), typeof(GameKnights.Seating.Application.FreezeOpenNightPolicies) })
+        foreach (var step in new[] { "GameKnights.Seating.Application.FillNightTableBuilding", typeof(GameKnights.Seating.Application.FreezeOpenNightPolicies).FullName })
         {
             await UseAsync(async sp =>
             {
-                await sp.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().Single(s => s.GetType() == step).RunAsync(Ct);
+                await sp.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().Single(s => s.GetType().FullName == step).RunAsync(Ct);
                 return 0;
             });
         }

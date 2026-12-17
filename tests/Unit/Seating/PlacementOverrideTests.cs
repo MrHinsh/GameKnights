@@ -263,7 +263,7 @@ public class PlacementOverrideTests
     [Fact]
     public async Task Only_policies_for_features_the_club_has_set_up_are_listed_and_any_that_is_on()
     {
-        _membership.Settings = _membership.Settings! with { NewcomerNights = 0 };
+        await _settings.SetAsync("club:newcomer-nights", "0", Ct); // Seating's own (#117)
 
         var list = (await _rules.GetAsync(_organiser, Ct)).Value!;
         Assert.DoesNotContain(list, r => r.Feature == PolicyFeature.Newcomers);
@@ -277,7 +277,7 @@ public class PlacementOverrideTests
         await _rules.ChooseAsync([new("NewcomersOffHeavyGames", false)], _organiser, Ct);
         await _membership.SetAsync(_ann, true, _organiser, Ct);
         Assert.DoesNotContain((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
-        _membership.Settings = _membership.Settings! with { NewcomerNights = 1 };
+        await _settings.SetAsync("club:newcomer-nights", "1", Ct); // Seating's own (#117)
         Assert.Contains((await _rules.GetAsync(_organiser, Ct)).Value!, r => r.Name == "NewcomersOffHeavyGames");
     }
 
@@ -428,7 +428,7 @@ public class PlacementOverrideTests
     [Fact]
     public async Task With_no_newcomer_nights_only_people_marked_new_are_new()
     {
-        _membership.Settings = _membership.Settings! with { NewcomerNights = 0 };
+        await _settings.SetAsync("club:newcomer-nights", "0", Ct); // Seating's own (#117)
         await _membership.SetAsync(_ben, true, _organiser, Ct);
 
         Assert.Equal([_ben], await _rules.GetNewcomersAsync(_night, Ct));
@@ -437,7 +437,7 @@ public class PlacementOverrideTests
     [Fact]
     public async Task Someone_past_their_first_nights_is_not_new()
     {
-        _membership.Settings = _membership.Settings! with { NewcomerNights = 1 };
+        await _settings.SetAsync("club:newcomer-nights", "1", Ct); // Seating's own (#117)
         var earlier = GameNight.Schedule(new DateOnly(2026, 11, 30), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null);
         earlier.Register(_ann, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false);
         _nights.Add(earlier);

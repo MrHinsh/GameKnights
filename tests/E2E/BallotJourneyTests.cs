@@ -130,7 +130,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         decimal first;
         using (var scope = app.Services.CreateScope())
         {
-            first = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSettingsAsync(app.CurrentNight, ct)).BordaFirst;
+            first = (await scope.ServiceProvider.GetRequiredService<GameKnights.Seating.Contracts.ISeatingQueries>().GetNightOpeningPointsAsync(app.CurrentNight, ct)).First;
         }
 
         await page.ReloadAsync();
