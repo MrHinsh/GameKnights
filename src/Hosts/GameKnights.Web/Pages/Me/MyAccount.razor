@@ -107,7 +107,6 @@
     private string NotificationsHint = "Email and browser notifications for each step of a night";
     private string? Error;
     private string? Status;
-    private bool Busy;
 
     private bool EmailChanged => View is not null && NotifyEmail.Trim() != (View.NotificationsEmail?.Address ?? "");
 
@@ -166,7 +165,6 @@
 
     private async Task Save()
     {
-        Busy = true;
         Error = null;
         try
         {
@@ -174,13 +172,11 @@
         }
         finally
         {
-            Busy = false;
         }
     }
 
     private async Task SaveEmail()
     {
-        Busy = true;
         EmailError = null;
         try
         {
@@ -198,7 +194,6 @@
         }
         finally
         {
-            Busy = false;
         }
     }
 

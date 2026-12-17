@@ -8,7 +8,7 @@
 
 <PageTitle>Theme</PageTitle>
 
-<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")"></div>
 
 <div class="adm-page">
     <h1>Theme</h1>
@@ -64,8 +64,6 @@
     private ThemeSettingsView? View;
     private string Chosen = "";
     private string? Error;
-    private string? Status;
-    private bool Busy;
     private bool Live;
 
     private static string PreviewDate => DateTime.Today.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
@@ -99,9 +97,7 @@
 
     private async Task<string?> Save()
     {
-        Busy = true;
         var r = await Api.SetThemeAsync(Chosen);
-        Busy = false;
         if (!r.Ok)
         {
             return r.Message ?? "The theme was not saved.";
