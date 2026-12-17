@@ -1,0 +1,233 @@
+using System.Net;
+using GameKnights.Games.Reference.Bgg;
+using GameKnights.Games.Reference.Recorded;
+using GameKnights.Library.Application;
+using GameKnights.Library.Contracts;
+using GameKnights.Library.Data;
+using GameKnights.Library.Domain;
+using GameKnights.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+
+namespace GameKnights.Tests.Integration;
+
+/// <summary>
+/// #56, FR-007: a large library stays cheap to browse. 3,000 games in a member's collection, in SQLite through the
+/// real repository: a page of 50 holds 50 games and takes the six commands its design calls for
+/// (GamesAdapters.cs, FindAsync), the same as at any size. Counts, not time (D-2).
+/// </summary>
+public sealed class LibraryAtSizeTests : IDisposable
+{
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"games-size-{Guid.NewGuid():N}.db");
+    private readonly CommandCounter _counter = new();
+
+    private GamesDbContext NewContext() => new(new DbContextOptionsBuilder<GamesDbContext>()
+        .UseSqlite($"Data Source={_file}", s => s.MigrationsHistoryTable("games___Migrations"))
+        .AddInterceptors(_counter)
+        .Options);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private async Task SeedAsync(int games)
+    {
+        var now = DateTimeOffset.UtcNow;
+        await using var db = NewContext();
+        await db.Database.MigrateAsync(Ct);
+        var member = MemberCollection.Start(PersonId.New(), "sizetest", now);
+        member.Merge([.. Enumerable.Range(1, games).Select(i => new CollectionItem(100_000 + i, $"Size game {i:D4}", true, i % 7 == 0))], now);
+        db.MemberCollections.Add(member);
+        db.Games.AddRange(Enumerable.Range(1, games).Select(i => Game.FromReference(
+            new GameReferenceData(100_000 + i, $"Size game {i:D4}", null, 2, 5, 4, 60, 2.0m + (i % 30) / 10m, 6.5m, Mechanisms: [$"Mechanism {i % 12}"]), now)));
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task<(CollectionSlice Slice, int Commands)> PageAsync(int size)
+    {
+        await SeedAsync(size);
+        await using var db = NewContext();
+        _counter.Counting = true;
+        var slice = await new MemberCollectionRepository(db).FindAsync(ClubCollection.Query(new CollectionFilter(), 0, 50), Ct);
+        _counter.Counting = false;
+        return (slice, _counter.Count);
+    }
+
+    [Fact]
+    public async Task A_page_of_50_from_3000_games_holds_50_games_and_takes_the_six_commands_its_design_calls_for()
+    {
+        var (slice, commands) = await PageAsync(3000);
+
+        Assert.Equal(50, slice.Page.Count);
+        Assert.Equal((3000, 3000), (slice.Total, slice.Matching));
+        Assert.Equal(6, commands);
+    }
+
+    /// <summary>Counts every call to the game reference, and how many ids each details call asked for.</summary>
+    private sealed class CountingReference : IGameReference
+    {
+        public List<int> DetailCalls { get; } = [];
+
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyList<ReferenceSearchHit>>([]);
+        }
+
+        public Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult<GameReferenceData?>(LargeCollection.Details(bggId));
+        }
+
+        public Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+        {
+            Calls++;
+            DetailCalls.Add(bggIds.Count);
+            return Task.FromResult<IReadOnlyList<GameReferenceData>>([.. bggIds.Select(LargeCollection.Details)]);
+        }
+    }
+
+    private sealed class AlwaysLease : ILease
+    {
+        public Task<bool> TryAcquireAsync(string name, TimeSpan duration, CancellationToken ct) => Task.FromResult(true);
+    }
+
+    /// <summary>A BGG collection read that always fails, as when BGG keeps the request queued.</summary>
+    private sealed class FailingImport : IMemberCollectionImport
+    {
+        public Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct) =>
+            throw new HttpRequestException("BGG kept the request queued.");
+    }
+
+    private static SyncMemberCollections Sync(GamesDbContext db, IMemberCollectionImport import, IGameReference reference, TimeProvider clock) =>
+        new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), clock);
+
+    [Fact]
+    public async Task A_first_sync_of_2730_games_stores_them_all_and_fetches_at_most_40_details_a_run_only_inside_the_sync()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero));
+        var person = PersonId.New();
+        var recorded = new RecordedCollections();
+        recorded.Record(LargeCollection.Username, LargeCollection.Items());
+        var reference = new CountingReference();
+        await using (var db = NewContext())
+        {
+            await db.Database.MigrateAsync(Ct);
+            var sync = Sync(db, recorded, reference, clock);
+            await sync.UsernameChangedAsync(person, LargeCollection.Username, Ct);
+            await sync.RequestAsync(person, Ct);
+        }
+
+        Assert.Equal(0, reference.Calls); // Asking for a sync calls nothing; only the worker's run does.
+
+        await using (var db = NewContext())
+        {
+            Assert.Equal(1, await Sync(db, recorded, reference, clock).RunDueAsync(5, Ct));
+        }
+
+        await using (var check = NewContext())
+        {
+            Assert.Equal(2730, await check.CollectionEntries.CountAsync(Ct));
+            Assert.Equal(SyncMemberCollections.DetailsPerRun, await check.Games.CountAsync(Ct));
+        }
+
+        await using (var db = NewContext())
+        {
+            await Sync(db, recorded, reference, clock).RunDueAsync(5, Ct);
+        }
+
+        Assert.All(reference.DetailCalls, ids => Assert.True(ids <= SyncMemberCollections.DetailsPerRun, $"{ids} details in one run."));
+        Assert.Equal([40, 40], reference.DetailCalls);
+        Assert.Equal(2, reference.Calls);
+    }
+
+    [Fact]
+    public async Task Five_failed_syncs_park_the_collection_for_a_day_and_keep_its_last_good_read()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero));
+        var person = PersonId.New();
+        var recorded = new RecordedCollections();
+        recorded.Record(LargeCollection.Username, LargeCollection.Items(30));
+        await using (var db = NewContext())
+        {
+            await db.Database.MigrateAsync(Ct);
+            var sync = Sync(db, recorded, new CountingReference(), clock);
+            await sync.UsernameChangedAsync(person, LargeCollection.Username, Ct);
+            await sync.RunDueAsync(5, Ct);
+            (await db.MemberCollections.SingleAsync(Ct)).Queue(clock.GetUtcNow());
+            await db.SaveChangesAsync(Ct);
+        }
+
+        for (var attempt = 1; attempt <= MemberCollection.MaxAttempts; attempt++)
+        {
+            await using var db = NewContext();
+            Assert.Equal(1, await Sync(db, new FailingImport(), new CountingReference(), clock).RunDueAsync(5, Ct));
+            var mine = await db.MemberCollections.AsNoTracking().SingleAsync(Ct);
+            if (attempt < MemberCollection.MaxAttempts)
+            {
+                Assert.Equal(CollectionSyncState.Queued, mine.State);
+                clock.SetUtcNow(mine.DueAt);
+            }
+        }
+
+        await using var after = NewContext();
+        var parked = await after.MemberCollections.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal(CollectionSyncState.Failed, parked.State);
+        Assert.Equal(clock.GetUtcNow() + TimeSpan.FromDays(1), parked.DueAt);
+        Assert.Equal(30, await after.CollectionEntries.CountAsync(Ct));
+        Assert.Equal(0, await Sync(after, new FailingImport(), new CountingReference(), clock).RunDueAsync(5, Ct));
+    }
+
+    /// <summary>Answers BGG's way: a queue of status-only replies (202 queued, 429 rate limited), then the recorded game.</summary>
+    private sealed class BggReplies(params HttpStatusCode[] before) : HttpMessageHandler
+    {
+        private readonly Queue<HttpStatusCode> _before = new(before);
+
+        public int Requests { get; private set; }
+
+        public bool AlwaysQueued { get; init; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            if (AlwaysQueued)
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted));
+            }
+
+            return Task.FromResult(_before.TryDequeue(out var status)
+                ? new HttpResponseMessage(status)
+                : new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Bgg", "thing-230802.xml"))),
+                });
+        }
+    }
+
+    private static BggGameReference Bgg(HttpMessageHandler handler) =>
+        new(new HttpClient(handler),
+            Options.Create(new BggOptions { Token = "test-token", MinimumInterval = TimeSpan.Zero, RetryDelay = TimeSpan.FromMilliseconds(1) }),
+            TimeProvider.System,
+            NullLogger<BggGameReference>.Instance);
+
+    [Fact]
+    public async Task BGG_queued_then_rate_limited_then_answering_is_read_and_always_queued_fails_after_its_retries()
+    {
+        var recovering = new BggReplies(HttpStatusCode.Accepted, HttpStatusCode.TooManyRequests);
+        Assert.Equal("Azul", (await Bgg(recovering).GetManyAsync([230802], Ct)).Single().Name);
+        Assert.Equal(3, recovering.Requests);
+
+        var stuck = new BggReplies { AlwaysQueued = true };
+        await Assert.ThrowsAsync<HttpRequestException>(() => Bgg(stuck).GetManyAsync([230802], Ct));
+        Assert.Equal(new BggOptions().Retries + 1, stuck.Requests);
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { File.Delete(_file); } catch (IOException) { }
+    }
+}
