@@ -181,7 +181,7 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         // Board 17 has no account tiles: sign-in is offered in the join box.
-        Assert.Contains("signin=1", await page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).GetAttributeAsync("href"));
+        Assert.Contains("signin=1", await page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" }).GetAttributeAsync("href"));
 
         await JoinStep.PickAsync(page.Locator(".nl-join"), "Fr", "Frankie");
         await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();

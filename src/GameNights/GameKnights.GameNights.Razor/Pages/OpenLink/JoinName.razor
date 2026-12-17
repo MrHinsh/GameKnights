@@ -6,11 +6,10 @@
    Used on the nights list, the night page and the "I'm coming" sheet. *@
 <div class="join-name">
     <label for="@($"{Id}-input")">Your name</label>
-    <input id="@($"{Id}-input")" type="text" role="combobox" autocomplete="off" maxlength="40"
+    <input id="@($"{Id}-input")" type="text" role="combobox" autocomplete="off" maxlength="40" placeholder="e.g. Sam P"
            aria-autocomplete="list" aria-controls="@($"{Id}-list")" aria-expanded="@(Open ? "true" : "false")"
            aria-activedescendant="@(Active is { } a ? $"{Id}-opt-{a}" : null)"
-           value="@Typed" @oninput="OnInput" @onkeydown="OnKey" disabled="@Busy" />
-    <p class="sr-only" role="status" aria-live="polite">@Announce</p>
+           value="@Typed" @oninput="OnInput" @onkeydown="OnKey" disabled="@Busy" @ref="Field" />
     @if (Open)
     {
         <ul id="@($"{Id}-list")" role="listbox" aria-label="Names in the club" class="join-list">
@@ -29,17 +28,23 @@
             </li>
         </ul>
     }
+    <p class="note join-hint" aria-live="polite">@Hint</p>
     @if (Confirming is { } who)
     {
-        <div class="join-confirm" role="group" aria-label="@($"Join as {who.Name}?")">
+        <div class="join-confirm" role="status">
             <p>Join as <strong>@who.Name</strong>?</p>
-            <div class="row">
-                <button type="button" class="primary" disabled="@Busy" @onclick="() => ConfirmAsync(who)">That's me</button>
-                <button type="button" disabled="@Busy" @onclick="NotMe">Not me</button>
-            </div>
+            <button type="button" class="primary" disabled="@Busy" @onclick="() => ConfirmAsync(who)">That's me</button>
+            <button type="button" class="link" disabled="@Busy" @onclick="NotMe">Not me</button>
         </div>
     }
-    <p class="note">Start typing your name; if you've been before, pick it. Use a first name or nickname if you'd rather not show your surname.</p>
+    else if (Taken is { } dup)
+    {
+        <div class="join-confirm" role="status">
+            <p>There's already a @dup.Name. If that's you, pick it; if not, add something to tell you apart, like a surname initial or a nickname.</p>
+            <button type="button" class="primary" disabled="@Busy" @onclick="() => ConfirmAsync(dup)">That's me</button>
+            <button type="button" class="link" disabled="@Busy" @onclick="ChangeName">I'll change my name</button>
+        </div>
+    }
 </div>
 
 @code {
@@ -56,19 +61,26 @@
     private IReadOnlyList<NameSuggestion> Suggestions = [];
     private int? Active;
     private NameSuggestion? Confirming;
-    private string? Announce;
+    private NameSuggestion? Taken;
+    private bool Closed;
+    private string? Hint;
+    private ElementReference Field;
     private CancellationTokenSource? _typing;
 
-    private bool Open => Confirming is null && Typed.Trim().Length > 0;
+    private bool Open => Confirming is null && Taken is null && !Closed && !NameSuggestions.TooShort(Typed);
 
     private async Task OnInput(ChangeEventArgs e)
     {
         Typed = e.Value?.ToString() ?? "";
         Active = null;
+        Confirming = null;
+        Taken = null;
+        Closed = false;
         _typing?.Cancel();
         if (NameSuggestions.TooShort(Typed))
         {
             Suggestions = [];
+            Hint = Typed.Trim().Length > 0 ? "Keep typing…" : null;
             return;
         }
 
@@ -81,7 +93,9 @@
             if (!mine.IsCancellationRequested)
             {
                 Suggestions = r.Value ?? [];
-                Announce = r.Ok ? $"{Suggestions.Count} {(Suggestions.Count == 1 ? "name matches" : "names match")}." : r.Message;
+                Hint = !r.Ok ? r.Message
+                    : Suggestions.Count == 0 ? "No one in the club has that name yet"
+                    : $"{Suggestions.Count} name{(Suggestions.Count == 1 ? "" : "s")} in the club match";
             }
         }
         catch (OperationCanceledException)
@@ -96,46 +110,67 @@
             return;
         }
 
-        var last = Suggestions.Count;
+        var count = Suggestions.Count + 1;
         switch (e.Key)
         {
             case "ArrowDown":
-                Active = Active is { } d ? Math.Min(d + 1, last) : 0;
+                Active = Active is { } d ? (d + 1) % count : 0;
                 break;
             case "ArrowUp":
-                Active = Active is { } u ? Math.Max(u - 1, 0) : last;
+                Active = Active is { } u ? (u - 1 + count) % count : count - 1;
                 break;
             case "Enter":
-                await Choose(Active ?? last);
+                await Choose(Active ?? count - 1);
                 break;
             case "Escape":
                 Active = null;
-                Suggestions = [];
+                Closed = true;
                 break;
         }
     }
 
     private async Task Choose(int index)
     {
+        Active = null;
         if (index < Suggestions.Count)
         {
             Confirming = Suggestions[index];
             return;
         }
 
-        if (Typed.Trim().Length > 0)
+        var typed = Typed.Trim();
+        if (typed.Length == 0)
         {
-            await OnNew.InvokeAsync(Typed.Trim());
+            return;
+        }
+
+        // Names stay unique: typing an existing name and choosing "I'm new" asks instead of adding a second one.
+        Taken = Suggestions.FirstOrDefault(s => string.Equals(s.Name, typed, StringComparison.OrdinalIgnoreCase));
+        if (Taken is null)
+        {
+            await OnNew.InvokeAsync(typed);
         }
     }
 
     private async Task ConfirmAsync(NameSuggestion who)
     {
         Confirming = null;
+        Taken = null;
         await OnExisting.InvokeAsync(who);
     }
 
-    private void NotMe() => Confirming = null;
+    private async Task NotMe()
+    {
+        Confirming = null;
+        await Field.FocusAsync();
+    }
+
+    private async Task ChangeName()
+    {
+        Taken = null;
+        Closed = true;
+        await Field.FocusAsync();
+    }
 
     public void Dispose() => _typing?.Cancel();
 }

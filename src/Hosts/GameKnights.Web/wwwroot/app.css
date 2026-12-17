@@ -1530,6 +1530,12 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .join-list li small.meta { margin-left: auto; font-size: .75rem; }
 .join-confirm { padding: .6rem .7rem; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
 .join-confirm p { margin: 0 0 .4rem; }
+.join-confirm button.primary { width: 100%; min-height: 48px; }
+.join-confirm button.link { min-height: 44px; padding: 0; }
+.join-hint:empty { display: none; }
+/* Board 17d: "Join the club" is a card, with "Already have an account? Sign in" under it. */
+.nl-join { background: var(--surface); border-radius: 16px; padding: 1rem; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: .5rem; }
+.nl-join h2, .nl-join p { margin: 0; }
 /* A long phase ("Voting open · until an organiser closes it") wraps on a narrow card instead of widening the page. */
 .nl-card .pills .pill { white-space: normal; max-width: 100%; }
 .nl-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }

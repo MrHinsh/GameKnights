@@ -158,7 +158,7 @@ public class ClaimNameJourneyTests(RunningApp app)
     {
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        await page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).ClickAsync();
+        await page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" }).ClickAsync();
         await page.GetByLabel("Email").FillAsync(email);
         await page.GetByLabel("Name").FillAsync(name);
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();

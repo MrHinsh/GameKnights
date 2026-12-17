@@ -55,8 +55,8 @@ else
             <h2 id="join">Join the club</h2>
             <p>No account needed. Start typing your name; if you've been before, pick it.</p>
             <JoinName Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
-            <p class="note">Have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in instead</a>. Signing in only protects your own entries.</p>
         </section>
+        <p class="note">Already have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in</a></p>
     }
 
     var now = Clock.GetLocalNow().DateTime;
