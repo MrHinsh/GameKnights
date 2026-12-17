@@ -133,9 +133,8 @@ public class PhaseMessagesTests
             ["Nominations open", "Voting open", "Voting closes soon · 1st reminder", "Voting closes soon · 2nd reminder", "Voting closes soon · 3rd reminder",
              "Tables published", "Your seat changed", "Game night cancelled", "Game night moved", "Your role in the club", "A member claimed a name"],
             view.Select(v => v.Label));
-        Assert.Equal(
-            [null, null, "12 hours before the close", "5 hours before the close", "1 hour before the close", null, null, null, null, null, null],
-            view.Select(v => v.When));
+        Assert.Equal(Today.When, view.Select(v => v.When));
+        Assert.Equal(Today.Help, view.Select(v => v.Help));
         Assert.All(view, v => Assert.True(v.On));
         Assert.All(view, v => Assert.False(v.Browser));
     }

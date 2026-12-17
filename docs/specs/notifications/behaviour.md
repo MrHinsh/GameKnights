@@ -32,6 +32,10 @@ What the system does today.
 - On `/me/notifications` a member chooses, for each message, email, a browser notification or both. Email is on
   for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
   their own rows.
+- `GET`/`PUT /api/me/notifications` (and `get_my_emails`, `set_my_email`, `set_my_browser_notification`) give each
+  row `kind`, `label`, `on`, `browser`, `when` and `help`, in the page's order; `when` and `help` come from the
+  message's owner, and the page shows them as given. Since #114 the "closes soon" 2nd and 3rd reminders come 4th
+  and 5th, after the 1st, instead of 9th and 10th.
 - Only the member changes their own choices; the page says "Only you can change these".
 - A member with no confirmed notifications email sees "No confirmed notification email" and a link to set or confirm it in My account.
 

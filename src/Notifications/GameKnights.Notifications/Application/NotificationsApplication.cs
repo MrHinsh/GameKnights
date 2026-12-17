@@ -358,9 +358,19 @@ public sealed class ChannelPreferences(INotificationsRepository repo, IMembershi
         return Result<IReadOnlyList<ChannelSettingDto>>.Ok(await ViewAsync(prefs, ct));
     }
 
-    /// <summary>The messages Notifications owns itself, in their place on the list after the phase messages.</summary>
-    private static readonly MessageKind[] Own =
-        [MessageKind.TablesPublished, MessageKind.SeatChanged, MessageKind.NightCancelled, MessageKind.NightMoved, MessageKind.RoleChanged, MessageKind.NameClaimed];
+    /// <summary>
+    /// The messages Notifications owns itself, declared as the strategies declare theirs: in their place on the list
+    /// after the phase messages, each with when it is sent and what it is for.
+    /// </summary>
+    private static readonly (MessageKind Kind, string When, string Help)[] Own =
+    [
+        (MessageKind.TablesPublished, "When an organiser publishes", "Which table you're at, with a link to the tables"),
+        (MessageKind.SeatChanged, "When it happens", "If an organiser moves you after the tables are out"),
+        (MessageKind.NightCancelled, "When it happens", "If a night you're coming to is cancelled"),
+        (MessageKind.NightMoved, "When it happens", "If a night you're coming to moves to another date"),
+        (MessageKind.RoleChanged, "When it happens", "If you become an organiser or step down"),
+        (MessageKind.NameClaimed, "When it happens", "Organisers: when a member says which name on the list is theirs"),
+    ];
 
     /// <summary>
     /// The list: the phase messages the club's strategies declare, in their order, then the messages Notifications owns
@@ -380,15 +390,16 @@ public sealed class ChannelPreferences(INotificationsRepository repo, IMembershi
 
             // The phase's "closes soon" reminders, furthest from the close first: the 1st, 2nd and 3rd rows' times.
             var reminders = (schedule.FirstOrDefault(r => r.Phase.Equals(phase, StringComparison.OrdinalIgnoreCase))?.RemindMinutesBefore ?? []).OrderDescending().ToList();
-            list.Add(new ChannelSettingDto(m.Kind, m.Label, p.Wants(k), p.WantsBrowser(k), When(m.When.Reminder, reminders)));
+            list.Add(new ChannelSettingDto(m.Kind, m.Label, p.Wants(k), p.WantsBrowser(k), When(m.When.Reminder, reminders), m.Help is "" ? null : m.Help));
         }
 
-        list.AddRange(Own.Select(k => new ChannelSettingDto(k.ToString(), MessageText.Label(k), p.Wants(k), p.WantsBrowser(k))));
+        list.AddRange(Own.Select(o => new ChannelSettingDto(o.Kind.ToString(), MessageText.Label(o.Kind), p.Wants(o.Kind), p.WantsBrowser(o.Kind), o.When, o.Help)));
         return list;
     }
 
-    private static string? When(int? reminder, List<int> reminders) =>
-        reminder is not { } n ? null : reminders.Count >= n ? $"{Before(reminders[n - 1])} before the close" : "The club doesn't send this reminder";
+    /// <summary>An "opened" message goes when its phase opens; a reminder at the club's time for it.</summary>
+    private static string When(int? reminder, List<int> reminders) =>
+        reminder is not { } n ? "When it opens" : reminders.Count >= n ? $"{Before(reminders[n - 1])} before the close" : "The club doesn't send this reminder";
 
     private static string Before(int minutes) =>
         minutes % 60 == 0 ? (minutes / 60 == 1 ? "1 hour" : $"{minutes / 60} hours") : minutes < 60 ? $"{minutes} minutes" : $"{minutes / 60} h {minutes % 60} min";

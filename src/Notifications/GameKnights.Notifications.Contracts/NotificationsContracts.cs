@@ -4,7 +4,7 @@ using GameKnights.SharedKernel.Events;
 namespace GameKnights.Notifications.Contracts;
 
 /// <summary>One message kind, whether the member gets it by email (On), and whether as a browser notification.</summary>
-public sealed record ChannelSettingDto(string Kind, string Label, bool On, bool Browser = false, string? When = null);
+public sealed record ChannelSettingDto(string Kind, string Label, bool On, bool Browser = false, string? When = null, string? Help = null);
 
 /// <summary>The VAPID key a browser subscribes with (null when push isn't set up) and how many browsers the member has on.</summary>
 public sealed record BrowserPushDto(string? PublicKey, int Browsers);

@@ -29,7 +29,7 @@ Input: [spec.md](spec.md), [plan.md](plan.md). [P] = can run in parallel. Tests 
 - [x] T021 [P] `Volunteer` declares `NominationsOpen`; `RankedChoice` declares `VotingOpen`, `VotingClosesSoon`, `2`, `3`, with today's wording, labels, help and order.
 - [x] T022 Start-up check: one owner per message kind.
 - [x] T023 Notifications: remove `PhaseKind`, `ForPhase`, phase lines of `MessageText.For`/`Label`; handlers and `SendMessages` use declarations; link target resolved by the link builder.
-- [x] T024 My messages: `Channels.razor`, `NotificationsApi`, `EmailTools` read declarations + own kinds (T003 stays green). The page takes the list and order from the API; its help text stays on the page, as carrying it through the API would add a field to `GET /api/me/notifications` (FR-007): Martin to decide.
+- [x] T024 My messages: `Channels.razor`, `NotificationsApi`, `EmailTools` read declarations + own kinds (T003 stays green). Each row carries `help` and `when` from the declarations; the page shows them and holds no text or kind names of its own (revised FR-004a).
 - [x] T025 SC-003 boundary test: no `PhaseKind` in Selection/Notifications; Notifications names no `HostCall`/`Voting`.
 
 ## Phase 4 — Docs, checks, hand test
