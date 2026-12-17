@@ -35,6 +35,8 @@ public interface IGameNightQueries
     Task<GameNightDto?> GetCurrentAsync(CancellationToken ct);
     /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>
     Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
+    /// <summary>Every open night, whatever its date (an open night dated before today included), soonest first; for the upgrade steps (#55).</summary>
+    Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>Every game night dated before today (club time), newest first, of any status (Past nights, M111).</summary>
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);

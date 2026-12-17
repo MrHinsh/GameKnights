@@ -1,3 +1,4 @@
+using GameKnights.Seating.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Seating.Domain;
@@ -48,6 +49,15 @@ public static class PolicyLevels
     /// <summary>A night goes back to its series' or the club's list as it is now: its own list goes.</summary>
     public static IReadOnlyList<(string Key, string? Value)> NightBackToParent(IReadOnlyDictionary<string, string> stored, GameNightId night) =>
         [(NightKey(night), null)];
+
+    /// <summary>
+    /// Freeze a night's policies (decided 2026-12-10; #55): unless it has its own list, its series' (the series given,
+    /// else the one it opened in) or the club's list as it is now, with each policy's settings, becomes the night's
+    /// own. Used when a night opens and by the upgrade for nights opened before freezing. Takes the parent list and
+    /// the club's settings for a policy by name; each policy keeps its own settings, else takes the club's.
+    /// </summary>
+    public static IReadOnlyList<PlacementRuleChoice> FreezeNight(IReadOnlyList<PlacementRuleChoice> parent, Func<string, string?> clubSettings) =>
+        [.. parent.Select(c => c with { Settings = c.Settings ?? clubSettings(c.Name) })];
 
     /// <summary>The series a night opened in, if any.</summary>
     public static Guid? SeriesOfNight(IReadOnlyDictionary<string, string> stored, GameNightId night) => SeriesOf(stored, night);

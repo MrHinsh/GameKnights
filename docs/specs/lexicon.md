@@ -65,6 +65,7 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Placement rule | A rule about where a person may or should sit, applied on top of any table building strategy. Hard (must not be broken) or soft (a preference). Shown to people as a Policy | Constraint |
 | Policy | The name people see for a placement rule | |
 | Keep-apart pair | Two people organisers have listed who are not seated at the same table | |
+| Rule data | The keep-apart pairs and newcomers a kept draft was built with, stored with it (`SeatingSnapshot.RuleData`) so its analyses never change | |
 | Table analysis | A read-only view beside a draft, such as Demand vs seats | |
 
 ## Games and history
@@ -100,3 +101,4 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Journey moment | One thing a person does: an API operation, a page and an MCP tool | |
 | Domain event | A fact one module publishes for others; "event" on its own means this | Message |
 | Contracts | A module's requests, responses, events, queries and extension point interfaces, the only part others reference | |
+| Upgrade step | A module's fill of values its older data lacks (`IUpgradeStep`), run once per start before seeding; it fills only empty values | Migration |

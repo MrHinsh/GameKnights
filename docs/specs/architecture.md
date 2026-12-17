@@ -36,7 +36,7 @@ Screens (Blazor)   MCP server (/mcp)
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats, stored and recomputed in the background | [stats](stats/README.md) |
-| SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port | [shared-kernel](shared-kernel/README.md) |
+| SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port, upgrade steps (`IUpgradeStep`) | [shared-kernel](shared-kernel/README.md) |
 
 The design named ten modules, including Games, Tastes and Play history. Those three are not in the code: games live
 in Library, and Stats is a capability the design did not list.
@@ -118,8 +118,16 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **SQLite writers wait their turn:** a busy timeout, short transactions and retries, so the workers and requests
   do not fail each other.
 - **Start-up:** in production the app answers at once and readies the database in the background (migrations,
-  seeding). Until then the API, `/mcp` and `/hubs` answer 503 with `Retry-After`, screens show a "Starting up" page,
+  then each capability's upgrade steps, then seeding). Until then the API, `/mcp` and `/hubs` answer 503 with `Retry-After`, screens show a "Starting up" page,
   `/health` reports unhealthy and `/alive` stays up.
+- **Upgrade steps:** a capability fills values its older data lacks with an `IUpgradeStep` (SharedKernel), run once
+  per start after the database is made and before seeding, each in its own scope, before the workers start. A step
+  only fills empty values, so a second run changes nothing, and it writes only its own capability's data, reading
+  others through their query contracts: `FillNightTableBuilding` (GameNights) and `FreezeOpenNightPolicies`
+  (Seating).
+- **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
+  each kept draft stores the rule data it was built with. Seating never reads the club's default strategy
+  (`ClubSettingsDto.TableBuilding`); a boundary test checks it.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with

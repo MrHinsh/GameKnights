@@ -347,6 +347,32 @@ public class StatsPageTests(StatsApp app)
         return page;
     }
 
+    /// <summary>The approved Weight trend labels: single letters on a 320px phone, three-letter months from 375px.</summary>
+    [Theory]
+    [InlineData(320, true)]
+    [InlineData(375, false)]
+    public async Task The_weight_trend_months_are_single_letters_on_a_narrow_phone_and_short_names_otherwise(int width, bool letters)
+    {
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = 812 }, IsMobile = true, HasTouch = true })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/stats");
+        await page.GetByRole(AriaRole.Button, new() { Name = app.Organiser, Exact = true }).First.ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var months = page.GetByRole(AriaRole.Img, new() { Name = "Average weight by month" });
+        await Assertions.Expect(months).ToBeVisibleAsync();
+
+        var shown = letters ? months.Locator(".st-m-short") : months.Locator(".st-m-long");
+        var hidden = letters ? months.Locator(".st-m-long") : months.Locator(".st-m-short");
+        string[] expected = letters
+            ? ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
+            : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        await Assertions.Expect(shown).ToHaveTextAsync(expected);
+        for (var i = 0; i < 12; i++)
+        {
+            await Assertions.Expect(shown.Nth(i)).ToBeVisibleAsync();
+            await Assertions.Expect(hidden.Nth(i)).ToBeHiddenAsync();
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -59,6 +59,9 @@ h2.sec{margin:0;font:900 28px/1.1 Outfit,sans-serif}
 .mo{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:120px}
 .mo div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;height:100%}
 .mo b{display:block;width:100%;background:#FDB515;border-radius:3px 3px 0 0}
+.mo .m-short{display:none}
+/* 360px and narrower: the Weight trend months show as single letters (J F M A M J J A S O N D). */
+@media (max-width:360px){.mo .m-long{display:none}.mo .m-short{display:inline}}
 .chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .chips li{font-size:14px;background:#F0EDE5;border-radius:999px;padding:4px 12px}
 .note{background:#F0EDE5;border-radius:12px;padding:16px 20px;font-size:13px;color:#3D3D3D}
@@ -162,7 +165,7 @@ h2.sec{font-size:22px}
         <section class="card" aria-labelledby="wt">
           <h2 id="wt" class="sec">Weight trend</h2>
           <p class="help">Average BGG weight of the games run, by month ({{label}}).</p>
-          <div class="mo" role="img" aria-label="Average weight by month"><sc-for list="{{c.weight}}" as="m" hint-placeholder-count="12"><div><span>{{m.v}}</span><b style="height: {{m.h}}%"></b><span class="help">{{m.m}}</span></div></sc-for></div>
+          <div class="mo" role="img" aria-label="Average weight by month"><sc-for list="{{c.weight}}" as="m" hint-placeholder-count="12"><div><span>{{m.v}}</span><b style="height: {{m.h}}%"></b><span class="help m-long">{{m.m}}</span><span class="help m-short" aria-hidden="true">{{m.m.slice(0, 1)}}</span></div></sc-for></div>
         </section>
       </div>
 

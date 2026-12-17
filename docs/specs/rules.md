@@ -97,6 +97,9 @@ These hold under every table building strategy and for changes by hand.
 
 ## Table building strategies
 
+- **A night builds with the strategy it opened with**, fixed then from its own, its series' or the club's default;
+  with none, or one the club no longer offers, By hand. A later change to the club's default reaches only nights
+  opened after it. Its policies, and the rule data each kept draft was built with, are kept the same way.
 - **By hand** (the default) proposes nothing: the organiser ticks the games that run and seats people.
 - **Points** show under every strategy: 3 for a 1st choice, 2 for a 2nd, 1 for a 3rd, 0.5 for OK and 0 otherwise
   by default. The club sets the points per rank and the organiser can change them for a night. Points are a view;

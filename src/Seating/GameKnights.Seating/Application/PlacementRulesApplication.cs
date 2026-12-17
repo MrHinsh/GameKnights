@@ -31,6 +31,17 @@ public sealed class PlacementSetting
     public void Set(string value) => Value = value;
 }
 
+/// <summary>
+/// A proposal's rule data (#55, FR-005), inside Seating: what a proposal keeps when it is built, and the night's rules
+/// read with it. The placement rules contract is unchanged.
+/// </summary>
+public interface IProposalRuleData
+{
+    Task<ProposalRuleData> RuleDataAsync(GameNightId night, CancellationToken ct);
+
+    Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, ProposalRuleData? stored, CancellationToken ct);
+}
+
 public interface IPlacementSettingsRepository
 {
     Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct);
@@ -50,7 +61,7 @@ public sealed class ManagePlacementRules(
     ISelectionQueries selection,
     IGameQueries games,
     OptionRegistry<IPlacementRule> registry,
-    TimeProvider clock) : IManagePlacementRules
+    TimeProvider clock) : IManagePlacementRules, IProposalRuleData
 {
     private const string KeepApart = "KeepApart";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -242,13 +253,21 @@ public sealed class ManagePlacementRules(
     }
 
     public async Task<IReadOnlyList<PersonId>> GetNewcomersAsync(GameNightId? night, CancellationToken ct) =>
-        (await NewcomersAsync(night, ct)).ToList();
+        (await ComputeNewcomersAsync(night, ct)).ToList();
+
+    /// <summary>A proposal's newcomers: the set it stored when built (#55), else worked out now.</summary>
+    public async Task<IReadOnlyList<PersonId>> NewcomersForAsync(GameNightId? night, ProposalRuleData? stored, CancellationToken ct) =>
+        stored?.Newcomers ?? (await ComputeNewcomersAsync(night, ct)).ToList();
+
+    /// <summary>The rule data a proposal keeps when it is built (#55, FR-005): the Keep-apart pairs and the newcomers as they are now.</summary>
+    public async Task<ProposalRuleData> RuleDataAsync(GameNightId night, CancellationToken ct) =>
+        new(Pairs(await repo.GetAllAsync(ct)), (await ComputeNewcomersAsync(night, ct)).ToList());
 
     /// <summary>
     /// Marked new (Membership's marks), plus (for a night) those registered within their first NewcomerNights
-    /// nights who aren't organisers, less those marked not new (FR-022b).
+    /// nights who aren't organisers, less those marked not new (FR-022b). Worked out now, from the data as it is.
     /// </summary>
-    private async Task<HashSet<PersonId>> NewcomersAsync(GameNightId? night, CancellationToken ct)
+    public async Task<HashSet<PersonId>> ComputeNewcomersAsync(GameNightId? night, CancellationToken ct)
     {
         var marks = await membership.GetNewcomerMarksAsync(ct);
         var result = marks.Where(m => m.Value).Select(m => m.Key).ToHashSet();
@@ -285,9 +304,21 @@ public sealed class ManagePlacementRules(
     public async Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct) =>
         Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && registry.Get(c.Name).Feature == PolicyFeature.Teaching);
 
-    public async Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct)
+    public Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, CancellationToken ct) =>
+        ForNightAsync(night, ballots, null, ct);
+
+    /// <summary>
+    /// A night's rules with a proposal's stored rule data (#55): its Keep-apart pairs and newcomers as they were when
+    /// it was built; null reads them as they are now.
+    /// </summary>
+    public async Task<IPlacementRules> ForNightAsync(GameNightId night, IReadOnlyList<VoterBallot> ballots, ProposalRuleData? stored, CancellationToken ct)
     {
         var all = await repo.GetAllAsync(ct);
+        if (stored is not null)
+        {
+            all = new Dictionary<string, string>(all) { [DataKey(KeepApart)] = PairsJson(stored.KeepApart) };
+        }
+
         var nightChoices = Choices(PolicyLevels.Night(all, night));
         var on = nightChoices.Where(c => c.On && registry.All.Any(r => r.Name == c.Name)).Select(c => registry.Get(c.Name)).ToList();
         var offered = await selection.GetOfferedGamesAsync(night, ct);
@@ -306,7 +337,7 @@ public sealed class ManagePlacementRules(
         var weights = (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Weight);
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
-            await NewcomersAsync(night, ct),
+            (await NewcomersForAsync(night, stored, ct)).ToHashSet(),
             ballots.GroupBy(b => b.Voter).ToDictionary(g => g.Key, g => g.First()),
             on.ToDictionary(r => r.Name, r => nightChoices.First(c => c.Name == r.Name).Settings ?? all.GetValueOrDefault(SettingsKey(r.Name))),
             on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(DataKey(r.Name))));
@@ -433,7 +464,10 @@ public sealed class ManagePlacementRules(
     }
 
     private Task SavePairsAsync(IEnumerable<KeepApartPairDto> pairs, CancellationToken ct) =>
-        repo.SetAsync(DataKey(KeepApart), JsonSerializer.Serialize(new PairsData { Pairs = pairs.Select(p => new PairRow(p.Id, p.PersonA.Value, p.PersonB.Value)).ToList() }, Json), ct);
+        repo.SetAsync(DataKey(KeepApart), PairsJson(pairs), ct);
+
+    private static string PairsJson(IEnumerable<KeepApartPairDto> pairs) =>
+        JsonSerializer.Serialize(new PairsData { Pairs = pairs.Select(p => new PairRow(p.Id, p.PersonA.Value, p.PersonB.Value)).ToList() }, Json);
 
     private void Audit(string scope, string change, PersonId organiser) =>
         repo.Outbox.Add(new PlacementRulesChanged(scope, change, organiser) { OccurredAt = clock.GetUtcNow() });
@@ -459,20 +493,12 @@ public sealed class ManagePlacementRules(
 /// </summary>
 public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDomainEventHandler<GameNightOpened>
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task HandleAsync(GameNightOpened domainEvent, CancellationToken cancellationToken)
     {
         var all = await repo.GetAllAsync(cancellationToken);
         var night = domainEvent.GameNightId;
         var writes = PolicyLevels.OnOpening(all, night, domainEvent.SeriesId).ToList();
-        if (!PolicyLevels.NightDiffers(all, night))
-        {
-            var text = PolicyLevels.Series(all, domainEvent.SeriesId ?? PolicyLevels.SeriesOfNight(all, night));
-            var list = string.IsNullOrWhiteSpace(text) ? [] : JsonSerializer.Deserialize<List<PlacementRuleChoice>>(text, Json) ?? [];
-            var frozen = list.Select(c => c with { Settings = c.Settings ?? all.GetValueOrDefault($"rule:{c.Name}:settings") }).ToList();
-            writes.Add((PolicyLevels.NightKey(night), JsonSerializer.Serialize(frozen, Json)));
-        }
+        writes.AddRange(NightPolicyFreezing.Writes(all, night, domainEvent.SeriesId));
 
         foreach (var (key, value) in writes)
         {
@@ -486,9 +512,15 @@ public sealed class RecordNightSeries(IPlacementSettingsRepository repo) : IDoma
     }
 }
 
-/// <summary>When people are merged or deleted, their Keep-apart pairs follow or go (Membership moves the newcomer mark).</summary>
-/// <remarks>The merge record keeps each changed value as it was, so <see cref="UndoMergedPlacementData"/> puts it back (FR-006a).</remarks>
-public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
+/// <summary>
+/// When people are merged or deleted, their Keep-apart pairs follow or go (Membership moves the newcomer mark), and so
+/// does the rule data each kept proposal was built with (#55, FR-006).
+/// </summary>
+/// <remarks>
+/// The merge record keeps each changed value as it was, a proposal's rule data under plan:{night}:proposals, so
+/// <see cref="UndoMergedPlacementData"/> puts it back (FR-006a).
+/// </remarks>
+public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock, ISeatingRepository plans)
     : IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>
 {
     public async Task HandleAsync(GameKnights.People.Contracts.PeopleMerged domainEvent, CancellationToken cancellationToken)
@@ -505,13 +537,22 @@ public sealed class RepointPlacementData(IPlacementSettingsRepository repo, IMer
             }
         }
 
+        foreach (var plan in await plans.GetAllAsync(cancellationToken))
+        {
+            if (plan.RepointRuleData(domainEvent.From, domainEvent.To) is { Count: > 0 } was)
+            {
+                kept[KeptRuleData.Key(plan.GameNightId)] = KeptRuleData.ToJson(was);
+            }
+        }
+
         records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
+        // One commit: the settings, the plans and the merge record share the one SeatingDbContext.
         await repo.SaveAsync(cancellationToken);
     }
 }
 
-/// <summary>An organiser undid a claim: Keep-apart pairs go back as the merge record kept them.</summary>
-public sealed class UndoMergedPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock)
+/// <summary>An organiser undid a claim: Keep-apart pairs, and each proposal's rule data, go back as the merge record kept them.</summary>
+public sealed class UndoMergedPlacementData(IPlacementSettingsRepository repo, IMergeRecords<RepointPlacementData> records, TimeProvider clock, ISeatingRepository plans)
     : IDomainEventHandler<GameKnights.People.Contracts.NameClaimUndone>
 {
     public async Task HandleAsync(GameKnights.People.Contracts.NameClaimUndone domainEvent, CancellationToken cancellationToken)
@@ -523,10 +564,72 @@ public sealed class UndoMergedPlacementData(IPlacementSettingsRepository repo, I
 
         foreach (var (key, text) in JsonSerializer.Deserialize<Dictionary<string, string>>(record.Payload, MergeJson.Options) ?? [])
         {
-            await repo.SetAsync(key, text, cancellationToken);
+            if (KeptRuleData.Night(key) is { } night)
+            {
+                if (await plans.GetAsync(night, cancellationToken) is { } plan)
+                {
+                    foreach (var (proposal, ruleData) in KeptRuleData.FromJson(text))
+                    {
+                        plan.RestoreRuleData(proposal, ruleData);
+                    }
+                }
+            }
+            else
+            {
+                await repo.SetAsync(key, text, cancellationToken);
+            }
         }
 
         record.UndoneAt = clock.GetUtcNow();
+        // One commit: the settings, the plans and the merge record share the one SeatingDbContext.
         await repo.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>A night's proposals' rule data as a merge record keeps it, under plan:{night}:proposals (#55; research.md R7).</summary>
+internal static class KeptRuleData
+{
+    private const string Prefix = "plan:", Suffix = ":proposals";
+
+    public static string Key(GameNightId night) => $"{Prefix}{night.Value}{Suffix}";
+
+    public static GameNightId? Night(string key) =>
+        key.StartsWith(Prefix, StringComparison.Ordinal) && key.EndsWith(Suffix, StringComparison.Ordinal)
+        && Guid.TryParse(key.AsSpan(Prefix.Length, key.Length - Prefix.Length - Suffix.Length), out var id) ? new GameNightId(id) : null;
+
+    public static string ToJson(IEnumerable<(Guid Proposal, ProposalRuleData RuleData)> kept) =>
+        JsonSerializer.Serialize(kept.Select(k => new Row(k.Proposal,
+            k.RuleData.KeepApart.Select(p => new PairRow(p.Id, p.PersonA.Value, p.PersonB.Value)).ToList(),
+            k.RuleData.Newcomers.Select(p => p.Value).ToList())).ToList(), MergeJson.Options);
+
+    public static IEnumerable<(Guid Proposal, ProposalRuleData RuleData)> FromJson(string json) =>
+        (JsonSerializer.Deserialize<List<Row>>(json, MergeJson.Options) ?? []).Select(r => (r.Proposal, new ProposalRuleData(
+            r.KeepApart.Select(p => new KeepApartPairDto(p.Id, new PersonId(p.PersonA), new PersonId(p.PersonB))).ToList(),
+            r.Newcomers.Select(p => new PersonId(p)).ToList())));
+
+    private sealed record Row(Guid Proposal, List<PairRow> KeepApart, List<Guid> Newcomers);
+
+    private sealed record PairRow(Guid Id, Guid PersonA, Guid PersonB);
+}
+
+/// <summary>
+/// The stored form of freezing a night's policies (#55): reads the night's series' (else the club's) list as text,
+/// lets <see cref="PolicyLevels.FreezeNight"/> freeze it, and answers the write, or none when the night has its own list.
+/// </summary>
+internal static class NightPolicyFreezing
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static IReadOnlyList<(string Key, string? Value)> Writes(IReadOnlyDictionary<string, string> stored, GameNightId night, Guid? series)
+    {
+        if (PolicyLevels.NightDiffers(stored, night))
+        {
+            return [];
+        }
+
+        var text = PolicyLevels.Series(stored, series ?? PolicyLevels.SeriesOfNight(stored, night));
+        var parent = string.IsNullOrWhiteSpace(text) ? [] : JsonSerializer.Deserialize<List<PlacementRuleChoice>>(text, Json) ?? [];
+        var frozen = PolicyLevels.FreezeNight(parent, name => stored.GetValueOrDefault($"rule:{name}:settings"));
+        return [(PolicyLevels.NightKey(night), JsonSerializer.Serialize(frozen, Json))];
     }
 }

@@ -105,6 +105,7 @@ public static class GameNightsModule
     {
         services.AddScoped<IGameNightRepository, GameNightRepository>();
         services.AddScoped<IGameNightQueries, GameNightQueries>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FillNightTableBuilding>();
         services.AddScoped<IScheduleGameNight, ScheduleGameNightUseCase>();
         services.AddScoped<IScheduleNights, ScheduleNights>();
         services.AddScoped<IOpenNextNights, OpenNextNights>();

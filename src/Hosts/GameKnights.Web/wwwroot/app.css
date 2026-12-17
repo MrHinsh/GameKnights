@@ -1223,6 +1223,8 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-cols div { flex: 1; background: var(--accent-2); border-radius: 2px 2px 0 0; min-width: 2px; }
 .st-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: .4rem; align-items: end; height: 7.5rem; }
 .st-months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .25rem; font-size: .75rem; height: 100%; }
+.st-m-short { display: none; }
+@media (max-width: 360px) { .st-m-long { display: none; } .st-m-short { display: inline; } }
 .st-months b { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
 .st-note { background: var(--surface-2); border-radius: 12px; padding: 1rem 1.25rem; font-size: .8125rem; color: var(--ink); }
 .st-note ul { margin: .4rem 0 0; padding-left: 1.1rem; }
@@ -1267,6 +1269,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .st-cols div { min-width: 0; }
   .st-months { gap: .2rem; }
   .st-months div { font-size: .625rem; }
+  .st-months div > span { max-width: 100%; overflow: hidden; }
   .st-ach { grid-template-columns: 1.25rem minmax(0, 1fr); column-gap: .4rem; }
   .st-yax { height: 6.25rem; font-size: .6875rem; }
   /* R19: on a phone the tabs come straight after the title, then the year. */

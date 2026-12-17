@@ -199,7 +199,7 @@ function Invoke-E2E {
     Invoke-TestProject 'E2E'
     $script:E2EPassed = $true
     # A passing proof run records itself against the item it ran for, so no one records it by hand.
-    $recordProof = Join-Path $Root '.specify/extensions/engineering-checks/scripts/record-proof.ps1'
+    $recordProof = Join-Path $Root '.specify/extensions/workflow-gates/scripts/record-proof.ps1'
     if ($Target -eq 'E2E' -and (Test-Path $recordProof) -and (Test-Path (Join-Path $Root '.specify/items/current.json'))) {
         & $recordProof -Root $Root -Summary 'Build.ps1 -Target E2E: every stage through E2E passed'
         if ($LASTEXITCODE -ne 0) { throw 'The end-to-end run passed but its proof was not recorded; see the message above.' }
