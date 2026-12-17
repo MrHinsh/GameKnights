@@ -157,8 +157,22 @@ public class GameTypeJourneyTests(RunningApp app)
     {
         await JoinStep.AddNameAsync(page, $"Typer{width}");
         await page.WaitForURLAsync(new Regex("/picks/"));
+        // Enhanced navigation changes the address before it swaps the page: until the vote screen's own list is in,
+        // the night page (its live marker, search and filters) is still there.
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games to pick from" })).ToBeAttachedAsync();
         await Live(page);
-        await ChooseType(page, page.Locator(".finder").First, "Abstract");
+        if (await JoinStep.FiltersAsync(page) is not { } filters)
+        {
+            // A phone with few games has the search box alone, as on the night page (board 1c); it still filters as typed.
+            await page.Locator("#gn-search").FillAsync("Azul");
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" })).ToHaveCountAsync(0);
+            await MyPagesTests.NoSideScrollAsync(page);
+            return;
+        }
+
+        await ChooseType(page, filters.Locator(".finder").First, "Abstract");
+        await page.Keyboard.PressAsync("Escape"); // closes the Filters sheet on a phone
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" })).ToHaveCountAsync(0);
         await MyPagesTests.NoSideScrollAsync(page);

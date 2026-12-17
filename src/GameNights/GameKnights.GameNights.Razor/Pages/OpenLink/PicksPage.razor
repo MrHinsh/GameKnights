@@ -3,11 +3,20 @@
 @inject IClubApi Api
 @inject ScreenAreas Areas
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 @* The vote screen (design canvas: Edit picks): one participant's picks, through the club link, no account needed. *@
 
 <PageTitle>@(Who is null ? "Edit picks" : Who.Name == "You" && Who.Id == View?.SignedInAs ? "Your picks" : $"{Who.Name}'s picks")</PageTitle>
 
-<p class="help" role="note"><strong>Help:</strong> Press Pick on the games you want most, best first@((View?.ShowOkMarks ?? true) ? ((View?.ShowNoMarks ?? true) ? ", and OK or Not for me on others" : ", and OK on others you'd also play") : ""). Reorder your picks with the arrows, then Save picks. Hover, focus or tap a game's name to see its BGG mechanisms and description.</p>
+@if (IsPhone)
+{
+    @* One line on a phone, as on the night page (board 1c). *@
+    <p class="help" role="note"><strong>Help:</strong> Pick your games, best first@(Marks); "more" shows a game. Then Save picks.</p>
+}
+else
+{
+<p class="help" role="note"><strong>Help:</strong> Press Pick on the games you want most, best first@(Marks). Reorder your picks with the arrows, then Save picks. Hover, focus or tap a game's name to see its BGG mechanisms and description.</p>
+}
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
@@ -31,7 +40,28 @@ else if (Who.HasAccount && View.SignedInAs != Who.Id)
 }
 else
 {
-    <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="Shown.Count" />
+    @if (IsPhone)
+    {
+        @* On a phone, as on the night page (board 1c): search inline, the filters in a sheet, offered with 8 or more games. *@
+        <div class="row gn-find">
+            <label for="gn-search" class="sr-only">Find a game, host or player</label>
+            <input id="gn-search" type="search" placeholder="Find a game, host or player" value="@Finder.Search" @oninput="e => Finder = Finder with { Search = e.Value?.ToString() }" />
+            @if (View.OfferedGames.Count >= 8)
+            {
+                <button type="button" class="gn-filters" @onclick="() => FilterSheet = true">Filters@(FilterCount > 0 ? $" ({FilterCount})" : "")</button>
+            }
+        </div>
+        @if (View.OfferedGames.Count >= 8)
+        {
+            <BottomSheet Title="Filters" @bind-Open="FilterSheet">
+                <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="Shown.Count" />
+            </BottomSheet>
+        }
+    }
+    else
+    {
+        <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="Shown.Count" />
+    }
     <p class="note">Each host runs one game, so spreading your picks across hosts helps everyone get a table. Search a name to see what a friend picked.</p>
     @if (Areas.For(ScreenAreas.ParticipantChoice) is { } choice)
     {
@@ -54,6 +84,9 @@ else
     private bool Busy;
     private bool Live;
 
+    /// <summary>The help's words for OK and Not for me, as the night uses them (FR-016b).</summary>
+    private string Marks => (View?.ShowOkMarks ?? true) ? ((View?.ShowNoMarks ?? true) ? ", and OK or Not for me on others" : ", and OK on others you'd also play") : "";
+
     private string NightHref => $"/n/{Link}/nights/{NightId}";
 
     /// <summary>The places, as on the phone board: "35 / 40 places", or "{n} coming" with no limit.</summary>
@@ -61,10 +94,24 @@ else
 
     private IReadOnlyList<OfferedGameView> Shown => View is null ? [] : Finder.Apply(View.OfferedGames);
 
-    protected override void OnAfterRender(bool firstRender)
+    /// <summary>A phone-width screen, read once the page is interactive: the filters then open in a sheet (board 1c).</summary>
+    private bool IsPhone;
+    private bool FilterSheet;
+    private int FilterCount => (Finder.Complexity?.Count ?? 0) + (Finder.GameTypes?.Count ?? 0) + (Finder.Hosts?.Count ?? 0) + (Finder.Mechanisms?.Count ?? 0);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            try
+            {
+                IsPhone = await JS.InvokeAsync<bool>("eval", "window.matchMedia('(max-width: 767px)').matches");
+            }
+            catch (JSException)
+            {
+                IsPhone = false;
+            }
+
             Live = true;
             StateHasChanged();
         }

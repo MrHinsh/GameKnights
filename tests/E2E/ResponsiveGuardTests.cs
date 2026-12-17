@@ -25,8 +25,6 @@ public class ResponsiveGuardTests(AccessibilityApp app)
     /// </summary>
     internal static readonly IReadOnlyDictionary<string, string> StillOverBudget = new Dictionary<string, string>
     {
-        ["signed-out {picks} 390 tall"] = "18.6 screens; T021 brought the night page in, not Edit picks: its game list is Selection's RankedChoice vote screen (EditPicks), still a card per game",
-        ["signed-in {picks} 390 tall"] = "18.7 screens; T021 brought the night page in, not Edit picks: its game list is Selection's RankedChoice vote screen (EditPicks), still a card per game",
         ["signed-in /organiser/members 390 tall"] = "38.4 screens; T033 (T306, board 10b)",
         ["signed-in /organiser/audit 390 tall"] = "9.2 screens; T039 (T309, board S2)",
         ["signed-in /organiser/club 390 tall"] = "6.1 screens; T046 (T307, board S1)",

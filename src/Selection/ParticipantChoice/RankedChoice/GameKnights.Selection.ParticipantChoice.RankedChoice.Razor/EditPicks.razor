@@ -39,24 +39,33 @@
     </ol>
 </section>
 
-<ul class="games" aria-label="Games to pick from">
-    @foreach (var g in Shown)
+@* On a phone the first  games, then "Show all" (FR-101-2, as the compact list's Show more); desktop shows every game. *@
+<ul class="@(ShowAll ? "games pk-all" : "games")" aria-label="Games to pick from">
+    @foreach (var (g, at) in Shown.Select((g, i) => (g, i)))
     {
         var id = g.Game.Id;
         var rank = Ranks.IndexOf(id);
         var full = rank < 0 && Ranks.Count >= View.MaxRanks;
-        <li class="@(rank >= 0 ? "ranked" : Ok.Contains(id) ? "ok" : No.Contains(id) ? "no" : null)">
-            @if (Card is not null)
-            {
-                @Card(g)
-            }
-            else
-            {
-                <h3>@g.Game.Name</h3>
-            }
-            <div class="row" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
+        var open = Open.Contains(id);
+        @* On a phone each game is one row (board 1c): its name, the choice buttons (Pick shows the rank taken: Picked 1st,
+           2nd, 3rd) and "more", which opens its card; on desktop the card shows as before. *@
+        <li class="@($"pk-game{(at >= FirstGames ? " pk-later" : "")}{(open ? " open" : "")}{(rank >= 0 ? " ranked" : Ok.Contains(id) ? " ok" : No.Contains(id) ? " no" : "")}")">
+            <span class="pk-row-name">@g.Game.Name</span>
+            <div class="pk-card" id="@($"pick-card-{id:N}")">
+                @if (Card is not null)
+                {
+                    @Card(g)
+                }
+                else
+                {
+                    <h3>@g.Game.Name</h3>
+                }
+            </div>
+            <button type="button" class="link pk-more" aria-expanded="@(open ? "true" : "false")" aria-controls="@($"pick-card-{id:N}")"
+                    aria-label="@($"More about {g.Game.Name}")" @onclick="() => ToggleOpen(id)">more</button>
+            <div class="row pk-choice" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
                 <button class="pick" aria-pressed="@(rank >= 0 ? "true" : "false")" disabled="@full" title="@(full ? $"You have {View.MaxRanks} picks: remove one first" : null)"
-                        aria-label="@(rank >= 0 ? $"Picked {Ordinal(rank + 1)}: {g.Game.Name}" : $"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">@(rank >= 0 ? $"Picked {Ordinal(rank + 1)}" : "Pick")</button>
+                        aria-label="@(rank >= 0 ? $"Picked {Ordinal(rank + 1)}: {g.Game.Name}" : $"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">@if (rank >= 0) {<span class="pk-long">Picked </span>@Ordinal(rank + 1)} else {<text>Pick</text>}</button>
                 @if (View.ShowOkMarks)
                 {
                     <button class="pick" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK</button>
@@ -70,6 +79,10 @@
         </li>
     }
 </ul>
+@if (!ShowAll && Shown.Count > FirstGames)
+{
+    <button type="button" class="pk-show-all" @onclick="() => ShowAll = true">Show all @Shown.Count games</button>
+}
 
 <section class="panel picks-save" aria-label="Save your picks">
     <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="() => _changed = true" Busy="Busy" />
@@ -113,6 +126,20 @@
     private bool _teachLoaded;
 
     private IReadOnlyList<OfferedGameView> Shown => Games ?? View.OfferedGames;
+
+    private const int FirstGames = 25;
+    private bool ShowAll;
+
+    /// <summary>The games whose card is open on a phone ("more").</summary>
+    private readonly HashSet<Guid> Open = [];
+
+    private void ToggleOpen(Guid id)
+    {
+        if (!Open.Remove(id))
+        {
+            Open.Add(id);
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
