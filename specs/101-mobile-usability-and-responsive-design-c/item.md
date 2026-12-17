@@ -89,10 +89,10 @@ One step cannot be a customer's whole result here; the order follows what must e
 
 ### Step 2: A member can say "I'm coming" and pick games on a phone in a screen or two
 - Shows: the night page, the nights list, the join name (T305, T313, T314).
-- Screen: boards 1c, 17c, 17d.
-- API: T314 adds `GET /n/{link}/people/suggest`; T305 uses `set_my_picks`; T313 uses existing operations.
-- MCP: T314 adds `suggest_names`.
-- Data: not needed: reads existing names and last-came dates.
+- Screen: boards 1c, 1d (Democracy nights), 17c, 17d.
+- API: T314 adds `GET /n/{link}/people/suggest`; T305 uses `set_my_picks`, and the picks read returns remembered marks (FR-101-12); T313 uses existing operations.
+- MCP: T314 adds `suggest_names`; `get_my_picks` returns remembered marks.
+- Data: Selection stores each member's last OK or Not for me mark per game in `RememberedMarks` (FR-101-12).
 
 ### Step 3: An organiser finds and acts on a member by search
 - Shows: Members (T306).
