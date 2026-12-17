@@ -54,24 +54,24 @@
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] API tests for `GET /api/n/{link}/people/suggest` in `tests/Api/`: under 2 letters 400 (`suggest-too-short`), at most 8 results, hidden person excluded, never a date, 21st request in a minute 429 (`suggest-rate-limited`), unknown or withdrawn link 404 (FR-314-1, FR-101-4).
-- [ ] T011 [P] [US1] Unit tests in `tests/Unit/` for name matching in `NameSuggestScreen` (starts-with, case and accent insensitive; `NameSuggestion.name`, `NameSuggestion.cameBefore` per data-model.md).
-- [ ] T012 [P] [US1] Test in `tests/Api/` that the nights view payload holds no full name list (FR-314-2).
-- [ ] T013 [P] [US1] E2E tests in `tests/E2E/NightPageBoardTests.cs`, `SignedInComingTests.cs`, `NightHeroEstimateTests.cs`: "I'm coming" above the fold at 390 px; Games / Who's coming switch; filters remembered across reload; blocked storage shows default; first 25 people then "Show all" (FR-305-1 to 3, FR-101-2, FR-101-3).
-- [ ] T014 [P] [US1] E2E test for "I'm coming" on each upcoming night in the nights list, one tap registers (FR-313-1) in `tests/E2E/NightFinderFiltersJourneyTests.cs`.
-- [ ] T015 [P] [US1] E2E test for join with one name field: type two letters, see at most 8 names with "came before", one tap joins; two people sharing a name stay distinct in `tests/E2E/JoinAndMergeJourneyTests.cs`.
+- [X] T010 [P] [US1] API tests for `GET /api/n/{link}/people/suggest` in `tests/Api/`: under 2 letters 400 (`suggest-too-short`), at most 8 results, hidden person excluded, never a date, 21st request in a minute 429 (`suggest-rate-limited`), unknown or withdrawn link 404 (FR-314-1, FR-101-4).
+- [X] T011 [P] [US1] Unit tests in `tests/Unit/` for name matching in `NameSuggestScreen` (starts-with, case and accent insensitive; `NameSuggestion.name`, `NameSuggestion.cameBefore` per data-model.md).
+- [X] T012 [P] [US1] Test in `tests/Api/` that the nights view payload holds no full name list (FR-314-2).
+- [X] T013 [P] [US1] E2E tests in `tests/E2E/NightPageBoardTests.cs`, `SignedInComingTests.cs`, `NightHeroEstimateTests.cs`: "I'm coming" above the fold at 390 px; Games / Who's coming switch; filters remembered across reload; blocked storage shows default; first 25 people then "Show all" (FR-305-1 to 3, FR-101-2, FR-101-3).
+- [X] T014 [P] [US1] E2E test for "I'm coming" on each upcoming night in the nights list, one tap registers (FR-313-1) in `tests/E2E/NightFinderFiltersJourneyTests.cs`.
+- [X] T015 [P] [US1] E2E test for join with one name field: type two letters, see at most 8 names with "came before", one tap joins; two people sharing a name stay distinct in `tests/E2E/JoinAndMergeJourneyTests.cs`.
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Add `Api/Screens/NameSuggestScreen.cs` composing People Contracts (name, hidden flag) and GameNights Contracts (came before); add `GET /api/n/{link}/people/suggest?q=` in `Api/Endpoints/OpenLinkEndpoints.cs` returning `id`, `name`, `cameBefore` (NameSuggestion.name, NameSuggestion.cameBefore); minimum 2 letters, max 8, hidden excluded (FR-101-4, research R-1, R-2).
-- [ ] T017 [US1] Add the ASP.NET Core fixed-window limiter, 20 a minute partitioned by link plus caller (attendee cookie or account, else IP), 429 problem details with `code`, in `Api/` startup and the suggest endpoint (research R-8). Depends on T016.
-- [ ] T018 [US1] Add `SuggestNames` to `Client/` (`IClubApi`) and MCP tool `suggest_names(link, q)` in `Mcp/` with `suggest-too-short` and `suggest-rate-limited` errors; add its `ParityTests` entry in the same commit. Depends on T016.
-- [ ] T019 [US1] Remove the full known-name list from the nights view payload built by `Api/Screens/OpenLinkScreen.cs` (keep `ShownNames` for `PastNightsScreen`); update `NightsListPage.razor`, `GameNightPage.razor` and `PicksPage.razor` in `src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/` to stop reading it (FR-314-2).
-- [ ] T020 [US1] Build the one-name-field join with suggestions in `src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/` (board 17d): debounced call to T018's client method, tap a name to join by `id` through the existing register operation. Depends on T018, T019.
+- [X] T016 [US1] Add `Api/Screens/NameSuggestScreen.cs` composing People Contracts (name, hidden flag) and GameNights Contracts (came before); add `GET /api/n/{link}/people/suggest?q=` in `Api/Endpoints/OpenLinkEndpoints.cs` returning `id`, `name`, `cameBefore` (NameSuggestion.name, NameSuggestion.cameBefore); minimum 2 letters, max 8, hidden excluded (FR-101-4, research R-1, R-2).
+- [X] T017 [US1] Add the ASP.NET Core fixed-window limiter, 20 a minute partitioned by link plus caller (attendee cookie or account, else IP), 429 problem details with `code`, in `Api/` startup and the suggest endpoint (research R-8). Depends on T016.
+- [X] T018 [US1] Add `SuggestNames` to `Client/` (`IClubApi`) and MCP tool `suggest_names(link, q)` in `Mcp/` with `suggest-too-short` and `suggest-rate-limited` errors; add its `ParityTests` entry in the same commit. Depends on T016.
+- [X] T019 [US1] Remove the full known-name list from the nights view payload built by `Api/Screens/OpenLinkScreen.cs` (keep `ShownNames` for `PastNightsScreen`); update `NightsListPage.razor`, `GameNightPage.razor` and `PicksPage.razor` in `src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/` to stop reading it (FR-314-2).
+- [X] T020 [US1] Build the one-name-field join with suggestions in `src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/` (board 17d): debounced call to T018's client method, tap a name to join by `id` through the existing register operation. Depends on T018, T019.
 - [ ] T021 [US1] Build the night page to board 1c in `GameNightPage.razor` and `PicksPage.razor`: "I'm coming" in the hero; phone Games / Who's coming switch; one-line game rows with 1st/2nd/3rd; "who" expansion showing only what the page shows today (open votes, private reasons); filter `BottomSheet`; one-line people and picks bar; side by side on desktop; first 25 people then "Show all"; switch and filters via `RememberedChoice` keyed per club and page (FR-305-1 to 4, FR-101-2, FR-101-3). Depends on T004, T005.
-- [ ] T022 [US1] Add "I'm coming" per upcoming night in `NightsListPage.razor` using the existing `register_for_night` and `list_upcoming_nights` (board 17c); no new operation (FR-313-1).
-- [ ] T023 [US1] Add the night-page and nights-list CSS to `Web/wwwroot/app.css` using theme roles only; verify no sideways scroll at 320 px.
-- [ ] T024 [US1] Update `HelpTests` expectations and help text for the new views ("tap"); update `docs/specs/` pages, `src/GameNights/**/README.md`, and the design canvas approval register `docs/design-canvas/README.md` for boards 1c, 17c, 17d.
+- [X] T022 [US1] Add "I'm coming" per upcoming night in `NightsListPage.razor` using the existing `register_for_night` and `list_upcoming_nights` (board 17c); no new operation (FR-313-1).
+- [X] T023 [US1] Add the night-page and nights-list CSS to `Web/wwwroot/app.css` using theme roles only; verify no sideways scroll at 320 px.
+- [X] T024 [US1] Update `HelpTests` expectations and help text for the new views ("tap"); update `docs/specs/` pages, `src/GameNights/**/README.md`, and the design canvas approval register `docs/design-canvas/README.md` for boards 1c, 17c, 17d.
 - [ ] T025 [US1] Ask the manager to deploy to `ssbg`; hand-check phone and desktop, both themes: night page first screen, switch and filters survive reload, join by two letters, MCP `suggest_names`. Record in the item.
 
 **Checkpoint**: US1 works on its own, parity green.

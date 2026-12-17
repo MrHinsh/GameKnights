@@ -23,8 +23,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         await EveryFilterNarrowsAsync(page);
 
         // The same as someone signed up (their picks bar showing), and on their vote screen.
-        await page.GetByLabel("Not on the list? Type your name").FillAsync($"Filterer{width}");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(page, $"Filterer{width}");
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
         // The URL changes before the vote screen replaces the night page (the night page's own live marker is still
         // there), so wait for the vote screen's own buttons: filtering the night page as it is swapped out reopened
@@ -42,7 +41,20 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         var games = page.Locator("ul.games").First.Locator(":scope > li");
         await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
         var total = await games.CountAsync();
-        var bar = page.Locator(".finder").First;
+        // On a phone the night page's filters open in a sheet from "Filters" (board 1c), hidden with fewer than 8 games.
+        var root = page.Locator("body");
+        var open = page.Locator("button.gn-filters");
+        if (await open.CountAsync() > 0)
+        {
+            await open.ClickAsync();
+            root = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
+        }
+        else if (await page.Locator(".finder").CountAsync() == 0)
+        {
+            return;
+        }
+
+        var bar = root.Locator(".finder").First;
 
         foreach (var label in new[] { "Complexity", "Game type", "Host", "BGG mechanisms" })
         {
@@ -77,5 +89,55 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
             await remove.ClickAsync();
             await Assertions.Expect(games).ToHaveCountAsync(total);
         }
+    }
+}
+
+/// <summary>
+/// "I'm coming" on each upcoming night of the nights list (board 17c, FR-313-1): one tap signs up through the
+/// existing operation; the card then says "You're coming ✓" with "Pick your games →", and Undo takes it back. A
+/// browser with no name gives its name in a sheet first.
+/// </summary>
+[Collection(AppCollection.Name)]
+public class NightsListComingTests(RunningApp app)
+{
+    public static TheoryData<int, int> Sizes => new() { { 1280, 900 }, { 390, 844 } };
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task One_tap_on_a_card_signs_up_and_undo_takes_it_back(int width, int height)
+    {
+        var phone = width < 768;
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await JoinStep.NewAsync(page.Locator(".nl-join"), $"Listcomer{width}");
+        await Assertions.Expect(page.GetByText($"You're Listcomer{width} on this device.")).ToBeVisibleAsync();
+
+        var card = page.GetByRole(AriaRole.Article).Nth(1);
+        var coming = card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^I'm coming: ") });
+        await Assertions.Expect(coming).ToBeVisibleAsync();
+        await coming.ClickAsync();
+        await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
+        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") })).ToBeVisibleAsync();
+        await MyPagesTests.NoSideScrollAsync(page);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
+        await Assertions.Expect(coming).ToBeVisibleAsync();
+        await Assertions.Expect(card).Not.ToContainTextAsync("You're coming ✓");
+    }
+
+    [Fact]
+    public async Task A_browser_with_no_name_gives_it_in_a_sheet_and_is_signed_up()
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var card = page.GetByRole(AriaRole.Article).Nth(1);
+        await card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^I'm coming: ") }).ClickAsync();
+
+        await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "Your name first" }), "Sheetcomer");
+        await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
+        await Assertions.Expect(card).Not.ToContainTextAsync("You're coming ✓");
     }
 }

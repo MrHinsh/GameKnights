@@ -33,7 +33,12 @@ public class GameTypeJourneyTests(RunningApp app)
     }
 
     private static ILocator Card(ILocator list, string name) =>
-        list.GetByRole(AriaRole.Listitem).Filter(new() { Has = list.Page.GetByRole(AriaRole.Heading, new() { Name = name, Exact = true }) });
+        // On a phone the night page shows a game as one row, its card behind "who" (board 1c): the row names it.
+        list.GetByRole(AriaRole.Listitem).Filter(new()
+        {
+            Has = list.Page.GetByRole(AriaRole.Heading, new() { Name = name, Exact = true })
+                .Or(list.Page.Locator(".gn-row-name", new() { HasTextRegex = new Regex($"^{Regex.Escape(name)}$") })),
+        });
 
     private static Task ChooseType(IPage page, ILocator scope, string type) =>
         ChooseIn(Field(scope, "Game type").Locator("details.filter"), type);
@@ -65,7 +70,16 @@ public class GameTypeJourneyTests(RunningApp app)
         await Live(page);
 
         // The same bar as the Collection: a search landmark with its search box, filters and sort.
-        var bar = page.GetByRole(AriaRole.Search, new() { Name = "Filter games" }).First;
+        if (await JoinStep.FiltersAsync(page) is not { } filters)
+        {
+            // A phone with few games has the search box alone (board 1c); it still filters as typed.
+            await page.Locator("#gn-search").FillAsync("Azul");
+            await Assertions.Expect(page.Locator("ul.games").First.Locator(":scope > li")).ToHaveCountAsync(1);
+            await MyPagesTests.NoSideScrollAsync(page);
+            return;
+        }
+
+        var bar = filters.GetByRole(AriaRole.Search, new() { Name = "Filter games" }).First;
         await Assertions.Expect(bar).ToHaveClassAsync(new Regex(@"\bhi-filter\b"));
         await Assertions.Expect(bar.GetByLabel("Find a game, host or player")).ToBeVisibleAsync();
         var sort = bar.Locator("select[id$='-sort']");
@@ -81,7 +95,7 @@ public class GameTypeJourneyTests(RunningApp app)
         await Assertions.Expect(games.Locator(":scope > li").Nth(1)).ToBeVisibleAsync();
         // The list is read once for its names, then the order is awaited: reading it straight after choosing the sort
         // could catch the list before the new order rendered.
-        var headings = games.Locator(":scope > li").GetByRole(AriaRole.Heading);
+        var headings = games.Locator(":scope > li").Locator(":is(h2, h3, h4, .gn-row-name):visible");
         var names = (await headings.AllTextContentsAsync()).Select(n => n.Trim()).ToList();
         Assert.True(names.Count > 1, "The sample night offers several games.");
         await Assertions.Expect(headings).ToHaveTextAsync([.. names.Order(StringComparer.OrdinalIgnoreCase)]);
@@ -106,11 +120,20 @@ public class GameTypeJourneyTests(RunningApp app)
 
         // Each card shows its types, BGG's subdomains (Azul is Family and Abstract in the recorded stand-in).
         var games = page.Locator("ul.games").First;
+        await JoinStep.OpenCardAsync(page, "Azul");
+        await JoinStep.OpenCardAsync(page, "Codenames");
         await Assertions.Expect(Card(games, "Azul").GetByRole(AriaRole.Group, new() { Name = "Game type" })).ToHaveTextAsync(new Regex("Family\\s*Abstract"));
         await Assertions.Expect(Card(games, "Codenames").Locator(".type-chip")).ToHaveTextAsync(["Party"]);
 
         // Game type: Party leaves Codenames, its chip highlighted; every game shown is a Party game.
-        await ChooseType(page, page.Locator(".finder").First, "Party");
+        if (await JoinStep.FiltersAsync(page) is not { } filters)
+        {
+            // A phone with few games offers no filters on the night page (board 1c); the vote screen's is checked below.
+            await GoVoteAsync(page, width);
+            return;
+        }
+
+        await ChooseType(page, filters.Locator(".finder").First, "Party");
         await Assertions.Expect(Card(games, "Codenames")).ToBeVisibleAsync();
         await Assertions.Expect(Card(games, "Wingspan")).ToHaveCountAsync(0);
         await Assertions.Expect(Card(games, "Codenames").Locator(".type-chip.on")).ToHaveTextAsync("Party");
@@ -124,10 +147,15 @@ public class GameTypeJourneyTests(RunningApp app)
         await Shot(page, $"night-filter-{width}.png");
         await page.GetByRole(AriaRole.Button, new() { Name = "Remove filter Party" }).ClickAsync();
         await Assertions.Expect(Card(games, "Wingspan")).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape"); // closes the Filters sheet on a phone
 
-        // The vote screen has the same filter: Abstract leaves Azul.
-        await page.GetByLabel("Not on the list? Type your name").FillAsync($"Typer{width}");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await GoVoteAsync(page, width);
+    }
+
+    /// <summary>The vote screen has the same filter: Abstract leaves Azul.</summary>
+    private static async Task GoVoteAsync(IPage page, int width)
+    {
+        await JoinStep.AddNameAsync(page, $"Typer{width}");
         await page.WaitForURLAsync(new Regex("/picks/"));
         await Live(page);
         await ChooseType(page, page.Locator(".finder").First, "Abstract");
@@ -152,8 +180,7 @@ public class GameTypeJourneyTests(RunningApp app)
         Assert.Equal(height, page.ViewportSize!.Height);
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await page.GetByLabel("Not on the list? Type your name").FillAsync($"Typehost{width}");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(page, $"Typehost{width}");
         await page.WaitForURLAsync(new Regex("/picks/"));
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);

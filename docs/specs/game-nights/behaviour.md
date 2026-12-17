@@ -7,8 +7,14 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - `/n/{link}` is the whole attendee system with no account. It lists every upcoming night, from all series and
   one-offs. With exactly one active night it opens that night directly; with two or more it shows the list. A night
   is active from its host call opening until it has happened.
-- The person types a new name ("Add me") or picks an existing one ("That's me") once. After that they can sign up
-  for, withdraw from, pick games for and host on any night, and see its tables once published.
+- The person gives their name once, in one field (board 17d): from 2 letters the club's names that start like it
+  are suggested (`suggest_names`: at most 8, each with its id and whether they came before, never a date); picking
+  one asks "Join as …?", and "I'm new: join as …" adds a new name (names stay unique). No list of every name is
+  sent to the page. After that they can sign up for, withdraw from, pick games for and host on any night, and see
+  its tables once published.
+- Each open night on the list has "I'm coming" (board 17c): one tap signs up through the existing operation, the
+  card then says "You're coming ✓" with "Pick your games →", and a message offers Undo. A browser with no name
+  gives it in a sheet first. Not open yet shows no button; a full night shows "Full".
 - Everyone on the night (who's coming, who picked what) shows by their "Your name", exactly as stored. A hint under the name box suggests a first name or nickname.
 - **The attendee cookie.** Opening the link sets a first-party cookie (HttpOnly, SameSite=Lax, protected, one year,
   renewed on each visit) holding the link and, once given, the name-only member's id. A later visit to the home
@@ -21,10 +27,16 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 
 ## A night's page
 
-- "Coming along?": sign up ("I'm coming") or withdraw ("Can't make it").
+- The layout is board 1c. "I'm coming" is in the hero (while Voting is open it opens the picks page, whose Save
+  signs up); once coming it reads "You're coming ✓" with Change picks and "Can't make it".
+- On a phone a Games / Who's coming switch shows one at a time, Games first; on desktop they sit side by side. The
+  switch and the game filters are remembered in this browser per club and page; blocked storage shows the default.
+- "Games offered": on a phone one line per game with 1st, 2nd and 3rd (the existing picks operation) and "who",
+  which opens the game's card (voters, BGG details and links); search stays inline and the filters open in a sheet
+  ("Filters (n)", hidden with fewer than 8 games); a filter that hides every game shows "Nothing matches" and Clear
+  filters. On desktop the cards sit two across with the filters inline.
 - "Who's coming and their picks": everyone registered, the viewer first and hosts marked, searchable by person or
-  game.
-- "Games offered": each game's card, with search, filters and sorting.
+  game; the first 25, then "Show all".
 - "Host games": opens Selection's nominating area in place.
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the

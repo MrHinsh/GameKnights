@@ -1325,6 +1325,74 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .picks-panel .ranked .pill { justify-self: center; }
 }
 
+/* The night page laid out to board 1c (T305, FR-305-1 to 4): "I'm coming" in the hero; on a phone a Games / Who's
+   coming switch, one-line game rows with 1st, 2nd and 3rd and a "who" expansion, filters in a sheet, one-line people
+   rows and picks bar; on desktop the games and Who's coming side by side. Theme roles only. */
+.gn-hero .gn-coming { flex: 1 1 100%; padding: 0; gap: .3rem; background: transparent; color: var(--bar-ink); border-radius: 0; }
+.gn-hero .gn-coming button.primary, .gn-hero .gn-coming a.button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.gn-hero .gn-coming .ok { color: var(--bar-ink); }
+.gn-act { align-items: center; gap: .5rem; flex-wrap: wrap; }
+.gn-act .gn-im-coming { min-height: 48px; padding: 0 1.4rem; font-weight: 700; }
+.gn-act .gn-you-coming { font-weight: 700; }
+.gn-act button.gn-host { margin: 0; background: var(--surface); color: var(--ink); border: 2px solid var(--bar); font-weight: 600; }
+.has-account { margin-left: .3em; vertical-align: -1px; }
+.gn-switch { display: none; }
+.gn-games { margin-top: 0; min-width: 0; }
+.gn-games ul.games { list-style: none; padding: 0; }
+.gn-row { display: none; }
+.gn-find { flex-wrap: nowrap; gap: .5rem; margin-bottom: .6rem; }
+.gn-find input[type="search"] { flex: 1 1 auto; min-width: 0; }
+.gn-find .gn-filters { flex: none; min-height: 44px; }
+.gn-show-all { margin: .6rem 0; min-height: 44px; }
+.gn-how { margin: .5rem 0 1rem; }
+.gn-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--link); }
+.gn-how p { margin: .3rem 0 0; }
+@media (min-width: 768px) {
+  .gn-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
+  .gn-who { position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow-y: auto; }
+  .gn-games ul.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+}
+@media (max-width: 767px) {
+  .gn-hero { gap: .4rem; padding: .8rem; margin-bottom: .6rem; }
+  .gn-hero-main { flex-basis: 100%; gap: .3rem; }
+  .gn-hero h1.display { font-size: 1.7rem; }
+  .gn-hero .where { font-size: .95rem; }
+  .gn-count { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; flex-basis: 100%; }
+  .gn-count .count { font-size: 1.4rem; }
+  .gn-count .bar { flex: 1 1 6rem; }
+  .gn-hero .eyebrow, .gn-count .bar { display: none; }
+  .gn-phases { margin: 0; gap: .3rem; }
+  .gn-phases .pill { font-size: .8rem; padding: .1rem .5rem; }
+  .gn-count .note { font-size: .9rem; }
+  .gn-switch { display: flex; gap: 0; margin: 0 0 .8rem; border: 2px solid var(--accent); border-radius: var(--radius); overflow: hidden; }
+  .gn-switch button { flex: 1 1 50%; min-height: 44px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); font-weight: 600; }
+  .gn-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .gn-grid[data-show="games"] .gn-who, .gn-grid[data-show="people"] .gn-games { display: none; }
+  /* The switch names the panel on a phone, so its heading is kept for screen readers only. */
+  .gn-games h2, .gn-who h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .gn-games ul.games { display: flex; flex-direction: column; gap: 0; margin: 0; }
+  .gn-games ul.games > li.gn-game { border: 0; border-radius: 0; padding: 0 .2rem; background: transparent; box-shadow: inset 0 -1px 0 var(--line); }
+  .gn-row { display: flex; align-items: center; gap: .4rem; flex-wrap: nowrap; min-height: 44px; padding: 0; }
+  .gn-row-name { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gn-ranks { display: flex; flex: none; gap: .25rem; }
+  .gn-ranks .rank { min-width: 44px; min-height: 44px; padding: 0 .3rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: .85rem; }
+  .gn-ranks .rank[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .gn-who-toggle { flex: none; min-height: 44px; min-width: 44px; white-space: nowrap; }
+  .gn-card { display: none; padding-bottom: .6rem; }
+  .gn-game.open .gn-card { display: block; }
+  .gn-who table.picks tr { grid-template-columns: minmax(0, 1fr) auto; padding: .35rem .5rem; }
+  .gn-who table.picks td:nth-of-type(1) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gn-who table.picks td:nth-of-type(1) .pills { flex-wrap: nowrap; }
+  .gn-who table.picks td .meta:not(:first-child) { display: none; }
+  .gn-mybar { flex-wrap: nowrap; padding: .4rem .8rem calc(.4rem + env(safe-area-inset-bottom)); }
+  .gn-mybar .pills { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+  body:has(.gn-mybar) main { padding-bottom: 4rem; }
+  body:has(.gn-mybar) .site-foot-in { padding-bottom: 4rem; }
+  .gn-foot { margin: 1rem 0 .5rem; padding: .6rem .8rem; gap: .3rem; font-size: .9rem; }
+  .gn-foot .row { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+  .gn-foot .row a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+}
+
 /* "Join the club" with one name field (board 17d) and "I'm coming" on the nights list (board 17c). */
 .join-name { display: flex; flex-direction: column; gap: .3rem; }
 .join-name input { width: 100%; min-height: 44px; }
