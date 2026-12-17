@@ -22,9 +22,9 @@ public class PublishClosesVotingTests(RunningApp app) : IClassFixture<RunningApp
             var sp = scope.ServiceProvider;
             var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
             // Voting is open, with no close set: "until an organiser closes it".
-            await sp.GetRequiredService<IControlPhases>().CloseAsync(app.CurrentNight, PhaseKindDto.HostCall, organiser, ct);
+            await sp.GetRequiredService<IControlPhases>().CloseAsync(app.CurrentNight, "HostCall", organiser, ct);
             var phases = await sp.GetRequiredService<ISelectionQueries>().GetPhasesAsync(app.CurrentNight, ct);
-            Assert.Equal(PhaseStateDto.Open, phases.Single(p => p.Kind == PhaseKindDto.Voting).State);
+            Assert.Equal(PhaseStateDto.Open, phases.Single(p => p.Kind == "Voting").State);
 
             var arrange = sp.GetRequiredService<IArrangeSeating>();
             Assert.True((await arrange.BuildAsync(app.CurrentNight, "Borda", null, organiser, ct)).IsSuccess);

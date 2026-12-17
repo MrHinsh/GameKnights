@@ -25,6 +25,25 @@ public sealed class RankedChoice : IParticipantChoicePolicy
 
     public Type SettingsType => typeof(RankedChoiceSettings);
 
+    /// <summary>"Voting open" when the phase it runs (voting) opens, and its three "closes soon" reminders.</summary>
+    public IReadOnlyList<PhaseMessage> Messages { get; } =
+    [
+        new("VotingOpen", PhaseMessageTrigger.Opened,
+            "Voting is open for {day}",
+            "Rank the games you'd like to play at {club} on {day}{?by}. Voting closes {by}{/by}.",
+            "Vote now", PhaseMessageLink.NightPage,
+            "Voting open", "When sign-up and picks open", 1),
+        ClosesSoon("VotingClosesSoon", 1, "1st", "Only where voting's close is scheduled"),
+        ClosesSoon("VotingClosesSoon2", 2, "2nd", ""),
+        ClosesSoon("VotingClosesSoon3", 3, "3rd", ""),
+    ];
+
+    private static PhaseMessage ClosesSoon(string kind, int reminder, string nth, string help) =>
+        new(kind, PhaseMessageTrigger.ReminderNo(reminder),
+            "Voting closes {by}",
+            "Voting for {club} on {day} closes {by}. If you haven't ranked your games yet, there's still time.",
+            "Vote now", PhaseMessageLink.NightPage,
+            $"Voting closes soon · {nth} reminder", help, 1 + reminder);
     public Refusal? Validate(
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
         IReadOnlySet<GameId> offered, SelectionClubSettings club) =>

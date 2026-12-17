@@ -19,14 +19,14 @@ public class PublishLocksPhasesTests(RunningApp app) : IClassFixture<RunningApp>
         var sp = scope.ServiceProvider;
         var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
         var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(app.CurrentNight, PhaseKindDto.HostCall, organiser, ct);
+        await phases.CloseAsync(app.CurrentNight, "HostCall", organiser, ct);
 
         var arrange = sp.GetRequiredService<IArrangeSeating>();
         Assert.True((await arrange.BuildAsync(app.CurrentNight, "Borda", null, organiser, ct)).IsSuccess);
         var published = await arrange.PublishAsync(app.CurrentNight, organiser, ct);
         Assert.True(published.IsSuccess, published.Refusal?.Message);
 
-        var reopened = await phases.ReopenAsync(app.CurrentNight, PhaseKindDto.HostCall, null, organiser, ct);
+        var reopened = await phases.ReopenAsync(app.CurrentNight, "HostCall", null, organiser, ct);
 
         Assert.False(reopened.IsSuccess);
         Assert.Equal("tables-published", reopened.Refusal!.Code);

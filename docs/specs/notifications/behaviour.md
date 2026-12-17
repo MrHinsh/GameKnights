@@ -16,6 +16,10 @@ What the system does today.
 | Role changed | Another organiser makes someone an organiser or steps them down |
 | Name claimed | To organisers, when a member says which name on the list is theirs |
 
+- The phase messages (nominations open, voting open, the three "closes soon" reminders) are worded by the stage
+  strategy that runs the phase and sent for the night's strategies; Notifications keeps no phase list. The others
+  are Notifications' own. The Notifications page lists the phase messages first, in the order the strategies
+  declare, then Notifications' own.
 - A reopened phase is not announced again.
 - Publishing tables closes the phases quietly: the "tables published" message is the one people get.
 - Nobody is told about a role change they made themselves.
@@ -28,6 +32,10 @@ What the system does today.
 - On `/me/notifications` a member chooses, for each message, email, a browser notification or both. Email is on
   for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
   their own rows.
+- `GET`/`PUT /api/me/notifications` (and `get_my_emails`, `set_my_email`, `set_my_browser_notification`) give each
+  row `kind`, `label`, `on`, `browser`, `when` and `help`, in the page's order; `when` and `help` come from the
+  message's owner, and the page shows them as given. Since #114 the "closes soon" 2nd and 3rd reminders come 4th
+  and 5th, after the 1st, instead of 9th and 10th.
 - Only the member changes their own choices; the page says "Only you can change these".
 - A member with no confirmed notifications email sees "No confirmed notification email" and a link to set or confirm it in My account.
 

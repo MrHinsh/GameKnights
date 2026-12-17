@@ -320,6 +320,39 @@ public class BoundaryTests
             types.SelectMany(t => AllTypes(t.NestedTypes).Prepend(t));
     }
 
+    /// <summary>
+    /// #114 SC-003: a night's phases belong to its selection mode. No fixed phase list is left in Selection or
+    /// Notifications (no PhaseKind type), and Notifications names no phase id, as a string or an enum member.
+    /// </summary>
+    [Fact]
+    public void No_fixed_phase_list_is_left_in_Selection_or_Notifications()
+    {
+        var found = new List<string>();
+        foreach (var n in OurAssemblies().Where(n => IsOf(n, "Selection") || IsOf(n, "Notifications")))
+        {
+            using var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, n + ".dll"));
+            var types = AllTypes(module.Types).ToList();
+            found.AddRange(types.Where(t => t.Name is "PhaseKind" or "PhaseKindDto").Select(t => $"{n}: type {t.FullName}"));
+            if (!IsOf(n, "Notifications"))
+            {
+                continue;
+            }
+
+            found.AddRange(types.SelectMany(t => t.Fields.Where(f => f.Name is "HostCall" or "Voting").Select(f => $"{n}: {t.FullName}.{f.Name}")));
+            found.AddRange(types.SelectMany(t => t.Methods.Where(m => m.HasBody)
+                .Where(m => m.Body.Instructions.Any(i => i.Operand is "HostCall" or "Voting"))
+                .Select(m => $"{n}: {t.FullName}.{m.Name} names a phase id")));
+        }
+
+        Assert.True(found.Count == 0, $"A fixed phase list is left: {string.Join(", ", found)}");
+
+        static bool IsOf(string assembly, string capability) =>
+            assembly == $"GameKnights.{capability}" || assembly.StartsWith($"GameKnights.{capability}.", StringComparison.Ordinal);
+
+        static IEnumerable<Mono.Cecil.TypeDefinition> AllTypes(IEnumerable<Mono.Cecil.TypeDefinition> types) =>
+            types.SelectMany(t => AllTypes(t.NestedTypes).Prepend(t));
+    }
+
     [Fact]
     public void Shared_kernel_references_nothing_of_ours()
     {

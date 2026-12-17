@@ -1,6 +1,6 @@
 # HostPicks (Selection › GameOffering)
 
-Design: "Host games" is [board 7](../../../../docs/design-canvas/Nominate.dc.html), shown in place on the night's page [board 1](../../../../docs/design-canvas/Main.dc.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+Design: "Host games" is [board 7](../../../../docs/design-canvas/selection/game-offering/host-picks/Nominate.dc.html), shown in place on the night's page [board 1](../../../../docs/design-canvas/game-nights/core/NightPage.dc.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
 
 ## Why it exists
 

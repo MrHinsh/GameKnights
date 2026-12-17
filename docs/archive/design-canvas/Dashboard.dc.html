@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Organiser dashboard – South Side Board Games</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE}
+a{color:#1767B5}a:hover{color:#0E4B86}
+.stat{flex:1 1 220px;background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.stage{flex:1 1 220px;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
+  <header style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
+      <a href="../../design-canvas/game-nights/core/Home.dc.html" aria-label="South Side Board Games home" style="display: flex; flex: none"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden">
+        <a href="../../design-canvas/game-nights/core/NightsList.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Nights</a>
+        <a href="../../design-canvas/game-nights/core/PastNights.dc.html" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px">Past nights</a><span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span>
+        <a href="../../design-canvas/game-nights/core/Dashboard.html" aria-current="page" style="color: #fff; text-decoration: none; font-weight: 600; padding: 12px 14px; box-shadow: inset 0 -3px 0 #FDB515">Organise</a>
+      </nav>
+      <button aria-haspopup="menu" style="flex: none; font: 600 15px Inter, sans-serif; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer; background: transparent; color: #fff; white-space: nowrap">Robin ▾</button>
+    </div>
+  </header>
+  <div style="max-width: 1160px; margin: 0 auto; display: flex; align-items: flex-start; box-sizing: border-box; width: 100%">
+  <nav aria-label="Organise" style="flex: none; width: 200px; padding: 40px 0 0 24px; display: flex; flex-direction: column; font-size: 15px; box-sizing: border-box">
+    <a href="../../design-canvas/game-nights/core/Dashboard.html" aria-current="page" style="padding: 10px 12px; color: #141414; text-decoration: none; font-weight: 700; border-left: 4px solid #1767B5">Dashboard</a>
+    <a href="../../design-canvas/game-nights/core/Series.dc.html" style="padding: 10px 12px; color: #141414; text-decoration: none; border-left: 4px solid transparent">Nights and series</a>
+    <a href="../../design-canvas/seating/core/BuildTables.dc.html" style="padding: 10px 12px; color: #141414; text-decoration: none; border-left: 4px solid transparent">Build tables</a>
+    <a href="../../design-canvas/membership/core/Members.dc.html" style="padding: 10px 12px; color: #141414; text-decoration: none; border-left: 4px solid transparent">Members</a>
+    <a href="../../design-canvas/seating/core/Policies.html" style="padding: 10px 12px; color: #141414; text-decoration: none; border-left: 4px solid transparent">Policies</a>
+    <a href="../../design-canvas/game-nights/core/ClubDefaults.dc.html" style="padding: 10px 12px; color: #141414; text-decoration: none; border-left: 4px solid transparent">Club settings</a>
+    <a href="../../design-canvas/membership/core/AuditTrail.dc.html" style="padding: 10px 12px; color: #141414; text-decoration: none; border-left: 4px solid transparent">Audit trail</a>
+  </nav>
+  <main style="flex: 1 1 auto; min-width: 0; padding: 40px 24px 72px; display: flex; flex-direction: column; gap: 36px">
+    <p style="margin: 0; font-size: 13px; color: #555">Organise › Dashboard</p>
+    <div>
+      <p style="margin: 0 0 6px; font: 800 14px Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #1767B5">South Side Board Games</p>
+      <h1 style="margin: 0; font: 900 52px/1.05 Outfit, sans-serif">Monday 14 December 2026, <span style="color: #2B8FE0">[Start]</span></h1>
+    </div>
+
+    <section aria-labelledby="stages">
+      <h2 id="stages" style="margin: 0 0 14px; font: 800 22px Outfit, sans-serif">Where the night stands</h2>
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px">
+        <li class="stage" style="background: #E9E5DA; color: #555"><span style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em">Closed</span><span style="font: 800 19px Outfit, sans-serif; color: #141414">Host call</span><span style="font-size: 14px">Closed Tue 8 Dec 2026, 21:00 · 13 hosts</span></li>
+        <li class="stage" style="background: #2B8FE0; color: #fff"><span style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em">Open now</span><span style="font: 800 19px Outfit, sans-serif">Voting</span><span style="font-size: 14px">Closes Thu 10 Dec 2026, 21:00</span></li>
+                <li class="stage" style="background: #fff; box-shadow: inset 0 0 0 2px #141414"><span style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #555">Not yet</span><span style="font: 800 19px Outfit, sans-serif">Tables published</span></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="claims" style="background: #fff; border-radius: 16px; padding: 18px 22px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <h2 id="claims" style="margin: 0; font: 800 18px Outfit, sans-serif; flex: 1 1 360px">Person 12 said they are "Person 12 (name only)"; their past sign-ups and votes are now theirs.<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
+      <a href="../../design-canvas/membership/core/Members.dc.html" style="font-weight: 600">See in Members</a>
+      <button class="btn" style="background: transparent; color: #141414; box-shadow: inset 0 0 0 2px #141414">Dismiss</button>
+      <p style="margin: 0; flex-basis: 100%; font-size: 13px; color: #555">A member who linked themselves to a name-only member. Stays until an organiser dismisses it (decided 2026-12-11).</p>
+    </section>
+
+   <dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 16px">
+      <div class="stat" style="background: #FDB515; box-shadow: none"><dt style="font-weight: 600">Registered</dt><dd style="margin: 8px 0 0; font: 900 48px/1 Outfit, sans-serif">35<span style="font-size: 26px; color: #4A3A00"> / 40</span></dd></div>
+      <div class="stat"><dt style="font-weight: 600; color: #555">Games offered</dt><dd style="margin: 8px 0 0; font: 900 48px/1 Outfit, sans-serif">34<span style="font-size: 18px; font-weight: 600; color: #555"> from 13 hosts</span></dd></div>
+      <div class="stat"><dt style="font-weight: 600; color: #555">Picked</dt><dd style="margin: 8px 0 0; font: 900 48px/1 Outfit, sans-serif">30<span style="font-size: 18px; font-weight: 600; color: #555"> of 35 have picked</span></dd></div>
+    </dl>
+
+    <section aria-labelledby="reminder" style="background: #0B0B0B; color: #fff; border-radius: 20px; padding: 28px; display: flex; flex-wrap: wrap; gap: 28px">
+      <div style="flex: 1 1 260px">
+        <h2 id="reminder" style="margin: 0 0 8px; font: 800 26px Outfit, sans-serif">WhatsApp reminder</h2>
+        <p style="margin: 0; color: #D9D9D9; font-size: 15px">Paste this into the club's WhatsApp group. It carries the open link, so people can register and vote without an account.</p>
+      </div>
+      <div style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <label for="remindertext" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Reminder text</label>
+        <textarea id="remindertext" readonly rows="5" style="width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 16px; font: 15px/1.5 Inter, sans-serif; background: #1A1A1A; color: #fff; resize: vertical">Game night Monday 14 Dec 2026 at [Venue name]. 35 signed up, 5 places left. 13 hosts are bringing 34 games: add your name and pick your top 3 before Thursday. bit.ly/ssbg-su</textarea>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button class="btn" style="background: #FDB515; color: #111">Copy text</button>
+          <a href="../../design-canvas/game-nights/core/NightControl.dc.html" class="btn" style="background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #555">Night control</a>
+          <a href="../../design-canvas/seating/core/BuildTables.dc.html" class="btn" style="background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #555">Build tables</a>
+          <a href="../../design-canvas/membership/core/Members.dc.html" class="btn" style="background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #555">Members</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+  <footer style="background: #0B0B0B; color: #fff">
+    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
+      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
+      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -34,7 +34,7 @@ public class NominationAuditTests(AuditApp app) : IClassFixture<AuditApp>
         PersonId Name(string n) => nameOnly.Single(p => p.DisplayName == n).Id;
         var alex = Account("Alex Organiser");
         // The sample club's host call is closed; the organiser reopens it so members can nominate.
-        await sp.GetRequiredService<IControlPhases>().ReopenAsync(night, PhaseKindDto.HostCall, null, alex, Ct);
+        await sp.GetRequiredService<IControlPhases>().ReopenAsync(night, "HostCall", null, alex, Ct);
         var link = (await sp.GetRequiredService<IClubLink>().GetAsync(alex, Ct)).Value!;
         var games = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)).Select(o => o.GameId).ToList();
         return new Club(night, link, alex, Account("Dana Player"), Account("Casey Host"), Name("Jo"), Name("Gus"), Name("Indy"), games);

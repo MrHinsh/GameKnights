@@ -780,7 +780,7 @@ Martin answered the questions the session above raised, and closed NM-21.
 ### Session 2026-12-10 (navigation, layout C)
 
 - Q: Which navigation layout (NM-10, NM-11)? → A: Layout C, approved for build
-  (`docs/design-canvas/navigation/project/OptionC.dc.html`; A and B are history only): a short header (Nights;
+  (`docs/design-canvas/shared/Navigation.dc.html`; A and B are history only): a short header (Nights;
   Organise for organisers; Admin for system admins; the person's name as a Me menu); a side menu
   inside Organise and inside Admin; on a phone up to three bottom tabs (Nights, Organise, Me), with
   Admin under Me. Organise and Admin items are hidden, not disabled, for people without the role
