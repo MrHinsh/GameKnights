@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Night page, pick then rank (NEW) – South Side Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{width:2240px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:28px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.lbl{margin:0;font:800 13px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
+.row{display:flex;gap:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px}
+.notes{width:440px;flex-shrink:0;display:flex;flex-direction:column;gap:14px;font-size:14px}
+.notes h3{margin:0;font:900 18px Outfit,sans-serif}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.phone{width:390px;height:844px;background:#F5F3EE;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #111;display:flex;flex-direction:column}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;font:600 14px Inter}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit,sans-serif;display:flex;align-items:center;justify-content:center}
+.seg{display:flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden;margin:12px 16px 0}
+.seg span{flex:1;font:600 14px Inter;min-height:44px;display:flex;align-items:center;justify-content:center}
+.seg .on{background:#111;color:#fff}
+.list{list-style:none;margin:0;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.gm{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px;display:grid;grid-template-columns:52px 1fr;gap:4px 10px}
+.art{width:52px;height:52px;border-radius:8px;grid-row:span 2}
+.gm strong{font:800 15px/1.2 Outfit,sans-serif}
+.meta{font-size:12px;color:#555}
+.picks{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.pk{min-height:44px;min-width:52px;border-radius:10px;border:0;background:#F0EDE5;font:700 13px Inter;padding:0 10px}
+.pk.r1{background:#FDB515}.pk.r2{background:#2B8FE0;color:#fff}.pk.r3{background:#111;color:#fff}.pk.rn{background:#1F3E9E;color:#fff}
+.votes{margin-left:auto;font:600 12px Inter;color:#1767B5;text-decoration:underline}
+.bar{position:absolute;left:0;right:0;bottom:56px;background:#1F3E9E;color:#fff;font:600 13px Inter;padding:12px 16px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}
+.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sheet h3{margin:0;font:900 20px Outfit,sans-serif}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid .pk{min-width:0}
+.taken{opacity:.55}
+.ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ol li{display:flex;align-items:center;gap:8px;background:#F5F3EE;border-radius:10px;padding:4px 8px;font-size:14px}
+.ol b{width:34px;font:800 14px Outfit}
+.ol .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq{min-height:44px;min-width:44px;border-radius:10px;border:0;background:#fff;font:700 15px Inter}
+.btn{font:600 14px Inter;min-height:44px;padding:0 14px;border-radius:10px;border:0;display:inline-flex;align-items:center;justify-content:center}
+.k{background:#111;color:#fff}.g{background:#F0EDE5}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+.slot{display:flex;align-items:center;gap:8px;min-height:52px;border:2px dashed #BDBDBD;border-radius:10px;padding:0 10px;color:#777;font-size:14px}
+.slot b{width:34px;font:800 14px Outfit;color:#111}
+.rk{list-style:none;margin:0;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.rk li.f{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.08);padding:4px 6px 4px 10px;font-size:14px}
+.rk li.f b{width:34px;font:800 14px Outfit}
+.rk .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk{width:24px;height:24px;border-radius:6px;border:2px solid #111;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+.chk.on{background:#111;color:#fff}
+.pg{display:grid;grid-template-columns:24px 44px 1fr;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid #EEE}
+.pg .art{width:44px;height:44px;grid-row:auto}
+.h3{margin:0;font:900 18px Outfit,sans-serif;padding:14px 16px 0}
+.hero{background:#0B0B0B;color:#fff;padding:6px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.hero h2{margin:0;font:900 26px/1.05 Outfit,sans-serif}.hero h2 span{color:#FDB515}
+.hero p{margin:0;font-size:14px;color:#D9D9D9}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.ph-open{background:#2E7D5B;color:#fff}.p1{background:#FDB515;color:#111}
+.y{background:#FDB515;color:#111}
+.in2{flex:1;font-size:15px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;display:flex;align-items:center;color:#777}
+.long{height:auto;min-height:844px;padding-bottom:112px}
+.long .tabs,.long .bar{position:absolute}
+.desk{width:1040px;background:#F5F3EE;border-radius:12px;box-shadow:0 0 0 2px #111;overflow:hidden}
+.dtop{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:22px;padding:12px 24px;font-size:14px}
+.dhero{background:#0B0B0B;color:#fff;margin:16px 24px;border-radius:16px;padding:20px 24px;display:flex;align-items:flex-end;gap:24px}
+.dhero h2{margin:4px 0;font:900 40px/1 Outfit,sans-serif}.dhero h2 span{color:#FDB515}
+.dcols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;padding:0 24px 24px;align-items:start}
+.dcard{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:16px;display:flex;flex-direction:column;gap:10px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;list-style:none;margin:0;padding:0}
+table.ppl{border-collapse:collapse;width:100%;font-size:12px}
+table.ppl td,table.ppl th{border-bottom:1px solid #EEE;padding:6px 4px;text-align:left}
+.dgrid .picks{flex-wrap:wrap}.dgrid .pk{white-space:nowrap;min-width:0}.dchip{min-height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;border:2px solid #111;font:600 12px Inter}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="lbl">Board 1d · the night's page · Democracy nights · <span class="draft">NEW</span> approved by Martin 2026-12-17 (A–D); replaces 1c's 1st / 2nd / 3rd buttons</p>
+    <h1 class="b">Your ranking at the top, games below with Pick, OK and Not for me</h1>
+    <p class="help" style="font-size:15px;max-width:1000px;margin-top:6px">For Democracy nights only. At the top of the Games tab, your ranking is a set of empty places, as many as the night allows (3 here). Below it are the night's games on board 1c's cards, each with Pick, OK and Not for me. Pick puts the game into the next empty place. You order your ranking with ↑ ↓, and ✕ frees a place for another pick. Everything else on board 1c stays as drawn.</p>
+  </div>
+    <div><p class="lbl">Integrated · board 1c with 1d on a Democracy night</p><p class="help" style="max-width:1000px">The whole night page as it will be built: 1c's hero, switch, search with Filters, cards and help, with 1d's ranking and Games on offer. On Democracy nights the ranking takes the place of 1c's picks bar; on a phone it sits at the top of the Games tab, and on desktop it's in the right column above Who's coming.</p></div>
+  <div class="row"><div class="col"><p class="lbl">Phone · 390, the whole page</p>
+<div class="phone long">
+  <div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>
+  <section class="hero"><h2>Monday <span>21 December 2026</span></h2><p>18:30–22:30 · [Venue name] · 43 coming · 14 tables of about 3</p><div><span class="pill ph-open">Voting open · until an organiser closes it</span></div>
+  <div style="display:flex;align-items:center;gap:8px"><span class="pill p1" style="font-size:13px;padding:6px 10px">You're coming ✓</span><span style="color:#9CC3FF;font:600 13px Inter;text-decoration:underline">Change</span><button class="btn" style="background:#333;color:#fff;margin-left:auto">Host games</button></div></section>
+  <div class="seg"><span class="on">Games (33)</span><span>Who's coming (43)</span></div>
+  <p class="h3">Your ranking <span class="meta">· 2 of 3</span></p><ul class="rk"><li class="f"><b>1st</b><span class="nm" style="color:#1767B5;text-decoration:underline">Galactic Cruise</span><button class="sq" disabled>↑</button><button class="sq">↓</button><button class="sq">✕</button></li><li class="f"><b>2nd</b><span class="nm" style="color:#1767B5;text-decoration:underline">Santa's Workshop (Second Edition)</span><button class="sq">↑</button><button class="sq" disabled>↓</button><button class="sq">✕</button></li><li class="slot"><b>3rd</b>Empty</li></ul>
+  <p class="h3" style="padding-top:4px;display:flex;align-items:baseline;gap:6px">Games on offer <span class="meta">· 31 of 33</span><a style="margin-left:auto;font:500 12px Inter;color:#555;text-decoration:underline">Show Not for me (2)</a></p>
+  <div style="display:flex;gap:8px;padding:8px 16px 0"><span class="in2">Find a game or host</span><button class="btn" style="background:#111;color:#fff">Filters</button></div>
+  <ul class="list"><li class="gm"><span class="art" style="background:#3B4A5E"></span><strong>Galactic Cruise</strong><span class="meta">Host Hannah · 1–4 players · 150 min · weight 3.9</span><div class="picks"><button class="pk r1">Picked · 1st ✓</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (4)</span></div></li><li class="gm"><span class="art" style="background:#B5452E"></span><strong>Santa's Workshop (Second Edition)</strong><span class="meta">Host Jasmine · 2–5 players · 60 min · weight 2.1</span><div class="picks"><button class="pk r1">Picked · 2nd ✓</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (5)</span></div></li><li class="gm"><span class="art" style="background:#2E7D5B"></span><strong>Smartphone Inc.</strong><span class="meta">Host Isaac · 1–5 players · 90 min · weight 3.2 · OK from last time</span><div class="picks"><button class="pk">Pick</button><button class="pk r3">OK ✓</button><button class="pk">Not for me</button><span class="votes">who (6)</span></div></li><li class="gm"><span class="art" style="background:#27AE60"></span><strong>Cascadia</strong><span class="meta">Host Daisy · 1–4 players · 45 min · weight 1.9</span><div class="picks"><button class="pk">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (3)</span></div></li><li class="gm"><span class="art" style="background:#C08A1E"></span><strong>Sankoré: The Pride of Mansa Musa</strong><span class="meta">Host Eve · 1–4 players · 120 min · weight 3.8</span><div class="picks"><button class="pk">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (2)</span></div></li><li class="meta" style="text-align:center">… 26 more games</li></ul>
+  <p class="help" style="padding:0 16px">Pick up to 3, then put them in order. Tap "who" to see who else picked a game. <a href="#">How this night works</a></p>
+  <div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div>
+</div></div><div class="col"><p class="lbl">Desktop · 1280 (scaled to 1040)</p>
+<div class="desk">
+  <div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span style="color:#FDB515;font-weight:700">Nights</span><span>Organise</span><span>Admin</span><span style="margin-left:auto">Past nights</span><span>Collection</span><span>Stats</span><span>Hannah ▾</span></div>
+  <div class="dhero"><div style="flex:1"><p style="margin:0;font:800 12px Outfit,sans-serif;letter-spacing:.12em;color:#2B8FE0">MONDAY GAME NIGHT</p><h2>Monday <span>21 December 2026</span></h2><p style="margin:0;color:#D9D9D9">18:30–22:30 · [Venue name]</p><div style="margin-top:8px;display:flex;gap:6px"><span class="pill" style="background:#333;color:#fff">Host call closed</span><span class="pill ph-open">Voting open · until an organiser closes it</span></div></div>
+  <div style="text-align:right"><div style="font:900 40px Outfit,sans-serif">43 <span style="font-size:16px">coming</span></div><p style="margin:0 0 8px;color:#D9D9D9;font-size:13px">14 tables of about 3</p><span class="btn y" style="min-height:36px">You're coming ✓ · Change</span> <span class="btn" style="min-height:36px;background:#333;color:#fff">Host games</span></div></div>
+  <div class="dcols">
+    <div class="dcard">
+      <div style="display:flex;align-items:baseline;gap:8px"><strong style="font:900 22px Outfit,sans-serif">Games on offer</strong><span class="help">(31 of 33)</span><a style="margin-left:auto;font:500 12px Inter;color:#555;text-decoration:underline">Show Not for me (2)</a></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="in2" style="flex:0 0 200px;min-height:36px;font-size:13px">Find a game or host</span><span class="dchip">Complexity: Any</span><span class="dchip">Type: Any</span><span class="dchip">Host: Any</span><span class="dchip">Mechanisms</span><span class="dchip">Most wanted ▾</span></div>
+      <ul class="dgrid"><li class="gm"><span class="art" style="background:#3B4A5E"></span><strong>Galactic Cruise</strong><span class="meta">Host Hannah · 1–4 players · 150 min · weight 3.9</span><div class="picks"><button class="pk r1">Picked · 1st ✓</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (4)</span></div></li><li class="gm"><span class="art" style="background:#B5452E"></span><strong>Santa's Workshop (Second Edition)</strong><span class="meta">Host Jasmine · 2–5 players · 60 min · weight 2.1</span><div class="picks"><button class="pk r1">Picked · 2nd ✓</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (5)</span></div></li><li class="gm"><span class="art" style="background:#2E7D5B"></span><strong>Smartphone Inc.</strong><span class="meta">Host Isaac · 1–5 players · 90 min · weight 3.2 · OK from last time</span><div class="picks"><button class="pk">Pick</button><button class="pk r3">OK ✓</button><button class="pk">Not for me</button><span class="votes">who (6)</span></div></li><li class="gm"><span class="art" style="background:#27AE60"></span><strong>Cascadia</strong><span class="meta">Host Daisy · 1–4 players · 45 min · weight 1.9</span><div class="picks"><button class="pk">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (3)</span></div></li></ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="dcard"><div style="display:flex;align-items:baseline;gap:8px"><strong style="font:900 22px Outfit,sans-serif">Your ranking</strong><span class="help">(2 of 3)</span></div><ul class="rk"><li class="f"><b>1st</b><span class="nm" style="color:#1767B5;text-decoration:underline">Galactic Cruise</span><button class="sq" disabled>↑</button><button class="sq">↓</button><button class="sq">✕</button></li><li class="f"><b>2nd</b><span class="nm" style="color:#1767B5;text-decoration:underline">Santa's Workshop (Second Edition)</span><button class="sq">↑</button><button class="sq" disabled>↓</button><button class="sq">✕</button></li><li class="slot"><b>3rd</b>Empty</li></ul></div>
+      <div class="dcard"><div style="display:flex;align-items:baseline;gap:8px"><strong style="font:900 22px Outfit,sans-serif">Who's coming</strong><span class="help">(43) · anyone can edit</span></div>
+        <table class="ppl"><thead><tr><th>Name</th><th>Picks</th></tr></thead><tbody><tr><td>Hannah</td><td>Galactic Cruise · Sankoré · Space Cadets</td></tr><tr><td>Alex</td><td>Santa's Workshop · Planet Unknown · Cartographers</td></tr><tr><td>Chloe</td><td>Smartphone Inc. · Amun-Re · Salton Sea</td></tr></tbody></table></div>
+    </div>
+  </div>
+</div></div></div>
+<div class="row">
+    <div class="col"><p class="lbl">A · nothing picked yet</p><div class="phone"><div class="top"><span class="mark">SS</span>South Side Board Games</div><div class="seg"><span class="on">Games (8)</span><span>Who's coming (8)</span></div><p class="h3">Your ranking <span class="meta">· 0 of 3</span></p><ul class="rk"><li class="slot"><b>1st</b>Empty</li><li class="slot"><b>2nd</b>Empty</li><li class="slot"><b>3rd</b>Empty</li></ul><ul class="list"><li class="gm"><span class="art" style="background:#B5452E"></span><strong>Santa's Workshop</strong><span class="meta">Host Jasmine · 2–5 players · 60 min · weight 2.1</span><div class="picks"><button class="pk">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (5)</span></div></li><li class="gm"><span class="art" style="background:#3B4A5E"></span><strong>Galactic Cruise</strong><span class="meta">Host Hannah · 1–4 players · 150 min · weight 3.9</span><div class="picks"><button class="pk">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (4)</span></div></li><li class="gm"><span class="art" style="background:#2E7D5B"></span><strong>Smartphone Inc.</strong><span class="meta">Host Isaac · 1–5 players · 90 min · weight 3.2</span><div class="picks"><button class="pk">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (2)</span></div></li></ul><div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div></div></div>
+    <div class="col"><p class="lbl">B · two picked, one marked OK</p><div class="phone"><div class="top"><span class="mark">SS</span>South Side Board Games</div><div class="seg"><span class="on">Games (8)</span><span>Who's coming (8)</span></div><p class="h3">Your ranking <span class="meta">· 2 of 3</span></p><ul class="rk"><li class="f"><b>1st</b><span class="nm">Galactic Cruise</span><button class="sq" disabled>↑</button><button class="sq">↓</button><button class="sq">✕</button></li><li class="f"><b>2nd</b><span class="nm">Santa's Workshop</span><button class="sq">↑</button><button class="sq" disabled>↓</button><button class="sq">✕</button></li><li class="slot"><b>3rd</b>Empty</li></ul><ul class="list"><li class="gm"><span class="art" style="background:#B5452E"></span><strong>Santa's Workshop</strong><span class="meta">Host Jasmine · 2–5 players · 60 min · weight 2.1</span><div class="picks"><button class="pk r1">Picked · 2nd ✓</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (5)</span></div></li><li class="gm"><span class="art" style="background:#3B4A5E"></span><strong>Galactic Cruise</strong><span class="meta">Host Hannah · 1–4 players · 150 min · weight 3.9</span><div class="picks"><button class="pk r1">Picked · 1st ✓</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (4)</span></div></li><li class="gm"><span class="art" style="background:#2E7D5B"></span><strong>Smartphone Inc.</strong><span class="meta">Host Isaac · 1–5 players · 90 min · weight 3.2</span><div class="picks"><button class="pk">Pick</button><button class="pk r3">OK ✓</button><button class="pk">Not for me</button><span class="votes">who (2)</span></div></li></ul><div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div></div></div>
+    <div class="col"><p class="lbl">C · places full</p><div class="phone"><div class="top"><span class="mark">SS</span>South Side Board Games</div><div class="seg"><span class="on">Games (8)</span><span>Who's coming (8)</span></div><p class="h3">Your ranking <span class="meta">· 3 of 3, full</span></p><ul class="rk"><li class="f"><b>1st</b><span class="nm">Galactic Cruise</span><button class="sq" disabled>↑</button><button class="sq">↓</button><button class="sq">✕</button></li><li class="f"><b>2nd</b><span class="nm">Santa's Workshop</span><button class="sq">↑</button><button class="sq">↓</button><button class="sq">✕</button></li><li class="f"><b>3rd</b><span class="nm">Smartphone Inc.</span><button class="sq">↑</button><button class="sq" disabled>↓</button><button class="sq">✕</button></li></ul><ul class="list"><li class="gm"><span class="art" style="background:#C08A1E"></span><strong>Sankoré: The Pride of Mansa Musa</strong><span class="meta">Host Eve · 1–4 players · 120 min · weight 3.8</span><div class="picks"><button class="pk taken">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (3)</span></div></li><li class="meta" style="padding:0 4px">Your 3 places are full: ✕ one in your ranking to pick another.</li></ul><div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div></div></div>
+    <div class="col"><p class="lbl">D · additions</p><div class="phone"><div class="top"><span class="mark">SS</span>South Side Board Games</div><div class="seg"><span class="on">Games (8)</span><span>Who's coming (8)</span></div><p class="h3">Your ranking <span class="meta">· 2 of 3</span></p><ul class="rk"><li class="f"><b>1st</b><span class="nm" style="color:#1767B5;text-decoration:underline">Galactic Cruise</span><button class="sq" disabled>↑</button><button class="sq">↓</button><button class="sq">✕</button></li><li class="f"><b>2nd</b><span class="nm" style="color:#1767B5;text-decoration:underline">Santa's Workshop</span><button class="sq">↑</button><button class="sq" disabled>↓</button><button class="sq">✕</button></li><li class="slot"><b>3rd</b>Empty</li></ul><p class="h3" style="padding-top:4px;display:flex;align-items:baseline;gap:6px">Games on offer <span class="meta">· 6 of 8</span><a style="margin-left:auto;font:500 12px Inter;color:#555;text-decoration:underline">Show Not for me (2)</a></p><ul class="list"><li class="gm"><span class="art" style="background:#3B4A5E"></span><strong>Galactic Cruise</strong><span class="meta">Host Hannah · 1–4 players · 150 min · weight 3.9</span><div class="picks"><button class="pk r1">Picked · 1st ✓</button><button class="pk">OK</button><button class="pk">Not for me</button><span class="votes">who (4)</span></div></li><li class="gm"><span class="art" style="background:#2E7D5B"></span><strong>Smartphone Inc.</strong><span class="meta">Host Isaac · 1–5 players · 90 min · weight 3.2 · <b>OK from last time</b> <span class="ann">new: remembered</span></span><div class="picks"><button class="pk">Pick</button><button class="pk r3">OK ✓</button><button class="pk">Not for me</button><span class="votes">who (2)</span></div></li></ul><div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div></div></div>
+    <div class="notes">
+      <h3>How it works</h3>
+      <ul>
+        <li><b>Democracy nights only.</b> Other selection modes keep their own controls.</li>
+        <li><b>Your ranking</b> is one place per rank the night allows (3 by default, up to every game), empty to start.</li>
+        <li><b>Pick, OK and Not for me are one choice per game</b>, always on the card. Pick puts the game into the next empty place and shows "Picked · 2nd ✓"; tapping it again unpicks it, right there in the list.</li>
+        <li><b>OK and Not for me</b> mark games you haven't ranked, when the night allows them (as today). Choosing OK or Not for me on a picked game unpicks it and frees its place.</li>
+        <li><b>Order</b> with ↑ ↓ (and drag on a desktop). <b>✕</b> frees a place. When every place is full, Pick is disabled and says why.</li>
+        <li><b>Cards never move</b> while you pick or mark.</li>
+        <li><b>Desktop</b>: the ranking sits in the right column above Who's coming; the cards are in the left column.</li>
+      </ul>
+      <h3>D · additions</h3><ul><li><b>Games on offer</b>: a small heading separates your ranking from the games.</li><li><b>Picked games stay in the list</b> below (already so in A–C), in their usual place.</li><li><b>Not for me is hidden by default</b>; a small "Show Not for me (n)" link at the end of the Games on offer heading shows them again. The choice is remembered in this browser (as the Games / Who's coming switch is).</li><li><b>Tap a game's name in Your ranking</b> to jump to its card in Games on offer, which is briefly highlighted. The names are links. <span class="ann">new</span></li><li><b>Marks are remembered</b>: an OK or Not for me you gave a game carries to the next night that offers it, shown as "OK from last time"; you can change it. This stores each member's marks per game, which today is kept per night only, so it is a data change (People or Selection) with its API and MCP.</li></ul><h3>Unchanged</h3>
+      <ul>
+        <li>Democracy's scoring (OK counts as an equal last choice), and the rest of board 1c.</li>
+        <li>The API and MCP already take an ordered list of picks with OK and Not for me marks (set_my_picks); no operation changes.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

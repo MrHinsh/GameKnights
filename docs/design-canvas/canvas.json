@@ -139,6 +139,15 @@
         "stats/core/Stats.dc.html",
         "stats/core/StatsPhone.dc.html"
       ]
+    },
+    {
+      "id": "selection/modes/democracy",
+      "title": "Extension · Selection › Modes › Democracy",
+      "x": 0,
+      "y": 33500.0,
+      "boards": [
+        "selection/modes/democracy/NightPageRanks.dc.html"
+      ]
     }
   ],
   "order": [
@@ -191,7 +200,8 @@
     "membership/core/Members.dc.html",
     "membership/core/MembersLayout.dc.html",
     "stats/core/Stats.dc.html",
-    "stats/core/StatsPhone.dc.html"
+    "stats/core/StatsPhone.dc.html",
+    "selection/modes/democracy/NightPageRanks.dc.html"
   ],
   "boards": {
     "shared/CompactList.dc.html": {
@@ -618,6 +628,15 @@
       "w": 390,
       "x": 1360,
       "y": 27900
+    },
+    "selection/modes/democracy/NightPageRanks.dc.html": {
+      "expand": "fill",
+      "h": 2600,
+      "is_interactive": true,
+      "title": "1d · Night page on Democracy nights (approved 2026-12-17)",
+      "w": 1280,
+      "x": 0,
+      "y": 33800.0
     }
   }
 }
