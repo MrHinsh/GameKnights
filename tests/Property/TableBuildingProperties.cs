@@ -1,5 +1,6 @@
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.TableBuilding.Borda;
+using GameKnights.Seating.TableBuilding.ByHand;
 using GameKnights.Seating.TableBuilding.Stv;
 using GameKnights.SharedKernel;
 using FsCheck.Xunit;
@@ -19,7 +20,12 @@ public class TableBuildingProperties
     {
         var random = new Random(seed);
         var hosts = Games.Select((_, i) => new PersonId(Guid.Parse($"00000000-0000-0000-0001-{i:D12}"))).ToArray();
-        var offers = Games.Select((g, i) => new HostOfferDto(Guid.Parse($"00000000-0000-0000-0002-{i:D12}"), g, hosts[i], 2, random.Next(2, 6), false)).ToList();
+        // #56: some games get a second host (the same game offered twice), and some offers are preferred, so the
+        // tie-break rules between offers are exercised (Borda.cs: preferred, points, game, host).
+        var offers = Games.Select((g, i) => new HostOfferDto(Guid.Parse($"00000000-0000-0000-0002-{i:D12}"), g, hosts[i], 2, random.Next(2, 6), random.Next(4) == 0)).ToList();
+        var seconds = Games.Where(_ => random.Next(3) == 0).Select((g, i) => (Game: g, Host: new PersonId(Guid.Parse($"00000000-0000-0000-0004-{i:D12}")))).ToList();
+        offers.AddRange(seconds.Select((s, i) => new HostOfferDto(Guid.Parse($"00000000-0000-0000-0005-{i:D12}"), s.Game, s.Host, 2, random.Next(2, 6), random.Next(4) == 0)));
+        hosts = [.. hosts, .. seconds.Select(s => s.Host)];
         var people = Enumerable.Range(0, random.Next(4, 20)).Select(i => new PersonId(Guid.Parse($"00000000-0000-0000-0003-{i:D12}"))).ToList();
         var ballots = people.Select(p =>
         {
@@ -71,9 +77,57 @@ public class TableBuildingProperties
     public bool Stv_with_OK_marks_gives_the_same_tables_whatever_the_ballot_order(int seed) =>
         Text(new Stv().Propose(Night(seed))) == Text(new Stv().Propose(Shuffled(Night(seed), seed)));
 
+    /// <summary>
+    /// #56, FR-004: the same ballots always give the same tables (rules.md), so the order the ballots and the offers
+    /// arrive in does not matter. Participants keep their registration order: Borda seats people in that order within a
+    /// round (Borda.cs), so it is part of the input, not an accident of arrival.
+    /// </summary>
     [Property]
-    public bool Stv_never_seats_more_than_a_table_takes(int seed) =>
-        new Stv().Propose(Night(seed)).Tables.All(t => t.Seats.Count <= t.MaxPlayers);
+    public bool Borda_gives_the_same_tables_whatever_order_ballots_and_offers_arrive(int seed)
+    {
+        var night = Night(seed);
+        var random = new Random(~seed);
+        var reordered = night with
+        {
+            Ballots = night.Ballots.OrderBy(_ => random.Next()).ToList(),
+            Offers = night.Offers.OrderBy(_ => random.Next()).ToList(),
+        };
+        return Text(new Borda().Propose(night)) == Text(new Borda().Propose(reordered));
+    }
+
+    /// <summary>
+    /// The order property means something only if the generated nights have ties for the tie-break to settle: two
+    /// games on equal points, a game offered by two hosts, a preferred offer. Fails if the generator stops making them.
+    /// </summary>
+    [Fact]
+    public void Generated_nights_include_tied_points_games_offered_twice_and_preferred_offers()
+    {
+        var points = new PointsPerRank();
+        int tied = 0, twice = 0, preferred = 0;
+        for (var seed = 0; seed < 200; seed++)
+        {
+            var night = Night(seed);
+            var score = night.Ballots
+                .SelectMany(b => b.Ranks.Select((g, i) => (g, p: points.ForRank(i))).Concat(b.Ok.Select(g => (g, p: points.Ok))))
+                .GroupBy(x => x.g).Select(g => g.Sum(x => x.p)).Where(p => p > 0).ToList();
+            tied += score.Count != score.Distinct().Count() ? 1 : 0;
+            twice += night.Offers.GroupBy(o => o.GameId).Any(g => g.Count() > 1) ? 1 : 0;
+            preferred += night.Offers.Any(o => o.Preferred) ? 1 : 0;
+        }
+
+        Assert.True(tied > 20, $"only {tied} of 200 nights had tied points");
+        Assert.True(twice > 20, $"only {twice} of 200 nights had a game offered twice");
+        Assert.True(preferred > 20, $"only {preferred} of 200 nights had a preferred offer");
+    }
+
+    /// <summary>
+    /// #56, FR-005: no strategy proposes a table with more seats than its maximum. Over whatever tables each strategy
+    /// proposes: by hand proposes none today, so it holds for it trivially and bites if it ever proposes.
+    /// </summary>
+    [Property]
+    public bool No_strategy_seats_more_than_a_table_takes(int seed) =>
+        new ITableBuildingStrategy[] { new ByHand(), new Borda(), new Stv() }
+            .All(s => s.Propose(Night(seed)).Tables.All(t => t.Seats.Count <= t.MaxPlayers));
 
     [Property]
     public bool Stv_seats_a_voter_only_at_a_game_they_ranked_or_ticked_OK(int seed)
