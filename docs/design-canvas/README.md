@@ -25,7 +25,8 @@ Every board in it was approved by Martin, and it holds exactly one design for ea
 
    The design is not approved-and-done until all of these agree. Superseded wording is rewritten,
    not left beside the new.
-5. **Tags.** **NEW** on a board means approved and not built yet. Anything untagged is built.
+5. Every approved change is reconciled across the whole canvas before it is shown: each page board draws the page as it is, with every approved part in place in every frame where it applies. No frame or board exists only to show a feature. A shared part's board draws the pattern only and lists the pages that use it. Before anything goes to Martin, every board is checked against pages.md and every other board, and each conflict is fixed first.
+6. **Tags.** **NEW** on a board means approved and not built yet. Anything untagged is built.
 
 ## Layout: core or extension
 
