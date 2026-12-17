@@ -8,7 +8,7 @@ What the system does today.
 | --- | --- |
 | Nominations open | The host call opens |
 | Voting open | Voting opens |
-| Voting closes soon (first, second, third) | A reminder set on a scheduled close falls due |
+| Voting closes soon (first, second, third) | A reminder set on a scheduled close falls due (the club's phase schedule is GameNights' own) |
 | Tables published | The organiser publishes for the first time |
 | Your seat changed | A later publish changes a person's table or game |
 | Night cancelled | An organiser cancels a night |
