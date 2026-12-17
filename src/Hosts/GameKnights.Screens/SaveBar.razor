@@ -1,26 +1,209 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 @*
-    The save bar (lexicon: save bar, board S1): the one place a form saves from. Sticky at the bottom on a phone,
-    at the form's end on desktop. One per page. The result is announced in a live region.
+    The save bar (lexicon: save bar, board S1, docs/design-canvas/shared/SaveBar.dc.html): the one place a form saves
+    from. Hidden until something changes, then "n unsaved changes" with Cancel and Save, sticky at the bottom of the form.
+    Save shows "Saved ✓" for a moment and hides; a failure keeps the bar open with the reason. Leaving with unsaved
+    changes (a menu link, a tab or the browser's back) asks first: Save and leave, Leave without saving, or Stay.
 *@
-<div class="save-bar" data-dirty="@(IsDirty ? "true" : "false")">
-    <p class="save-bar-state" role="status" aria-live="polite">@StateText</p>
-    <div class="save-bar-actions">
-        @if (OnDiscard.HasDelegate)
-        {
-            <button type="button" class="save-bar-discard" disabled="@(!IsDirty || IsSaving)" @onclick="OnDiscard">Discard</button>
-        }
-        <button type="button" class="primary save-bar-save" disabled="@(!IsDirty || IsSaving)"
-                aria-busy="@(IsSaving ? "true" : null)" @onclick="OnSave">@(IsSaving ? "Saving" : "Save")</button>
-    </div>
+<div class="@BarClass" role="region" aria-label="Unsaved changes"
+     data-dirty="@(Changes > 0 ? "true" : "false")" inert="@(Visible ? null : true)">
+    <span class="save-bar-msg" aria-live="polite">@Text</span>
+    @if (!done)
+    {
+        <button type="button" class="save-bar-cancel" disabled="@saving" @onclick="CancelAsync">Cancel</button>
+        <button type="button" class="save-bar-save" disabled="@saving" aria-busy="@(saving ? "true" : null)" @onclick="SaveAsync">@SaveLabel</button>
+    }
 </div>
+<dialog @ref="dialog" class="save-bar-leave" aria-modal="true" aria-labelledby="@titleId">
+    <strong id="@titleId" class="save-bar-leave-title">Leave without saving?</strong>
+    <p class="save-bar-leave-note">You have unsaved changes to @PageName.</p>
+    <button type="button" class="save-bar-save" disabled="@saving" @onclick="SaveAndLeaveAsync">Save and leave</button>
+    <button type="button" class="save-bar-quiet" disabled="@saving" @onclick="LeaveAsync">Leave without saving</button>
+    <button type="button" class="save-bar-quiet" @onclick="StayAsync" autofocus>Stay</button>
+</dialog>
 
 @code {
-    [Parameter] public bool IsDirty { get; set; }
-    [Parameter] public bool IsSaving { get; set; }
-    [Parameter] public EventCallback OnSave { get; set; }
-    [Parameter] public EventCallback OnDiscard { get; set; }
-    /// <summary>The last result ("Saved", or why it failed); shown when there are no unsaved changes.</summary>
-    [Parameter] public string? Message { get; set; }
+    private readonly string titleId = "leave-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference dialog;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<SaveBar>? self;
+    private CancellationTokenSource? hide;
+    private bool dirtySent;
+    private string? pending;
+    private bool back;
+    private bool saving;
+    private bool done;
+    private string? failure;
 
-    private string StateText => IsSaving ? "Saving…" : IsDirty ? "Unsaved changes" : Message ?? "";
+    /// <summary>How many settings differ from what is saved; the bar shows only while this is above 0.</summary>
+    [Parameter] public int Changes { get; set; }
+    /// <summary>The Save button's words, as the board draws them for the page ("Save policies", "Save").</summary>
+    [Parameter] public string SaveLabel { get; set; } = "Save";
+    /// <summary>The page's name in "You have unsaved changes to …".</summary>
+    [Parameter, EditorRequired] public string PageName { get; set; } = "";
+    /// <summary>Saves everything changed on the page in one go; returns null when saved, or why it failed.</summary>
+    [Parameter, EditorRequired] public Func<Task<string?>> Save { get; set; } = () => Task.FromResult<string?>(null);
+    /// <summary>Puts every change back.</summary>
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string BarClass => "save-bar" + (Visible ? " show" : "") + (done ? " done" : "");
+
+    private bool Visible => done || failure is not null || Changes > 0;
+
+    private string Text => done ? "Saved ✓"
+        : failure is not null ? failure
+        : Changes == 0 ? ""
+        : Changes == 1 ? "1 unsaved change" : $"{Changes} unsaved changes";
+
+    protected override void OnParametersSet()
+    {
+        if (Changes > 0 && done)
+        {
+            done = false;
+            hide?.Cancel();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                self = DotNetObjectReference.Create(this);
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Screens/SaveBar.razor.js");
+                await module.InvokeVoidAsync("guard", self);
+            }
+
+            if (module is not null && dirtySent != Changes > 0)
+            {
+                dirtySent = Changes > 0;
+                await module.InvokeVoidAsync("setDirty", dirtySent);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    /// <summary>Called by the browser when a link or back would leave the page with unsaved changes.</summary>
+    [JSInvokable]
+    public async Task Leaving(string? url)
+    {
+        pending = url;
+        back = url is null;
+        if (module is not null)
+        {
+            await module.InvokeVoidAsync("open", dialog);
+        }
+    }
+
+    private async Task<bool> RunSaveAsync()
+    {
+        saving = true;
+        failure = null;
+        try
+        {
+            // Run through the page, so the page draws again with what it saved (its count of changes goes to 0).
+            string? result = null;
+            await EventCallback.Factory.Create(Save.Target ?? this, async () => result = await Save()).InvokeAsync();
+            failure = result;
+        }
+        finally
+        {
+            saving = false;
+        }
+
+        return failure is null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!await RunSaveAsync())
+        {
+            return;
+        }
+
+        done = true;
+        hide?.Cancel();
+        hide = new CancellationTokenSource();
+        var token = hide.Token;
+        _ = Task.Delay(1600, token).ContinueWith(_ => InvokeAsync(() =>
+        {
+            done = false;
+            StateHasChanged();
+        }), token, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+    }
+
+    private async Task CancelAsync()
+    {
+        failure = null;
+        await OnCancel.InvokeAsync();
+    }
+
+    private async Task CloseDialogAsync()
+    {
+        if (module is not null)
+        {
+            await module.InvokeVoidAsync("close", dialog);
+        }
+    }
+
+    private async Task StayAsync()
+    {
+        pending = null;
+        back = false;
+        await CloseDialogAsync();
+        if (module is not null)
+        {
+            await module.InvokeVoidAsync("stay");
+        }
+    }
+
+    private async Task LeaveAsync()
+    {
+        await CancelAsync();
+        await CloseDialogAsync();
+        await GoAsync();
+    }
+
+    private async Task SaveAndLeaveAsync()
+    {
+        var saved = await RunSaveAsync();
+        await CloseDialogAsync();
+        if (saved)
+        {
+            await GoAsync();
+        }
+    }
+
+    private async Task GoAsync()
+    {
+        if (module is not null && (pending is not null || back))
+        {
+            var to = pending;
+            pending = null;
+            back = false;
+            await module.InvokeVoidAsync("leave", to);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        hide?.Cancel();
+        if (module is not null)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("unguard");
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+
+        self?.Dispose();
+    }
 }

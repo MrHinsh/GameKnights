@@ -25,10 +25,11 @@ public class NotificationsEmailTests(RunningApp app)
         await Assertions.Expect(signIn.Locator("[data-signin]")).ToHaveTextAsync(new Regex("^Signed in with .+ as .+@.+$"));
         await Assertions.Expect(signIn.Locator("input")).ToHaveCountAsync(0);
 
-        var form = page.GetByRole(AriaRole.Form, new() { Name = "Notifications email" });
+        var form = page.GetByRole(AriaRole.Region, new() { Name = "Notifications email" });
         var field = form.GetByLabel("Send the club's emails to");
         var original = await field.InputValueAsync();
-        var save = form.GetByRole(AriaRole.Button, new() { Name = "Save" });
+        var bar = page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
+        var save = bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, phone ? "me-v3-phone-375.png" : "me-v3-desktop-1280.png");
 
@@ -37,13 +38,13 @@ public class NotificationsEmailTests(RunningApp app)
             // A malformed address is refused.
             await field.FillAsync("not an email");
             await save.ClickAsync();
-            await Assertions.Expect(form.GetByRole(AriaRole.Alert)).ToContainTextAsync("Enter an email address");
+            await Assertions.Expect(bar).ToContainTextAsync("Enter an email address");
 
             // Change it: kept after a reload.
             var changed = phone ? "dana.phone@example.net" : "dana.desk@example.net";
             await field.FillAsync(changed);
             await save.ClickAsync();
-            await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your notifications email is saved.");
+            await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
             await page.ReloadAsync();
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(field).ToHaveValueAsync(changed);
@@ -67,7 +68,7 @@ public class NotificationsEmailTests(RunningApp app)
         finally
         {
             await field.FillAsync(original);
-            if (await save.IsEnabledAsync())
+            if (await save.IsVisibleAsync())
             {
                 await save.ClickAsync();
                 await Assertions.Expect(field).ToHaveValueAsync(original);

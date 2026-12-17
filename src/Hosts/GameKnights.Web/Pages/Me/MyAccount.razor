@@ -36,29 +36,25 @@
             <p class="me-hint">Your sign-in is handled by the club's sign-in service, not by this site, and is not changed here. Your notifications email below can be different.</p>
         </section>
 
-        <form class="panel" aria-labelledby="you" @onsubmit="Save" @onsubmit:preventDefault @onreset="Reset" @onreset:preventDefault>
+        <section class="panel" aria-labelledby="you">
             <h2 id="you">You</h2>
-            <label class="me-field" for="myname">Your name
+            <label class="me-field" for="myname"><span>Your name <ChangedMark When="@(Name.Trim() != View.Name)" /></span>
                 <input id="myname" @bind="Name" @bind:event="oninput" maxlength="40" autocomplete="nickname" />
                 <span class="me-hint">How you show on nights and tables. 1 to 40 characters, and no one else in the club may have it.</span>
             </label>
-            <label class="me-field" for="bgg">BGG username
+            <label class="me-field" for="bgg"><span>BGG username <ChangedMark When="@(Bgg.Trim() != (View.BggUsername ?? ""))" /></span>
                 <input id="bgg" @bind="Bgg" @bind:event="oninput" maxlength="50" placeholder="Your BoardGameGeek username" autocomplete="off" />
                 <span class="me-hint">Used for the club Collection (the games you own) and want-to-play (the games on your BGG want-to-play list). Also, later, your GeekMarket listings in For sale.</span>
             </label>
-            <label class="me-field" for="bga">Board Game Arena username (optional)
+            <label class="me-field" for="bga"><span>Board Game Arena username (optional) <ChangedMark When="@(Bga.Trim() != (View.BgaUsername ?? ""))" /></span>
                 <input id="bga" @bind="Bga" @bind:event="oninput" maxlength="50" placeholder="Your BGA username" autocomplete="off" />
                 <span class="me-hint">For planning online games.</span>
             </label>
-            <div class="row">
-                <button type="submit" class="primary" disabled="@(Busy || !Changed)">Save</button>
-                <button type="reset" class="me-cancel" disabled="@(Busy || !Changed)">Cancel</button>
-            </div>
-        </form>
+        </section>
 
-        <form class="panel" aria-labelledby="notifyemail" novalidate @onsubmit="SaveEmail" @onsubmit:preventDefault>
+        <section class="panel" aria-labelledby="notifyemail">
             <h2 id="notifyemail">Notifications email</h2>
-            <label class="me-field" for="notifyaddress">Send the club's emails to
+            <label class="me-field" for="notifyaddress"><span>Send the club's emails to <ChangedMark When="@EmailChanged" /></span>
                 <input id="notifyaddress" type="email" @bind="NotifyEmail" @bind:event="oninput" maxlength="254" autocomplete="email" />
                 <span class="me-hint">It started as the email you signed in with. Change it to have the club's emails sent somewhere else. Which emails you get is set on Notifications.</span>
             </label>
@@ -66,9 +62,6 @@
             {
                 <p class="problem" role="alert">@EmailError</p>
             }
-            <div class="row">
-                <button type="submit" class="primary" disabled="@(Busy || !EmailChanged)">Save</button>
-            </div>
             @if (View.NotificationsEmail?.Address is not { } address)
             {
                 <div role="status" class="me-state" data-state="none"><strong>No notifications email.</strong> You won't get any emails from the club until you add one.</div>
@@ -81,7 +74,7 @@
             {
                 <div role="status" class="me-state" data-state="saved"><strong>Saved.</strong> The club's emails go to @address.</div>
             }
-        </form>
+        </section>
 
         <nav class="panel me-rows" aria-label="Your settings">
             <a href="/me/notifications">
@@ -96,6 +89,9 @@
 
         @* Board 22 v2: the member's own BGG want-to-play list (T240), last on the page (Martin, 2026-12-11). *@
         <GameKnights.Library.Razor.MyWantToPlay BggUsername="@View.BggUsername" />
+
+        @* Board S1: one Save for both sections (was two). *@
+        <SaveBar Changes="@Changes" PageName="My account" Save="SaveAll" OnCancel="CancelAll" />
     }
 </div>
 
@@ -116,6 +112,48 @@
     private bool EmailChanged => View is not null && NotifyEmail.Trim() != (View.NotificationsEmail?.Address ?? "");
 
     private bool Changed => View is not null && (Name.Trim() != View.Name || Bgg.Trim() != (View.BggUsername ?? "") || Bga.Trim() != (View.BgaUsername ?? ""));
+
+    /// <summary>Each field, in either section, that differs from what is saved.</summary>
+    private int Changes => View is null ? 0
+        : (Name.Trim() != View.Name ? 1 : 0) + (Bgg.Trim() != (View.BggUsername ?? "") ? 1 : 0) + (Bga.Trim() != (View.BgaUsername ?? "") ? 1 : 0) + (EmailChanged ? 1 : 0);
+
+    private void CancelAll()
+    {
+        Reset();
+        NotifyEmail = View?.NotificationsEmail?.Address ?? "";
+        EmailError = null;
+    }
+
+    /// <summary>Saves both sections in one go; the email is kept while You is saved, so neither is lost.</summary>
+    private async Task<string?> SaveAll()
+    {
+        var email = NotifyEmail;
+        var emailChanged = EmailChanged;
+        if (Changed)
+        {
+            await Save();
+            if (Error is { } failed)
+            {
+                Error = null;
+                return failed;
+            }
+
+            NotifyEmail = email;
+        }
+
+        if (emailChanged)
+        {
+            await SaveEmail();
+            if (EmailError is { } failed)
+            {
+                EmailError = null;
+                return failed;
+            }
+        }
+
+        Status = "Your account is saved.";
+        return null;
+    }
 
     protected override async Task OnInitializedAsync()
     {

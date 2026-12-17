@@ -33,12 +33,12 @@ else
     <section class="panel" aria-labelledby="club">
         <h2 id="club">The club</h2>
         <div class="fields">
-            <div class="field"><label for="cname">Club name</label><input id="cname" @bind="Form.ClubName" /></div>
-            <div class="field"><label for="cvenue">Venue</label><input id="cvenue" @bind="Form.Venue" /></div>
+            <div class="field"><label for="cname">Club name <ChangedMark When="@Differs(0)" /></label><input id="cname" @bind="Form.ClubName" @bind:event="oninput" /></div>
+            <div class="field"><label for="cvenue">Venue <ChangedMark When="@Differs(1)" /></label><input id="cvenue" @bind="Form.Venue" @bind:event="oninput" /></div>
         </div>
         <div class="fields">
             <div class="field">
-                <label for="cday">Usual night</label>
+                <label for="cday">Usual night <ChangedMark When="@Differs(2)" /></label>
                 <select id="cday" @bind="Form.MeetingDay">
                     <option value="">None</option>
                     @foreach (var d in Days)
@@ -47,8 +47,8 @@ else
                     }
                 </select>
             </div>
-            <div class="field"><label for="cstart">Starts</label><input id="cstart" type="time" @bind="Form.StartTime" /></div>
-            <div class="field"><label for="cend">Ends</label><input id="cend" type="time" @bind="Form.ClosingTime" /></div>
+            <div class="field"><label for="cstart">Starts <ChangedMark When="@Differs(3)" /></label><input id="cstart" type="time" @bind="Form.StartTime" /></div>
+            <div class="field"><label for="cend">Ends <ChangedMark When="@Differs(4)" /></label><input id="cend" type="time" @bind="Form.ClosingTime" /></div>
         </div>
         @if (Link is not null)
         {
@@ -72,7 +72,7 @@ else
     </section>
 
     <section class="panel" aria-labelledby="sched">
-        <h2 id="sched">Phase schedule</h2>
+        <h2 id="sched">Phase schedule <ChangedMark When="@Differs(5)" /></h2>
         <p class="note">When each phase opens and closes, counted from the night itself. You can still close, extend or reopen any phase by hand on the night.</p>
         <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" />
     </section>
@@ -81,7 +81,7 @@ else
         <h2 id="mode">How games are chosen</h2>
         <div class="fields">
             <div class="field">
-                <label for="cmode">Selection mode</label>
+                <label for="cmode">Selection mode <ChangedMark When="@Differs(6)" /></label>
                 <select id="cmode" @bind="Form.SelectionMode">
                     @foreach (var m in Modes)
                     {
@@ -91,7 +91,7 @@ else
                 <span class="note">@Modes.FirstOrDefault(m => m.Name == Form.SelectionMode)?.HowItWorks</span>
             </div>
             <div class="field">
-                <label for="cbuild">Table building</label>
+                <label for="cbuild">Table building <ChangedMark When="@Differs(7)" /></label>
                 <select id="cbuild" @bind="Form.TableBuilding">
                     @foreach (var s in Strategies)
                     {
@@ -102,17 +102,17 @@ else
             </div>
         </div>
         <div class="fields">
-            <div class="field"><label for="ctables">Table limit</label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night. Leave empty for no limit.</span></div>
-            <div class="field"><label for="ccap">Attendee limit</label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
-            <div class="field"><label for="cnew">Newcomer nights</label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
+            <div class="field"><label for="ctables">Table limit <ChangedMark When="@Differs(8)" /></label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night. Leave empty for no limit.</span></div>
+            <div class="field"><label for="ccap">Attendee limit <ChangedMark When="@Differs(9)" /></label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
+            <div class="field"><label for="cnew">Newcomer nights <ChangedMark When="@Differs(10)" /></label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
         </div>
         <fieldset class="cd-points">
             <legend>Points per rank</legend>
             <div class="fields">
-                <div class="field"><label for="pfirst">1st</label><input id="pfirst" type="number" min="0" step="0.5" @bind="Form.First" /></div>
-                <div class="field"><label for="psecond">2nd</label><input id="psecond" type="number" min="0" step="0.5" @bind="Form.Second" /></div>
-                <div class="field"><label for="pthird">3rd</label><input id="pthird" type="number" min="0" step="0.5" @bind="Form.Third" /></div>
-                <div class="field"><label for="pok">Ticked OK</label><input id="pok" type="number" min="0" step="0.5" @bind="Form.Ok" /></div>
+                <div class="field"><label for="pfirst">1st <ChangedMark When="@Differs(11)" /></label><input id="pfirst" type="number" min="0" step="0.5" @bind="Form.First" /></div>
+                <div class="field"><label for="psecond">2nd <ChangedMark When="@Differs(12)" /></label><input id="psecond" type="number" min="0" step="0.5" @bind="Form.Second" /></div>
+                <div class="field"><label for="pthird">3rd <ChangedMark When="@Differs(13)" /></label><input id="pthird" type="number" min="0" step="0.5" @bind="Form.Third" /></div>
+                <div class="field"><label for="pok">Ticked OK <ChangedMark When="@Differs(14)" /></label><input id="pok" type="number" min="0" step="0.5" @bind="Form.Ok" /></div>
                 <div class="field"><label for="plower">4th and lower</label><input id="plower" type="number" value="0" readonly aria-describedby="plowernote" /></div>
             </div>
             <span class="note" id="plowernote">4th and lower always score nothing. A night can change its points on Build tables.</span>
@@ -121,10 +121,6 @@ else
         <p class="note">Each policy is saved as you change it. <a class="inline-target" href="/organiser/placement-rules">Policies</a> has each policy's settings, Keep-apart pairs and newcomers.</p>
     </section>
 
-    <div class="row">
-        <button class="primary" disabled="@Busy" @onclick="() => Run(Save)">Save defaults</button>
-        <a class="button cd-cancel" href="/organiser">Cancel</a>
-    </div>
 
     @if (Welcome is not null)
     {
@@ -133,23 +129,23 @@ else
             <h2 id="welcome">Welcome page</h2>
             <p class="note">What someone who isn't signed in sees on the home page. The text before the first "## " heading is the opening line; each "## " heading starts a card, the first being How to join; a card headed "## About" also shows the usual night, times and venue. You can use lists, **bold**, *italic* and [links](https://…); HTML is shown as typed.</p>
             <div class="field">
-                <label for="wtext">Welcome text (markdown)</label>
-                <textarea id="wtext" rows="14" @bind="Welcome.Markdown"></textarea>
+                <label for="wtext">Welcome text (markdown) <ChangedMark When="@Differs(15)" /></label>
+                <textarea id="wtext" rows="14" @bind="Welcome.Markdown" @bind:event="oninput"></textarea>
             </div>
             <div class="fields">
-                <div class="field"><label for="wcost">Cost</label><input id="wcost" maxlength="80" @bind="Welcome.Cost" /><span class="note">Optional. Shown with the usual night and venue, for example "Free".</span></div>
-                <div class="field"><label for="wmap">Map link</label><input id="wmap" type="url" @bind="Welcome.MapLink" /><span class="note">Optional. A web address (https://…) for the venue; the welcome shows it as Map.</span></div>
+                <div class="field"><label for="wcost">Cost <ChangedMark When="@Differs(16)" /></label><input id="wcost" maxlength="80" @bind="Welcome.Cost" @bind:event="oninput" /><span class="note">Optional. Shown with the usual night and venue, for example "Free".</span></div>
+                <div class="field"><label for="wmap">Map link <ChangedMark When="@Differs(17)" /></label><input id="wmap" type="url" @bind="Welcome.MapLink" @bind:event="oninput" /><span class="note">Optional. A web address (https://…) for the venue; the welcome shows it as Map.</span></div>
             </div>
             <fieldset class="wl-edit">
-                <legend>Links</legend>
+                <legend>Links <ChangedMark When="@Differs(18)" /></legend>
                 <span class="note">The first link is the How to join button; Find us lists them all. Use a web address (https://…) or an email address (mailto:…).</span>
                 @for (var i = 0; i < Welcome.Links.Count; i++)
                 {
                     var n = i;
                     var link = Welcome.Links[n];
                     <div class="fields" role="group" aria-label="Link @(n + 1)">
-                        <div class="field"><label for="wlabel@(n)">Label</label><input id="wlabel@(n)" @bind="link.Label" /></div>
-                        <div class="field"><label for="waddr@(n)">Address</label><input id="waddr@(n)" type="url" @bind="link.Address" /></div>
+                        <div class="field"><label for="wlabel@(n)">Label</label><input id="wlabel@(n)" @bind="link.Label" @bind:event="oninput" /></div>
+                        <div class="field"><label for="waddr@(n)">Address</label><input id="waddr@(n)" type="url" @bind="link.Address" @bind:event="oninput" /></div>
                         <div class="row">
                             <button disabled="@(n == 0)" aria-label="Up: link @(n + 1)" @onclick="() => MoveLink(n, -1)">Up</button>
                             <button disabled="@(n == Welcome.Links.Count - 1)" aria-label="Down: link @(n + 1)" @onclick="() => MoveLink(n, 1)">Down</button>
@@ -160,11 +156,13 @@ else
                 <div class="row"><button @onclick="() => Welcome.Links.Add(new LinkForm())">Add a link</button></div>
             </fieldset>
             <div class="row">
-                <button class="primary" disabled="@Busy" @onclick="() => Run(SaveWelcome)">Save welcome page</button>
                 <a href="/" target="_blank">See the welcome page</a>
             </div>
         </section>
     }
+
+    @* Board S1: one save bar for the defaults and the welcome page's text together. *@
+    <SaveBar Changes="@Changes" SaveLabel="Save club settings" PageName="Club settings" Save="SaveAll" OnCancel="CancelAll" />
 }
 
 @code {
@@ -193,6 +191,75 @@ else
     private static readonly DayOfWeek[] Days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
 
     private DefaultsForm? Form;
+    private ClubDefaultsView? SavedDefaults;
+    private WelcomeView? SavedWelcome;
+    /// <summary>The settings as they were loaded or last saved, to count and mark what has changed.</summary>
+    private string?[] Was = [];
+
+    private string?[] Values() =>
+    [
+        Form?.ClubName, Form?.Venue, Form?.MeetingDay?.ToString(), Form?.StartTime?.ToString("HH:mm"), Form?.ClosingTime.ToString("HH:mm"),
+        Form?.PhaseSchedule, Form?.SelectionMode, Form?.TableBuilding, Form?.Tables?.ToString(), Form?.Capacity?.ToString(), Form?.NewcomerNights.ToString(),
+        Form?.First.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Second.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        Form?.Third.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Ok.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        Welcome?.Markdown, Welcome?.Cost, Welcome?.MapLink, Welcome is null ? null : string.Join("\n", Welcome.Links.Select(l => l.Label + "\t" + l.Address)),
+    ];
+
+    private bool Differs(int i) => Was.Length > i && Values()[i] != Was[i];
+
+    private int Changes => Form is null ? 0 : Enumerable.Range(0, Was.Length).Count(Differs);
+
+    private bool DefaultsChanged => Enumerable.Range(0, 15).Any(Differs);
+
+    private bool WelcomeChanged => Enumerable.Range(15, 4).Any(Differs);
+
+    private void Mark() => Was = Values();
+
+    private void CancelAll()
+    {
+        if (SavedDefaults is not null)
+        {
+            Fill(SavedDefaults);
+        }
+
+        if (SavedWelcome is not null)
+        {
+            FillWelcome(SavedWelcome);
+        }
+
+        Mark();
+    }
+
+    private async Task<string?> SaveAll()
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            if (DefaultsChanged)
+            {
+                await Save();
+            }
+
+            if (Error is null && WelcomeChanged)
+            {
+                await SaveWelcome();
+            }
+
+            var failed = Error;
+            Error = null;
+            if (failed is null)
+            {
+                Status = "Club settings saved.";
+            }
+
+            return failed;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
     /// <summary>The club link in full, as attendees open it; null while it loads or where it can't be read.</summary>
     private string? Link;
     private bool ConfirmingReset;
@@ -235,6 +302,7 @@ else
             FillWelcome(welcome);
         }
 
+        Mark();
         var link = await Api.GetClubLinkAsync();
         Link = link.Ok ? Absolute(link.Value!.Link) : null;
     }
@@ -282,6 +350,7 @@ else
 
     private void Fill(ClubDefaultsView d)
     {
+        SavedDefaults = d;
         Modes = d.SelectionModes ?? [];
         Strategies = d.TableBuildingStrategies ?? [];
         Form = new DefaultsForm
@@ -312,13 +381,17 @@ else
 
     private WelcomeForm? Welcome;
 
-    private void FillWelcome(WelcomeView w) => Welcome = new WelcomeForm
+    private void FillWelcome(WelcomeView w)
     {
-        Markdown = w.Markdown,
-        Cost = w.Cost,
-        MapLink = w.MapLink,
-        Links = w.Links.Select(l => new LinkForm { Label = l.Label, Address = l.Address }).ToList(),
-    };
+        SavedWelcome = w;
+        Welcome = new WelcomeForm
+        {
+            Markdown = w.Markdown,
+            Cost = w.Cost,
+            MapLink = w.MapLink,
+            Links = w.Links.Select(l => new LinkForm { Label = l.Label, Address = l.Address }).ToList(),
+        };
+    }
 
     private void MoveLink(int index, int by)
     {
@@ -336,6 +409,7 @@ else
             FillWelcome(r.Value!);
             Error = null;
             Status = "Welcome page saved.";
+            Mark();
         }
         else
         {
@@ -352,9 +426,16 @@ else
             MeetingDay: Form.MeetingDay, StartTime: Form.StartTime));
         if (r.Ok)
         {
+            // Keep a welcome page still being edited: only the defaults' part is marked saved.
+            var welcome = Was.Length > 15 ? Was[15..] : [];
             Fill(r.Value!);
             Error = null;
             Status = "Defaults saved.";
+            Mark();
+            if (welcome.Length > 0)
+            {
+                Array.Copy(welcome, 0, Was, 15, welcome.Length);
+            }
         }
         else
         {

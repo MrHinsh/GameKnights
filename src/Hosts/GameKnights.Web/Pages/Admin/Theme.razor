@@ -43,6 +43,7 @@
                             {
                                 <span class="pill adm-pill-current">Current</span>
                             }
+                            <ChangedMark When="@(Chosen == t.Theme && !t.Current)" />
                         </span>
                         <span class="adm-preview" data-theme="@t.Theme" aria-hidden="true">
                             <span class="adm-preview-head"><span class="mark">@(t.Theme == "ssbg" ? "" : Initials)</span>@PreviewDate</span>
@@ -53,11 +54,9 @@
                 }
             </fieldset>
             <p class="note">Every theme passes the AA contrast check before it ships, so there is no check to run here.</p>
-            <div class="adm-actions">
-                <button class="primary" disabled="@(Busy || Chosen == View.Current)" aria-busy="@(Busy ? "true" : null)" @onclick="Save">Save theme</button>
-                <button class="me-cancel" disabled="@(Busy || Chosen == View.Current)" @onclick="() => Chosen = View.Current">Cancel</button>
-            </div>
         </section>
+
+        <SaveBar Changes="@(Chosen == View.Current ? 0 : 1)" SaveLabel="Save theme" PageName="Theme" Save="Save" OnCancel="() => Chosen = View.Current" />
     }
 </div>
 
@@ -98,20 +97,19 @@
         Chosen = View?.Current ?? "";
     }
 
-    private async Task Save()
+    private async Task<string?> Save()
     {
         Busy = true;
         var r = await Api.SetThemeAsync(Chosen);
         Busy = false;
-        if (r.Ok)
+        if (!r.Ok)
         {
-            // The layout reads the theme when a page loads, so reload to show it.
-            Nav.NavigateTo(Nav.Uri, forceLoad: true);
+            return r.Message ?? "The theme was not saved.";
         }
-        else
-        {
-            Error = r.Message;
-            Status = r.Message;
-        }
+
+        // The layout reads the theme when a page loads, so reload to show it.
+        View = View! with { Current = Chosen };
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+        return null;
     }
 }

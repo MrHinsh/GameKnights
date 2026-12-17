@@ -61,36 +61,42 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
     [Theory]
     [Trait("Category", "E2E")]
-    [InlineData(false, false, null, "", true)]
-    [InlineData(true, false, null, "Unsaved changes", false)]
-    [InlineData(true, true, null, "Saving…", true)]
-    [InlineData(false, false, "Saved", "Saved", true)]
-    public async Task The_save_bar_says_where_the_form_stands(bool dirty, bool saving, string? message, string state, bool saveDisabled)
+    [InlineData(0, "", false)]
+    [InlineData(1, "1 unsaved change", true)]
+    [InlineData(2, "2 unsaved changes", true)]
+    public async Task The_save_bar_is_hidden_until_something_changes_and_then_counts_the_changes(int changes, string text, bool shown)
     {
         await using var r = new Rendering(new FakeJs());
-        var html = await r.RenderAsync<SaveBar>(new Dictionary<string, object?>
+        var html = System.Net.WebUtility.HtmlDecode(await r.RenderAsync<SaveBar>(new Dictionary<string, object?>
         {
-            [nameof(SaveBar.IsDirty)] = dirty,
-            [nameof(SaveBar.IsSaving)] = saving,
-            [nameof(SaveBar.Message)] = message,
-            [nameof(SaveBar.OnSave)] = EventCallback.Factory.Create(this, () => { }),
-            [nameof(SaveBar.OnDiscard)] = EventCallback.Factory.Create(this, () => { }),
-        });
+            [nameof(SaveBar.Changes)] = changes,
+            [nameof(SaveBar.SaveLabel)] = "Save policies",
+            [nameof(SaveBar.PageName)] = "Policies",
+        }));
 
-        Assert.Contains($"role=\"status\" aria-live=\"polite\">{state}</p>", System.Net.WebUtility.HtmlDecode(html));
-        Assert.Contains("Discard</button>", html);
-        Assert.Equal(saveDisabled, System.Text.RegularExpressions.Regex.IsMatch(html, "<button type=\"button\" class=\"primary save-bar-save\" disabled"));
-        Assert.Contains(saving ? ">Saving</button>" : ">Save</button>", html);
+        Assert.Contains($"aria-live=\"polite\">{text}</span>", html);
+        Assert.Equal(shown, html.Contains("class=\"save-bar show\""));
+        Assert.Contains("role=\"region\" aria-label=\"Unsaved changes\"", html);
+        Assert.Contains(">Cancel</button>", html);
+        Assert.Contains(">Save policies</button>", html);
+        Assert.DoesNotContain("Discard", html);
+        Assert.Contains("Leave without saving?", html);
+        Assert.Contains("You have unsaved changes to Policies.", html);
+        Assert.Contains(">Save and leave</button>", html);
+        Assert.Contains(">Leave without saving</button>", html);
+        Assert.Contains(">Stay</button>", html);
     }
 
-    [Fact]
+    [Theory]
     [Trait("Category", "E2E")]
-    public async Task The_save_bar_has_no_Discard_when_the_page_offers_none()
+    [InlineData(false, "")]
+    [InlineData(true, "Changed")]
+    public async Task The_changed_mark_shows_only_beside_an_edited_setting(bool changed, string text)
     {
         await using var r = new Rendering(new FakeJs());
-        var html = await r.RenderAsync<SaveBar>(new Dictionary<string, object?> { [nameof(SaveBar.IsDirty)] = true });
+        var html = await r.RenderAsync<ChangedMark>(new Dictionary<string, object?> { [nameof(ChangedMark.When)] = changed });
 
-        Assert.DoesNotContain("Discard", html);
+        Assert.Equal(text, System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", "").Trim());
     }
 
     // ---------- Compact list (T007) ----------
@@ -324,6 +330,11 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         }
     }
 
+    private sealed class TestNavigation : NavigationManager
+    {
+        public TestNavigation() => Initialize("http://club.test/", "http://club.test/");
+    }
+
     private sealed class Rendering : IAsyncDisposable
     {
         private readonly ServiceProvider _services;
@@ -332,7 +343,7 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         public Rendering(IJSRuntime js)
         {
-            _services = new ServiceCollection().AddSingleton(js).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider();
+            _services = new ServiceCollection().AddSingleton(js).AddSingleton<NavigationManager>(new TestNavigation()).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider();
             _renderer = new HtmlRenderer(_services, NullLoggerFactory.Instance);
         }
 

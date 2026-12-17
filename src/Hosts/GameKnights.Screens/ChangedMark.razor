@@ -1,0 +1,9 @@
+@* The "Changed" mark beside an edited setting (board S1): shows what the save bar will save. *@
+@if (When)
+{
+    <span class="changed-mark">Changed</span>
+}
+
+@code {
+    [Parameter] public bool When { get; set; }
+}

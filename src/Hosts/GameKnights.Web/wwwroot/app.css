@@ -127,14 +127,30 @@ button.link { border: none; background: none; color: var(--link); text-decoratio
 button.danger { color: var(--no); }
 button:disabled { opacity: .5; cursor: default; }
 
-/* Save bar (#101, board S1): sticky at the bottom on a phone, at the form's end on desktop. */
-.save-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
-.save-bar-state { margin: 0; color: var(--ink-muted); }
-.save-bar[data-dirty="true"] .save-bar-state { color: var(--ink); font-weight: 600; }
-.save-bar-actions { display: flex; gap: .5rem; margin-left: auto; }
-.save-bar-save { min-height: 44px; }
+/* Save bar (#101, board S1): hidden until something changes, then slides up and stays at the bottom of the form
+   until Save or Cancel. Fields scroll clear of it (scroll padding). Full width on a phone. */
+html:has(.save-bar.show) { scroll-padding-bottom: 140px; }
+.save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: .5rem; margin-top: 1rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border-radius: var(--radius) var(--radius) 0 0; background: var(--bar); color: var(--bar-ink); box-shadow: 0 -4px 12px color-mix(in srgb, var(--bar) 18%, transparent); transform: translateY(110%); visibility: hidden; transition: transform .18s, visibility .18s; }
+.save-bar.show { transform: none; visibility: visible; }
+.save-bar-msg { flex: 1; min-width: 0; }
+.save-bar button { min-height: 44px; padding: 0 .9rem; border: 0; border-radius: var(--radius); }
+.save-bar-cancel { background: color-mix(in srgb, var(--bar-ink) 18%, var(--bar)); color: var(--bar-ink); }
+.save-bar-save, .save-bar-leave .save-bar-save { background: var(--accent); color: var(--accent-ink); }
+.changed-mark { display: inline-block; margin-left: .35rem; padding: 0 .4rem; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: .75rem; font-weight: 700; vertical-align: middle; }
+dialog.save-bar-leave { box-sizing: border-box; width: min(100%, 24rem); max-width: 100%; margin: auto; padding: 1rem; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+dialog.save-bar-leave[open] { display: flex; flex-direction: column; gap: .6rem; }
+dialog.save-bar-leave::backdrop { background: color-mix(in srgb, var(--bar) 45%, transparent); }
+.save-bar-leave-title { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.25rem; }
+.save-bar-leave-note { margin: 0; color: var(--ink-muted); font-size: .9rem; }
+.save-bar-leave button { min-height: 44px; border: 0; border-radius: var(--radius); }
+.save-bar-quiet { background: var(--surface-2); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .save-bar { transition: none; } }
 @media (max-width: 767px) {
-  .gn-who table.ppl { display: none; } .save-bar { position: sticky; bottom: 0; z-index: 5; border-radius: 0; } }
+  .gn-who table.ppl { display: none; }
+  .save-bar { margin-left: -.8rem; margin-right: -.8rem; border-radius: 0; }
+  /* Above the tab bar (56px and its 4px of borders). */
+  body:has(.tabbar) .save-bar { bottom: 60px; padding-bottom: .6rem; }
+  dialog.save-bar-leave { width: 100%; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0; } }
 
 /* Sheet (#101): filters, row actions, person sheet, table menu. A modal dialog pinned to the bottom on a phone. */
 dialog.sheet { width: min(100%, 36rem); max-width: 100%; max-height: 85vh; margin: auto auto 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; background: var(--surface); color: var(--ink); overflow: auto; }

@@ -35,12 +35,12 @@ public class NightsAndSeriesBoardTests(RunningApp app)
 
         first = first.AddDays(7);
         var name = $"Second Wednesday {width}";
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name);
+        await page.Locator("#sname").FillAsync(name);
         await repeats.SelectOptionAsync("monthly");
-        await page.GetByLabel("Which", new() { Exact = true }).SelectOptionAsync("2");
-        await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
-        await page.GetByLabel("Starts", new() { Exact = true }).FillAsync("19:00");
-        await page.GetByLabel("First night", new() { Exact = true }).FillAsync(first.ToString("yyyy-MM-dd"));
+        await page.Locator("#sweek").SelectOptionAsync("2");
+        await page.Locator("#son").SelectOptionAsync("Wednesday");
+        await page.Locator("#sstart").FillAsync("19:00");
+        await page.Locator("#sfirst").FillAsync(first.ToString("yyyy-MM-dd"));
         await Assertions.Expect(page.Locator(".plain")).ToContainTextAsync("the second Wednesday of each month");
         // Under a full run the page can still be busy from the date it just took: wait until Save can be pressed.
         var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
@@ -111,7 +111,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         {
             var page = await OrganiserAsync("/organiser/series", 1280, 900);
             await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
-            await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name + " renamed");
+            await page.Locator("#sname").FillAsync(name + " renamed");
             var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
             await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
             await save.ScrollIntoViewIfNeededAsync();

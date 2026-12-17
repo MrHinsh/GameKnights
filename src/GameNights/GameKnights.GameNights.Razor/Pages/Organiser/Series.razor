@@ -72,12 +72,12 @@
     <section class="panel editing" aria-labelledby="edit">
         <h2 id="edit">@(EditingId is null ? "New series" : $"Edit: {Form.Name}")</h2>
         <div class="fields">
-            <div class="field"><label for="sname">Name</label><input id="sname" @bind="Form.Name" /></div>
-            <div class="field"><label for="svenue">Venue</label><input id="svenue" @bind="Form.Venue" placeholder="The club's venue" /></div>
+            <div class="field"><label for="sname">Name <ChangedMark When="@Differs(0)" /></label><input id="sname" @bind="Form.Name" @bind:event="oninput" /></div>
+            <div class="field"><label for="svenue">Venue <ChangedMark When="@Differs(1)" /></label><input id="svenue" @bind="Form.Venue" @bind:event="oninput" placeholder="The club's venue" /></div>
         </div>
         <div class="fields">
             <div class="field">
-                <label for="srepeats">Repeats</label>
+                <label for="srepeats">Repeats <ChangedMark When="@Differs(2)" /></label>
                 <select id="srepeats" @bind="Form.Repeats">
                     <option value="1">Every week</option>
                     <option value="2">Every other week</option>
@@ -91,7 +91,7 @@
             @if (Form.Monthly)
             {
                 <div class="field">
-                    <label for="sweek">Which</label>
+                    <label for="sweek">Which <ChangedMark When="@Differs(3)" /></label>
                     <select id="sweek" @bind="Form.WeekOfMonth">
                         @foreach (var w in new[] { 1, 2, 3, 4, -1 })
                         {
@@ -101,7 +101,7 @@
                 </div>
             }
             <div class="field">
-                <label for="son">On</label>
+                <label for="son">On <ChangedMark When="@Differs(4)" /></label>
                 <select id="son" @bind="Form.Weekday">
                     @foreach (var d in Enum.GetValues<DayOfWeek>())
                     {
@@ -109,20 +109,20 @@
                     }
                 </select>
             </div>
-            <div class="field"><label for="sstart">Starts</label><input id="sstart" type="time" @bind="Form.StartTime" /></div>
-            <div class="field"><label for="send">Ends</label><input id="send" type="time" @bind="Form.ClosingTime" /></div>
+            <div class="field"><label for="sstart">Starts <ChangedMark When="@Differs(5)" /></label><input id="sstart" type="time" @bind="Form.StartTime" /></div>
+            <div class="field"><label for="send">Ends <ChangedMark When="@Differs(6)" /></label><input id="send" type="time" @bind="Form.ClosingTime" /></div>
         </div>
         <div class="fields">
-            <div class="field"><label for="sfirst">First night</label><input id="sfirst" type="date" @bind="Form.FirstNight" /></div>
-            <div class="field"><label for="slast">Last night</label><input id="slast" type="date" @bind="Form.LastNight" /><span class="note">Empty for no end date.</span></div>
+            <div class="field"><label for="sfirst">First night <ChangedMark When="@Differs(7)" /></label><input id="sfirst" type="date" @bind="Form.FirstNight" /></div>
+            <div class="field"><label for="slast">Last night <ChangedMark When="@Differs(8)" /></label><input id="slast" type="date" @bind="Form.LastNight" /><span class="note">Empty for no end date.</span></div>
 
         </div>
         <p class="plain">In plain words: <strong>@Plain()</strong>@(Form.Skipped.Count > 0 ? ", except the dates skipped below." : ".")</p>
 
-        <h3>Phase schedule</h3>
+        <h3>Phase schedule <ChangedMark When="@Differs(10)" /></h3>
         <div class="row">
             <input id="sclubschedule" type="checkbox" @bind="Form.UseClubSchedule" />
-            <label for="sclubschedule">Use the club defaults@(ClubSchedule is { Length: > 0 } c ? $" ({c})" : "")</label>
+            <label for="sclubschedule">Use the club defaults@(ClubSchedule is { Length: > 0 } c ? $" ({c})" : "") <ChangedMark When="@Differs(9)" /></label>
         </div>
         @if (!Form.UseClubSchedule)
         {
@@ -153,8 +153,6 @@
         }
 
         <div class="row">
-            <button class="primary" disabled="@Busy" @onclick="() => Run(Save)">Save series</button>
-            <button @onclick="() => { Form = null; EditingId = null; }">Cancel</button>
             @if (EditingId is { } endId && !Form.Ended)
             {
                 @* Ending is confirmed inline, as cancelling a night is. *@
@@ -169,6 +167,7 @@
                 }
             }
         </div>
+        <SaveBar Changes="@Changes" SaveLabel="Save series" PageName="Series" Save="SaveFromBar" OnCancel="CancelEdits" />
     </section>
 }
 
@@ -216,6 +215,56 @@
         public string? SelectionMode { get; set; }
         public string? TableBuilding { get; set; }
         public int? Tables { get; set; }
+    }
+
+    /// <summary>The form's settings as they were opened, to count and mark what has changed.</summary>
+    private string?[] Was = [];
+
+    private static string?[] Values(SeriesForm f) =>
+    [
+        f.Name, f.Venue ?? "", f.Repeats, f.Monthly ? f.WeekOfMonth.ToString() : "", f.Weekday.ToString(), f.StartTime?.ToString("HH:mm"),
+        f.ClosingTime.ToString("HH:mm"), f.FirstNight.ToString("O"), f.LastNight?.ToString("O"), f.UseClubSchedule.ToString(), f.UseClubSchedule ? "" : f.Schedule,
+    ];
+
+    private bool Differs(int i) => Form is not null && Was.Length > i && Values(Form)[i] != Was[i];
+
+    private int Changes => Form is null ? 0 : Enumerable.Range(0, Was.Length).Count(Differs);
+
+    private void Opened() => Was = Values(Form!);
+
+    private void CancelEdits()
+    {
+        if (EditingId is { } id && List?.FirstOrDefault(s => s.Id == id) is { } s)
+        {
+            Edit(s);
+        }
+        else if (Form is not null && Was.Length > 0)
+        {
+            Form.Name = Was[0] ?? "";
+            Form.Venue = string.IsNullOrEmpty(Was[1]) ? null : Was[1];
+            Form.Repeats = Was[2]!;
+            if (Form.Monthly)
+            {
+                Form.WeekOfMonth = int.Parse(Was[3]!);
+            }
+
+            Form.Weekday = Enum.Parse<DayOfWeek>(Was[4]!);
+            Form.StartTime = Was[5] is { } st ? TimeOnly.Parse(st) : null;
+            Form.ClosingTime = TimeOnly.Parse(Was[6]!);
+            Form.FirstNight = DateOnly.Parse(Was[7]!);
+            Form.LastNight = Was[8] is { } ln ? DateOnly.Parse(ln) : null;
+            Form.UseClubSchedule = bool.Parse(Was[9]!);
+            Form.Schedule = Was[10] ?? "";
+        }
+    }
+
+    private async Task<string?> SaveFromBar()
+    {
+        Error = null;
+        await Run(Save);
+        var failed = Error;
+        Error = null;
+        return failed;
     }
 
     private IReadOnlyList<GameNightSeriesDto>? List;
@@ -305,6 +354,7 @@
             Weekday = day, FirstNight = first,
             StartTime = defaults.Value?.StartTime, ClosingTime = defaults.Value?.ClosingTime ?? new(23, 0),
         };
+        Opened();
     }
 
     private void Edit(GameNightSeriesDto s)
@@ -318,6 +368,7 @@
             Schedule = s.PhaseSchedule is null ? "" : PhaseRules.Format(s.PhaseSchedule), Skipped = (s.Skips ?? s.SkippedDates.Select(d => new SkippedDateDto(d, null)).ToList()).ToList(), Ended = s.Ended,
             SelectionMode = s.SelectionMode, TableBuilding = s.TableBuilding, Tables = s.Tables,
         };
+        Opened();
     }
 
     private static string Repeats(int every, DayOfWeek day, int? weekOfMonth) => weekOfMonth is { } w ? $"{Capital(Ordinal(w))} {day} of each month" : every switch
@@ -387,7 +438,18 @@
         Status = done;
         SkipDate = null;
         SkipReason = null;
-        Edit(r.Value!);
+        if (Changes > 0)
+        {
+            // Skips and ending save at once; settings being edited stay until saved from the save bar.
+            var s = r.Value!;
+            Form!.Skipped = (s.Skips ?? s.SkippedDates.Select(d => new SkippedDateDto(d, null)).ToList()).ToList();
+            Form.Ended = s.Ended;
+        }
+        else
+        {
+            Edit(r.Value!);
+        }
+
         await Load();
     }
 }

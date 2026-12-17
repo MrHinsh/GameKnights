@@ -75,8 +75,12 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // The usual night and start time are saved and shown again.
         await theClub.GetByLabel("Usual night").SelectOptionAsync("Monday");
         await theClub.GetByLabel("Starts").FillAsync("19:00");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save defaults" }).ClickAsync();
-        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Defaults saved.");
+        // The save bar shows only when something differs from what is saved (board S1).
+        if (await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).IsVisibleAsync())
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save club settings" }).ClickAsync();
+            await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
+        }
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
         await Assertions.Expect(theClub.GetByLabel("Usual night")).ToHaveValueAsync("Monday");
@@ -90,8 +94,10 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(chosen.GetByLabel("4th and lower")).ToHaveValueAsync("0");
         await Assertions.Expect(chosen.GetByLabel("4th and lower")).Not.ToBeEditableAsync();
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save defaults" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Cancel" })).ToHaveAttributeAsync("href", "/organiser");
+        // Board S1: one save bar for the defaults and the welcome page, hidden until something changes.
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save defaults" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save welcome page" })).ToHaveCountAsync(0);
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"club-{width}.png");

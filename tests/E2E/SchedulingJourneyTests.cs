@@ -208,8 +208,8 @@ public class SeriesJourneyTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Wednesday games");
-        await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
+        await page.Locator("#sname").FillAsync("Wednesday games");
+        await page.Locator("#son").SelectOptionAsync("Wednesday");
         // No built-in start time (Q4, 2026-12-10): the organiser sets it.
         await page.GetByLabel("Starts").FillAsync("19:00");
         await page.GetByLabel("First night").FillAsync(first.ToString("yyyy-MM-dd"));

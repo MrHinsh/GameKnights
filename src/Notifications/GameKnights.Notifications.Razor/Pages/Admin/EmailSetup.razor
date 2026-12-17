@@ -30,17 +30,17 @@
         <section class="panel" aria-labelledby="account">
             <h2 id="account">Mail account</h2>
             <div class="fields">
-                <div class="field wide"><label for="email-host">Mail server</label><input id="email-host" @bind="Host" maxlength="253" placeholder="smtp.example.org" autocomplete="off" /></div>
-                <div class="field narrow"><label for="email-port">Port</label><input id="email-port" type="number" inputmode="numeric" min="1" max="65535" @bind="Port" /></div>
+                <div class="field wide"><label for="email-host">Mail server <ChangedMark When="@(Host != View.Host)" /></label><input id="email-host" @bind="Host" @bind:event="oninput" maxlength="253" placeholder="smtp.example.org" autocomplete="off" /></div>
+                <div class="field narrow"><label for="email-port">Port <ChangedMark When="@(Port != View.Port)" /></label><input id="email-port" type="number" inputmode="numeric" min="1" max="65535" @bind="Port" @bind:event="oninput" /></div>
             </div>
             <div class="fields">
-                <div class="field wide"><label for="email-from">Send from</label><input id="email-from" type="email" @bind="From" maxlength="320" placeholder="club@example.org" /></div>
-                <div class="field wide"><label for="email-user">User name (optional)</label><input id="email-user" @bind="UserName" maxlength="320" autocomplete="off" /></div>
+                <div class="field wide"><label for="email-from">Send from <ChangedMark When="@(From != View.From)" /></label><input id="email-from" type="email" @bind="From" @bind:event="oninput" maxlength="320" placeholder="club@example.org" /></div>
+                <div class="field wide"><label for="email-user">User name (optional) <ChangedMark When="@((UserName ?? "") != (View.UserName ?? ""))" /></label><input id="email-user" @bind="UserName" @bind:event="oninput" maxlength="320" autocomplete="off" /></div>
             </div>
             <div class="fields adm-actions end">
                 <div class="field wide">
-                    <label for="email-password">Password (optional)</label>
-                    <input id="email-password" type="password" @bind="Password" autocomplete="new-password" disabled="@ForgetPassword"
+                    <label for="email-password">Password (optional) <ChangedMark When="@(ForgetPassword || !string.IsNullOrEmpty(Password))" /></label>
+                    <input id="email-password" type="password" @bind="Password" @bind:event="oninput" autocomplete="new-password" disabled="@ForgetPassword"
                            placeholder="@(View.HasPassword && !ForgetPassword ? "A password is saved" : null)" />
                 </div>
                 @if (View.HasPassword)
@@ -49,14 +49,14 @@
                 }
             </div>
             <p class="note">@(ForgetPassword ? "The saved password is removed when you save. " : "")The password is kept encrypted and is never shown again, nor given to an AI assistant.</p>
-            <label for="email-ssl" class="adm-tog"><input id="email-ssl" type="checkbox" @bind="UseSsl" /> Use a secure connection (TLS)</label>
+            <label for="email-ssl" class="adm-tog"><input id="email-ssl" type="checkbox" @bind="UseSsl" /> Use a secure connection (TLS) <ChangedMark When="@(UseSsl != View.UseSsl)" /></label>
         </section>
 
         <section class="panel" aria-labelledby="onoff">
             <h2 id="onoff">Email on or off</h2>
             <label for="email-on" class="adm-tog">
                 <input id="email-on" type="checkbox" role="switch" @bind="On" /> Email is on
-                <span class="pill @(View.On ? "adm-pill-current" : "adm-pill-quiet")">@(View.On ? "On" : "Off")</span>
+                <span class="pill @(View.On ? "adm-pill-current" : "adm-pill-quiet")">@(View.On ? "On" : "Off")</span> <ChangedMark When="@(On != View.On)" />
             </label>
             <p class="note">While email is off, nobody is sent anything; members still see everything on the site.</p>
             <div class="adm-actions">
@@ -69,10 +69,7 @@
             }
         </section>
 
-        <div class="adm-actions">
-            <button class="primary" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="Save">Save email setup</button>
-            <button class="me-cancel" disabled="@Busy" @onclick="() => Show(Loaded!, null)">Cancel</button>
-        </div>
+        <SaveBar Changes="@Changes" SaveLabel="Save email setup" PageName="Email" Save="Save" OnCancel="() => Show(Loaded!, null)" />
     }
 </div>
 @code {
@@ -103,14 +100,28 @@
 
     protected override async Task OnInitializedAsync() => Show(await Api.GetEmailSetupAsync(), null);
 
-    private async Task Save()
+    /// <summary>Each setting that differs from what is saved; a typed or removed password counts as one.</summary>
+    private int Changes => View is null ? 0 : new[]
+    {
+        On != View.On, Host != View.Host, Port != View.Port, From != View.From, (UserName ?? "") != (View.UserName ?? ""),
+        ForgetPassword || !string.IsNullOrEmpty(Password), UseSsl != View.UseSsl,
+    }.Count(d => d);
+
+    private async Task<string?> Save()
     {
         Busy = true;
         Error = null;
         try
         {
             var password = ForgetPassword ? "" : string.IsNullOrEmpty(Password) ? null : Password;
-            Show(await Api.SaveEmailSetupAsync(new EmailSetupChange(On, Host, Port, From, UserName, password, UseSsl)), "Email setup saved.");
+            var r = await Api.SaveEmailSetupAsync(new EmailSetupChange(On, Host, Port, From, UserName, password, UseSsl));
+            if (!r.Ok)
+            {
+                return r.Message ?? "The email setup was not saved.";
+            }
+
+            Show(r, "Email setup saved.");
+            return null;
         }
         finally
         {

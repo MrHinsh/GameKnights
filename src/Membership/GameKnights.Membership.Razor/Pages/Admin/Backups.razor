@@ -34,7 +34,7 @@
             <h2 id="sched">Schedule</h2>
             <div class="fields adm-actions end">
                 <div class="field">
-                    <label for="bk-often">How often</label>
+                    <label for="bk-often">How often <ChangedMark When="@(Frequency != View.Schedule.Frequency)" /></label>
                     <select id="bk-often" @bind="Frequency" disabled="@Busy">
                         <option value="Daily">Daily</option>
                         <option value="Weekly">Weekly</option>
@@ -43,7 +43,7 @@
                 @if (Frequency == "Weekly")
                 {
                     <div class="field">
-                        <label for="bk-day">On</label>
+                        <label for="bk-day">On <ChangedMark When="@(Day != View.Schedule.Day)" /></label>
                         <select id="bk-day" @bind="Day" disabled="@Busy">
                             @foreach (var d in Week)
                             {
@@ -53,12 +53,11 @@
                     </div>
                 }
                 <div class="field narrow">
-                    <label for="bk-keep">Keep for (days)</label>
-                    <input id="bk-keep" type="number" inputmode="numeric" min="1" max="365" @bind="KeepDays" disabled="@Busy" />
+                    <label for="bk-keep">Keep for (days) <ChangedMark When="@(KeepDays != View.Schedule.KeepDays)" /></label>
+                    <input id="bk-keep" type="number" inputmode="numeric" min="1" max="365" @bind="KeepDays" @bind:event="oninput" disabled="@Busy" />
                 </div>
             </div>
             <p class="note">Next backup: @View.Schedule.NextBackup.ToString("dddd d MMMM, HH:mm", CultureInfo.GetCultureInfo("en-GB")). Backups older than @View.Schedule.KeepDays days are removed.</p>
-            <div><button class="primary" disabled="@(Busy || !ScheduleChanged)" aria-busy="@(Busy ? "true" : null)" @onclick="SaveSchedule">Save schedule</button></div>
         </section>
 
         <section class="panel" aria-labelledby="list">
@@ -90,6 +89,8 @@
                 </div>
             }
         </section>
+
+        <SaveBar Changes="@Changes" SaveLabel="Save schedule" PageName="Backups" Save="SaveSchedule" OnCancel="CancelSchedule" />
 
         @if (Restoring is { } r)
         {
@@ -125,8 +126,11 @@
     private bool Busy;
     private bool Live;
 
-    private bool ScheduleChanged => View is not null
-        && (Frequency != View.Schedule.Frequency || KeepDays != View.Schedule.KeepDays || (Frequency == "Weekly" && Day != View.Schedule.Day));
+    /// <summary>Each schedule setting that differs from what is saved; the day counts only for a weekly backup.</summary>
+    private int Changes => View is null ? 0
+        : (Frequency != View.Schedule.Frequency ? 1 : 0) + (KeepDays != View.Schedule.KeepDays ? 1 : 0) + (Frequency == "Weekly" && Day != View.Schedule.Day ? 1 : 0);
+
+    private void CancelSchedule() => (Frequency, Day, KeepDays) = (View!.Schedule.Frequency, View.Schedule.Day, View.Schedule.KeepDays);
 
     private bool NameMatches => View is not null && string.Equals(TypedName.Trim(), View.ClubName.Trim(), StringComparison.OrdinalIgnoreCase);
 
@@ -150,7 +154,7 @@
 
     protected override async Task OnInitializedAsync() => await Load(null);
 
-    private async Task Load(string? done)
+    private async Task Load(string? done, bool keepSchedule = false)
     {
         var r = await Api.ListBackupsAsync();
         if (!r.Ok)
@@ -160,18 +164,36 @@
             return;
         }
 
+        // Taking or restoring a backup keeps a schedule being edited; it is saved from the save bar.
+        var keep = keepSchedule && Changes > 0;
         View = r.Value!;
-        Frequency = View.Schedule.Frequency;
-        Day = View.Schedule.Day;
-        KeepDays = View.Schedule.KeepDays;
+        if (!keep)
+        {
+            CancelSchedule();
+        }
+
         Status = done;
     }
 
-    private Task SaveSchedule() => Run(async () =>
+    private async Task<string?> SaveSchedule()
     {
-        var r = await Api.SetBackupScheduleAsync(new SaveBackupScheduleRequest(Frequency, Day, KeepDays));
-        return r.Ok ? (null, "Schedule saved.") : (r.Message, null);
-    });
+        Busy = true;
+        try
+        {
+            var r = await Api.SetBackupScheduleAsync(new SaveBackupScheduleRequest(Frequency, Day, KeepDays));
+            if (!r.Ok)
+            {
+                return r.Message ?? "The schedule was not saved.";
+            }
+
+            await Load("Schedule saved.");
+            return null;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
 
     private Task TakeNow() => Run(async () =>
     {
@@ -235,7 +257,7 @@
                 return;
             }
 
-            await Load(done);
+            await Load(done, keepSchedule: true);
         }
         finally
         {
