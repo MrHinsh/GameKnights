@@ -225,6 +225,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 // The link is the key: remember a browser that came through the club link (docs/archive/design.md, Club link).
 app.UseAttendeeCookie();
+// The suggest operation's limit per link and caller (FR-101-4).
+app.UseRateLimiter();
 app.UseAntiforgery();
 app.MapStaticAssets();
 // The browser-notification service worker (board 19) must be served from the site's root to cover every page.

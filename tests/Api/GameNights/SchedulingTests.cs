@@ -210,8 +210,8 @@ public sealed class SignUpTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal("Sample Board Game Club", nights.ClubName);
         Assert.Contains(nights.Nights, n => n.GameNightId == app.Night.Value);
         Assert.Null(nights.SignedInAs);
-        // Known names are first names only, with no account details (FR-032).
-        Assert.All(nights.KnownNames, p => Assert.DoesNotContain("@", p.Name, StringComparison.Ordinal));
+        // No list of names is sent, so no account details either (FR-032, FR-314-2).
+        Assert.DoesNotContain("@", System.Text.Json.JsonSerializer.Serialize(nights), StringComparison.Ordinal);
 
         var kit = await app.Anonymous.Post($"{Link}/people", new { name = "Kit" }).Ok<JsonElement>();
         var kitId = kit.GetProperty("id").GetGuid();

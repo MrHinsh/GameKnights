@@ -89,9 +89,12 @@ public class McpJourneyTests(RunningApp app)
         var id = (await added.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("id").GetGuid();
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
 
-        Assert.Contains(night.GetProperty("knownNames").EnumerateArray(), p => p.GetProperty("id").GetGuid() == id && p.GetProperty("name").GetString() == "Wren Halloway");
+        // No list of names on the night (FR-314-2); suggest_names finds the name as typed (FR-314-1).
+        Assert.False(night.TryGetProperty("knownNames", out _));
+        var found = await CallAsync(client, "suggest_names", new() { ["link"] = Uri.UnescapeDataString(link), ["q"] = "wren" });
+        Assert.Contains(found.EnumerateArray(), p => p.GetProperty("id").GetGuid() == id && p.GetProperty("name").GetString() == "Wren Halloway");
 
-        var shown = night.GetProperty("knownNames").EnumerateArray()
+        var shown = found.EnumerateArray()
             .Concat(night.GetProperty("registeredPeople").EnumerateArray())
             .Select(p => p.GetProperty("name").GetString()!)
             .ToList();

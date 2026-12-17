@@ -67,8 +67,7 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await page.GetByLabel("Not on the list? Type your name").FillAsync("Sky");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(page, "Sky");
 
         // The vote screen: 1st, 2nd and 3rd buttons per game, OK and Not for me, and button reordering (FR-016, FR-033).
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Sky's picks", Exact = true })).ToBeVisibleAsync();

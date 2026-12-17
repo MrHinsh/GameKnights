@@ -27,8 +27,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var page = await NewPageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await page.GetByLabel("Not on the list? Type your name").FillAsync(name);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(page, name);
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
         await WaitUntilLive(page);
 
@@ -73,8 +72,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             var page = await NewPageAsync(width, height);
             await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Value}");
             await WaitUntilLive(page);
-            await page.GetByLabel("Not on the list? Type your name").FillAsync(name);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+            await JoinStep.AddNameAsync(page, name);
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
             await WaitUntilLive(page);
 
@@ -89,8 +87,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             page = await NewPageAsync(width, height);
             await page.GotoAsync(app.BaseUrl + app.NightPath);
             await WaitUntilLive(page);
-            await page.GetByLabel("Not on the list? Type your name").FillAsync(name + "b");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+            await JoinStep.AddNameAsync(page, name + "b");
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "OK: Pandemic" })).ToBeVisibleAsync();
         }
         finally
@@ -154,8 +151,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var page = await NewPageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await page.GetByLabel("Not on the list? Type your name").FillAsync(name);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(page, name);
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
         await WaitUntilLive(page);
 

@@ -25,8 +25,10 @@ public sealed class ClubLinkNameTests(ApiApp app) : IClassFixture<ApiApp>
         var nights = await app.Anonymous.Get($"{Link}/nights").Ok<AttendeeNightsView>();
         var night = await app.Anonymous.Get($"{Link}/nights/{app.Night.Value}/").Ok<OpenLinkView>();
 
-        Assert.Contains(nights.KnownNames, p => p.Id == id && p.Name == "Rowan T");
-        Assert.Contains(night.KnownNames, p => p.Id == id && p.Name == "Rowan T");
+        // No list of names (FR-314-2): the name comes back to the page that names its viewer, and as typed in suggestions.
+        var you = await app.Anonymous.Get($"{Link}/nights?you={id}").Ok<AttendeeNightsView>();
+        Assert.Equal("Rowan T", you.You?.Name);
+        Assert.Contains(await app.Anonymous.Get($"{Link}/people/suggest?q=Rowan").Ok<List<NameSuggestion>>(), p => p.Id == id && p.Name == "Rowan T");
         Assert.Contains(night.RegisteredPeople, p => p.Id == id && p.Name == "Rowan T");
         Assert.Contains(night.Participants, p => p.Id == id && p.Name == "Rowan T");
     }
@@ -54,14 +56,14 @@ public sealed class ClubLinkNameTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
-    [Covers("GET", "/api/n/{link}/nights")]
+    [Covers("GET", "/api/n/{link}/people/suggest")]
     public async Task People_who_share_a_first_name_are_shown_by_their_own_names_unchanged()
     {
         var a = (await app.Anonymous.Post($"{Link}/people", new { name = "Quinn Kirkwood" }).Ok<JsonElement>()).GetProperty("id").GetGuid();
         var b = (await app.Anonymous.Post($"{Link}/people", new { name = "Quinny" }).Ok<JsonElement>()).GetProperty("id").GetGuid();
 
-        var nights = await app.Anonymous.Get($"{Link}/nights").Ok<AttendeeNightsView>();
-        string Name(Guid id) => nights.KnownNames.Single(p => p.Id == id).Name;
+        var found = await app.Anonymous.Get($"{Link}/people/suggest?q=Quinn").Ok<List<NameSuggestion>>();
+        string Name(Guid id) => found.Single(p => p.Id == id).Name;
 
         Assert.Equal("Quinn Kirkwood", Name(a));
         Assert.Equal("Quinny", Name(b));

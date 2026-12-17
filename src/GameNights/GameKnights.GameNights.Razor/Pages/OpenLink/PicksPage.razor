@@ -79,9 +79,10 @@ else
         SignsUp = false;
         // Signing up and picking are one act (T200, row M23): a name the link knows that isn't coming yet picks here,
         // and Save signs them up first. With no picks, Save just signs them up.
-        if (View is not null && Who is null && (View.KnownNames.FirstOrDefault(k => k.Id == PersonId) is { } known
-            ? new PersonView(known.Id, known.Name, known.HasAccount)
-            : View.SignedInAs == PersonId ? new PersonView(PersonId, "You", true) : null) is { } person)
+        // The night names only who is coming; anyone else is looked up alone (no list of names: FR-314-2).
+        if (View is not null && Who is null && (View.SignedInAs == PersonId
+            ? new PersonView(PersonId, "You", true)
+            : (await Api.GetAttendeeNightsAsync(Link, PersonId)).Value?.You) is { } person)
         {
             Who = new ParticipantView(person.Id, person.Name, person.HasAccount, [], []);
             SignsUp = true;

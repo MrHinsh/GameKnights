@@ -21,8 +21,7 @@ public class SameFirstNameTests(RunningApp app)
         {
             var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
             await OpenTheNightAsync(page);
-            await page.GetByLabel("Not on the list? Type your name").FillAsync($"Bellatrix {surname}");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+            await JoinStep.AddNameAsync(page, $"Bellatrix {surname}");
             await page.WaitForURLAsync(new Regex("/picks/"));
             pages.Add(page);
         }
@@ -31,6 +30,7 @@ public class SameFirstNameTests(RunningApp app)
         {
             var viewer = pages[0];
             await OpenTheNightAsync(viewer);
+            await JoinStep.ShowPeopleAsync(viewer);
             var rows = viewer.GetByRole(AriaRole.Rowheader).Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
             await Assertions.Expect(rows).Not.ToHaveCountAsync(0);
             var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim()).ToList();
@@ -46,8 +46,8 @@ public class SameFirstNameTests(RunningApp app)
                 // could find no button while the panel was still rendering, leave the name on the night, and the
                 // other size's run then sees two Bellatrix rows.
                 var leave = page.GetByRole(AriaRole.Button, new() { Name = "Can't make it" });
-                // While Voting is open, signing up is "Pick your games" (T200); otherwise "I'm coming".
-                var coming = page.GetByRole(AriaRole.Link, new() { Name = "Pick your games" }).Or(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
+                // "I'm coming" is a link to the picks page while Voting is open (T200), otherwise a button.
+                var coming = page.GetByRole(AriaRole.Link, new() { Name = "I'm coming" }).Or(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
                 await Assertions.Expect(leave.Or(coming)).ToBeVisibleAsync();
                 if (await leave.IsVisibleAsync())
                 {

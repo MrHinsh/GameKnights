@@ -35,6 +35,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | See upcoming nights; open one | attendee and member night reads | `list_upcoming_nights`, `get_night`; resource `club://nights/upcoming` |
 | Register, withdraw | registration operations | `register_for_night`, `withdraw_from_night` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
+| Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 8, 20 calls a minute per link and caller) | `suggest_names` |
 | Past nights; one past night | past-night reads | `list_past_nights`, `get_past_night` |
 | The night at a glance | `GET /api/night-control`, dashboard read | `get_organiser_dashboard`, `get_night_control` |
 | See, create, edit, end a series | `GET`, `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |

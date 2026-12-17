@@ -35,7 +35,6 @@ public sealed record OpenLinkView(
     int Registered,
     IReadOnlyList<PhaseView> Phases,
     IReadOnlyList<OfferedGameView> OfferedGames,
-    IReadOnlyList<PersonView> KnownNames,
     IReadOnlyList<PersonView> RegisteredPeople,
     int MaxRanks,
     IReadOnlyList<ParticipantView> Participants,
@@ -109,13 +108,13 @@ public sealed record DashboardView(
 
 /// <summary>
 /// The club link as the full attendee system (docs/archive/design.md, Club link): every upcoming game night and
-/// the names to pick from.
+/// the viewer's own name when the page names them (no list of every name: FR-314-2; names come from suggest_names).
 /// </summary>
 public sealed record AttendeeNightsView(
     string ClubName,
     IReadOnlyList<AttendeeNightView> Nights,
-    IReadOnlyList<PersonView> KnownNames,
-    Guid? SignedInAs);
+    Guid? SignedInAs,
+    PersonView? You = null);
 
 /// <summary>One upcoming game night on the link's list; RegisteredIds says who is coming (names show on its page); TablesPublished says its tables can be seen.</summary>
 public sealed record AttendeeNightView(

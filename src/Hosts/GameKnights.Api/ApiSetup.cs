@@ -86,6 +86,8 @@ public static class ApiSetup
     public static IServiceCollection AddGameKnightsApi(this IServiceCollection services)
     {
         services.AddScoped<OpenLinkScreen>();
+        services.AddScoped<NameSuggestScreen>();
+        services.AddNameSuggestLimit();
         services.AddScoped<SeatingScreen>();
         services.AddScoped<HostCallScreen>();
         services.AddScoped<OrganiserOverrides>();

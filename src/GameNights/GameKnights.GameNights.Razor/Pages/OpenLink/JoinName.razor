@@ -1,0 +1,141 @@
+@inject IClubApi Api
+@implements IDisposable
+@* "Join the club" with one name field (board 17d; FR-314-1, FR-101-4): from 2 letters the club's names that start like
+   what's typed come from the server (suggest_names), each saying whether they came before; the last choice is always
+   "I'm new: join as …". Picking a name asks once, "Join as Sam Pike?". A combobox for keyboard and screen readers.
+   Used on the nights list, the night page and the "I'm coming" sheet. *@
+<div class="join-name">
+    <label for="@($"{Id}-input")">Your name</label>
+    <input id="@($"{Id}-input")" type="text" role="combobox" autocomplete="off" maxlength="40"
+           aria-autocomplete="list" aria-controls="@($"{Id}-list")" aria-expanded="@(Open ? "true" : "false")"
+           aria-activedescendant="@(Active is { } a ? $"{Id}-opt-{a}" : null)"
+           value="@Typed" @oninput="OnInput" @onkeydown="OnKey" disabled="@Busy" />
+    <p class="sr-only" role="status" aria-live="polite">@Announce</p>
+    @if (Open)
+    {
+        <ul id="@($"{Id}-list")" role="listbox" aria-label="Names in the club" class="join-list">
+            @for (var i = 0; i < Suggestions.Count; i++)
+            {
+                var s = Suggestions[i];
+                var index = i;
+                <li id="@($"{Id}-opt-{i}")" role="option" aria-selected="@(Active == i ? "true" : "false")" class="@(Active == i ? "active" : null)"
+                    @onclick="() => Choose(index)">
+                    <span>@s.Name</span>@if (s.CameBefore) {<span class="meta"> · came before</span>}
+                </li>
+            }
+            <li id="@($"{Id}-opt-{Suggestions.Count}")" role="option" aria-selected="@(Active == Suggestions.Count ? "true" : "false")"
+                class="@(Active == Suggestions.Count ? "active new" : "new")" @onclick="() => Choose(Suggestions.Count)">
+                I'm new: join as <strong>@Typed.Trim()</strong>
+            </li>
+        </ul>
+    }
+    @if (Confirming is { } who)
+    {
+        <div class="join-confirm" role="group" aria-label="@($"Join as {who.Name}?")">
+            <p>Join as <strong>@who.Name</strong>?</p>
+            <div class="row">
+                <button type="button" class="primary" disabled="@Busy" @onclick="() => ConfirmAsync(who)">That's me</button>
+                <button type="button" disabled="@Busy" @onclick="NotMe">Not me</button>
+            </div>
+        </div>
+    }
+    <p class="note">Start typing your name; if you've been before, pick it. Use a first name or nickname if you'd rather not show your surname.</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+    /// <summary>Keeps ids apart when a page has two fields.</summary>
+    [Parameter] public string Id { get; set; } = "joinname";
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>A club name was picked and confirmed: join as that person, by id.</summary>
+    [Parameter] public EventCallback<NameSuggestion> OnExisting { get; set; }
+    /// <summary>"I'm new": join with the typed name (names stay unique; the join operation says if it is taken).</summary>
+    [Parameter] public EventCallback<string> OnNew { get; set; }
+
+    private string Typed = "";
+    private IReadOnlyList<NameSuggestion> Suggestions = [];
+    private int? Active;
+    private NameSuggestion? Confirming;
+    private string? Announce;
+    private CancellationTokenSource? _typing;
+
+    private bool Open => Confirming is null && Typed.Trim().Length > 0;
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        Typed = e.Value?.ToString() ?? "";
+        Active = null;
+        _typing?.Cancel();
+        if (NameSuggestions.TooShort(Typed))
+        {
+            Suggestions = [];
+            return;
+        }
+
+        var mine = _typing = new CancellationTokenSource();
+        try
+        {
+            // Wait for a pause in typing, so each word asks once (the operation allows 20 calls a minute).
+            await Task.Delay(250, mine.Token);
+            var r = await Api.SuggestNamesAsync(Link, Typed.Trim(), mine.Token);
+            if (!mine.IsCancellationRequested)
+            {
+                Suggestions = r.Value ?? [];
+                Announce = r.Ok ? $"{Suggestions.Count} {(Suggestions.Count == 1 ? "name matches" : "names match")}." : r.Message;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (!Open)
+        {
+            return;
+        }
+
+        var last = Suggestions.Count;
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                Active = Active is { } d ? Math.Min(d + 1, last) : 0;
+                break;
+            case "ArrowUp":
+                Active = Active is { } u ? Math.Max(u - 1, 0) : last;
+                break;
+            case "Enter":
+                await Choose(Active ?? last);
+                break;
+            case "Escape":
+                Active = null;
+                Suggestions = [];
+                break;
+        }
+    }
+
+    private async Task Choose(int index)
+    {
+        if (index < Suggestions.Count)
+        {
+            Confirming = Suggestions[index];
+            return;
+        }
+
+        if (Typed.Trim().Length > 0)
+        {
+            await OnNew.InvokeAsync(Typed.Trim());
+        }
+    }
+
+    private async Task ConfirmAsync(NameSuggestion who)
+    {
+        Confirming = null;
+        await OnExisting.InvokeAsync(who);
+    }
+
+    private void NotMe() => Confirming = null;
+
+    public void Dispose() => _typing?.Cancel();
+}

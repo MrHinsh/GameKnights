@@ -42,8 +42,14 @@ public sealed class OpenLinkScreen(
     /// <summary>True when the link is the club's current link: a browser that came through it may come back.</summary>
     public Task<bool> IsUsableLinkAsync(string link, CancellationToken ct) => clubLink.IsCurrentAsync(link, ct);
 
-    /// <summary>Every upcoming game night, of every series and one-offs.</summary>
-    public async Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string link, CancellationToken ct)
+    /// <summary>
+    /// Every upcoming game night, of every series and one-offs. No list of names (FR-314-2): joining finds a name
+    /// through <see cref="NameSuggestScreen"/>; <paramref name="you"/> gives back the viewer's own name alone.
+    /// </summary>
+    public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string link, CancellationToken ct) => GetNightsAsync(link, null, ct);
+
+    /// <summary>Every upcoming game night, and the viewer's own name when <paramref name="you"/> names them.</summary>
+    public async Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string link, Guid? you, CancellationToken ct)
     {
         var access = await ResolveLinkAsync(link, ct);
         if (!access.IsSuccess)
@@ -67,12 +73,12 @@ public sealed class OpenLinkScreen(
                 n.Status == GameNightStatusDto.Cancelled));
         }
 
-        var known = await people.GetNameOnlyMembersAsync(ct);
+        var viewer = you is { } id ? await people.GetAsync(new PersonId(id), ct) : null;
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
             settings.Name,
             list,
-            known.Select(ToView).ToList(),
-            await SignedInAccountAsync(ct)));
+            await SignedInAccountAsync(ct),
+            viewer is null ? null : ToView(viewer)));
     }
 
     /// <summary>Join through the link as a name-only member, without registering for a night.</summary>
@@ -105,7 +111,6 @@ public sealed class OpenLinkScreen(
         var registrations = await nights.GetRegistrationsAsync(nightId, ct);
         var hostIds = offered.SelectMany(o => o.Hosts.Select(h => h.Host));
         var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
-        var nameOnly = await people.GetNameOnlyMembersAsync(ct);
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
@@ -164,7 +169,6 @@ public sealed class OpenLinkScreen(
             details.Registered,
             phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
             offeredViews,
-            nameOnly.Select(linkView).ToList(),
             registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => linkView(names[r.PersonId])).ToList(),
             // The ranks the night opened with (FR-040; T101), not the club's current setting.
             (await selection.GetNightSettingsAsync(nightId, ct)).MaxRanks,

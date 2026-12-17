@@ -71,6 +71,15 @@ public sealed class NightTools
         return $"You are withdrawn from the night {gameNightId}.";
     }
 
+    [McpServerTool(Name = "suggest_names", ReadOnly = true, Idempotent = true)]
+    [Description("Club names that start like what is typed (a first name or a surname, ignoring case and accents), as the club link's \"Join the club\" field suggests them: at most 8, each with its person id and whether they came to a night before (never a date). Needs at least 2 letters (else the error suggest-too-short); limited to 20 calls a minute (else suggest-rate-limited). People who sign in with an account are not listed.")]
+    public static async Task<IReadOnlyList<NameSuggestion>> SuggestNames(
+        IClubApi api,
+        [Description("The club link's token, the part after /n/ in the club link.")] string link,
+        [Description("What has been typed of the name: at least 2 letters.")] string q,
+        CancellationToken ct = default) =>
+        Answer.From(await api.SuggestNamesAsync(link, q, ct));
+
     private static NightSummary Summary(AttendeeNightView n, Guid? me) => new(
         n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
         me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished,

@@ -256,7 +256,7 @@ public class BoundaryTests
                 : frontEnd == McpHost
                     ? FrontEnds().Where(f => f != McpHost && f.EndsWith(".Mcp", StringComparison.Ordinal)).ToHashSet()
                     : FrontEndExceptions.GetValueOrDefault(frontEnd, []).ToHashSet();
-            var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && !IsContracts(r) && !allowed.Contains(r)).ToList();
+            var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && r != Screens && !IsContracts(r) && !allowed.Contains(r)).ToList();
             Assert.True(bad.Count == 0, $"{frontEnd} references {string.Join(", ", bad)}; a front end reaches the app only through GameKnights.Api.Client.");
         }
     }

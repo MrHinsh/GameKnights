@@ -40,30 +40,11 @@ else
 
     @if (Me is null && SignedIn is null)
     {
-        @* "Join the club" (the name step) first, in its current look, only to a browser with no name (FR-055d). *@
-        <section aria-labelledby="join">
+        @* "Join the club" with one name field (board 17d, FR-314-1), only to a browser with no name (FR-055d). *@
+        <section aria-labelledby="join" class="nl-join">
             <h2 id="join">Join the club</h2>
-            <p>No account needed: type your name, or pick it if you've been before.</p>
-            <label for="joinname">Your name</label>
-            <div class="row">
-                <input id="joinname" @bind="JoinName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
-                <button class="primary" disabled="@(string.IsNullOrWhiteSpace(JoinName) || Busy)" @onclick="Join">Join</button>
-            </div>
-            <p class="note">How you show to everyone with the club link. Use a first name or nickname if you'd rather not show your surname.</p>
-            @if (Nights.KnownNames.Count > 0)
-            {
-                <label for="joinknown">Been before? Pick your name</label>
-                <div class="row">
-                    <select id="joinknown" @bind="JoinKnownId">
-                        <option value="">Choose…</option>
-                        @foreach (var k in Nights.KnownNames)
-                        {
-                            <option value="@k.Id">@k.Name</option>
-                        }
-                    </select>
-                    <button disabled="@(JoinKnownId is null || Busy)" @onclick="JoinKnown">That's me</button>
-                </div>
-            }
+            <p>No account needed. Start typing your name; if you've been before, pick it.</p>
+            <JoinName Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
             <p class="note">Have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in instead</a>. Signing in only protects your own entries.</p>
         </section>
     }
@@ -124,8 +105,6 @@ else
     private Guid? Who => SignedIn ?? Me;
 
     private AttendeeNightsView? Nights;
-    private string JoinName = "";
-    private Guid? JoinKnownId;
     private string? Error;
     private string? Status;
     private bool Busy;
@@ -133,7 +112,7 @@ else
     private bool _arrived;
 
     private string? JoinedName;
-    private string? MyName => Me is { } me ? Nights?.KnownNames.FirstOrDefault(k => k.Id == me)?.Name ?? JoinedName : null;
+    private string? MyName => Me is { } me ? (Nights?.You is { } you && you.Id == me ? you.Name : JoinedName) : null;
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -166,7 +145,7 @@ else
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
         }
-        var r = await Api.GetAttendeeNightsAsync(Link);
+        var r = await Api.GetAttendeeNightsAsync(Link, Me);
         Nights = r.Value;
         Error = r.Ok ? null : r.Message;
         if (Nights is not null && !_arrived
@@ -249,20 +228,18 @@ else
         };
     }
 
-    private async Task Join()
+    /// <summary>"I'm new": join with the typed name (names stay unique: the operation says when it is taken).</summary>
+    private async Task Join(string name)
     {
         Busy = true;
         try
         {
-            var r = await Api.JoinByNameAsync(Link, JoinName.Trim());
+            var r = await Api.JoinByNameAsync(Link, name);
             Error = r.Ok ? null : r.Message;
             if (r.Ok)
             {
-                JoinName = "";
-                await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, r.Value!.Id, "/"));
-                Me = r.Value!.Id;
-                JoinedName = r.Value!.Name;
-                Status = $"Welcome, {r.Value!.Name}. Pick a game night.";
+                await RememberAsync(r.Value!.Id, r.Value.Name);
+                Status = $"Welcome, {r.Value.Name}. Pick a game night.";
             }
         }
         finally
@@ -271,11 +248,16 @@ else
         }
     }
 
-    private async Task JoinKnown()
+    /// <summary>A club name picked and confirmed (board 17d).</summary>
+    private async Task JoinKnown(NameSuggestion person)
     {
-        var person = Nights!.KnownNames.First(k => k.Id == JoinKnownId);
-        await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
-        Me = person.Id;
+        await RememberAsync(person.Id, person.Name);
         Status = $"Welcome back, {person.Name}.";
     }
-}
+
+    private async Task RememberAsync(Guid id, string name)
+    {
+        await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, id, "/"));
+        Me = id;
+        JoinedName = name;
+    }}

@@ -25,17 +25,17 @@ public class SignedInComingTests(RunningApp app)
 
         var box = page.Locator("aside.gn-coming");
         await Assertions.Expect(box).Not.ToContainTextAsync("No account needed");
-        await Assertions.Expect(box.GetByLabel("Not on the list? Type your name")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Your name" })).ToHaveCountAsync(0);
 
-        // Voting is open, so signing up is picking (T200): Pick your games opens the picks page, whose Save signs up.
+        // Voting is open, so signing up is picking (T200): "I'm coming" in the hero (board 1c) opens the picks page, whose Save signs up.
         Assert.Equal(0, await box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).CountAsync());
-        var pick = box.GetByRole(AriaRole.Link, new() { Name = "Pick your games" });
+        var pick = box.GetByRole(AriaRole.Link, new() { Name = "I'm coming" });
         if (await pick.CountAsync() > 0)
         {
             await SignUpByPickingAsync(page, pick);
         }
 
-        await Assertions.Expect(box).ToContainTextAsync("You're coming.");
+        await Assertions.Expect(box).ToContainTextAsync("You're coming ✓");
 
         // An account holder's row has a drawn padlock with a text alternative, not an emoji (T210).
         var me = page.Locator("tr.me th");
@@ -46,11 +46,11 @@ public class SignedInComingTests(RunningApp app)
         await Assertions.Expect(box.GetByRole(AriaRole.Button, new() { Name = "Can't make it" })).ToBeVisibleAsync();
         await Assertions.Expect(box).Not.ToContainTextAsync("No account needed");
 
-        // Can't make it takes the name off; Pick your games and Save put it back (and leave the club as it was).
+        // Can't make it takes the name off; "I'm coming" and Save put it back (and leave the club as it was).
         await box.GetByRole(AriaRole.Button, new() { Name = "Can't make it" }).ClickAsync();
-        await Assertions.Expect(box.GetByRole(AriaRole.Link, new() { Name = "Pick your games" })).ToBeVisibleAsync();
-        await SignUpByPickingAsync(page, box.GetByRole(AriaRole.Link, new() { Name = "Pick your games" }));
-        await Assertions.Expect(box).ToContainTextAsync("You're coming.");
+        await Assertions.Expect(box.GetByRole(AriaRole.Link, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+        await SignUpByPickingAsync(page, box.GetByRole(AriaRole.Link, new() { Name = "I'm coming" }));
+        await Assertions.Expect(box).ToContainTextAsync("You're coming ✓");
     }
 
     /// <summary>Opens the picks page from the night and saves (with no picks, Save just signs the person up), back on the night.</summary>

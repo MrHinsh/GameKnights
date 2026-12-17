@@ -144,8 +144,7 @@ public class SchedulingJourneyTests(FreshApp app)
         var attendee = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value);
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await attendee.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
-        await attendee.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(attendee, "Quinn");
         await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
 
         // The organiser closes the host call by hand: voting opens.

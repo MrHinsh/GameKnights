@@ -1324,3 +1324,14 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .picks-panel .ranked li.empty { display: block; }
   .picks-panel .ranked .pill { justify-self: center; }
 }
+
+/* "Join the club" with one name field (board 17d) and "I'm coming" on the nights list (board 17c). */
+.join-name { display: flex; flex-direction: column; gap: .3rem; }
+.join-name input { width: 100%; min-height: 44px; }
+.join-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.join-list li { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; padding: .3rem .7rem; cursor: pointer; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.join-list li:last-child { border-bottom: 0; }
+.join-list li.active, .join-list li:hover { background: var(--surface-2); }
+.join-list li.new { color: var(--link); }
+.join-confirm { padding: .6rem .7rem; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
+.join-confirm p { margin: 0 0 .4rem; }

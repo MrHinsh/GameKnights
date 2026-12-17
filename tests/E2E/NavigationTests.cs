@@ -74,10 +74,8 @@ public class NavigationTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var known = page.Locator("#joinknown");
-        var value = await known.Locator("option:not([value=''])").Nth(phone ? 3 : 4).GetAttributeAsync("value");
-        await known.SelectOptionAsync(value!);
-        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        // One name field (board 17d): two letters suggest club names; pick one and confirm it.
+        await JoinStep.PickAsync(page.Locator(".nl-join"), phone ? "Gu" : "Ha", phone ? "Gus" : "Harper");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
 
         foreach (var reload in new[] { false, true })
@@ -101,7 +99,8 @@ public class NavigationTests(RunningApp app)
             }
 
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
+            await JoinStep.ShowPeopleAsync(page);
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#known")).ToHaveCountAsync(0);
@@ -115,10 +114,10 @@ public class NavigationTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
-        // T200: while Voting is open the one action is "Pick your games" (the picks page's Save signs up); outside
-        // Voting a late sign-up stays the one "I'm coming" button (NM-8). Exactly one of the two is offered.
-        var pick = page.GetByRole(AriaRole.Link, new() { Name = "Pick your games" });
-        var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
+        // T200: while Voting is open "I'm coming" is a link to the picks page (its Save signs up); outside
+        // Voting a late sign-up is the "I'm coming" button (NM-8). Exactly one of the two is offered.
+        var pick = page.Locator(".gn-coming").GetByRole(AriaRole.Link, new() { Name = "I'm coming" });
+        var coming = page.Locator(".gn-coming").GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
         await Assertions.Expect(pick.Or(coming)).ToBeVisibleAsync();
         if (await pick.IsVisibleAsync())
         {
@@ -184,9 +183,7 @@ public class NavigationTests(RunningApp app)
         // Board 17 has no account tiles: sign-in is offered in the join box.
         Assert.Contains("signin=1", await page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).GetAttributeAsync("href"));
 
-        var known = page.Locator("#joinknown");
-        await known.SelectOptionAsync((await known.Locator("option:not([value=''])").First.GetAttributeAsync("value"))!);
-        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        await JoinStep.PickAsync(page.Locator(".nl-join"), "Fr", "Frankie");
         await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText("Loading…")).ToHaveCountAsync(0);
         await page.ReloadAsync();

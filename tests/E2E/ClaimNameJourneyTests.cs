@@ -29,8 +29,7 @@ public class ClaimNameJourneyTests(RunningApp app)
         var pat = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await pat.GotoAsync(app.BaseUrl + NightPath(night));
         await WaitUntilLive(pat);
-        await pat.GetByLabel("Not on the list? Type your name").FillAsync(name);
-        await pat.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(pat, name);
         await pat.WaitForURLAsync(new Regex("/picks/"));
 
         // Later Pat signs in with an account spelt a little differently and opens the night: a card over the
@@ -67,6 +66,7 @@ public class ClaimNameJourneyTests(RunningApp app)
         await Shot(me, $"claim-confirm-{width}.png");
         await confirm.GetByRole(AriaRole.Button, new() { Name = "Yes, that's me" }).ClickAsync();
         await Assertions.Expect(me.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+        await JoinStep.ShowPeopleAsync(me);
         var who = me.GetByRole(AriaRole.Region, new() { Name = "Who's coming" });
         await Assertions.Expect(who).ToContainTextAsync(new Regex($"{account}.*You"));
         await Assertions.Expect(who).Not.ToContainTextAsync(name);

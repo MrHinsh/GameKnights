@@ -28,10 +28,10 @@ public class LateSignUpJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 390, Height = 844 } })).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await page.GetByLabel("Not on the list? Type your name").FillAsync("Robin");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(page, "Robin");
 
         await Assertions.Expect(page.GetByText("Robin added. Voting has closed, so you come with no picks")).ToBeAttachedAsync();
+        await JoinStep.ShowPeopleAsync(page);
         var robin = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Robin" });
         await Assertions.Expect(robin).ToContainTextAsync("no picks yet");
     }

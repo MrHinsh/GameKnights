@@ -109,8 +109,7 @@ public class OpenLinkJourneyTests(RunningApp app)
 
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await page.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAsync(page, "Quinn");
         // The vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
         await WaitUntilLive(page);
