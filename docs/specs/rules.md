@@ -23,11 +23,11 @@ Words are used as in the [lexicon](lexicon.md).
 
 ## Phases
 
-A Democracy night has two phases, in order: the host call, then voting. (`Selection/Domain/Phases/Phase.cs`.)
+A night has the phases its selection mode declares, in order (`ISelectionMode.Phases`). A Democracy night has two: the host call (`HostCall`), then voting (`Voting`). A phase operation takes only a name in the night's list, in any case; any other is refused ("phase-not-found"). (`Selection/Domain/Phases/Phase.cs`, `Selection/Modes/Democracy/`.)
 
 - **A phase closes by hand unless it has a scheduled close.** With no phase schedule, the default, nothing closes
   until an organiser closes it. The worker only ever acts on a scheduled time.
-- **Voting opens when the host call closes**, unless it was given a time or opened early.
+- **Each phase opens when the one before it closes** (voting when the host call closes), unless it was given a time or opened early.
 - **An organiser can** close a phase now, open one early, extend it to a new time or until closed by hand, and
   reopen a closed one. A new close must be in the future and after the phase opens.
 - **Closing a phase that has not opened** opens and closes it at once.

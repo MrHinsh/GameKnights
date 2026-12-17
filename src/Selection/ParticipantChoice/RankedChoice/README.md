@@ -57,7 +57,7 @@ From `RankedChoiceSettings`:
 
 - **Extension point interface:** `IParticipantChoicePolicy` in `GameKnights.Selection.Contracts`. `Validate` checks a ballot.
 - **Phases:** Voting: opens when the host call closes and closes on the club's voting deadline.
-- **Messages:** none of its own. Notifications sends `VotingOpen` and `VotingClosesSoon`.
+- **Messages:** declares "voting open" (`VotingOpen`) and the three "voting closes soon" reminders (`VotingClosesSoon`, `VotingClosesSoon2`, `VotingClosesSoon3`) for the phase it runs (in Democracy, voting), with their wording, "Vote now" link and rows on My messages (`Messages`, #114). Notifications sends them.
 - **Data:** none of its own. Ballots are Selection's data.
 - **Projects:** `GameKnights.Selection.ParticipantChoice.RankedChoice` (core) and `GameKnights.Selection.ParticipantChoice.RankedChoice.Razor` (`EditPicks`, the "Players choose" area). No `.Mcp` project.
 - **Status:** built.

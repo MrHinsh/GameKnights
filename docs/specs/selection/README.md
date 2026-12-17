@@ -51,7 +51,7 @@ account. The phase operations (close, open, reopen, extend) are served from Nigh
 
 | Point | Built | Folder |
 | --- | --- | --- |
-| Selection mode | Democracy | `src/Selection/Modes/` |
+| Selection mode (declares the night's phases) | Democracy | `src/Selection/Modes/` |
 | Host selection | Open host call (code name `Volunteer`) | `src/Selection/HostSelection/` |
 | Game offering | Host picks | `src/Selection/GameOffering/` |
 | Participant choice | Ranked choice | `src/Selection/ParticipantChoice/` |
