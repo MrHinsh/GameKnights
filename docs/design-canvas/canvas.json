@@ -54,7 +54,7 @@
       "title": "Extension · Selection › Game offering › Host picks",
       "x": 0,
       "y": 9200,
-      "boards": [ "selection/game-offering/host-picks/Nominate.dc.html" ]
+      "boards": [ "selection/game-offering/host-picks/HostGames.html" ]
     },
     {
       "id": "selection/participant-choice/ranked-choice",
@@ -158,7 +158,7 @@
     "game-nights/core/Tables.dc.html",
     "game-nights/core/Welcome.dc.html",
     "game-nights/core/WelcomePhone.dc.html",
-    "selection/game-offering/host-picks/Nominate.dc.html",
+    "selection/game-offering/host-picks/HostGames.html",
     "selection/participant-choice/ranked-choice/MyPicks.html",
     "seating/core/BuildTables.dc.html",
     "seating/core/BuildTablesPhone.dc.html",
@@ -377,10 +377,10 @@
       "x": 20450,
       "y": 2500
     },
-    "selection/game-offering/host-picks/Nominate.dc.html": {
+    "selection/game-offering/host-picks/HostGames.html": {
       "expand": "fill",
       "h": 1500,
-      "title": "7 · Host games (nominate)",
+      "title": "Host games (approved 2026-12-17)",
       "w": 1280,
       "x": 0,
       "y": 9500

@@ -80,7 +80,7 @@ boards, is the design canvas runtime and is not in the repo.
 
 | Board | File | Approval |
 |---|---|---|
-| 7 · Nominate games (host) | `Nominate.dc.html` | v2 approved 2026-12-10 |
+| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17 |
 
 ### Extension · Selection › Participant choice › Ranked choice — `selection/participant-choice/ranked-choice/`
 
