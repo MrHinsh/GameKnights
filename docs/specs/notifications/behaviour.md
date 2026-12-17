@@ -50,7 +50,7 @@ What the system does today.
 
 ## WhatsApp reminder
 
-The dashboard gives organisers a ready-made reminder to paste into WhatsApp: the night, the club link and the next
+Organise gives organisers a ready-made reminder to paste into WhatsApp: the night, the club link and the next
 deadline. The app sends nothing to WhatsApp itself.
 
 ## Sending

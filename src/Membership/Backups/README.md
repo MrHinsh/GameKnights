@@ -1,5 +1,7 @@
 # Backups
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Required new default: weekly Tuesday03:00 in club timezone, retained30days, configurable. Restore stays clickable with inline exact-name feedback and server enforcement, pre-backup, maintenance/no normal writes through readiness, recoverable failure and admin completion report; no automatic member broadcast. Complete recovery preserves all app state/files and tests external Key Vault/authentication/key/storage recovery.

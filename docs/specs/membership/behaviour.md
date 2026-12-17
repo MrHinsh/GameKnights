@@ -34,10 +34,10 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - The selection mode, the table building strategy Build tables opens with, and the points per rank.
 - How many first nights someone counts as new (default 3).
 - Which placement rules are on and their order.
-- The welcome page's text, links, cost and map link.
+- Home's text, links, cost and map link.
 - The club's name. Nothing about the club is set at deploy: the first organiser enters it in the app.
 
-## Welcome page
+## Home
 
 - The public page at `/`. It shows the club's own text and links, and for a visitor only "Next night: <date>",
   with no link and no other nights.

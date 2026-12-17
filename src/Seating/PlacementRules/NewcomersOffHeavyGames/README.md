@@ -1,5 +1,7 @@
 # NewcomersOffHeavyGames (Seating › PlacementRules)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 A first night at the club at a heavy game nobody warned you about is a poor welcome.
@@ -29,7 +31,7 @@ From NewcomersOffHeavyGamesSettings:
 
 ### Organiser
 
-- Turn it on or off, order it and set the weight limit → Placement rules (/organiser/placement-rules), PUT /api/seating/placement-rules/NewcomersOffHeavyGames/settings; MCP set_placement_rule_settings.
+- Turn it on or off, order it and set the weight limit → Policies (/organiser/placement-rules), PUT /api/seating/placement-rules/NewcomersOffHeavyGames/settings; MCP set_placement_rule_settings.
 - Mark someone new → Members (/organiser/members), PUT /api/members/{personId}/new; MCP mark_newcomer.
 
 ### Host

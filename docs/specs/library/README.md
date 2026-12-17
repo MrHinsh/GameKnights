@@ -1,5 +1,7 @@
 # library
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Code: `src/Library/` ([README](../../../src/Library/README.md)). Behaviour: [behaviour.md](behaviour.md).
 
 ## What it owns today
@@ -17,7 +19,7 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 | --- | --- | --- |
 | Collection | `/collection` | Club members |
 | My want to play | A section of `/me` | The member |
-| The game card and game finder | Shared components on the night's page, the vote area, hosting and Collection | Everyone who sees a game |
+| The game card and game finder | Shared components on the Night page, the vote area, hosting and Collection | Everyone who sees a game |
 
 ## API and MCP tools
 

@@ -48,7 +48,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
 
 ## Published tables
 
-- On the club link's night page and at `/n/{link}/nights/{nightId}/tables`, with no account needed.
+- On the club link's Night page and at `/n/{link}/nights/{nightId}/tables`, with no account needed.
 - Each table shows its game, host, players by their "Your name", the teaching choice and the tutorial link.
 - A member's own table is answered by `where_am_i_sitting`.
 

@@ -1,10 +1,12 @@
 # membership
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Code: `src/Membership/` ([README](../../../src/Membership/README.md)). Behaviour: [behaviour.md](behaviour.md).
 
 ## What it owns today
 
-The club's details, settings and theme; the club's defaults for new nights; the welcome page's content; members
+The club's details, settings and theme; the club's defaults for new nights; Home's content; members
 and their roles; system admins; the organisers' newcomer marks; the club link; the audit trail; and backups. The
 Import, Export and System admins pages live here; the import and export themselves are composed in the API across
 systems.
@@ -37,7 +39,7 @@ or deletion (Feature issues #3 and #29).
 | Make someone an organiser; step down | role operations | `make_organiser`, `step_down_organiser` |
 | Mark someone new or not new | `PUT /api/members/{personId}/new` | `mark_newcomer` (in Seating's tools) |
 | See and change the club's defaults | `GET`, `PUT /api/club/defaults` | `get_club_defaults`, `set_club_defaults` |
-| Read and edit the welcome page | `GET`, `PUT /api/club/welcome` | `get_welcome_content`, `set_welcome_content` |
+| Read and edit Home's content | `GET`, `PUT /api/club/welcome` | `get_welcome_content`, `set_welcome_content` |
 | See the audit trail | `GET /api/audit` | `get_audit_log` |
 | Choose the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` | `get_club_themes`, `set_club_theme` |
 | Import club data | `POST /api/import`, `GET /api/import/last` | `import_club_data`, `get_last_club_import` |

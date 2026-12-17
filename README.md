@@ -1,5 +1,7 @@
 # GameKnights
 
+> **If you are editing a design, you MUST read [the design canvas rules](docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 **Run your board game club's nights: sign-ups, game votes and fair seating, in minutes rather than an evening.**
 
 GameKnights is a free, open-source web app for clubs that meet to play board games. Members sign up and vote

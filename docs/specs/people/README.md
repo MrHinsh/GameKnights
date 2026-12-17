@@ -1,5 +1,7 @@
 # people
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Code: `src/People/` ([README](../../../src/People/README.md)).
 
 ## What it owns today
@@ -19,7 +21,7 @@ seeing each other's profiles (Feature issues #2 and #29).
 - **Sign-in.** One address, `/sign-in`, goes on to the configured sign-in strategy: Auth0 (Google, Microsoft or an
   emailed one-time code; no passwords), or the development sign-in locally and in tests.
 - **My account** (`/me`): the sign-in shown read-only; the person's name, BGG username and Board Game Arena
-  username; the notifications email; My want to play; and links to Notifications and "Use with your AI assistant".
+  username; the notifications email; My want to play; and links to Notifications and AI assistant.
 - **Notifications email.** Where the club's emails go. It defaults to the email from sign-in; the member can
   change or clear it. With none, they get no emails and My account says so. A typed address is format-checked and
   stored as entered. A change is audited without the address.
@@ -28,7 +30,7 @@ seeing each other's profiles (Feature issues #2 and #29).
 - **Claim my name.** The first time a signed-in member not yet linked to a name-only record opens a night, they
   are asked "Are you one of these people?" or "None of these, I'm new". Before typing they see up to 5 names
   closest to their sign-in name; typing shows up to 8 matches; never the whole list. A pick is confirmed first and
-  merges that record into their account. Organisers get a dashboard line and an email, and can undo it.
+  merges that record into their account. Organisers get a line on Organise and an email, and can undo it.
 - **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
   a clash, so "Undo merge" puts everything back; nothing is deleted for good.
 - **Import.** A club data file adds name-only members for names nobody has (matched ignoring case) and BGG
@@ -39,8 +41,8 @@ seeing each other's profiles (Feature issues #2 and #29).
 | Page | Route | Who |
 | --- | --- | --- |
 | My account | `/me` (in the Web host) | Signed-in members |
-| Use with your AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; shown locked, "Login required", otherwise |
-| Claim my name | A card over the night's page (a bottom sheet on a phone) | Signed-in members, once |
+| AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; shown locked, "Login required", otherwise |
+| Claim my name | A card over the Night page (a bottom sheet on a phone) | Signed-in members, once |
 
 People has no `.Razor` project of its own; its operations are in screens composed in the API.
 

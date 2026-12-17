@@ -1,5 +1,7 @@
 # Seating
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Q01 freezes opened-night policy order/settings; explicit organiser night changes remain allowed. Q46 adds configurable soft target four, respecting game-supported/recommended counts, host ranges and stronger policies; host counts once, organiser final say. Analyses/proxy/print and responsive corrections need approved visuals. Cross-module commands/inbox ownership/live fallback remain recorded architecture gaps.
@@ -31,7 +33,7 @@ Design boards (each screen is built to its board, with the later decisions in [t
 
 - Build tables (`/organiser/build-tables`; the old `/organiser/seating` redirects here), one workspace laid out as boards 16 v3 and 16b v3 (T280): it opens on the soonest night not yet past, and the date in the header switches between the open nights (`?night=`). The header counts seated, tables against the limit and first choices, says draft or published, and has the one Publish, which counts the problems and confirms first. The tools are Games by points (tick a game to run it; voters, games to run and points, the night's policies and On paper: Print the night, Registrations CSV and Tables CSV, FR-030), the auto build methods with Rebuild (with tables, a method shows a preview on the cards to use or undo), Undo and Redo (Ctrl+Z), Add table, Clear all, Checks (problems and suggestions, each with its fix) and History. Table cards are three across on a desktop and one column on a phone; a card's actions are Focus, Who wants this (seat from it), Swap game, Teaching (table teach and a tutorial link) and Remove table. People move with "Seat X at…", by dragging on a desktop, or with one click from Not seated into the focused table. On a phone the tools are a bottom sheet, Not seated is a bar that expands, and tapping a card shows its actions. History lists every build of the night (`TablesBuild`: the first auto build, each use of a method, clearing, and each restore), kept forever (NM-42); restoring one makes it the draft and adds an entry, and after publishing it waits for a re-publish. Styles are in `GameKnights.Seating.Razor/wwwroot/buildTables.css`, theme roles only. Every change is saved to the draft as it is made.
 - Print the night (`/organiser/nights/{nightId}/print`, organisers only): the published tables and everyone registered with their picks (not when or how each signed up: the Registrations CSV keeps that), with a print stylesheet that leaves out the top bar and buttons, so the night can run on paper if the app fails. Also linked from Night control.
-- Tables: the published tables, on the club link's night page (`/n/{link}/nights/{nightId}`), each person by their "Your name", no account needed.
+- Tables: the published tables, on the club link's Night page (`/n/{link}/nights/{nightId}`), each person by their "Your name", no account needed.
 
 ## AI assistant tools (MCP)
 

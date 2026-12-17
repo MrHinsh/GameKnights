@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night page</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
+.board{box-sizing:border-box;padding:32px 24px 72px;display:flex;flex-direction:column;gap:30px;width:1560px}
+.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.lbl{margin:0;font:800 13px Outfit;letter-spacing:.12em;text-transform:uppercase;color:#555}
+.help{margin:0;font-size:13px;color:#555}
+h1.b{margin:0;font:900 34px/1.1 Outfit}
+h2.s{margin:0;font:900 26px/1.1 Outfit;border-top:3px solid #111;padding-top:18px}
+.row{display:flex;gap:24px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px}
+.phone{width:390px;min-height:844px;background:#F5F3EE;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #111;display:flex;flex-direction:column;padding-bottom:60px;box-sizing:border-box}
+.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;font:600 14px Inter}
+.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit;display:flex;align-items:center;justify-content:center;flex:none}
+.hero{background:#0B0B0B;color:#fff;padding:6px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.hero h2{margin:0;font:900 26px/1.05 Outfit}.hero h2 span{color:#FDB515}
+.hero p{margin:0;font-size:14px;color:#D9D9D9}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.open{background:#2E7D5B;color:#fff}.y{background:#FDB515;color:#111}
+.btn{font:600 14px Inter;min-height:44px;padding:0 14px;border-radius:10px;border:0;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.k{background:#111;color:#fff}.g{background:#F0EDE5}.dk{background:#333;color:#fff}.bl{background:#1F3E9E;color:#fff}
+.seg{display:flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden;margin:12px 16px 0}
+.seg span{flex:1;font:600 14px Inter;min-height:44px;display:flex;align-items:center;justify-content:center}
+.seg .on{background:#111;color:#fff}
+.in{flex:1;font-size:15px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;display:flex;align-items:center;color:#777}
+.bar{display:flex;gap:8px;padding:10px 16px 0}
+.list{list-style:none;margin:0;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.gm{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px;display:grid;grid-template-columns:52px 1fr;gap:4px 10px}
+.art{width:52px;height:52px;border-radius:8px;grid-row:span 2}
+.gm strong{font:800 15px/1.2 Outfit}
+.meta{font-size:12px;color:#555}
+.act{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pk{min-height:44px;border-radius:10px;border:0;background:#F0EDE5;font:700 13px Inter;padding:0 10px}
+.pk.on1{background:#FDB515}.pk.ok{background:#111;color:#fff}
+.who{margin-left:auto;font:600 12px Inter;color:#1767B5;text-decoration:underline}
+.cnt{display:flex;gap:4px;align-items:center;font:600 12px Inter}
+.c{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700}
+.c1{background:#FDB515}.c2{background:#2B8FE0;color:#fff}.c3{background:#fff;box-shadow:inset 0 0 0 2px #111}
+.ppl{list-style:none;margin:0;padding:8px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.ppl li{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.ppl .n{display:flex;align-items:center;gap:6px;font:700 15px Inter}
+.tag{font:700 10px Inter;background:#111;color:#fff;border-radius:6px;padding:2px 6px}
+.me{background:#FFF6DA!important;box-shadow:0 0 0 2px #FDB515!important}
+.pp{display:flex;gap:4px;flex-wrap:wrap}
+.h3{margin:0;font:900 18px Outfit;padding:14px 16px 0;display:flex;align-items:baseline;gap:6px}
+.rk{list-style:none;margin:0;padding:10px 16px;display:flex;flex-direction:column;gap:6px}
+.rk li{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.08);padding:4px 6px 4px 10px;font-size:14px}
+.rk b{width:34px;font:800 14px Outfit}
+.rk .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq{min-height:44px;min-width:44px;border-radius:10px;border:0;background:#F5F3EE;font:700 15px Inter}
+.slot{border:2px dashed #BDBDBD!important;box-shadow:none!important;background:transparent!important;color:#777;min-height:48px}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid #E7E3D9;font:600 14px Inter}.crumb a{color:#1767B5;text-decoration:underline}.crumb i{font-style:normal;color:#999}.crumb b{color:#111}.scr{display:inline-block;background:#111;color:#fff;font:800 13px Outfit;letter-spacing:.06em;padding:4px 10px;border-radius:8px}
+.back{display:flex;align-items:center;gap:6px;padding:12px 16px 0;font:600 14px Inter;color:#1767B5;text-decoration:underline}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}
+.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
+.cta{margin:12px 16px 0;display:flex}
+.cta .btn{flex:1;font-size:15px}
+.wd{padding:4px 16px 12px;font-size:14px}.wd a{color:#B00020;text-decoration:underline}
+.desk{width:1080px;background:#F5F3EE;border-radius:12px;box-shadow:0 0 0 2px #111;overflow:hidden}
+.dtop{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:22px;padding:12px 24px;font-size:14px}
+.dhero{background:#0B0B0B;color:#fff;margin:16px 24px;border-radius:16px;padding:20px 24px;display:flex;align-items:flex-end;gap:24px}
+.dhero h2{margin:4px 0;font:900 40px/1 Outfit}.dhero h2 span{color:#FDB515}
+.dcols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;padding:0 24px 24px;align-items:start}
+.dcard{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:16px;display:flex;flex-direction:column;gap:10px}
+.dh{display:flex;align-items:baseline;gap:8px}.dh strong{font:900 22px Outfit}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;list-style:none;margin:0;padding:0}
+.dgrid .gm{box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.chip{min-height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;border:2px solid #111;font:600 12px Inter}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t td,table.t th{border-bottom:1px solid #EEE;padding:7px 4px;text-align:left;vertical-align:top}
+.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+.flow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:600 14px Inter}
+.flow span{background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.1);padding:10px 12px}
+.flow i{font-style:normal;font-size:20px}
+.q{background:#fff;border-radius:14px;box-shadow:0 0 0 2px #B00020;padding:16px 20px;max-width:1080px}
+.q ol{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<div class="board" id="b"></div>
+<script>
+{
+const PAGE='night';
+const G=[['Galactic Cruise','#3B4A5E','Hannah','1–4 players · 150 min · weight 3.9',[5,2,3],4],
+['Santa\'s Workshop (Second Edition)','#B5452E','Jasmine','2–5 players · 60 min · weight 2.1',[4,6,1],5],
+['Smartphone Inc.','#2E7D5B','Isaac','1–5 players · 90 min · weight 3.2',[3,3,4],6],
+['Cascadia','#27AE60','Daisy','1–4 players · 45 min · weight 1.9',[2,1,2],3]];
+const P=[['Hannah',1,['Galactic Cruise','Sankoré','Space Cadets']],['Alex',1,['Santa\'s Workshop','Planet Unknown','Cartographers']],['Amber',0,['Wally House','Santa\'s Workshop','Reign of Cthulhu']],['Chloe',0,['Smartphone Inc.','Amun-Re','Salton Sea']],['Daisy',1,['Mechs vs. Minions','Flamme Rouge','Takenoko']],['Ellis',0,[]]];
+const ME=['You · Sam',0,['Galactic Cruise','Santa\'s Workshop']];
+const NP='../../game-nights/core/NightPage.html'.replace(PAGE=='night'?/^.*$/:/^$/,'NightPage.html');
+const MP=PAGE=='night'?'../../selection/participant-choice/ranked-choice/MyPicks.html':'MyPicks.html';
+const NPL=PAGE=='night'?'NightPage.html':'../../../game-nights/core/NightPage.html';
+const pills=a=>a.map((g,i)=>`<span class="c c${i+1}">${i+1} ${g}</span>`).join('');
+const top='<div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>';
+const tabs='<div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div>';
+const dtop='<div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span style="color:#FDB515;font-weight:700">Nights</span><span>Organise</span><span>Admin</span><span style="margin-left:auto">Past nights</span><span>Collection</span><span>Stats</span><span>Sam ▾</span></div>';
+const more=(n)=>`<li style="list-style:none;display:flex;justify-content:center;background:none;box-shadow:none"><button class="btn g">Show all ${n}</button></li>`;
+const hero=coming=>`<section class="hero"><h2>Monday <span>21 December 2026</span></h2><p>18:30–22:30 · [Venue name] · 43 coming · 14 tables of about 3</p><div><span class="pill open">Voting open · until an organiser closes it</span></div>
+<div style="display:flex;align-items:center;gap:8px">${coming?'<span class="pill y" style="font-size:13px;padding:6px 10px">You\'re coming ✓</span><span style="color:#9CC3FF;font:600 13px Inter;text-decoration:underline">Change</span>':'<button class="btn y">I\'m coming</button>'}<button class="btn dk" style="margin-left:auto">Host games</button></div></section>`;
+const cta=coming=>coming?'<div class="cta"><button class="btn bl">Pick your games →</button></div>':'';
+const gNight=g=>`<li class="gm"><span class="art" style="background:${g[1]}"></span><strong>${g[0]}</strong><span class="meta">Host ${g[2]} · ${g[3]}</span><div class="act"><span class="cnt"><span class="c c1">1st ${g[4][0]}</span><span class="c c2">2nd ${g[4][1]}</span><span class="c c3">3rd ${g[4][2]}</span></span><span class="who">who (${g[5]})</span></div></li>`;
+const mark=(i,dem)=>dem?(i<2?`<button class="pk on1">Picked · ${i?'2nd':'1st'} ✓</button><button class="pk">OK</button><button class="pk">Not for me</button>`:i==2?'<button class="pk">Pick</button><button class="pk ok">OK ✓</button><button class="pk">Not for me</button>':i==4?'<button class="pk">Pick</button><button class="pk">OK</button><button class="pk ok">Not for me ✓</button>':'<button class="pk">Pick</button><button class="pk">OK</button><button class="pk">Not for me</button>')
+ :(['1st','2nd','3rd'].map((r,k)=>`<button class="pk ${i==k?'on1':''}">${r}${i==k?' ✓':''}</button>`).join('')+`<button class="pk ${i==2?'ok':''}">OK${i==2?' ✓':''}</button><button class="pk ${i==4?'ok':''}">Not for me${i==4?' ✓':''}</button>`);
+const gSel=(dem,hid)=>(g,i)=>`<li class="gm"${i==4?' style="opacity:.7"':''}><span class="art" style="background:${g[1]}"></span><strong>${g[0]}</strong><span class="meta">Host ${g[2]} · ${g[3]}</span><div class="act">${mark(i,dem)}<span class="who">who (${g[5]})</span></div></li>`;
+const pRow=(p,me)=>`<li class="${me?'me':''}"><span class="n">${p[0]}${p[1]?' <span class="tag">Hosting</span>':''}${me?'<a class="who" style="margin-left:auto">Edit my picks</a>':''}</span><span class="pp">${pills(p[2])||'<span class="meta">No picks yet</span>'}</span></li>`;
+const rank=(dem)=>`<ul class="rk"><li><b>1st</b><span class="nm">Galactic Cruise</span>${dem?'<button class="sq" disabled>↑</button><button class="sq">↓</button>':''}<button class="sq">✕</button></li><li><b>2nd</b><span class="nm">Santa's Workshop (Second Edition)</span>${dem?'<button class="sq">↑</button><button class="sq" disabled>↓</button>':''}<button class="sq">✕</button></li><li class="slot"><b>3rd</b>Empty — ${dem?'tap Pick':'tap 3rd'} on a game below</li></ul>`;
+const sheet=(title,body)=>`<div style="position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5"><div style="background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center"><strong style="font:900 20px Outfit">${title}</strong><button class="btn g" style="margin-left:auto">Close</button></div>${body}</div></div>`;
+const pop=(title,body)=>`<div style="position:absolute;z-index:5;right:40px;top:330px;width:340px;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3),0 0 0 2px #111;padding:14px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center"><strong style="font:900 18px Outfit">${title}</strong><span style="margin-left:auto;font-weight:700">✕</span></div>${body}</div>`;
+const whoBody='<p class="help">Who picked Galactic Cruise</p><ul class="pp" style="list-style:none;margin:0;padding:0;flex-direction:column;gap:6px"><li><b>1st</b> Hannah, You · Sam, Isaac, Kim, Leo</li><li><b>2nd</b> Max, Nia</li><li><b>3rd</b> Omar, Pat, Quinn</li></ul>';
+const leaveBody='<p style="margin:0">You\'re coming to Monday 21 December.</p><button class="btn" style="background:#B00020;color:#fff">Can\'t come? Withdraw from this night</button><p class="help">Your picks are removed with you. You can say you\'re coming again while voting is open.</p>';
+const chipBody='<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked> Light (1–2)</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked> Medium (2–3)</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox"> Heavy (3+)</label><button class="btn g">Clear</button>';
+
+const nightPhone=(coming,tab,over)=>`<div class="phone">${top}${hero(coming)}${cta(coming)}<div class="seg"><span class="${tab=='who'?'on':''}">Who's coming (43)</span><span class="${tab=='games'?'on':''}">Games offered (33)</span></div>${tab=='who'?`<div class="bar"><span class="in">Find a person or game</span></div><ul class="ppl">${coming?pRow(ME,1):''}${P.map(p=>pRow(p)).join('')}${more(43)}</ul>`:`<div class="bar"><span class="in">Find a game or host</span><button class="btn k">Filters</button></div><ul class="list">${G.map(gNight).join('')}${more(33)}</ul>`}${tabs}${over||''}</div>`;
+const nightDesk=(coming,over)=>`<div class="desk" style="position:relative">${dtop}
+<div class="dhero"><div style="flex:1"><h2>Monday <span>21 December 2026</span></h2><p style="margin:0;color:#D9D9D9">18:30–22:30 · [Venue name]</p><div style="margin-top:8px"><span class="pill open">Voting open · until an organiser closes it</span></div></div><div style="text-align:right;display:flex;flex-direction:column;gap:8px;align-items:flex-end"><div style="font:900 40px Outfit">43 <span style="font-size:16px">coming</span></div><div style="display:flex;gap:8px">${coming?'<span class="btn y">You\'re coming ✓ · Change</span><span class="btn bl">Pick your games →</span>':'<span class="btn y">I\'m coming</span>'}<span class="btn dk">Host games</span></div></div></div>
+<div class="dcols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)">
+<div class="dcard"><div class="dh"><strong>Who's coming</strong><span class="help">(43)</span></div><span class="in" style="min-height:36px">Find a person or game</span><table class="t"><thead><tr><th>Name</th><th>Picks</th></tr></thead><tbody>${(coming?[ME]:[]).concat(P).map((p,i)=>`<tr ${coming&&i==0?'style="background:#FFF6DA"':''}><td><b>${p[0]}</b>${p[1]?' <span class="tag">Hosting</span>':''}${coming&&i==0?'<br><a class="who">Edit my picks</a>':''}</td><td><span class="pp">${pills(p[2])||'<span class="meta">No picks yet</span>'}</span></td></tr>`).join('')}</tbody></table><button class="btn g">Show all 43</button></div><div class="dcard"><div class="dh"><strong>Games offered</strong><span class="help">(33)</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="in" style="flex:0 0 220px;min-height:36px">Find a game or host</span><span class="chip">Complexity ▾</span><span class="chip">Type ▾</span><span class="chip">Host ▾</span><span class="chip">Mechanisms ▾</span><span class="chip">Most wanted ▾</span></div><ul class="dgrid">${G.map(gNight).join('')}</ul><button class="btn g">Show all 33</button></div></div>${over||''}</div>`;
+const selPhone=(dem,showNo,over)=>`<div class="phone">${top}<a class="back">← Back to Monday 21 December</a><p class="h3" style="font-size:24px">My picks <span class="meta">· 2 of 3</span></p><p class="help" style="padding:2px 16px 0">${dem?'Pick up to 3 and put them in order.':'Choose your 1st, 2nd and 3rd.'} Saved as you go.</p>${rank(dem)}<p class="h3">Games offered <span class="meta">· ${showNo?'33 of 33':'31 of 33'}</span><a style="margin-left:auto;font:500 12px Inter;color:#555;text-decoration:underline">${showNo?'Hide Not for me':'Show Not for me (2)'}</a></p><div class="bar"><span class="in">Find a game or host</span><button class="btn k">Filters</button></div><ul class="list">${(showNo?G.concat([['Takenoko','#7A5AA6','Daisy','2–4 players · 45 min · weight 2.0',[0,0,0],0]]):G).map(gSel(dem)).join('')}${more(33)}</ul>${tabs}${over||''}</div>`;
+const selDesk=(dem,showNo,over)=>`<div class="desk" style="position:relative">${dtop}
+<a class="back" style="padding:16px 24px 0">← Back to Monday 21 December</a><div style="padding:6px 24px 12px"><h2 style="margin:0;font:900 34px Outfit">My picks for Monday 21 December</h2><p class="help">${dem?'Pick up to 3 and put them in order.':'Choose your 1st, 2nd and 3rd.'} Saved as you go.</p></div>
+<div class="dcols"><div class="dcard"><div class="dh"><strong>Games offered</strong><span class="help">(${showNo?'33 of 33':'31 of 33'})</span><a style="margin-left:auto;font:500 12px Inter;color:#555;text-decoration:underline">${showNo?'Hide Not for me':'Show Not for me (2)'}</a></div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="in" style="flex:0 0 220px;min-height:36px">Find a game or host</span><span class="chip">Complexity ▾</span><span class="chip">Type ▾</span><span class="chip">Host ▾</span><span class="chip">Mechanisms ▾</span></div><ul class="dgrid">${(showNo?G.concat([['Takenoko','#7A5AA6','Daisy','2–4 players · 45 min · weight 2.0',[0,0,0],0]]):G).map(gSel(dem)).join('')}</ul><button class="btn g">Show all 33</button></div>
+<div style="display:flex;flex-direction:column;gap:20px"><div class="dcard"><div class="dh"><strong>My picks</strong><span class="help">(2 of 3)</span></div>${rank(dem)}</div></div></div>${over||''}</div>`;
+
+const pair=(lbl,ph,dk,note)=>`<div class="col"><p><span class="scr">${lbl}</span></p>${note?`<p class="help" style="max-width:1100px">${note}</p>`:''}<div class="row"><div class="col"><p class="lbl" style="font-size:11px">Phone · 390</p>${ph}</div><div class="col"><p class="lbl" style="font-size:11px">Desktop · 1280 (scaled)</p>${dk}</div></div></div>`;
+
+const nav=`<div class="q" style="box-shadow:0 0 0 2px #111;max-width:1500px"><p class="lbl">How you get between pages</p>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch;margin-top:8px;font:600 14px Inter">
+${[['Home','Signed in: "See who\'s coming and pick games" opens the next Night page. Header or tab: Nights.'],['Nights','"Open this night" or "I\'m coming" on a night opens its Night page. With one night open, Nights opens it directly.'],['Night page','"I\'m coming" (with the Join name step if this browser has no name) · "Host games" opens the Host games part in place · "Pick your games →" or "Edit my picks" opens My picks · "Change" opens the withdraw sheet · once tables are published, "Your table" opens Tables.'],['My picks','"← Back to Monday 21 December" returns to the Night page. Picks save as you go, so leaving loses nothing.'],['Tables','Back to the Night page from its header link.']].map(([n,t],i)=>`<div style="background:#F5F3EE;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px"><b style="font:900 18px Outfit">${i?'→ ':''}${n}</b><span class="help">${t}</span></div>`).join('')}</div>
+<p class="help" style="margin-top:10px">On a phone the bottom tab "Nights" always returns to Nights; on desktop the header "Nights" does the same. The Join name step is <a href="${PAGE=='night'?'JoinName.dc.html':'../../../game-nights/core/JoinName.dc.html'}">its own board</a>; Host games is the <a href="${PAGE=='night'?'../../selection/game-offering/host-picks/HostGames.html':'../../game-offering/host-picks/HostGames.html'}">Host games board</a>, shown in place on the Night page.</p></div>`;
+
+const night=`
+<div><p class="lbl">Approved by Martin 17 December 2026, details 17 December 2026</p>
+<h1 class="b">Night page</h1>
+<p class="help" style="font-size:15px;max-width:1080px;margin-top:6px">The night: Who's coming with everyone's picks first, then Games offered. Phone beside desktop for every view. Choosing and ranking happen on <a href="${MP}">My picks</a>.</p></div>
+${nav}
+${pair('Night page · Who\'s coming (the tab a phone opens on) · not coming yet',nightPhone(0,'who'),nightDesk(0),'Search finds a person, or a game in anyone\'s picks. Someone with no picks shows "No picks yet". The first 25 people show; "Show all 43" shows the rest.')}
+${pair('Night page · Games offered · not coming yet',nightPhone(0,'games'),nightDesk(0),'Cards show how many picked each game 1st, 2nd and 3rd. The first 25 games show; "Show all 33" shows the rest.')}
+${pair('Night page · Who\'s coming · coming',nightPhone(1,'who'),nightDesk(1),'Your row is first and highlighted, with "Edit my picks" on phone and desktop. "Pick your games →" opens My picks.')}
+${pair('Night page · "who (4)" on a game',nightPhone(1,'games',sheet('Who picked it',whoBody)),nightDesk(1,pop('Who picked it',whoBody)),'Lists who picked the game, by place. A sheet on a phone, a pop-over on desktop.')}
+${pair('Night page · "Change" next to You\'re coming',nightPhone(1,'who',sheet('Your place tonight',leaveBody)),nightDesk(1,pop('Your place tonight',leaveBody)),'"Change" is about coming, not picks. It is the only place to withdraw.')}
+${pair('Night page · Filters and chips',nightPhone(0,'games',sheet('Filters',chipBody.replace('<button','<p class="help">Complexity, Type, Host, Mechanisms and Most wanted, one after another, as on the <a href="../../shared/FilterSheet.dc.html">Filter sheet board</a>.</p><button'))),nightDesk(0,pop('Complexity',chipBody)),'On a phone "Filters" opens the Filter sheet. On desktop each chip opens its own list; a chip with choices shows them, such as "Complexity: Light, Medium".')}
+<div class="q" style="box-shadow:0 0 0 2px #111"><p class="lbl">Decisions</p><ol>
+<li><b>Saving:</b> picks save as you go. There is no Save or Cancel.</li>
+<li><b>Who's coming</b> is visible to everyone with the club link, before they say they're coming.</li>
+<li>Each person changes only their own picks.</li>
+<li>A phone opens on Who's coming.</li>
+<li>Lists show 25, then "Show all".</li>
+<li>"Change" opens the withdraw sheet; withdrawing is only there.</li></ol></div>`;
+
+const picks=`
+<div><p class="lbl">Approved by Martin 17 December 2026, details 17 December 2026</p>
+<h1 class="b">My picks</h1>
+<p class="help" style="font-size:15px;max-width:1080px;margin-top:6px">Where you choose: your picks in order at the top, Games offered below. Phone beside desktop. Reached from the <a href="${NPL}">Night page</a>; "← Back to Monday 21 December" returns there.</p></div>
+${nav}
+${pair('My picks · Democracy night · ranking two of three',selPhone(1,0),selDesk(1,0),'Pick fills the next empty place; ↑ ↓ reorder; ✕ frees a place. OK and Not for me mark a game without ranking it. Not for me games are hidden.')}
+${pair('My picks · Democracy night · after "Show Not for me (2)"',selPhone(1,1),selDesk(1,1),'Not for me games show, faded, with "Not for me ✓" dark like "OK ✓". The link now reads "Hide Not for me".')}
+${pair('My picks · night without Democracy',selPhone(0,0),selDesk(0,0),'Each card has 1st, 2nd and 3rd in place of Pick; choosing a place that is taken moves that game off it. OK and Not for me stay beside them. Your picks show in place order, with ✕ and no arrows.')}
+${pair('My picks · "who (4)" on a game',selPhone(1,0,sheet('Who picked it',whoBody)),selDesk(1,0,pop('Who picked it',whoBody)),'The same list as on the Night page.')}
+<div class="q" style="box-shadow:0 0 0 2px #111"><p class="lbl">Decisions</p><ol>
+<li><b>Saving:</b> picks save as you go. There is no Save or Cancel.</li>
+<li>Each person changes only their own picks.</li>
+<li>Withdrawing is on the Night page ("Change"), not here.</li>
+<li>Filters work as on the Night page.</li></ol></div>`;
+
+document.getElementById('b').innerHTML=PAGE=='night'?night:picks;
+}
+</script>
+</body>
+</html>

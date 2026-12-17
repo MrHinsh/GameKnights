@@ -14,14 +14,14 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   renewed on each visit) holding the link and, once given, the name-only member's id. A later visit to the home
   page goes straight back in. "Forget me on this device" clears it.
 - Resetting the club link ends every remembered browser, because the cookie holds the link itself.
-- A browser with neither the cookie nor a link, and not signed in, sees only the welcome page and how to get the
+- A browser with neither the cookie nor a link, and not signed in, sees only Home and how to get the
   link.
 - A signed-in member reaches the same pages from Nights in the header; the app resolves the club's current link
   for them.
 
-## A night's page
+## Night page
 
-- "Coming along?": sign up ("I'm coming") or withdraw ("Can't make it").
+- "I'm coming" in the hero signs up; once coming it reads "You're coming ✓ · Change". "Change" opens "Can't come? Withdraw from this night".
 - "Who's coming and their picks": everyone registered, the viewer first and hosts marked, searchable by person or
   game.
 - "Games offered": each game's card, with search, filters and sorting.
@@ -29,10 +29,14 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
-- Layout (board 1c, approved 2026-12-16): "I'm coming" sits in the hero. On a phone a Games / Who's coming switch
-  shows the games first (the browser remembers the last tab); each game row picks 1st, 2nd or 3rd in place, the
-  filters open in a sheet (hidden under 8 games), and people rows expand to their picks and Edit. On desktop the
-  games and the Who's coming table sit side by side.
+- Layout (Night page, approved 2026-12-17): "I'm coming" and "Host games" sit in the hero. On a phone a Who's
+  coming / Games offered switch opens on Who's coming; on desktop Who's coming is the left column and Games offered
+  the right. Who's coming lists everyone, hosts marked, with their picks in order or "No picks yet"; search finds a
+  person or a game in anyone's picks. Once you're coming your row is first with "Edit my picks", and "Pick your
+  games →" appears under the hero. Game cards show how many picked each game 1st, 2nd and 3rd; "who (n)" lists them
+  by place. Lists show 25, then "Show all". "Change" beside "You're coming" opens the only way to withdraw. There is
+  no ranking on the Night page: choosing and ranking happen on My picks, which links back with "← Back to {night}".
+  Each person changes only their own picks.
 
 ## Series
 
@@ -68,7 +72,7 @@ A single night outside any series. It uses the club's times, venue, limit and ph
 - Phases cannot change once tables are published.
 - "On paper" links to the registrations CSV, the tables CSV and the print view.
 - "Night policies" opens the policies for that night.
-- `/organiser/nights?night=<id>` opens Night control on that night; the dashboard's Night control button uses it.
+- `/organiser/nights?night=<id>` opens Night control on that night; Organise's Night control button uses it.
 
 ## Phase schedule
 
@@ -89,7 +93,7 @@ A single night outside any series. It uses the club's times, venue, limit and ph
 
 - `/past-nights` lists past nights newest first, searched by game, host or player and by year, older nights a page
   at a time.
-- One past night shows its tables, the games offered (those that ran and those with no table), who came, and the
+- Past night shows its tables, the games offered (those that ran and those with no table), who came, and the
   nights either side.
 - Imported past nights appear as closed nights with their tables; nobody is told and no phase opens.
 

@@ -1,5 +1,7 @@
 # Democracy (Selection › Modes)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Reminder defaults are12h/5h/1h, Email+Browser subject to preferences, configurable/snapshotted and absent for manual closes. Its phase/guidance contributions belong to this mode contract rather than central hardcoded construction. This amendment does not claim existing code already satisfies the seams.
@@ -44,13 +46,13 @@ The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per 
 ### Organiser
 
 - Choose the mode for the club → club settings (`SelectionMode`); no screen yet.
-- Watch nominations and votes → Dashboard (`/organiser`).
+- Watch nominations and votes → Organise (`/organiser`).
 - Build and publish tables → Build tables (`/organiser/build-tables`).
 - Set up a night by assistant → MCP (not built).
 
 ### Host
 
-- Nominate games → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the Volunteer and HostPicks strategies.
+- Nominate games → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the Volunteer and HostPicks strategies.
 
 ### Attendee
 

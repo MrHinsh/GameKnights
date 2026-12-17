@@ -1,5 +1,7 @@
 # seating
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Code: `src/Seating/` ([README](../../../src/Seating/README.md)). Behaviour: [behaviour.md](behaviour.md).
 
 ## What it owns today
@@ -22,7 +24,7 @@ four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Published tables | `/n/{link}/nights/{nightId}/tables`, and on the night's page | Anyone with the link |
+| Tables | `/n/{link}/nights/{nightId}/tables`, and on the Night page | Anyone with the link |
 | Build tables | `/organiser/build-tables` (`/organiser/seating` redirects here) | Organisers |
 | Policies, the club's | `/organiser/placement-rules` | Organisers |
 | Policies, a series' | `/organiser/series/{seriesId}/policies` | Organisers |

@@ -1,5 +1,7 @@
 # DataProtection (GameNights › Links)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Current-browser sign-out invalidates/clears its remembered access; browser subscriptions are separately owned/revoked by Notifications through composition, not by this link codec. A valid link is not authority to modify a protected account or arbitrary subscription.

@@ -13,7 +13,7 @@ You always have the final say. The app proposes; you decide. Every change you ma
 - **Reset link** if it leaks. The old link, and every browser that remembered it, stop working. Share the new one.
 - **Add a name-only member** for someone who has not opened the link yet.
 - **Merge** a name-only member into their account once they sign in, so their history follows them. A member can
-  also do this themselves the first time they sign in; you see a line on the dashboard and can **Undo merge**.
+  also do this themselves the first time they sign in; you see a line on Organise and can **Undo merge**.
 - **Make someone an organiser**, or step down. They need an account. The club always has an organiser, and once it
   has two it keeps at least two.
 - **Mark someone new**, or not new. The app also counts people as new for their first few nights (three by
@@ -25,7 +25,7 @@ You cannot open or change another member's account settings.
 
 **Club settings** holds the club's name and the starting values for new nights: venue, usual day and times, an
 optional attendee limit, an optional table limit, the phase schedule, how games are chosen, the points per rank,
-how many first nights someone counts as new, and the welcome page's text and links. Nights already open keep what
+how many first nights someone counts as new, and Home's text and links. Nights already open keep what
 they opened with.
 
 **Nights and series**:
@@ -41,7 +41,7 @@ they opened with.
 
 A night has two phases: the **host call**, when hosts offer games, then **voting**, when people pick.
 
-The **Dashboard** shows where the night stands and the counts. It also gives you a ready-made **WhatsApp
+**Organise** shows where the night stands and the counts. It also gives you a ready-made **WhatsApp
 reminder** to copy, with the club link.
 
 In **Night control** you can:
@@ -130,7 +130,7 @@ can run from these if the app is unavailable.
 
 ## With an AI assistant
 
-Connect an assistant from **My account** › **Use with your AI assistant**. It can do what you can do on the
+Connect an assistant from **My account** › **AI assistant**. It can do what you can do on the
 screens, and a few things that have no screen yet: change an open night's venue, closing time or limits; sign a
 member up or set their picks; nominate for a member; change a table's host and player limits; and compare drafts
 with the table analyses. Actions for someone else ask you to confirm.

@@ -1,5 +1,7 @@
 # Email (Notifications › Channels)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Only active confirmed notification addresses may receive normal messages; pending replacement keeps the prior confirmed destination until activation/removal. Organisers see status only, never addresses. Return structured safe SMTP failure categories without credentials/raw exceptions. Import does not activate contact email. Confirmation itself uses designated email delivery.

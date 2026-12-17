@@ -12,7 +12,7 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Deployment | One running copy of the app, serving one club | Instance, platform |
 | Member | A person in the club, with an account or name-only | Attendee, user |
 | Name-only member | A member without an account, known by name, who takes part through the club link | Anonymous user |
-| Visitor | Someone on the public welcome page who is not a member | Guest |
+| Visitor | Someone on Home who is not a member | Guest |
 | Role | Member or organiser. Participant and host are facts about one game night, not roles | |
 | Organiser | A member who runs the club. Needs an account | Operator, admin |
 | System admin | A person who looks after the deployment: theme, email, import, export, backups. A flag on a membership; may also be an organiser | Organiser |
@@ -85,7 +85,7 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | --- | --- | --- |
 | Audit trail | Who did what, when and how, kept by Membership | Audit log |
 | Origin | Where a change came from: signed in, the club link, for someone else, or the app | |
-| Welcome page | The public home page, with the club's own text and links | |
+| Home | The public home page, with the club's own text and links | |
 | Theme | The club's colours, fonts and logo, chosen from the themes the app ships | Skin |
 | Backup | A copy of the club's database, taken on a schedule or by a system admin | |
 | Export | One JSON file of the club's data, in the import file's shape | Backup |

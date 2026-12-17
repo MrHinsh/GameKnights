@@ -1,0 +1,58 @@
+# Pages
+
+The one page hierarchy. Every page has one name, used everywhere: boards, specs, routes, menus, breadcrumbs,
+tests and code. No other name or wording is used for a page. No page is added, renamed or moved without Martin's
+approval of the change to this file.
+
+| Page | Route | Parent | Who | Board |
+|---|---|---|---|---|
+| Home | `/` | — | Everyone (signed out it welcomes; signed in it is your home) | `game-nights/core/Welcome.dc.html`, `WelcomePhone.dc.html`, `Home.dc.html` |
+| Nights | `/n/{link}` | Home | Anyone with the link | `game-nights/core/NightsList.dc.html`, `NightsListComing.dc.html`, `JoinName.dc.html` |
+| Night page | `/n/{link}/nights/{nightId}` | Nights | Anyone with the link | `game-nights/core/NightPage.html` |
+| My picks | `/n/{link}/nights/{nightId}/picks/{personId}` | Night page | Anyone with the link | `selection/participant-choice/ranked-choice/MyPicks.html` |
+| Tables | `/n/{link}/nights/{nightId}/tables` | Night page | Anyone with the link | `game-nights/core/Tables.dc.html` |
+| Past nights | `/past-nights` | Home | Club members | `game-nights/core/PastNights.dc.html` |
+| Past night | `/past-nights/{date}` | Past nights | Club members | `game-nights/core/PastNight.dc.html`, `PastNightPhone.dc.html` |
+| Collection | `/collection` | Home | Club members | `library/core/Collection.dc.html` |
+| Stats | `/stats` | Home | Club members | `stats/core/Stats.dc.html`, `StatsPhone.dc.html` |
+| My account | `/me` | Home | Signed-in members | `hosts/core/MyAccount.dc.html` |
+| Notifications | `/me/notifications` | My account | Signed-in members | `notifications/core/Notifications.html`, `NotificationsNameOnly.html` |
+| AI assistant | `/me/ai-assistant` | My account | Signed-in members | `hosts/core/AiAssistant.dc.html` |
+| Organise | `/organiser` | Home | Organisers | `game-nights/core/Organise.html` |
+| Night control | `/organiser/nights` | Organise | Organisers | `game-nights/core/NightControl.dc.html`, `NightControlPhone.dc.html` |
+| New night | `/organiser/nights/new` | Night control | Organisers | `game-nights/core/NewNight.dc.html` |
+| Build tables | `/organiser/build-tables` | Night control | Organisers | `seating/core/BuildTables.dc.html`, `BuildTablesPhone.dc.html` |
+| Print the night | `/organiser/nights/{nightId}/print` | Night control | Organisers | none yet |
+| Policies (a night's) | `/organiser/nights/{nightId}/policies` | Night control | Organisers | `seating/core/Policies.html` |
+| Series | `/organiser/series` | Organise | Organisers | `game-nights/core/Series.dc.html` |
+| Policies (a series') | `/organiser/series/{seriesId}/policies` | Series | Organisers | `seating/core/Policies.html` |
+| Club settings | `/organiser/club` | Organise | Organisers | `game-nights/core/ClubSettings.dc.html` |
+| Policies (the club's) | `/organiser/placement-rules` | Club settings | Organisers | `seating/core/Policies.html` |
+| Members | `/organiser/members` | Organise | Organisers | `membership/core/Members.dc.html`, `MembersLayout.dc.html` |
+| Audit trail | `/organiser/audit` | Organise | Organisers | `membership/core/AuditTrail.dc.html` |
+| Admin | `/admin` | Home | System admins | `shared/OrganiserPhone.dc.html` (phone) |
+| Theme | `/admin/theme` | Admin | System admins | `hosts/core/AdminTheme.dc.html` |
+| Email | `/admin/email` | Admin | System admins | `notifications/core/AdminEmail.dc.html` |
+| Import | `/admin/import` | Admin | System admins | `membership/core/AdminImport.dc.html` |
+| Export | `/admin/export` | Admin | System admins | `membership/core/AdminExport.dc.html` |
+| Backups | `/admin/backups` | Admin | System admins | `membership/core/AdminBackups.dc.html` |
+| System admins | `/admin/people` | Admin | System admins | `membership/core/AdminSystemAdmins.html`, `AdminSystemAdminsLastAdmin.html` |
+
+Notice, Not found and Error (`/notice/{code}`, `/not-found`, `/error`) are system responses, not pages.
+
+## Page parts
+
+A page part is not a page. Page parts are where extensions plug in: each is filled by the extension the club,
+series or night chooses for that slot.
+
+| Page part | On | Slot |
+|---|---|---|
+| Host games | Night page | Selection › Game offering (Host picks) |
+| Your picks and the Pick, OK and Not for me marks | My picks | Selection › Participant choice (Ranked choice), Selection › Modes (Democracy) |
+| Table building | Build tables | Seating › Table building (By hand, Borda, STV) |
+| Analyses | Build tables | Seating › Analyses (Demand vs seats, Forecast tables) |
+| Placement rules | Policies | Seating › Placement rules |
+| Channels | Notifications, Email | Notifications › Channels (Email, Web push) |
+| Sign in | Home, My account | People › Sign in |
+
+Shared parts used on many pages, with no slot: navigation, footer, save bar, compact list, filter sheet, game card.

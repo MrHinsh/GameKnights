@@ -1,5 +1,7 @@
 # Club import (tools)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 A club that already runs its nights in a Google Sheet has years of history: who hosted, which games ran and who played them. These scripts turn those sheets into one club data file. The file with real names is what a club imports when it goes live; the anonymised file made from it is the test and demo scenario.
