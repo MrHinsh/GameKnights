@@ -40,3 +40,5 @@ Key `gk:{clubHost}:{page}:{choice}`; value a small JSON object (switch tab, filt
 | `at` | time | when it was last changed |
 
 The picks read (`GET /api/n/{link}/nights/{id}/ballots/{person}`, `GET /api/me/nights/{id}/ballot`) and `get_my_picks` return `rememberedOk` and `rememberedNo` for games the night offers with no mark or rank on the member's ballot, to that member alone (signed in, or the name this browser remembers). The night's ballot is unchanged until the member saves.
+
+When a name is merged into an account (FR-006a) its remembered marks move to the account; where both marked the same game the later mark is kept (the account's on a tie), and the merge record keeps the other whole, so undoing the merge puts every mark back.

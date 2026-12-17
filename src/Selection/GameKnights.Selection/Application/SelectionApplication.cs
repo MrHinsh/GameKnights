@@ -29,6 +29,7 @@ public interface ISelectionRepository
     /// <summary>The person's remembered OK and Not for me marks, one per game (FR-101-12).</summary>
     Task<IReadOnlyList<RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct);
     void AddRememberedMark(RememberedMark mark);
+    void RemoveRememberedMark(RememberedMark mark);
     /// <summary>Nominations the person hosts or brings a copy for, on every game night.</summary>
     Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct);
     void AddBallot(Ballot ballot);
@@ -735,7 +736,20 @@ public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeReco
             HostCall.Repoint(n, e.From, e.To);
         }
 
-        records.Add(e.From, e.To, JsonSerializer.Serialize(new MergedSelection(moved, lost, nominations), MergeJson.Options), clock.GetUtcNow());
+        // The name's last OK and Not for me marks go with it (FR-101-12); the later of two on one game is kept.
+        var (moveMarks, loseMarks) = RememberedMark.Merge(await repo.GetRememberedMarksAsync(e.From, cancellationToken), await repo.GetRememberedMarksAsync(e.To, cancellationToken));
+        var lostMarks = loseMarks.Select(m => m.Snapshot()).ToList();
+        foreach (var m in loseMarks)
+        {
+            repo.RemoveRememberedMark(m);
+        }
+
+        foreach (var m in moveMarks)
+        {
+            m.Repoint(e.To);
+        }
+
+        records.Add(e.From, e.To, JsonSerializer.Serialize(new MergedSelection(moved, lost, nominations, [.. moveMarks.Select(m => m.Id)], lostMarks), MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
@@ -773,6 +787,26 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
             }
         }
 
+        var movedMarks = kept.MovedMarks ?? [];
+        var accountMarks = await repo.GetRememberedMarksAsync(e.Account, cancellationToken);
+        foreach (var m in accountMarks.Where(m => movedMarks.Contains(m.Id)))
+        {
+            m.Repoint(e.NameOnly);
+        }
+
+        // A lost mark comes back unless its person has marked that game again since.
+        var nameOnlyGames = (await repo.GetRememberedMarksAsync(e.NameOnly, cancellationToken)).Select(m => m.GameId)
+            .Concat(accountMarks.Where(m => movedMarks.Contains(m.Id)).Select(m => m.GameId)).ToHashSet();
+        var accountGames = accountMarks.Where(m => !movedMarks.Contains(m.Id)).Select(m => m.GameId).ToHashSet();
+        foreach (var s in kept.LostMarks ?? [])
+        {
+            var games = s.Person == e.NameOnly.Value ? nameOnlyGames : accountGames;
+            if (games.Add(new GameId(s.Game)))
+            {
+                repo.AddRememberedMark(RememberedMark.Restore(s));
+            }
+        }
+
         record.UndoneAt = clock.GetUtcNow();
         await repo.SaveAsync(cancellationToken);
     }
@@ -780,5 +814,6 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
 
 public sealed record NominationPeople(Guid Id, Guid Host, Guid CopyOwner);
 
-/// <summary>What a merge did in Selection: ballots moved, ballots that lost a clash (kept whole) and nominations repointed.</summary>
-public sealed record MergedSelection(IReadOnlyList<Guid> MovedBallots, IReadOnlyList<BallotSnapshot> LostBallots, IReadOnlyList<NominationPeople> Nominations);
+/// <summary>What a merge did in Selection: ballots moved, ballots that lost a clash (kept whole), nominations repointed, and remembered marks moved or lost (kept whole).</summary>
+public sealed record MergedSelection(IReadOnlyList<Guid> MovedBallots, IReadOnlyList<BallotSnapshot> LostBallots, IReadOnlyList<NominationPeople> Nominations,
+    IReadOnlyList<Guid>? MovedMarks = null, IReadOnlyList<RememberedMarkSnapshot>? LostMarks = null);

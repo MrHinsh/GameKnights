@@ -40,6 +40,43 @@ public sealed class RememberedMark
         return true;
     }
 
+    /// <summary>A merged name's mark becomes its account's (FR-006a).</summary>
+    public void Repoint(PersonId to) => PersonId = to;
+
+    public RememberedMarkSnapshot Snapshot() => new(Id, PersonId.Value, GameId.Value, Mark, At);
+
+    public static RememberedMark Restore(RememberedMarkSnapshot s) =>
+        new() { Id = s.Id, PersonId = new PersonId(s.Person), GameId = new GameId(s.Game), Mark = s.Mark, At = s.At };
+
+    /// <summary>
+    /// A name merged into an account: the name's marks move to the account. Where both marked the same game the later
+    /// mark is kept, the account's on a tie; the other one is lost, for the merge record to keep whole.
+    /// </summary>
+    public static (IReadOnlyList<RememberedMark> Move, IReadOnlyList<RememberedMark> Lose) Merge(IEnumerable<RememberedMark> from, IEnumerable<RememberedMark> to)
+    {
+        var account = to.ToDictionary(m => m.GameId);
+        var move = new List<RememberedMark>();
+        var lose = new List<RememberedMark>();
+        foreach (var m in from)
+        {
+            if (!account.TryGetValue(m.GameId, out var theirs))
+            {
+                move.Add(m);
+            }
+            else if (m.At > theirs.At)
+            {
+                move.Add(m);
+                lose.Add(theirs);
+            }
+            else
+            {
+                lose.Add(m);
+            }
+        }
+
+        return (move, lose);
+    }
+
     /// <summary>
     /// What a ballot's marks change in the remembered ones: each game marked OK or Not for me on the ballot is remembered
     /// with that mark; a game left unmarked or ranked keeps what was remembered.
@@ -58,3 +95,6 @@ public sealed class RememberedMark
         return (carried.Where(r => r.Mark == Mark.Ok).Select(r => r.GameId).ToList(), carried.Where(r => r.Mark == Mark.No).Select(r => r.GameId).ToList());
     }
 }
+
+/// <summary>A remembered mark whole, kept by a merge record so an undo can put it back.</summary>
+public sealed record RememberedMarkSnapshot(Guid Id, Guid Person, Guid Game, Mark Mark, DateTimeOffset At);

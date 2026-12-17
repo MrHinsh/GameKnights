@@ -183,6 +183,8 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
 
     public void AddRememberedMark(RememberedMark mark) => db.RememberedMarks.Add(mark);
 
+    public void RemoveRememberedMark(RememberedMark mark) => db.RememberedMarks.Remove(mark);
+
     public async Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) =>
         await db.Nominations.Where(n => n.HostPersonId == person || n.CopyOwnerPersonId == person).ToListAsync(ct);
 
