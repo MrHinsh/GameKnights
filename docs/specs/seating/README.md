@@ -9,6 +9,12 @@ the table building strategies (By hand, Borda, STV); the placement rules people 
 in what order at each level, and each rule's own data such as the keep-apart pairs; the table analyses; the tables
 CSV and the print view. It is the only system that writes seats, and it works out each game's points.
 
+A night runs from what it opened with: Build tables reads the night's own strategy from GameNights (else By hand,
+never the club's live default) and the night's own policy list, frozen when it opened. Each kept draft stores the
+keep-apart pairs and newcomers it was built with (`SeatingSnapshot.RuleData` in the proposals JSON), and merges
+repoint them. Its upgrade step `FreezeOpenNightPolicies` gives nights opened before freezing their list, once, at
+start-up.
+
 Not here: players claiming their own seats, swaps and moves by players, the Fairness rule and "Prefer tables of
 four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
 

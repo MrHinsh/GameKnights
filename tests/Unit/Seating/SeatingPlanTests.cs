@@ -1,5 +1,6 @@
 using GameKnights.Seating.Domain;
 using GameKnights.SharedKernel;
+using Microsoft.EntityFrameworkCore;
 
 namespace GameKnights.Tests.Unit.Seating;
 
@@ -196,5 +197,79 @@ public class SeatingPlanTests
         plan.Seat(Ben, 1);
 
         Assert.Equal("too-many-seated", plan.OverrideTable(1, HostW, 2, 2)!.Code);
+    }
+}
+
+/// <summary>
+/// #55 WP1 (FR-005; data-model.md Proposal.Snapshot): a proposal keeps the rule data it was built with in the plan's
+/// proposals JSON, as Snapshot.RuleData.KeepApart and Newcomers; a proposal stored before has none.
+/// </summary>
+public sealed class ProposalSnapshotStorageTests : IDisposable
+{
+    private readonly Microsoft.Data.Sqlite.SqliteConnection _connection = new("Data Source=:memory:");
+
+    public ProposalSnapshotStorageTests() => _connection.Open();
+
+    public void Dispose() => _connection.Dispose();
+
+    private GameKnights.Seating.Data.SeatingDbContext Db()
+    {
+        var db = new GameKnights.Seating.Data.SeatingDbContext(
+            Microsoft.EntityFrameworkCore.SqliteDbContextOptionsBuilderExtensions.UseSqlite(
+                new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<GameKnights.Seating.Data.SeatingDbContext>(), _connection).Options);
+        db.Database.EnsureCreated();
+        return db;
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_proposals_rule_data_round_trips_through_the_stored_json()
+    {
+        var night = GameNightId.New();
+        var (a, b, c) = (PersonId.New(), PersonId.New(), PersonId.New());
+        var data = new ProposalRuleData([new GameKnights.Seating.Contracts.KeepApartPairDto(Guid.NewGuid(), a, b)], [c]);
+        await using (var db = Db())
+        {
+            var plan = SeatingPlan.Start(night);
+            plan.Keep("Borda", null, 1, DateTimeOffset.UnixEpoch, new GameKnights.Seating.Contracts.TableProposal([], null), new SeatingSnapshot(data));
+            plan.Keep("ByHand", null, 1, DateTimeOffset.UnixEpoch, new GameKnights.Seating.Contracts.TableProposal([], null));
+            db.Plans.Add(plan);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using (var db = Db())
+        {
+            var select = $"SELECT Proposals AS Value FROM \"{db.Model.FindEntityType(typeof(SeatingPlan))!.GetTableName()}\"";
+            var json = await db.Database.SqlQueryRaw<string>(select).SingleAsync(Ct);
+            Assert.Contains("\"Snapshot\":{\"RuleData\":{\"KeepApart\":[", json, StringComparison.Ordinal);
+            Assert.Contains("\"Newcomers\":[\"" + c.Value, json, StringComparison.Ordinal);
+
+            var stored = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Plans, Ct);
+            var kept = stored.Proposals[0].Snapshot!.RuleData;
+            Assert.Equal(data.KeepApart, kept.KeepApart);
+            Assert.Equal(data.Newcomers, kept.Newcomers);
+            Assert.Null(stored.Proposals[1].Snapshot);
+        }
+    }
+
+    [Fact]
+    public async Task A_proposal_stored_before_rule_data_was_kept_reads_with_none()
+    {
+        await using (var db = Db())
+        {
+            db.Plans.Add(SeatingPlan.Start(GameNightId.New()));
+            await db.SaveChangesAsync(Ct);
+            var table = db.Model.FindEntityType(typeof(SeatingPlan))!.GetTableName();
+            var update = $"UPDATE \"{table}\" SET Proposals = {{0}}";
+            var old = $"[{{\"Id\":\"{Guid.NewGuid()}\",\"Strategy\":\"Borda\",\"GamesToRun\":null,\"Seed\":1,\"At\":\"2026-12-01T00:00:00+00:00\",\"Tables\":[],\"Warnings\":[],\"Adopted\":false}}]";
+            await db.Database.ExecuteSqlRawAsync(update, [old], Ct);
+        }
+
+        await using (var db = Db())
+        {
+            var stored = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Plans, Ct);
+            Assert.Null(Assert.Single(stored.Proposals).Snapshot);
+        }
     }
 }

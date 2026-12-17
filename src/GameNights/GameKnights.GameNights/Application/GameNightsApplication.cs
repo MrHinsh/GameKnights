@@ -172,6 +172,9 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
         return (await nights.GetCurrentAsync(today, ct))?.ToDto(clock.GetUtcNow());
     }
 
+    public async Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) =>
+        (await nights.GetOpenAsync(ct)).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
+
     public async Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct)
     {
         var today = await TodayAsync(ct);

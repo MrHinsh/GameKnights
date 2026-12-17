@@ -304,6 +304,33 @@ public class BoundaryTests
         Assert.True(stray.Count == 0, $"{ApiClient} holds {string.Join(", ", stray)}; move each to its capability's Contracts.");
     }
 
+    /// <summary>
+    /// #55 WP1 (SC-004): a night builds from its own strategy, so no Seating code reads the club's default table
+    /// building strategy. Other club settings (the newcomer nights) may still be read.
+    /// </summary>
+    [Fact]
+    public void Seating_never_reads_the_clubs_default_table_building_strategy()
+    {
+        var readers = OurAssemblies()
+            .Where(n => n == "GameKnights.Seating" || n.StartsWith("GameKnights.Seating.", StringComparison.Ordinal))
+            .SelectMany(n =>
+            {
+                using var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, n + ".dll"));
+                return AllTypes(module.Types)
+                    .SelectMany(t => t.Methods.Where(m => m.HasBody)
+                        .Where(m => m.Body.Instructions.Any(i => i.Operand is Mono.Cecil.MethodReference called
+                            && called.Name == "get_TableBuilding"
+                            && called.DeclaringType.FullName == "GameKnights.Membership.Contracts.ClubSettingsDto"))
+                        .Select(m => $"{n}: {t.FullName}.{m.Name}"))
+                    .ToList();
+            })
+            .ToList();
+        Assert.True(readers.Count == 0, $"Seating reads ClubSettingsDto.TableBuilding in {string.Join(", ", readers)}; a night builds with its own strategy, else By hand.");
+
+        static IEnumerable<Mono.Cecil.TypeDefinition> AllTypes(IEnumerable<Mono.Cecil.TypeDefinition> types) =>
+            types.SelectMany(t => AllTypes(t.NestedTypes).Prepend(t));
+    }
+
     [Fact]
     public void Shared_kernel_references_nothing_of_ours()
     {

@@ -14,8 +14,14 @@ One workspace for the organiser, at `/organiser/build-tables`.
   table with its host seated. Unticking removes the table and its people return to Not seated.
 - **Voters.** For any game: everyone who voted for it, with their rank or OK mark and their teach answer, and
   whether they are seated. People can be seated from this list ("Who wants this").
-- **Methods.** By hand, Borda and STV. With no tables yet, a method's draft becomes the tables. With tables, a
-  method shows a preview on the cards to use or undo; kept drafts can be compared.
+- **Methods.** By hand, Borda and STV. Build tables opens on the night's own method, fixed when the night opened;
+  if the night has none, or names one the club no longer offers, it opens on By hand. The club's default method is
+  never read for a night that is already open. With no tables yet, a method's draft becomes the tables. With tables,
+  a method shows a preview on the cards to use or undo; kept drafts can be compared.
+- **What a kept draft remembers.** Each kept draft stores the keep-apart pairs and the newcomers (as worked out then)
+  it was built with, so its tables and analyses never change when pairs, newcomer marks or the newcomer-nights limit
+  change later; the next draft is built with the change. A draft kept before this was stored reads them as they are
+  now.
 - **Games to run and points.** The organiser sets how many games run and can change the night's points per rank.
 - **Changes by hand.** Seat, move and unseat people with "Seat X at…", by dragging on a desktop, or with one click
   from Not seated into the focused table. Add a table, swap a table's game, set a table's teaching and tutorial
@@ -53,11 +59,16 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - Organisers turn each policy on or off, order them and change their settings (the heavy-game weight limit).
 - A trail at the top, Club → Series → Nights (or This night), shows which level the page is for and links to the others. Series lists a Policies link for each series; Night control has "Night policies".
 - "Manage pairs" expands in place to add and remove keep-apart pairs; pairs save at once.
-- A series or a night can have its own list at its own address, or follow the level above. A night that differs
-  can go back with "Use the club's policies" on Build tables.
+- A series or a night can have its own list at its own address, or follow the level above. When a night opens it
+  takes its series' (else the club's) list as it is then, with each policy's settings, as its own: a later club or
+  series change reaches only nights opened after it. An organiser can still change an open night's own list, and a
+  night that differs can go back with "Use the club's policies" on Build tables.
+- Nights already open before nights froze their list are given one once, at start-up, by the upgrade step
+  `FreezeOpenNightPolicies` (only those with none; running it again changes nothing).
 - On Build tables each seat shows its warnings (hard rules) and hints (soft rules). An organiser can seat someone
   against a rule; the seat keeps its warning and the audit trail names the rule.
-- Keep-apart pairs follow a person who is merged into another record.
+- Keep-apart pairs, and the pairs and newcomers each kept draft stored, follow a person who is merged into another
+  record; undoing the merge puts them back as they were.
 
 ## Newcomers
 
@@ -68,7 +79,8 @@ Seating works out who is new for a night from Membership's marks and the night c
 
 Demand vs seats (votes for each game against the seats a draft gives it) and Forecast tables (what the tables would
 look like on the votes so far) are served by `GET …/seating/analyses` and `get_table_analyses`. They never change
-the tables. There is no screen for them.
+the tables. A kept draft is analysed with the rule data it stored; the draft with the rule data as it is now. There is no
+screen for them.
 
 ## Print and CSV
 

@@ -49,7 +49,8 @@ public sealed class SeatingOptions(OptionRegistry<ITableBuildingStrategy> strate
 public sealed class ArrangeSeating(
     ISeatingRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection, SeatingOptions options, TimeProvider clock,
     IManagePlacementRules? placement = null,
-    ILockPhases? phaseLock = null)
+    ILockPhases? phaseLock = null,
+    IProposalRuleData? ruleData = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -196,29 +197,39 @@ public sealed class ArrangeSeating(
             : runs.Propose(input with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
         var analyses = chosen.Analyses ?? [];
 
-        DraftAnalysesDto Analyse(Guid? proposal, string by, IReadOnlyList<TableDto> draft) => new(proposal, by,
-            analyses.Select(a => new TableAnalysisDto(a.Name, a.Description.Name, a.Analyse(new TableAnalysisInput(input, draft, forecast)))).ToList());
+        // A proposal is analysed with the rule data it was built with (#55, FR-005); one built before reads it as it
+        // is now, as is the draft.
+        async Task<DraftAnalysesDto> AnalyseAsync(Guid? proposal, string by, IReadOnlyList<TableDto> draft, SeatingSnapshot? built)
+        {
+            var with = built is not null && ruleData is { } rules
+                ? input with { Rules = await rules.ForNightAsync(night, input.Ballots, built.RuleData, ct) }
+                : input;
+            return new(proposal, by,
+                analyses.Select(a => new TableAnalysisDto(a.Name, a.Description.Name, a.Analyse(new TableAnalysisInput(with, draft, forecast)))).ToList());
+        }
 
-        return Result<TableAnalysesDto>.Ok(new TableAnalysesDto(night,
-        [
-            Analyse(null, "Draft", plan.DraftView),
-            .. plan.Proposals.Select(p => Analyse(p.Id, p.Strategy, p.Tables)),
-        ]));
+        List<DraftAnalysesDto> drafts = [await AnalyseAsync(null, "Draft", plan.DraftView, null)];
+        foreach (var p in plan.Proposals)
+        {
+            drafts.Add(await AnalyseAsync(p.Id, p.Strategy, p.Tables, p.Snapshot));
+        }
+
+        return Result<TableAnalysesDto>.Ok(new TableAnalysesDto(night, drafts));
     }
 
     /// <summary>The default strategy for slice 1 (FR-019): By hand; Borda is offered.</summary>
     public const string DefaultStrategy = "ByHand";
 
     /// <summary>
-    /// The strategy Build tables opens with: the night's own (chosen when it was set up, T070, T100), else the
-    /// club's default (board 11), whichever is offered; else By hand.
+    /// The strategy Build tables opens with: the night's own (fixed when it opened, T070, T100, #55) when the club
+    /// offers it, else By hand. The club's default is never read here: a later change to it reaches only nights
+    /// opened after it.
     /// </summary>
     private async Task<string> NightStrategyAsync(GameNightId night, IEnumerable<ITableBuildingStrategy> offered, CancellationToken ct)
     {
         var list = offered.ToList();
         string? Offered(string? name) => list.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
         return Offered((await nights.GetAsync(night, ct))?.TableBuilding)
-            ?? Offered((await membership.GetClubSettingsAsync(ct)).TableBuilding)
             ?? DefaultStrategy;
     }
 
@@ -418,7 +429,9 @@ public sealed class ArrangeSeating(
             var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
             var now = clock.GetUtcNow();
             var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = games, Seed = seed });
-            var kept = plan.Keep(option.Name, games, seed, now, proposal);
+            // The proposal keeps the rule data it was built with, so its analyses never move (#55, FR-005).
+            var snapshot = ruleData is { } rules ? new SeatingSnapshot(await rules.RuleDataAsync(night, ct)) : null;
+            var kept = plan.Keep(option.Name, games, seed, now, proposal, snapshot);
             warnings = proposal.Warnings ?? [];
             if (adopt && plan.Draft.Count == 0)
             {
