@@ -110,7 +110,7 @@ public class NavigationTests(RunningApp app)
 
         // A night they aren't coming to yet: one click, and their row is marked "(you)".
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        var other = await page.Locator("article").Filter(new() { HasText = "You're not signed up" }).Locator("a[href*='/nights/']").First.GetAttributeAsync("href");
+        var other = await page.Locator("article").Filter(new() { Has = page.Locator(".nl-im-coming") }).Locator("a.nl-open").First.GetAttributeAsync("href");
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);

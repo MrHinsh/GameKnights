@@ -135,7 +135,7 @@ public class NightsListComingTests(RunningApp app)
         var card = page.GetByRole(AriaRole.Article).Nth(1);
         await card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^I'm coming: ") }).ClickAsync();
 
-        await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "Your name first" }), "Sheetcomer");
+        await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "What's your name?" }), "Sheetcomer");
         await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
         await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
         await Assertions.Expect(card).Not.ToContainTextAsync("You're coming ✓");

@@ -406,14 +406,16 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToBeVisibleAsync();
         var first = page.GetByRole(AriaRole.Article, new() { Name = When(nights[0]) });
-        await Assertions.Expect(first).ToContainTextAsync("Next night");
-        await Assertions.Expect(first).ToContainTextAsync(new Regex("Voting open · (closes|until)"));
-        await Assertions.Expect(first).ToContainTextAsync("signed up");
+        // Board 17c: a tag, the date, "[Venue], 19:00 · n coming", then "I'm coming" and "Open night"; no Help box or phase pills.
+        await Assertions.Expect(first).ToContainTextAsync(new Regex("Open now|Next night"));
+        await Assertions.Expect(first).ToContainTextAsync(new Regex(", \\d\\d:\\d\\d · \\d+ coming"));
+        await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = $"I'm coming: {When(nights[0])}" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToHaveCountAsync(0);
         var second = page.GetByRole(AriaRole.Article, new() { Name = When(nights[1]) });
-        await Assertions.Expect(second).ToContainTextAsync(new Regex("Host call open · (closes|until)"));
+        await Assertions.Expect(second).Not.ToContainTextAsync("Host call open");
         await Shot(page, $"nights-{width}.png");
 
-        await second.GetByRole(AriaRole.Link, new() { Name = When(nights[1]) }).ClickAsync();
+        await second.GetByRole(AriaRole.Link, new() { Name = $"Open night: {When(nights[1])}" }).ClickAsync();
         await page.WaitForURLAsync(new Regex($"/nights/{nights[1].Id.Value}$"));
     }
 

@@ -42,8 +42,8 @@ else
         <p class="nl-toast">@said <button type="button" class="link" disabled="@Busy" @onclick="Undo">Undo</button></p>
     }
 
-    <BottomSheet Title="Your name first" @bind-Open="NameSheet">
-        <p>No account needed. Give your name once and this browser remembers you; then you're signed up@(ComingTo is { } c ? $" for {NightName(c)}" : "").</p>
+    <BottomSheet Title="What's your name?" @bind-Open="NameSheet">
+        <p class="help">So the club knows who's coming. First name and surname initial is fine.</p>
         <JoinName Id="comingname" Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
     </BottomSheet>
 
@@ -61,11 +61,6 @@ else
     var now = Clock.GetLocalNow().DateTime;
     var active = Nights.Nights.Where(n => n.IsActive(now)).ToList();
     var later = Nights.Nights.Where(n => !n.IsActive(now)).ToList();
-    <p class="help" role="note"><strong>Help:</strong> @(active.Count > 1
-        ? "More than one night is open right now, so here they all are, the soonest first. Open a night to sign up, offer games or vote."
-        : active.Count == 0 && Nights.Nights.Count > 0
-            ? "No night is open right now. The next one is at the top, with when it opens."
-            : "Every scheduled night, the soonest first. Open a night to sign up, offer games or vote.")</p>
 
     @if (Nights.Nights.Count == 0)
     {
@@ -175,52 +170,41 @@ else
     private RenderFragment Card(AttendeeNightView n, bool next) => __builder =>
     {
         var coming = Who is { } me && n.RegisteredIds.Contains(me);
-        var hosting = Who is { } h && (n.HostIds?.Contains(h) ?? false);
         var href = $"/n/{Link}/nights/{n.GameNightId}";
+        @* Board 17c: a tag, the date, "[Venue], 19:00 · n coming · Voting closes …", then "I'm coming" and "Open night", or,
+           once coming, "You're coming ✓" and "Pick your games →". A night not open yet says when it opens, with no button. *@
         <article class="nl-card @(next ? "next" : null)" aria-label="@NightName(n)">
             <div class="nl-card-body">
-                @if (next)
+                @if (n.IsActive(Clock.GetLocalNow().DateTime))
                 {
-                    <p class="eyebrow">Next night</p>
+                    <span class="nl-tag">Open now</span>
                 }
-                <h3>@n.Date.ToString("dddd") <span class="date">@n.Date.ToString("d MMMM")</span>@if (n.Name is { Length: > 0 } title) {<span class="kind"> · @title</span>}</h3>
-                <p class="where">@n.StartTime.ToString("HH:mm")–@n.ClosingTime.ToString("HH:mm") · @n.Venue</p>
+                else if (next)
+                {
+                    <span class="nl-tag next">Next night</span>
+                }
+                <h3>@n.Date.ToString("ddd d MMM")@if (n.Name is { Length: > 0 } title) {<span class="kind"> · @title</span>}</h3>
                 @if (n.Cancelled)
                 {
-                    <div class="pills"><span class="pill dark">Cancelled</span></div>
+                    <p class="meta"><span class="pill dark">Cancelled</span></p>
                 }
                 else if (n.NotOpenYet)
                 {
-                    <p class="opens" data-next-opens>Not open yet — opens @(n.OpensAt is { } opens ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm") : "soon"), when the Host call starts.</p>
+                    <p class="meta" data-next-opens>Opens @(n.OpensAt is { } opens ? opens.ToLocalTime().ToString("ddd d MMM, HH:mm") : "soon")</p>
                 }
                 else
                 {
-                    <div class="pills">
-                        <span class="pill @PhaseClass(n)">@PhaseText(n)</span>
-                        <span class="fact">@n.Registered signed up</span>
-                        @if (hosting)
-                        {
-                            <span class="pill p3">You're hosting</span>
-                        }
-                        else if (coming)
-                        {
-                            <span class="pill p1">You're signed up</span>
-                        }
-                        else if (Who is not null)
-                        {
-                            <span class="fact">You're not signed up</span>
-                        }
-                    </div>
+                    <p class="meta">@n.Venue, @n.StartTime.ToString("HH:mm") · @n.Registered coming@(VotingCloses(n) is { } closes ? $" · {closes}" : "")</p>
                 }
             </div>
-            <div class="nl-card-actions">
-                @if (!n.Cancelled && !n.NotOpenYet)
-                {
+            @if (!n.Cancelled && !n.NotOpenYet)
+            {
+                <div class="nl-card-actions">
                     @* "I'm coming" on each open night (board 17c, FR-313-1): one tap signs up through the existing operation. *@
                     @if (coming)
                     {
-                        <span class="nl-coming" data-coming>You're coming ✓</span>
-                        <a class="button" href="@href" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
+                        <button type="button" class="nl-coming" disabled data-coming>You're coming ✓</button>
+                        <a class="button primary" href="@href" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
                     }
                     else if (n.Capacity is { } cap && n.Registered >= cap)
                     {
@@ -229,37 +213,17 @@ else
                     else
                     {
                         <button type="button" class="primary nl-im-coming" disabled="@Busy" aria-label="@($"I'm coming: {NightName(n)}")" @onclick="() => ImComing(n)">I'm coming</button>
+                        <a class="link nl-open" href="@href" aria-label="@($"Open night: {NightName(n)}")">Open night</a>
                     }
-                }
-                <a class="button @(coming || n.NotOpenYet || n.Cancelled ? "primary" : null)" href="@href" aria-label="@($"{(n.NotOpenYet ? "See this night" : "Open this night")}: {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
-            </div>
+                </div>
+            }
         </article>
     };
 
+    /// <summary>"Voting closes Sun 20:00" while Voting is open with a close time (board 17c).</summary>
+    private static string? VotingCloses(AttendeeNightView n) =>
+        n.CurrentPhase is { Kind: "Voting", State: "Open", ClosesAt: { } c } ? $"Voting closes {c.ToLocalTime():ddd HH:mm}" : null;
     private static string NightName(AttendeeNightView n) => n.Date.ToString("dddd d MMMM") + (n.Name is { Length: > 0 } t ? $" · {t}" : "");
-
-    private static string PhaseClass(AttendeeNightView n) => n.TablesPublished ? "dark" : n.CurrentPhase?.State == "Open" ? "p2" : "";
-
-    /// <summary>One phase per night: what is open and when it closes (board 17).</summary>
-    private static string PhaseText(AttendeeNightView n)
-    {
-        if (n.TablesPublished)
-        {
-            return "Tables published";
-        }
-        var p = n.CurrentPhase;
-        if (p is null)
-        {
-            return "Scheduled";
-        }
-        var name = p.Kind == "Voting" ? "Voting" : "Host call";
-        return p.State switch
-        {
-            "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd HH:mm}" : "until an organiser closes it"),
-            "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd HH:mm}" : "soon"),
-            _ => "Voting closed",
-        };
-    }
 
     /// <summary>"I'm coming" on a card (board 17c): a known viewer signs up at once; a browser with no name gives it first, in a sheet.</summary>
     private async Task ImComing(AttendeeNightView n)
@@ -285,7 +249,7 @@ else
         JustCame = n.GameNightId;
         await Reload();
         Status = n.VotingOpen || n.HostCallOpen
-            ? $"You're coming on {NightName(n)}."
+            ? $"{MyName ?? "You"}, you're coming on {n.Date:ddd d MMM}."
             : $"You're coming on {NightName(n)}. Voting has closed; you'll be seated with what's left.";
         return null;
     });
@@ -349,7 +313,7 @@ else
 
             JustCame = night.GameNightId;
             await Reload();
-            Status = $"You're coming on {NightName(night)}.";
+            Status = $"{MyName ?? "You"}, you're coming on {night.Date:ddd d MMM}.";
         }
 
         return null;

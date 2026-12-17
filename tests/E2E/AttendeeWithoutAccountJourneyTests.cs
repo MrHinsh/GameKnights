@@ -60,8 +60,8 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await WaitUntilLive(page);
         await Assertions.Expect(page.GetByText("You're Rowan on this device.")).ToBeVisibleAsync();
-        await Assertions.Expect(Card(page, first)).ToContainTextAsync("You're signed up");
-        await Assertions.Expect(Card(page, second)).ToContainTextAsync("You're signed up");
+        await Assertions.Expect(Card(page, first)).ToContainTextAsync("You're coming ✓");
+        await Assertions.Expect(Card(page, second)).ToContainTextAsync("You're coming ✓");
 
         // Host on the second night (host call open) from its page, with a BGG search, no account.
         await page.GotoAsync(app.BaseUrl + NightPath(second));

@@ -1432,11 +1432,16 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .nl-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
 .nl-card-actions > * { max-width: 100%; }
 .nl-im-coming { min-height: 48px; padding: 0 1.4rem; font-weight: 700; }
-.nl-coming { font-weight: 700; color: var(--ok); }
+.nl-coming { min-height: 48px; padding: 0 1.2rem; font-weight: 700; background: var(--ok); color: var(--accent-ink); border-color: var(--ok); opacity: 1; }
+.nl-tag { display: inline-block; align-self: flex-start; width: fit-content; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+.nl-card-actions .nl-coming[disabled] { opacity: 1; cursor: default; }
+.nl-tag.next { background: var(--surface-2); color: var(--ink); }
+.nl-card .meta { margin: .2rem 0 0; color: var(--ink-muted); font-size: .9rem; }
+.nl-open { flex: none; align-self: center; min-height: 44px; display: inline-flex; align-items: center; }
 .nl-toast { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .9rem; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
 @media (max-width: 40rem) {
   .nl-card-actions { flex-basis: 100%; }
-  .nl-card-actions .button, .nl-card-actions button { flex: 1 1 100%; justify-content: center; }
+  .nl-card-actions .button, .nl-card-actions button { flex: 1 1 auto; justify-content: center; }
 }
 
 .st-m-short { display: none; }
