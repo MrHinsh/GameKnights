@@ -11,21 +11,6 @@ public class MessageRulesTests
 {
     private static readonly PersonId Ann = PersonId.New(), Ben = PersonId.New(), Cat = PersonId.New();
 
-    [Theory]
-    [InlineData(PhaseKind.HostCall, false, MessageKind.NominationsOpen)]
-    [InlineData(PhaseKind.Voting, false, MessageKind.VotingOpen)]
-    [InlineData(PhaseKind.Voting, true, MessageKind.VotingClosesSoon)]
-    public void Each_phase_message_has_its_kind(PhaseKind phase, bool closingSoon, MessageKind expected)
-    {
-        Assert.Equal(expected, MessageRules.ForPhase(phase, closingSoon));
-    }
-
-    [Fact]
-    public void Nominations_closing_soon_sends_nothing()
-    {
-        Assert.Null(MessageRules.ForPhase(PhaseKind.HostCall, closingSoon: true));
-    }
-
     [Fact]
     public void The_first_publish_tells_people_tables_are_published_and_later_ones_that_their_seat_changed()
     {

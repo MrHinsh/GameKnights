@@ -28,22 +28,24 @@ public class ClosePhasesOnTablesPublishedTests
     public ClosePhasesOnTablesPublishedTests()
     {
         _membership.Roles[_organiser] = RoleDto.Organiser;
-        _handler = new ClosePhasesWhenTablesPublished(new LockPhases(_repo, _clock));
+        _handler = new ClosePhasesWhenTablesPublished(new LockPhases(_repo, Phases, _clock));
         _advance = new AdvanceDuePhases(_repo, _clock);
     }
+
+    private NightPhaseList Phases => DemocracyPhases.List(_repo, _membership, _clock);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private DateTimeOffset Now => _clock.GetUtcNow();
 
-    private Phase HostCall => _repo.Phases.Single(p => p.Kind == PhaseKind.HostCall);
-    private Phase Voting => _repo.Phases.Single(p => p.Kind == PhaseKind.Voting);
+    private Phase HostCall => _repo.Phases.Single(p => p.Kind == "HostCall");
+    private Phase Voting => _repo.Phases.Single(p => p.Kind == "Voting");
 
     private async Task OpenWithVotingOpen()
     {
-        await new SetUpPhases(_repo).HandleAsync(
+        await new SetUpPhases(_repo, Phases).HandleAsync(
             new GameNightOpened(_night, new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 6, null, []) { OccurredAt = Now }, Ct);
-        await new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock)).CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock, Phases)).CloseAsync(_night, "HostCall", _organiser, Ct);
         await _advance.AdvanceAsync(Ct);
         _repo.Events.Events.Clear();
     }
@@ -62,14 +64,14 @@ public class ClosePhasesOnTablesPublishedTests
         Assert.Equal(PhaseState.Closed, Voting.StateAt(Now));
         Assert.True(Voting.Locked);
         Assert.True(HostCall.Locked);
-        Assert.Single(_repo.Events.Events.OfType<PhaseChanged>(), e => e.Kind == PhaseKindDto.Voting && e.Change == "Closed" && e.Actor == _organiser);
+        Assert.Single(_repo.Events.Events.OfType<PhaseChanged>(), e => e.Kind == "Voting" && e.Change == "Closed" && e.Actor == _organiser);
     }
 
     [Fact]
     public async Task Closes_even_when_seating_has_already_locked_the_phases()
     {
         await OpenWithVotingOpen();
-        await new LockPhases(_repo).LockAsync(_night, Ct);
+        await new LockPhases(_repo, Phases).LockAsync(_night, Ct);
 
         await Publish();
 
@@ -79,7 +81,7 @@ public class ClosePhasesOnTablesPublishedTests
     [Fact]
     public async Task An_open_host_call_and_voting_not_yet_open_both_close_and_voting_is_never_announced()
     {
-        await new SetUpPhases(_repo).HandleAsync(
+        await new SetUpPhases(_repo, Phases).HandleAsync(
             new GameNightOpened(_night, new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 6, null, []) { OccurredAt = Now }, Ct);
         await _advance.AdvanceAsync(Ct);
         _repo.Events.Events.Clear();

@@ -28,8 +28,8 @@ public class TablesPublishedClosesPhasesTests(SqliteApp app) : IClassFixture<Sql
         using (var scope = app.Factory.Services.CreateScope())
         {
             var selection = scope.ServiceProvider.GetRequiredService<SelectionDbContext>();
-            var hostCall = Phase.Create(night, PhaseKind.HostCall, opened, opened.AddHours(1));
-            var voting = Phase.Create(night, PhaseKind.Voting, opened.AddHours(1), null);
+            var hostCall = Phase.Create(night, "HostCall", opened, opened.AddHours(1));
+            var voting = Phase.Create(night, "Voting", opened.AddHours(1), null);
             hostCall.TakeDueAnnouncements(DateTimeOffset.UtcNow);
             voting.TakeDueAnnouncements(DateTimeOffset.UtcNow);
             selection.Phases.AddRange(hostCall, voting);
@@ -81,7 +81,7 @@ public class TablesPublishedClosesPhasesTests(SqliteApp app) : IClassFixture<Sql
         Assert.Equal(2, phases.Count);
         Assert.All(phases, p => Assert.Equal(PhaseStateDto.Closed, p.State));
         Assert.All(phases, p => Assert.True(p.Locked));
-        return phases.Single(p => p.Kind == PhaseKindDto.Voting).ClosesAt;
+        return phases.Single(p => p.Kind == "Voting").ClosesAt;
     }
 
     private async Task<int> PhaseChangesAsync(GameNightId night)

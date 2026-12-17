@@ -83,11 +83,11 @@
                     {
                         <tr>
                             <th scope="row">@r.Label
-                                @if (Describe(r.Kind) is { } d)
+                                @if (r.Help is { Length: > 0 } d)
                                 {
                                     <span class="me-hint">@d</span>
                                 }</th>
-                            <td class="nt-when">@(r.When ?? When(r.Kind))</td>
+                            <td class="nt-when">@r.When</td>
                             <td><label class="nt-chk"><input type="checkbox" checked="@r.On" disabled="@Busy" aria-label="@($"{r.Label} by email")"
                                        @onchange="e => r.On = e.Value is true" /> Email</label></td>
                             <td><label class="nt-chk"><input type="checkbox" checked="@r.Browser" disabled="@Busy" aria-label="@($"{r.Label} in the browser")"
@@ -113,6 +113,7 @@
         public string Kind { get; } = s.Kind;
         public string Label { get; } = s.Label;
         public string? When { get; } = s.When;
+        public string? Help { get; } = s.Help;
         public bool Was { get; set; } = s.On;
         public bool On { get; set; } = s.On;
         public bool BrowserWas { get; set; } = s.Browser;
@@ -122,10 +123,6 @@
     private sealed record PushState(bool Supported, string Permission, string? Endpoint);
 
     private sealed record Subscription(string? Endpoint, string? P256dh, string? Auth, string? Error);
-
-    // The board's order first; the night cancelled, moved and role messages follow.
-    private static readonly string[] Order =
-        ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"];
 
     private List<Row>? Rows;
     private string? Email;
@@ -251,30 +248,10 @@
         Error = r.Ok ? null : r.Message;
         if (r.Ok)
         {
-            Rows = r.Value!.OrderBy(s => Array.IndexOf(Order, s.Kind) is var i and >= 0 ? i : Order.Length).Select(s => new Row(s)).ToList();
+            // The list and its order are the API's: the phase messages the strategies declare, then Notifications' own (#114).
+            Rows = r.Value!.Select(s => new Row(s)).ToList();
         }
     }
-
-    private static string? Describe(string kind) => kind switch
-    {
-        "NominationsOpen" => "When the Host call opens and hosts can put games forward",
-        "VotingOpen" => "When sign-up and picks open",
-        "VotingClosesSoon" => "Only where voting's close is scheduled",
-        "TablesPublished" => "Which table you're at, with a link to the tables",
-        "SeatChanged" => "If an organiser moves you after the tables are out",
-        "NightCancelled" => "If a night you're coming to is cancelled",
-        "NightMoved" => "If a night you're coming to moves to another date",
-        "RoleChanged" => "If you become an organiser or step down",
-        "NameClaimed" => "Organisers: when a member says which name on the list is theirs",
-        _ => null,
-    };
-
-    private static string When(string kind) => kind switch
-    {
-        "NominationsOpen" or "VotingOpen" => "When it opens",
-        "TablesPublished" => "When an organiser publishes",
-        _ => "When it happens",
-    };
 
     private bool Live;
 
