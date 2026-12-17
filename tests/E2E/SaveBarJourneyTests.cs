@@ -219,8 +219,8 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             var root = board.Locator(frame);
             if (state != "hidden")
             {
-                await root.Locator(".tg input, .fld input").First.DispatchEventAsync("click");
-                await root.Locator(".tg input, .fld input").First.DispatchEventAsync("change");
+                var drawnField = root.Locator(".fld input").First;
+                await drawnField.FillAsync(await drawnField.GetAttributeAsync("type") == "number" ? "4" : await drawnField.InputValueAsync() + "x");
                 if (state == "dialog")
                 {
                     await root.Locator("[data-leave]").First.DispatchEventAsync("click");
@@ -237,17 +237,32 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         }
 
         var states = new[] { "hidden", "changed", "saved", "dialog" };
-        foreach (var width in new[] { 390, 1280, 320 })
+        var only = Environment.GetEnvironmentVariable("SAVEBAR_AUDIT_PAGE");
+        foreach (var row in Pages)
         {
+            var data = ((ITheoryDataRow)row).GetData();
+            var (name, path, field) = ((string)data[0]!, (string)data[1]!, (string)data[2]!);
+            if (!string.IsNullOrEmpty(only) && only != name)
+            {
+                continue;
+            }
+
+            foreach (var width in new[] { 390, 1280, 320 })
+            {
             foreach (var state in states)
             {
-                var (pageName, path, frame) = width == 1280 ? ("club-settings", "/organiser/club", "#d1") : ("policies", "/organiser/placement-rules", "#p1");
+                var frame = width == 1280 ? "#d1" : name == "My account" ? "#p2" : "#p1";
                 var page = await app.OrganiserAtAsync(path, path);
                 await page.SetViewportSizeAsync(width, 844);
+                if (name == "Series")
+                {
+                    await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
+                }
+
                 var bar = Bar(page);
                 if (state != "hidden")
                 {
-                    await Change(page.Locator(width == 1280 ? "#cvenue" : "#weightlimit"));
+                    await Change(page.Locator(field).First);
                     await Assertions.Expect(bar).ToContainTextAsync("unsaved change");
                     if (state == "saved")
                     {
@@ -256,7 +271,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
                     }
                     else if (state == "dialog")
                     {
-                        await page.Locator(width == 1280 ? "main a[href='/organiser/placement-rules']" : "main a[href='/organiser/series']").First.ClickAsync();
+                        await page.GoBackAsync();
                         await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
                     }
                 }
@@ -264,7 +279,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
                 await page.WaitForTimeoutAsync(400); // the bar slides up in .18s
                 var build = await page.ScreenshotAsync();
                 var drawn = await BoardShot(frame, state);
-                await SideBySide(Path.Combine(folder, $"{pageName}-{state}-{width}.png"), build, drawn);
+                await SideBySide(Path.Combine(folder, $"S1-{name.Replace(' ', '-')}-{state}-{width}.png"), build, drawn);
                 if (state == "saved")
                 {
                     // Put the value back so the next shot starts from the same page.
@@ -273,6 +288,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
                 }
 
                 await page.Context.CloseAsync();
+            }
             }
         }
     }

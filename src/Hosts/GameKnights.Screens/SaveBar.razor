@@ -11,8 +11,10 @@
     <span class="save-bar-msg" aria-live="polite">@Text</span>
     @if (!done)
     {
-        <button type="button" class="save-bar-cancel" disabled="@saving" @onclick="CancelAsync">Cancel</button>
-        <button type="button" class="save-bar-save" disabled="@saving" aria-busy="@(saving ? "true" : null)" @onclick="SaveAsync">@SaveLabel</button>
+        <span class="save-bar-actions">
+            <button type="button" class="save-bar-cancel" disabled="@saving" @onclick="CancelAsync">Cancel</button>
+            <button type="button" class="save-bar-save" disabled="@saving" aria-busy="@(saving ? "true" : null)" @onclick="SaveAsync">@SaveLabel</button>
+        </span>
     }
 </div>
 <dialog @ref="dialog" class="save-bar-leave" aria-modal="true" aria-labelledby="@titleId">

@@ -167,8 +167,9 @@
                 }
             }
         </div>
-        <SaveBar Changes="@Changes" SaveLabel="Save series" PageName="Series" Save="SaveFromBar" OnCancel="CancelEdits" />
     </section>
+    @* After the panel, so the bar runs the width of the screen as board S1 draws it. *@
+    <SaveBar Changes="@Changes" SaveLabel="Save series" PageName="Series" Save="SaveFromBar" OnCancel="CancelEdits" />
 }
 
 @code {

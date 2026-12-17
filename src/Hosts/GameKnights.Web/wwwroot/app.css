@@ -132,11 +132,16 @@ button:disabled { opacity: .5; cursor: default; }
 html:has(.save-bar.show) { scroll-padding-bottom: 140px; }
 .save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: .5rem; margin-top: 1rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border-radius: var(--radius) var(--radius) 0 0; background: var(--bar); color: var(--bar-ink); box-shadow: 0 -4px 12px color-mix(in srgb, var(--bar) 18%, transparent); transform: translateY(110%); visibility: hidden; transition: transform .18s, visibility .18s; }
 .save-bar.show { transform: none; visibility: visible; }
-.save-bar-msg { flex: 1; min-width: 0; }
+.save-bar { flex-wrap: wrap; }
+.save-bar-msg { flex: 1 1 auto; min-width: 0; }
+/* Cancel and Save stay together; on a screen too narrow for one line they go under the words, never over them. */
+.save-bar-actions { display: flex; gap: .5rem; margin-left: auto; }
 .save-bar button { min-height: 44px; padding: 0 .9rem; border: 0; border-radius: var(--radius); }
 .save-bar-cancel { background: color-mix(in srgb, var(--bar-ink) 18%, var(--bar)); color: var(--bar-ink); }
 .save-bar-save, .save-bar-leave .save-bar-save { background: var(--accent); color: var(--accent-ink); }
 .changed-mark { display: inline-block; margin-left: .35rem; padding: 0 .4rem; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: .75rem; font-weight: 700; vertical-align: middle; }
+/* A field's mark sits on its own line under the field's name, as board S1 draws it; a tick box's stays beside it. */
+label:not(:has(input, select, textarea)) > .changed-mark, .me-field > span > .changed-mark { display: table; margin: .15rem 0 0; }
 dialog.save-bar-leave { box-sizing: border-box; width: min(100%, 24rem); max-width: 100%; margin: auto; padding: 1rem; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 dialog.save-bar-leave[open] { display: flex; flex-direction: column; gap: .6rem; }
 dialog.save-bar-leave::backdrop { background: color-mix(in srgb, var(--bar) 45%, transparent); }

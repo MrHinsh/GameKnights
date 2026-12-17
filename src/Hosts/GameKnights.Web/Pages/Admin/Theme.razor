@@ -43,7 +43,7 @@
                             {
                                 <span class="pill adm-pill-current">Current</span>
                             }
-                            <ChangedMark When="@(Chosen == t.Theme && !t.Current)" />
+                            <ChangedMark When="@(Chosen == t.Theme && t.Theme != View.Current)" />
                         </span>
                         <span class="adm-preview" data-theme="@t.Theme" aria-hidden="true">
                             <span class="adm-preview-head"><span class="mark">@(t.Theme == "ssbg" ? "" : Initials)</span>@PreviewDate</span>
@@ -103,9 +103,15 @@
             return r.Message ?? "The theme was not saved.";
         }
 
-        // The layout reads the theme when a page loads, so reload to show it.
+        // The layout reads the theme when a page loads, so reload to show it, once the bar has shown "Saved ✓" (board S1).
         View = View! with { Current = Chosen };
-        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+        _ = ReloadAfterSavedAsync();
         return null;
+    }
+
+    private async Task ReloadAfterSavedAsync()
+    {
+        await Task.Delay(1600);
+        await InvokeAsync(() => Nav.NavigateTo(Nav.Uri, forceLoad: true));
     }
 }
