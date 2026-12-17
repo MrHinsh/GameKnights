@@ -159,7 +159,7 @@
                         <div class="st-months" role="img" aria-label="Average weight by month">
                             @foreach (var m in c.WeightByMonth)
                             {
-                                <div><span>@(m.Weight is { } w ? w.ToString("0.0", En) : "–")</span><b style="height: @(m.Weight is { } x ? (int)Math.Round(x / heaviest * 100) : 0)%"></b><span class="me-hint">@Months[m.Month - 1]</span></div>
+                                <div><span>@(m.Weight is { } w ? w.ToString("0.0", En) : "–")</span><b style="height: @(m.Weight is { } x ? (int)Math.Round(x / heaviest * 100) : 0)%"></b><span class="me-hint st-m-long">@Months[m.Month - 1]</span><span class="me-hint st-m-short" aria-hidden="true">@Months[m.Month - 1][..1]</span></div>
                             }
                         </div>
                     </section>

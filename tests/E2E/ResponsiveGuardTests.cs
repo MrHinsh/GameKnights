@@ -159,7 +159,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         var client = await page.EvaluateAsync<int>("() => document.documentElement.clientWidth");
         if (scroll > client)
         {
-            problems.Add($"wide: {scroll}px across a {client}px screen; widest: {widest}");
+            problems.Add($"wide: {scroll}px across a {client}px screen; widest: {widest}; text spilling: {await PhoneWidthTests.SpillsAsync(page)}");
         }
 
         if (width == 390)
