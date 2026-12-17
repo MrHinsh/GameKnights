@@ -99,7 +99,7 @@ public static class SampleClub
         await Offer(members[0], 148228, false); // Splendor
 
         var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(night.Id, PhaseKindDto.HostCall, a, ct);
+        await phases.CloseAsync(night.Id, "HostCall", a, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))

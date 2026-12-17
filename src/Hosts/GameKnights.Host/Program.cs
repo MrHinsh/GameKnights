@@ -201,6 +201,12 @@ services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
 services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
 
+// One message kind has one owner: two strategies declaring the same kind stop the app here (#114).
+using (var owners = app.Services.CreateScope())
+{
+    owners.ServiceProvider.GetRequiredService<GameKnights.Selection.Application.PhaseMessageOwners>();
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error", createScopeForErrors: true);

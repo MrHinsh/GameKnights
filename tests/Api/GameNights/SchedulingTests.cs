@@ -164,7 +164,14 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Post($"{phases}/Voting/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.Conflict, "phase-closed");
         await app.Organiser.Post($"{phases}/Voting/reopen", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok();
         await app.Organiser.Post($"{phases}/Voting/extend", new { until = DateTimeOffset.UtcNow.AddDays(3) }).Ok();
-        await app.Organiser.Post($"{phases}/NoSuchPhase/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.NotFound);
+        await app.Organiser.Post($"{phases}/NoSuchPhase/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.NotFound, "phase-not-found");
+        // #114: names are the night's mode's phase ids, taken in any case or by place as always; the JSON keeps the ids.
+        await app.Organiser.Post($"{phases}/voting/extend", new { until = DateTimeOffset.UtcNow.AddDays(4) }).Ok();
+        await app.Organiser.Post($"{phases}/1/extend", new { until = DateTimeOffset.UtcNow.AddDays(5) }).Ok();
+        await app.Organiser.Post($"{phases}/2/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.NotFound, "phase-not-found");
+        var kinds = (await app.Organiser.Get($"/api/night-control?night={app.Night.Value}").Ok<JsonElement>()).GetRawText();
+        Assert.Contains("\"kind\":\"HostCall\"", kinds, StringComparison.Ordinal);
+        Assert.Contains("\"kind\":\"Voting\"", kinds, StringComparison.Ordinal);
 
         await app.Member.Get("/api/night-control").Forbidden("organisers-only");
         await app.Anonymous.Get("/api/night-control").Forbidden();

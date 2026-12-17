@@ -39,7 +39,7 @@ public class BrowserPushTests
 
     private BrowserPush Push => new(_store, _push, _clock);
 
-    private ChannelPreferences Preferences => new(_store, _membership);
+    private ChannelPreferences Preferences => new(_store, _membership, new DemocracyMessages());
 
     private SendMessages Send => new(_store, new Links(), _people, new GameNightQueries(_nights, _membership, _clock), _membership, _clock, _store);
 
@@ -119,9 +119,9 @@ public class BrowserPushTests
         await Push.SubscribeAsync(ann, "https://push.example.test/phone", "k1", "a1", Ct);
         await Push.SubscribeAsync(ann, "https://push.example.test/laptop", "k2", "a2", Ct);
         var night = await Night();
-        var e = new PhaseClosingSoon(night.Id, PhaseKindDto.Voting, _clock.GetUtcNow().AddHours(5), Reminder: 2, MinutesBefore: 300);
+        var e = new PhaseClosingSoon(night.Id, "Voting", _clock.GetUtcNow().AddHours(5), Reminder: 2, MinutesBefore: 300);
 
-        var handler = new TellMembersPhaseClosingSoon(Send);
+        var handler = new TellMembersPhaseClosingSoon(Send, new DemocracyMessages());
         await handler.HandleAsync(e, Ct);
         await handler.HandleAsync(e, Ct);
         await new DeliverMessages(_store, new RecordingNotificationChannel(), _clock, _store, _push).DeliverAsync(10, Ct);
@@ -141,7 +141,7 @@ public class BrowserPushTests
         await Preferences.SetBrowserAsync(ann, nameof(MessageKind.VotingOpen), true, Ct);
         await Push.SubscribeAsync(ann, "https://push.example.test/gone", "k", "a", Ct);
         var night = await Night();
-        await new TellMembersPhaseOpened(Send).HandleAsync(new PhaseOpened(night.Id, PhaseKindDto.Voting, null), Ct);
+        await new TellMembersPhaseOpened(Send, new DemocracyMessages()).HandleAsync(new PhaseOpened(night.Id, "Voting", null), Ct);
         _push.Gone = true;
 
         await new DeliverMessages(_store, new RecordingNotificationChannel(), _clock, _store, _push).DeliverAsync(10, Ct);
@@ -150,7 +150,7 @@ public class BrowserPushTests
         Assert.Equal(MessageStatus.Failed, Assert.Single(_store.Messages, m => m.Channel == MessageChannel.Browser).Status);
     }
 
-    private sealed class FakePush : IBrowserPushSender
+    internal sealed class FakePush : IBrowserPushSender
     {
         public List<PushMessage> Sent { get; } = [];
         public bool Gone { get; set; }
@@ -168,7 +168,7 @@ public class BrowserPushTests
         }
     }
 
-    private sealed class Links : IMessageLinks
+    internal sealed class Links : IMessageLinks
     {
         public string HostCall() => "/host";
         public Task<string> ClubLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("/club");
@@ -176,7 +176,7 @@ public class BrowserPushTests
         public string Channels() => "/me/notifications";
     }
 
-    private sealed class Store : INotificationsRepository, IPushSubscriptions
+    internal sealed class Store : INotificationsRepository, IPushSubscriptions
     {
         private readonly List<ChannelPreference> _prefs = [];
         public List<Message> Messages { get; } = [];

@@ -69,7 +69,8 @@ public sealed class NightControlScreen(
 
         var night = new GameNightId(nightId);
         Refusal? refused;
-        if (Enum.TryParse<PhaseKindDto>(kind, ignoreCase: true, out var phase) && Enum.IsDefined(phase))
+        // The name must be in the night's mode's phase list, in any case (FR-003, #114).
+        if (ModePhase.Find(await selection.GetPhaseListAsync(night, ct), kind) is { } phase)
         {
             // Phases lock when tables are published (FR-010); a night published before the lock existed is refused here too.
             if (action == "reopen" && await seating.GetPublishedAsync(night, ct) is not null)
@@ -114,8 +115,8 @@ public sealed class NightControlScreen(
         };
 
         var list = selectionPhases.Select(p => new PhaseControlView(
-            p.Kind.ToString(), PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
-            p.Kind == PhaseKindDto.HostCall
+            p.Kind, PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
+            p.Kind == "HostCall"
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
                 : $"{ballots.Count(b => b.Ranks.Count > 0)} of {night.Registered} have picked",
             p.Locked)).ToList();
@@ -124,7 +125,7 @@ public sealed class NightControlScreen(
             night.Registered, night.SeriesId is null, published, list);
     }
 
-    private static string PhaseName(PhaseKindDto kind) => kind == PhaseKindDto.HostCall ? "Host call" : "Voting";
+    private static string PhaseName(string kind) => kind == "HostCall" ? "Host call" : "Voting";
 
     private async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;

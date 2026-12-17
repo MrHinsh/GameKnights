@@ -123,10 +123,6 @@
 
     private sealed record Subscription(string? Endpoint, string? P256dh, string? Auth, string? Error);
 
-    // The board's order first; the night cancelled, moved and role messages follow.
-    private static readonly string[] Order =
-        ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"];
-
     private List<Row>? Rows;
     private string? Email;
     private string? Error;
@@ -251,7 +247,8 @@
         Error = r.Ok ? null : r.Message;
         if (r.Ok)
         {
-            Rows = r.Value!.OrderBy(s => Array.IndexOf(Order, s.Kind) is var i and >= 0 ? i : Order.Length).Select(s => new Row(s)).ToList();
+            // The list and its order are the API's: the phase messages the strategies declare, then Notifications' own (#114).
+            Rows = r.Value!.Select(s => new Row(s)).ToList();
         }
     }
 

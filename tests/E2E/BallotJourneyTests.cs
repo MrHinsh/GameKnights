@@ -210,7 +210,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             await Task.Delay(100, ct);
         }
 
-        var closed = await sp.GetRequiredService<IControlPhases>().CloseAsync(night, PhaseKindDto.HostCall, organiser, ct);
+        var closed = await sp.GetRequiredService<IControlPhases>().CloseAsync(night, "HostCall", organiser, ct);
         Assert.True(closed.IsSuccess, closed.Refusal?.Message);
         var game = (await sp.GetRequiredService<IGameQueries>().GetAsync(offered, ct))!.Name;
         return (night, game);

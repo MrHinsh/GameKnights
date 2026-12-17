@@ -2,12 +2,6 @@ using GameKnights.SharedKernel;
 
 namespace GameKnights.Selection.Domain.Phases;
 
-public enum PhaseKind
-{
-    HostCall,
-    Voting,
-}
-
 public enum PhaseState
 {
     Pending,
@@ -27,7 +21,8 @@ public sealed class Phase
 
     public Guid Id { get; private set; }
     public GameNightId GameNightId { get; private set; }
-    public PhaseKind Kind { get; private set; }
+    /// <summary>The phase's id, as the night's selection mode declares it (ISelectionMode.Phases).</summary>
+    public string Kind { get; private set; } = "";
     /// <summary>When it opens; empty while it waits for the phase before it to close.</summary>
     public DateTimeOffset? OpensAt { get; private set; }
     /// <summary>When it closes on a schedule; empty means it stays open until the organiser closes it.</summary>
@@ -43,7 +38,7 @@ public sealed class Phase
 
     public bool IsScheduled => ClosesAt is not null;
 
-    public static Phase Create(GameNightId night, PhaseKind kind, DateTimeOffset? opens, DateTimeOffset? closes, IReadOnlyList<int>? remindMinutesBefore = null) =>
+    public static Phase Create(GameNightId night, string kind, DateTimeOffset? opens, DateTimeOffset? closes, IReadOnlyList<int>? remindMinutesBefore = null) =>
         new()
         {
             Id = Guid.NewGuid(), GameNightId = night, Kind = kind, OpensAt = opens,

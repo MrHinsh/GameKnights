@@ -187,7 +187,7 @@ public static class SheetClub
             }
         }
 
-        await sp.GetRequiredService<IControlPhases>().CloseAsync(thisWeekId, PhaseKindDto.HostCall, organiser, ct);
+        await sp.GetRequiredService<IControlPhases>().CloseAsync(thisWeekId, "HostCall", organiser, ct);
         await dispatcher.DispatchPendingAsync(ct);
 
         var register = sp.GetRequiredService<IRegister>();

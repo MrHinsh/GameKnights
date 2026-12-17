@@ -46,6 +46,12 @@ public sealed class MeTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("PUT", "/api/me/channels")]
     public async Task A_member_turns_an_email_off_and_on(string path)
     {
+        // #114 SC-004a: the list is today's eleven, in today's order, the phase messages as the strategies declare them.
+        var kinds = (await app.Member.Get(path).Ok<JsonElement>()).EnumerateArray().Select(s => s.GetProperty("kind").GetString()).ToList();
+        Assert.Equal(
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            kinds);
+
         var settings = await app.Member.Get(path).Ok<JsonElement>();
         var first = settings.EnumerateArray().First();
         var kind = first.GetProperty("kind").GetString()!;

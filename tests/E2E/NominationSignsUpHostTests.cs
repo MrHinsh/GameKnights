@@ -23,9 +23,9 @@ public class NominationSignsUpHostTests(RunningApp app) : IClassFixture<RunningA
         // The sample night's host call may be closed or not yet open; the organiser reopens it.
         var organiser = (await sp.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
         var phases = sp.GetRequiredService<IControlPhases>();
-        if (!(await phases.OpenAsync(app.CurrentNight, PhaseKindDto.HostCall, organiser, ct)).IsSuccess)
+        if (!(await phases.OpenAsync(app.CurrentNight, "HostCall", organiser, ct)).IsSuccess)
         {
-            await phases.ReopenAsync(app.CurrentNight, PhaseKindDto.HostCall, null, organiser, ct);
+            await phases.ReopenAsync(app.CurrentNight, "HostCall", null, organiser, ct);
         }
 
         var game = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, ct))[0].GameId;
