@@ -55,7 +55,7 @@ boards, is the design canvas runtime and is not in the repo.
 | S1 · One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
 | S2 · One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
 | S3 · Organiser and admin on a phone | `OrganiserPhone.dc.html` | Organise, Admin and Stats approved by Martin 2026-12-16; its unapproved Build tables frame was removed; NEW |
-| S4 · Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
+| S4 · Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
