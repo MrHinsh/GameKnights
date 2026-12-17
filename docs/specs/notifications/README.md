@@ -19,7 +19,7 @@ club, and messages for reserves or day-of changes (Feature issues #13 and #14).
 | Notifications | `/me/notifications` (`/me/emails` and `/me/channels` redirect here) | Signed-in members |
 | Email setup | `/admin/email` | System admins |
 
-The organisers' ready-to-paste WhatsApp reminder is on the dashboard, composed in the API.
+The organisers' ready-to-paste WhatsApp reminder is on Organise, composed in the API.
 
 ## API and MCP tools
 

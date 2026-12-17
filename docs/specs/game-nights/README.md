@@ -18,16 +18,16 @@ and #12).
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Nights list (the club link) | `/n/{link}` | Anyone with the link |
-| One night | `/n/{link}/nights/{nightId}` | Anyone with the link |
-| Edit picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
+| Nights (the club link) | `/n/{link}` | Anyone with the link |
+| Night page | `/n/{link}/nights/{nightId}` | Anyone with the link |
+| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
 | Past nights | `/past-nights` | Club members |
-| One past night | `/past-nights/{date}` | Club members |
-| Nights and Night control | `/organiser/nights` | Organisers |
+| Past night | `/past-nights/{date}` | Club members |
+| Night control | `/organiser/nights` | Organisers |
 | Series | `/organiser/series` | Organisers |
-| One-off night | `/organiser/nights/new` | Organisers |
+| New night | `/organiser/nights/new` | Organisers |
 
-The organiser dashboard (`/organiser`) is in the Web host and is composed from this and other systems.
+Organise (`/organiser`) is in the Web host and is composed from this and other systems.
 
 ## API and MCP tools
 
@@ -38,9 +38,9 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | See upcoming nights; open one | attendee and member night reads | `list_upcoming_nights`, `get_night`; resource `club://nights/upcoming` |
 | Register, withdraw | registration operations | `register_for_night`, `withdraw_from_night` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
-| Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 8, 20 calls a minute per link and caller) | `suggest_names` |
-| Past nights; one past night | past-night reads | `list_past_nights`, `get_past_night` |
-| The night at a glance | `GET /api/night-control`, dashboard read | `get_organiser_dashboard`, `get_night_control` |
+| Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
+| Past nights; Past night | past-night reads | `list_past_nights`, `get_past_night` |
+| The night at a glance | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
 | See, create, edit, end a series | `GET`, `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |
 | Skip or unskip a date | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` | `skip_date`, `unskip_date` |
 | Create a one-off night | `POST /api/game-nights` | `create_one_off_night` |

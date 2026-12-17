@@ -63,7 +63,7 @@ h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
         <li><b>Desktop</b> keeps a table with the same search, filters, count and paging.</li>
       </ul>
       <h3>Used on</h3>
-      <ul><li>Members (already, board 10b), Audit trail, Collection, Past nights, and Nights and series. Not on the night page's games (board 1c has its own cards).</li></ul>
+      <ul><li>Members (already, board 10b), Audit trail, Collection, Past nights, and Nights and series. Not on the Night page or My picks, which have their own game cards.</li></ul>
       <h3>Decided with the approval</h3>
       <ul>
         <li>25 a page on a phone, 50 on desktop, as Members.</li>
@@ -87,7 +87,7 @@ h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
 </div>
 <script>
 const people=['Hannah H','Sam P','System','Ravi K','Amber Dawson'];
-const kinds={Nights:['Published the tables for','Closed Voting for','Opened the Host call for','Moved'],Members:['Merged a name-only member into','Marked as new:','Made organiser:'],Settings:['Changed Policies for','Changed Club settings:','Saved the welcome page']};
+const kinds={Nights:['Published the tables for','Closed Voting for','Opened the Host call for','Moved'],Members:['Merged a name-only member into','Marked as new:','Made organiser:'],Settings:['Changed Policies for','Changed Club settings:','Saved Home''s text']};
 const audit=[];for(let i=0;i<212;i++){const k=Object.keys(kinds)[i%3],v=kinds[k][i%kinds[k].length];audit.push({k,title:v+' '+(k==='Nights'?'Mon '+(21-i%20)+' Dec':k==='Members'?['Amber Dawson','Joe Bloggs','Priya S'][i%3]:'the club'),sub:people[i%5]+' · '+(16-Math.floor(i/14))+' Dec '+(20-i%10)+':'+String(i%60).padStart(2,'0'),det:'Before and after are shown here, with a link to the night or member it changed.'})}
 const games=['Wingspan','Azul','Brass: Birmingham','Cascadia','Catan','Codenames','Dune: Imperium','Everdell','Heat','Ticket to Ride','Terraforming Mars','Root','The Crew','Spirit Island','Patchwork','Splendor','Carcassonne','7 Wonders','Arknights','Lost Ruins of Arnak','Flamecraft','Sky Team','Ark Nova','Harmonies','Castle Combo','Kingdomino','Viticulture','Scythe','Quacks','Hanabi'];
 const coll=[];for(let i=0;i<120;i++){const g=games[i%games.length]+(i>=games.length?' ('+(Math.floor(i/games.length)+1)+')':'');coll.push({k:['Owned','Want to play','Played'][i%3],title:g,sub:(2+i%4)+'–'+(4+i%3)+' players · '+(30+15*(i%6))+' min',det:'Weight '+(1.5+(i%30)/10).toFixed(1)+'. Last played Mon '+(1+i%28)+' Nov. Open on BGG.'})}

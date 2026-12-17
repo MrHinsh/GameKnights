@@ -54,7 +54,7 @@ Your club's database is a single file kept with the web app. There is no databas
 
 1. Setup prints a **one-time setup link**. Open it and sign in. You become the club's first organiser and system
    admin. The link stops working once the club is set up.
-2. In **Club settings**, enter your club's name, venue, usual night and times, and the welcome page's text.
+2. In **Club settings**, enter your club's name, venue, usual night and times, and Home's text.
 3. In **Admin** › **Email**, enter your club's mail account, switch email on and send yourself a test. Email is
    off until you do.
 4. In **Admin** › **Theme**, choose your club's look. Run setup again afterwards to bring the sign-in page into

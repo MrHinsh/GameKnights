@@ -41,7 +41,7 @@ From StvSettings:
 
 Martin's 2026-12-14 decision (T281) replaces the 2026-12-11 T254 refusal: STV runs on ballots with OK
 marks, counting them as an equal last choice, and is never shown as not available for them. A night that
-starts as STV shows the OK mark on the vote screen and hides the no mark (T297); the low-rank warning
+starts as STV shows the OK mark on My picks and hides the no mark (T297); the low-rank warning
 remains nonblocking.
 
 ## Journeys

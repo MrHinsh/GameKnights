@@ -54,46 +54,40 @@ boards, is the design canvas runtime and is not in the repo.
 | Footer, with Discussions link | `Footer.dc.html` | Approved by Martin 2026-12-16 (#75) |
 | S1 · One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
 | S2 · One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
-| S3 · Organiser and admin on a phone | `OrganiserPhone.dc.html` | Dashboard, Admin and Stats approved by Martin 2026-12-16; its unapproved Build tables frame was removed; NEW |
-| S4 · Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
+| S3 · Organiser and admin on a phone | `OrganiserPhone.dc.html` | Organise, Admin and Stats approved by Martin 2026-12-16; its unapproved Build tables frame was removed; NEW |
+| S4 · Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| 23 / 23b · Public welcome | `Welcome.dc.html`, `WelcomePhone.dc.html` | Approved 2026-12-10 |
+| 23 / 23b · Home (signed out) | `Welcome.dc.html`, `WelcomePhone.dc.html` | Approved 2026-12-10 |
 | 6b · Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
-| 17 · Nights list | `NightsList.dc.html` | Approved 2026-12-10 |
-| 17c · "I'm coming" on the nights list | `NightsListComing.dc.html` | Approved by Martin 2026-12-16; built in #101, build approved by Martin 2026-12-17: "Approve 17c" (on its branch, not yet on main) |
+| 17 · Nights | `NightsList.dc.html` | Approved 2026-12-10 |
+| 17c · "I'm coming" on Nights | `NightsListComing.dc.html` | Approved by Martin 2026-12-16; built in #101, build approved by Martin 2026-12-17: "Approve 17c" (on its branch, not yet on main) |
 | 17d · Join with one name field | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
-| 1 · Game night page | `NightPage.dc.html` | As built; brought to approved state 2026-12-11 |
-| 1c · Night page layout: vote first | `NightPageLayout.dc.html` | Approved by Martin 2026-12-16; NEW (T305 not built as drawn: being rebuilt in #101); on Democracy nights its picks bar is replaced by 1d |
-| 4 · Published tables | `Tables.dc.html` | Approved 2026-12-10 |
+| Night page: Who's coming first, then Games offered; links to My picks | `NightPage.html` | Approved by Martin 2026-12-17 |
+| 4 · Tables | `Tables.dc.html` | Approved 2026-12-10 |
 | 20 v2 · Past nights | `PastNights.dc.html` | Approved by Martin 2026-12-11 |
 | 33 / 33b · Past night | `PastNight.dc.html`, `PastNightPhone.dc.html` | Approved by Martin 2026-12-11 |
-| 8 · Organiser dashboard (R03) | `Dashboard.html` | Approved by Martin 2026-12-15 |
+| 8 · Organise (R03) | `Organise.html` | Approved by Martin 2026-12-15 |
 | 14 / 15 · Night control | `NightControl.dc.html`, `NightControlPhone.dc.html` | Approved 2026-12-10 |
 | 12 · Series | `Series.dc.html` | Approved 2026-12-10 |
-| 13 · One-off night | `OneOffNight.dc.html` | Approved 2026-12-10 |
-| 11 · Club defaults | `ClubDefaults.dc.html` | Approved 2026-12-10 |
+| 13 · New night | `NewNight.dc.html` | Approved 2026-12-10 |
+| 11 · Club settings | `ClubSettings.dc.html` | Approved 2026-12-10 |
 
 ### Extension · Selection › Game offering › Host picks — `selection/game-offering/host-picks/`
 
 | Board | File | Approval |
 |---|---|---|
-| 7 · Nominate games (host) | `Nominate.dc.html` | v2 approved 2026-12-10 |
+| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17 |
 
 ### Extension · Selection › Participant choice › Ranked choice — `selection/participant-choice/ranked-choice/`
 
 | Board | File | Approval |
 |---|---|---|
-| 2 / 3 · Edit picks (R01), with its empty and closed states | `EditPicks.html`, `EditPicksEmpty.html`, `EditPicksClosed.html` (uses `ranking.css`, `ranking.js`) | Approved by Martin 2026-12-14 |
+| My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17 |
 
-### Extension · Selection › Modes › Democracy — `selection/modes/democracy/`
-
-| Board | File | Approval |
-|---|---|---|
-| 1d · Night page on Democracy nights: your ranking at the top, games below with Pick, OK and Not for me; replaces 1c's 1st / 2nd / 3rd buttons on Democracy nights only | `NightPageRanks.dc.html` | Approved by Martin 2026-12-17: "this is aproved to build"; frame D (Games on offer heading, "Show Not for me (n)" link with Not for me hidden by default, picked games kept in the list, tap a ranked name to jump to its card, marks remembered per game): "all aproved"; the integrated phone and desktop page: "Approve"; NEW (#101) |
 
 ### Core · Seating — `seating/core/`
 
@@ -115,7 +109,7 @@ boards, is the design canvas runtime and is not in the repo.
 | Board | File | Approval |
 |---|---|---|
 | 22 v3 · My account | `MyAccount.dc.html` | Approved by Martin 2026-12-11 |
-| 31 · Use with your AI assistant | `AiAssistant.dc.html` | Approved 2026-12-10 |
+| 31 · AI assistant | `AiAssistant.dc.html` | Approved 2026-12-10 |
 | 25 · Admin: Theme | `AdminTheme.dc.html` | Approved 2026-12-10 |
 
 ### Core · Notifications — `notifications/core/`

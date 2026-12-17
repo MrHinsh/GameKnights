@@ -23,7 +23,7 @@ and the shared finder filters by them.
 
 - The card shows the game's summary; its mechanics and description show on hover, focus or tap.
 - Where a card lists who picked it, each person shows by their "Your name", exactly as stored.
-- The finder searches, filters (game type among others) and sorts. It is used on the night's page, the vote area,
+- The finder searches, filters (game type among others) and sorts. It is used on the Night page, the vote area,
   Collection and when hosting.
 
 ## Members' collections

@@ -174,7 +174,7 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
   for their games, with no names.
 - **Keep-apart pairs are for organisers only.** Anyone else sees a neutral reason that names no one. Audit entries
   about pairs are restricted.
-- **A visitor sees no nights**, only the next night's date on the welcome page.
+- **A visitor sees no nights**, only the next night's date on Home.
 - **Sign-in and email.** An account is known by its sign-in identity (provider and subject), never by email.
   Emails go only to the member's notifications email, which they can change or clear; with none, they get no
   emails. Email addresses are hidden in audit entries. Assistant tokens carry no email.

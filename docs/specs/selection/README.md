@@ -17,11 +17,11 @@ Selection's screens are areas shown on GameNights' pages.
 
 | Area | Where | Who |
 | --- | --- | --- |
-| Phase banner | The night's pages | Everyone |
+| Phase banner | Night page and My picks | Everyone |
 | Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
-| Edit picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
+| My picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
 
-`/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the night's page with hosting open.
+`/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the Night page with hosting open.
 
 ## API and MCP tools
 

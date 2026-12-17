@@ -13,14 +13,14 @@ How to come to a game night: sign up, pick the games you want, and find your tab
 Your browser remembers you, so next time the link takes you straight in. On a shared device, use **Forget me on
 this device** when you finish.
 
-If you open the club's website without the link, you see a welcome page that tells you about the club and when the
+If you open the club's website without the link, you see Home, which tells you about the club and when the
 next night is. Ask an organiser for the link to go further.
 
 If someone already uses your name, add an initial or a nickname, for example "Sam B".
 
 ## Signing up for a night
 
-On the night's page, under **Coming along?**, press **I'm coming**. Plans changed? Press **Can't make it**.
+On the Night page, under **Coming along?**, press **I'm coming**. Plans changed? Press **Can't make it**.
 
 You can sign up while games are being offered, while picking is open, and even after picking has closed. If you
 sign up late you come with no picks, and the organiser finds you a seat.
@@ -41,7 +41,7 @@ club link can see them, by their "Your name".
 
 When voting is open:
 
-1. Open your picks from the night's page.
+1. Open your picks from the Night page.
 2. Choose the games you most want, best first. By default you can rank up to three.
 3. Change the order by dragging, or with **Move up**, **Move down** and **Remove**.
 4. If you like, mark other games **OK** (you would happily play it) or **Not for me**.
@@ -55,7 +55,7 @@ Your picks do not choose the games on their own. The organiser uses everyone's p
 
 ## Finding your table
 
-When the organiser publishes the tables, they appear on the night's page. Each table shows its game, its host, the
+When the organiser publishes the tables, they appear on the Night page. Each table shows its game, its host, the
 players by their "Your name", how the game is learned, and a tutorial link if the host added one.
 
 If the organiser changes your seat later, the tables update when they publish again.
@@ -92,7 +92,7 @@ both. The messages are: nominations open, voting open, voting closes soon, table
 and a night cancelled or moved. To get browser notifications, press **Turn on notifications** in each browser you
 use.
 
-**Use with your AI assistant**, reached from My account, explains how to connect an AI assistant. Through it you
+**AI assistant**, reached from My account, explains how to connect an AI assistant. Through it you
 can see nights, sign up, pick games and ask where you are sitting.
 
 **Sign out** is in the menu under your name.

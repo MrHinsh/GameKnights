@@ -17,7 +17,7 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 | --- | --- | --- |
 | Collection | `/collection` | Club members |
 | My want to play | A section of `/me` | The member |
-| The game card and game finder | Shared components on the night's page, the vote area, hosting and Collection | Everyone who sees a game |
+| The game card and game finder | Shared components on the Night page, the vote area, hosting and Collection | Everyone who sees a game |
 
 ## API and MCP tools
 
