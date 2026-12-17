@@ -1,5 +1,7 @@
 # Membership
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Confirm both adding/removing system admins; self-removal allowed only when another remains, atomically enforced with immediate access revocation. Audit uses readable origin and redacted before/after details, pair names only in organiser expansion. History import preserves existing values/settings and creates no account ownership; portable export contacts/preferences are distinct from full backup identities/subscriptions.

@@ -1,5 +1,7 @@
 # Forecast tables (Seating › Analyses)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 The proposed comparison surface uses actual night snapshot and clearly labels forecast versus adopted/published results. Target four is a preference, not guaranteed table count. Human visuals await approval; preserve owning analysis strategy boundary.

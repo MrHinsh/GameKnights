@@ -1,5 +1,7 @@
 # TableBuilding
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 All automatic strategies consume the shared snapshotted prefer-four soft policy through contracts/registry, not copied algorithm rules. Respect supported/recommended game counts and stronger policies; organiser adjusts any proposal. Compare proposals through approved analyses UI; no namespace/presence test alone proves semantic parity.

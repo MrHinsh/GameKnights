@@ -1,5 +1,7 @@
 # Open host call (Selection › HostSelection)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Shown to people as "Open host call" since 2026-12-10 (task T219). The code, folder and the strategy's API name are still `Volunteer`; whether they are renamed is open (NM-27).
 
 Decided 2026-12-10: this strategy is renamed **Open host call** at every layer (task T219; plan.md, NM-27): this folder moves to `src/Selection/HostSelection/OpenHostCall/`, its projects to `GameKnights.Selection.HostSelection.OpenHostCall` and `.Razor`, its classes follow, the strategy id is `open-host-call` in the API and MCP, and a data migration renames stored nights holding `Volunteer`. Also decided 2026-12-10: adding your name and clicking "Host games" makes you a host, and then you pick games, so host selection and game offering stay two stages; the phases (Host call, then Voting) are declared by the selection mode, not by this strategy (NM-21, task T102). Nominating a game signs the host up for the night (task T216).

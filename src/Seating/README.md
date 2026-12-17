@@ -1,5 +1,7 @@
 # Seating
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Q01 freezes opened-night policy order/settings; explicit organiser night changes remain allowed. Q46 adds configurable soft target four, respecting game-supported/recommended counts, host ranges and stronger policies; host counts once, organiser final say. Analyses/proxy/print and responsive corrections need approved visuals. Cross-module commands/inbox ownership/live fallback remain recorded architecture gaps.

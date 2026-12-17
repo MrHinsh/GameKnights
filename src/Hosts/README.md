@@ -1,5 +1,7 @@
 # Hosts
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Sign-in configuration remains deployment-managed; Admin readiness returns no credentials. Host composition coordinates current-browser sign-out/access revocation, unsaved theme preview and maintenance/readiness during full recovery through driven ports. AppHost/integration SQL-to-SQLite alignment remains a recorded gap. Do not mistake design prototypes for hosted app pages.

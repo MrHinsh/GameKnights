@@ -1,5 +1,7 @@
 # Notes for agents
 
+> **If you are editing a design, you MUST read [the design canvas rules](docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 This repository is public, and other groups host their own copies.
 
 - All data in the repo that's private must be in the git-ignored `private/` folder; keys and a

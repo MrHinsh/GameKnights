@@ -1,5 +1,7 @@
 # BoardGameClub Constitution
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 A web app that runs a board game club's game nights from end to end. It is built for South Side
 Board Games (SSBG) in Glasgow and is open source: any club can deploy its own copy, and each
 deployment serves exactly one club. "The sheet" means the shared Google Sheet the club uses

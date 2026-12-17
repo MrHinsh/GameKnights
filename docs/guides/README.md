@@ -1,5 +1,7 @@
 # Guides
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Plain-language guides to what you can do in GameKnights today. Nothing planned is described here.
 
 | Guide | For |

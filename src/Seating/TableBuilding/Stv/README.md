@@ -1,5 +1,7 @@
 # Stv (Seating › TableBuilding)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 The shared prefer-four policy is a lower-priority snapshotted seating preference, not an STV ballot/quota change. Supported/recommended ranges and stronger policies win. OK marks count as an equal last choice (decided 2026-12-14, T281); STV is never refused for them.

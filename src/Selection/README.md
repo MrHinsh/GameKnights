@@ -1,5 +1,7 @@
 # Selection
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Modes alone declare phases; strategy contributions own their guidance and message rules; avoid central concrete option knowledge. Reminder timing/channels belong to frozen mode settings, default720/300/60 Email+Browser, none for manual close. Cross-module registration refusals and owning transaction/inbox effects require explicit handling. Guidance attendance is shared first step; later text comes from selected extensions.

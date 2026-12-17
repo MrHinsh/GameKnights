@@ -1,5 +1,7 @@
 # Democracy (Selection › Modes)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Reminder defaults are12h/5h/1h, Email+Browser subject to preferences, configurable/snapshotted and absent for manual closes. Its phase/guidance contributions belong to this mode contract rather than central hardcoded construction. This amendment does not claim existing code already satisfies the seams.
