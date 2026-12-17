@@ -1,5 +1,7 @@
 # Bgg (Library › Reference)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 Hosts and players need a game's name, picture, player count and expansions without typing them in. BoardGameGeek (BGG) already has them. Bgg reads them from BGG's XML API, politely, so the club stays within BGG's terms.

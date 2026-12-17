@@ -1,5 +1,7 @@
 # Specs: the built product
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 This folder describes GameKnights as it is built on `main`. It is the source of truth for what the product does
 today. It holds nothing planned: work that is not built is a Feature issue on GitHub.
 

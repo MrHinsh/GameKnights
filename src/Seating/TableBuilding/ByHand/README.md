@@ -1,5 +1,7 @@
 # ByHand (Seating › TableBuilding)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Prefer-four is a configurable snapshotted hint, never a block on organiser adjustment. Supported/recommended player counts and stronger policies inform warnings; organiser remains final authority. Actual print/PDF pagination requires approval and verification, not screen rendering alone.

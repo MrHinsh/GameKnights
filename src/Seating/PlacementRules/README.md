@@ -1,5 +1,7 @@
 # PlacementRules
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Policy order/settings freeze for the night; later club changes do not reorder it. Prefer-four is an approved new configurable soft policy, not implemented by the existing average-table-size estimate. Other stronger policies and supported/recommended player counts win; manual adjustments retain final say. Keep-apart names remain organiser-only in expanded audit details.

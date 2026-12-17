@@ -1,5 +1,7 @@
 # KeepApart (Seating › PlacementRules)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 Some people should not share a table. Organisers keep a private list of pairs, and table building never seats a pair together.

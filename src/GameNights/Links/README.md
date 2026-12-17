@@ -1,5 +1,7 @@
 # Links
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 A club link and remembered attendee access remain distinct from account sign-in. Sign-out forgets current-browser club access and disables its push subscription, not other browsers. Public navigation does not expose private night data or grant permission; selection of an existing eligible name-only entry does not claim an account.

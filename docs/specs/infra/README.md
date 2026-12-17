@@ -1,5 +1,7 @@
 # infra
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Code: `infra/`, with `Setup-Environment.ps1` and `Build.ps1` in the repository root. Steps for a club are in
 [docs/environment-setup.md](../../environment-setup.md) and the [self-hosting guide](../../guides/self-hosting.md).
 

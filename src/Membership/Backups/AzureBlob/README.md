@@ -1,5 +1,7 @@
 # Azure Blob backups
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Full recovery must preserve all application-owned state/files and test external key/authentication/storage dependency recovery. Secrets remain in approved stores. Default weekly Tuesday03:00 club-local/30days and maintenance/exact-name/pre-backup/readiness workflow belong to the owning use case, not this storage adapter. Existing code does not yet establish all amended outcomes.

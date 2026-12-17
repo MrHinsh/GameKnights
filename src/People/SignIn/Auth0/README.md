@@ -1,5 +1,7 @@
 # Auth0 (People › SignIn)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Verified first-sign-in email may initialise the confirmed notification destination, never match/link another account. Provider setup remains deployment/Key Vault configuration; Admin displays safe readiness and guidance. Subsequent contact changes require independent confirmation and do not change identity.

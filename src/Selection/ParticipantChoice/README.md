@@ -1,5 +1,7 @@
 # ParticipantChoice
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Ranked-choice content and accessibility remain owned by the option; compact phone picks candidate retains reorder button alternatives, explicit save/cancel, OK/not-for-me and teach answers. New night guides consume option-provided text; technical source tags stay review-only.

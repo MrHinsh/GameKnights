@@ -1,5 +1,7 @@
 # People
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Provider+subject remains the only account identity; no email-based joining. Replacement notification email is pending until confirmed, with the prior confirmed address active unless removed. Organisers see status only. Import creates name-only data, not identity ownership; suggestions allow zero-to-five relevant candidates. Own BGG username support is Slice1 but optional for participation; own want-to-play is later.

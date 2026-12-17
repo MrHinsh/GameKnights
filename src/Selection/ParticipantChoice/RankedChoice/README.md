@@ -1,5 +1,7 @@
 # RankedChoice (Selection › ParticipantChoice)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 The proposed compact phone pick summary must avoid internal clipping and leave games browsable. Reorder/teaching move to explicit expandable controls with Save/Cancel preserved; teaching remains private to self/organisers and uses readable theme roles. Revised visual candidate is awaiting approval, not newly built.

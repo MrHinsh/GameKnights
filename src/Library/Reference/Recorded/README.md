@@ -1,5 +1,7 @@
 # Recorded (Library › Reference)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 Development and tests must not call BGG: it is slow, limited, and needs a token. Recorded answers from a fixed list of BGG games and expansions instead.

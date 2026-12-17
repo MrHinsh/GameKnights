@@ -1,5 +1,7 @@
 # HostPicks (Selection › GameOffering)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Design: "Host games" is [Host games](../../../../docs/design-canvas/selection/game-offering/host-picks/HostGames.html), shown in place on [the Night page](../../../../docs/design-canvas/game-nights/core/NightPage.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
 
 ## Why it exists

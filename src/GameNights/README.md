@@ -1,5 +1,7 @@
 # GameNights
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Series edits must preserve untouched overrides. Ending previews cancellation of future empty nights and preserves signed-up nights. Night configuration/reminder channels are frozen; later parent changes do not silently mutate open-night policies. Guidance starts with attendance and uses stable night-ID route. Accountless browser preference changes require the current eligible attendee capability, never arbitrary person IDs.

@@ -1,5 +1,7 @@
 # Analyses
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Demand/Forecast comparison needs a human design and reachable screen/API/MCP journey. Revised gallery integrates analyses with proposal preview/adoption, showing missing-data limits and unseated people without implying every demand can be seated. Candidates await approval; backend availability does not complete UI delivery.
