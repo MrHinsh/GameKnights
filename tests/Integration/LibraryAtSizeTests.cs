@@ -153,14 +153,8 @@ public sealed class LibraryAtSizeTests : IDisposable
 
         Assert.Equal(1, import.Calls); // Synced: not due again until tomorrow.
 
-        // Browsing the collection reads only the database.
-        await using (var db = NewContext())
-        {
-            var page = await new MemberCollectionRepository(db).FindAsync(ClubCollection.Query(new CollectionFilter(), 0, 50), Ct);
-            Assert.Equal(50, page.Page.Count);
-        }
+        // Browsing never calls BGG: LibraryBrowsingTests, through the whole host.
 
-        Assert.Equal((1, 2), (import.Calls, reference.Calls));
 
         Assert.All(reference.DetailCalls, ids => Assert.True(ids <= SyncMemberCollections.DetailsPerRun, $"{ids} details in one run."));
         Assert.Equal([40, 40], reference.DetailCalls);
