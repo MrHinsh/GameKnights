@@ -33,7 +33,7 @@ public class ClubApp : IAsyncLifetime
             .UseSetting("Database:Sqlite", $"Data Source={_db}")
             .UseSetting("Backups:Folder", _db + ".backups")
             .UseSetting("Workers:Enabled", "false")
-            .UseSetting("Logging:LogLevel:Default", "Warning")
+            .UseSetting("Logging:LogLevel:Default", LogLevel)
             .ConfigureServices(ConfigureServices));
         using var scope = Factory.Services.CreateScope();
         var sp = scope.ServiceProvider;
@@ -57,6 +57,9 @@ public class ClubApp : IAsyncLifetime
     public string NightPath => $"/api/n/{Uri.EscapeDataString(Link)}/nights/{Night.Value}";
 
     public Task DeliverAsync() => Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(default);
+
+    /// <summary>The host's default log level; Warning keeps test output short.</summary>
+    protected virtual string LogLevel => "Warning";
 
     /// <summary>Extra service registration for a test host; the default adds nothing.</summary>
     protected virtual void ConfigureServices(IServiceCollection services) { }
