@@ -153,6 +153,15 @@ public sealed class LibraryAtSizeTests : IDisposable
 
         Assert.Equal(1, import.Calls); // Synced: not due again until tomorrow.
 
+        // Browsing the collection reads only the database.
+        await using (var db = NewContext())
+        {
+            var page = await new MemberCollectionRepository(db).FindAsync(ClubCollection.Query(new CollectionFilter(), 0, 50), Ct);
+            Assert.Equal(50, page.Page.Count);
+        }
+
+        Assert.Equal((1, 2), (import.Calls, reference.Calls));
+
         Assert.All(reference.DetailCalls, ids => Assert.True(ids <= SyncMemberCollections.DetailsPerRun, $"{ids} details in one run."));
         Assert.Equal([40, 40], reference.DetailCalls);
         Assert.Equal(2, reference.Calls);
@@ -207,18 +216,20 @@ public sealed class LibraryAtSizeTests : IDisposable
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests++;
-            if (AlwaysQueued)
-            {
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Accepted));
-            }
-
-            return Task.FromResult(_before.TryDequeue(out var status)
-                ? new HttpResponseMessage(status)
-                : new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Bgg", "thing-230802.xml"))),
-                });
+            var status = AlwaysQueued ? HttpStatusCode.Accepted : _before.TryDequeue(out var next) ? next : HttpStatusCode.OK;
+            return Task.FromResult(Replay(status));
         }
+
+        /// <summary>BGG's reply as recorded under Bgg/: queued (202), rate limited (429) or the game (200).</summary>
+        private static HttpResponseMessage Replay(HttpStatusCode status) => new(status)
+        {
+            Content = new StringContent(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Bgg", status switch
+            {
+                HttpStatusCode.Accepted => "reply-202-queued.xml",
+                HttpStatusCode.TooManyRequests => "reply-429-rate-limited.xml",
+                _ => "thing-230802.xml",
+            }))),
+        };
     }
 
     private static BggGameReference Bgg(HttpMessageHandler handler, TimeProvider clock, TimeSpan retryDelay) =>
