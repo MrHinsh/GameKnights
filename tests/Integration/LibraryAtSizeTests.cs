@@ -18,6 +18,7 @@ namespace GameKnights.Tests.Integration;
 /// real repository: a page of 50 holds 50 games and takes the six commands its design calls for
 /// (GamesAdapters.cs, FindAsync), the same as at any size. Counts, not time (D-2).
 /// </summary>
+[Trait("Category", "Integration")]
 public sealed class LibraryAtSizeTests : IDisposable
 {
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"games-size-{Guid.NewGuid():N}.db");
@@ -60,6 +61,8 @@ public sealed class LibraryAtSizeTests : IDisposable
     }
 
     [Fact]
+
+    [Trait("Category", "Integration")]
     public async Task A_page_of_50_from_3000_games_holds_50_games_and_takes_the_six_commands_its_design_calls_for()
     {
         var (slice, commands) = await PageAsync(3000);
@@ -117,6 +120,8 @@ public sealed class LibraryAtSizeTests : IDisposable
         new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), clock);
 
     [Fact]
+
+    [Trait("Category", "Integration")]
     public async Task A_first_sync_of_2730_games_stores_them_all_and_fetches_at_most_40_details_a_run_only_inside_the_sync()
     {
         var clock = NewClock();
@@ -162,6 +167,8 @@ public sealed class LibraryAtSizeTests : IDisposable
     }
 
     [Fact]
+
+    [Trait("Category", "Integration")]
     public async Task Five_failed_syncs_park_the_collection_for_a_day_and_keep_its_last_good_read()
     {
         var clock = NewClock();
@@ -233,6 +240,8 @@ public sealed class LibraryAtSizeTests : IDisposable
             NullLogger<BggGameReference>.Instance);
 
     [Fact]
+
+    [Trait("Category", "Integration")]
     public async Task BGG_queued_then_rate_limited_then_answering_is_read_and_always_queued_fails_after_its_retries()
     {
         // The waits between tries are a minute each on a controllable clock: the test moves the clock, not real time.
