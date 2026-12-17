@@ -121,13 +121,30 @@ public class TableBuildingProperties
         Assert.True(preferred > 20, $"only {preferred} of 200 nights had a preferred offer");
     }
 
+    /// <summary>Every table building strategy the host registers; <see cref="Strategies_are_the_ones_the_host_registers"/> keeps it complete.</summary>
+    private static readonly ITableBuildingStrategy[] Strategies = [new ByHand(), new Borda(), new Stv()];
+
+    /// <summary>#56, FR-005: a strategy registered in the host but missing here would go unchecked, so the lists must match.</summary>
+    [Fact]
+    public void Strategies_are_the_ones_the_host_registers()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "Hosts", "GameKnights.Host", "Program.cs"))) { dir = dir.Parent; }
+        Assert.NotNull(dir);
+        var program = File.ReadAllText(Path.Combine(dir.FullName, "src", "Hosts", "GameKnights.Host", "Program.cs"));
+        var registered = System.Text.RegularExpressions.Regex.Matches(program, @"AddSingleton<ITableBuildingStrategy,\s*(?:[\w.]+\.)?(\w+)>")
+            .Select(m => m.Groups[1].Value).Order().ToList();
+        Assert.NotEmpty(registered);
+        Assert.Equal(registered, Strategies.Select(s => s.GetType().Name).Order().ToList());
+    }
+
     /// <summary>
     /// #56, FR-005: no strategy proposes a table with more seats than its maximum. Over whatever tables each strategy
     /// proposes: by hand proposes none today, so it holds for it trivially and bites if it ever proposes.
     /// </summary>
     [Property]
     public bool No_strategy_seats_more_than_a_table_takes(int seed) =>
-        new ITableBuildingStrategy[] { new ByHand(), new Borda(), new Stv() }
+        Strategies
             .All(s => s.Propose(Night(seed)).Tables.All(t => t.Seats.Count <= t.MaxPlayers));
 
     [Property]

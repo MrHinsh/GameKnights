@@ -42,6 +42,19 @@ public sealed class SignInChallengeTests : IAsyncLifetime
         Assert.Equal("/auth/sign-in?ReturnUrl=%2Forganiser%2Fmembers", target);
     }
 
+    /// <summary>#56, FR-002: the unreachable signed-out "Sign in first" branch stays out of the routes.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void The_routes_have_no_sign_in_first_page()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "Hosts", "GameKnights.Web", "Routes.razor"))) { dir = dir.Parent; }
+        Assert.NotNull(dir);
+        var routes = File.ReadAllText(Path.Combine(dir.FullName, "src", "Hosts", "GameKnights.Web", "Routes.razor"));
+        Assert.DoesNotContain("Sign in first", routes, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Not for you", routes, StringComparison.Ordinal);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _factory.DisposeAsync();

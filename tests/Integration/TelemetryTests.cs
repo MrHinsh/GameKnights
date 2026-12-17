@@ -86,6 +86,9 @@ public class TelemetryTests(TelemetryTests.App app) : IClassFixture<TelemetryTes
         Assert.True(email.IsSuccessStatusCode, await email.Content.ReadAsStringAsync(Ct));
 
         // A request that fails while reading the body: the name and email are in the malformed JSON.
+        await app.DeliverAsync();
+        app.Flush();
+        var exceptionsBefore = app.Logs.Count(l => l.Exception is not null);
         var broken = await me.PutAsync(new Uri("/api/me/account", UriKind.Relative),
             new StringContent($"{{\"name\":\"{Name}\",\"email\":\"{Email}\",", System.Text.Encoding.UTF8, "application/json"), Ct);
         Assert.False(broken.IsSuccessStatusCode);
@@ -96,7 +99,8 @@ public class TelemetryTests(TelemetryTests.App app) : IClassFixture<TelemetryTes
         Assert.NotEmpty(app.Logs);
         Assert.NotEmpty(app.Spans);
         Assert.NotEmpty(app.Metrics);
-        Assert.Contains(app.Logs, l => l.Exception is not null); // The failing request was logged with its exception.
+        // The malformed request itself was logged with its exception, so the exception channel is searched.
+        Assert.True(app.Logs.Count(l => l.Exception is not null) > exceptionsBefore, "the malformed request logged no exception");
         var leaks = Recorded().Where(r => Forms.Any(f => r.Text.Contains(f, StringComparison.Ordinal))).Select(r => r.Where).ToList();
         Assert.True(leaks.Count == 0, "Personal data in telemetry:\n" + string.Join("\n", leaks.Distinct()));
     }
