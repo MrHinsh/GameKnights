@@ -45,7 +45,7 @@ From configuration (the `Bgg` section):
 
 ### Attendee
 
-- See game details → the Night page (`/n/{link}`). Works without an account.
+- See game details → the Night page (`/n/{link}/nights/{nightId}`). Works without an account.
 - Find a game to nominate by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the club's link. Works without an account.
 
 ## Technical

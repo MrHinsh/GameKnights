@@ -26,15 +26,15 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 
 ### Organiser
 
-- See live counts → the Night page (`/n/{link}`). Organise does not update live yet.
+- See live counts → the Night page (`/n/{link}/nights/{nightId}`). Organise does not update live yet.
 
 ### Host
 
-- See live counts → the Night page (`/n/{link}`).
+- See live counts → the Night page (`/n/{link}/nights/{nightId}`).
 
 ### Attendee
 
-- See live counts → the Night page (`/n/{link}`). Works without an account.
+- See live counts → the Night page (`/n/{link}/nights/{nightId}`). Works without an account.
 
 ## Technical
 

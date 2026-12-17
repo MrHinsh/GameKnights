@@ -46,11 +46,11 @@ From `RankedChoiceSettings`:
 
 ### Host
 
-- Rank games like any attendee → the Night page (`/n/{link}`).
+- Rank games like any attendee → My picks (`/n/{link}/nights/{nightId}/picks/{personId}`).
 
 ### Attendee
 
-- Rank games and tick others → "Players choose" area of the Night page (`/n/{link}`, or `/n/{link}/nights/{nightId}` for any upcoming night). Works on the club's link without an account.
+- Rank games and tick others → My picks (`/n/{link}/nights/{nightId}/picks/{personId}`, for any upcoming night). Works on the club's link without an account.
 - Be told voting is open or about to close → "voting open" and "voting closes soon" emails, for members with email turned on.
 
 ## Technical

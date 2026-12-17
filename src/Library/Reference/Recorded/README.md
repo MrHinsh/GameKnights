@@ -37,7 +37,7 @@ From configuration:
 
 ### Attendee
 
-- See recorded game details → the Night page (`/n/{link}`). Works without an account.
+- See recorded game details → the Night page (`/n/{link}/nights/{nightId}`). Works without an account.
 
 ## Technical
 
