@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api.GameNights;
 
@@ -114,5 +115,66 @@ public sealed class NameSuggestLimitTests(ApiApp app) : IClassFixture<ApiApp>
 
         await app.Organiser.Post("/api/club-link/reset").Ok();
         await app.Host.Get($"{link}/people/suggest?q=Fr").Refused(HttpStatusCode.NotFound, "link-invalid");
+    }
+}
+
+/// <summary>
+/// FR-101-4: the screens call the API from the web host, so the limit counts the browser the web host sealed for each
+/// call, not the web host. Two browsers on one club night each get their own allowance; one browser is still limited;
+/// a header the app did not seal counts for nothing.
+/// </summary>
+public sealed class ForwardedBrowserLimitTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string Suggest => $"/api/n/{app.ClubLink}/people/suggest?q=Fr";
+
+    private HttpRequestMessage From(string? sealedKey)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Suggest, UriKind.Relative));
+        if (sealedKey is not null)
+        {
+            request.Headers.Add(GameKnights.GameNights.Contracts.ForwardedCaller.Header, sealedKey);
+        }
+
+        return request;
+    }
+
+    private string SealFor(string browser) =>
+        GameKnights.Web.Api.ForwardBrowser.Seal(app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(), browser);
+
+    [Fact]
+    [Covers("GET", "/api/n/{link}/people/suggest")]
+    public async Task Each_browser_behind_the_web_host_has_its_own_allowance_and_a_forged_header_does_not()
+    {
+        // One web host (one client, one address) speaks for every browser.
+        var webHost = app.NewClient();
+        var first = SealFor($"browser:{Guid.NewGuid()}");
+        var second = SealFor($"browser:{Guid.NewGuid()}");
+
+        for (var i = 0; i < 20; i++)
+        {
+            using var ok = await webHost.SendAsync(From(first), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+
+        using (var limited = await webHost.SendAsync(From(first), TestContext.Current.CancellationToken))
+        {
+            Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        }
+
+        using (var other = await webHost.SendAsync(From(second), TestContext.Current.CancellationToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+        }
+
+        // A direct caller cannot make up a browser: an unsealed header counts against its own address.
+        var direct = app.NewClient();
+        for (var i = 0; i < 20; i++)
+        {
+            using var ok = await direct.SendAsync(From($"forged-{i}"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+
+        using var refused = await direct.SendAsync(From("forged-again"), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
     }
 }
