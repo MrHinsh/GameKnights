@@ -21,14 +21,16 @@ public sealed class ForwardSignIn(
     TimeProvider clock,
     IDataProtectionProvider protection,
     IHttpContextAccessor http,
-    IAttendeePassReader? pass = null) : IApiIdentity
+    IAttendeePassReader? pass = null,
+    AttendeeSession? session = null) : IApiIdentity
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     public async Task ApplyAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        // Which browser this is, for the API's limits (FR-101-4); sealed, so only this app can say it.
-        if (ForwardBrowser.KeyFor(http.HttpContext, pass) is { } browser)
+        // Which browser this is, for the API's limits (FR-101-4) and for whose picks it may change (FR-305-9): the name
+        // given in this session first, as the cookie the session started with may not have it yet. Sealed, so only this app can say it.
+        if ((session?.PersonId is { } given ? $"attendee:{given}" : ForwardBrowser.KeyFor(http.HttpContext, pass)) is { } browser)
         {
             request.Headers.Add(ForwardedCaller.Header, ForwardBrowser.Seal(protection, browser));
         }

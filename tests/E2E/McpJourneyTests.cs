@@ -200,6 +200,27 @@ public class McpJourneyTests(RunningApp app)
         }
     }
 
+    [Fact]
+    public async Task Set_my_picks_changes_only_the_callers_own_picks()
+    {
+        // FR-305-9: each person changes only their own picks. The tool takes no person to act for.
+        await using var client = await ConnectAsync("Dana Player");
+        var tool = (await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken)).Single(t => t.Name == "set_my_picks");
+        var parameters = tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList();
+        Assert.Equal(SetMyPicksParameters, parameters.Order(StringComparer.Ordinal));
+
+        // Dana setting her picks leaves Ellis's as they were.
+        var (first, _) = await NightsAsync(client);
+        await using var ellis = await ConnectAsync("Ellis Player");
+        var ellisBefore = (await CallAsync(ellis, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetRawText();
+        var dana = (await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot");
+        Guid[] Ids(string p) => dana.GetProperty(p).EnumerateArray().Select(e => e.GetGuid()).ToArray();
+        var saved = await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok"), ["no"] = Ids("no") });
+        Assert.Equal(dana.GetProperty("personId").GetGuid(), saved.GetProperty("ballot").GetProperty("personId").GetGuid());
+        Assert.Equal(ellisBefore, (await CallAsync(ellis, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetRawText());
+    }
+
+    private static readonly string[] SetMyPicksParameters = ["gameNightId", "no", "ok", "ranked"];
     private static readonly string[] Cooperative = ["Cooperative Game"];
 
     [Fact]

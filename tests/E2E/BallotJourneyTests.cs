@@ -121,6 +121,8 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var joined = await http.PostAsJsonAsync(night + "/registrations", new { name = $"Wanda{width}" }, ct);
         joined.EnsureSuccessStatusCode();
         var voter = (await joined.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("id").GetGuid();
+        // This browser is Wanda's: each person changes only their own picks (FR-305-9).
+        await http.GetAsync(TeachAnswerJourneyTests.Remember(app.NightPath, voter), ct);
         var view = await http.GetFromJsonAsync<JsonElement>(night, ct);
         var wingspanId = view.GetProperty("offeredGames").EnumerateArray().First(g => g.GetProperty("game").GetProperty("name").GetString() == "Wingspan").GetProperty("game").GetProperty("id").GetGuid();
         (await http.PutAsJsonAsync($"{night}/ballots/{voter}", new { ranks = new[] { wingspanId }, ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }, ct)).EnsureSuccessStatusCode();

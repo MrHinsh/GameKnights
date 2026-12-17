@@ -128,10 +128,8 @@ public class OpenLinkJourneyTests(RunningApp app)
         // Alex hosts Wingspan, so it is already Alex's default 1st (FR-016a); Quinn joins them.
         await Assertions.Expect(wingspan).ToContainTextAsync(new System.Text.RegularExpressions.Regex("1st [^·]*Quinn"));
 
-        // Anyone can change a name-only person's picks from another phone.
-        await quinn.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" }).ClickAsync();
-        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
-        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Button, new() { Name = "Picked 1st: Wingspan" })).ToHaveAttributeAsync("aria-pressed", "true");
+        // FR-305-9: each person changes only their own picks; another phone has no Edit for Quinn.
+        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" })).ToHaveCountAsync(0);
     }
 
     // The page is prerendered; typing before the live connection starts is lost.

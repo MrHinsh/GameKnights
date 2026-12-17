@@ -16,6 +16,18 @@ public interface IAttendeePassReader
     AttendeePass? Read();
 }
 
+/// <summary>
+/// The name this browser gave during the current live page session (FR-305-9). The attendee cookie is set by a
+/// background request, so a live session that started before it still reads the old cookie; the session keeps the
+/// name here, and the web host forwards it, so the person's own saves are theirs. One per session (scoped).
+/// </summary>
+public sealed class AttendeeSession
+{
+    public Guid? PersonId { get; private set; }
+
+    public void Remember(Guid person) => PersonId = person;
+}
+
 /// <summary>Where a page sends the browser to remember a name or forget it (set by the API's cookie endpoints).</summary>
 public static class AttendeePassPaths
 {

@@ -3,6 +3,7 @@
 @inject IClubApi Api
 @inject NavigationManager Nav
 @inject IAttendeePassReader Pass
+@inject AttendeeSession Session
 @inject IJSRuntime JS
 @inject ScreenAreas Areas
 @implements IDisposable
@@ -346,7 +347,7 @@ else
                         @foreach (var p in ShownPeople)
                         {
                             <tr class="@(IsViewer(p) ? "me" : null)">
-                                <th scope="row">@if (actions && CanEdit(p) && !IsViewer(p)) {<button type="button" class="link" aria-label="@($"Edit {p.Name}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">@p.Name</button>} else {@p.Name}@if (IsViewer(p)) {<span class="sr-only"> (you)</span>}</th>
+                                <th scope="row">@p.Name@if (IsViewer(p)) {<span class="sr-only"> (you)</span>}</th>
                                 <td>@(p.Picks.Count == 0 ? "no picks yet" : string.Join(" · ", p.Picks.Select(NameOf)))</td>
                             </tr>
                         }
@@ -379,11 +380,11 @@ else
                                     @if (!actions)
                                     {
                                     }
-                                    else if (CanEdit(p))
+                                    else if (IsViewer(p) && CanEdit(p))
                                     {
                                         <button aria-label="@($"Edit {p.Name}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">Edit</button>
                                     }
-                                    else
+                                    else if (p.HasAccount)
                                     {
                                         <span class="meta">signed in</span>
                                     }
@@ -416,7 +417,7 @@ else
                         {
                             <div class="gn-person-more">
                                 @for (var i = 0; i < p.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@(i + 1) @NameOf(p.Picks[i])</span>}
-                                @if (actions && CanEdit(p))
+                                @if (actions && IsViewer(p) && CanEdit(p))
                                 {
                                     <button aria-label="@($"Edit {p.Name}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">Edit</button>
                                 }
@@ -430,7 +431,6 @@ else
                 @* The first 25 people, then "Show all" (FR-101-2). *@
                 <button type="button" class="gn-show-all" @onclick="() => ShowAllPeople = true">Show all @People().Count()</button>
             }
-            <p class="note">Anyone can edit a name without the lock. Signed-in people can only be changed by themselves.</p>
         </section>
     </div>
 
@@ -989,6 +989,7 @@ else
         }
 
         await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
+        Session.Remember(person.Id);
         Me = person.Id;
     }
 

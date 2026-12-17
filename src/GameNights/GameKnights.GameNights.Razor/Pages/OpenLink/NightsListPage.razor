@@ -3,6 +3,7 @@
 @inject IClubApi Api
 @inject NavigationManager Nav
 @inject IAttendeePassReader Pass
+@inject AttendeeSession Session
 @inject IJSRuntime JS
 @inject TimeProvider Clock
 @* The nights list (P02, board 17, docs/design-canvas/NightsList.dc.html; FR-055d, T230): every scheduled night as a
@@ -294,6 +295,7 @@ else
     private async Task RememberAsync(Guid id, string name)
     {
         await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, id, "/"));
+        Session.Remember(id);
         Me = id;
         JoinedName = name;
     }

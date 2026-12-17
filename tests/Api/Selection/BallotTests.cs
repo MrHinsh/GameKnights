@@ -25,18 +25,21 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         var azul = await app.GameAsync("Azul");
         var codenames = await app.GameAsync("Codenames");
 
-        var saved = await app.Anonymous.Put($"{Link}/ballots/{gus}",
+        var asGus = await app.AttendeeAsAsync(app.NameOnly["Gus"]);
+
+        var saved = await asGus.Put($"{Link}/ballots/{gus}",
             new BallotInput([catan], [azul], [codenames], new Dictionary<Guid, string> { [catan] = "KnowsGame" })).Ok<BallotView>();
         Assert.Equal([catan], saved.Ranks);
         Assert.Equal([azul], saved.Ok);
         Assert.Equal([codenames], saved.No);
 
+        // Everyone's picks are open to read on the link (FR-032).
         var read = await app.Anonymous.Get($"{Link}/ballots/{gus}").Ok<BallotView>();
         Assert.Equal([catan], read.Ranks);
 
         // The same game twice is refused; so is a game the night does not offer.
-        await app.Anonymous.Put($"{Link}/ballots/{gus}", new BallotInput([catan], [catan], [])).Refused(HttpStatusCode.BadRequest, "game-marked-twice");
-        await app.Anonymous.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.NewGuid()], [], [])).Refused(HttpStatusCode.BadRequest, "game-not-offered");
+        await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([catan], [catan], [])).Refused(HttpStatusCode.BadRequest, "game-marked-twice");
+        await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.NewGuid()], [], [])).Refused(HttpStatusCode.BadRequest, "game-not-offered");
         await app.Anonymous.Get($"{Link}/ballots/{Guid.NewGuid()}").Refused(HttpStatusCode.NotFound, "person-not-found");
         await app.Anonymous.Get($"/api/n/not-the-link/nights/{app.Night.Value}/ballots/{gus}").Refused(HttpStatusCode.NotFound, "link-invalid");
     }
@@ -45,12 +48,28 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task An_account_holders_ballot_is_changed_by_them_alone()
     {
         var catan = await app.GameAsync("CATAN");
-        await app.Anonymous.Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Refused(HttpStatusCode.Forbidden, "account-holder");
-        await app.As(app.Ellis).Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Forbidden();
+        await app.Anonymous.Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await app.As(app.Ellis).Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Refused(HttpStatusCode.Forbidden, "not-yours");
 
         // Signed in as herself, through the link, it is her own (FR-003).
         var own = await app.Member.Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Ok<BallotView>();
         Assert.Equal([catan], own.Ranks);
+    }
+
+    [Fact]
+    public async Task Nobody_changes_a_name_only_members_picks_but_them()
+    {
+        // FR-305-9: each person changes only their own picks, a name without an account included.
+        var gus = app.NameOnly["Gus"];
+        var azul = await app.GameAsync("Azul");
+        var body = new BallotInput([azul], [], []);
+
+        await app.Anonymous.Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await (await app.AttendeeAsync()).Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await app.As(app.Ellis).Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await app.Organiser.Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        var someoneElse = app.NameOnly.First(p => p.Key != "Gus").Value;
+        await (await app.AttendeeAsAsync(someoneElse)).Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
     }
 
     [Fact]

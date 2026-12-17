@@ -288,6 +288,13 @@ public sealed class OpenLinkScreen(
             return Fail<BallotView>(nightId.Refusal!);
         }
 
+        // FR-305-9: each person changes only their own picks. Through the link that is the signed-in account itself,
+        // or the name this browser remembers; an organiser changes someone's picks through the organiser route.
+        if (!await asking.IsAsync(new PersonId(personId)))
+        {
+            return Fail<BallotView>(Refuse.Forbidden("not-yours", "You can only change your own picks."));
+        }
+
         var result = await rank.CastAsync(
             nightId.Value,
             new PersonId(personId),
