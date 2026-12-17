@@ -257,7 +257,7 @@ else
             }
             else
             {
-                <GameFinder Games="View.OfferedGames" Finder="Finder" FinderChanged="SetFinderAsync" Shown="ShownGames.Count" />
+                <GameFinder Games="View.OfferedGames" Finder="Finder" FinderChanged="SetFinderAsync" Shown="ShownGames.Count" Inline="Ranking" />
             }
             @if (ShownGames.Count == 0 && View.OfferedGames.Count > 0)
             {
@@ -334,10 +334,26 @@ else
         </section>
 
         <section aria-labelledby="who" class="gn-who">
-            <h2 id="who">Who's coming and their picks <span class="count">(@View.Participants.Count)</span></h2>
+            @if (Ranking) {<h2 id="who">Who's coming <span class="count">(@View.Participants.Count) · anyone can edit</span></h2>} else {<h2 id="who">Who's coming and their picks <span class="count">(@View.Participants.Count)</span></h2>}
             <label for="whosearch" class="sr-only">Find a person or game</label>
             <input id="whosearch" type="search" placeholder="Find a person or game" @bind="PeopleSearch" @bind:event="oninput" />
-            <div class="table-scroll">
+            @if (Ranking)
+            {
+                @* Board 1d desktop: Name and Picks, the picks as one line; a name anyone can edit opens its picks. *@
+                <table class="ppl">
+                    <thead><tr><th scope="col">Name</th><th scope="col">Picks</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in ShownPeople)
+                        {
+                            <tr class="@(IsViewer(p) ? "me" : null)">
+                                <th scope="row">@if (actions && CanEdit(p) && !IsViewer(p)) {<button type="button" class="link" aria-label="@($"Edit {p.Name}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">@p.Name</button>} else {@p.Name}@if (IsViewer(p)) {<span class="sr-only"> (you)</span>}</th>
+                                <td>@(p.Picks.Count == 0 ? "no picks yet" : string.Join(" · ", p.Picks.Select(NameOf)))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (!Ranking) {<div class="table-scroll">
                 <table class="picks">
                     <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th><span class="sr-only">Change</span></th></tr></thead>
                     <tbody>
@@ -384,7 +400,7 @@ else
                         }
                     </tbody>
                 </table>
-            </div>
+            </div>}
             @* On a phone each person is one row, name, Hosting and picks, opening to the picks and Edit (board 1c). *@
             <ul class="gn-people" aria-label="Who's coming">
                 @foreach (var p in ShownPeople)

@@ -180,6 +180,8 @@ public class NightPageBoardTests(RunningApp app)
         // After a reload the host's field still has it, and the game card on the night's page links to it.
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
+        // Board 1d: the compact card opens its details from "who", on a desktop as on a phone.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Who picked Carcassonne, and more about it" }).ClickAsync();
         await Assertions.Expect(page.Locator(".gn-games").GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })
             .GetByRole(AriaRole.Link, new() { Name = "Tutorial" })).ToHaveAttributeAsync("href", "https://example.test/carcassonne-howto");
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();

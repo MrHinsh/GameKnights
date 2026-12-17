@@ -133,7 +133,8 @@ button:disabled { opacity: .5; cursor: default; }
 .save-bar[data-dirty="true"] .save-bar-state { color: var(--ink); font-weight: 600; }
 .save-bar-actions { display: flex; gap: .5rem; margin-left: auto; }
 .save-bar-save { min-height: 44px; }
-@media (max-width: 767px) { .save-bar { position: sticky; bottom: 0; z-index: 5; border-radius: 0; } }
+@media (max-width: 767px) {
+  .gn-who table.ppl { display: none; } .save-bar { position: sticky; bottom: 0; z-index: 5; border-radius: 0; } }
 
 /* Sheet (#101): filters, row actions, person sheet, table menu. A modal dialog pinned to the bottom on a phone. */
 dialog.sheet { width: min(100%, 36rem); max-width: 100%; max-height: 85vh; margin: auto auto 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; background: var(--surface); color: var(--ink); overflow: auto; }
@@ -1416,7 +1417,35 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .gn-who { position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow-y: auto; }
   .gn-games ul.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   /* Board 1d desktop: Games on offer in the left column; Your ranking, then Who's coming, in the right. */
-  .gn-grid.ranking { grid-template-areas: "games rank" "games who"; grid-template-rows: auto 1fr; }
+  .gn-grid.ranking { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-areas: "games rank" "games who"; grid-template-rows: auto 1fr; }
+  .gn-grid.ranking .gn-who input[type="search"] { display: none; }
+  .gn-grid.ranking .gn-picks { flex-wrap: nowrap; }
+  .gn-grid.ranking .gn-choice { flex-wrap: nowrap; }
+  .gn-grid.ranking .gn-choice .pk { min-width: 0; padding: 0 6px; }
+  .gn-grid.ranking .gn-picks { gap: 4px; font-size: .75rem; }
+  .gn-grid.ranking .gn-picks button { font-size: .75rem; }
+  .gn-grid.ranking .gn-picks > a, .gn-grid.ranking .gn-picks .gn-who-toggle { margin-left: auto; }
+  .gn-grid.ranking .gn-card { display: none; }
+  .gn-grid.ranking .gn-game.open .gn-card { display: block; }
+  .gn-grid.ranking .gn-who h2 .count { font-family: var(--font-body); font-size: .8rem; font-weight: 400; color: var(--ink-muted); }
+  .gn-grid.ranking .gn-who-toggle { white-space: nowrap; }
+  /* Board 1d desktop: the filters as one line of chips. */
+  .gn-games form.finder.inline { display: flex !important; grid-template-columns: none; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none; margin-bottom: .8rem; }
+  .finder.inline .me-field { display: inline-flex; align-items: center; gap: 0; margin: 0; font-size: 0; }
+  .finder.inline .hi-grow { flex: 0 0 200px; }
+  .finder.inline .hi-grow input { width: 100%; min-height: 36px; font-size: .8125rem; }
+  .gn-games .finder.inline .co-choice { flex: none; width: auto; flex-direction: row; display: inline-flex; align-items: center; position: relative; min-height: 32px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 999px; font-size: .75rem; font-weight: 600; }
+  .finder.inline .co-choice > span::after { content: ":\00a0"; }
+  .finder.inline .co-choice details.filter > summary { min-height: 0; padding: 0; border: 0; background: none; font: inherit; list-style: none; cursor: pointer; }
+  .finder.inline .co-choice details.filter > summary::-webkit-details-marker { display: none; }
+  .finder.inline .co-choice details.filter .choices { position: absolute; top: calc(100% + 4px); left: 0; z-index: 3; min-width: 12rem; font-size: .875rem; }
+  .finder.inline .co-choice select { border: 0; background: none; font: inherit; min-height: 28px; padding: 0 2px; color: var(--ink); }
+  .finder.inline .hi-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .finder.inline .row.hi-full { position: static; width: auto; height: auto; overflow: visible; clip: auto; flex-basis: 100%; }
+  table.ppl { width: 100%; border-collapse: collapse; font-size: .75rem; }
+  table.ppl th, table.ppl td { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; overflow-wrap: anywhere; }
+  table.ppl thead th { font-weight: 600; }
+  table.ppl button.link { font: inherit; padding: 0; min-height: 0; min-width: 0; margin: 0; text-align: left; }
   .gn-grid.ranking .gn-games { grid-area: games; }
   .gn-grid.ranking .gn-rank { grid-area: rank; }
   .gn-grid.ranking .gn-who { grid-area: who; }
