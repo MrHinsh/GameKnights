@@ -14,6 +14,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Integration;
+
 /// <summary>The sample club (made-up names) in process, on its own SQLite file. A subclass adds services through <see cref="ConfigureServices"/>.</summary>
 public class ClubApp : IAsyncLifetime
 {

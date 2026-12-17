@@ -95,6 +95,8 @@ public class TelemetryTests(TelemetryTests.App app) : IClassFixture<TelemetryTes
 
         Assert.NotEmpty(app.Logs);
         Assert.NotEmpty(app.Spans);
+        Assert.NotEmpty(app.Metrics);
+        Assert.Contains(app.Logs, l => l.Exception is not null); // The failing request was logged with its exception.
         var leaks = Recorded().Where(r => Forms.Any(f => r.Text.Contains(f, StringComparison.Ordinal))).Select(r => r.Where).ToList();
         Assert.True(leaks.Count == 0, "Personal data in telemetry:\n" + string.Join("\n", leaks.Distinct()));
     }

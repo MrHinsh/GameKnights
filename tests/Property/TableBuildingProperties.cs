@@ -115,6 +115,7 @@ public class TableBuildingProperties
             preferred += night.Offers.Any(o => o.Preferred) ? 1 : 0;
         }
 
+        TestContext.Current.TestOutputHelper?.WriteLine($"Of 200 generated nights: {tied} had tied points, {twice} a game offered twice, {preferred} a preferred offer.");
         Assert.True(tied > 20, $"only {tied} of 200 nights had tied points");
         Assert.True(twice > 20, $"only {twice} of 200 nights had a game offered twice");
         Assert.True(preferred > 20, $"only {preferred} of 200 nights had a preferred offer");

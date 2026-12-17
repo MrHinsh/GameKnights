@@ -103,6 +103,7 @@ public class PublicPagesTests(RunningApp app)
         await page.WaitForURLAsync(app.BaseUrl + "/organiser/members");
         Assert.Equal(app.BaseUrl + "/organiser/members", page.Url);
     }
+
     [Fact]
     [Trait("Category", "E2E")]
     public async Task An_unknown_api_path_answers_problem_details_404()

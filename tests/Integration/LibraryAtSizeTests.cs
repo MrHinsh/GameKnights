@@ -30,6 +30,12 @@ public sealed class LibraryAtSizeTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    // BggGameReference spaces calls from its last one, held statically; each test's clock starts after any earlier one's.
+    private static readonly DateTimeOffset ClockBase = DateTimeOffset.UtcNow.AddYears(1);
+    private static int _clocks;
+
+    private static FakeTimeProvider NewClock() => new(ClockBase + TimeSpan.FromDays(60 * Interlocked.Increment(ref _clocks)));
+
     private async Task SeedAsync(int games)
     {
         var now = DateTimeOffset.UtcNow;
@@ -95,11 +101,16 @@ public sealed class LibraryAtSizeTests : IDisposable
         public Task<bool> TryAcquireAsync(string name, TimeSpan duration, CancellationToken ct) => Task.FromResult(true);
     }
 
-    /// <summary>A BGG collection read that always fails, as when BGG keeps the request queued.</summary>
-    private sealed class FailingImport : IMemberCollectionImport
+    /// <summary>Counts every read of a member's BGG collection.</summary>
+    private sealed class CountingImport(IMemberCollectionImport inner) : IMemberCollectionImport
     {
-        public Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct) =>
-            throw new HttpRequestException("BGG kept the request queued.");
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct)
+        {
+            Calls++;
+            return inner.ReadAsync(bggUsername, ct);
+        }
     }
 
     private static SyncMemberCollections Sync(GamesDbContext db, IMemberCollectionImport import, IGameReference reference, TimeProvider clock) =>
@@ -108,24 +119,25 @@ public sealed class LibraryAtSizeTests : IDisposable
     [Fact]
     public async Task A_first_sync_of_2730_games_stores_them_all_and_fetches_at_most_40_details_a_run_only_inside_the_sync()
     {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero));
+        var clock = NewClock();
         var person = PersonId.New();
         var recorded = new RecordedCollections();
         recorded.Record(LargeCollection.Username, LargeCollection.Items());
         var reference = new CountingReference();
+        var import = new CountingImport(recorded);
         await using (var db = NewContext())
         {
             await db.Database.MigrateAsync(Ct);
-            var sync = Sync(db, recorded, reference, clock);
+            var sync = Sync(db, import, reference, clock);
             await sync.UsernameChangedAsync(person, LargeCollection.Username, Ct);
             await sync.RequestAsync(person, Ct);
         }
 
-        Assert.Equal(0, reference.Calls); // Asking for a sync calls nothing; only the worker's run does.
+        Assert.Equal((0, 0), (import.Calls, reference.Calls)); // Linking and asking for a sync call nothing; only the worker's run does.
 
         await using (var db = NewContext())
         {
-            Assert.Equal(1, await Sync(db, recorded, reference, clock).RunDueAsync(5, Ct));
+            Assert.Equal(1, await Sync(db, import, reference, clock).RunDueAsync(5, Ct));
         }
 
         await using (var check = NewContext())
@@ -136,8 +148,10 @@ public sealed class LibraryAtSizeTests : IDisposable
 
         await using (var db = NewContext())
         {
-            await Sync(db, recorded, reference, clock).RunDueAsync(5, Ct);
+            await Sync(db, import, reference, clock).RunDueAsync(5, Ct);
         }
+
+        Assert.Equal(1, import.Calls); // Synced: not due again until tomorrow.
 
         Assert.All(reference.DetailCalls, ids => Assert.True(ids <= SyncMemberCollections.DetailsPerRun, $"{ids} details in one run."));
         Assert.Equal([40, 40], reference.DetailCalls);
@@ -147,7 +161,7 @@ public sealed class LibraryAtSizeTests : IDisposable
     [Fact]
     public async Task Five_failed_syncs_park_the_collection_for_a_day_and_keep_its_last_good_read()
     {
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero));
+        var clock = NewClock();
         var person = PersonId.New();
         var recorded = new RecordedCollections();
         recorded.Record(LargeCollection.Username, LargeCollection.Items(30));
@@ -164,7 +178,7 @@ public sealed class LibraryAtSizeTests : IDisposable
         for (var attempt = 1; attempt <= MemberCollection.MaxAttempts; attempt++)
         {
             await using var db = NewContext();
-            Assert.Equal(1, await Sync(db, new FailingImport(), new CountingReference(), clock).RunDueAsync(5, Ct));
+            Assert.Equal(1, await Sync(db, Bgg(new BggReplies { AlwaysQueued = true }, clock, TimeSpan.Zero), new CountingReference(), clock).RunDueAsync(5, Ct));
             var mine = await db.MemberCollections.AsNoTracking().SingleAsync(Ct);
             if (attempt < MemberCollection.MaxAttempts)
             {
@@ -178,7 +192,7 @@ public sealed class LibraryAtSizeTests : IDisposable
         Assert.Equal(CollectionSyncState.Failed, parked.State);
         Assert.Equal(clock.GetUtcNow() + TimeSpan.FromDays(1), parked.DueAt);
         Assert.Equal(30, await after.CollectionEntries.CountAsync(Ct));
-        Assert.Equal(0, await Sync(after, new FailingImport(), new CountingReference(), clock).RunDueAsync(5, Ct));
+        Assert.Equal(0, await Sync(after, Bgg(new BggReplies { AlwaysQueued = true }, clock, TimeSpan.Zero), new CountingReference(), clock).RunDueAsync(5, Ct));
     }
 
     /// <summary>Answers BGG's way: a queue of status-only replies (202 queued, 429 rate limited), then the recorded game.</summary>
@@ -207,22 +221,36 @@ public sealed class LibraryAtSizeTests : IDisposable
         }
     }
 
-    private static BggGameReference Bgg(HttpMessageHandler handler) =>
+    private static BggGameReference Bgg(HttpMessageHandler handler, TimeProvider clock, TimeSpan retryDelay) =>
         new(new HttpClient(handler),
-            Options.Create(new BggOptions { Token = "test-token", MinimumInterval = TimeSpan.Zero, RetryDelay = TimeSpan.FromMilliseconds(1) }),
-            TimeProvider.System,
+            Options.Create(new BggOptions { Token = "test-token", MinimumInterval = TimeSpan.Zero, RetryDelay = retryDelay }),
+            clock,
             NullLogger<BggGameReference>.Instance);
 
     [Fact]
     public async Task BGG_queued_then_rate_limited_then_answering_is_read_and_always_queued_fails_after_its_retries()
     {
+        // The waits between tries are a minute each on a controllable clock: the test moves the clock, not real time.
+        var clock = NewClock();
         var recovering = new BggReplies(HttpStatusCode.Accepted, HttpStatusCode.TooManyRequests);
-        Assert.Equal("Azul", (await Bgg(recovering).GetManyAsync([230802], Ct)).Single().Name);
+        Assert.Equal("Azul", (await OnClockAsync(clock, Bgg(recovering, clock, TimeSpan.FromMinutes(1)).GetManyAsync([230802], Ct))).Single().Name);
         Assert.Equal(3, recovering.Requests);
 
         var stuck = new BggReplies { AlwaysQueued = true };
-        await Assert.ThrowsAsync<HttpRequestException>(() => Bgg(stuck).GetManyAsync([230802], Ct));
+        await Assert.ThrowsAsync<HttpRequestException>(() => OnClockAsync(clock, Bgg(stuck, clock, TimeSpan.FromMinutes(1)).GetManyAsync([230802], Ct)));
         Assert.Equal(new BggOptions().Retries + 1, stuck.Requests);
+    }
+
+    /// <summary>Moves the controllable clock on a minute at a time until the call finishes.</summary>
+    private static async Task<T> OnClockAsync<T>(FakeTimeProvider clock, Task<T> call)
+    {
+        for (var i = 0; i < 1000 && !call.IsCompleted; i++)
+        {
+            await Task.Yield();
+            clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        return await call;
     }
 
     public void Dispose()

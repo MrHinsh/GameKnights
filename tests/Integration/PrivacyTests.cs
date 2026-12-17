@@ -149,4 +149,3 @@ public class PublishedTablesPrivacyTests(PrivacyApp app) : IClassFixture<Privacy
         member.Dispose();
     }
 }
-

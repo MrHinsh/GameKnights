@@ -18,9 +18,9 @@ public class SeriesSnapshotTests(SeriesSnapshotTests.App app) : IClassFixture<Se
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static SeriesRequest Series(string name, DayOfWeek day, string tableBuilding) =>
+    private static SeriesRequest Series(string name, DayOfWeek day, string selectionMode, string tableBuilding) =>
         new(name, day, 1, new TimeOnly(19, 0), new TimeOnly(22, 0), null, null,
-            Next(day), null, null, SelectionMode: "Democracy", TableBuilding: tableBuilding);
+            Next(day), null, null, SelectionMode: selectionMode, TableBuilding: tableBuilding);
 
     private static DateOnly Next(DayOfWeek day)
     {
@@ -34,9 +34,9 @@ public class SeriesSnapshotTests(SeriesSnapshotTests.App app) : IClassFixture<Se
     public async Task Two_series_each_open_their_next_night_with_their_own_options_and_later_club_changes_touch_neither()
     {
         using var organiser = await app.SignedInAsync("Alex Organiser");
-        var borda = await organiser.PostAsJsonAsync("/api/series", Series("Snapshot Borda", DayOfWeek.Monday, "Borda"), Ct);
+        var borda = await organiser.PostAsJsonAsync("/api/series", Series("Snapshot Borda", DayOfWeek.Monday, "Democracy", "Borda"), Ct);
         Assert.True(borda.IsSuccessStatusCode, await borda.Content.ReadAsStringAsync(Ct));
-        var stv = await organiser.PostAsJsonAsync("/api/series", Series("Snapshot STV", DayOfWeek.Thursday, "Stv"), Ct);
+        var stv = await organiser.PostAsJsonAsync("/api/series", Series("Snapshot STV", DayOfWeek.Thursday, "Democracy", "Stv"), Ct);
         Assert.True(stv.IsSuccessStatusCode, await stv.Content.ReadAsStringAsync(Ct));
         var bordaId = (await borda.Content.ReadFromJsonAsync<GameNightSeriesDto>(Ct))!.Id;
         var stvId = (await stv.Content.ReadFromJsonAsync<GameNightSeriesDto>(Ct))!.Id;
@@ -81,7 +81,9 @@ public class SeriesSnapshotTests(SeriesSnapshotTests.App app) : IClassFixture<Se
     private async Task<(string Mode, decimal First, decimal Second, decimal Third, decimal Ok)> PointsAsync(GameKnights.SharedKernel.GameNightId night)
     {
         using var scope = app.Services.CreateScope();
-        var s = await scope.ServiceProvider.GetRequiredService<NightSettingsSnapshot>().GetOrTakeAsync(night, Ct);
+        // Read what was stored when the night opened; never take one here, or a missing snapshot would go unnoticed.
+        var s = await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct);
+        Assert.NotNull(s);
         return (s.Mode, s.PointsFirst, s.PointsSecond, s.PointsThird, s.PointsOk);
     }
 }
