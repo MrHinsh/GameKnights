@@ -26,6 +26,9 @@ public interface ISelectionRepository
     /// <summary>The person's ballots on every game night.</summary>
     Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct);
     void RemoveBallot(Ballot ballot);
+    /// <summary>The person's remembered OK and Not for me marks, one per game (FR-101-12).</summary>
+    Task<IReadOnlyList<RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct);
+    void AddRememberedMark(RememberedMark mark);
     /// <summary>Nominations the person hosts or brings a copy for, on every game night.</summary>
     Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct);
     void AddBallot(Ballot ballot);
@@ -222,6 +225,20 @@ public sealed class RankOfferedGames(
         if (isNew)
         {
             repo.AddBallot(ballot);
+        }
+
+        // FR-101-12: each OK or Not for me given becomes the member's remembered mark for that game.
+        var remembered = (await repo.GetRememberedMarksAsync(person, ct)).ToDictionary(m => m.GameId);
+        foreach (var (game, mark) in RememberedMark.From(ballot.Ok, ballot.No))
+        {
+            if (remembered.TryGetValue(game, out var known))
+            {
+                known.Change(mark, context.Now);
+            }
+            else
+            {
+                repo.AddRememberedMark(RememberedMark.Give(person, game, mark, context.Now));
+            }
         }
 
         repo.Outbox.Add(new VotesChanged(nightId, person, actor, effectiveChannel,
@@ -587,6 +604,14 @@ public sealed class SelectionQueries(ISelectionRepository repo, TimeProvider clo
     public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) =>
         (await repo.GetBallotAsync(night, person, ct))?.ToDto()
             ?? (await CountingAsync(night, ct)).FirstOrDefault(b => b.PersonId == person)?.ToDto();
+
+    public async Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct)
+    {
+        var offered = SelectionContext.Offered(await repo.GetNominationsAsync(night, ct)).ToHashSet();
+        var ballot = await repo.GetBallotAsync(night, person, ct);
+        var (ok, no) = RememberedMark.Offered(await repo.GetRememberedMarksAsync(person, ct), offered, ballot?.Ranks ?? [], ballot?.Ok ?? [], ballot?.No ?? []);
+        return new RememberedMarksDto(ok, no);
+    }
 
     /// <summary>Every ballot that counts, hosts' defaults included (FR-016a).</summary>
     public async Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>

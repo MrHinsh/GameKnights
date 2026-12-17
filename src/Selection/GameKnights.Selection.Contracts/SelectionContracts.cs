@@ -84,7 +84,16 @@ public interface ISelectionQueries
     /// ranks and the points per rank and for OK. Read this for a night, never the club's current settings.
     /// </summary>
     Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>
+    /// The member's remembered OK and Not for me marks (FR-101-12) for games the night offers that have no mark or rank on
+    /// their ballot for it. For that member alone: never shown to others.
+    /// </summary>
+    Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct);
 }
+
+/// <summary>Remembered marks carried to a night (FR-101-12): games the member last marked OK, and Not for me.</summary>
+public sealed record RememberedMarksDto(IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No);
 
 public interface IRankOfferedGames
 {

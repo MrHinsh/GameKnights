@@ -87,6 +87,7 @@ public class ParityTests
         new("Selection", "See my picks", ["GetBallotAsync", "GetMyBallotAsync"], NightPage, ["get_my_picks"]),
         new("Selection", "Set my picks", ["SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_my_picks"]),
         new("Selection", "Rank on a Democracy night: Pick, OK and Not for me on each game, order or free my places (FR-101-11, board 1d)", ["GetBallotAsync", "SaveBallotAsync", "GetMyBallotAsync", "SaveMyBallotAsync"], NightPage, ["get_my_picks", "set_my_picks"]),
+        new("Selection", "See my last OK or Not for me on a game carried to a later night, \"OK from last time\" (FR-101-12, board 1d D)", ["GetBallotAsync", "GetMyBallotAsync"], NightPage, ["get_my_picks"]),
         new("Selection", "Say which games on my picks I need taught or already know", ["GetBallotAsync", "GetMyBallotAsync", "SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_teach_answers"]),
         new("Selection", "Search, filter and sort the games offered", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "Search, filter and sort the games while picking", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),

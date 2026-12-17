@@ -30,3 +30,13 @@ Present only when a paging parameter is sent; otherwise today's response.
 
 ## Remembered view choice (browser local storage)
 Key `gk:{clubHost}:{page}:{choice}`; value a small JSON object (switch tab, filter values). Not sent to the server. Blocked storage means defaults.
+
+## RememberedMarks (Selection table `selection_RememberedMarks`, FR-101-12)
+| Field | Type | Rule |
+| --- | --- | --- |
+| `personId` | person id | the member; one row per member and game (unique) |
+| `gameId` | game id | the game marked |
+| `mark` | `Ok` or `No` | the last OK or Not for me the member gave the game; a new mark on any night replaces it |
+| `at` | time | when it was last changed |
+
+The picks read (`GET /api/n/{link}/nights/{id}/ballots/{person}`, `GET /api/me/nights/{id}/ballot`) and `get_my_picks` return `rememberedOk` and `rememberedNo` for games the night offers with no mark or rank on the member's ballot, to that member alone (signed in, or the name this browser remembers). The night's ballot is unchanged until the member saves.

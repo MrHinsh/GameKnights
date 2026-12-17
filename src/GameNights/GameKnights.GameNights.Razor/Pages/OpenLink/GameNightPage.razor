@@ -281,14 +281,15 @@ else
                             <span class="gn-art placeholder" aria-hidden="true">@(g.Game.Name.Length > 0 ? g.Game.Name[..1].ToUpperInvariant() : "?")</span>
                         }
                         <strong class="gn-row-name">@g.Game.Name</strong>
-                        <span class="gn-meta">@if (g.HostNames.Count > 0) {<text>Host <b>@string.Join(" and ", g.HostNames)</b> · </text>}@(g.MinPlayers ?? g.Game.MinPlayers)–@(g.MaxPlayers ?? g.Game.MaxPlayers) players · @g.Game.PlayingTimeMinutes min@(g.Game.Weight > 0 ? $" · weight {g.Game.Weight:0.0}" : "")</span>
+                        <span class="gn-meta">@if (g.HostNames.Count > 0) {<text>Host <b>@string.Join(" and ", g.HostNames)</b> · </text>}@(g.MinPlayers ?? g.Game.MinPlayers)–@(g.MaxPlayers ?? g.Game.MaxPlayers) players · @g.Game.PlayingTimeMinutes min@(g.Game.Weight > 0 ? $" · weight {g.Game.Weight:0.0}" : "")@if (Ranking && CanPickHere && FromLastTime(id) is { } last) {<text> · <b>@last from last time</b></text>}</span>
                         <div class="gn-picks">
                             @if (Ranking && CanPickHere)
                             {
                                 @* Board 1d: Pick, OK and Not for me, one choice per game, always shown. *@
                                 var picked = myRank is not null;
-                                var okMark = MyOk.Contains(id);
-                                var noMark = MyNo.Contains(id);
+                                var fromLast = myRank is null && !MyOk.Contains(id) && !MyNo.Contains(id) ? (_rememberedOk.Contains(id) ? "OK" : _rememberedNo.Contains(id) ? "Not for me" : null) : null;
+                                var okMark = MyOk.Contains(id) || fromLast == "OK";
+                                var noMark = MyNo.Contains(id) || fromLast == "Not for me";
                                 <span class="gn-choice" role="group" aria-label="@($"Choose {g.Game.Name}")">
                                     <button type="button" class="@(picked ? "pk picked" : "pk")" aria-pressed="@(picked ? "true" : "false")"
                                             disabled="@(Busy || (!picked && RankingFull))" aria-describedby="@(!picked && RankingFull ? "gn-full" : null)"
@@ -487,6 +488,8 @@ else
     private ParticipantView? MeAsParticipant => View?.Participants.FirstOrDefault(IsViewer);
     private IReadOnlyList<Guid> MyOk => MeAsParticipant?.Ok ?? [];
     private IReadOnlyList<Guid> MyNo => MeAsParticipant?.No ?? [];
+    private HashSet<Guid> _rememberedOk = [];
+    private HashSet<Guid> _rememberedNo = [];
     private bool RankingFull => View is not null && MeAsParticipant is { } me && me.Picks.Count >= View.MaxRanks;
 
     /// <summary>Not for me games are hidden unless shown (remembered per browser); one marked during this visit stays, so cards never move.</summary>
@@ -553,11 +556,17 @@ else
         return $"{NameOf(game)} is your {Ordinal(ranks.Count)} pick.";
     });
 
+    /// <summary>The viewer's remembered mark on a game with none tonight (FR-101-12): "OK" or "Not for me", else null.</summary>
+    private string? FromLastTime(Guid game) => MyRank(game) is null && !MyOk.Contains(game) && !MyNo.Contains(game)
+        ? (_rememberedOk.Contains(game) ? "OK" : _rememberedNo.Contains(game) ? "Not for me" : null) : null;
+
     private Task MarkAsync(Guid game, bool no) => ChangeBallotAsync((ranks, oks, nos) =>
     {
         var (mark, other, word) = no ? (nos, oks, "Not for me") : (oks, nos, "OK");
         _markedHere.Add(game);
-        if (mark.Remove(game))
+        // A remembered mark shown as set: tapping it saves it for tonight; tapping the other one changes it.
+        var remembered = FromLastTime(game) == word;
+        if (!remembered && mark.Remove(game))
         {
             return $"{NameOf(game)}: {word} taken off.";
         }
@@ -810,6 +819,12 @@ else
 
         var r = await Api.GetNightAsync(Link, NightId);
         View = r.Value;
+        // FR-101-12: the viewer's remembered OK and Not for me marks, returned to them alone, for games with no mark tonight.
+        if (Ranking && MeAsParticipant is { } viewer && (await Api.GetBallotAsync(Link, NightId, viewer.Id)).Value is { } mine)
+        {
+            _rememberedOk = [.. mine.RememberedOk ?? []];
+            _rememberedNo = [.. mine.RememberedNo ?? []];
+        }
         if (_rowOrder.Count == 0)
         {
             FixRowOrder();

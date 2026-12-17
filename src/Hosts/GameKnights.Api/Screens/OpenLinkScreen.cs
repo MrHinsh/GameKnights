@@ -34,7 +34,8 @@ public sealed class OpenLinkScreen(
     IClubCollection collection,
     HostCallScreen hostCall,
     CurrentMember current,
-    OptionRegistry<ITableBuildingStrategy> tableBuilding)
+    OptionRegistry<ITableBuildingStrategy> tableBuilding,
+    GameKnights.Api.Auth.MemberAsking asking)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -266,6 +267,13 @@ public sealed class OpenLinkScreen(
             && (me is not { } m || await membership.GetRoleAsync(m, ct) != RoleDto.Organiser))
         {
             view = view with { Teach = null };
+        }
+
+        // FR-101-12: the member's remembered OK and Not for me marks for games with none on this night, to them alone.
+        if (await asking.IsAsync(person.Id))
+        {
+            var remembered = await selection.GetRememberedMarksAsync(target.Value, person.Id, ct);
+            view = view with { RememberedOk = remembered.Ok.Select(g => g.Value).ToList(), RememberedNo = remembered.No.Select(g => g.Value).ToList() };
         }
 
         return ApiResult<BallotView>.Success(view);

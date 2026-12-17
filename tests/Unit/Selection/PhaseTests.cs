@@ -268,6 +268,8 @@ public class PhaseTests
         public Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public void AddBallot(Ballot ballot) => throw new NotSupportedException();
         public Task<GameKnights.Selection.Domain.Settings.NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>>([]);
+        public void AddRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
         public Task<GameKnights.Selection.Domain.Settings.NightSettings> AddNightSettingsOnceAsync(GameKnights.Selection.Domain.Settings.NightSettings settings, CancellationToken ct) => throw new NotSupportedException();
     }
 }

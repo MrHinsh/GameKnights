@@ -185,6 +185,19 @@ public class McpJourneyTests(RunningApp app)
         Assert.Equal(places, marked.GetProperty("placesEmpty").GetInt32());
 
         await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok"), ["no"] = Ids("no") });
+
+        // FR-101-12: the Not for me just given is remembered for Dana, offered back while tonight's ballot has no mark for it.
+        var wingspanId = wingspan.GetProperty("gameId").GetGuid();
+        var after = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first });
+        if (!Ids("ranks").Concat(Ids("ok")).Concat(Ids("no")).Contains(wingspanId))
+        {
+            Assert.Contains(after.GetProperty("rememberedNo").EnumerateArray(), n => n.GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+            Assert.DoesNotContain(after.GetProperty("no").EnumerateArray(), n => n.GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+        }
+        else
+        {
+            Assert.DoesNotContain(after.GetProperty("rememberedNo").EnumerateArray(), n => n.GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+        }
     }
 
     private static readonly string[] Cooperative = ["Cooperative Game"];

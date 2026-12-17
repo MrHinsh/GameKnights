@@ -110,6 +110,8 @@ public class NightSettingsSnapshotTests
         public List<NightSettings> Settings { get; } = [];
         public IOutbox Outbox { get; } = new ListOutbox();
         public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));
+        public Task<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>>([]);
+        public void AddRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
         public Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct)
         {
             if (Settings.FirstOrDefault(s => s.GameNightId == settings.GameNightId) is { } kept)

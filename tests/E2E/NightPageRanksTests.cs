@@ -158,6 +158,36 @@ public class NightPageRanksTests(RunningApp app)
         await Assertions.Expect(Card(page, x)).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1280, 900)]
+    public async Task A_remembered_ok_shows_from_last_time_and_is_saved_only_when_tapped(int width, int height)
+    {
+        // FR-101-12, board 1d frame D: an OK given before shows as set with "OK from last time"; the ballot is unchanged until saved.
+        var page = await JoinedAsync(width, height, $"Rememberer{width}");
+        var x = (await page.Locator("li.gn-game .gn-row-name").AllTextContentsAsync())[3];
+        var ok = Card(page, x).GetByRole(AriaRole.Button, new() { Name = $"OK: {x}" });
+        await ok.ClickAsync();
+        await Assertions.Expect(ok).ToHaveTextAsync("OK ✓");
+        await ok.ClickAsync();
+        await Assertions.Expect(ok).ToHaveTextAsync("OK");
+
+        await page.ReloadAsync();
+        await Live(page);
+        await Assertions.Expect(Card(page, x).Locator(".gn-meta")).ToContainTextAsync("OK from last time");
+        await Assertions.Expect(ok).ToHaveTextAsync("OK ✓");
+        await Shot(page, $"ranks-remembered-{width}.png");
+
+        // Tapping it saves it for tonight: the note goes, the mark stays.
+        await ok.ClickAsync();
+        await Assertions.Expect(Card(page, x).Locator(".gn-meta")).Not.ToContainTextAsync("from last time");
+        await Assertions.Expect(ok).ToHaveTextAsync("OK ✓");
+        await page.ReloadAsync();
+        await Live(page);
+        await Assertions.Expect(ok).ToHaveTextAsync("OK ✓");
+        await Assertions.Expect(Card(page, x).Locator(".gn-meta")).Not.ToContainTextAsync("from last time");
+    }
+
     private static async Task Shot(IPage page, string name)
     {
         if (Environment.GetEnvironmentVariable("NIGHT_SHOTS") is { Length: > 0 } folder)

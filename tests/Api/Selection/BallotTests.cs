@@ -234,3 +234,48 @@ public sealed class LinkHostCallTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Anonymous.Post($"{Host(app.Dana.Value)}/nominations", new { gameId = azul, preferred = false }).Refused(HttpStatusCode.Forbidden, "account-holder");
     }
 }
+
+/// <summary>
+/// Remembered marks (FR-101-12): a member's last OK or Not for me on a game comes back on the picks read for games with
+/// no mark tonight, to that member alone; the night's ballot is unchanged until the member saves.
+/// </summary>
+public sealed class RememberedMarkTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string Link => $"/api/n/{app.ClubLink}/nights/{app.Night.Value}";
+
+    [Fact]
+    [Covers("GET", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    public async Task A_mark_is_remembered_for_the_member_alone_and_changing_it_updates_it()
+    {
+        var azul = await app.GameAsync("Azul");
+        var codenames = await app.GameAsync("Codenames");
+        var me = $"/api/me/nights/{app.Night.Value}/ballot";
+        var ellis = app.As(app.Ellis);
+
+        await ellis.Put(me, new BallotInput([], [azul], [codenames])).Ok();
+        // Marks taken off tonight: the ballot holds none, the remembered ones come back to Ellis.
+        var cleared = await ellis.Put(me, new BallotInput([], [], [])).Ok<BallotView>();
+        Assert.Empty(cleared.Ok);
+        var read = await ellis.Get(me).Ok<BallotView>();
+        Assert.Empty(read.Ok);
+        Assert.Empty(read.No);
+        Assert.Equal([azul], read.RememberedOk);
+        Assert.Equal([codenames], read.RememberedNo);
+
+        // Never shown to others.
+        var other = await app.Anonymous.Get($"{Link}/ballots/{app.Ellis.Value}").Ok<BallotView>();
+        Assert.Null(other.RememberedOk);
+        Assert.Null(other.RememberedNo);
+
+        // Changing a mark updates the remembered one; a game marked tonight is not offered from last time.
+        await ellis.Put(me, new BallotInput([], [codenames], [])).Ok();
+        read = await ellis.Get(me).Ok<BallotView>();
+        Assert.Equal([codenames], read.Ok);
+        Assert.Equal([azul], read.RememberedOk);
+        Assert.Empty(read.RememberedNo!);
+        await ellis.Put(me, new BallotInput([], [], [])).Ok();
+        read = await ellis.Get(me).Ok<BallotView>();
+        Assert.Equal(new[] { azul, codenames }.Order(), read.RememberedOk!.Order());
+    }
+}
