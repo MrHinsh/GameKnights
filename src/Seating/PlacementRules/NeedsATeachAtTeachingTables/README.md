@@ -30,11 +30,11 @@ From NeedsATeachAtTeachingTablesSettings:
 
 ### Organiser
 
-- Turn it on or off and order it → Placement rules (/organiser/placement-rules), PUT /api/seating/placement-rules; MCP set_placement_rules.
+- Turn it on or off and order it → Policies (/organiser/placement-rules), PUT /api/seating/placement-rules; MCP set_placement_rules.
 
 ### Host
 
-- Say Willing to teach on a nomination → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231); MCP set_nomination_teaching.
+- Say Willing to teach on a nomination → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231); MCP set_nomination_teaching.
 
 ### Attendee
 

@@ -6,7 +6,7 @@ Some people should not share a table. Organisers keep a private list of pairs, a
 
 ## What it allows
 
-- Organisers add and remove pairs on the Placement rules page; only organisers ever see them.
+- Organisers add and remove pairs on the Policies page; only organisers ever see them.
 - Borda and STV never seat a pair together; an organiser still can, by hand, and the seat shows a warning.
 
 ## How it works
@@ -29,8 +29,8 @@ From KeepApartSettings:
 
 ### Organiser
 
-- Turn Keep-apart pairs on or off and order it → Placement rules (/organiser/placement-rules), GET · PUT /api/seating/placement-rules; MCP get_placement_rules, set_placement_rules.
-- Add or remove a pair → Placement rules, GET · POST /api/seating/placement-rules/KeepApart/pairs, DELETE …/pairs/{pairId}; MCP list_keep_apart_pairs, add_keep_apart_pair, remove_keep_apart_pair.
+- Turn Keep-apart pairs on or off and order it → Policies (/organiser/placement-rules), GET · PUT /api/seating/placement-rules; MCP get_placement_rules, set_placement_rules.
+- Add or remove a pair → Policies, GET · POST /api/seating/placement-rules/KeepApart/pairs, DELETE …/pairs/{pairId}; MCP list_keep_apart_pairs, add_keep_apart_pair, remove_keep_apart_pair.
 - See each seat's warning, and seat a pair together anyway → Build tables (/organiser/build-tables); the audit trail names the rule.
 
 ### Host
@@ -48,4 +48,4 @@ From KeepApartSettings:
 - **Messages:** none.
 - **Data:** the pairs, stored by Seating under rule:KeepApart:data in its PlacementSetting table; they follow a person who is merged (PeopleMerged).
 - **Projects:** GameKnights.Seating.PlacementRules.KeepApart (core).
-- **Status:** built. The admin list is a section of the Placement rules page rather than a page of its own.
+- **Status:** built. The admin list is a section of the Policies page rather than a page of its own.

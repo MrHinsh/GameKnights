@@ -30,8 +30,8 @@
       "x": 0,
       "y": 2200,
       "boards": [
-        "game-nights/core/ClubDefaults.dc.html",
-        "game-nights/core/Dashboard.html",
+        "game-nights/core/ClubSettings.dc.html",
+        "game-nights/core/Organise.html",
         "game-nights/core/Home.dc.html",
         "game-nights/core/JoinName.dc.html",
         "game-nights/core/NightControl.dc.html",
@@ -39,7 +39,7 @@
         "game-nights/core/NightPage.html",
         "game-nights/core/NightsList.dc.html",
         "game-nights/core/NightsListComing.dc.html",
-        "game-nights/core/OneOffNight.dc.html",
+        "game-nights/core/NewNight.dc.html",
         "game-nights/core/PastNight.dc.html",
         "game-nights/core/PastNightPhone.dc.html",
         "game-nights/core/PastNights.dc.html",
@@ -141,8 +141,8 @@
     "shared/Navigation.dc.html",
     "shared/OrganiserPhone.dc.html",
     "shared/SaveBar.dc.html",
-    "game-nights/core/ClubDefaults.dc.html",
-    "game-nights/core/Dashboard.html",
+    "game-nights/core/ClubSettings.dc.html",
+    "game-nights/core/Organise.html",
     "game-nights/core/Home.dc.html",
     "game-nights/core/JoinName.dc.html",
     "game-nights/core/NightControl.dc.html",
@@ -150,7 +150,7 @@
     "game-nights/core/NightPage.html",
     "game-nights/core/NightsList.dc.html",
     "game-nights/core/NightsListComing.dc.html",
-    "game-nights/core/OneOffNight.dc.html",
+    "game-nights/core/NewNight.dc.html",
     "game-nights/core/PastNight.dc.html",
     "game-nights/core/PastNightPhone.dc.html",
     "game-nights/core/PastNights.dc.html",
@@ -236,7 +236,7 @@
       "x": 6840,
       "y": 0
     },
-    "game-nights/core/ClubDefaults.dc.html": {
+    "game-nights/core/ClubSettings.dc.html": {
       "expand": "fill",
       "h": 1900,
       "title": "11 · Club settings",
@@ -244,11 +244,11 @@
       "x": 0,
       "y": 2500
     },
-    "game-nights/core/Dashboard.html": {
+    "game-nights/core/Organise.html": {
       "expand": "fill",
       "h": 1800,
       "is_interactive": true,
-      "title": "8 · Organiser dashboard (R03, approved 2026-12-15)",
+      "title": "8 · Organise (R03, approved 2026-12-15)",
       "w": 1280,
       "x": 1360,
       "y": 2500
@@ -298,7 +298,7 @@
     "game-nights/core/NightsList.dc.html": {
       "expand": "fill",
       "h": 2400,
-      "title": "17 · Nights list",
+      "title": "17 · Nights",
       "w": 1280,
       "x": 9990,
       "y": 2500
@@ -307,15 +307,15 @@
       "expand": "fill",
       "h": 1800,
       "is_interactive": true,
-      "title": "17c · \"I'm coming\" on the nights list",
+      "title": "17c · \"I'm coming\" on Nights",
       "w": 1280,
       "x": 11350,
       "y": 2500
     },
-    "game-nights/core/OneOffNight.dc.html": {
+    "game-nights/core/NewNight.dc.html": {
       "expand": "fill",
       "h": 1100,
-      "title": "13 · One-off night",
+      "title": "13 · New night",
       "w": 1280,
       "x": 12710,
       "y": 2500
@@ -356,7 +356,7 @@
     "game-nights/core/Tables.dc.html": {
       "expand": "fill",
       "h": 1330,
-      "title": "4 · Published tables (phone)",
+      "title": "4 · Tables (phone)",
       "w": 390,
       "x": 18620,
       "y": 2500
@@ -364,7 +364,7 @@
     "game-nights/core/Welcome.dc.html": {
       "expand": "fill",
       "h": 1700,
-      "title": "23 · Public welcome",
+      "title": "23 · Home (signed out)",
       "w": 1280,
       "x": 19090,
       "y": 2500
@@ -372,7 +372,7 @@
     "game-nights/core/WelcomePhone.dc.html": {
       "expand": "fill",
       "h": 1100,
-      "title": "23b · Public welcome (phone)",
+      "title": "23b · Home (signed out, phone)",
       "w": 390,
       "x": 20450,
       "y": 2500
@@ -458,7 +458,7 @@
     "hosts/core/AiAssistant.dc.html": {
       "expand": "fill",
       "h": 1600,
-      "title": "31 · Use with your AI assistant (MCP page)",
+      "title": "31 · AI assistant (MCP page)",
       "w": 1280,
       "x": 1360,
       "y": 20000

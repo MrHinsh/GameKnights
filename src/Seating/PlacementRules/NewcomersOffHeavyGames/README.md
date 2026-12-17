@@ -29,7 +29,7 @@ From NewcomersOffHeavyGamesSettings:
 
 ### Organiser
 
-- Turn it on or off, order it and set the weight limit → Placement rules (/organiser/placement-rules), PUT /api/seating/placement-rules/NewcomersOffHeavyGames/settings; MCP set_placement_rule_settings.
+- Turn it on or off, order it and set the weight limit → Policies (/organiser/placement-rules), PUT /api/seating/placement-rules/NewcomersOffHeavyGames/settings; MCP set_placement_rule_settings.
 - Mark someone new → Members (/organiser/members), PUT /api/members/{personId}/new; MCP mark_newcomer.
 
 ### Host

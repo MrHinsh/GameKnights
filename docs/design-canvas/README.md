@@ -54,27 +54,27 @@ boards, is the design canvas runtime and is not in the repo.
 | Footer, with Discussions link | `Footer.dc.html` | Approved by Martin 2026-12-16 (#75) |
 | S1 · One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
 | S2 · One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
-| S3 · Organiser and admin on a phone | `OrganiserPhone.dc.html` | Dashboard, Admin and Stats approved by Martin 2026-12-16; its unapproved Build tables frame was removed; NEW |
+| S3 · Organiser and admin on a phone | `OrganiserPhone.dc.html` | Organise, Admin and Stats approved by Martin 2026-12-16; its unapproved Build tables frame was removed; NEW |
 | S4 · Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| 23 / 23b · Public welcome | `Welcome.dc.html`, `WelcomePhone.dc.html` | Approved 2026-12-10 |
+| 23 / 23b · Home (signed out) | `Welcome.dc.html`, `WelcomePhone.dc.html` | Approved 2026-12-10 |
 | 6b · Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
-| 17 · Nights list | `NightsList.dc.html` | Approved 2026-12-10 |
-| 17c · "I'm coming" on the nights list | `NightsListComing.dc.html` | Approved by Martin 2026-12-16; built in #101, build approved by Martin 2026-12-17: "Approve 17c" (on its branch, not yet on main) |
+| 17 · Nights | `NightsList.dc.html` | Approved 2026-12-10 |
+| 17c · "I'm coming" on Nights | `NightsListComing.dc.html` | Approved by Martin 2026-12-16; built in #101, build approved by Martin 2026-12-17: "Approve 17c" (on its branch, not yet on main) |
 | 17d · Join with one name field | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
 | Night page: Who's coming first, then Games offered; links to My picks | `NightPage.html` | Approved by Martin 2026-12-17 |
-| 4 · Published tables | `Tables.dc.html` | Approved 2026-12-10 |
+| 4 · Tables | `Tables.dc.html` | Approved 2026-12-10 |
 | 20 v2 · Past nights | `PastNights.dc.html` | Approved by Martin 2026-12-11 |
 | 33 / 33b · Past night | `PastNight.dc.html`, `PastNightPhone.dc.html` | Approved by Martin 2026-12-11 |
-| 8 · Organiser dashboard (R03) | `Dashboard.html` | Approved by Martin 2026-12-15 |
+| 8 · Organise (R03) | `Organise.html` | Approved by Martin 2026-12-15 |
 | 14 / 15 · Night control | `NightControl.dc.html`, `NightControlPhone.dc.html` | Approved 2026-12-10 |
 | 12 · Series | `Series.dc.html` | Approved 2026-12-10 |
-| 13 · One-off night | `OneOffNight.dc.html` | Approved 2026-12-10 |
-| 11 · Club defaults | `ClubDefaults.dc.html` | Approved 2026-12-10 |
+| 13 · New night | `NewNight.dc.html` | Approved 2026-12-10 |
+| 11 · Club settings | `ClubSettings.dc.html` | Approved 2026-12-10 |
 
 ### Extension · Selection › Game offering › Host picks — `selection/game-offering/host-picks/`
 
@@ -109,7 +109,7 @@ boards, is the design canvas runtime and is not in the repo.
 | Board | File | Approval |
 |---|---|---|
 | 22 v3 · My account | `MyAccount.dc.html` | Approved by Martin 2026-12-11 |
-| 31 · Use with your AI assistant | `AiAssistant.dc.html` | Approved 2026-12-10 |
+| 31 · AI assistant | `AiAssistant.dc.html` | Approved 2026-12-10 |
 | 25 · Admin: Theme | `AdminTheme.dc.html` | Approved 2026-12-10 |
 
 ### Core · Notifications — `notifications/core/`

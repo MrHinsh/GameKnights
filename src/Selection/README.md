@@ -28,7 +28,7 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 
 Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): [My picks](../../docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html) (phone and desktop, approved 2026-12-17); nominating [board 7](../../docs/design-canvas/selection/game-offering/host-picks/Nominate.dc.html), in place on [the Night page](../../docs/design-canvas/game-nights/core/NightPage.html).
 
-- My picks (approved 17 December 2026): your stack-ranked picks at the top (↑ ↓ ✕, Pick fills the next empty place), then Games offered with Pick, OK and Not for me (Not for me hidden behind "Show Not for me (n)"); picks save as you go, with no Save or Cancel; a breadcrumb leads back to the night, and "Can't come? Withdraw from this night" sits at the foot. Nights without Democracy show 1st / 2nd / 3rd in place of Pick. Being rebuilt to this board in #101.
+- My picks (approved 17 December 2026): your stack-ranked picks at the top (↑ ↓ ✕, Pick fills the next empty place), then Games offered with Pick, OK and Not for me (Not for me hidden behind "Show Not for me (n)"); picks save as you go, with no Save or Cancel; "← Back to {night}" returns to the Night page, and withdrawing is on the Night page ("Change"). Nights without Democracy show 1st / 2nd / 3rd in place of Pick, with OK and Not for me beside them. Being rebuilt to this board in #101.
 - The phase banner (`GameKnights.Selection.Razor`), shown on the night's pages.
 
 ## AI assistant tools (MCP)

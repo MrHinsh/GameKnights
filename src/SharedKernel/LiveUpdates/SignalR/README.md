@@ -6,7 +6,7 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 
 ## What it allows
 
-- Anyone on the game night page sees live vote counts.
+- Anyone on the Night page sees live vote counts.
 
 ## How it works
 
@@ -26,15 +26,15 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 
 ### Organiser
 
-- See live counts → the game night page (`/n/{link}`). The dashboard does not update live yet.
+- See live counts → the Night page (`/n/{link}`). Organise does not update live yet.
 
 ### Host
 
-- See live counts → the game night page (`/n/{link}`).
+- See live counts → the Night page (`/n/{link}`).
 
 ### Attendee
 
-- See live counts → the game night page (`/n/{link}`). Works without an account.
+- See live counts → the Night page (`/n/{link}`). Works without an account.
 
 ## Technical
 

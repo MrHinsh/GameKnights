@@ -14,7 +14,7 @@ a Democracy night runs.
 
 ## Hosting
 
-- "Host games" on the night's page opens a search and the host's nominations in place, with the other hosts' games
+- "Host games" on the Night page opens a search and the host's nominations in place, with the other hosts' games
   still in view.
 - A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
   play it, which, and how many own it. Results can be filtered by game type.

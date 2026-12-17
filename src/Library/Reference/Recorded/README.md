@@ -33,11 +33,11 @@ From configuration:
 
 ### Host
 
-- Find a recorded game → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231).
+- Find a recorded game → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231).
 
 ### Attendee
 
-- See recorded game details → the game night page (`/n/{link}`). Works without an account.
+- See recorded game details → the Night page (`/n/{link}`). Works without an account.
 
 ## Technical
 

@@ -22,7 +22,7 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 ## How it works
 
 1. The host call closes and voting opens.
-2. An attendee opens the game night page from the club link and registers.
+2. An attendee opens the Night page from the club link and registers.
 3. They choose their picks in order and tick games they would also play.
 4. They save. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered.
 5. Voting closes on the club's deadline. The ballots are kept for table building.
@@ -46,11 +46,11 @@ From `RankedChoiceSettings`:
 
 ### Host
 
-- Rank games like any attendee → the game night page (`/n/{link}`).
+- Rank games like any attendee → the Night page (`/n/{link}`).
 
 ### Attendee
 
-- Rank games and tick others → "Players choose" area of the game night page (`/n/{link}`, or `/n/{link}/nights/{nightId}` for any upcoming night). Works on the club's link without an account.
+- Rank games and tick others → "Players choose" area of the Night page (`/n/{link}`, or `/n/{link}/nights/{nightId}` for any upcoming night). Works on the club's link without an account.
 - Be told voting is open or about to close → "voting open" and "voting closes soon" emails, for members with email turned on.
 
 ## Technical
