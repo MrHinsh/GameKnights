@@ -220,9 +220,9 @@ else
         </article>
     };
 
-    /// <summary>"Voting closes Sun 20:00" while Voting is open with a close time (board 17c).</summary>
+    /// <summary>"Voting closes Sun 20:00" while Voting is open with a close time (board 17c); "Tables published" once they are (a state the board does not draw).</summary>
     private static string? VotingCloses(AttendeeNightView n) =>
-        n.CurrentPhase is { Kind: "Voting", State: "Open", ClosesAt: { } c } ? $"Voting closes {c.ToLocalTime():ddd HH:mm}" : null;
+        n.TablesPublished ? "Tables published" : n.CurrentPhase is { Kind: "Voting", State: "Open", ClosesAt: { } c } ? $"Voting closes {c.ToLocalTime():ddd HH:mm}" : null;
     private static string NightName(AttendeeNightView n) => n.Date.ToString("dddd d MMMM") + (n.Name is { Length: > 0 } t ? $" · {t}" : "");
 
     /// <summary>"I'm coming" on a card (board 17c): a known viewer signs up at once; a browser with no name gives it first, in a sheet.</summary>
