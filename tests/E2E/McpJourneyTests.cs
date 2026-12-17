@@ -166,8 +166,25 @@ public class McpJourneyTests(RunningApp app)
 
         var again = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first });
         Assert.Equal(1, again.GetProperty("ranked").GetArrayLength());
+        // Board 1d (FR-101-11): the ranking as the night page shows it, its places and how many are empty.
+        Assert.Equal("Democracy", again.GetProperty("mode").GetString());
+        var places = again.GetProperty("places").GetInt32();
+        Assert.Equal(offered.GetProperty("maxRanks").GetInt32(), places);
+        Assert.Equal(places - 1, again.GetProperty("placesEmpty").GetInt32());
 
-        await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok") });
+        // Not for me on the ranked game takes it out of the ranking, as the page's button does, by sending the ballot again.
+        var marked = await CallAsync(client, "set_my_picks", new()
+        {
+            ["gameNightId"] = first,
+            ["ranked"] = Array.Empty<Guid>(),
+            ["ok"] = Array.Empty<Guid>(),
+            ["no"] = new[] { wingspan.GetProperty("gameId").GetGuid() },
+        });
+        Assert.Equal(0, marked.GetProperty("ranked").GetArrayLength());
+        Assert.StartsWith("Wingspan", marked.GetProperty("no")[0].GetString(), StringComparison.Ordinal);
+        Assert.Equal(places, marked.GetProperty("placesEmpty").GetInt32());
+
+        await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok"), ["no"] = Ids("no") });
     }
 
     private static readonly string[] Cooperative = ["Cooperative Game"];

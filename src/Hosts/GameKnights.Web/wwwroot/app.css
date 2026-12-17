@@ -1386,6 +1386,28 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .gn-find input[type="search"] { flex: 1 1 auto; min-width: 0; }
 .gn-find .gn-filters { flex: none; min-height: 44px; background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .gn-show-all { margin: .6rem 0; min-height: 44px; }
+/* Board 1d (FR-101-11): on Democracy nights, "Your ranking" and Pick, OK and Not for me on each card. */
+.gn-rank { min-width: 0; }
+.gn-rank h2, .gn-offer-head h2 { margin: 0; font-size: 1.125rem; }
+.gn-rank h2 .count, .gn-offer-head h2 .count { font-family: var(--font-body); font-size: .8rem; font-weight: 400; color: var(--ink-muted); }
+.gn-of::before { content: "· "; }
+.gn-places { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gn-place { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 6px 4px 10px; border-radius: var(--radius); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); font-size: .875rem; }
+.gn-place b { flex: none; width: 34px; font-family: var(--font-head); font-weight: 800; }
+.gn-place-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--link); text-decoration: underline; }
+.gn-place.empty { background: none; box-shadow: none; border: 2px dashed var(--line); color: var(--ink-muted); }
+.gn-place.empty b { color: var(--ink); }
+.gn-place.empty, .gn-place.empty b { font-style: normal; }
+.gn-sq { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.gn-offer-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: .5rem; }
+.gn-shownope { margin-left: auto; font-size: .75rem; font-weight: 500; color: var(--ink-muted); text-decoration: underline; min-height: 44px; }
+.gn-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.gn-choice .pk { min-height: 44px; min-width: 52px; padding: 0 10px; border: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font-weight: 700; font-size: .8125rem; white-space: nowrap; }
+.gn-choice .pk.picked { background: var(--accent); color: var(--accent-ink); }
+.gn-choice .pk.marked { background: var(--ink); color: var(--paper); }
+.gn-choice .pk:disabled { opacity: .55; }
+.gn-full { list-style: none; padding: 0 4px; font-size: .75rem; }
+.gn-games ul.games > li.gn-game.gn-flash { box-shadow: 0 0 0 3px var(--accent); }
 .gn-how { margin: .5rem 0 1rem; }
 .gn-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--link); }
 .gn-how p { margin: .3rem 0 0; }
@@ -1393,6 +1415,14 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .gn-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
   .gn-who { position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow-y: auto; }
   .gn-games ul.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  /* Board 1d desktop: Games on offer in the left column; Your ranking, then Who's coming, in the right. */
+  .gn-grid.ranking { grid-template-areas: "games rank" "games who"; grid-template-rows: auto 1fr; }
+  .gn-grid.ranking .gn-games { grid-area: games; }
+  .gn-grid.ranking .gn-rank { grid-area: rank; }
+  .gn-grid.ranking .gn-who { grid-area: who; }
+  .gn-rank h2, .gn-offer-head h2 { font-size: 1.375rem; }
+  .gn-of::before { content: "("; }
+  .gn-of::after { content: ")"; }
 }
 @media (max-width: 767px) {
   .gn-hero { gap: .4rem; padding: .8rem; margin-bottom: .6rem; }
@@ -1409,7 +1439,9 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .gn-switch { display: flex; gap: 0; margin: 0 0 .8rem; border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
   .gn-switch button { flex: 1 1 50%; min-height: 44px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); font-weight: 600; }
   .gn-switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  .gn-grid[data-show="games"] .gn-who, .gn-grid[data-show="people"] .gn-games { display: none; }
+  .gn-grid[data-show="games"] .gn-who, .gn-grid[data-show="people"] .gn-games, .gn-grid[data-show="people"] .gn-rank { display: none; }
+  .gn-grid.ranking { gap: .8rem; }
+  .gn-games .gn-offer-head h2 { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
   /* The switch names the panel on a phone, so its heading is kept for screen readers only. */
   .gn-games h2, .gn-who h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .gn-games ul.games { display: flex; flex-direction: column; gap: 0; margin: 0; }

@@ -158,6 +158,7 @@ public sealed class OpenLinkScreen(
             .OrderBy(o => o.Game.Name)
             .ToList();
 
+        var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
         return ApiResult<OpenLinkView>.Success(new OpenLinkView(
             nightId.Value,
             settings.Name,
@@ -171,7 +172,7 @@ public sealed class OpenLinkScreen(
             offeredViews,
             registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => linkView(names[r.PersonId])).ToList(),
             // The ranks the night opened with (FR-040; T101), not the club's current setting.
-            (await selection.GetNightSettingsAsync(nightId, ct)).MaxRanks,
+            nightSettings.MaxRanks,
             participants,
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
@@ -180,7 +181,9 @@ public sealed class OpenLinkScreen(
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: Uses(details.TableBuilding, s => s.UsesNoMarks)));
+            ShowNoMarks: Uses(details.TableBuilding, s => s.UsesNoMarks),
+            // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
+            Mode: nightSettings.Mode));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

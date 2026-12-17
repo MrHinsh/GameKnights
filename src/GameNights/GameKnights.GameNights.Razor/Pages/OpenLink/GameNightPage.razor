@@ -184,10 +184,55 @@ else
         <button type="button" aria-pressed="@(Show == PeopleTab ? "true" : "false")" disabled="@(!Live)" @onclick="() => ShowAsync(PeopleTab)">Who's coming (@View.Participants.Count)</button>
     </div>
 
-    <div class="gn-grid" data-show="@Show">
+    <div class="@(Ranking ? "gn-grid ranking" : "gn-grid")" data-show="@Show">
+        @if (Ranking && View.Participants.FirstOrDefault(IsViewer) is { } rankMe)
+        {
+            @* Board 1d (FR-101-11): on Democracy nights "Your ranking" takes the place of 1c's picks bar: one place per rank
+               the night allows; at the top of the Games tab on a phone, above Who's coming on desktop. *@
+            <section class="gn-rank" aria-labelledby="ranking">
+                <h2 id="ranking">Your ranking <span class="count gn-of">@rankMe.Picks.Count of @View.MaxRanks@(RankingFull ? ", full" : "")</span></h2>
+                <ol class="gn-places">
+                    @for (var i = 0; i < View.MaxRanks; i++)
+                    {
+                        var place = i;
+                        if (place < rankMe.Picks.Count)
+                        {
+                            var game = rankMe.Picks[place];
+                            <li class="gn-place">
+                                <b>@Ordinal(place + 1)</b>
+                                <a class="gn-place-name" href="@($"{Nav.Uri.Split('#')[0]}#game-{game:N}")" @onclick="() => JumpToAsync(game)" @onclick:preventDefault>@NameOf(game)</a>
+                                @if (CanPickHere)
+                                {
+                                    <button type="button" class="gn-sq" aria-label="@($"Move {NameOf(game)} up")" disabled="@(Busy || place == 0)" @onclick="() => MoveAsync(game, -1)">↑</button>
+                                    <button type="button" class="gn-sq" aria-label="@($"Move {NameOf(game)} down")" disabled="@(Busy || place == rankMe.Picks.Count - 1)" @onclick="() => MoveAsync(game, 1)">↓</button>
+                                    <button type="button" class="gn-sq" aria-label="@($"Take {NameOf(game)} out of your ranking")" disabled="@Busy" @onclick="() => UnrankAsync(game)">✕</button>
+                                }
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="gn-place empty"><b>@Ordinal(place + 1)</b>Empty</li>
+                        }
+                    }
+                </ol>
+            </section>
+        }
         <section aria-labelledby="games" class="gn-games">
-            <h2 id="games">Games offered <span class="count">(@View.OfferedGames.Count)</span></h2>
-            @if (View.Participants.FirstOrDefault(IsViewer) is { } minePicks && !View.Cancelled)
+            @if (Ranking)
+            {
+                <div class="gn-offer-head">
+                    <h2 id="games">Games on offer <span class="count gn-of">@ShownGames.Count of @View.OfferedGames.Count</span></h2>
+                    @if (View.ShowNoMarks && MyNo.Count > 0)
+                    {
+                        <button type="button" class="link gn-shownope" aria-pressed="@(ShowNotForMe ? "true" : "false")" disabled="@(!Live)" @onclick="ToggleNotForMeAsync">@(ShowNotForMe ? "Hide" : "Show") Not for me (@MyNo.Count)</button>
+                    }
+                </div>
+            }
+            else
+            {
+                <h2 id="games">Games offered <span class="count">(@View.OfferedGames.Count)</span></h2>
+            }
+            @if (!Ranking && View.Participants.FirstOrDefault(IsViewer) is { } minePicks && !View.Cancelled)
             {
                 @* On desktop the picks bar sits at the top of the games, sticky (board 1c). *@
                 <div class="gn-dpicks" aria-label="Your picks, in order" role="group"><b>Your picks</b>@for (var i = 0; i < minePicks.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@(i + 1) @NameOf(minePicks.Picks[i])</span>}@if (minePicks.Picks.Count == 0) {<span>none yet</span>}</div>
@@ -226,7 +271,7 @@ else
                     var myRank = MyRank(id);
                     @* Board 1c: a compact card, picture, name, "Host … · players · min · weight", then 1st/2nd/3rd
                        and "who (n)", which opens the game's card. *@
-                    <li class="@(open ? "gn-game open" : "gn-game")">
+                    <li class="@(open ? "gn-game open" : "gn-game")" id="@($"game-{id:N}")">
                         @if (!string.IsNullOrEmpty(g.Game.ImageUrl))
                         {
                             <img class="gn-art" src="@g.Game.ImageUrl" alt="" loading="lazy" />
@@ -238,7 +283,30 @@ else
                         <strong class="gn-row-name">@g.Game.Name</strong>
                         <span class="gn-meta">@if (g.HostNames.Count > 0) {<text>Host <b>@string.Join(" and ", g.HostNames)</b> · </text>}@(g.MinPlayers ?? g.Game.MinPlayers)–@(g.MaxPlayers ?? g.Game.MaxPlayers) players · @g.Game.PlayingTimeMinutes min@(g.Game.Weight > 0 ? $" · weight {g.Game.Weight:0.0}" : "")</span>
                         <div class="gn-picks">
-                            @if (CanPickHere)
+                            @if (Ranking && CanPickHere)
+                            {
+                                @* Board 1d: Pick, OK and Not for me, one choice per game, always shown. *@
+                                var picked = myRank is not null;
+                                var okMark = MyOk.Contains(id);
+                                var noMark = MyNo.Contains(id);
+                                <span class="gn-choice" role="group" aria-label="@($"Choose {g.Game.Name}")">
+                                    <button type="button" class="@(picked ? "pk picked" : "pk")" aria-pressed="@(picked ? "true" : "false")"
+                                            disabled="@(Busy || (!picked && RankingFull))" aria-describedby="@(!picked && RankingFull ? "gn-full" : null)"
+                                            aria-label="@(picked ? $"Picked {Ordinal(myRank!.Value)}: {g.Game.Name}. Tap to unpick" : $"Pick {g.Game.Name}")"
+                                            @onclick="() => TogglePickAsync(id)">@(picked ? $"Picked · {Ordinal(myRank!.Value)} ✓" : "Pick")</button>
+                                    @if (View.ShowOkMarks)
+                                    {
+                                        <button type="button" class="@(okMark ? "pk marked" : "pk")" aria-pressed="@(okMark ? "true" : "false")" disabled="@Busy"
+                                                aria-label="@($"OK: {g.Game.Name}")" @onclick="() => MarkAsync(id, no: false)">@(okMark ? "OK ✓" : "OK")</button>
+                                    }
+                                    @if (View.ShowNoMarks)
+                                    {
+                                        <button type="button" class="@(noMark ? "pk marked" : "pk")" aria-pressed="@(noMark ? "true" : "false")" disabled="@Busy"
+                                                aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => MarkAsync(id, no: true)">@(noMark ? "Not for me ✓" : "Not for me")</button>
+                                    }
+                                </span>
+                            }
+                            else if (CanPickHere)
                             {
                                 <span class="gn-ranks" role="group" aria-label="@($"Pick {g.Game.Name}")">
                                     @for (var r = 1; r <= Math.Min(View.MaxRanks, 3); r++)
@@ -256,6 +324,10 @@ else
                             <GameCard Offered="g" ChosenTypes="Finder.GameTypes" />
                         </div>
                     </li>
+                }
+                @if (Ranking && CanPickHere && RankingFull)
+                {
+                    <li class="gn-full meta" id="gn-full">Your @View.MaxRanks places are full: ✕ one in your ranking to pick another.</li>
                 }
             </ul>
         </section>
@@ -345,7 +417,7 @@ else
         </section>
     </div>
 
-    @if (View.Participants.FirstOrDefault(IsViewer) is { } mine && !View.Cancelled)
+    @if (!Ranking && View.Participants.FirstOrDefault(IsViewer) is { } mine && !View.Cancelled)
     {
         @* The picks bar on a phone (board 1c): one line, the picks in order, opening on tap. *@
         <aside class="gn-mybar" aria-label="Your picks">
@@ -364,7 +436,7 @@ else
         </aside>
     }
     <footer class="gn-foot">
-        <p class="help" role="note">Pick your top @View.MaxRanks. Tap "who" to see who else picked a game. <a href="@($"{Nav.Uri.Split('#')[0]}#how-this-night-works")" @onclick="() => HowOpen = true">How this night works</a></p>
+        <p class="help" role="note">@(Ranking ? $"Pick up to {View.MaxRanks}, then put them in order." : $"Pick your top {View.MaxRanks}.") Tap "who" to see who else picked a game. <a href="@($"{Nav.Uri.Split('#')[0]}#how-this-night-works")" @onclick="() => HowOpen = true">How this night works</a></p>
         <p class="help">Club link: <a href="@ClubLink">@ClubLink</a> <button type="button" class="link" @onclick="CopyLink" aria-label="Copy the club link">@(Copied ? "Copied" : "Copy")</button></p>
     </footer>
 }
@@ -400,11 +472,119 @@ else
     private OfferedGameFinder Finder = new();
     private string PeopleSearch = "";
     /// <summary>The games in the order first shown for the current filters and sort: picking (yours or anyone's) never moves a row under the finger.</summary>
-    private IReadOnlyList<OfferedGameView> ShownGames => View is null ? [] : Finder.Apply(View.OfferedGames).Select((g, i) => (g, i)).OrderBy(x => _rowOrder.TryGetValue(x.g.Game.Id, out var at) ? at : int.MaxValue).ThenBy(x => x.i).Select(x => x.g).ToList();
+    private IReadOnlyList<OfferedGameView> ShownGames => View is null ? [] : Finder.Apply(View.OfferedGames).Where(g => !HidesNotForMe(g.Game.Id)).Select((g, i) => (g, i)).OrderBy(x => _rowOrder.TryGetValue(x.g.Game.Id, out var at) ? at : int.MaxValue).ThenBy(x => x.i).Select(x => x.g).ToList();
     private Dictionary<Guid, int> _rowOrder = [];
 
     /// <summary>Takes the order the filters and sort give now, for the rows to keep until they change.</summary>
-    private void FixRowOrder() => _rowOrder = View is null ? [] : Finder.Apply(View.OfferedGames).Select((g, i) => (g.Game.Id, i)).ToDictionary(x => x.Id, x => x.i);
+    private void FixRowOrder()
+    {
+        _rowOrder = View is null ? [] : Finder.Apply(View.OfferedGames).Select((g, i) => (g.Game.Id, i)).ToDictionary(x => x.Id, x => x.i);
+        _markedHere.Clear();
+    }
+
+    // Board 1d (FR-101-11): on Democracy nights the viewer ranks with Pick, OK and Not for me.
+    private bool Ranking => View is { Cancelled: false } v && string.Equals(v.Mode, "Democracy", StringComparison.OrdinalIgnoreCase) && v.Participants.Any(IsViewer);
+    private ParticipantView? MeAsParticipant => View?.Participants.FirstOrDefault(IsViewer);
+    private IReadOnlyList<Guid> MyOk => MeAsParticipant?.Ok ?? [];
+    private IReadOnlyList<Guid> MyNo => MeAsParticipant?.No ?? [];
+    private bool RankingFull => View is not null && MeAsParticipant is { } me && me.Picks.Count >= View.MaxRanks;
+
+    /// <summary>Not for me games are hidden unless shown (remembered per browser); one marked during this visit stays, so cards never move.</summary>
+    private bool ShowNotForMe;
+    private readonly HashSet<Guid> _markedHere = [];
+    private string NotForMeKey => RememberedChoice.Key(ClubHost, "night", "notforme");
+    private bool HidesNotForMe(Guid game) => Ranking && !ShowNotForMe && MyNo.Contains(game) && !_markedHere.Contains(game);
+
+    private async Task ToggleNotForMeAsync()
+    {
+        ShowNotForMe = !ShowNotForMe;
+        FixRowOrder();
+        await RememberedChoice.WriteAsync(JS, NotForMeKey, ShowNotForMe ? "show" : "hide");
+    }
+
+    /// <summary>Tapping a ranked game's name scrolls to its card, briefly highlighted (board 1d, D).</summary>
+    private async Task JumpToAsync(Guid game)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("eval", $"(()=>{{const e=document.getElementById('game-{game:N}');if(!e)return;e.scrollIntoView({{behavior:'smooth',block:'center'}});e.classList.add('gn-flash');setTimeout(()=>e.classList.remove('gn-flash'),1600);}})()");
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    /// <summary>Changes the viewer's ballot and saves it through the existing picks operation, as 1c's buttons do.</summary>
+    private async Task ChangeBallotAsync(Func<List<Guid>, List<Guid>, List<Guid>, string> change) => await Run(async () =>
+    {
+        var me = View!.Participants.First(IsViewer);
+        var ballot = await Api.GetBallotAsync(Link, NightId, me.Id);
+        if (!ballot.Ok)
+        {
+            return ballot.Message;
+        }
+
+        var b = ballot.Value!;
+        var ranks = b.Ranks.ToList();
+        var ok = b.Ok.ToList();
+        var no = b.No.ToList();
+        var status = change(ranks, ok, no);
+        var saved = await Api.SaveBallotAsync(Link, NightId, me.Id, new BallotInput(ranks.Take(View.MaxRanks).ToList(), ok, no, b.Teach));
+        if (!saved.Ok)
+        {
+            return saved.Message;
+        }
+
+        await Reload();
+        Status = status;
+        return null;
+    });
+
+    private Task TogglePickAsync(Guid game) => ChangeBallotAsync((ranks, ok, no) =>
+    {
+        if (ranks.Remove(game))
+        {
+            return $"{NameOf(game)} taken out of your ranking.";
+        }
+
+        ok.Remove(game);
+        no.Remove(game);
+        ranks.Add(game);
+        return $"{NameOf(game)} is your {Ordinal(ranks.Count)} pick.";
+    });
+
+    private Task MarkAsync(Guid game, bool no) => ChangeBallotAsync((ranks, oks, nos) =>
+    {
+        var (mark, other, word) = no ? (nos, oks, "Not for me") : (oks, nos, "OK");
+        _markedHere.Add(game);
+        if (mark.Remove(game))
+        {
+            return $"{NameOf(game)}: {word} taken off.";
+        }
+
+        ranks.Remove(game);
+        other.Remove(game);
+        mark.Add(game);
+        return $"{NameOf(game)} marked {word}.";
+    });
+
+    private Task MoveAsync(Guid game, int by) => ChangeBallotAsync((ranks, _, _) =>
+    {
+        var at = ranks.IndexOf(game);
+        var to = at + by;
+        if (at >= 0 && to >= 0 && to < ranks.Count)
+        {
+            (ranks[at], ranks[to]) = (ranks[to], ranks[at]);
+        }
+
+        return $"{NameOf(game)} is now your {Ordinal(ranks.IndexOf(game) + 1)} pick.";
+    });
+
+    private Task UnrankAsync(Guid game) => ChangeBallotAsync((ranks, _, _) =>
+    {
+        ranks.Remove(game);
+        return $"{NameOf(game)} taken out of your ranking.";
+    });
     private bool JoinSheet;
     private bool FilterSheet;
     private bool ShowAllPeople;
@@ -476,6 +656,7 @@ else
             Show = await RememberedChoice.ReadAsync(JS, ShowKey, GamesTab) is PeopleTab ? PeopleTab : GamesTab;
 
             Finder = await RememberedChoice.ReadAsync(JS, FiltersKey, new OfferedGameFinder());
+            ShowNotForMe = await RememberedChoice.ReadAsync(JS, NotForMeKey, "hide") is "show";
             FixRowOrder();
             Live = true;
             StateHasChanged();

@@ -196,7 +196,7 @@ public class NightPageBoardTests(RunningApp app)
     }
 
     [Fact]
-    public async Task On_a_phone_the_picks_bar_is_fixed_to_the_bottom_and_whos_coming_fits_with_no_sideways_scroll()
+    public async Task On_a_phone_the_ranking_tops_the_games_and_whos_coming_fits_with_no_sideways_scroll()
     {
         var page = await PageAsync(375, 812);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
@@ -211,7 +211,9 @@ public class NightPageBoardTests(RunningApp app)
         // The night's page (board 1): the same bar, and Who's coming reflowed to the width.
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        await AssertFixedToBottom(page, page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" }));
+        // Board 1d: on a Democracy night "Your ranking" tops the Games tab in place of 1c's picks bar.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Your ranking") })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" })).ToHaveCountAsync(0);
         await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
         // Board 1c: on a phone Who's coming is a list, one row a person, never a wide table.
         await Assertions.Expect(page.Locator(".gn-people")).ToBeVisibleAsync();
@@ -315,70 +317,6 @@ public class NightPageBoardTests(RunningApp app)
         await other.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
         await Assertions.Expect(other.Locator(".gn-who")).ToBeVisibleAsync();
     }
-    [Fact]
-    public async Task On_a_phone_a_game_row_picks_1st_2nd_or_3rd_and_who_shows_the_card()
-    {
-        // Board 1c: compact game rows with 1st, 2nd and 3rd through the existing picks operation, and a "who" expansion.
-        var page = await PageAsync(390, 844);
-        await page.GotoAsync(app.BaseUrl + app.NightPath);
-        await Live(page);
-        await JoinStep.AddNameAsync(page, "Rowpicker");
-        await page.WaitForURLAsync(new Regex("/picks/"));
-        await page.GotoAsync(app.BaseUrl + app.NightPath);
-        await Live(page);
-
-        var row = page.Locator("li.gn-game").Filter(new() { HasText = "Azul" }).First;
-        await row.GetByRole(AriaRole.Button, new() { Name = "1st pick: Azul" }).ClickAsync();
-        await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { Name = "1st pick: Azul" })).ToHaveAttributeAsync("aria-pressed", "true");
-        await Assertions.Expect(page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" })).ToContainTextAsync("Azul");
-
-        var card = row.Locator(".gn-card");
-        await Assertions.Expect(card).ToBeHiddenAsync();
-        await row.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who picked Azul") }).ClickAsync();
-        await Assertions.Expect(card).ToBeVisibleAsync();
-        await Assertions.Expect(card).ToContainTextAsync("Rowpicker");
-    }
-    [Theory]
-    [InlineData(390, 844)]
-    [InlineData(320, 568)]
-    public async Task Picking_3rd_then_1st_then_2nd_leaves_every_row_where_it_was_and_the_bar_lists_them_in_order(int width, int height)
-    {
-        // Board 1c: nothing moves under the finger while picking; the picks bar lists the picks in order.
-        var page = await PageAsync(width, height);
-        await page.GotoAsync(app.BaseUrl + app.NightPath);
-        await Live(page);
-        await JoinStep.AddNameAsync(page, $"Rowkeeper{width}");
-        await page.WaitForURLAsync(new Regex("/picks/"));
-        await page.GotoAsync(app.BaseUrl + app.NightPath);
-        await Live(page);
-
-        var names = page.Locator("li.gn-game .gn-row-name");
-        var before = await names.AllTextContentsAsync();
-        var (a, b, c) = (before[0], before[1], before[2]);
-        foreach (var (game, rank) in new[] { (c, "3rd"), (a, "1st"), (b, "2nd") })
-        {
-            var pick = page.GetByRole(AriaRole.Button, new() { Name = $"{rank} pick: {game}", Exact = true });
-            await pick.ClickAsync();
-            // A ballot is an ordered list with no gaps, so a 3rd pick made first stands as 1st until 1st and 2nd are made.
-            await Assertions.Expect(page.Locator("li.gn-game").Filter(new() { HasText = game }).First.Locator(".rank[aria-pressed=true]")).ToHaveCountAsync(1);
-            Assert.Equal(before, await names.AllTextContentsAsync());
-        }
-
-        await Assertions.Expect(page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" }).Locator(".gn-bar-sum"))
-            .ToHaveTextAsync($"1 {a} · 2 {b} · 3 {c}");
-        Assert.Equal(before, await names.AllTextContentsAsync());
-        await MyPagesTests.NoSideScrollAsync(page);
-    }
-
-    private static async Task AssertFixedToBottom(IPage page, ILocator bar)
-    {
-        await Assertions.Expect(bar).ToBeVisibleAsync();
-        Assert.Equal("fixed", await bar.EvaluateAsync<string>("e => getComputedStyle(e).position"));
-        await page.Mouse.WheelAsync(0, 2000);
-        var bottom = await bar.EvaluateAsync<double>("e => Math.abs(e.getBoundingClientRect().bottom - window.innerHeight)");
-        Assert.True(bottom < 2, $"The picks bar is {bottom}px off the bottom.");
-    }
-
     [Fact]
     public async Task A_host_turns_table_teach_on_for_their_table_and_back_to_the_clubs_policy()
     {
