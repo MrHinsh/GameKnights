@@ -1,3 +1,4 @@
+using GameKnights.Selection.Modes.Democracy;
 using System.Globalization;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
@@ -116,7 +117,7 @@ public sealed class NightControlScreen(
 
         var list = selectionPhases.Select(p => new PhaseControlView(
             p.Kind, PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
-            p.Kind == "HostCall"
+            p.Kind == Democracy.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
                 : $"{ballots.Count(b => b.Ranks.Count > 0)} of {night.Registered} have picked",
             p.Locked)).ToList();
@@ -125,7 +126,7 @@ public sealed class NightControlScreen(
             night.Registered, night.SeriesId is null, published, list);
     }
 
-    private static string PhaseName(string kind) => kind == "HostCall" ? "Host call" : "Voting";
+    private static string PhaseName(string kind) => kind == Democracy.HostCall ? "Host call" : Democracy.Voting;
 
     private async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;

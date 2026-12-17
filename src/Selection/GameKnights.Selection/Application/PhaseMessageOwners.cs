@@ -25,6 +25,7 @@ public sealed class PhaseMessageOwners
         _gameOffering = gameOffering;
         _participantChoice = participantChoice;
 
+        DeclaredKinds = Declared().Select(d => (d.Option, d.Message.Kind)).ToList();
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (option, message) in Declared())
         {
@@ -35,6 +36,12 @@ public sealed class PhaseMessageOwners
             }
         }
     }
+
+    /// <summary>The night's phase lists, as this reads them.</summary>
+    public NightPhaseList PhaseList => _phaseList;
+
+    /// <summary>Every message kind every registered strategy declares, with the strategy declaring it.</summary>
+    public IReadOnlyList<(string Option, string Kind)> DeclaredKinds { get; }
 
     /// <summary>The messages of the mode's strategies, each with the id of the phase whose stage declares it, in list order.</summary>
     public IReadOnlyList<(string Phase, PhaseMessage Message)> For(SelectionClubSettings club)

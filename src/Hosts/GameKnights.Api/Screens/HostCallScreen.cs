@@ -1,3 +1,4 @@
+using GameKnights.Selection.Modes.Democracy;
 using GameKnights.Api.Auth;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
@@ -54,7 +55,7 @@ public sealed class HostCallScreen(
             return ApiResult<HostCallView>.Fail("members-only", "You're signed in but not a club member yet. Open the invite link an organiser shared to join.");
         }
 
-        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Kind == "HostCall");
+        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Kind == Democracy.HostCall);
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var mine = offered.SelectMany(o => o.Hosts.Where(h => h.Host == me).Select(h => (o.GameId, h))).ToList();
         var details = await games.GetManyAsync(mine.Select(m => m.GameId), ct);

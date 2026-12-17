@@ -1,3 +1,4 @@
+using GameKnights.Selection.Modes.Democracy;
 using GameKnights.Api.Auth;
 using GameKnights.Workers.Dispatch;
 using GameKnights.GameNights.Contracts;
@@ -99,7 +100,7 @@ public static class SampleClub
         await Offer(members[0], 148228, false); // Splendor
 
         var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(night.Id, "HostCall", a, ct);
+        await phases.CloseAsync(night.Id, Democracy.HostCall, a, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))

@@ -1,3 +1,4 @@
+using GameKnights.Selection.Modes.Democracy;
 using System.Globalization;
 using GameKnights.Api.Auth;
 using GameKnights.GameNights.Contracts;
@@ -51,7 +52,7 @@ public sealed class DashboardScreen(
         var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
 
         var stages = phases.Select(p => new StageView(
-            p.Kind == "HostCall" ? "Host call" : "Voting",
+            p.Kind == Democracy.HostCall ? "Host call" : Democracy.Voting,
             p.State.ToString(),
             p.State == PhaseStateDto.Open ? (p.ClosesAt is null ? "until you close it" : $"closes {Local(p.ClosesAt)}")
                 : p.State == PhaseStateDto.Pending ? (p.OpensAt is null ? "when the step before closes" : $"opens {Local(p.OpensAt)}") : null)).ToList();
@@ -79,11 +80,11 @@ public sealed class DashboardScreen(
         var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
         var next = open switch
         {
-            { Kind: "Voting" } v => v.ClosesAt is null ? "Add your name and picks; voting is open now." : $"Add your name and picks; voting closes {local(v.ClosesAt)}.",
-            { Kind: "HostCall" } h => h.ClosesAt is null ? "Hosting? Nominate your games now." : $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
+            { Kind: Democracy.Voting } v => v.ClosesAt is null ? "Add your name and picks; voting is open now." : $"Add your name and picks; voting closes {local(v.ClosesAt)}.",
+            { Kind: Democracy.HostCall } h => h.ClosesAt is null ? "Hosting? Nominate your games now." : $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
             _ => "Add your name if you're coming.",
         };
-        var link = open?.Kind == "HostCall" ? links.HostCall() : await links.ClubLinkAsync(night.Id, ct);
+        var link = open?.Kind == Democracy.HostCall ? links.HostCall() : await links.ClubLinkAsync(night.Id, ct);
         return $"Game night {day}, {night.StartTime.ToString("HH:mm", En)} at {night.Venue}. {next} {link}";
     }
 }
