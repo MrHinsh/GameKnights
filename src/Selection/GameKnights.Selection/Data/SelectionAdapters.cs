@@ -54,7 +54,7 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
         {
             e.ToTable(TableName("Phase"));
             e.HasKey(p => p.Id);
-            e.Property(p => p.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(p => p.Kind).HasMaxLength(16);
             e.Property(p => p.Announced).HasConversion<string>().HasMaxLength(16);
             e.Property(p => p.Reminders).HasMaxLength(64);
             e.Property(p => p.RemindersSent).HasMaxLength(64);
@@ -200,6 +200,8 @@ public static class SelectionModule
         // Each slot's options by name; the hosts register the options themselves.
         services.TryAddSingleton(typeof(OptionRegistry<>));
         services.AddScoped<NightSettingsSnapshot>();
+        services.AddScoped<NightPhaseList>();
+        services.AddScoped<PhaseMessageOwners>();
         services.AddScoped<SelectionOptions>();
         services.AddScoped<ISelectionQueries, SelectionQueries>();
         services.AddScoped<IRankOfferedGames, RankOfferedGames>();

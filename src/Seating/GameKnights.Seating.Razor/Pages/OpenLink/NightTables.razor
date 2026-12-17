@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject IAttendeePassReader Pass
-@* The night's published tables (board 4, docs/design-canvas/Tables.dc.html; FR-026, T238): where you're sitting
+@* The night's published tables (board 4, docs/design-canvas/game-nights/core/Tables.dc.html; FR-026, T238): where you're sitting
    first, then every table, several columns on wider screens (the tables view of board 16), each person by "Your name". *@
 
 <PageTitle>@(View is null ? "Tables" : $"Tables — {View.Date:dddd d MMMM}")</PageTitle>

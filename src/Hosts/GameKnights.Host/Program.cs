@@ -203,6 +203,14 @@ services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
 services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
 
+// One message kind has one owner, and Notifications knows it: two strategies declaring the same kind, or a kind
+// Notifications doesn't know, stop the app here (#114).
+using (var owners = app.Services.CreateScope())
+{
+    GameKnights.Notifications.Application.MessageKinds.CheckDeclared(
+        owners.ServiceProvider.GetRequiredService<GameKnights.Selection.Application.PhaseMessageOwners>().DeclaredKinds);
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error", createScopeForErrors: true);

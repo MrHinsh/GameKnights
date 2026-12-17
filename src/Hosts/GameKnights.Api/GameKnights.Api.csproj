@@ -19,7 +19,7 @@
     <Using Include="GameKnights.SharedKernel.Api" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\GameKnights.Api.Client\GameKnights.Api.Client.csproj" />
+    <ProjectReference Include="..\..\Selection\Modes\Democracy\GameKnights.Selection.Modes.Democracy\GameKnights.Selection.Modes.Democracy.csproj" /><ProjectReference Include="..\GameKnights.Api.Client\GameKnights.Api.Client.csproj" />
     <ProjectReference Include="..\..\SharedKernel\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
     <ProjectReference Include="..\..\People\GameKnights.People.Contracts\GameKnights.People.Contracts.csproj" />
     <ProjectReference Include="..\..\Membership\GameKnights.Membership.Contracts\GameKnights.Membership.Contracts.csproj" />

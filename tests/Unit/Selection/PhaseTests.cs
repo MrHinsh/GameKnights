@@ -30,7 +30,7 @@ public class PhaseTests
     public PhaseTests()
     {
         _membership.Roles[_organiser] = RoleDto.Organiser;
-        _control = new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock));
+        _control = new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock, DemocracyPhases.List(_repo, _membership, _clock)));
         _advance = new AdvanceDuePhases(_repo, _clock);
     }
 
@@ -39,11 +39,11 @@ public class PhaseTests
     private DateTimeOffset Now => _clock.GetUtcNow();
 
     private Task Open(params PhaseTimesDto[] times) =>
-        new SetUpPhases(_repo).HandleAsync(
+        new SetUpPhases(_repo, DemocracyPhases.List(_repo, _membership, _clock)).HandleAsync(
             new GameNightOpened(_night, new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 6, null, times) { OccurredAt = Now }, Ct);
 
-    private Phase HostCall => _repo.Phases.Single(p => p.Kind == PhaseKind.HostCall);
-    private Phase Voting => _repo.Phases.Single(p => p.Kind == PhaseKind.Voting);
+    private Phase HostCall => _repo.Phases.Single(p => p.Kind == "HostCall");
+    private Phase Voting => _repo.Phases.Single(p => p.Kind == "Voting");
 
     [Fact]
     public async Task By_default_the_host_call_opens_now_and_stays_open_however_far_the_clock_moves()
@@ -65,13 +65,13 @@ public class PhaseTests
     {
         await Open();
 
-        var closed = await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        var closed = await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
 
         Assert.Equal(PhaseStateDto.Closed, closed.Value!.State);
         Assert.Equal(PhaseState.Open, Voting.StateAt(Now));
         _clock.Advance(TimeSpan.FromDays(30));
         Assert.Equal(PhaseState.Open, Voting.StateAt(Now));
-        await _control.CloseAsync(_night, PhaseKindDto.Voting, _organiser, Ct);
+        await _control.CloseAsync(_night, "Voting", _organiser, Ct);
         Assert.Equal(PhaseState.Closed, Voting.StateAt(Now));
         Assert.Equal(2, _repo.Events.Events.OfType<PhaseChanged>().Count());
     }
@@ -131,7 +131,7 @@ public class PhaseTests
     public async Task No_reminder_for_a_phase_closed_by_hand()
     {
         await Open(new PhaseTimesDto("Voting", null, null, [180]));
-        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
 
         _clock.Advance(TimeSpan.FromDays(10));
         await _advance.AdvanceAsync(Ct);
@@ -145,7 +145,7 @@ public class PhaseTests
         var closes = Now.AddHours(10);
         await Open(new PhaseTimesDto("HostCall", null, closes, [180]));
 
-        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
         _clock.SetUtcNow(closes.AddMinutes(-60));
         await _advance.AdvanceAsync(Ct);
 
@@ -161,7 +161,7 @@ public class PhaseTests
         Assert.Single(_repo.Events.Events.OfType<PhaseClosingSoon>());
 
         var later = Now.AddDays(1);
-        await _control.ExtendAsync(_night, PhaseKindDto.HostCall, later, _organiser, Ct);
+        await _control.ExtendAsync(_night, "HostCall", later, _organiser, Ct);
         await _advance.AdvanceAsync(Ct);
         Assert.Single(_repo.Events.Events.OfType<PhaseClosingSoon>());
 
@@ -184,10 +184,10 @@ public class PhaseTests
     {
         await Open(new PhaseTimesDto("HostCall", null, Now.AddHours(2)));
 
-        await _control.ExtendAsync(_night, PhaseKindDto.HostCall, Now.AddDays(1), _organiser, Ct);
+        await _control.ExtendAsync(_night, "HostCall", Now.AddDays(1), _organiser, Ct);
 
         Assert.Equal(Now.AddDays(1), Voting.OpensAt);
-        await _control.ExtendAsync(_night, PhaseKindDto.HostCall, null, _organiser, Ct);
+        await _control.ExtendAsync(_night, "HostCall", null, _organiser, Ct);
         Assert.Null(HostCall.ClosesAt);
         Assert.Null(Voting.OpensAt);
     }
@@ -196,13 +196,13 @@ public class PhaseTests
     public async Task A_closed_phase_reopens_until_a_time_or_by_hand()
     {
         await Open();
-        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
 
-        await _control.ReopenAsync(_night, PhaseKindDto.HostCall, null, _organiser, Ct);
+        await _control.ReopenAsync(_night, "HostCall", null, _organiser, Ct);
         Assert.Equal(PhaseState.Open, HostCall.StateAt(Now));
         Assert.Null(HostCall.ClosesAt);
 
-        Assert.Equal("reopen-in-past", (await _control.ReopenAsync(_night, PhaseKindDto.HostCall, Now.AddMinutes(-1), _organiser, Ct)).Refusal!.Code);
+        Assert.Equal("reopen-in-past", (await _control.ReopenAsync(_night, "HostCall", Now.AddMinutes(-1), _organiser, Ct)).Refusal!.Code);
     }
 
     [Fact]
@@ -210,16 +210,16 @@ public class PhaseTests
     {
         await Open();
         await _advance.AdvanceAsync(Ct);
-        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
         await _advance.AdvanceAsync(Ct);
 
-        await _control.ReopenAsync(_night, PhaseKindDto.HostCall, null, _organiser, Ct);
+        await _control.ReopenAsync(_night, "HostCall", null, _organiser, Ct);
         await _advance.AdvanceAsync(Ct);
-        await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct);
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
         await _advance.AdvanceAsync(Ct);
 
-        Assert.Single(_repo.Events.Events.OfType<PhaseOpened>(), e => e.Kind == PhaseKindDto.HostCall);
-        Assert.Single(_repo.Events.Events.OfType<PhaseClosed>(), e => e.Kind == PhaseKindDto.HostCall);
+        Assert.Single(_repo.Events.Events.OfType<PhaseOpened>(), e => e.Kind == "HostCall");
+        Assert.Single(_repo.Events.Events.OfType<PhaseClosed>(), e => e.Kind == "HostCall");
     }
 
     [Fact]
@@ -227,10 +227,10 @@ public class PhaseTests
     {
         await Open();
 
-        var opened = await _control.OpenAsync(_night, PhaseKindDto.Voting, _organiser, Ct);
+        var opened = await _control.OpenAsync(_night, "Voting", _organiser, Ct);
 
         Assert.Equal(PhaseStateDto.Open, opened.Value!.State);
-        Assert.Equal("phase-not-pending", (await _control.OpenAsync(_night, PhaseKindDto.Voting, _organiser, Ct)).Refusal!.Code);
+        Assert.Equal("phase-not-pending", (await _control.OpenAsync(_night, "Voting", _organiser, Ct)).Refusal!.Code);
     }
 
     [Fact]
@@ -240,10 +240,10 @@ public class PhaseTests
         var member = PersonId.New();
         _membership.Roles[member] = RoleDto.Member;
 
-        Assert.Equal("organisers-only", (await _control.CloseAsync(_night, PhaseKindDto.HostCall, member, Ct)).Refusal!.Code);
+        Assert.Equal("organisers-only", (await _control.CloseAsync(_night, "HostCall", member, Ct)).Refusal!.Code);
 
         HostCall.Lock();
-        Assert.Equal("tables-published", (await _control.CloseAsync(_night, PhaseKindDto.HostCall, _organiser, Ct)).Refusal!.Code);
+        Assert.Equal("tables-published", (await _control.CloseAsync(_night, "HostCall", _organiser, Ct)).Refusal!.Code);
     }
 
     /// <summary>Just the phases and the outbox; the rest of Selection is not used here.</summary>
@@ -267,10 +267,24 @@ public class PhaseTests
         public void RemoveBallot(Ballot ballot) => throw new NotSupportedException();
         public Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public void AddBallot(Ballot ballot) => throw new NotSupportedException();
-        public Task<GameKnights.Selection.Domain.Settings.NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>>([]);
         public void AddRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
         public void RemoveRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
-        public Task<GameKnights.Selection.Domain.Settings.NightSettings> AddNightSettingsOnceAsync(GameKnights.Selection.Domain.Settings.NightSettings settings, CancellationToken ct) => throw new NotSupportedException();
+
+        public List<GameKnights.Selection.Domain.Settings.NightSettings> Settings { get; } = [];
+
+        public Task<GameKnights.Selection.Domain.Settings.NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) =>
+            Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));
+
+        public Task<GameKnights.Selection.Domain.Settings.NightSettings> AddNightSettingsOnceAsync(GameKnights.Selection.Domain.Settings.NightSettings settings, CancellationToken ct)
+        {
+            if (Settings.FirstOrDefault(s => s.GameNightId == settings.GameNightId) is { } kept)
+            {
+                return Task.FromResult(kept);
+            }
+
+            Settings.Add(settings);
+            return Task.FromResult(settings);
+        }
     }
 }

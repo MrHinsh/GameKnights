@@ -1,13 +1,8 @@
+using System.Text.Json.Serialization;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.Selection.Contracts;
-
-public enum PhaseKindDto
-{
-    HostCall,
-    Voting,
-}
 
 public enum PhaseStateDto
 {
@@ -16,8 +11,8 @@ public enum PhaseStateDto
     Closed,
 }
 
-/// <summary>A phase; an empty OpensAt waits for the phase before it, an empty ClosesAt closes when the organiser closes it.</summary>
-public sealed record PhaseDto(PhaseKindDto Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, PhaseStateDto State, bool Locked);
+/// <summary>A phase, named by the id its selection mode gives it (ISelectionMode.Phases); an empty OpensAt waits for the phase before it, an empty ClosesAt closes when the organiser closes it.</summary>
+public sealed record PhaseDto(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, PhaseStateDto State, bool Locked);
 
 /// <summary>An expansion a host brings: from BGG (with its id) or free text.</summary>
 public sealed record ExpansionDto(int? BggId, string Name, int? MaxPlayers);
@@ -90,6 +85,16 @@ public interface ISelectionQueries
     /// their ballot for it. For that member alone: never shown to others.
     /// </summary>
     Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct);
+    /// <summary>The night's phases as its selection mode declares them, in order, each with the stage that runs it.</summary>
+    Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ModePhase>>([]);
+
+    /// <summary>
+    /// The member messages the night's stage strategies declare, each with the id of the phase it belongs to; for no
+    /// night, those of the club's current selection mode (the My messages list).
+    /// </summary>
+    Task<IReadOnlyList<(string Phase, PhaseMessage Message)>> GetPhaseMessagesAsync(GameNightId? night, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<(string Phase, PhaseMessage Message)>>([]);
 }
 
 /// <summary>Remembered marks carried to a night (FR-101-12): games the member last marked OK, and Not for me.</summary>
@@ -130,13 +135,13 @@ public interface INominate
 
 public interface IControlPhases
 {
-    Task<Result<PhaseDto>> CloseAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct);
+    Task<Result<PhaseDto>> CloseAsync(GameNightId nightId, string kind, PersonId organiser, CancellationToken ct);
     /// <summary>A new close time, or (null) until the organiser closes it.</summary>
-    Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
+    Task<Result<PhaseDto>> ExtendAsync(GameNightId nightId, string kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
     /// <summary>Reopen until a time, or (null) until the organiser closes it again.</summary>
-    Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, PhaseKindDto kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
+    Task<Result<PhaseDto>> ReopenAsync(GameNightId nightId, string kind, DateTimeOffset? until, PersonId organiser, CancellationToken ct);
     /// <summary>Open a phase that has not opened yet, now.</summary>
-    Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, PhaseKindDto kind, PersonId organiser, CancellationToken ct);
+    Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, string kind, PersonId organiser, CancellationToken ct);
 }
 
 /// <summary>
@@ -160,17 +165,17 @@ public interface IAdvanceDuePhases
     Task<int> AdvanceAsync(CancellationToken ct);
 }
 
-public sealed record PhaseOpened(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset? ClosesAt) : DomainEvent;
+public sealed record PhaseOpened(GameNightId GameNightId, [property: JsonConverter(typeof(PhaseIdJsonConverter))] string Kind, DateTimeOffset? ClosesAt) : DomainEvent;
 
 /// <summary>
 /// A phase closes soon. <paramref name="Reminder"/> is which of its reminders this is (1 is the first, the furthest from
 /// the close; up to 3) and <paramref name="MinutesBefore"/> how long before the close that reminder was set for.
 /// </summary>
-public sealed record PhaseClosingSoon(GameNightId GameNightId, PhaseKindDto Kind, DateTimeOffset ClosesAt, int Reminder = 1, int? MinutesBefore = null) : DomainEvent;
+public sealed record PhaseClosingSoon(GameNightId GameNightId, [property: JsonConverter(typeof(PhaseIdJsonConverter))] string Kind, DateTimeOffset ClosesAt, int Reminder = 1, int? MinutesBefore = null) : DomainEvent;
 
-public sealed record PhaseClosed(GameNightId GameNightId, PhaseKindDto Kind) : DomainEvent;
+public sealed record PhaseClosed(GameNightId GameNightId, [property: JsonConverter(typeof(PhaseIdJsonConverter))] string Kind) : DomainEvent;
 
-public sealed record PhaseChanged(GameNightId GameNightId, PhaseKindDto Kind, string Change, DateTimeOffset? ClosesAt, PersonId? Actor)
+public sealed record PhaseChanged(GameNightId GameNightId, [property: JsonConverter(typeof(PhaseIdJsonConverter))] string Kind, string Change, DateTimeOffset? ClosesAt, PersonId? Actor)
     : DomainEvent, IAuditableEvent
 {
     public Channel Channel => Channel.SignedIn;

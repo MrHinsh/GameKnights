@@ -10,12 +10,12 @@ public class HostDefaultPicksTests
     private static readonly GameNightId Night = GameNightId.New();
     private static readonly PersonId Host = PersonId.New(), Voter = PersonId.New();
     private static readonly GameId A = GameId.New(), B = GameId.New(), C = GameId.New();
-    private static readonly Phase[] Opened = [Phase.Create(Night, PhaseKind.HostCall, null, null), Phase.Create(Night, PhaseKind.Voting, null, null)];
+    private static readonly Phase[] Opened = [Phase.Create(Night, "HostCall", null, null), Phase.Create(Night, "Voting", null, null)];
 
     [Fact]
     public void A_host_who_has_not_voted_counts_with_their_nominations_preferred_first()
     {
-        var ballots = Ballot.WithHostDefaults(Night, [], [(Host, A, false), (Host, B, true)], Opened);
+        var ballots = Ballot.WithHostDefaults(Night, [], [(Host, A, false), (Host, B, true)], Opened, "Voting");
 
         var host = Assert.Single(ballots);
         Assert.Equal(Host, host.PersonId);
@@ -28,7 +28,7 @@ public class HostDefaultPicksTests
     {
         var own = Ballot.Start(Night, Host);
 
-        var ballots = Ballot.WithHostDefaults(Night, [own], [(Host, A, true)], Opened);
+        var ballots = Ballot.WithHostDefaults(Night, [own], [(Host, A, true)], Opened, "Voting");
 
         Assert.Same(own, Assert.Single(ballots));
         Assert.False(own.IsDefault);
@@ -39,7 +39,7 @@ public class HostDefaultPicksTests
     {
         var voter = Ballot.Start(Night, Voter);
 
-        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, C, true)], Opened);
+        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, C, true)], Opened, "Voting");
 
         Assert.Equal(2, ballots.Count);
         Assert.DoesNotContain(ballots, b => b.PersonId == Voter && b.IsDefault);
@@ -51,7 +51,7 @@ public class HostDefaultPicksTests
     {
         var voter = Ballot.Start(Night, Voter);
 
-        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, A, true)], []);
+        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, A, true)], [], "Voting");
 
         Assert.Same(voter, Assert.Single(ballots));
     }

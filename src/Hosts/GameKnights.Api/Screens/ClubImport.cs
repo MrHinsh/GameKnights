@@ -1,3 +1,4 @@
+using GameKnights.Selection.Modes.Democracy;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GameKnights.GameNights.Contracts;
@@ -744,7 +745,7 @@ public sealed class ClubImport(
         // On a dry run a night that does not exist yet has nothing in it.
         var offered = nightId is { } n0 ? await selection.GetOfferedGamesAsync(n0, ct) : [];
         var phases = nightId is { } n1 ? await selection.GetPhasesAsync(n1, ct) : [];
-        var hostCallOpen = (dry && existing is null) || phases.Any(p => p.Kind == PhaseKindDto.HostCall && p.State == PhaseStateDto.Open);
+        var hostCallOpen = (dry && existing is null) || phases.Any(p => p.Kind == Democracy.HostCall && p.State == PhaseStateDto.Open);
         var registered = nightId is { } n2 ? (await nights.GetRegistrationsAsync(n2, ct)).Select(r => r.PersonId).ToHashSet() : [];
 
         // Nominations, the first game the host's preferred one.

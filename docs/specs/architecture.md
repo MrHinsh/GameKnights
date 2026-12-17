@@ -152,7 +152,7 @@ working strategies at each point; the table shows what is built.
 
 | Extension point | Owner | Built strategies | Folder |
 | --- | --- | --- | --- |
-| Selection mode | Selection | Democracy | `src/Selection/Modes/` |
+| Selection mode (declares the night's phases, in order, and the stage that runs each) | Selection | Democracy | `src/Selection/Modes/` |
 | Host selection | Selection | Open host call (code name `Volunteer`) | `src/Selection/HostSelection/` |
 | Game offering | Selection | Host picks | `src/Selection/GameOffering/` |
 | Participant choice | Selection | Ranked choice | `src/Selection/ParticipantChoice/` |
@@ -167,7 +167,7 @@ working strategies at each point; the table shows what is built.
 | Backups | Membership | Azure Blob; a local folder when no blob storage is set | `src/Membership/Backups/` |
 | Live updates | SharedKernel | SignalR | `src/SharedKernel/LiveUpdates/` |
 
-Each strategy folder has its own README with its settings and journeys. Strategies the design names but the code
+A night's phases come from its selection mode (`ISelectionMode.Phases`), and each stage strategy declares the member messages for the phase it runs (`PhaseMessage`); Selection and Notifications keep no phase list, so a new mode or strategy is a folder (#114). Each strategy folder has its own README with its settings and journeys. Strategies the design names but the code
 does not have (Sortition, Raffle, Curated, Players claim seats, Fairness and others) are in the Feature issues.
 
 ## Look and layout

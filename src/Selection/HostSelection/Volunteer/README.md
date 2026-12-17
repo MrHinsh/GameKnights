@@ -51,7 +51,7 @@ From `VolunteerSettings`:
 
 - **Extension point interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: an account that hasn't joined; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
 - **Phases:** Host call: opens when the game night opens and closes on the club's host-call deadline.
-- **Messages:** none of its own. Notifications sends "nominations open" (`NominationsOpen`).
+- **Messages:** declares "nominations open" (`NominationsOpen`) for the phase it runs (in Democracy, the host call), with its wording, its "Nominate games" link and its row on My messages (`Messages`, #114). Notifications sends it.
 - **Data:** none of its own. Nominations are Selection's data.
 - **Projects:** `GameKnights.Selection.HostSelection.Volunteer` (core) and `GameKnights.Selection.HostSelection.Volunteer.Razor` (as built the `/host-call` page and the link's `/n/{link}/nights/{nightId}/host` page, to be removed by T231 in favour of "Host games" on the night's page; they show the night's game offering strategy in its "Offer games" area). No `.Mcp` project.
 - **Status:** built.

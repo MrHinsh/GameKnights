@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.Notifications.Contracts;
@@ -24,9 +25,13 @@ public sealed class SendMessages(
     TimeProvider clock,
     IPushSubscriptions? subscriptions = null)
 {
+    /// <summary>A phase message, worded and linked as the strategy that owns it declares (#114).</summary>
+    public Task SendAsync(Guid eventId, PhaseMessage declared, GameNightId nightId, IEnumerable<PersonId> candidates, DateTimeOffset? deadline, CancellationToken ct) =>
+        SendAsync(eventId, Enum.Parse<MessageKind>(declared.Kind), nightId, candidates, deadline, ct, declared: declared);
+
     public async Task SendAsync(
         Guid eventId, MessageKind kind, GameNightId nightId, IEnumerable<PersonId> candidates, DateTimeOffset? deadline, CancellationToken ct, DateOnly? movedFrom = null,
-        Func<PersonId, string?>? extraFor = null)
+        Func<PersonId, string?>? extraFor = null, PhaseMessage? declared = null)
     {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
@@ -44,13 +49,16 @@ public sealed class SendMessages(
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
-        var link = kind switch
+        var link = declared?.Link switch
         {
-            MessageKind.NominationsOpen => links.HostCall(),
-            MessageKind.VotingOpen or MessageKind.VotingClosesSoon or MessageKind.VotingClosesSoon2 or MessageKind.VotingClosesSoon3 or MessageKind.NightCancelled or MessageKind.NightMoved => await links.ClubLinkAsync(nightId, ct),
-            _ => await links.TablesLinkAsync(nightId, ct),
+            PhaseMessageLink.Nominate => links.HostCall(),
+            PhaseMessageLink.NightPage => await links.ClubLinkAsync(nightId, ct),
+            _ => kind is MessageKind.NightCancelled or MessageKind.NightMoved ? await links.ClubLinkAsync(nightId, ct) : await links.TablesLinkAsync(nightId, ct),
         };
-        var text = MessageText.For(kind, settings.Name, night.Date, night.StartTime, night.Venue, Local(deadline, settings.TimeZone), link, links.Channels(), movedFrom);
+        var by = Local(deadline, settings.TimeZone);
+        var text = declared is not null
+            ? MessageText.ForPhase(declared, settings.Name, night.Date, night.StartTime, night.Venue, by, link, links.Channels())
+            : MessageText.For(kind, settings.Name, night.Date, night.StartTime, night.Venue, by, link, links.Channels(), movedFrom);
 
         foreach (var person in to)
         {
@@ -175,12 +183,6 @@ public static class MessageText
         var by = deadline is { } d ? d.ToString("dddd HH:mm", En) : null;
         var (subject, lead, action) = kind switch
         {
-            MessageKind.NominationsOpen => ($"Nominations are open for {day}",
-                $"Hosting a game at {club} on {day}? Nominate what you'll bring" + (by is null ? "." : $" by {by}."), "Nominate games"),
-            MessageKind.VotingOpen => ($"Voting is open for {day}",
-                $"Rank the games you'd like to play at {club} on {day}" + (by is null ? "." : $". Voting closes {by}."), "Vote now"),
-            MessageKind.VotingClosesSoon or MessageKind.VotingClosesSoon2 or MessageKind.VotingClosesSoon3 => ($"Voting closes {by ?? "soon"}",
-                $"Voting for {club} on {day} closes {by ?? "soon"}. If you haven't ranked your games yet, there's still time.", "Vote now"),
             MessageKind.TablesPublished => ($"Tables are up for {day}",
                 $"The tables for {club} on {day} are published. See which game you're playing and who with.", "See the tables"),
             MessageKind.NightCancelled => ($"Cancelled: game night on {day}",
@@ -191,18 +193,33 @@ public static class MessageText
                 $"Your table for {club} on {day} has changed. See where you're sitting now.", "See the tables"),
         };
 
-        var body = $"{lead}\n\n{action}: {link}\n\n{day}, {start.ToString("HH:mm", En)}, {venue}\n\n" +
-                   $"You get this because you're a member of {club}. Turn these emails off: {channels}";
-        return (subject, body);
+        return (subject, Body(lead, action, link, day, start, venue, club, channels));
     }
 
+    /// <summary>
+    /// A phase message as its strategy words it: <c>{club}</c>, <c>{day}</c> and <c>{by}</c> (the close, or "soon"), and
+    /// text between <c>{?by}</c> and <c>{/by}</c> only when the phase has a close.
+    /// </summary>
+    public static (string Subject, string Body) ForPhase(
+        PhaseMessage declared, string club, DateOnly date, TimeOnly start, string venue, DateTime? deadline, string link, string channels)
+    {
+        var day = date.ToString("dddd d MMMM", En);
+        var by = deadline is { } d ? d.ToString("dddd HH:mm", En) : null;
+        string Fill(string template) =>
+            Regex.Replace(template, @"\{\?by\}(.*?)\{/by\}", m => by is null ? "" : m.Groups[1].Value, RegexOptions.Singleline)
+                .Replace("{club}", club, StringComparison.Ordinal)
+                .Replace("{day}", day, StringComparison.Ordinal)
+                .Replace("{by}", by ?? "soon", StringComparison.Ordinal);
+        return (Fill(declared.Subject), Body(Fill(declared.Lead), declared.Button, link, day, start, venue, club, channels));
+    }
+
+    private static string Body(string lead, string action, string link, string day, TimeOnly start, string venue, string club, string channels) =>
+        $"{lead}\n\n{action}: {link}\n\n{day}, {start.ToString("HH:mm", En)}, {venue}\n\n" +
+        $"You get this because you're a member of {club}. Turn these emails off: {channels}";
+
+    /// <summary>The My messages label of a message Notifications owns; a phase message's label is its strategy's.</summary>
     public static string Label(MessageKind kind) => kind switch
     {
-        MessageKind.NominationsOpen => "Nominations open",
-        MessageKind.VotingOpen => "Voting open",
-        MessageKind.VotingClosesSoon => "Voting closes soon · 1st reminder",
-        MessageKind.VotingClosesSoon2 => "Voting closes soon · 2nd reminder",
-        MessageKind.VotingClosesSoon3 => "Voting closes soon · 3rd reminder",
         MessageKind.TablesPublished => "Tables published",
         MessageKind.NightCancelled => "Game night cancelled",
         MessageKind.NightMoved => "Game night moved",
@@ -232,26 +249,38 @@ public sealed class TellRegisteredNightMoved(SendMessages send, IGameNightQuerie
     }
 }
 
-/// <summary>"Nominations open" and "voting open" to every account-holding member.</summary>
-public sealed class TellMembersPhaseOpened(SendMessages send) : IDomainEventHandler<PhaseOpened>
+/// <summary>
+/// The message the night's strategy declares for its phase opening, to every account-holding member; a phase with no
+/// declared message sends nothing. Notifications keeps no phase list of its own (#114).
+/// </summary>
+public sealed class TellMembersPhaseOpened(SendMessages send, ISelectionQueries selection) : IDomainEventHandler<PhaseOpened>
 {
     public async Task HandleAsync(PhaseOpened e, CancellationToken cancellationToken)
     {
-        if (MessageRules.ForPhase(e.Kind == PhaseKindDto.Voting ? PhaseKind.Voting : PhaseKind.HostCall, closingSoon: false) is { } kind)
+        var declared = (await selection.GetPhaseMessagesAsync(e.GameNightId, cancellationToken))
+            .Where(d => d.Phase == e.Kind && d.Message.When.Reminder is null).Select(d => d.Message).FirstOrDefault();
+        if (declared is not null)
         {
-            await send.SendAsync(e.EventId, kind, e.GameNightId, await send.AccountMembersAsync(cancellationToken), e.ClosesAt, cancellationToken);
+            await send.SendAsync(e.EventId, declared, e.GameNightId, await send.AccountMembersAsync(cancellationToken), e.ClosesAt, cancellationToken);
         }
     }
 }
 
-/// <summary>"Voting closes soon" to every account-holding member.</summary>
-public sealed class TellMembersPhaseClosingSoon(SendMessages send) : IDomainEventHandler<PhaseClosingSoon>
+/// <summary>
+/// The "closes soon" message the night's strategy declares for its phase, to every account-holding member: the declared
+/// reminder with the highest number not past the one reached (a first reminder at the least).
+/// </summary>
+public sealed class TellMembersPhaseClosingSoon(SendMessages send, ISelectionQueries selection) : IDomainEventHandler<PhaseClosingSoon>
 {
     public async Task HandleAsync(PhaseClosingSoon e, CancellationToken cancellationToken)
     {
-        if (MessageRules.ForPhase(e.Kind == PhaseKindDto.Voting ? PhaseKind.Voting : PhaseKind.HostCall, closingSoon: true, e.Reminder) is { } kind)
+        var reached = Math.Max(1, e.Reminder);
+        var declared = (await selection.GetPhaseMessagesAsync(e.GameNightId, cancellationToken))
+            .Where(d => d.Phase == e.Kind && d.Message.When.Reminder is { } n && n <= reached)
+            .Select(d => d.Message).OrderByDescending(m => m.When.Reminder).FirstOrDefault();
+        if (declared is not null)
         {
-            await send.SendAsync(e.EventId, kind, e.GameNightId, await send.AccountMembersAsync(cancellationToken), e.ClosesAt, cancellationToken);
+            await send.SendAsync(e.EventId, declared, e.GameNightId, await send.AccountMembersAsync(cancellationToken), e.ClosesAt, cancellationToken);
         }
     }
 }
@@ -286,7 +315,7 @@ public sealed class TellSeatedTablesPublished(SendMessages send, ISeatingQueries
     }
 }
 
-public sealed class ChannelPreferences(INotificationsRepository repo, IMembershipQueries? membership = null) : IChannelPreferences
+public sealed class ChannelPreferences(INotificationsRepository repo, IMembershipQueries? membership = null, ISelectionQueries? selection = null) : IChannelPreferences
 {
     public async Task<IReadOnlyList<ChannelSettingDto>> GetAsync(PersonId person, CancellationToken ct) =>
         await ViewAsync(await repo.GetPreferenceAsync(person, ct) ?? ChannelPreference.Default(person), ct);
@@ -329,21 +358,48 @@ public sealed class ChannelPreferences(INotificationsRepository repo, IMembershi
         return Result<IReadOnlyList<ChannelSettingDto>>.Ok(await ViewAsync(prefs, ct));
     }
 
+    /// <summary>
+    /// The messages Notifications owns itself, declared as the strategies declare theirs: in their place on the list
+    /// after the phase messages, each with when it is sent and what it is for.
+    /// </summary>
+    private static readonly (MessageKind Kind, string When, string Help)[] Own =
+    [
+        (MessageKind.TablesPublished, "When an organiser publishes", "Which table you're at, with a link to the tables"),
+        (MessageKind.SeatChanged, "When it happens", "If an organiser moves you after the tables are out"),
+        (MessageKind.NightCancelled, "When it happens", "If a night you're coming to is cancelled"),
+        (MessageKind.NightMoved, "When it happens", "If a night you're coming to moves to another date"),
+        (MessageKind.RoleChanged, "When it happens", "If you become an organiser or step down"),
+        (MessageKind.NameClaimed, "When it happens", "Organisers: when a member says which name on the list is theirs"),
+    ];
+
+    /// <summary>
+    /// The list: the phase messages the club's strategies declare, in their order, then the messages Notifications owns
+    /// (#114). A reminder's time is the club's, from the schedule row of the phase it belongs to.
+    /// </summary>
     private async Task<List<ChannelSettingDto>> ViewAsync(ChannelPreference p, CancellationToken ct)
     {
-        // The club's "closes soon" reminders for voting, furthest from the close first: the 1st, 2nd and 3rd rows' times.
-        var reminders = membership is null ? [] :
-            (PhaseRules.Parse((await membership.GetClubSettingsAsync(ct)).PhaseSchedule)
-                .FirstOrDefault(r => r.Phase.Equals("Voting", StringComparison.OrdinalIgnoreCase))?.RemindMinutesBefore ?? []).OrderDescending().ToList();
-        return Enum.GetValues<MessageKind>()
-            .Select(k => new ChannelSettingDto(k.ToString(), MessageText.Label(k), p.Wants(k), p.WantsBrowser(k), When(k, reminders))).ToList();
+        var declared = selection is null ? [] : await selection.GetPhaseMessagesAsync(null, ct);
+        var schedule = membership is null ? [] : PhaseRules.Parse((await membership.GetClubSettingsAsync(ct)).PhaseSchedule);
+        var list = new List<ChannelSettingDto>();
+        foreach (var (phase, m) in declared)
+        {
+            if (!Enum.TryParse<MessageKind>(m.Kind, out var k))
+            {
+                continue;
+            }
+
+            // The phase's "closes soon" reminders, furthest from the close first: the 1st, 2nd and 3rd rows' times.
+            var reminders = (schedule.FirstOrDefault(r => r.Phase.Equals(phase, StringComparison.OrdinalIgnoreCase))?.RemindMinutesBefore ?? []).OrderDescending().ToList();
+            list.Add(new ChannelSettingDto(m.Kind, m.Label, p.Wants(k), p.WantsBrowser(k), When(m.When.Reminder, reminders), m.Help is "" ? null : m.Help));
+        }
+
+        list.AddRange(Own.Select(o => new ChannelSettingDto(o.Kind.ToString(), MessageText.Label(o.Kind), p.Wants(o.Kind), p.WantsBrowser(o.Kind), o.When, o.Help)));
+        return list;
     }
 
-    private static string? When(MessageKind kind, List<int> reminders)
-    {
-        var n = kind switch { MessageKind.VotingClosesSoon => 1, MessageKind.VotingClosesSoon2 => 2, MessageKind.VotingClosesSoon3 => 3, _ => 0 };
-        return n == 0 ? null : reminders.Count >= n ? $"{Before(reminders[n - 1])} before the close" : "The club doesn't send this reminder";
-    }
+    /// <summary>An "opened" message goes when its phase opens; a reminder at the club's time for it.</summary>
+    private static string When(int? reminder, List<int> reminders) =>
+        reminder is not { } n ? "When it opens" : reminders.Count >= n ? $"{Before(reminders[n - 1])} before the close" : "The club doesn't send this reminder";
 
     private static string Before(int minutes) =>
         minutes % 60 == 0 ? (minutes / 60 == 1 ? "1 hour" : $"{minutes / 60} hours") : minutes < 60 ? $"{minutes} minutes" : $"{minutes / 60} h {minutes % 60} min";

@@ -6,7 +6,7 @@ The proposed compact phone pick summary must avoid internal clipping and leave g
 
 [Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
-Design: the vote screen is [board 2](../../../../docs/design-canvas/EditPicks.dc.html) and, on a phone, [board 3](../../../../docs/design-canvas/Phone.dc.html), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+Design: the vote screen is [board 2](../../../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html) and, on a phone, [board 3](../../../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
 
 ## Why it exists
 
@@ -57,7 +57,7 @@ From `RankedChoiceSettings`:
 
 - **Extension point interface:** `IParticipantChoicePolicy` in `GameKnights.Selection.Contracts`. `Validate` checks a ballot.
 - **Phases:** Voting: opens when the host call closes and closes on the club's voting deadline.
-- **Messages:** none of its own. Notifications sends `VotingOpen` and `VotingClosesSoon`.
+- **Messages:** declares "voting open" (`VotingOpen`) and the three "voting closes soon" reminders (`VotingClosesSoon`, `VotingClosesSoon2`, `VotingClosesSoon3`) for the phase it runs (in Democracy, voting), with their wording, "Vote now" link and rows on My messages (`Messages`, #114). Notifications sends them.
 - **Data:** none of its own. Ballots are Selection's data.
 - **Projects:** `GameKnights.Selection.ParticipantChoice.RankedChoice` (core) and `GameKnights.Selection.ParticipantChoice.RankedChoice.Razor` (`EditPicks`, the "Players choose" area). No `.Mcp` project.
 - **Status:** built.

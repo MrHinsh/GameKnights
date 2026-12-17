@@ -20,8 +20,8 @@ public class HostAfterVotingTests(RunningApp app) : IClassFixture<RunningApp>
         var sp = scope.ServiceProvider;
         var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
         var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(app.CurrentNight, PhaseKindDto.HostCall, organiser, ct);
-        await phases.CloseAsync(app.CurrentNight, PhaseKindDto.Voting, organiser, ct);
+        await phases.CloseAsync(app.CurrentNight, "HostCall", organiser, ct);
+        await phases.CloseAsync(app.CurrentNight, "Voting", organiser, ct);
 
         var offered = await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, ct);
         var organisers = await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct);
@@ -47,8 +47,8 @@ public class HostAfterVotingTests(RunningApp app) : IClassFixture<RunningApp>
         var sp = scope.ServiceProvider;
         var organisers = await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct);
         var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(app.CurrentNight, PhaseKindDto.HostCall, organisers[0], ct);
-        await phases.CloseAsync(app.CurrentNight, PhaseKindDto.Voting, organisers[0], ct);
+        await phases.CloseAsync(app.CurrentNight, "HostCall", organisers[0], ct);
+        await phases.CloseAsync(app.CurrentNight, "Voting", organisers[0], ct);
 
         var offered = await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, ct);
         var nomination = offered.SelectMany(g => g.Hosts).First(h => !organisers.Contains(h.Host));
