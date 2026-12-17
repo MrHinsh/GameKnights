@@ -55,7 +55,7 @@ public class NightPageBoardTests(RunningApp app)
         }
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".gn-foot a")).ToHaveAttributeAsync("href", new Regex("/n/[^/]+$"));
+        await Assertions.Expect(page.Locator(".gn-foot a[href*='/n/']").Last).ToHaveAttributeAsync("href", new Regex("/n/[^/#]+$"));
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy the club link" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game nights" })).ToHaveCountAsync(0);
         await Shot(page, $"night-{width}.png");
@@ -213,9 +213,11 @@ public class NightPageBoardTests(RunningApp app)
         await Live(page);
         await AssertFixedToBottom(page, page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" }));
         await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
-        await Assertions.Expect(page.Locator(".gn-who table")).ToBeVisibleAsync();
+        // Board 1c: on a phone Who's coming is a list, one row a person, never a wide table.
+        await Assertions.Expect(page.Locator(".gn-people")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".gn-who table")).ToBeHiddenAsync();
         Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth"), "The page scrolls sideways.");
-        Assert.True(await page.Locator(".gn-who table").EvaluateAsync<bool>("t => t.scrollWidth <= t.parentElement.clientWidth + 1"), "Who's coming is wider than the screen.");
+        Assert.True(await page.Locator(".gn-people").EvaluateAsync<bool>("t => t.scrollWidth <= t.parentElement.clientWidth + 1"), "Who's coming is wider than the screen.");
         await Shot(page, "night-bar-375.png");
     }
 
@@ -336,6 +338,38 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(card).ToBeVisibleAsync();
         await Assertions.Expect(card).ToContainTextAsync("Rowpicker");
     }
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(320, 568)]
+    public async Task Picking_3rd_then_1st_then_2nd_leaves_every_row_where_it_was_and_the_bar_lists_them_in_order(int width, int height)
+    {
+        // Board 1c: nothing moves under the finger while picking; the picks bar lists the picks in order.
+        var page = await PageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await JoinStep.AddNameAsync(page, $"Rowkeeper{width}");
+        await page.WaitForURLAsync(new Regex("/picks/"));
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+
+        var names = page.Locator("li.gn-game .gn-row-name");
+        var before = await names.AllTextContentsAsync();
+        var (a, b, c) = (before[0], before[1], before[2]);
+        foreach (var (game, rank) in new[] { (c, "3rd"), (a, "1st"), (b, "2nd") })
+        {
+            var pick = page.GetByRole(AriaRole.Button, new() { Name = $"{rank} pick: {game}", Exact = true });
+            await pick.ClickAsync();
+            // A ballot is an ordered list with no gaps, so a 3rd pick made first stands as 1st until 1st and 2nd are made.
+            await Assertions.Expect(page.Locator("li.gn-game").Filter(new() { HasText = game }).First.Locator(".rank[aria-pressed=true]")).ToHaveCountAsync(1);
+            Assert.Equal(before, await names.AllTextContentsAsync());
+        }
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" }).Locator(".gn-bar-sum"))
+            .ToHaveTextAsync($"1 {a} · 2 {b} · 3 {c}");
+        Assert.Equal(before, await names.AllTextContentsAsync());
+        await MyPagesTests.NoSideScrollAsync(page);
+    }
+
     private static async Task AssertFixedToBottom(IPage page, ILocator bar)
     {
         await Assertions.Expect(bar).ToBeVisibleAsync();

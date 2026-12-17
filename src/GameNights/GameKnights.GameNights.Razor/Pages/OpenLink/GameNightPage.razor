@@ -117,9 +117,10 @@ else
                         }
                         else
                         {
-                            <span class="ok gn-you-coming">You're coming ✓</span>
-                            <a class="button" href="@PicksHref(coming)">Change picks</a>
-                            <button disabled="@Busy" @onclick="NotComing">Can't make it</button>
+                            @* Board 1c: "You're coming ✓" and Change; "Can't make it" stays on the night page as board 17c says ("as now"). *@
+                            <span class="pill p1 gn-you-coming">You're coming ✓</span>
+                            <a class="link gn-change" href="@PicksHref(coming)" aria-label="Change picks">Change</a>
+                            <button class="link gn-change" disabled="@Busy" @onclick="NotComing">Can't make it</button>
                         }
                     }
                     else
@@ -186,12 +187,17 @@ else
     <div class="gn-grid" data-show="@Show">
         <section aria-labelledby="games" class="gn-games">
             <h2 id="games">Games offered <span class="count">(@View.OfferedGames.Count)</span></h2>
+            @if (View.Participants.FirstOrDefault(IsViewer) is { } minePicks && !View.Cancelled)
+            {
+                @* On desktop the picks bar sits at the top of the games, sticky (board 1c). *@
+                <div class="gn-dpicks" aria-label="Your picks, in order" role="group"><b>Your picks</b>@for (var i = 0; i < minePicks.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@(i + 1) @NameOf(minePicks.Picks[i])</span>}@if (minePicks.Picks.Count == 0) {<span>none yet</span>}</div>
+            }
             @if (IsPhone)
             {
                 @* Search stays inline; the filters open in a sheet, hidden with fewer than 8 games (board 1c). *@
                 <div class="row gn-find">
-                    <label for="gn-search" class="sr-only">Find a game, host or player</label>
-                    <input id="gn-search" type="search" placeholder="Find a game, host or player" value="@Finder.Search" @oninput="e => SetFinderAsync(Finder with { Search = e.Value?.ToString() })" />
+                    <label for="gn-search" class="sr-only">Find a game or host</label>
+                    <input id="gn-search" type="search" placeholder="Find a game or host" value="@Finder.Search" @oninput="e => SetFinderAsync(Finder with { Search = e.Value?.ToString() })" />
                     @if (View.OfferedGames.Count >= 8)
                     {
                         <button type="button" class="gn-filters" @onclick="() => FilterSheet = true">Filters@(FilterCount > 0 ? $" ({FilterCount})" : "")</button>
@@ -218,9 +224,20 @@ else
                     var id = g.Game.Id;
                     var open = Expanded.Contains(id);
                     var myRank = MyRank(id);
+                    @* Board 1c: a compact card, picture, name, "Host … · players · min · weight", then 1st/2nd/3rd
+                       and "who (n)", which opens the game's card. *@
                     <li class="@(open ? "gn-game open" : "gn-game")">
-                        <div class="gn-row">
-                            <span class="gn-row-name">@g.Game.Name</span>
+                        @if (!string.IsNullOrEmpty(g.Game.ImageUrl))
+                        {
+                            <img class="gn-art" src="@g.Game.ImageUrl" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="gn-art placeholder" aria-hidden="true">@(g.Game.Name.Length > 0 ? g.Game.Name[..1].ToUpperInvariant() : "?")</span>
+                        }
+                        <strong class="gn-row-name">@g.Game.Name</strong>
+                        <span class="gn-meta">@if (g.HostNames.Count > 0) {<text>Host <b>@string.Join(" and ", g.HostNames)</b> · </text>}@(g.MinPlayers ?? g.Game.MinPlayers)–@(g.MaxPlayers ?? g.Game.MaxPlayers) players · @g.Game.PlayingTimeMinutes min@(g.Game.Weight > 0 ? $" · weight {g.Game.Weight:0.0}" : "")</span>
+                        <div class="gn-picks">
                             @if (CanPickHere)
                             {
                                 <span class="gn-ranks" role="group" aria-label="@($"Pick {g.Game.Name}")">
@@ -295,6 +312,30 @@ else
                     </tbody>
                 </table>
             </div>
+            @* On a phone each person is one row, name, Hosting and picks, opening to the picks and Edit (board 1c). *@
+            <ul class="gn-people" aria-label="Who's coming">
+                @foreach (var p in ShownPeople)
+                {
+                    var openPerson = OpenPeople.Contains(p.Id);
+                    <li class="@(IsViewer(p) ? "me" : null)">
+                        <button type="button" class="gn-person" aria-expanded="@(openPerson ? "true" : "false")" @onclick="() => TogglePerson(p.Id)">
+                            <strong>@p.Name</strong>@if (IsViewer(p)) {<span class="pill p1 you">You</span>}@if (p.Hosting) {<span class="pill dark">Hosting</span>}
+                            <span class="gn-person-picks">@(p.Picks.Count == 0 ? "no picks yet" : string.Join(" · ", p.Picks.Select((g, i) => $"{i + 1} {NameOf(g)}")))</span>
+                            <span aria-hidden="true">@(openPerson ? "▴" : "▾")</span>
+                        </button>
+                        @if (openPerson)
+                        {
+                            <div class="gn-person-more">
+                                @for (var i = 0; i < p.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@(i + 1) @NameOf(p.Picks[i])</span>}
+                                @if (actions && CanEdit(p))
+                                {
+                                    <button aria-label="@($"Edit {p.Name}'s picks")" disabled="@Busy" @onclick="() => Nav.NavigateTo(PicksHref(p))">Edit</button>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
             @if (People().Count() > ShownPeople.Count)
             {
                 @* The first 25 people, then "Show all" (FR-101-2). *@
@@ -306,28 +347,29 @@ else
 
     @if (View.Participants.FirstOrDefault(IsViewer) is { } mine && !View.Cancelled)
     {
-        @* The picks bar (board 3), one line on a phone (board 1c): the viewer's picks, fixed to the bottom of the screen. *@
-        <aside class="picks-bar gn-mybar" aria-label="Your picks">
-            <span class="label">Your picks</span>
-            @if (mine.Picks.Count == 0)
+        @* The picks bar on a phone (board 1c): one line, the picks in order, opening on tap. *@
+        <aside class="gn-mybar" aria-label="Your picks">
+            <button type="button" aria-expanded="@(BarOpen ? "true" : "false")" @onclick="() => BarOpen = !BarOpen">
+                <b>Your picks</b>
+                <span class="gn-bar-sum">@(mine.Picks.Count == 0 ? "none yet" : string.Join(" · ", mine.Picks.Select((g, i) => $"{i + 1} {NameOf(g)}")))</span>
+                <span aria-hidden="true">@(BarOpen ? "▾" : "▴")</span>
+            </button>
+            @if (BarOpen)
             {
-                <span class="meta">none yet</span>
+                <div class="gn-bar-more">
+                    @for (var i = 0; i < mine.Picks.Count; i++) {<span><span class="@($"pill p{Math.Min(i + 1, 4)}")">@(i + 1)</span> @NameOf(mine.Picks[i])</span>}
+                    <span>Saved. Tap a @string.Join("/", Enumerable.Range(1, Math.Min(View.MaxRanks, 3)).Select(Ordinal)) button on any game to change.</span>
+                </div>
             }
-            else
-            {
-                <span class="pills">@for (var i = 0; i < mine.Picks.Count; i++) {<span class="@($"pill p{Math.Min(i + 1, 4)}")">@NameOf(mine.Picks[i])</span>}</span>
-            }
-            <a class="button primary" href="@PicksHref(mine)">Edit my picks</a>
         </aside>
     }
     <footer class="gn-foot">
-        <span><strong>@View.ClubName</strong> · @hostCount @(hostCount == 1 ? "host has" : "hosts have") nominated @View.OfferedGames.Count @(View.OfferedGames.Count == 1 ? "game" : "games")</span>
-        <span class="row">Share the sign-up: <a href="@ClubLink">@ClubLink</a> <button type="button" @onclick="CopyLink" aria-label="Copy the club link">@(Copied ? "Copied" : "Copy")</button></span>
+        <p class="help" role="note">Pick your top @View.MaxRanks. Tap "who" to see who else picked a game. <a href="@($"{Nav.Uri.Split('#')[0]}#how-this-night-works")" @onclick="() => HowOpen = true">How this night works</a></p>
+        <p class="help">Club link: <a href="@ClubLink">@ClubLink</a> <button type="button" class="link" @onclick="CopyLink" aria-label="Copy the club link">@(Copied ? "Copied" : "Copy")</button></p>
     </footer>
 }
 
-<p class="help" role="note"><strong>Help:</strong> Tap 1st, 2nd or 3rd to pick a game; "who" shows who picked it and more.</p>
-<details id="how-this-night-works" class="gn-how">
+<details id="how-this-night-works" class="gn-how" open="@HowOpen">
     <summary>How this night works</summary>
     <p>This is the club's page for this game night. Tap "I'm coming" and give your name once; this browser remembers you. Then pick your games (saving them signs you up), host games, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the games or the people coming, narrow the games with Filters, and tap a game's "who" for who picked it, its BGG mechanisms, description and links.</p>
 </details>
@@ -357,13 +399,29 @@ else
     private bool Hosting;
     private OfferedGameFinder Finder = new();
     private string PeopleSearch = "";
-    private IReadOnlyList<OfferedGameView> ShownGames => View is null ? [] : Finder.Apply(View.OfferedGames);
+    /// <summary>The games in the order first shown for the current filters and sort: picking (yours or anyone's) never moves a row under the finger.</summary>
+    private IReadOnlyList<OfferedGameView> ShownGames => View is null ? [] : Finder.Apply(View.OfferedGames).Select((g, i) => (g, i)).OrderBy(x => _rowOrder.TryGetValue(x.g.Game.Id, out var at) ? at : int.MaxValue).ThenBy(x => x.i).Select(x => x.g).ToList();
+    private Dictionary<Guid, int> _rowOrder = [];
+
+    /// <summary>Takes the order the filters and sort give now, for the rows to keep until they change.</summary>
+    private void FixRowOrder() => _rowOrder = View is null ? [] : Finder.Apply(View.OfferedGames).Select((g, i) => (g.Game.Id, i)).ToDictionary(x => x.Id, x => x.i);
     private bool JoinSheet;
     private bool FilterSheet;
     private bool ShowAllPeople;
     /// <summary>The name this device remembers, when the night doesn't show it (they aren't coming yet).</summary>
     private string? MyName;
     private readonly HashSet<Guid> Expanded = [];
+    private readonly HashSet<Guid> OpenPeople = [];
+    private bool BarOpen;
+    private bool HowOpen;
+
+    private void TogglePerson(Guid id)
+    {
+        if (!OpenPeople.Remove(id))
+        {
+            OpenPeople.Add(id);
+        }
+    }
 
     // The phone switch (board 1c): Games first for everyone, remembered per browser for the club's night page (FR-101-3).
     private const string GamesTab = "games";
@@ -418,6 +476,7 @@ else
             Show = await RememberedChoice.ReadAsync(JS, ShowKey, GamesTab) is PeopleTab ? PeopleTab : GamesTab;
 
             Finder = await RememberedChoice.ReadAsync(JS, FiltersKey, new OfferedGameFinder());
+            FixRowOrder();
             Live = true;
             StateHasChanged();
         }
@@ -432,6 +491,7 @@ else
     private async Task SetFinderAsync(OfferedGameFinder finder)
     {
         Finder = finder;
+        FixRowOrder();
         // The filters and sort are remembered; the search text is not.
         await RememberedChoice.WriteAsync(JS, FiltersKey, finder with { Search = null });
     }
@@ -569,6 +629,10 @@ else
 
         var r = await Api.GetNightAsync(Link, NightId);
         View = r.Value;
+        if (_rowOrder.Count == 0)
+        {
+            FixRowOrder();
+        }
         // The night names only who is coming; the name this device remembers comes back alone (no list of names: FR-314-2).
         MyName = View?.Participants.FirstOrDefault(p => p.Id == Me)?.Name
             ?? (Me is { } me && SignedIn is null ? MyName ?? (await Api.GetAttendeeNightsAsync(Link, me)).Value?.You?.Name : null);

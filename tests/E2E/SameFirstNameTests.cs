@@ -31,7 +31,8 @@ public class SameFirstNameTests(RunningApp app)
             var viewer = pages[0];
             await OpenTheNightAsync(viewer);
             await JoinStep.ShowPeopleAsync(viewer);
-            var rows = viewer.GetByRole(AriaRole.Rowheader).Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
+            // The table on a desktop, the list of people on a phone (board 1c).
+            var rows = viewer.Locator(".gn-who th[scope=row]:visible, .gn-person strong:visible").Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
             await Assertions.Expect(rows).Not.ToHaveCountAsync(0);
             var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim()).ToList();
             // Each Bellatrix shows by the name they typed, so they are told apart (rules.md, Your name; #42).
