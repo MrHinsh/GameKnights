@@ -40,7 +40,7 @@ No NEEDS CLARIFICATION remains: each is resolved in [research.md](research.md).
 | IV Keep Data Small | Pass | No table or column added; `suggestedAccountId` computed on read. |
 | V Named After the Club's Work | Pass | New names (`SaveBar`, `CompactList`, sheet, Admin page selector) go to the lexicon in the rider that builds them. |
 | VI Help on Every Screen | Pass | Each new view and changed note passes `HelpTests`; help says "tap". |
-| VIII Open Votes, Private Reasons | Pass | The "who" expansion shows only what the night page shows today; `suggest` returns a name and a "came before" flag, never a date. |
+| VIII Open Votes, Private Reasons | Pass | The "who" expansion shows only what the night page shows today; `suggest` returns a name and the date the person last came (board 17d). |
 | IX Parity | Pass | Every step names its Screen, API, MCP and Data layers below; each new operation lands with its tool and `ParityTests` entry in one commit. T307 uses the recorded exemption; T313 uses existing operations. |
 | XII Accessible on Phone and Desktop | Pass | Stats keeps all three panels present and hidden (FR-101-7); `AccessibilityTests`, `TargetSizeTests` stay green. |
 | XIII No Design, No Page | Pass | Each layout rider has an approved board; T308 and T315 are the no-design tasks the approved issue names (item.md, settled). |
@@ -64,7 +64,7 @@ Order follows `item.md` and FR-101-8. Each rider is its own commit that passes e
 ### Step 2: Come and pick on a phone (T305, T313, T314)
 
 - **Screen**: night page to board 1c (hero "I'm coming", Games / Who's coming switch, compact game rows, "who" expansion, filter sheet, one-line people and picks bar; side by side on desktop; first 25 people then "Show all"); nights list gets "I'm coming" per night (17c); join uses one name field with suggestions (17d).
-- **API**: new `GET /api/n/{link}/people/suggest?q=` composed in `GameKnights.Api/Screens/NameSuggestScreen.cs` from People Contracts (names, hidden flag) and GameNights Contracts (came before); rate limited per link and caller. `GET /api/n/{link}/nights` stops returning the full known-name list. T305 uses `set_my_picks`'s operation; T313 uses the register and upcoming-nights operations unchanged.
+- **API**: new `GET /api/n/{link}/people/suggest?q=` composed in `GameKnights.Api/Screens/NameSuggestScreen.cs` from People Contracts (names, hidden flag) and GameNights Contracts (last-came date); rate limited per link and caller. `GET /api/n/{link}/nights` stops returning the full known-name list. T305 uses `set_my_picks`'s operation; T313 uses the register and upcoming-nights operations unchanged.
 - **MCP**: new `suggest_names` in `GameKnights.Mcp` (host-level, since the screen is composed), calling `IClubApi`.
 - **Data**: not needed: reads existing names and registrations through Contracts.
 

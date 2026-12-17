@@ -241,7 +241,7 @@ How a client uses this item through the API. Only four riders change an operatio
 
 - **`GET /api/members`**: request unchanged. Response: each name-only member carries `suggestedAccountId`. It is set only when exactly one account has the same full name, or the same first name and surname initial; with none or two or more matches it is null. It is a suggestion; nothing merges (FR-101-5). Stays under 500 ms for 300 name-only members. Errors unchanged (401, 403 for a non-organiser).
 - **List operations (T309, T312)**: all new parameters are optional. With none given the operation returns what it does today; the pages send `pageSize=25` (50 on request). `page` is 1-based; a page past the end returns the last valid page. A paged response carries `total`. `search` is a text match on the list's own columns; `filter` is the list's named filter. Exports are not paged. Errors: 400 for a non-numeric `page` or `pageSize`, or a `pageSize` that is not 25 or 50 (the plan names the upper bound if more sizes are needed).
-- **`GET /api/n/{link}/people/suggest?q=`**: reached with the club link only, no account. `q` must be at least 2 letters, otherwise 400. Returns at most 8 entries, each with the person's id, name and a `cameBefore` flag, never a date. A person who asked to be hidden is not returned. Rate limited to 20 requests a minute per link and caller, then 429 with a retry-after. Unknown or withdrawn link: 404. The exact JSON names are fixed in the plan's contracts. Composed in `GameKnights.Api/Screens/` from People and GameNights Contracts, not by one capability reading the other's tables.
+- **`GET /api/n/{link}/people/suggest?q=`**: reached with the club link only, no account. `q` must be at least 2 letters, otherwise 400. Returns at most 5 entries, each with the person's id, name and a `lastCame` flag. A person who asked to be hidden is not returned. Rate limited to 20 requests a minute per link and caller, then 429 with a retry-after. Unknown or withdrawn link: 404. The exact JSON names are fixed in the plan's contracts. Composed in `GameKnights.Api/Screens/` from People and GameNights Contracts, not by one capability reading the other's tables.
 - **Nights view (T314)**: the nights view payload no longer holds the full list of known names (FR-314-2).
 - **No change**: T305, T307, T308, T310, T311, T313, T315 add no operation. T305 uses `set_my_picks`; T311 reads the teach answers already returned by `get_build_tables` and `get_table_analyses`; T313 uses `register_for_night` and `list_upcoming_nights`.
 
@@ -251,7 +251,7 @@ A guest holding a club link types a name to join a night, and an organiser then 
 
 1. Guest types "Jo" in the join field:
    `GET /api/n/abc123/people/suggest?q=Jo` returns 200 with
-   `[{ "id": "p-17", "name": "Jo Marsh", "cameBefore": true }, { "id": "p-42", "name": "Joan Lee", "cameBefore": false }]`.
+   `[{ "id": "p-17", "name": "Jo Marsh", "lastCame": "2026-12-07" }, { "id": "p-42", "name": "Joan Lee", "lastCame": null }]`.
    One letter ("J") returns 400. A 21st request in a minute returns 429.
 2. Guest taps "Jo Marsh"; the page calls the existing `register_for_night` with `p-17`.
 3. Organiser opens Members, Name-only tab, Matches filter: `GET /api/members?page=1&pageSize=25` returns each name-only member with `suggestedAccountId`, for example `"suggestedAccountId": "a-9"` for "John Smith" when one account "John Smith" exists, and `null` when "John Smith" and "John Sanders" both match "John S". The organiser confirms with the existing merge action.
@@ -265,7 +265,7 @@ How an agent uses this item through the MCP tools. One tool is added (`suggest_n
 
 | Rider | MCP tool | Takes | Returns |
 |---|---|---|---|
-| T314 | `suggest_names` (new) | `link` (club link), `q` (at least 2 letters) | Up to 8 `{ id, name, cameBefore }`; never a date. Error `suggest-too-short` under 2 letters; `suggest-rate-limited` over 20 a minute per link and caller; unknown or withdrawn link is not found. |
+| T314 | `suggest_names` (new) | `link` (club link), `q` (at least 2 letters) | Up to 5 `{ id, name, lastCame }`; with the last-came date. Error `suggest-too-short` under 2 letters; `suggest-rate-limited` over 20 a minute per link and caller; unknown or withdrawn link is not found. |
 | T306 | `list_members` | adds `tab` (accounts or name-only), `search`, `filter` (all, new, matches), `page`, `pageSize` | Each name-only member gains `suggestedAccountId` (id or null). Suggestion only; nothing merges. |
 | T309 | `get_audit_log`, `list_past_nights`, `list_series`, `list_upcoming_nights` | add `search`, `filter`, `page`, `pageSize` | Same rows as today, plus `total`. |
 | T309, T312 | `get_collection` | adds `search`, `page`, `pageSize`, `players`, `playTime`, `teaching`, `hidePicked` | Games plus `total`. |
@@ -277,7 +277,7 @@ Rules an agent can rely on: `page` is 1-based and a page past the end returns th
 
 An agent helps a guest join a night and then helps an organiser tidy Members.
 
-1. Guest gives the club link `abc123` and the name "Jo". The agent calls `suggest_names(link="abc123", q="Jo")` and gets `[{ "id": "p-17", "name": "Jo Marsh", "cameBefore": true }, { "id": "p-42", "name": "Joan Lee", "cameBefore": false }]`. Calling it with `q="J"` returns `suggest-too-short`.
+1. Guest gives the club link `abc123` and the name "Jo". The agent calls `suggest_names(link="abc123", q="Jo")` and gets `[{ "id": "p-17", "name": "Jo Marsh", "lastCame": "2026-12-07" }, { "id": "p-42", "name": "Joan Lee", "lastCame": null }]`. Calling it with `q="J"` returns `suggest-too-short`.
 2. Guest says they are Jo Marsh. The agent calls the existing `register_for_night` with person `p-17`.
 3. The organiser asks who might be the same person. The agent calls `list_members(tab="name-only", filter="matches", page=1, pageSize=25)`. The row for "John Smith" has `"suggestedAccountId": "a-9"` because one account "John Smith" exists; the row for another "John S" has `null` because two accounts match. The agent tells the organiser, and merges only if the organiser says so, using the existing merge tool.
 4. The organiser asks for policy changes. The agent calls `get_audit_log(search="policy", page=1, pageSize=25)` and gets 25 rows and `total`; `page=99` returns the last page.
@@ -296,7 +296,7 @@ Roles are the club's own (lexicon: Organiser, System admin, Club link, Name-only
 ### Club-link attendee (no account, name only)
 - **Who**: someone holding a club link, with no account, maybe a first-time visitor on a shared phone.
 - **Trying to do**: join a night by typing their name, then pick games.
-- **What this means**: one name field with suggestions (2 letters or more, up to 8, "came before" only, never a date, hidden people never shown); one tap joins. The nights view no longer sends every known name, so the club's list is no longer handed to anyone with the link. Remembered choices live only in that browser; blocked storage shows the default view.
+- **What this means**: one name field with suggestions (2 letters or more, up to 5, each with "last came {date}", hidden people never shown); one tap joins. The nights view no longer sends every known name, so the club's list is no longer handed to anyone with the link. Remembered choices live only in that browser; blocked storage shows the default view.
 
 ### Organiser
 - **Who**: a person running nights and members, often on a phone at the venue.

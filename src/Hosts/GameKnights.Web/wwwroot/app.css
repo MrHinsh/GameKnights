@@ -1448,6 +1448,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .join-list li:last-child { border-bottom: 0; }
 .join-list li.active, .join-list li:hover { background: var(--surface-2); }
 .join-list li.new { color: var(--link); }
+.join-list li small.meta { margin-left: auto; font-size: .75rem; }
 .join-confirm { padding: .6rem .7rem; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
 .join-confirm p { margin: 0 0 .4rem; }
 /* A long phase ("Voting open · until an organiser closes it") wraps on a narrow card instead of widening the page. */

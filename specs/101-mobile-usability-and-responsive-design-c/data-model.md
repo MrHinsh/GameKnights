@@ -7,11 +7,11 @@ No table, column or migration is added. Everything below is a response shape or 
 | --- | --- | --- | --- |
 | `id` | string | People Contracts | the person's id, so one tap joins the right person when two share a name |
 | `name` | string | People Contracts | starts like `q` (case and accent insensitive) |
-| `cameBefore` | bool | GameNights Contracts | any past registration; never a date |
+| `lastCame` | date or null | GameNights Contracts | the date of the last night, not cancelled, before today the person was registered for ("last came {date}", board 17d); null if never |
 
-FR-101-4 returns the id, name and flag only; choosing a name joins through the existing join operation with that id.
+FR-101-4 returns the id, name and last-came date only; choosing a name joins through the existing join operation with that id.
 
-Validation: `q` at least 2 letters, else 400; at most 8 results; hidden people excluded; 20 calls a minute per link and caller.
+Validation: `q` at least 2 letters, else 400; at most 5 results; hidden people excluded; 20 calls a minute per link and caller.
 
 ## Member row (`GET /api/members`, `list_members`)
 Adds `suggestedAccountId: Guid?` to name-only rows. Set only when exactly one account matches by full name, or by first name and surname initial; null otherwise. Never acted on without the organiser's existing merge action.

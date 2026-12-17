@@ -54,16 +54,16 @@
 
 ### Tests for User Story 1
 
-- [X] T010 [P] [US1] API tests for `GET /api/n/{link}/people/suggest` in `tests/Api/`: under 2 letters 400 (`suggest-too-short`), at most 8 results, hidden person excluded, never a date, 21st request in a minute 429 (`suggest-rate-limited`), unknown or withdrawn link 404 (FR-314-1, FR-101-4).
-- [X] T011 [P] [US1] Unit tests in `tests/Unit/` for name matching in `NameSuggestScreen` (starts-with, case and accent insensitive; `NameSuggestion.name`, `NameSuggestion.cameBefore` per data-model.md).
+- [X] T010 [P] [US1] API tests for `GET /api/n/{link}/people/suggest` in `tests/Api/`: under 2 letters 400 (`suggest-too-short`), at most 5 results, hidden person excluded, with the last-came date, 21st request in a minute 429 (`suggest-rate-limited`), unknown or withdrawn link 404 (FR-314-1, FR-101-4).
+- [X] T011 [P] [US1] Unit tests in `tests/Unit/` for name matching in `NameSuggestScreen` (starts-with, case and accent insensitive; `NameSuggestion.name`, `NameSuggestion.lastCame` per data-model.md).
 - [X] T012 [P] [US1] Test in `tests/Api/` that the nights view payload holds no full name list (FR-314-2).
 - [X] T013 [P] [US1] E2E tests in `tests/E2E/NightPageBoardTests.cs`, `SignedInComingTests.cs`, `NightHeroEstimateTests.cs`: "I'm coming" above the fold at 390 px; Games / Who's coming switch; filters remembered across reload; blocked storage shows default; first 25 people then "Show all" (FR-305-1 to 3, FR-101-2, FR-101-3).
 - [X] T014 [P] [US1] E2E test for "I'm coming" on each upcoming night in the nights list, one tap registers (FR-313-1) in `tests/E2E/NightFinderFiltersJourneyTests.cs`.
-- [X] T015 [P] [US1] E2E test for join with one name field: type two letters, see at most 8 names with "came before", one tap joins; two people sharing a name stay distinct in `tests/E2E/JoinAndMergeJourneyTests.cs`.
+- [X] T015 [P] [US1] E2E test for join with one name field: type two letters, see at most 5 names with "last came {date}", one tap joins; two people sharing a name stay distinct in `tests/E2E/JoinAndMergeJourneyTests.cs`.
 
 ### Implementation for User Story 1
 
-- [X] T016 [US1] Add `Api/Screens/NameSuggestScreen.cs` composing People Contracts (name, hidden flag) and GameNights Contracts (came before); add `GET /api/n/{link}/people/suggest?q=` in `Api/Endpoints/OpenLinkEndpoints.cs` returning `id`, `name`, `cameBefore` (NameSuggestion.name, NameSuggestion.cameBefore); minimum 2 letters, max 8, hidden excluded (FR-101-4, research R-1, R-2).
+- [X] T016 [US1] Add `Api/Screens/NameSuggestScreen.cs` composing People Contracts (name, hidden flag) and GameNights Contracts (last-came date); add `GET /api/n/{link}/people/suggest?q=` in `Api/Endpoints/OpenLinkEndpoints.cs` returning `id`, `name`, `lastCame` (NameSuggestion.name, NameSuggestion.lastCame); minimum 2 letters, max 5, hidden excluded (FR-101-4, research R-1, R-2).
 - [X] T017 [US1] Add the ASP.NET Core fixed-window limiter, 20 a minute partitioned by link plus caller (attendee cookie or account, else IP), 429 problem details with `code`, in `Api/` startup and the suggest endpoint (research R-8). Depends on T016.
 - [X] T018 [US1] Add `SuggestNames` to `Client/` (`IClubApi`) and MCP tool `suggest_names(link, q)` in `Mcp/` with `suggest-too-short` and `suggest-rate-limited` errors; add its `ParityTests` entry in the same commit. Depends on T016.
 - [X] T019 [US1] Remove the full known-name list from the nights view payload built by `Api/Screens/OpenLinkScreen.cs` (keep `ShownNames` for `PastNightsScreen`); update `NightsListPage.razor`, `GameNightPage.razor` and `PicksPage.razor` in `src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/` to stop reading it (FR-314-2).

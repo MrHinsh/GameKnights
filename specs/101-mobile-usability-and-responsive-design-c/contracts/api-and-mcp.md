@@ -4,7 +4,7 @@ Every change below lands with its `IClubApi` method, its MCP tool and its `Parit
 
 | Rider | API operation | MCP tool | Change |
 | --- | --- | --- | --- |
-| T314 | `GET /api/n/{link}/people/suggest?q=` (new, `Screens/NameSuggestScreen`) | `suggest_names(link, q)` (new) | returns `NameSuggestion[]` (max 8); 400 under 2 letters; 429 over 20/min |
+| T314 | `GET /api/n/{link}/people/suggest?q=` (new, `Screens/NameSuggestScreen`) | `suggest_names(link, q)` (new) | returns `NameSuggestion[]` (max 5); 400 under 2 letters; 429 over 20/min |
 | T314 | `GET /api/n/{link}/nights` | (unchanged) | no longer carries the full known-name list |
 | T306 | `GET /api/members?tab&search&filter=all|new|matches&page&pageSize` | `list_members` same args | name-only rows add `suggestedAccountId` |
 | T309 | `GET /api/audit?search&filter&page&pageSize` | `get_audit_log` | adds `search`, `total` |

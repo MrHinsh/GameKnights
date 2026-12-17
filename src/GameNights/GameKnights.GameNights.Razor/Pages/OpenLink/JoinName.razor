@@ -1,7 +1,7 @@
 @inject IClubApi Api
 @implements IDisposable
 @* "Join the club" with one name field (board 17d; FR-314-1, FR-101-4): from 2 letters the club's names that start like
-   what's typed come from the server (suggest_names), each saying whether they came before; the last choice is always
+   what's typed come from the server (suggest_names), each with "last came {date}"; the last choice is always
    "I'm new: join as …". Picking a name asks once, "Join as Sam Pike?". A combobox for keyboard and screen readers.
    Used on the nights list, the night page and the "I'm coming" sheet. *@
 <div class="join-name">
@@ -20,7 +20,7 @@
                 var index = i;
                 <li id="@($"{Id}-opt-{i}")" role="option" aria-selected="@(Active == i ? "true" : "false")" class="@(Active == i ? "active" : null)"
                     @onclick="() => Choose(index)">
-                    <span>@s.Name</span>@if (s.CameBefore) {<span class="meta"> · came before</span>}
+                    <span>@s.Name</span>@if (s.LastCame is { } last) {<small class="meta">last came @last.ToString("d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</small>}
                 </li>
             }
             <li id="@($"{Id}-opt-{Suggestions.Count}")" role="option" aria-selected="@(Active == Suggestions.Count ? "true" : "false")"

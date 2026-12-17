@@ -4,7 +4,7 @@ namespace GameKnights.Tests.Unit.People;
 
 /// <summary>
 /// How typed letters match club names for joining with one name field (FR-314-1, FR-101-4; data-model.md,
-/// NameSuggestion): starts like a word of the name, ignoring case and accents; at least 2 letters; at most 8, best first.
+/// NameSuggestion): starts like a word of the name, ignoring case and accents; at least 2 letters; at most 5, best first.
 /// </summary>
 public class NameSuggestionTests
 {
@@ -50,19 +50,19 @@ public class NameSuggestionTests
     }
 
     [Fact]
-    public void No_more_than_eight_come_back()
+    public void No_more_than_five_come_back()
     {
         var many = Enumerable.Range(0, 20).Select(i => $"Sam {i:D2}").ToList();
 
         Assert.Equal(NameSuggestions.Max, NameSuggestions.Match(many, n => n, "sa").Count());
-        Assert.Equal(8, NameSuggestions.Max);
+        Assert.Equal(5, NameSuggestions.Max);
     }
 
     [Fact]
-    public void A_suggestion_holds_the_id_the_name_and_whether_they_came_before_only()
+    public void A_suggestion_holds_the_id_the_name_and_the_date_they_last_came_only()
     {
         var properties = typeof(NameSuggestion).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["CameBefore", "Id", "Name"], properties);
+        Assert.Equal(["Id", "LastCame", "Name"], properties);
     }
 }

@@ -6,7 +6,7 @@ namespace GameKnights.Tests.Api.GameNights;
 
 /// <summary>
 /// Joining with one name field (FR-314-1, FR-101-4, board 17d): <c>GET /api/n/{link}/people/suggest?q=</c> returns
-/// club names that start like the typed text, each with only its id, name and a "came before" flag.
+/// club names that start like the typed text, each with only its id, name and the date they last came ("last came {date}").
 /// </summary>
 public sealed class NameSuggestTests(ApiApp app) : IClassFixture<ApiApp>
 {
@@ -22,7 +22,7 @@ public sealed class NameSuggestTests(ApiApp app) : IClassFixture<ApiApp>
 
     [Fact]
     [Covers("GET", "/api/n/{link}/people/suggest")]
-    public async Task A_name_is_found_by_the_start_of_any_of_its_words_with_only_id_name_and_came_before()
+    public async Task A_name_is_found_by_the_start_of_any_of_its_words_with_only_id_name_and_last_came()
     {
         var added = await app.Anonymous.Post($"{Link}/people", new { name = "Zoë Quartermaine" }).Ok<JsonElement>();
         var id = added.GetProperty("id").GetGuid();
@@ -33,15 +33,15 @@ public sealed class NameSuggestTests(ApiApp app) : IClassFixture<ApiApp>
         var hit = Assert.Single(byFirst.EnumerateArray());
         Assert.Equal(id, hit.GetProperty("id").GetGuid());
         Assert.Equal("Zoë Quartermaine", hit.GetProperty("name").GetString());
-        Assert.False(hit.GetProperty("cameBefore").GetBoolean());
-        // Never a date, nor anything else: exactly the three fields.
-        Assert.Equal(["cameBefore", "id", "name"], hit.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(JsonValueKind.Null, hit.GetProperty("lastCame").ValueKind);
+        // Someone new never came, so has no date; nothing else is returned: exactly the three fields.
+        Assert.Equal(["id", "lastCame", "name"], hit.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
         Assert.Contains(bySurname.EnumerateArray(), h => h.GetProperty("id").GetGuid() == id);
     }
 
     [Fact]
     [Covers("GET", "/api/n/{link}/people/suggest")]
-    public async Task At_most_eight_names_come_back_and_two_people_sharing_a_start_stay_distinct()
+    public async Task At_most_five_names_come_back_and_two_people_sharing_a_start_stay_distinct()
     {
         for (var i = 0; i < 10; i++)
         {
@@ -50,8 +50,8 @@ public sealed class NameSuggestTests(ApiApp app) : IClassFixture<ApiApp>
 
         var hits = await app.Anonymous.Get($"{Link}/people/suggest?q=yard").Ok<JsonElement>();
 
-        Assert.Equal(8, hits.GetArrayLength());
-        Assert.Equal(8, hits.EnumerateArray().Select(h => h.GetProperty("id").GetGuid()).Distinct().Count());
+        Assert.Equal(5, hits.GetArrayLength());
+        Assert.Equal(5, hits.EnumerateArray().Select(h => h.GetProperty("id").GetGuid()).Distinct().Count());
     }
 
     [Fact]

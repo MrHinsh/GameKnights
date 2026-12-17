@@ -44,6 +44,12 @@ public interface IGameNightQueries
     /// in one read of the nights (a read per person made Members wait about 10 seconds).
     /// </summary>
     Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
+
+    /// <summary>
+    /// The date of the last game night, not cancelled, up to and including the date that each person was registered
+    /// for ("last came", board 17d). A person who never came has no entry.
+    /// </summary>
+    Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
 }
 
 /// <summary>Schedule a night; a series id (and its name) makes it one of that series' nights.</summary>

@@ -29,7 +29,7 @@ internal static partial class JoinStep
     public static async Task PickAsync(ILocator scope, string typed, string name)
     {
         await scope.GetByRole(AriaRole.Combobox, new() { Name = "Your name" }).FillAsync(typed);
-        await scope.GetByRole(AriaRole.Option, new() { NameRegex = new Regex("^" + Regex.Escape(name) + "( · came before)?$") }).First.ClickAsync();
+        await scope.GetByRole(AriaRole.Option, new() { NameRegex = new Regex("^" + Regex.Escape(name) + "(\\s*last came \\d{1,2} [A-Z][a-z]{2,3})?$") }).First.ClickAsync();
         await scope.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
     }
 

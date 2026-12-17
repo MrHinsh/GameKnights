@@ -4,10 +4,10 @@ namespace GameKnights.Api.Client.Screens;
 
 /// <summary>
 /// A club name offered while someone types their name to join (FR-314-1, FR-101-4; data-model.md, NameSuggestion):
-/// the person's id, so one tap joins the right person when two share a name, their name, and whether they came to a
-/// night before. Never a date.
+/// the person's id, so one tap joins the right person when two share a name, their name, and the date of the last night
+/// they came to ("last came {date}", board 17d), or none if they never came.
 /// </summary>
-public sealed record NameSuggestion(Guid Id, string Name, bool CameBefore);
+public sealed record NameSuggestion(Guid Id, string Name, DateOnly? LastCame);
 
 /// <summary>How typed letters match club names: a word of the name (or the whole name) starts like them, ignoring case and accents.</summary>
 public static class NameSuggestions
@@ -16,7 +16,7 @@ public static class NameSuggestions
     public const int MinLetters = 2;
 
     /// <summary>The most names one answer holds.</summary>
-    public const int Max = 8;
+    public const int Max = 5;
 
     public static bool TooShort(string? typed) => PersonNames.MatchKey(typed).Length < MinLetters;
 

@@ -49,7 +49,7 @@ public class JoinAndMergeJourneyTests(RunningApp app)
     [Fact]
     public async Task Joining_with_one_name_field_suggests_club_names_from_two_letters_and_one_tap_joins_the_right_person()
     {
-        // Board 17d (FR-314-1, FR-101-4): two letters list at most 8 club names, each saying whether they came before;
+        // Board 17d (FR-314-1, FR-101-4): two letters list at most 5 club names, each with "last came {date}" if they came before;
         // picking one and confirming joins as that person, by id, so two whose names start alike stay distinct.
         var link = app.ClubLinkPath.Split('/')[^1];
         using (var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) })
@@ -67,11 +67,11 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         await join.GetByRole(AriaRole.Combobox, new() { Name = "Your name" }).FillAsync("tw");
         var names = join.GetByRole(AriaRole.Listbox, new() { Name = "Names in the club" }).GetByRole(AriaRole.Option);
         await Assertions.Expect(names.Filter(new() { HasText = "Twyla Amesbury" })).ToHaveCountAsync(1);
-        Assert.InRange(await names.CountAsync(), 3, 9); // at most 8 names, then "I'm new: join as …"
+        Assert.InRange(await names.CountAsync(), 3, 6); // at most 5 names, then "I'm new: join as …"
         await Assertions.Expect(names.Last).ToContainTextAsync("I'm new: join as");
         foreach (var label in (await names.AllInnerTextsAsync()).SkipLast(1))
         {
-            Assert.Matches(@"^\S.*?( · came before)?$", label.Trim());
+            Assert.Matches(@"^\S.*?(\s*last came \d{1,2} [A-Z][a-z]{2,3})?$", label.Trim());
         }
 
         await names.Filter(new() { HasText = "Twyla Amesbury" }).ClickAsync();
