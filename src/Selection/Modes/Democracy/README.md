@@ -37,7 +37,7 @@ From `DemocracySettings`:
 | `GameOffering` | The game offering strategy the night uses | HostPicks |
 | `ParticipantChoice` | The participant choice strategy the night uses | RankedChoice |
 
-The club picks the mode by name in `ClubSettings.SelectionMode`. A snapshot per night is not built yet.
+The club picks the mode by name in Selection's `ClubSelectionDefaults` (#117); a night fixes its mode in its settings snapshot when it opens.
 
 ## Journeys
 

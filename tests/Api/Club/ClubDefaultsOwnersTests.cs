@@ -138,4 +138,70 @@ public sealed class ClubDefaultsOwnersTests(ApiApp app) : IClassFixture<ApiApp>
         static JsonElement Property(JsonElement e, string name) =>
             e.EnumerateObject().First(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).Value;
     }
+
+    /// <summary>The Club settings screen's client (and the MCP tools' one), signed in as the organiser.</summary>
+    private GameKnights.Api.Client.HttpClubApi ScreenClient() =>
+        new(app.Organiser, new GameKnights.Api.Client.AnonymousApiIdentity(), app.Services.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>());
+
+    [Fact]
+    [Covers("PUT", "/api/club/defaults")]
+    public async Task The_screen_and_set_club_defaults_save_to_the_owners_and_refuse_without_writing()
+    {
+        var screen = ScreenClient();
+        var defaults = (await screen.GetClubDefaultsAsync(Ct)).Value!;
+
+        // The Club settings screen saves through the client.
+        var saved = await screen.SaveClubDefaultsAsync(defaults with { TableBuilding = "Stv", Points = new BordaWeights(7, 3, 2, 1), PhaseSchedule = Schedule, NewcomerNights = 1 }, Ct);
+        Assert.True(saved.Ok, saved.Message);
+        var stored = await StoredAsync();
+        Assert.Equal(new ClubTableBuildingDefaults("Stv", new PointsPerRank(7, 3, 2, 1), 1), stored.Seating);
+        Assert.Equal(Schedule, stored.Schedule);
+        Assert.Equal(Text(AsBefore(stored.Membership, saved.Value!)), Text(saved.Value));
+
+        // set_club_defaults saves the same way and answers what get_club_defaults reads.
+        var tool = await GameKnights.Membership.Mcp.ClubDefaultsTools.SetClubDefaults(screen, saved.Value! with { TableBuilding = "Borda", Points = new BordaWeights(5, 2, 1, 0.5m), NewcomerNights = 2 }, Ct);
+        stored = await StoredAsync();
+        Assert.Equal(new ClubTableBuildingDefaults("Borda", new PointsPerRank(5, 2, 1, 0.5m), 2), stored.Seating);
+        Assert.Equal(Text(tool), Text(await GameKnights.Membership.Mcp.ClubDefaultsTools.GetClubDefaults(screen, Ct)));
+        Assert.Equal(Text(AsBefore(stored.Membership, tool)), Text(tool));
+
+        // Refused through either, nothing is written anywhere.
+        var refused = await screen.SaveClubDefaultsAsync(tool with { TableBuilding = "Stv", NewcomerNights = 99 }, Ct);
+        Assert.Equal("settings-out-of-range", refused.Code);
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() =>
+            GameKnights.Membership.Mcp.ClubDefaultsTools.SetClubDefaults(screen, tool with { TableBuilding = "Stv", TimeZone = "Middle/Earth" }, Ct));
+        var after = await StoredAsync();
+        Assert.Equal((stored.Seating, stored.Mode, stored.Schedule), (after.Seating, after.Mode, after.Schedule));
+        Assert.Equal(Text(stored.Membership), Text(after.Membership));
+    }
+
+    [Fact]
+    [Covers("POST", "/api/game-nights")]
+    [Covers("POST", "/api/game-nights/{id:guid}/cancel")]
+    [Covers("POST", "/api/game-nights/{id:guid}/move")]
+    [Covers("PUT", "/api/game-nights/{id:guid}/settings")]
+    public async Task All_four_night_answers_show_the_nights_mode_and_strategy_as_before()
+    {
+        var defaults = await app.Organiser.Get("/api/club/defaults").Ok<ClubDefaultsView>();
+        await app.Organiser.Put("/api/club/defaults", defaults with { TableBuilding = "Stv" }).Ok<ClubDefaultsView>();
+        var mode = defaults.SelectionMode;
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(40);
+
+        var club = await app.Organiser.Post("/api/game-nights", new OneOffNightRequest(day, new TimeOnly(19, 0), null, "Answers", null, null)).Ok<GameNightDto>();
+        var own = await app.Organiser.Post("/api/game-nights", new OneOffNightRequest(day.AddDays(1), new TimeOnly(19, 0), null, "Answers own", null, null, TableBuilding: "Borda")).Ok<GameNightDto>();
+        await app.Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+        // A later club change does not reach either night's answers.
+        await app.Organiser.Put("/api/club/defaults", defaults with { TableBuilding = "ByHand" }).Ok<ClubDefaultsView>();
+
+        foreach (var (night, strategy) in new[] { (club, "Stv"), (own, "Borda") })
+        {
+            Assert.Equal((mode, strategy), (night.SelectionMode, night.TableBuilding));
+            var changed = await app.Organiser.Put($"/api/game-nights/{night.Id.Value}/settings", new NightChange(Venue: "Elsewhere")).Ok<GameNightDto>();
+            Assert.Equal((mode, strategy), (changed.SelectionMode, changed.TableBuilding));
+            var moved = await app.Organiser.Post($"/api/game-nights/{night.Id.Value}/move", new { date = day.AddDays(7) }).Ok<GameNightDto>();
+            Assert.Equal((mode, strategy), (moved.SelectionMode, moved.TableBuilding));
+            var cancelled = await app.Organiser.Post($"/api/game-nights/{night.Id.Value}/cancel").Ok<GameNightDto>();
+            Assert.Equal((mode, strategy), (cancelled.SelectionMode, cancelled.TableBuilding));
+        }
+    }
 }

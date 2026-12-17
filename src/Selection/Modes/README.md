@@ -12,7 +12,7 @@ Clubs run their nights in different ways: some vote, some draw hosts at random, 
 
 ## What choosing it decides
 
-Which strategy each stage uses: host selection, game offering, participant choice and table building; and the night's phases, in order, each with the stage that runs it (`ISelectionMode.Phases`). A new mode with its own phases is a folder here: Selection and Notifications keep no phase list (#114). A night whose mode is no longer offered runs the default mode's phases. The club chooses, by name in `ClubSettings.SelectionMode` (default Democracy). Choosing per series or per night is not built yet.
+Which strategy each stage uses: host selection, game offering, participant choice and table building; and the night's phases, in order, each with the stage that runs it (`ISelectionMode.Phases`). A new mode with its own phases is a folder here: Selection and Notifications keep no phase list (#114). A night whose mode is no longer offered runs the default mode's phases. The club chooses, by name in Selection's `ClubSelectionDefaults` (default Democracy, #117). Choosing per series or per night is not built yet.
 
 ## How the choices differ
 

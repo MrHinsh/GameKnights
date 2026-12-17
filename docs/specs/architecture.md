@@ -29,11 +29,11 @@ Screens (Blazor)   MCP server (/mcp)
 | Capability | Owns | System page |
 | --- | --- | --- |
 | People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members | [people](people/README.md) |
-| Membership | Club details, settings and theme, club defaults for new nights, welcome content, members and roles, system admins, newcomer marks, the club link, the audit trail, backups, import and export screens | [membership](membership/README.md) |
+| Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the audit trail, backups, import and export screens | [membership](membership/README.md) |
 | Library | Games (a cache of BGG data, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
-| GameNights | Game nights, series, registrations, the phase schedule, past nights | [game-nights](game-nights/README.md) |
-| Selection | The selection mode, phases, nominations, ballots and teach answers. It scores nothing | [selection](selection/README.md) |
-| Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, placement rules and their data, table analyses | [seating](seating/README.md) |
+| GameNights | Game nights, series, registrations, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
+| Selection | The club's default selection mode, phases, nominations, ballots and teach answers. It scores nothing | [selection](selection/README.md) |
+| Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats, stored and recomputed in the background | [stats](stats/README.md) |
 | SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port, upgrade steps (`IUpgradeStep`) | [shared-kernel](shared-kernel/README.md) |
