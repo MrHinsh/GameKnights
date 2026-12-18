@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Nights and its Join name sheet beside boards 17c and 17d (docs/design-canvas/game-nights/core/NightsListComing.dc.html
+/// Nights and its Join name sheet beside boards 17c and 17d (docs/design-canvas/game-nights/core/NightsList.dc.html
 /// and JoinName.dc.html) at 390, 320 and 1280: no element past the viewport's right edge in any state. Set AUDIT_SHOTS to
 /// a folder to save each state as the board frame and the build side by side (Nights-{state}-{width}.png and
 /// JoinSheet-{state}-{width}.png).
@@ -32,11 +32,11 @@ public class NightsListBoardAuditTests(RunningApp app)
         var context = await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone });
         var page = await context.NewPageAsync();
         var board = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1400, Height = 1000 } })).NewPageAsync();
-        await board.GotoAsync(Board("NightsListComing.dc.html"));
-        var frame17c = board.Locator("#b");
+        await board.GotoAsync(Board("NightsList.dc.html"));
+        var frame17c = board.Locator("#board");
         var join = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1400, Height = 1000 } })).NewPageAsync();
         await join.GotoAsync(Board("JoinName.dc.html"));
-        var frame17d = join.Locator(".phone");
+        var frame17d = join.Locator("#board");
 
         async Task Shot(string name, ILocator frame)
         {
@@ -67,20 +67,17 @@ public class NightsListBoardAuditTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Shot("Nights-no-name", frame17c);
 
-        // 17c: "I'm coming" on a card with no name opens the sheet.
-        await frame17c.Locator(".im").ClickAsync();
+        // 17c: "I'm coming" on a card with no name opens the sheet (main's board 17c is drawn in one state: no clicks on it).
         var sheet = await JoinStep.NightsSheetAsync(page);
         await Shot("JoinSheet-open", frame17c);
 
         // 17d: the field's suggestions, then the confirm step.
-        await join.Locator("#nm").FillAsync("sam p");
         var field = sheet.GetByRole(AriaRole.Combobox, new() { Name = "Your name" });
         await field.FillAsync($"Quilla Audit{width}");
         await Assertions.Expect(sheet.GetByRole(AriaRole.Listbox)).ToBeVisibleAsync();
         await Assertions.Expect(sheet.GetByText(new System.Text.RegularExpressions.Regex("in the club match$|has that name yet$"))).ToBeVisibleAsync();
         await Shot("JoinSheet-suggestions", frame17d);
 
-        await join.Locator("#lb li").First.ClickAsync();
         await sheet.GetByRole(AriaRole.Option).Filter(new() { HasText = $"Quilla Audit{width}" }).First.ClickAsync();
         await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "That's me" })).ToBeVisibleAsync();
         await Shot("JoinSheet-confirm", frame17d);
@@ -88,8 +85,6 @@ public class NightsListBoardAuditTests(RunningApp app)
         // Signed up: the card offers "You're coming ✓" and "Pick your games →", with the 17c message and Undo.
         await sheet.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
         await Assertions.Expect(page.Locator(".nl-toast")).ToContainTextAsync($"Quilla, you're coming on ");
-        await frame17c.Locator(".in").FillAsync("Sam Pike");
-        await frame17c.Locator(".go").ClickAsync();
         await Shot("Nights-coming", frame17c);
         await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Undone: you're not signed up.")).ToBeVisibleAsync();

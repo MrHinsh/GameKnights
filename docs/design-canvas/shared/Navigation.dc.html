@@ -2,108 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Option C: member tabs, side menu for organiser and admin</title>
-<script src="./support.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Navigation – South Side Board Games</title>
+<link rel="stylesheet" href="../../../src/Hosts/GameKnights.Web/wwwroot/app.css">
+<link rel="stylesheet" href="shell.css">
+<script src="data.js"></script>
+<script src="shell.js"></script>
 </head>
 <body>
-<x-dc>
-<helmet>
-<style>
-body{margin:0;font-family:system-ui,sans-serif}
-a{color:#1d4fae}a:hover{color:#1d4fae}
-</style>
-</helmet>
-<div style="width:1320px;height:1240px;box-sizing:border-box;padding:40px;background:#f6f6f4;color:#1b1b1f;display:flex;flex-direction:column;gap:24px">
-<div style="display:flex;flex-direction:column;gap:6px">
-<h1 style="margin:0;font-size:30px">C · Member tabs, with a side menu inside Organise and Admin</h1>
-<p style="margin:0;font-size:15px;color:#5c5c63;max-width:940px">The header stays short for everyone: Nights, plus Organise and Admin links shown only to people with those roles. Inside Organise or Admin a side menu lists that area's pages. On a phone, a bottom tab bar of at most three tabs; Admin sits inside Me for system admins.</p>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px">
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Desktop · inside Organise · on Organise</div>
-<div style="background:#ffffff;border:1px solid #d9d9d4;border-radius:10px;overflow:hidden">
-<div style="background:#23262d;color:#ffffff;height:64px;display:flex;flex-wrap:nowrap;align-items:center;gap:28px;padding:0 24px;box-sizing:border-box;max-width:100%;overflow:hidden;white-space:nowrap">
-<div style="width:38px;height:38px;border-radius:8px;background:#2e5aac;display:flex;align-items:center;justify-content:center;font-weight:700">SS</div>
-<div style="display:flex;gap:22px;font-size:15px;align-items:center;flex:1"><span>Nights</span><span>Past nights<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span><span style="border-bottom:3px solid #ffffff;padding:20px 0 17px;font-weight:700">Organise</span><span>Admin</span></div>
-<span style="font-size:14px">Martin ▾</span>
-</div>
-<div style="display:flex;height:300px">
-<div style="width:220px;border-right:1px solid #d9d9d4;padding:16px 10px;display:flex;flex-direction:column;font-size:15px">
-<span style="padding:10px 12px;border-left:4px solid #2e5aac;font-weight:700">Organise</span>
-<span style="padding:10px 12px">Nights and series</span><span style="padding:10px 12px">Build tables</span><span style="padding:10px 12px">Members</span><span style="padding:10px 12px">Policies</span><span style="padding:10px 12px">Club settings</span><span style="padding:10px 12px">Audit trail</span>
-</div>
-<div style="flex:1;padding:24px;display:flex;flex-direction:column;gap:12px">
-<div style="font-size:13px;color:#5c5c63">Organise</div>
-<div style="font-size:22px;font-weight:700">Organise</div>
-<div style="height:16px;width:60%;background:#f6f6f4;border-radius:4px"></div>
-<div style="height:16px;width:45%;background:#f6f6f4;border-radius:4px"></div>
-<div style="height:100px;width:100%;background:#f6f6f4;border:1px dashed #d9d9d4;border-radius:8px"></div>
-</div>
-<div style="width:230px;border-left:1px solid #d9d9d4;padding:16px 10px;display:flex;flex-direction:column;font-size:15px;background:#f6f6f4">
-<span style="padding:6px 12px;font-size:12px;color:#5c5c63">Admin side menu (in /admin/*)</span>
-<span style="padding:8px 12px">Theme</span><span style="padding:8px 12px">Email</span><span style="padding:8px 12px">Import</span><span style="padding:8px 12px">Export</span><span style="padding:8px 12px">Backups</span><span style="padding:8px 12px">System admins</span>
-</div>
-</div>
-</div>
-<div style="background:#0B0B0B;color:#fff;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding:14px 24px;font-size:13px;border-radius:8px"><span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span><a href="https://github.com/" style="color:#FDB515">GameKnights on GitHub</a></div>
-<div style="font-size:13px;color:#5c5c63">Footer on every page (desktop and phone, above the tabs). The header stays within the page width and never wraps (decided 2026-12-11). Past nights: header link on desktop, in the Me menu on a phone. Martin ▾ holds My account and Sign out. Nights opens /n/{Link}, next night first; [to decide] how the account knows its club link.</div>
-</div>
-<div style="display:flex;gap:32px;align-items:flex-start">
-<div style="display:flex;flex-direction:column;gap:10px">
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · plain member</div>
-<div style="width:240px;height:380px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
-<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">SSBG · Nights</div>
-<div style="flex:1;padding:16px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#5c5c63"><span>Next night: sign up and vote</span><span>Later nights</span></div>
-<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:12px">
-<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700;border-top:3px solid #2e5aac">Nights</span>
-<span style="flex:1;display:flex;align-items:center;justify-content:center">Me</span>
-</div>
-</div>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px">
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · Organise tab</div>
-<div style="width:240px;height:380px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
-<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">Organise</div>
-<div style="flex:1;padding:8px 16px;display:flex;flex-direction:column;font-size:15px">
-<span style="padding:7px 0">Organise ›</span><span style="padding:7px 0">Nights and series ›</span><span style="padding:7px 0">Build tables ›</span><span style="padding:7px 0">Members ›</span><span style="padding:7px 0">Policies ›</span><span style="padding:7px 0">Club settings ›</span><span style="padding:7px 0">Audit trail ›</span>
-</div>
-<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:12px">
-<span style="flex:1;display:flex;align-items:center;justify-content:center">Nights</span>
-<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700;border-top:3px solid #2e5aac">Organise</span>
-<span style="flex:1;display:flex;align-items:center;justify-content:center">Me</span>
-</div>
-</div>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px">
-<div style="font-size:13px;font-weight:700;color:#5c5c63;text-transform:uppercase;letter-spacing:.05em">Phone · Me (system admin)</div>
-<div style="width:240px;height:380px;border:1px solid #d9d9d4;border-radius:22px;background:#ffffff;overflow:hidden;display:flex;flex-direction:column">
-<div style="background:#23262d;color:#ffffff;height:48px;display:flex;align-items:center;padding:0 16px;font-size:15px">Me</div>
-<div style="flex:1;padding:8px 16px;display:flex;flex-direction:column;font-size:15px">
-<span style="padding:7px 0">My account ›</span><span style="padding:7px 0">Past nights ›<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span><span style="padding:7px 0">Admin ›</span><span style="padding:7px 0">Sign out</span>
-<span style="padding:12px 0 0;font-size:12px;color:#5c5c63">Admin row shown only to system admins.</span>
-</div>
-<div style="border-top:1px solid #d9d9d4;height:56px;display:flex;font-size:12px">
-<span style="flex:1;display:flex;align-items:center;justify-content:center">Nights</span>
-<span style="flex:1;display:flex;align-items:center;justify-content:center">Organise</span>
-<span style="flex:1;display:flex;align-items:center;justify-content:center;color:#2e5aac;font-weight:700;border-top:3px solid #2e5aac">Me</span>
-</div>
-</div>
-</div>
-<div style="display:flex;flex-direction:column;gap:10px;font-size:15px;max-width:400px;padding-top:28px">
-<div style="font-weight:700">A plain member sees only</div>
-<div style="color:#5c5c63">Nights · Me (My account, Sign out). AI assistant is a link inside My account only.</div>
-<div style="font-weight:700;padding-top:6px">For</div>
-<div style="color:#5c5c63">Short header; room for all 7 organiser and 6 admin pages; areas feel separate, matching the Admin header link decision; tabs suit phone-first members.</div>
-<div style="font-weight:700;padding-top:6px">Against</div>
-<div style="color:#5c5c63">Two kinds of menu to build and keep consistent; on a phone, Admin is one tap deeper under Me.</div>
-<div style="font-weight:700;padding-top:6px">UX notes</div>
-<div style="color:#5c5c63">"Tonight" merged into Nights (/n/{Link}); removed "Use with AI" from Me; phone capped at three tabs, Admin under Me; Admin side menu lists all six slice-1 pages; current page marked by bar, bold and breadcrumb.</div>
-</div>
-</div>
-</div>
-</x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1240}}'>
-class Component extends DCLogic {
-renderVals() { return {}; }
+<main id="board"></main>
+<script>
+{
+const D = GK.D;
+const blank = t => `<h1 class="gk-h1">${t}</h1><p class="gk-muted">The page's own content.</p>`;
+/* Pages that use it: every page in pages.md (each has a route), drawn once each. */
+const pages = Object.keys(GK.PAGES).filter(n => GK.pageInfo(n).route && n !== 'Home (signed out)');
+GK.board({
+  eyebrow: 'Shared part · on every page',
+  title: 'Navigation: header, side menus, phone tabs',
+  intro: 'The header: Nights and Past nights, plus Organise for organisers and Admin for system admins, and the name menu. Inside Organise or Admin a side menu lists that area\'s pages. On a phone, a tab bar of at most three tabs; Admin sits under Me for system admins.',
+  rows: [
+    { label: 'Desktop', frames: [
+      { label: 'Desktop · organiser and system admin Robin · inside Organise, on Organise', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Organise', body: blank('Organise') }) }
+    ]},
+    { frames: [
+      { label: 'Desktop · system admin Martin · inside Admin, on Theme', html: GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Theme', body: blank('Theme') }) }
+    ]},
+    { frames: [
+      { label: 'Desktop · member Sam · on Nights', html: GK.desktop({ who: 'sam', current: 'Nights', body: blank('Nights') }) }
+    ]},
+    { frames: [
+      { label: 'Desktop · club visitor (arrived by the club link, no account) · on Nights', html: GK.desktop({ who: 'visitor', current: 'Nights', body: blank('Nights') }) }
+    ]},
+    { frames: [
+      { label: 'Desktop · signed out, without the club link · on Home', html: GK.desktop({ who: 'signedOut', body: blank('Home') }) }
+    ]},
+    { label: 'Phone', frames: [
+      { label: 'Phone · member Sam · Me', html: GK.phone({ who: 'sam', tab: 'Me', open: 'me', body: blank('Nights') }) },
+      { label: 'Phone · organiser Robin · Organise', html: GK.phone({ who: 'robin', tab: 'Organise', open: 'organise', organiseCurrent: 'Organise', body: blank('Organise') }) },
+      { label: 'Phone · system admin Martin · Me', html: GK.phone({ who: 'martin', tab: 'Me', open: 'me', body: blank('Nights') }) },
+      { label: 'Phone · club visitor · Me (the name-only menu)', html: GK.phone({ who: 'visitor', tab: 'Me', open: 'me', body: blank('Nights') }) }
+    ], notes: `<h3>Who sees what</h3><ul>
+      <li>A member: header Nights · Past nights · name ▾; tabs Nights · Me; Me holds ${D.roles.member.me.join(', ')}.</li>
+      <li>An organiser also gets Organise (tabs Nights · Organise · Me). A system admin is also an organiser, and gets Admin in the header and in Me. Robin and Martin are both.</li>
+      <li>A <b>club visitor</b> arrived by the club link without an account (name-only, or no name yet): header Nights · Past nights · Sign in; tabs Nights · Me, with Me holding ${D.roles.visitor.me.join(', ')}.</li>
+      <li>Someone with neither the club link nor an account gets only the header with Sign in: no tabs, no menus.</li>
+      <li>The Organise menu, in order: ${D.organiseMenu.join(', ')}. The Admin menu, in order: ${D.adminMenu.join(', ')}. The current page is marked by a bar and bold.</li>
+      <li>The Policies menu link opens the club's policies; a series' policies are reached from Series, a night's from Night control.</li>
+      <li>The name menu holds My account and Sign out. AI assistant is a link inside My account.</li>
+      <li>The header stays within the page width and never wraps. The phone Organise and Admin menus are drawn on ${GK.a('Organise and Admin menus on a phone')}.</li></ul>
+      <h3>Pages that use it</h3><p>Every page: ${pages.map(n => GK.a(n)).join(', ')}.</p>` }
+  ]
+});
 }
 </script>
 </body>

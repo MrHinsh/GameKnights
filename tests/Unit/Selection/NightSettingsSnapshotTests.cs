@@ -63,7 +63,8 @@ public class NightSettingsSnapshotTests
         var chosen = await _options.ChosenAsync(_night, Ct);
 
         Assert.Equal(3, chosen.Club.MaxRanks);
-        Assert.Equal(3, chosen.Club.BordaFirst);
+        // The points are Seating's (#117): a new night's snapshot holds none.
+        Assert.Null(chosen.Club.BordaFirst);
         var ballot = Ballot.Start(_night, PersonId.New());
         Assert.Null(ballot.Cast(chosen.ParticipantChoice, chosen.Club, [A, B, C], [], [], new HashSet<GameId> { A, B, C }, Channel.OpenLink, false, _clock.GetUtcNow()));
     }
@@ -113,6 +114,10 @@ public class NightSettingsSnapshotTests
         public Task<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>>([]);
         public void AddRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
         public void RemoveRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
+        public GameKnights.Selection.Domain.Settings.ClubSelectionDefaults? ClubDefaults { get; set; }
+        public Task<GameKnights.Selection.Domain.Settings.ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) => Task.FromResult(ClubDefaults);
+        public void AddClubDefaults(GameKnights.Selection.Domain.Settings.ClubSelectionDefaults defaults) => ClubDefaults = defaults;
+
         public Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct)
         {
             if (Settings.FirstOrDefault(s => s.GameNightId == settings.GameNightId) is { } kept)

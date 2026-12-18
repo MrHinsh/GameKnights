@@ -1,0 +1,16 @@
+{{- /* A readable title for a page with no front matter: its first heading, else its file or folder name. */ -}}
+{{- $t := .Title -}}
+{{- if not $t -}}
+  {{- with .File -}}
+    {{- with findRE `(?m)^#\s+(.+)$` $.RawContent 1 -}}
+      {{- $t = index . 0 | replaceRE `^#\s+` "" | replaceRE "[*_`]" "" -}}
+    {{- else -}}
+      {{- $n := .ContentBaseName -}}
+      {{- if eq (lower $n) "readme" }}{{ $n = path.Base .Dir }}{{ end -}}
+      {{- $t = $n | replaceRE `[-_]` " " | humanize -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $t = path.Base $.RelPermalink | strings.TrimSuffix ".html" | replaceRE `[-_]` " " | humanize -}}
+  {{- end -}}
+{{- end -}}
+{{- $t -}}

@@ -82,9 +82,11 @@ public sealed class ClubExportScreen(
     public async Task<(ClubFile File, string Name)> BuildAsync(PersonId me, CancellationToken ct)
     {
         var s = await membership.GetClubSettingsAsync(ct);
+        // The mode is Selection's and the points Seating's (#117); the rest Membership's.
+        var points = (await seating.GetClubTableBuildingDefaultsAsync(ct)).Points;
         var club = new ClubData(
             s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.Tables ?? 0,
-            s.AverageTableSize, s.SelectionMode, new BordaData(s.Borda.First, s.Borda.Second, s.Borda.Third, s.Borda.Ok),
+            s.AverageTableSize, await selection.GetClubSelectionModeAsync(ct), new BordaData(points.First, points.Second, points.Third, points.Ok),
             s.MaxNominationsPerHost, s.MaxRanks);
 
         var everyone = (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct)).ToList();

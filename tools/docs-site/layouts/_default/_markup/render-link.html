@@ -1,0 +1,16 @@
+{{- /* Relative links are resolved against the repo: inside docs/ they go to the site page (.md becomes .html); outside docs/ they go to the file on GitHub. */ -}}
+{{- $href := .Destination -}}
+{{- $u := urls.Parse .Destination -}}
+{{- if and (not $u.IsAbs) $u.Path (not (hasPrefix $u.Path "/")) -}}
+  {{- $dir := "" }}{{ with .Page.File }}{{ $dir = .Dir | replaceRE `\\` "/" }}{{ end -}}
+  {{- $p := path.Clean (path.Join "docs" $dir $u.Path) -}}
+  {{- if hasPrefix $p "docs/" -}}
+    {{- $p = strings.TrimPrefix "docs/" $p -}}
+    {{- if strings.HasSuffix $p ".md" }}{{ $p = printf "%s.html" (strings.TrimSuffix ".md" $p) }}{{ end -}}
+    {{- $href = $p | relURL -}}
+  {{- else -}}
+    {{- $href = printf "https://github.com/MrHinsh/GameKnights/blob/main/%s" $p -}}
+  {{- end -}}
+  {{- with $u.Fragment }}{{ $href = printf "%s#%s" $href . }}{{ end -}}
+{{- end -}}
+<a href="{{ $href | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text | safeHTML }}</a>

@@ -276,6 +276,10 @@ public class PhaseTests
         public Task<GameKnights.Selection.Domain.Settings.NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) =>
             Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));
 
+        public GameKnights.Selection.Domain.Settings.ClubSelectionDefaults? ClubDefaults { get; set; }
+        public Task<GameKnights.Selection.Domain.Settings.ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) => Task.FromResult(ClubDefaults);
+        public void AddClubDefaults(GameKnights.Selection.Domain.Settings.ClubSelectionDefaults defaults) => ClubDefaults = defaults;
+
         public Task<GameKnights.Selection.Domain.Settings.NightSettings> AddNightSettingsOnceAsync(GameKnights.Selection.Domain.Settings.NightSettings settings, CancellationToken ct)
         {
             if (Settings.FirstOrDefault(s => s.GameNightId == settings.GameNightId) is { } kept)

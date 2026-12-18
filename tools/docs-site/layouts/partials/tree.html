@@ -1,0 +1,18 @@
+{{- /* A folder tree. Context: dict "pages" (all pages under the root), "dir" (this folder, "/"-separated with a trailing slash), "cur" (the current page or nil). */ -}}
+{{- $dir := .dir -}}{{- $cur := .cur -}}{{- $all := .pages -}}
+{{- $here := slice -}}{{- $subs := slice -}}
+{{- range $all -}}
+  {{- $d := .File.Dir | replaceRE `\\` "/" -}}
+  {{- if eq $d $dir -}}{{- $here = $here | append . -}}
+  {{- else if hasPrefix $d $dir -}}{{- $subs = $subs | append (index (split (strings.TrimPrefix $dir $d) "/") 0) -}}{{- end -}}
+{{- end -}}
+<ul>
+{{- range sort $here "File.Path" -}}
+  {{- $readme := eq (lower .File.ContentBaseName) "readme" -}}
+  <li><a href="{{ .RelPermalink }}"{{ if and $cur (eq .RelPermalink $cur.RelPermalink) }} aria-current="page"{{ end }}>{{ if $readme }}Overview{{ else }}{{ partial "title.html" . }}{{ end }}</a></li>
+{{- end -}}
+{{- range uniq (sort $subs) -}}
+  <li><details{{ if not $cur }} open{{ else if and $cur (hasPrefix ($cur.File.Dir | replaceRE `\\` "/") (printf "%s%s/" $dir .)) }} open{{ end }}><summary>{{ . | replaceRE `[-_]` " " | humanize }}</summary>
+  {{ partial "tree.html" (dict "pages" $all "dir" (printf "%s%s/" $dir .) "cur" $cur) }}</details></li>
+{{- end -}}
+</ul>

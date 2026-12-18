@@ -17,6 +17,6 @@ internal static class DemocracyPhases
         return new(new NightSettingsSnapshot(repo, membership, clock), new OptionRegistry<ISelectionMode>(modes.Length == 0 ? [new Democracy()] : modes));
     }
 
-    public static ClubSettingsDto Club(string mode = "Democracy") =>
-        new("Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true) { SelectionMode = mode };
+    public static ClubSettingsDto Club() =>
+        new("Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
 }

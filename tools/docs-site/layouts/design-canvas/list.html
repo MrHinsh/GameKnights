@@ -1,0 +1,19 @@
+{{ define "body" }}
+<div class="ds-wrap ds-full">
+  {{ partial "crumbs.html" . }}
+  <section class="ds-hero">
+    <h1>Design canvas</h1>
+    <p>The one approved design: a board for every page, with phone and desktop side by side. Read <a href="{{ "design-canvas/README.html" | relURL }}">the rules and register</a> and <a href="{{ "design-canvas/pages.html" | relURL }}">the page hierarchy</a>.</p>
+  </section>
+  {{ with site.Data.canvas }}
+    {{ range .pages }}
+      <h2>{{ .title }}</h2>
+      <div class="ds-cards">
+      {{ range .boards }}
+        <a class="ds-card" href="{{ printf "design-canvas/%s" . | relURL }}"><strong>{{ with index site.Data.canvas.boards . }}{{ .title }}{{ end }}</strong><span>{{ path.Dir . }}</span></a>
+      {{ end }}
+      </div>
+    {{ end }}
+  {{ end }}
+</div>
+{{ end }}

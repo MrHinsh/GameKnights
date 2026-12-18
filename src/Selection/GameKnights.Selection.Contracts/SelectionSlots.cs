@@ -6,16 +6,17 @@ namespace GameKnights.Selection.Contracts;
 /// <summary>
 /// The club's settings as Selection's options read them: which option each slot uses and the values
 /// today's options take. Selection fills it from the club's settings; options build their own typed
-/// settings record from it.
+/// settings record from it. The points per rank are Seating's (#117): only a night opened before then carries the
+/// points Selection stored for it; every other night has none here, and Seating holds them.
 /// </summary>
 public sealed record SelectionClubSettings(
     string Mode = "Democracy",
     int MaxNominationsPerHost = 3,
     int MaxRanks = 3,
-    decimal BordaFirst = 3,
-    decimal BordaSecond = 2,
-    decimal BordaThird = 1,
-    decimal BordaOk = 0.5m);
+    decimal? BordaFirst = null,
+    decimal? BordaSecond = null,
+    decimal? BordaThird = null,
+    decimal? BordaOk = null);
 
 /// <summary>The option a selection mode names for each stage.</summary>
 public sealed record SelectionStages(string HostSelection, string GameOffering, string ParticipantChoice);

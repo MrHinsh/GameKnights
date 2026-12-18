@@ -90,6 +90,10 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<GameNightSeries>>(Series.ToList());
     public Task<GameNightSeries?> GetSeriesAsync(Guid id, CancellationToken ct) => Task.FromResult(Series.FirstOrDefault(s => s.Id == id));
     public void AddSeries(GameNightSeries series) => Series.Add(series);
+    /// <summary>The club's phase schedule (#117); null until a test or the use case sets one.</summary>
+    public ClubPhaseSchedule? ClubSchedule { get; set; }
+    public Task<ClubPhaseSchedule?> GetClubPhaseScheduleAsync(CancellationToken ct) => Task.FromResult(ClubSchedule);
+    public void AddClubPhaseSchedule(ClubPhaseSchedule schedule) => ClubSchedule = schedule;
     public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 }
 

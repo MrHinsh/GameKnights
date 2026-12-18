@@ -3,115 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Host games</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
-.board{box-sizing:border-box;padding:32px 24px 72px;display:flex;flex-direction:column;gap:30px;width:1560px}
-.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
-.lbl{margin:0;font:800 13px Outfit;letter-spacing:.12em;text-transform:uppercase;color:#555}
-.help{margin:0;font-size:13px;color:#555}
-h1.b{margin:0;font:900 34px/1.1 Outfit}
-h2.s{margin:0;font:900 26px/1.1 Outfit;border-top:3px solid #111;padding-top:18px}
-.row{display:flex;gap:24px;align-items:flex-start}
-.col{display:flex;flex-direction:column;gap:8px}
-.phone{width:390px;min-height:844px;background:#F5F3EE;position:relative;overflow:hidden;border-radius:28px;box-shadow:0 0 0 2px #111;display:flex;flex-direction:column;padding-bottom:60px;box-sizing:border-box}
-.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;font:600 14px Inter}
-.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit;display:flex;align-items:center;justify-content:center;flex:none}
-.hero{background:#0B0B0B;color:#fff;padding:6px 16px 16px;display:flex;flex-direction:column;gap:8px}
-.hero h2{margin:0;font:900 26px/1.05 Outfit}.hero h2 span{color:#FDB515}
-.hero p{margin:0;font-size:14px;color:#D9D9D9}
-.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
-.open{background:#2E7D5B;color:#fff}.y{background:#FDB515;color:#111}
-.btn{font:600 14px Inter;min-height:44px;padding:0 14px;border-radius:10px;border:0;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
-.k{background:#111;color:#fff}.g{background:#F0EDE5}.dk{background:#333;color:#fff}.bl{background:#1F3E9E;color:#fff}
-.seg{display:flex;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden;margin:12px 16px 0}
-.seg span{flex:1;font:600 14px Inter;min-height:44px;display:flex;align-items:center;justify-content:center}
-.seg .on{background:#111;color:#fff}
-.in{flex:1;font-size:15px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;display:flex;align-items:center;color:#777}
-.bar{display:flex;gap:8px;padding:10px 16px 0}
-.list{list-style:none;margin:0;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
-.gm{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px;display:grid;grid-template-columns:52px 1fr;gap:4px 10px}
-.art{width:52px;height:52px;border-radius:8px;grid-row:span 2}
-.gm strong{font:800 15px/1.2 Outfit}
-.meta{font-size:12px;color:#555}
-.act{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.pk{min-height:44px;border-radius:10px;border:0;background:#F0EDE5;font:700 13px Inter;padding:0 10px}
-.pk.on1{background:#FDB515}.pk.ok{background:#111;color:#fff}
-.who{margin-left:auto;font:600 12px Inter;color:#1767B5;text-decoration:underline}
-.cnt{display:flex;gap:4px;align-items:center;font:600 12px Inter}
-.c{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700}
-.c1{background:#FDB515}.c2{background:#2B8FE0;color:#fff}.c3{background:#fff;box-shadow:inset 0 0 0 2px #111}
-.ppl{list-style:none;margin:0;padding:8px 16px 16px;display:flex;flex-direction:column;gap:6px}
-.ppl li{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.ppl .n{display:flex;align-items:center;gap:6px;font:700 15px Inter}
-.tag{font:700 10px Inter;background:#111;color:#fff;border-radius:6px;padding:2px 6px}
-.me{background:#FFF6DA!important;box-shadow:0 0 0 2px #FDB515!important}
-.pp{display:flex;gap:4px;flex-wrap:wrap}
-.h3{margin:0;font:900 18px Outfit;padding:14px 16px 0;display:flex;align-items:baseline;gap:6px}
-.rk{list-style:none;margin:0;padding:10px 16px;display:flex;flex-direction:column;gap:6px}
-.rk li{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.08);padding:4px 6px 4px 10px;font-size:14px}
-.rk b{width:34px;font:800 14px Outfit}
-.rk .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sq{min-height:44px;min-width:44px;border-radius:10px;border:0;background:#F5F3EE;font:700 15px Inter}
-.slot{border:2px dashed #BDBDBD!important;box-shadow:none!important;background:transparent!important;color:#777;min-height:48px}
-.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid #E7E3D9;font:600 14px Inter}.crumb a{color:#1767B5;text-decoration:underline}.crumb i{font-style:normal;color:#999}.crumb b{color:#111}.scr{display:inline-block;background:#111;color:#fff;font:800 13px Outfit;letter-spacing:.06em;padding:4px 10px;border-radius:8px}
-.back{display:flex;align-items:center;gap:6px;padding:12px 16px 0;font:600 14px Inter;color:#1767B5;text-decoration:underline}
-.tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex}
-.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}
-.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
-.cta{margin:12px 16px 0;display:flex}
-.cta .btn{flex:1;font-size:15px}
-.wd{padding:4px 16px 12px;font-size:14px}.wd a{color:#B00020;text-decoration:underline}
-.desk{width:1080px;background:#F5F3EE;border-radius:12px;box-shadow:0 0 0 2px #111;overflow:hidden}
-.dtop{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:22px;padding:12px 24px;font-size:14px}
-.dhero{background:#0B0B0B;color:#fff;margin:16px 24px;border-radius:16px;padding:20px 24px;display:flex;align-items:flex-end;gap:24px}
-.dhero h2{margin:4px 0;font:900 40px/1 Outfit}.dhero h2 span{color:#FDB515}
-.dcols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;padding:0 24px 24px;align-items:start}
-.dcard{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:16px;display:flex;flex-direction:column;gap:10px}
-.dh{display:flex;align-items:baseline;gap:8px}.dh strong{font:900 22px Outfit}
-.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;list-style:none;margin:0;padding:0}
-.dgrid .gm{box-shadow:0 0 0 1px rgba(0,0,0,.1)}
-.chip{min-height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;border:2px solid #111;font:600 12px Inter}
-table.t{border-collapse:collapse;width:100%;font-size:13px}
-table.t td,table.t th{border-bottom:1px solid #EEE;padding:7px 4px;text-align:left;vertical-align:top}
-.ann{display:inline-block;background:#FFF3C4;border:1px dashed #B68A00;color:#5A4500;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
-.flow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:600 14px Inter}
-.flow span{background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.1);padding:10px 12px}
-.flow i{font-style:normal;font-size:20px}
-.q{background:#fff;border-radius:14px;box-shadow:0 0 0 2px #B00020;padding:16px 20px;max-width:1080px}
-.q ol{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
-.hp{background:#fff;border-radius:14px;box-shadow:0 0 0 3px #FDB515;margin:12px 16px 0;padding:14px;display:flex;flex-direction:column;gap:10px}
-.hp h3{margin:0;font:900 20px Outfit;display:flex;align-items:center;gap:8px}
-.mine{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.mine li{border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.1);padding:10px;display:flex;flex-direction:column;gap:8px;font-size:14px}
-.mine li.pref{box-shadow:0 0 0 2px #FDB515}
-.fact{font-size:12px;background:#F0EDE5;border-radius:6px;padding:2px 7px;white-space:nowrap}
-.num{width:52px;min-height:44px;border:2px solid #111;border-radius:10px;padding:0 6px;font:15px Inter;box-sizing:border-box}
-.fld{flex:1;min-height:44px;border:2px solid #111;border-radius:10px;padding:0 10px;font:14px Inter;box-sizing:border-box;min-width:0;display:flex;align-items:center;color:#555}
-.find{background:#0B0B0B;color:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
-.res{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.mine.mrow li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 16px;align-items:center}.mine.mrow li>div:first-child,.mine.mrow li>.meta:nth-child(2){grid-column:1}
-.res li{background:#fff;color:#141414;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:13px}
-</style>
+<title>Host games – South Side Board Games</title>
+<link rel="stylesheet" href="../../../../../src/Hosts/GameKnights.Web/wwwroot/app.css">
+<link rel="stylesheet" href="../../../shared/shell.css">
+<script src="../../../shared/data.js"></script>
+<script src="../../../shared/shell.js"></script>
 </head>
 <body>
-<div class="board" id="b"></div>
+<main id="board"></main>
 <script>
 {
-const top='<div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>';
-const tabs='<div class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></div>';
-const dtop='<div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span style="color:#FDB515;font-weight:700">Nights</span><span>Organise</span><span>Admin</span><span style="margin-left:auto">Past nights</span><span>Collection</span><span>Stats</span><span>Robin ▾</span></div>';
-const hero=`<section class="hero"><h2>Monday <span>21 December 2026</span></h2><p>18:30–22:30 · [Venue name] · 43 coming</p><div><span class="pill open">Nominations open · until an organiser closes them</span></div><div style="display:flex;align-items:center;gap:8px"><span class="pill y" style="font-size:13px;padding:6px 10px">You're coming ✓</span><span style="color:#9CC3FF;font:600 13px Inter;text-decoration:underline">Change</span><button class="btn y" style="margin-left:auto">Hosting · 3 ✓</button></div></section>`;
-const M=[['Galactic Cruise','1–4 players · 150 min · Complexity 4.0 · BGG 8.3','3','4','From last time',1],['Sankoré: The Pride of Mansa Musa','1–4 players · 180 min · Complexity 4.3 · BGG 7.9','2','4','',0],['Space Cadets','3–6 players · 120 min · Complexity 2.8 · BGG 6.5','4','6','From last time',0]];
-const mine=M.map(([n,f,a,b,v,p])=>`<li class="${p?'pref':''}"><div style="display:flex;align-items:center;gap:8px"><span class="art" style="width:40px;height:40px;border-radius:8px;background:#3B4A5E"></span><b style="font:800 16px Outfit">${n}</b>${p?'<span class="pill y" style="margin-left:auto">Your preferred game</span>':''}</div><span class="meta">${f} · <a>BGG page</a></span><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>Players</b><span class="num" style="display:flex;align-items:center">${a}</span>to<span class="num" style="display:flex;align-items:center">${b}</span><button class="btn g">Save</button></div><div style="display:flex;gap:6px"><span class="fld">Add an expansion…</span><button class="btn g">Add</button></div><div style="display:flex;gap:6px"><span class="fld">${v?'youtube.com/watch?v=example':'Paste a how-to-play video link'}</span><button class="btn g">Save</button></div><span class="meta">${v?'Tutorial video from last time. Change it if there\'s a better one.':'No tutorial video yet.'}</span><div style="display:flex;gap:6px">${p?'':'<button class="btn g">Make preferred</button>'}<button class="btn g" style="color:#A32020">Withdraw</button></div></li>`).join('');
-const find=`<div class="find"><b style="font:900 18px Outfit">Find a game</b><div style="display:flex;gap:6px"><span class="in" style="color:#141414">Cascadia</span><button class="btn y">Search</button></div><a style="color:#FDB515;font-weight:600;font-size:14px">Not on BGG? Add it yourself</a><label style="display:flex;gap:8px;align-items:center;font-size:14px;min-height:44px"><input type="checkbox"> Make the next game my preferred one</label><span style="color:#FDB515;font-weight:600;font-size:13px">You have 3 of 3 games. Withdraw one to nominate another.</span><ul class="res"><li><b style="font:800 15px Outfit">Cascadia (2021)</b><span class="meta">1–4 players · 30–45 min · Complexity 1.9 · BGG 7.9 · Family</span><span>Want to play: <a>3</a> · Owned by: 2 members</span><button class="btn g" disabled style="color:#8C8C8C">Nominate</button></li></ul><span style="font-size:12px;color:#D9D9D9">Expansions are not listed as games to host; add them to a nominated game.</span></div>`;
-const panel=(desk)=>`<div class="hp" style="${desk?'margin:0 24px 16px':''}"><h3>Your games <span class="meta">(3 of 3)</span><button class="btn g" style="margin-left:auto">Close</button></h3><p class="help">Each shows on the Night page as "Galactic Cruise · 3–4 players".</p>${desk?`<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start"><ul class="mine mrow">${mine}</ul>${find}</div>`:`<ul class="mine">${mine}</ul>${find}`}</div>`;
-const others='<p class="help" style="padding:8px 16px 0">Other hosts\' games stay in view below, in Games offered.</p>';
-const phone=`<div class="phone">${top}${hero}${panel(0)}${others}<div class="seg"><span>Who's coming (43)</span><span class="on">Games offered (33)</span></div>${tabs}</div>`;
-const desk=`<div class="desk">${dtop}<div class="dhero"><div style="flex:1"><h2>Monday <span>21 December 2026</span></h2><div style="margin-top:8px"><span class="pill open">Nominations open · until an organiser closes them</span></div></div><div style="display:flex;gap:8px"><span class="btn y">You're coming ✓ · Change</span><span class="btn y">Hosting · 3 ✓</span></div></div>${panel(1)}<div class="dcols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)"><div class="dcard"><div class="dh"><strong>Who's coming</strong><span class="help">(43)</span></div><p class="help">As on the <a href="../../../game-nights/core/NightPage.html">Night page</a>.</p></div><div class="dcard"><div class="dh"><strong>Games offered</strong><span class="help">(33)</span></div><p class="help">Every host's games, yours included, as on the <a href="../../../game-nights/core/NightPage.html">Night page</a>.</p></div></div></div>`;
-document.getElementById('b').innerHTML=`<div><p class="lbl">Approved by Martin 17 December 2026</p><h1 class="b">Host games, on the Night page</h1><p class="help" style="font-size:15px;max-width:1100px;margin-top:6px">Host games is a page part of the Night page (Selection › Game offering, Host picks), not a page. "Host games" in the hero opens it in place, above Who's coming and Games offered; once you host, the button reads "Hosting · 3 ✓" and opens it again. "Close" folds it away. Content: your games with players, expansions, tutorial video, preferred and withdraw; then Find a game with "Not on BGG? Add it yourself", want to play and owned by.</p></div>
-<div class="col"><p><span class="scr">Night page · Host games open · hosting 3 of 3</span></p><div class="row"><div class="col"><p class="lbl" style="font-size:11px">Phone · 390</p>${phone}</div><div class="col"><p class="lbl" style="font-size:11px">Desktop · 1280 (scaled)</p>${desk}</div></div></div>`;
+const D = GK.D, H = D.hostGames, Q = H.search;
+/* ro: nominations have closed, so each game is shown read-only (no Save, Add, Withdraw or Make preferred). */
+const mineList = ro => H.mine.map(([n, a, b, video, pref]) => { const g = D.game(n); return `<li class="gk-card"${pref ? ' style="box-shadow:0 0 0 2px var(--accent)"' : ''}><div class="gk-line"><span class="gk-art" style="width:40px;height:40px;background:${g.art}"></span><b>${n}</b>${pref ? `<span style="margin-left:auto">${GK.statusPill('Your preferred game', 'ok')}</span>` : ''}</div><span class="gk-muted gk-small">${g.players} players · ${g.time} · Complexity ${g.complexity.toFixed(1)} · <a href="https://boardgamegeek.com">BGG page</a></span>${ro
+  ? `<span class="gk-small"><b>Players</b> ${a} to ${b}</span><span class="gk-muted gk-small">${video ? 'Tutorial video: youtube.com/watch?v=example' : 'No tutorial video.'}</span>`
+  : `<div class="gk-line"><b>Players</b><span class="gk-input" style="width:52px">${a}</span>to<span class="gk-input" style="width:52px">${b}</span><button type="button" class="gk-btn">Save</button></div><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph">Add an expansion…</span><button type="button" class="gk-btn">Add</button></div><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input${video ? '' : ' gk-ph'}">${video ? 'youtube.com/watch?v=example' : 'Paste a how-to-play video link'}</span><button type="button" class="gk-btn">Save</button></div><span class="gk-muted gk-small">${video ? 'Tutorial video from last time. Change it if there\'s a better one.' : 'No tutorial video yet.'}</span><div class="gk-line">${pref ? '' : '<button type="button" class="gk-btn">Make preferred</button>'}<button type="button" class="gk-btn" style="color:var(--no)">Withdraw</button></div>`}</li>`; }).join('');
+const cas = D.game('Cascadia');
+const result = `<ul class="gk-games"><li class="gk-card"><b>${Q.result}</b><span class="gk-muted gk-small">${cas.players} players · ${cas.time} · Complexity ${cas.complexity.toFixed(1)} · BGG ${Q.bgg}</span><div class="gk-chips" aria-label="Game type"><span class="gk-pill">${cas.type}</span></div><span>Want to play: <a href="#want">${Q.want}</a> · Owned by: ${Q.owners} members</span><button type="button" class="gk-btn" disabled>Nominate</button></li></ul>`;
+/* Find a game: the shared game finder, the same filters as Collection (Owner by member name, Mechanisms under More filters). */
+const mechs = [...new Set(D.games.map(g => g.mechanism))];
+const fs = GK.filterSheet({ groups: GK.gameFilterGroups().concat([['Owner', D.collection.owners]]), more: [['Mechanisms', mechs]], count: 'Show 1 game' });
+const full = '<span class="gk-small" style="color:var(--warn);font-weight:600">You host 3 of 3, the most a host can bring; withdraw one to nominate another.</span>';
+const tail = `<button type="button" class="gk-link" style="align-self:flex-start">Not on BGG? Add it yourself</button><label class="gk-check"><input type="checkbox"> Make the next game my preferred one</label>${full}${result}<span class="gk-muted gk-small">Expansions are not listed as games to host; add them to a nominated game.</span>`;
+const findDesk = `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-primary">Search</button></div><div class="gk-chips">${['Game type', 'Players', 'Playing time', 'Complexity', 'Owner', 'Mechanisms'].map(c => `<button type="button" class="gk-chip">${c} ▾</button>`).join('')}</div>${tail}</div>`;
+const findPhone = `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters</button></div><span class="gk-muted gk-small">${Q.count}</span>${tail}</div>`;
+const closedLine = '<p class="gk-small" style="margin:0;color:var(--warn);font-weight:600">Nominations have closed, so no game can be added or changed.</p>';
+const panel = (desk, ro) => `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent)"><div class="gk-line"><h2 class="gk-h2">Your games <span class="gk-muted gk-small">(3 of 3)</span></h2><button type="button" class="gk-btn" style="margin-left:auto">Close</button></div>${ro ? closedLine : ''}<p class="gk-muted gk-small" style="margin:0">Each shows on the Night page as "Galactic Cruise · 1–4 players".</p>${ro ? `<ul class="gk-games${desk ? ' gk-cols' : ''}">${mineList(1)}</ul>` : desk ? `<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start"><ul class="gk-games">${mineList(0)}</ul>${findDesk}</div>` : `<ul class="gk-games">${mineList(0)}</ul>${findPhone}`}</section>`;
+const fb = `<textarea class="gk-input" aria-label="How can we make the app better?"></textarea><label class="gk-check"><input type="checkbox"> It's okay to contact me for more details on my comments.</label><div class="gk-line"><a class="gk-btn gk-on" href="${GK.href('Sheet view')}" style="flex:1">Send and switch</a><a class="gk-btn" href="${GK.href('Sheet view')}" style="flex:1">Just switch</a></div>`;
+const heroOpts = { night: '2026-12-28', coming: true, hostLabel: H.label };
+/* While nominations are open the phase pill reads Nominations open; the night is otherwise the same. */
+const nomOpen = h => h.replace('Voting open · until an organiser closes it', 'Nominations open · until an organiser closes them');
+const hero = (ph, ro) => { const h = GK.hero(Object.assign({ phone: ph }, heroOpts)); return ro ? h : nomOpen(h); };
+const phone = ro => GK.phone({ who: 'hannah', tab: 'Nights', before: GK.viewLine('Night page') + hero(true, ro),
+  body: `${panel(0, ro)}<p class="gk-muted gk-small" style="margin:0">Other hosts' games stay in view below, in Games offered.</p><div class="gk-seg"><span>Who's coming (43)</span><span class="gk-on">Games offered (33)</span></div>`,
+  overlay: GK.sheet('fb', 'How can we make the app better?', fb) + (ro ? '' : fs) });
+const desk = ro => GK.desktop({ who: 'hannah', current: 'Nights', before: GK.viewLine('Night page') + hero(false, ro),
+  body: `${panel(1, ro)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px"><div class="gk-card"><h2 class="gk-h2">Who's coming <span class="gk-muted gk-small">(43)</span></h2><p class="gk-muted gk-small" style="margin:0">As on the ${GK.a('Night page')}.</p></div><div class="gk-card"><h2 class="gk-h2">Games offered <span class="gk-muted gk-small">(33)</span></h2><p class="gk-muted gk-small" style="margin:0">Every host's games, yours included, as on the ${GK.a('Night page')}.</p></div></div>`,
+  overlay: GK.sheet('fb', 'How can we make the app better?', fb) });
+GK.board({
+  eyebrow: 'Extension · Selection › Game offering › Host picks · a page part of the Night page',
+  title: 'Host games',
+  intro: '"Host games" in the Night page hero opens it in place, above Who\'s coming and Games offered; once you host, the button reads "Hosting · 3 ✓". While nominations are open each game can be changed; once they close, it is read-only.',
+  rows: [
+    { label: 'Nominations open · hosting 3 of 3', frames: [{ label: 'Phone · 390', html: phone(0) }, { label: 'Desktop · 1280', html: desk(0) }] },
+    { label: 'Nominations closed (Monday 28 December, voting open) · read-only', frames: [{ label: 'Phone · 390', html: phone(1) }, { label: 'Desktop · 1280', html: desk(1) }] }
+  ]
+});
 }
 </script>
 </body>

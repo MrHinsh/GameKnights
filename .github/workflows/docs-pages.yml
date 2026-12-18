@@ -1,0 +1,63 @@
+name: Docs site
+
+# Publishes https://mrhinsh.github.io/GameKnights/: docs/ (and specs/ under feature-specs/),
+# built with Hugo from tools/docs-site. Markdown becomes pages; the design canvas boards are
+# served as they are, with the app's theme copied in at build time only.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'specs/**'
+      - 'tools/docs-site/**'
+      - 'src/Hosts/GameKnights.Web/wwwroot/**'
+      - '.github/workflows/docs-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: docs-pages
+  cancel-in-progress: true
+
+env:
+  HUGO_VERSION: 0.164.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Hugo
+        shell: bash
+        run: |
+          wget -q -O hugo.deb "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb"
+          sudo dpkg -i hugo.deb
+      - uses: actions/configure-pages@v5
+      - name: Build
+        shell: bash
+        working-directory: tools/docs-site
+        run: hugo --minify --destination "$GITHUB_WORKSPACE/_site"
+      - name: Point the boards at the published theme
+        shell: bash
+        run: |
+          # Boards link the theme at ../../src/Hosts/GameKnights.Web/wwwroot/; the site has it at /GameKnights/wwwroot/.
+          find _site -name '*.html' -print0 | xargs -0 sed -i -E \
+            's#(\.\./)+src/Hosts/GameKnights\.Web/wwwroot/#/GameKnights/wwwroot/#g'
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

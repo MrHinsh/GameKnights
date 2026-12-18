@@ -90,6 +90,12 @@ public interface IOfferedNightStrategies
 {
     string? SelectionMode(string name);
     string? TableBuilding(string name);
+
+    /// <summary>
+    /// A night as the API answers it (#117, FR-007): GameNights stores a selection mode and table building strategy only
+    /// when one was chosen, so the host fills the rest from Selection (the night's mode) and Seating (the night's strategy).
+    /// </summary>
+    Task<GameNightDto> AnswerAsync(GameNightDto night, CancellationToken ct) => Task.FromResult(night);
 }
 
 public interface IScheduleNights

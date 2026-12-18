@@ -35,7 +35,8 @@ public sealed class OpenLinkScreen(
     HostCallScreen hostCall,
     CurrentMember current,
     OptionRegistry<ITableBuildingStrategy> tableBuilding,
-    GameKnights.Api.Auth.MemberAsking asking)
+    GameKnights.Api.Auth.MemberAsking asking,
+    ISeatingQueries seating)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -160,6 +161,7 @@ public sealed class OpenLinkScreen(
             .ToList();
 
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
+        var strategy = await seating.GetNightTableBuildingAsync(nightId, ct);
         return ApiResult<OpenLinkView>.Success(new OpenLinkView(
             nightId.Value,
             settings.Name,
@@ -177,12 +179,12 @@ public sealed class OpenLinkScreen(
             participants,
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
-            // A night that starts as STV, the strategy it was opened with, shows the OK mark and hides the no mark (FR-016b, T297).
-            ShowOkMarks: Uses(details.TableBuilding, s => s.UsesOkMarks),
+            // A night that starts as STV, the strategy Seating fixed when it opened (#117, FR-006), shows the OK mark and hides the no mark (FR-016b, T297).
+            ShowOkMarks: Uses(strategy, s => s.UsesOkMarks),
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: Uses(details.TableBuilding, s => s.UsesNoMarks),
+            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
             // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
             Mode: nightSettings.Mode));
     }

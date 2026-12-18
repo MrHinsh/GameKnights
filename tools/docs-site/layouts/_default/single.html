@@ -1,0 +1,9 @@
+{{ define "body" }}
+<div class="ds-wrap">
+  {{ partial "side.html" . }}
+  <main>
+    {{ partial "crumbs.html" . }}
+    <article class="ds-doc">{{ .Content }}</article>
+  </main>
+</div>
+{{ end }}

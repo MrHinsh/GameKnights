@@ -1,0 +1,13 @@
+{{ define "body" }}
+<div class="ds-wrap">
+  {{ partial "side.html" . }}
+  <main>
+    {{ partial "crumbs.html" . }}
+    <h1>{{ partial "title.html" . }}</h1>
+    {{ with .Content }}<article class="ds-doc">{{ . }}</article>{{ end }}
+    <article class="ds-doc ds-tree">
+      {{ partial "tree.html" (dict "pages" .RegularPagesRecursive "dir" (printf "%s/" .Section) "cur" false) }}
+    </article>
+  </main>
+</div>
+{{ end }}

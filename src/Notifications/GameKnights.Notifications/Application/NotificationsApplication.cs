@@ -315,7 +315,7 @@ public sealed class TellSeatedTablesPublished(SendMessages send, ISeatingQueries
     }
 }
 
-public sealed class ChannelPreferences(INotificationsRepository repo, IMembershipQueries? membership = null, ISelectionQueries? selection = null) : IChannelPreferences
+public sealed class ChannelPreferences(INotificationsRepository repo, IGameNightQueries? nights = null, ISelectionQueries? selection = null) : IChannelPreferences
 {
     public async Task<IReadOnlyList<ChannelSettingDto>> GetAsync(PersonId person, CancellationToken ct) =>
         await ViewAsync(await repo.GetPreferenceAsync(person, ct) ?? ChannelPreference.Default(person), ct);
@@ -379,7 +379,7 @@ public sealed class ChannelPreferences(INotificationsRepository repo, IMembershi
     private async Task<List<ChannelSettingDto>> ViewAsync(ChannelPreference p, CancellationToken ct)
     {
         var declared = selection is null ? [] : await selection.GetPhaseMessagesAsync(null, ct);
-        var schedule = membership is null ? [] : PhaseRules.Parse((await membership.GetClubSettingsAsync(ct)).PhaseSchedule);
+        var schedule = nights is null ? [] : PhaseRules.Parse(await nights.GetClubPhaseScheduleAsync(ct));
         var list = new List<ChannelSettingDto>();
         foreach (var (phase, m) in declared)
         {

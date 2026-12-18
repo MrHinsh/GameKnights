@@ -1,0 +1,17 @@
+{{ define "body" }}
+<div class="ds-wrap ds-full">
+  <section class="ds-hero">
+    <h1>GameKnights</h1>
+    <p>Run a board game club's nights: who's coming, which games, and who sits where. Here is the design, the specs and the guides.</p>
+  </section>
+  <div class="ds-cards">
+    {{ $boards := 0 }}{{ with site.Data.canvas }}{{ range .pages }}{{ $boards = add $boards (len .boards) }}{{ end }}{{ end }}
+    <a class="ds-card ds-main" href="{{ "design-canvas/" | relURL }}"><strong>Design canvas</strong><span>The one approved design: {{ $boards }} boards, phone and desktop side by side.</span></a>
+    <a class="ds-card ds-main" href="{{ "design-canvas/pages.html" | relURL }}"><strong>Page hierarchy</strong><span>Every page, its one name, its route and its parent.</span></a>
+    {{ range site.Params.home }}
+      {{ $n := 0 }}{{ with .path }}{{ with site.GetPage . }}{{ $n = len .RegularPagesRecursive }}{{ end }}{{ end }}
+      <a class="ds-card" href="{{ .url | relURL }}"><strong>{{ .name }}</strong><span>{{ .text }}{{ with $n }} · {{ . }} pages{{ end }}</span></a>
+    {{ end }}
+  </div>
+</div>
+{{ end }}

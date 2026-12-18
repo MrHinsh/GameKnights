@@ -2,105 +2,82 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Join with one name field (NEW) – South Side Board Games</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
-<style>
-body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
-.board{width:1400px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:24px}
-.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px}
-.lbl{margin:0 0 6px;font:800 12px Outfit;letter-spacing:.14em;text-transform:uppercase;color:#555}
-.help{margin:0;font-size:13px;color:#555}
-h1.b{margin:0;font:900 34px/1.1 Outfit}
-.row{display:flex;gap:24px;align-items:flex-start}
-.notes{width:420px;font-size:14px;display:flex;flex-direction:column;gap:12px}
-.notes h3{margin:0;font:900 18px Outfit}.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
-.phone{width:390px;height:844px;background:#F5F3EE;border-radius:28px;box-shadow:0 0 0 2px #111;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px}
-.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit;display:flex;align-items:center;justify-content:center}
-.sc{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.card{background:#fff;border-radius:14px;box-shadow:0 0 0 2px #111;padding:14px;display:flex;flex-direction:column;gap:8px}
-h2{margin:0;font:900 24px Outfit}
-label{font:600 14px Inter}
-.in{font:inherit;font-size:17px;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid #888;width:100%;box-sizing:border-box}
-.in:focus{outline:3px solid #1F3E9E;outline-offset:1px}
-.lb{list-style:none;margin:0;padding:0;border:1px solid #DDD;border-radius:12px;overflow:hidden;display:none}.lb.show{display:block}
-.lb li{min-height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;border-top:1px solid #EEE;cursor:pointer;font-size:16px}.lb li:first-child{border-top:0}
-.lb li[aria-selected=true]{background:#E8F1FB}
-.lb li small{color:#555;font-size:12px;margin-left:auto}
-.lb li.new{font-weight:700;color:#1F3E9E}
-.btn{font:700 16px Inter;min-height:52px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;background:#FDB515;color:#111}
-.btn:disabled{opacity:.5;cursor:default}
-.ok{background:#E6F4EA;color:#1E5631;border-radius:12px;padding:12px;font-size:15px;display:none}.ok.show{display:block}
-.ghost{background:none;border:0;color:#1F3E9E;font:600 14px Inter;min-height:44px;cursor:pointer;text-align:left;padding:0}
-.tabs{height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex;flex:none}
-.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
-.old{background:#fff;border-radius:12px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px;opacity:.85}
-.old select,.old input{font:inherit;min-height:36px}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join name – South Side Board Games</title>
+<link rel="stylesheet" href="../../../../src/Hosts/GameKnights.Web/wwwroot/app.css">
+<link rel="stylesheet" href="../../shared/shell.css">
+<script src="../../shared/data.js"></script>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
-<div class="board">
-  <div>
-    <p class="lbl">Join the club · club link · phone · <span class="draft">NEW</span> board 17d, approved by Martin 2026-12-16, not built</p>
-    <h1 class="b">Join with one name field</h1>
-    <p class="help" style="font-size:15px;max-width:980px;margin-top:6px">Today "Join the club" has two parts: a box to type a new name, and under it "Been before? Pick your name", a drop-down of every known name (275 locally). People who've been before often miss the drop-down and type their name again, which makes a duplicate the organiser has to merge. Here there is one field: as you type, names already in the club are suggested, and the last line is always "I'm new: join as …". The frame works: type "am", "sam p" or a new name; use the arrow keys or tap.</p>
-  </div>
-  <div class="row">
-    <div><p class="lbl">Now</p>
-      <div class="old" style="width:300px"><b style="font:900 18px Outfit">Join the club</b><span>No account needed: type your name, or pick it if you've been before.</span><label>Your name</label><input><button>Join</button><label>Been before? Pick your name</label><select><option>Choose… (275 names)</option></select><button>That's me</button></div>
-    </div>
-    <div><p class="lbl">Approved (17d)</p>
-      <div class="phone"><div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div>
-        <div class="sc">
-          <section class="card" aria-labelledby="jh">
-            <h2 id="jh">Join the club</h2>
-            <p class="help">No account needed. Start typing your name; if you've been before, pick it.</p>
-            <label for="nm">Your name</label>
-            <input class="in" id="nm" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb" autocomplete="off" maxlength="40" placeholder="e.g. Sam P">
-            <ul class="lb" id="lb" role="listbox" aria-label="Names in the club"></ul>
-            <p class="help" id="hint" aria-live="polite"></p>
-            <div class="ok" id="ok" role="status"></div>
-          </section>
-          <p class="help">Already have an account? <a href="#" style="color:#1F3E9E">Sign in</a></p>
-        </div>
-        <nav class="tabs"><span class="on">Nights</span><span>Me</span></nav>
-      </div>
-    </div>
-    <div class="notes">
-      <h3>How it works</h3>
-      <ul>
-        <li><b>One field.</b> After 2 letters it lists up to 5 club names that start with what's typed (first name or surname), best match first. Each shows when that person last came ("last came 7 Dec") so two Sams can be told apart.</li>
-        <li><b>The last line is always "I'm new: join as {what you typed}".</b> Choosing it, or pressing Enter with no name highlighted, joins as a new person, as "Join" does today.</li>
-        <li><b>Picking a name</b> asks once, "Join as Sam Pike?", with "That's me" and "Not me", so nobody takes someone else's name by a slip.</li>
-        <li><b>Typing an exact existing name</b> and choosing "I'm new" does not add a second one (names stay unique, as now): "There's already a Sam Pike. If that's you, pick it; if not, add something to tell you apart, like a surname initial or a nickname."</li>
-        <li><b>Keyboard and screen reader:</b> a combobox with a list; arrows move, Enter picks, Escape closes; the number of matches is announced.</li>
-        <li><b>Same field</b> on the Night page's name step and in the "I'm coming" name sheet (board 17c).</li>
-      </ul>
-      <h3>Decided with the approval</h3>
-      <ul>
-        <li>Suggestions come from the server as you type: a new <code>suggest_names</code> operation returns up to 5 names for 2 or more letters, so the full list of names is no longer sent to anyone with the club link.</li>
-        <li>Each suggestion shows "last came {date}", returned by the operation.</li><li>Names stay unique, as now (Martin, 2026-12-16: "Keep today's rule").</li>
-      </ul>
-    </div>
-  </div>
-</div>
+<main id="board"></main>
 <script>
-const names=['Amber Dawson','Amelia Clarke','Ami Shah','Ben Hale','Grace Cole','Hannah Hughes','Isla Lawson','Jack Hill','Joe Bloggs','Lily Fox','Mia Scott','Olivia Jennings','Priya Kemp','Ravi Kumar','Rosie Shaw','Sam Patel','Sam Pike','Samuel Turner','Theo King','Zach Carter'];
-const last={};names.forEach((n,i)=>last[n]=(1+i%27)+' '+(i%2?'Nov':'Dec'));
-const nm=document.getElementById('nm'),lb=document.getElementById('lb'),hint=document.getElementById('hint'),ok=document.getElementById('ok');let items=[],sel=-1;
-function render(){const v=nm.value.trim(),lv=v.toLowerCase();ok.classList.remove('show');
-  if(v.length<2){lb.classList.remove('show');nm.setAttribute('aria-expanded','false');hint.textContent=v?'Keep typing…':'';items=[];return}
-  const m=names.filter(n=>lv.split(/\s+/).every(w=>n.toLowerCase().split(' ').some(p=>p.startsWith(w)))).slice(0,5);
-  items=m.map(n=>({n,known:true})).concat([{n:v,known:false}]);sel=-1;
-  lb.innerHTML=items.map((x,i)=>`<li role="option" id="o${i}" aria-selected="false" class="${x.known?'':'new'}">${x.known?x.n+`<small>last came ${last[x.n]}</small>`:'I\'m new: join as “'+x.n+'”'}</li>`).join('');
-  lb.classList.add('show');nm.setAttribute('aria-expanded','true');hint.textContent=m.length?m.length+' name'+(m.length>1?'s':'')+' in the club match':'No one in the club has that name yet';
-  lb.querySelectorAll('li').forEach((li,i)=>li.onclick=()=>choose(i));}
-function mark(){lb.querySelectorAll('li').forEach((li,i)=>li.setAttribute('aria-selected',i===sel));nm.setAttribute('aria-activedescendant',sel>=0?'o'+sel:'')}
-function choose(i){const x=items[i];lb.classList.remove('show');nm.setAttribute('aria-expanded','false');
-  if(x.known){ok.innerHTML=`Join as <b>${x.n}</b>?<br><button class="btn" style="margin-top:8px;width:100%" id="me">That's me</button><button class="ghost" id="notme">Not me</button>`;ok.classList.add('show');document.getElementById('me').onclick=()=>{ok.innerHTML='Welcome back, '+x.n.split(' ')[0]+'. Opening Mon 21 Dec…'};document.getElementById('notme').onclick=()=>{ok.classList.remove('show');nm.focus()}}
-  else{const dup=names.find(n=>n.toLowerCase()===x.n.toLowerCase());ok.innerHTML=dup?`There's already a ${dup}. If that's you, pick it; if not, add something to tell you apart, like a surname initial or a nickname.<br><button class="btn" style="margin-top:8px;width:100%" id="notme">That's me</button><button class="ghost" id="me">I'll change my name</button>`:`Welcome, ${x.n.split(' ')[0]}. Opening Mon 21 Dec…`;ok.classList.add('show');if(dup){document.getElementById('me').onclick=()=>{ok.classList.remove('show');nm.focus();nm.select()};document.getElementById('notme').onclick=()=>{ok.innerHTML='Welcome back, '+dup.split(' ')[0]+'. Opening Mon 21 Dec…'}}}}
-nm.oninput=render;
-nm.onkeydown=e=>{if(!items.length)return;if(e.key==='ArrowDown'){sel=(sel+1)%items.length;mark();e.preventDefault()}else if(e.key==='ArrowUp'){sel=(sel-1+items.length)%items.length;mark();e.preventDefault()}else if(e.key==='Enter'){choose(sel>=0?sel:items.length-1);e.preventDefault()}else if(e.key==='Escape'){lb.classList.remove('show');nm.setAttribute('aria-expanded','false')}};
+{
+const D = GK.D, J = D.join;
+/* Signed out with no name: "Already have an account? Sign in" under the heading. Once a name is given: the remembered-name line. */
+const before = c => GK.viewLine('Night page') + (c ? GK.rememberedLine(D.nameOnlyExample) : GK.signInLine()) + GK.hero({ phone: true, coming: c });
+/* The working field: type "am", "sam p" or a new name; arrows or tap. */
+const field = `<p class="gk-muted gk-small" style="margin:0">No account needed. Start typing your name; if you've been before, pick it.</p>
+<label class="gk-field" for="nm">Your name<input class="gk-input" id="nm" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb" autocomplete="off" maxlength="40" placeholder="e.g. ${J.typed}"></label>
+<ul class="gk-suggest" id="lb" role="listbox" aria-label="Names in the club" hidden></ul>
+<p class="gk-muted gk-small" id="hint" aria-live="polite" style="margin:0"></p>
+<div class="gk-confirm" id="ok" role="status" hidden></div>`;
+GK.board({
+  eyebrow: 'Page part of the Night page · a sheet on a phone, a dialog on desktop', isNew: true,
+  title: 'Join name',
+  intro: 'One name field: as you type, names already in the club are suggested, and the last line is always "I\'m new: join as …". The one name step everywhere: the Night page, Nights and Sheet view open this sheet when "I\'m coming" is tapped with no name in this browser.',
+  rows: [{ frames: [
+    { label: 'Night page · "I\'m coming" tapped with no name · club visitor · phone', html: GK.phone({ who: 'visitor', tab: 'Nights', before: before(false), body: '', overlay: GK.sheet('join', 'Join name', field, '', true) }) },
+    { label: 'After "That\'s me" · what the sheet shows · phone', html: GK.phone({ who: 'visitor', tab: 'Nights', before: before(true), body: '', overlay: GK.joinSheet('welcome', true) }) },
+    { label: 'Night page · "I\'m coming" tapped with no name · club visitor · desktop', html: GK.desktop({ who: 'visitor', current: 'Nights', before: GK.viewLine('Night page') + GK.signInLine() + GK.hero({ coming: false }), body: '', overlay: GK.joinSheet('typing', true) }) }
+  ], notes: `<h3>How it works</h3><ul>
+    <li><b>One field.</b> After 2 letters it lists up to 5 club names that start with what's typed (first name or surname), each with when that person last came, so two Sams can be told apart.</li>
+    <li><b>The last line is always "I'm new: join as {what you typed}".</b> Choosing it, or Enter with no name highlighted, joins as a new person.</li>
+    <li><b>Picking a name</b> asks once, "${J.confirm}", with "That's me" and "Not me".</li>
+    <li><b>An exact existing name</b> with "I'm new" does not add a second one: names stay unique.</li>
+    <li>After "That's me": "${J.welcomeBack}"; a new person sees "${J.welcomeNew}".</li>
+    <li>A combobox: arrows move, Enter picks, Escape closes; the number of matches is announced. Suggestions come from the server (up to 5, for 2 or more letters).</li></ul>
+    <h3>Pages that use it</h3><p>${GK.a('Night page')}, ${GK.a('Nights')}, ${GK.a('Sheet view')}.</p>` }]
+});
+const last = Object.fromEntries(J.list.map(r => [r[0], r[1]])), names = Object.keys(last);
+const nm = document.getElementById('nm'), lb = document.getElementById('lb'), hint = document.getElementById('hint'), ok = document.getElementById('ok');
+let items = [], sel = -1;
+const first = n => n.split(' ')[0];
+function render() {
+  const v = nm.value.trim(), lv = v.toLowerCase(); ok.hidden = true;
+  if (v.length < 2) { lb.hidden = true; nm.setAttribute('aria-expanded', 'false'); hint.textContent = v ? 'Keep typing…' : ''; items = []; return; }
+  const m = names.filter(n => lv.split(/\s+/).every(w => n.toLowerCase().split(' ').some(p => p.startsWith(w)))).slice(0, 5);
+  items = m.map(n => ({ n, known: true })).concat([{ n: v, known: false }]); sel = -1;
+  lb.innerHTML = items.map((x, i) => `<li role="option" id="o${i}" aria-selected="false"${x.known ? '' : ' class="gk-newname"'} style="cursor:pointer">${x.known ? x.n + `<small>last came ${last[x.n]}</small>` : 'I\'m new: join as “' + GK.esc(x.n) + '”'}</li>`).join('');
+  lb.hidden = false; nm.setAttribute('aria-expanded', 'true');
+  hint.textContent = m.length ? m.length + ' name' + (m.length > 1 ? 's' : '') + ' in the club match' : 'No one in the club has that name yet';
+  lb.querySelectorAll('li').forEach((li, i) => li.onclick = () => choose(i));
+}
+function mark() { lb.querySelectorAll('li').forEach((li, i) => { li.setAttribute('aria-selected', i === sel); li.style.background = i === sel ? 'var(--surface-2)' : ''; }); nm.setAttribute('aria-activedescendant', sel >= 0 ? 'o' + sel : ''); }
+const btn = (id, t) => `<button type="button" class="gk-btn gk-wide" id="${id}" style="background:var(--ok);color:var(--paper);border-color:var(--ok)">${t}</button>`;
+function choose(i) {
+  const x = items[i]; lb.hidden = true; nm.setAttribute('aria-expanded', 'false'); ok.hidden = false;
+  if (x.known) {
+    ok.innerHTML = `<span>Join as <b>${x.n}</b>?</span>${btn('me', 'That\'s me')}<button type="button" class="gk-link" id="notme" style="align-self:flex-start;min-height:44px">Not me</button>`;
+    document.getElementById('me').onclick = () => { ok.innerHTML = `<strong>Welcome back, ${first(x.n)}. Opening Mon 28 Dec…</strong>`; };
+    document.getElementById('notme').onclick = () => { ok.hidden = true; nm.focus(); };
+  } else {
+    const dup = names.find(n => n.toLowerCase() === x.n.toLowerCase());
+    if (!dup) { ok.innerHTML = `<strong>Welcome, ${GK.esc(first(x.n))}. Opening Mon 28 Dec…</strong>`; return; }
+    ok.innerHTML = `<span>There's already a ${dup}. If that's you, pick it; if not, add something to tell you apart, like a surname initial or a nickname.</span>${btn('yes', 'That\'s me')}<button type="button" class="gk-link" id="chg" style="align-self:flex-start;min-height:44px">I'll change my name</button>`;
+    document.getElementById('yes').onclick = () => { ok.innerHTML = `<strong>Welcome back, ${first(dup)}. Opening Mon 28 Dec…</strong>`; };
+    document.getElementById('chg').onclick = () => { ok.hidden = true; nm.focus(); nm.select(); };
+  }
+}
+nm.oninput = render;
+nm.onkeydown = e => {
+  if (!items.length) return;
+  if (e.key === 'ArrowDown') { sel = (sel + 1) % items.length; mark(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { sel = (sel - 1 + items.length) % items.length; mark(); e.preventDefault(); }
+  else if (e.key === 'Enter') { choose(sel >= 0 ? sel : items.length - 1); e.preventDefault(); }
+  else if (e.key === 'Escape') { lb.hidden = true; nm.setAttribute('aria-expanded', 'false'); }
+};
+}
 </script>
 </body>
 </html>

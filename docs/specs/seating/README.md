@@ -11,10 +11,15 @@ the table building strategies (By hand, Borda, STV); the placement rules people 
 in what order at each level, and each rule's own data such as the keep-apart pairs; the table analyses; the tables
 CSV and the print view. It is the only system that writes seats, and it works out each game's points.
 
-A night runs from what it opened with: Build tables reads the night's own strategy from GameNights (else By hand,
-never the club's live default) and the night's own policy list, frozen when it opened. Each kept draft stores the
+A night runs from what it opened with: Build tables reads the strategy Seating fixed when the night opened (else
+GameNights' stored one for an older night, else By hand; never the club's live default) and the night's own policy list, frozen when it opened. Each kept draft stores the
 keep-apart pairs and newcomers it was built with (`SeatingSnapshot.RuleData` in the proposals JSON), and merges
-repoint them. Its upgrade step `FreezeOpenNightPolicies` gives nights opened before freezing their list, once, at
+repoint them. It owns the club's points per rank, default table building strategy and newcomer nights
+(`ClubTableBuildingDefaults`, #117) and fixes each night's strategy and points when it opens. Before saving new
+defaults it fixes, in the same save, every night from `GetOpenOrRestorableAsync` (open nights and every cancelled
+night dated today or later) not fixed yet, with the values still in force. Its upgrade steps
+`CopyClubTableBuildingDefaults` and `FillNightTableBuilding` copy the club's values from Membership and fix older
+open nights' strategies. Its upgrade step `FreezeOpenNightPolicies` gives nights opened before freezing their list, once, at
 start-up.
 
 Not here: players claiming their own seats, swaps and moves by players, the Fairness rule and "Prefer tables of
@@ -26,9 +31,7 @@ four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
 | --- | --- | --- |
 | Tables | `/n/{link}/nights/{nightId}/tables`, and on the Night page | Anyone with the link |
 | Build tables | `/organiser/build-tables` (`/organiser/seating` redirects here) | Organisers |
-| Policies, the club's | `/organiser/placement-rules` | Organisers |
-| Policies, a series' | `/organiser/series/{seriesId}/policies` | Organisers |
-| Policies, a night's | `/organiser/nights/{nightId}/policies` | Organisers |
+| Policies (one page; Club, Series and This night scopes; Series and Night control open it at their scope) | `/organiser/policies` | Organisers |
 | Print the night | `/organiser/nights/{nightId}/print` | Organisers |
 
 ## API and MCP tools

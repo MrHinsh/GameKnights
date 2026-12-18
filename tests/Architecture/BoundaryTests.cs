@@ -305,27 +305,43 @@ public class BoundaryTests
     }
 
     /// <summary>
-    /// #55 WP1 (SC-004): a night builds from its own strategy, so no Seating code reads the club's default table
-    /// building strategy. Other club settings (the newcomer nights) may still be read.
+    /// #117 SC-003: each club setting is read from the module that owns it. No code in Selection, Seating, GameNights
+    /// or Notifications reads Membership's copy of the Borda points, the default table building, the default selection
+    /// mode, the phase schedule or the newcomer nights. Only each owner's copy-first upgrade step reads them, once, to
+    /// copy them in, until a later release drops Membership's columns. Takes in #55 WP1's SC-004 (Seating never read the
+    /// club's default strategy from Membership): Seating now reads its own default only when a night opens.
     /// </summary>
     [Fact]
-    public void Seating_never_reads_the_clubs_default_table_building_strategy()
+    public void Only_the_owner_reads_a_moved_club_setting()
     {
+        string[] moved = ["get_Borda", "get_TableBuilding", "get_SelectionMode", "get_PhaseSchedule", "get_NewcomerNights"];
+        string[] copySteps =
+        [
+            "GameKnights.Seating.Application.CopyClubTableBuildingDefaults",
+            "GameKnights.Selection.Application.CopyClubSelectionDefaults",
+            "GameKnights.GameNights.Application.CopyClubPhaseSchedule",
+        ];
         var readers = OurAssemblies()
-            .Where(n => n == "GameKnights.Seating" || n.StartsWith("GameKnights.Seating.", StringComparison.Ordinal))
+            .Where(n => IsOf(n, "Selection") || IsOf(n, "Seating") || IsOf(n, "GameNights") || IsOf(n, "Notifications"))
             .SelectMany(n =>
             {
                 using var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, n + ".dll"));
                 return AllTypes(module.Types)
+                    .Where(t => !copySteps.Any(c => t.FullName == c || t.FullName.StartsWith(c + "/", StringComparison.Ordinal)))
                     .SelectMany(t => t.Methods.Where(m => m.HasBody)
-                        .Where(m => m.Body.Instructions.Any(i => i.Operand is Mono.Cecil.MethodReference called
-                            && called.Name == "get_TableBuilding"
-                            && called.DeclaringType.FullName == "GameKnights.Membership.Contracts.ClubSettingsDto"))
-                        .Select(m => $"{n}: {t.FullName}.{m.Name}"))
+                        .SelectMany(m => m.Body.Instructions
+                            .Where(i => i.Operand is Mono.Cecil.MethodReference called
+                                && moved.Contains(called.Name)
+                                && called.DeclaringType.FullName == "GameKnights.Membership.Contracts.ClubSettingsDto")
+                            .Select(i => $"{n}: {t.FullName}.{m.Name} reads {((Mono.Cecil.MethodReference)i.Operand).Name[4..]}")))
+                    .Distinct()
                     .ToList();
             })
             .ToList();
-        Assert.True(readers.Count == 0, $"Seating reads ClubSettingsDto.TableBuilding in {string.Join(", ", readers)}; a night builds with its own strategy, else By hand.");
+        Assert.True(readers.Count == 0, $"Membership's copy of a moved club setting is read in {string.Join("; ", readers)}; read it from its owner.");
+
+        static bool IsOf(string assembly, string capability) =>
+            assembly == $"GameKnights.{capability}" || assembly.StartsWith($"GameKnights.{capability}.", StringComparison.Ordinal);
 
         static IEnumerable<Mono.Cecil.TypeDefinition> AllTypes(IEnumerable<Mono.Cecil.TypeDefinition> types) =>
             types.SelectMany(t => AllTypes(t.NestedTypes).Prepend(t));

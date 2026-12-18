@@ -50,7 +50,8 @@ public sealed class ArrangeSeating(
     ISeatingRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection, SeatingOptions options, TimeProvider clock,
     IManagePlacementRules? placement = null,
     ILockPhases? phaseLock = null,
-    IProposalRuleData? ruleData = null)
+    IProposalRuleData? ruleData = null,
+    IPlacementSettingsRepository? settings = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -229,8 +230,10 @@ public sealed class ArrangeSeating(
     {
         var list = offered.ToList();
         string? Offered(string? name) => list.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
-        return Offered((await nights.GetAsync(night, ct))?.TableBuilding)
-            ?? DefaultStrategy;
+        var strategy = settings is null
+            ? (await nights.GetAsync(night, ct))?.TableBuilding
+            : await TableBuildingData.NightStrategyAsync(settings, nights, night, ct);
+        return Offered(strategy) ?? DefaultStrategy;
     }
 
     public Task<Result<SeatingDto>> SetGamesThatRunAsync(GameNightId night, IReadOnlyList<Guid> offerIds, PersonId organiser, CancellationToken ct) =>
@@ -524,10 +527,12 @@ public sealed class ArrangeSeating(
         var ballots = (await selection.GetBallotsAsync(night, ct))
             .Select(b => new VoterBallot(b.PersonId, b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach)))
             .ToList();
-        // The points and ranks the night opened with (FR-021a, FR-040; T101), not the club's current settings.
-        var settings = await selection.GetNightSettingsAsync(night, ct);
+        // The ranks the night opened with (Selection's snapshot) and the points (Seating's, #117), not the club's current settings.
+        var snapshot = await selection.GetNightSettingsAsync(night, ct);
         var tables = (await nights.GetAsync(night, ct))?.Tables;
-        var club = new PointsPerRank(settings.BordaFirst, settings.BordaSecond, settings.BordaThird, settings.BordaOk);
+        var club = settings is null
+            ? new PointsPerRank(snapshot.BordaFirst ?? 3, snapshot.BordaSecond ?? 2, snapshot.BordaThird ?? 1, snapshot.BordaOk ?? 0.5m)
+            : await TableBuildingData.NightPointsAsync(settings, selection, night, ct);
         return (new TableBuildingInput(
             offers,
             ballots,
@@ -535,7 +540,7 @@ public sealed class ArrangeSeating(
             plan.DraftView,
             tables is > 0 ? tables : null,
             plan.Points ?? club,
-            MaxRanks: settings.MaxRanks,
+            MaxRanks: snapshot.MaxRanks,
             Rules: placement is null ? null : await placement.ForNightAsync(night, ballots, ct)), club);
     }
 
@@ -641,8 +646,18 @@ public sealed class ArrangeSeating(
     }
 }
 
-public sealed class SeatingQueries(ISeatingRepository repo) : ISeatingQueries
+public sealed class SeatingQueries(
+    ISeatingRepository repo, IPlacementSettingsRepository settings, IGameNightQueries nights, ISelectionQueries selection) : ISeatingQueries
 {
+    public async Task<ClubTableBuildingDefaults> GetClubTableBuildingDefaultsAsync(CancellationToken ct) =>
+        TableBuildingData.Club(await settings.GetAllAsync(ct));
+
+    public Task<string> GetNightTableBuildingAsync(GameNightId night, CancellationToken ct) =>
+        TableBuildingData.NightStrategyAsync(settings, nights, night, ct);
+
+    public Task<PointsPerRank> GetNightOpeningPointsAsync(GameNightId night, CancellationToken ct) =>
+        TableBuildingData.NightPointsAsync(settings, selection, night, ct);
+
     public async Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetAsync(night, ct))?.Published?.Select(t => t.ToDto()).ToList();
 

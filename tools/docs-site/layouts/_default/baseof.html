@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if not .IsHome }}{{ partial "title.html" . }} · {{ end }}{{ site.Title }}</title>
+<link rel="stylesheet" href="{{ "wwwroot/app.css" | relURL }}">
+<style>
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); }
+  a { color: var(--link); }
+  .ds-bar { background: var(--bar); color: var(--bar-ink); }
+  .ds-bar-in { max-width: 1200px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .ds-bar a { color: var(--bar-ink); text-decoration: none; font-weight: 600; }
+  .ds-bar a:hover, .ds-bar a[aria-current] { color: var(--bar-accent); }
+  .ds-brand { font-family: var(--font-head); font-size: 20px; margin-right: auto; }
+  .ds-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; }
+  .ds-wrap.ds-full { display: block; }
+  .ds-wrap > main { display: block; width: auto; max-width: none; margin: 0; padding: 0; min-width: 0; }
+  .ds-side { font-size: 14px; position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
+  .ds-side h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted); margin: 0 0 8px; }
+  .ds-side ul { list-style: none; padding: 0; margin: 0 0 16px; }
+  .ds-side li a { display: block; padding: 4px 8px; border-radius: 6px; text-decoration: none; }
+  .ds-side li a[aria-current] { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+  .ds-side ul ul, .ds-tree ul ul { margin: 2px 0 6px 12px; border-left: 1px solid var(--line); padding-left: 6px; }
+  .ds-side summary, .ds-tree summary { cursor: pointer; padding: 4px 8px; font-weight: 600; }
+  .ds-tree ul { list-style: none; padding-left: 0; }
+  .ds-tree li a { display: inline-block; padding: 3px 8px; }
+  .ds-crumbs { font-size: 14px; color: var(--ink-muted); margin-bottom: 12px; }
+  .ds-doc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 32px; line-height: 1.6; }
+  .ds-doc h1, .ds-doc h2, .ds-doc h3 { font-family: var(--font-head); line-height: 1.25; }
+  .ds-doc pre { overflow-x: auto; background: var(--surface-2); padding: 12px; border-radius: 6px; }
+  .ds-doc code { background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+  .ds-doc pre code { background: none; padding: 0; }
+  .ds-doc table { border-collapse: collapse; display: block; overflow-x: auto; }
+  .ds-doc th, .ds-doc td { border: 1px solid var(--line); padding: 6px 10px; vertical-align: top; }
+  .ds-doc blockquote { margin: 0; padding: 8px 16px; border-left: 4px solid var(--accent); background: var(--surface-2); }
+  .ds-hero { padding: 32px 0 8px; }
+  .ds-hero h1 { font-family: var(--font-head); font-size: 40px; margin: 0 0 8px; }
+  .ds-hero p { color: var(--ink-muted); font-size: 18px; margin: 0; max-width: 640px; }
+  .ds-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 24px 0; }
+  .ds-card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; text-decoration: none; color: var(--ink); }
+  .ds-card:hover { border-color: var(--accent); }
+  .ds-card strong { display: block; font-family: var(--font-head); font-size: 18px; color: var(--link); margin-bottom: 6px; }
+  .ds-card span { color: var(--ink-muted); font-size: 14px; }
+  .ds-card.ds-main { border-left: 6px solid var(--accent); }
+  .ds-list { list-style: none; padding: 0; }
+  .ds-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .ds-foot { max-width: 1200px; margin: 0 auto; padding: 0 20px 32px; font-size: 14px; color: var(--ink-muted); }
+  @media (max-width: 800px) { .ds-wrap { grid-template-columns: 1fr; } .ds-side { position: static; max-height: none; } .ds-doc { padding: 16px; } .ds-hero h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<header class="ds-bar"><div class="ds-bar-in">
+  <a class="ds-brand" href="{{ "" | relURL }}">{{ site.Title }}</a>
+  {{ $cur := . }}
+  {{ range site.Params.nav }}<a href="{{ .url | relURL }}"{{ if hasPrefix $cur.RelPermalink (.url | relURL) }}{{ if ne .url "" }} aria-current="page"{{ end }}{{ end }}>{{ .name }}</a>{{ end }}
+  <a href="https://github.com/MrHinsh/GameKnights">GitHub ↗</a>
+</div></header>
+{{ block "body" . }}{{ end }}
+<footer class="ds-foot">{{ with .File }}<a href="https://github.com/MrHinsh/GameKnights/blob/main/{{ if hasPrefix .Path "feature-specs" }}specs{{ strings.TrimPrefix "feature-specs" .Path }}{{ else }}docs/{{ .Path }}{{ end }}">View the source on GitHub</a>{{ end }}</footer>
+</body>
+</html>

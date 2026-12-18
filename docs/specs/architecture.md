@@ -29,11 +29,11 @@ Screens (Blazor)   MCP server (/mcp)
 | Capability | Owns | System page |
 | --- | --- | --- |
 | People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members | [people](people/README.md) |
-| Membership | Club details, settings and theme, club defaults for new nights, welcome content, members and roles, system admins, newcomer marks, the club link, the audit trail, backups, import and export screens | [membership](membership/README.md) |
+| Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the audit trail, backups, import and export screens | [membership](membership/README.md) |
 | Library | Games (a cache of BGG data, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
-| GameNights | Game nights, series, registrations, the phase schedule, past nights | [game-nights](game-nights/README.md) |
-| Selection | The selection mode, phases, nominations, ballots and teach answers. It scores nothing | [selection](selection/README.md) |
-| Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, placement rules and their data, table analyses | [seating](seating/README.md) |
+| GameNights | Game nights, series, registrations, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
+| Selection | The club's default selection mode, phases, nominations, ballots and teach answers. It scores nothing | [selection](selection/README.md) |
+| Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats, stored and recomputed in the background | [stats](stats/README.md) |
 | SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port, upgrade steps (`IUpgradeStep`) | [shared-kernel](shared-kernel/README.md) |
@@ -124,11 +124,20 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **Upgrade steps:** a capability fills values its older data lacks with an `IUpgradeStep` (SharedKernel), run once
   per start after the database is made and before seeding, each in its own scope, before the workers start. A step
   only fills empty values, so a second run changes nothing, and it writes only its own capability's data, reading
-  others through their query contracts: `FillNightTableBuilding` (GameNights) and `FreezeOpenNightPolicies`
-  (Seating).
+  others through their query contracts: `FillNightTableBuilding` and `FreezeOpenNightPolicies` (Seating), and the
+  copy-first steps of #117 (`CopyClubTableBuildingDefaults` in Seating, `CopyClubSelectionDefaults` in Selection,
+  `CopyClubPhaseSchedule` in GameNights), which copy each value from Membership's club settings once.
+- **Club defaults have owners (#117):** Seating holds the club's points per rank, default table building strategy
+  and newcomer nights (`ClubTableBuildingDefaults`); Selection the default selection mode (`ClubSelectionDefaults`);
+  GameNights the phase schedule (`ClubPhaseSchedule`). Each owner has a query and a set use case; Club defaults
+  (`ClubDefaultsScreen`) checks every value, then writes each owner, then Membership, whose columns are kept and
+  still written until a later release drops them. No module but the owner reads these values from `ClubSettingsDto`;
+  a boundary test checks it. Saving Seating's defaults first fixes, in the same save, every open night and every
+  cancelled night dated today or later (`IGameNightQueries.GetOpenOrRestorableAsync`) that Seating has not fixed,
+  with the values still in force.
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
-  each kept draft stores the rule data it was built with. Seating never reads the club's default strategy
-  (`ClubSettingsDto.TableBuilding`); a boundary test checks it.
+  each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens
+  (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with

@@ -145,7 +145,9 @@ public class NewcomersSplitTests
     {
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _membership.Settings = new ClubSettingsDto(
-            "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 0, 15, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, NewcomerNights: 1);
+            "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 0, 15, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
+        // The newcomer nights are Seating's own (#117).
+        _settings.SetAsync("club:newcomer-nights", "1", TestContext.Current.CancellationToken).GetAwaiter().GetResult();
         var night = GameNight.Schedule(new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null);
         _nights.Add(night);
         _night = night.Id;
