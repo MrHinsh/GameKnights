@@ -56,7 +56,7 @@
             <p class="note">Every theme passes the AA contrast check before it ships, so there is no check to run here.</p>
         </section>
 
-        <SaveBar Changes="@(Chosen == View.Current ? 0 : 1)" SaveLabel="Save theme" PageName="Theme" Save="Save" OnCancel="() => Chosen = View.Current" />
+        <SaveBar Changes="@(Chosen == View.Current ? 0 : 1)" PageName="Theme" Save="Save" OnCancel="() => Chosen = View.Current" />
     }
 </div>
 

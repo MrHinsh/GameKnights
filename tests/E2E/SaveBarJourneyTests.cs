@@ -6,7 +6,7 @@ namespace GameKnights.Tests.E2E;
 /// <summary>
 /// The shared save bar (board S1, T307, FR-307-1): hidden until something changes, then "n unsaved changes" with Cancel
 /// and Save at the bottom of the screen; "Changed" beside each edited setting; Save shows "Saved ✓" and hides; leaving
-/// with changes asks Save and leave, Leave without saving or Stay. Each page S1 lists uses it and keeps no Save of its
+/// with changes asks "Leave without saving?" with Cancel and Leave. Each page S1 lists uses it and keeps no Save of its
 /// own. Set SAVEBAR_AUDIT to a folder to keep the build beside the board at 390, 1280 and 320 px.
 /// </summary>
 public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
@@ -18,7 +18,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     [InlineData(1280, 900)]
     public async Task The_bar_appears_on_a_change_counts_it_marks_it_and_goes_when_the_change_is_put_back(int width, int height)
     {
-        var page = await app.OrganiserAtAsync("/organiser/placement-rules", "/organiser/placement-rules");
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
         await page.SetViewportSizeAsync(width, height);
         var bar = Bar(page);
         var rule = page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First;
@@ -32,7 +32,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
         await Assertions.Expect(page.Locator(".changed-mark")).ToHaveCountAsync(1);
         await Assertions.Expect(page.Locator(".changed-mark")).ToHaveTextAsync("Changed");
-        await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save policies" })).ToBeInViewportAsync();
+        await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeInViewportAsync();
         await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" })).ToBeInViewportAsync();
 
         // Changing it back counts down, and the bar goes.
@@ -59,7 +59,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await keep.FillAsync(was == "21" ? "22" : "21");
         await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
 
-        await bar.GetByRole(AriaRole.Button, new() { Name = "Save schedule" }).ClickAsync();
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
         await Assertions.Expect(bar.GetByRole(AriaRole.Button)).ToHaveCountAsync(0);
         await Assertions.Expect(bar).ToBeHiddenAsync(new() { Timeout = 5000 });
@@ -76,13 +76,13 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var bar = Bar(page);
         await page.GetByLabel("Send from", new() { Exact = false }).FillAsync("not an address");
         await page.GetByLabel("Email is on", new() { Exact = false }).SetCheckedAsync(true);
-        await bar.GetByRole(AriaRole.Button, new() { Name = "Save email setup" }).ClickAsync();
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
 
         await Assertions.Expect(bar).ToBeVisibleAsync();
         await Assertions.Expect(bar).Not.ToContainTextAsync("Saved");
         await Assertions.Expect(bar).Not.ToContainTextAsync("unsaved change");
         await Assertions.Expect(page.GetByLabel("Send from", new() { Exact = false })).ToHaveValueAsync("not an address");
-        await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save email setup" })).ToBeVisibleAsync();
+        await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeVisibleAsync();
     }
 
     [Theory]
@@ -97,18 +97,18 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var venue = page.Locator("#cvenue");
         var was = await venue.InputValueAsync();
 
-        // Stay keeps the page and the change.
+        // Cancel keeps the page and the change.
         await venue.FillAsync(was + " (moved)");
         await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
-        await page.Locator("main a[href='/organiser/placement-rules']").First.ClickAsync();
+        await page.Locator("main a[href='/organiser/policies']").First.ClickAsync();
         await Assertions.Expect(dialog).ToBeVisibleAsync();
-        await Assertions.Expect(dialog).ToContainTextAsync("You have unsaved changes to Club settings.");
-        await dialog.GetByRole(AriaRole.Button, new() { Name = "Stay" }).ClickAsync();
+        await Assertions.Expect(dialog).ToContainTextAsync("Changes you made may not be saved.");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(dialog).ToBeHiddenAsync();
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/club$"));
         await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (moved)");
 
-        // The browser's back asks too; Escape is the same as Stay.
+        // The browser's back asks too; Escape is the same as Cancel.
         await page.GoBackAsync();
         await Assertions.Expect(dialog).ToBeVisibleAsync();
         await page.Keyboard.PressAsync("Escape");
@@ -116,37 +116,26 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/club$"));
         await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (moved)");
 
-        // Leave without saving goes, and the change is not kept.
-        await page.Locator("main a[href='/organiser/placement-rules']").First.ClickAsync();
-        await dialog.GetByRole(AriaRole.Button, new() { Name = "Leave without saving" }).ClickAsync();
-        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/placement-rules$"));
+        // Leave goes, and the change is not kept.
+        await page.Locator("main a[href='/organiser/policies']").First.ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Leave", Exact = true }).ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
         await page.GotoAsync(app.BaseUrl + "/organiser/club");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was);
 
-        // Save and leave saves, then goes.
-        await page.Locator("#cvenue").FillAsync(was + " (saved)");
-        await page.Locator("main a[href='/organiser/placement-rules']").First.ClickAsync();
-        await dialog.GetByRole(AriaRole.Button, new() { Name = "Save and leave" }).ClickAsync();
-        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/placement-rules$"));
-        await page.GotoAsync(app.BaseUrl + "/organiser/club");
-        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (saved)");
-        await page.Locator("#cvenue").FillAsync(was);
-        await Bar(page).GetByRole(AriaRole.Button, new() { Name = "Save club settings" }).ClickAsync();
-        await Assertions.Expect(Bar(page)).ToContainTextAsync("Saved ✓");
     }
 
     public static TheoryData<string, string, string, string> Pages => new()
     {
-        { "Policies", "/organiser/placement-rules", "#weightlimit", "Save policies" },
-        { "Club settings", "/organiser/club", "#cvenue", "Save club settings" },
+        { "Policies", "/organiser/policies", "#weightlimit", "Save" },
+        { "Club settings", "/organiser/club", "#cvenue", "Save" },
         { "My account", "/me", "#bga", "Save" },
         { "Notifications", "/me/notifications", "table.nt-table input[type=checkbox]", "Save" },
-        { "Theme", "/admin/theme", "input[name=theme]:not(:checked)", "Save theme" },
-        { "Email", "/admin/email", "#email-host", "Save email setup" },
-        { "Backups", "/admin/backups", "#bk-keep", "Save schedule" },
-        { "Series", "/organiser/series", "#sname", "Save series" },
+        { "Theme", "/admin/theme", "input[name=theme]:not(:checked)", "Save" },
+        { "Email", "/admin/email", "#email-host", "Save" },
+        { "Backups", "/admin/backups", "#bk-keep", "Save" },
+        { "Series", "/organiser/series", "#sname", "Save" },
     };
 
     [Theory]
@@ -208,34 +197,48 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         }
 
         Directory.CreateDirectory(folder);
-        var boardFile = Path.Combine(FindRepo(), "docs", "design-canvas", "shared", "SaveBar.dc.html");
-
-        var board = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1800, Height = 1100 } })).NewPageAsync();
-        await board.GotoAsync(new Uri(boardFile).AbsoluteUri);
-
-        async Task<byte[]> BoardShot(string frame, string state)
+        // Each page draws its own save bar on its own board (shared/SaveBar.dc.html is the pattern only).
+        var boards = new Dictionary<string, string>
         {
-            await board.ReloadAsync();
-            var root = board.Locator(frame);
+            ["Policies"] = "seating/core/Policies.html",
+            ["Club settings"] = "game-nights/core/ClubSettings.dc.html",
+            ["My account"] = "hosts/core/MyAccount.dc.html",
+            ["Notifications"] = "notifications/core/Notifications.html",
+            ["Theme"] = "hosts/core/AdminTheme.dc.html",
+            ["Email"] = "notifications/core/AdminEmail.dc.html",
+            ["Backups"] = "membership/core/AdminBackups.dc.html",
+            ["Series"] = "game-nights/core/Series.dc.html",
+        };
+        var board = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1800, Height = 1100 } })).NewPageAsync();
+
+        async Task<byte[]> BoardShot(string name, bool phone, string state)
+        {
+            await board.GotoAsync(new Uri(Path.Combine(FindRepo(), "docs", "design-canvas", boards[name])).AbsoluteUri);
+            var root = board.Locator(phone ? ".gk-phone:has(.gk-savebar)" : ".gk-desktop:has(.gk-savebar)").First;
             if (state != "hidden")
             {
-                var drawnField = root.Locator(".fld input").First;
-                await drawnField.FillAsync(await drawnField.GetAttributeAsync("type") == "number" ? "4" : await drawnField.InputValueAsync() + "x");
-                if (state == "dialog")
+                // Change the board's first field, as a person would, so its own script shows the bar.
+                await root.EvaluateAsync(@"f => {
+                    const e = [...f.querySelectorAll('.gk-main input, .gk-main select, .gk-main textarea')].find(x => x.offsetParent && !x.readOnly && !x.disabled && !x.matches('[data-gk-admin]'));
+                    if (!e) return;
+                    if (e.type === 'checkbox' || e.type === 'radio') e.click();
+                    else if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; }
+                    else e.value = e.type === 'number' ? '4' : e.value + 'x';
+                    e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true }));
+                }");
+                if (state == "saved")
                 {
-                    await root.Locator("[data-leave]").First.DispatchEventAsync("click");
+                    await root.Locator("[data-gk-save]").DispatchEventAsync("click");
                 }
-                else if (state == "saved")
+                else if (state == "dialog")
                 {
-                    await board.WaitForTimeoutAsync(300);
-                    await root.Locator("[data-save]").DispatchEventAsync("click");
+                    await root.EvaluateAsync("f => { const o = f.querySelector(':scope > .gk-ov[data-gk-k=\"leave\"]'); if (o) o.hidden = false; }");
                 }
             }
 
             await board.WaitForTimeoutAsync(300);
             return await root.ScreenshotAsync();
         }
-
         var states = new[] { "hidden", "changed", "saved", "dialog" };
         var only = Environment.GetEnvironmentVariable("SAVEBAR_AUDIT_PAGE");
         foreach (var row in Pages)
@@ -251,7 +254,6 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             {
             foreach (var state in states)
             {
-                var frame = width == 1280 ? "#d1" : name == "My account" ? "#p2" : "#p1";
                 var page = await app.OrganiserAtAsync(path, path);
                 await page.SetViewportSizeAsync(width, 844);
                 if (name == "Series")
@@ -278,7 +280,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
                 await page.WaitForTimeoutAsync(400); // the bar slides up in .18s
                 var build = await page.ScreenshotAsync();
-                var drawn = await BoardShot(frame, state);
+                var drawn = await BoardShot(name, width < 768, state);
                 await SideBySide(Path.Combine(folder, $"S1-{name.Replace(' ', '-')}-{state}-{width}.png"), build, drawn);
                 if (state == "saved")
                 {

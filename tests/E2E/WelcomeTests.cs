@@ -68,7 +68,7 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // The save bar shows only when something differs from what is saved (board S1); an earlier run may have saved this.
         if (await organiser.Locator(".save-bar").GetAttributeAsync("data-dirty") == "true")
         {
-            await organiser.GetByRole(AriaRole.Button, new() { Name = "Save club settings" }).ClickAsync();
+            await organiser.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(organiser.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
             await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
         }
@@ -83,14 +83,14 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         // A map link that isn't a web address is refused.
         await panel.GetByLabel("Map link").FillAsync("mailto:hall@example.com");
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Save club settings" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(organiser.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToContainTextAsync("map link needs a web address");
         await organiser.ReloadAsync();
         await Assertions.Expect(organiser.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
 
         // A link that isn't a web or mail address is refused.
         await panel.GetByLabel("Address").First.FillAsync("javascript:alert(1)");
-        await organiser.GetByRole(AriaRole.Button, new() { Name = "Save club settings" }).ClickAsync();
+        await organiser.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(organiser.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToContainTextAsync("needs a web address");
 
         var visitor = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();

@@ -45,7 +45,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             await page.Locator("#sfirst").FillAsync(first.ToString("yyyy-MM-dd"));
             await Assertions.Expect(page.Locator(".plain")).ToContainTextAsync("the second Wednesday of each month");
             // Under a full run the page can still be busy from the date it just took: wait until Save can be pressed.
-            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
             await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
             await save.ScrollIntoViewIfNeededAsync();
             await save.ClickAsync();
@@ -129,7 +129,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             var page = await OrganiserAsync("/organiser/series", 1280, 900);
             await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
             await page.Locator("#sname").FillAsync(name + " renamed");
-            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
             await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
             await save.ScrollIntoViewIfNeededAsync();
             await save.ClickAsync();
@@ -156,12 +156,12 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
-    /// <summary>#51: the series pages sit under "Nights and series" in the Organise line, as board Series draws it.</summary>
+    /// <summary>#51: the series pages sit under "Series" in the Organise line, as pages.md has it.</summary>
     [Fact]
     public async Task The_series_pages_show_Organise_Nights_and_series()
     {
         var page = await OrganiserAsync("/organiser/series", 1280, 900);
-        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Nights and series");
+        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Series");
 
         using var scope = app.Services.CreateScope();
         var ct = TestContext.Current.CancellationToken;
@@ -173,7 +173,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         try
         {
             await page.GotoAsync($"{app.BaseUrl}/organiser/series/{id}/policies");
-            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Nights and series");
+            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Series");
         }
         finally
         {

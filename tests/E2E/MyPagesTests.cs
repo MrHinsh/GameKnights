@@ -62,7 +62,7 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(yours.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^My account") })).ToHaveAttributeAsync("href", "/me");
         await Assertions.Expect(yours.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Past nights") })).ToHaveAttributeAsync("href", "/past-nights");
         var organise = page.GetByRole(AriaRole.List, new() { Name = "Organise" });
-        await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Organise", "Nights and series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
+        await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Organise", "Night control", "Series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
         await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Organise") })).ToContainTextAsync("have picked");
 
         // Build tables works while voting is open, so its tile says so rather than "Opens when voting closes" (UX-0005).

@@ -1,4 +1,4 @@
-@page "/organiser/placement-rules"
+@page "/organiser/policies"
 @page "/organiser/series/{SeriesId:guid}/policies"
 @page "/organiser/nights/{NightId:guid}/policies"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
@@ -17,11 +17,11 @@
     }
     else if (Scope == "series")
     {
-        <a href="/organiser/placement-rules">Club</a> <span aria-hidden="true">→</span> <span aria-current="page">This series</span> <span aria-hidden="true">→</span> <a href="/organiser/nights">Nights</a>
+        <a href="/organiser/policies">Club</a> <span aria-hidden="true">→</span> <span aria-current="page">This series</span> <span aria-hidden="true">→</span> <a href="/organiser/nights">Nights</a>
     }
     else
     {
-        <a href="/organiser/placement-rules">Club</a> <span aria-hidden="true">→</span> <a href="/organiser/series">Series</a> <span aria-hidden="true">→</span> <span aria-current="page">This night</span>
+        <a href="/organiser/policies">Club</a> <span aria-hidden="true">→</span> <a href="/organiser/series">Series</a> <span aria-hidden="true">→</span> <span aria-current="page">This night</span>
     }
 </nav>
 
@@ -144,7 +144,7 @@ else
         </section>
     }
 
-    <SaveBar Changes="@Changes" SaveLabel="@(Scope switch { "series" => "Save series policies", "night" => "Save night policies", _ => "Save policies" })"
+    <SaveBar Changes="@Changes"
              PageName="Policies" Save="Save" OnCancel="Cancel" />
 }
 

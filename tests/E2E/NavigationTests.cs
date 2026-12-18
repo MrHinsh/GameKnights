@@ -15,10 +15,11 @@ public class NavigationTests(RunningApp app)
     private static readonly (string Name, string Path, string Heading)[] OrganiseItems =
     [
         ("Organise", "/organiser", ""),
-        ("Nights and series", "/organiser/nights", ""),
+        ("Night control", "/organiser/nights", ""),
+        ("Series", "/organiser/series", ""),
         ("Build tables", "/organiser/build-tables", ""),
         ("Members", "/organiser/members", "Members"),
-        ("Policies", "/organiser/placement-rules", ""),
+        ("Policies", "/organiser/policies", ""),
         ("Club settings", "/organiser/club", ""),
         ("Audit trail", "/organiser/audit", ""),
     ];

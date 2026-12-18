@@ -108,7 +108,7 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // The save bar shows only when something differs from what is saved (board S1).
         if (await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).IsVisibleAsync())
         {
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save club settings" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
         }
         await page.ReloadAsync();

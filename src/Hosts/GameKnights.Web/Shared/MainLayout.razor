@@ -118,14 +118,15 @@
 </AuthorizeView>
 
 @code {
-    // The Organise side menu (layout C): Policies is the placement rules page (NM-16).
+    // The Organise side menu, in pages.md's names and order (shared/data.js organiseMenu).
     private static readonly (string Name, string Href)[] OrganiseItems =
     [
         ("Organise", "/organiser"),
-        ("Nights and series", "/organiser/nights"),
+        ("Night control", "/organiser/nights"),
+        ("Series", "/organiser/series"),
         ("Build tables", "/organiser/build-tables"),
         ("Members", "/organiser/members"),
-        ("Policies", "/organiser/placement-rules"),
+        ("Policies", "/organiser/policies"),
         ("Club settings", "/organiser/club"),
         ("Audit trail", "/organiser/audit"),
     ];
@@ -179,10 +180,9 @@
     private bool OnPastNights => Path == "/past-nights" || Path.StartsWith("/past-nights/", StringComparison.Ordinal);
     private bool OnCollection => Path == "/collection";
 
-    // "Nights and series" covers the series pages too (board Series: "Organise › Nights and series", #51).
+    // New night (/organiser/nights/new) sits under Night control.
     private bool Under(string href) => href == "/organiser" ? Path == href
-        : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal)
-          || (href == "/organiser/nights" && (Path == "/organiser/series" || Path.StartsWith("/organiser/series/", StringComparison.Ordinal)));
+        : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal);
 
     protected override async Task OnInitializedAsync()
     {

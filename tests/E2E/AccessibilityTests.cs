@@ -122,7 +122,7 @@ public class AccessibilityTests(AccessibilityApp app)
         "/past-nights", "/past-nights/{past}", "/stats", "{link}", "{night}", "{night}/tables", "{picks}",
         "/organiser", "/organiser/audit", "/organiser/build-tables", "/organiser/club", "/organiser/members",
         "/organiser/nights", "/organiser/nights/new", "/organiser/nights/{id}/policies", "/organiser/nights/{id}/print",
-        "/organiser/placement-rules", "/organiser/seating", "/organiser/series", "/organiser/series/{series}/policies",
+        "/organiser/policies", "/organiser/seating", "/organiser/series", "/organiser/series/{series}/policies",
         "/admin/backups", "/admin/email", "/admin/export", "/admin/import", "/admin/people", "/admin/theme",
     ];
 

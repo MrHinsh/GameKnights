@@ -122,9 +122,9 @@ public class ParityTests
 
         // Seating
         new("Seating", "See where I am sitting", ["GetMyTableAsync", "GetNightAsync"], TablesPage, ["where_am_i_sitting"]),
-        new("Seating", "Organiser: turn the club's policies on or off and order them", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/placement-rules", ["get_policies", "set_policies"]),
-        new("Seating", "Organiser: change a policy's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/placement-rules", ["set_placement_rule_settings"]),
-        new("Seating", "Organiser: keep two people apart", ["AddKeepApartPairAsync", "RemoveKeepApartPairAsync"], "/organiser/placement-rules", ["add_keep_apart_pair", "remove_keep_apart_pair"]),
+        new("Seating", "Organiser: turn the club's policies on or off and order them", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/policies", ["get_policies", "set_policies"]),
+        new("Seating", "Organiser: change a policy's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/policies", ["set_placement_rule_settings"]),
+        new("Seating", "Organiser: keep two people apart", ["AddKeepApartPairAsync", "RemoveKeepApartPairAsync"], "/organiser/policies", ["add_keep_apart_pair", "remove_keep_apart_pair"]),
         new("Seating", "Organiser: a series' policies differ from the club's", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/series/{SeriesId:guid}/policies", ["get_policies", "set_policies"]),
         new("Seating", "Organiser: a night's policies differ, before or after it opens", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/nights/{NightId:guid}/policies", ["get_policies", "set_policies"]),
         new("Seating", "Organiser: change one night's placement rules", ["GetPlacementRulesAsync", "SetPlacementRulesAsync", "ClearNightPlacementRulesAsync"], BuildTables, ["get_placement_rules", "set_placement_rules", "clear_night_placement_rules"]),

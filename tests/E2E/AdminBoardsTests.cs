@@ -32,7 +32,7 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(bar).ToBeHiddenAsync();
 
         await pick.Locator(".adm-theme:not(:has(.adm-pill-current)) input").CheckAsync();
-        await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeEnabledAsync();
+        await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeEnabledAsync();
         await Assertions.Expect(pick.Locator(".changed-mark")).ToHaveCountAsync(1);
         await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(bar).ToBeHiddenAsync();
@@ -92,7 +92,7 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // Board S1: the save bar is the only Save, hidden until something changes.
         await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();
         await account.GetByLabel("Port", new() { Exact = false }).FillAsync("2525");
-        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save email setup" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();
 

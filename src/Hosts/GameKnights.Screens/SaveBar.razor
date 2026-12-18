@@ -4,7 +4,7 @@
     The save bar (lexicon: save bar, board S1, docs/design-canvas/shared/SaveBar.dc.html): the one place a form saves
     from. Hidden until something changes, then "n unsaved changes" with Cancel and Save, sticky at the bottom of the form.
     Save shows "Saved ✓" for a moment and hides; a failure keeps the bar open with the reason. Leaving with unsaved
-    changes (a menu link, a tab or the browser's back) asks first: Save and leave, Leave without saving, or Stay.
+    changes (a menu link, a tab or the browser's back) asks "Leave without saving?" with Cancel and Leave.
 *@
 <div class="@BarClass" role="region" aria-label="Unsaved changes"
      data-dirty="@(Changes > 0 ? "true" : "false")" inert="@(Visible ? null : true)">
@@ -13,16 +13,17 @@
     {
         <span class="save-bar-actions">
             <button type="button" class="save-bar-cancel" disabled="@saving" @onclick="CancelAsync">Cancel</button>
-            <button type="button" class="save-bar-save" disabled="@saving" aria-busy="@(saving ? "true" : null)" @onclick="SaveAsync">@SaveLabel</button>
+            <button type="button" class="save-bar-save" disabled="@saving" aria-busy="@(saving ? "true" : null)" @onclick="SaveAsync">Save</button>
         </span>
     }
 </div>
 <dialog @ref="dialog" class="save-bar-leave" aria-modal="true" aria-labelledby="@titleId">
     <strong id="@titleId" class="save-bar-leave-title">Leave without saving?</strong>
-    <p class="save-bar-leave-note">You have unsaved changes to @PageName.</p>
-    <button type="button" class="save-bar-save" disabled="@saving" @onclick="SaveAndLeaveAsync">Save and leave</button>
-    <button type="button" class="save-bar-quiet" disabled="@saving" @onclick="LeaveAsync">Leave without saving</button>
-    <button type="button" class="save-bar-quiet" @onclick="StayAsync" autofocus>Stay</button>
+    <p class="save-bar-leave-note">Changes you made may not be saved.</p>
+    <span class="save-bar-leave-actions">
+        <button type="button" class="save-bar-quiet" @onclick="StayAsync" autofocus>Cancel</button>
+        <button type="button" class="save-bar-leave-go" @onclick="LeaveAsync">Leave</button>
+    </span>
 </dialog>
 
 @code {
@@ -40,8 +41,6 @@
 
     /// <summary>How many settings differ from what is saved; the bar shows only while this is above 0.</summary>
     [Parameter] public int Changes { get; set; }
-    /// <summary>The Save button's words, as the board draws them for the page ("Save policies", "Save").</summary>
-    [Parameter] public string SaveLabel { get; set; } = "Save";
     /// <summary>The page's name in "You have unsaved changes to …".</summary>
     [Parameter, EditorRequired] public string PageName { get; set; } = "";
     /// <summary>Saves everything changed on the page in one go; returns null when saved, or why it failed.</summary>
@@ -168,16 +167,6 @@
         await CancelAsync();
         await CloseDialogAsync();
         await GoAsync();
-    }
-
-    private async Task SaveAndLeaveAsync()
-    {
-        var saved = await RunSaveAsync();
-        await CloseDialogAsync();
-        if (saved)
-        {
-            await GoAsync();
-        }
     }
 
     private async Task GoAsync()

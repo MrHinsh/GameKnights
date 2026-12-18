@@ -18,7 +18,7 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     [InlineData(375, 812)]
     public async Task Club_policies_show_as_drawn(int width, int height)
     {
-        var page = await app.OrganiserAtAsync("/organiser/placement-rules", "/organiser/placement-rules");
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
         await page.SetViewportSizeAsync(width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Club policies");
@@ -32,7 +32,7 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         // Board S1: no Save at the end; the save bar is the only Save, hidden until something changes.
         await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save policies" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToHaveCountAsync(0);
 
         var wider = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > window.innerWidth + 1");
         Assert.False(wider, "The page scrolls sideways.");
@@ -40,7 +40,7 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     }
 
     [Theory]
-    [InlineData("/organiser/placement-rules")]
+    [InlineData("/organiser/policies")]
     [InlineData("night")]
     public async Task A_weight_limit_changed_while_its_policy_is_off_is_saved(string where)
     {
@@ -57,7 +57,7 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await heavy.SetCheckedAsync(false);
         var limit = page.GetByLabel("Weight limit (BGG)");
         await limit.FillAsync(where == "night" ? "3.1" : "3.6");
-        await page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Save .*policies$") }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
 
         await page.ReloadAsync();
@@ -78,14 +78,14 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         }
 
         // The club has Keep-apart on.
-        var page = await app.OrganiserAtAsync("/organiser/placement-rules", "/organiser/placement-rules");
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
         await page.SetViewportSizeAsync(width, height);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         var club = page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First;
         if (!await club.IsCheckedAsync())
         {
             await club.SetCheckedAsync(true);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
         }
 
@@ -97,7 +97,7 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         {
             // The save bar shows only when there is something to save (board S1).
             await forNight.SetCheckedAsync(false);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save night policies" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
         }
         await page.ReloadAsync(); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -106,12 +106,12 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Shot(page, $"policies-night-{width}.png");
 
         // A later club change leaves the night as it is.
-        await page.GotoAsync(new Uri(new Uri(page.Url), "/organiser/placement-rules").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await page.GotoAsync(new Uri(new Uri(page.Url), "/organiser/policies").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(false);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
         await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(true);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save policies" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
         await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();

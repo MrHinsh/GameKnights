@@ -70,7 +70,6 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var html = System.Net.WebUtility.HtmlDecode(await r.RenderAsync<SaveBar>(new Dictionary<string, object?>
         {
             [nameof(SaveBar.Changes)] = changes,
-            [nameof(SaveBar.SaveLabel)] = "Save policies",
             [nameof(SaveBar.PageName)] = "Policies",
         }));
 
@@ -78,13 +77,12 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         Assert.Equal(shown, html.Contains("class=\"save-bar show\""));
         Assert.Contains("role=\"region\" aria-label=\"Unsaved changes\"", html);
         Assert.Contains(">Cancel</button>", html);
-        Assert.Contains(">Save policies</button>", html);
+        Assert.Contains(">Save</button>", html);
         Assert.DoesNotContain("Discard", html);
         Assert.Contains("Leave without saving?", html);
-        Assert.Contains("You have unsaved changes to Policies.", html);
-        Assert.Contains(">Save and leave</button>", html);
-        Assert.Contains(">Leave without saving</button>", html);
-        Assert.Contains(">Stay</button>", html);
+        Assert.Contains("Changes you made may not be saved.", html);
+        Assert.Contains(">Leave</button>", html);
+        Assert.DoesNotContain("Save and leave", html);
     }
 
     [Theory]

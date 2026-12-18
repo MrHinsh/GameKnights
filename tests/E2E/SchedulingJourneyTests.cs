@@ -216,7 +216,7 @@ public class SeriesJourneyTests(RunningApp app)
             await page.GetByLabel("Starts").FillAsync("19:00");
             await page.GetByLabel("First night").FillAsync(first.ToString("yyyy-MM-dd"));
             await Assertions.Expect(page.GetByText("every Wednesday from")).ToBeVisibleAsync();
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save series" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
 
             var row = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Wednesday games" });
             await Assertions.Expect(row).ToContainTextAsync(first.ToString("dddd d MMMM"));

@@ -25,7 +25,7 @@ public class BackupsJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(schedule.GetByLabel("How often")).ToBeVisibleAsync();
         await Assertions.Expect(schedule.GetByLabel("Keep for (days)")).ToBeVisibleAsync();
         await Assertions.Expect(schedule).ToContainTextAsync(new Regex(@"Next backup: \w+day \d+ \w+, \d\d:\d\d\. Backups older than \d+ days are removed\."));
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save schedule" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToHaveCountAsync(0);
 
         var list = page.GetByRole(AriaRole.Region, new() { Name = "Backups", Exact = true });
         var taken = list.GetByRole(AriaRole.Row).Filter(new() { HasText = "Taken by Alex Organiser" });
@@ -98,7 +98,7 @@ public class BackupsJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await schedule.GetByLabel("How often").SelectOptionAsync("Weekly");
         await schedule.Locator("#bk-day").SelectOptionAsync("Thursday");
         await schedule.Locator("#bk-keep").FillAsync("21");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save schedule" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
 
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Schedule saved.");
         await Assertions.Expect(schedule).ToContainTextAsync(new Regex(@"Next backup: Thursday \d+ \w+, \d\d:\d\d"));
