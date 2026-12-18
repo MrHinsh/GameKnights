@@ -252,19 +252,28 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         await ShotAsync(page, shot);
 
         // The night keeps both choices.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("night="));
-        var id = Guid.Parse(page.Url[(page.Url.IndexOf("night=", StringComparison.Ordinal) + 6)..][..36]);
         using var scope = app.Services.CreateScope();
-        var ct = TestContext.Current.CancellationToken;
-        var night = await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>()
-            .GetAsync(new GameKnights.SharedKernel.GameNightId(id), ct);
-        Assert.Equal("Democracy", night!.SelectionMode);
-        Assert.Equal("Borda", night.TableBuilding);
-
-        // Put the sample club back.
-        var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
-        await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>().CancelAsync(night.Id, organiser, ct);
+        var nights = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>();
+        try
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("night="));
+            var id = Guid.Parse(page.Url[(page.Url.IndexOf("night=", StringComparison.Ordinal) + 6)..][..36]);
+            var night = await nights.GetAsync(new GameKnights.SharedKernel.GameNightId(id), TestContext.Current.CancellationToken);
+            Assert.Equal("Democracy", night!.SelectionMode);
+            Assert.Equal("Borda", night.TableBuilding);
+        }
+        finally
+        {
+            // Put the sample club back even when a step fails: cancel the night this test made, if it was made.
+            var ct = CancellationToken.None;
+            var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+            foreach (var made in (await nights.GetUpcomingAsync(ct)).Where(n => n.Name == $"Festive games night {width}"))
+            {
+                await schedule.CancelAsync(made.Id, organiser, ct);
+            }
+        }
     }
 
     [Theory]
