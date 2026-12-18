@@ -249,13 +249,19 @@ public sealed class LibraryAtSizeTests : IDisposable
     {
         // The waits between tries are a minute each on a controllable clock: the test moves the clock, not real time.
         var clock = NewClock();
+        // Each retry waits RetryDelay x its number on that clock: 1 + 2 minutes here, 1 + 2 + ... + Retries when always queued.
         var recovering = new BggReplies(HttpStatusCode.Accepted, HttpStatusCode.TooManyRequests);
+        var started = clock.GetUtcNow();
         Assert.Equal("Azul", (await OnClockAsync(clock, Bgg(recovering, clock, TimeSpan.FromMinutes(1)).GetManyAsync([230802], Ct))).Single().Name);
         Assert.Equal(3, recovering.Requests);
+        Assert.True(clock.GetUtcNow() - started >= TimeSpan.FromMinutes(1 + 2), $"BGG was retried after {clock.GetUtcNow() - started}, without its delay.");
 
         var stuck = new BggReplies { AlwaysQueued = true };
+        var retries = new BggOptions().Retries;
+        started = clock.GetUtcNow();
         await Assert.ThrowsAsync<HttpRequestException>(() => OnClockAsync(clock, Bgg(stuck, clock, TimeSpan.FromMinutes(1)).GetManyAsync([230802], Ct)));
-        Assert.Equal(new BggOptions().Retries + 1, stuck.Requests);
+        Assert.Equal(retries + 1, stuck.Requests);
+        Assert.True(clock.GetUtcNow() - started >= TimeSpan.FromMinutes(retries * (retries + 1) / 2), $"BGG gave up after {clock.GetUtcNow() - started}, without its delays.");
     }
 
     /// <summary>Moves the controllable clock on a minute at a time until the call finishes.</summary>
