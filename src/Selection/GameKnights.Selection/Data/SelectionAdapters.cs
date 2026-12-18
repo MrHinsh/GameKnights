@@ -228,10 +228,11 @@ public static class SelectionModule
         // #117: the club's default selection mode is Selection's, copied from Membership first.
         services.AddScoped<ISetClubSelectionDefaults, SetClubSelectionDefaults>();
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, CopyClubSelectionDefaults>();
+        // #120 FR-006: a nomination pending from the old code still signs its host up.
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, RaisePendingHostNominated>();
         services.AddScoped<IMergeRecords<Ballot>>(sp => new MergeRecords<Ballot>(sp.GetRequiredService<SelectionDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedSelection>();
         services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedSelection>();
-        services.AddScoped<IDomainEventHandler<GamesOffered>, SignUpNominatingHost>();
         return services;
     }
 }

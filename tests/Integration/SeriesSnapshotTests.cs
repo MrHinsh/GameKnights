@@ -84,6 +84,7 @@ public class SeriesSnapshotTests(SeriesSnapshotTests.App app) : IClassFixture<Se
         // Read what was stored when the night opened; never take one here, or a missing snapshot would go unnoticed.
         var s = await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct);
         Assert.NotNull(s);
+        // Since #117 a new night's points are Seating's, so Selection's copy is empty; either way it must not change.
         return (s.Mode, s.PointsFirst, s.PointsSecond, s.PointsThird, s.PointsOk);
     }
 }

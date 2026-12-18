@@ -30,7 +30,7 @@ ${GK.parentEyebrow('Policies')}<h1 class="gk-h1">${x.t}</h1><p class="gk-muted" 
 ${x.r ? `<div><button type="button" class="gk-btn">${x.r}</button></div>` : ''}`; };
 const desk = key => GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Policies', saveBar: true, body: body(key) });
 const ph = key => GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Policies', tall: true, saveBar: true, body: body(key) });
-GK.board({
+GK.board({ help: 'policies',
   page: 'Policies',
   isNew: true,
   title: 'Policies',

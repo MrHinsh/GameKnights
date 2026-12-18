@@ -1,0 +1,19 @@
+{{ define "body" }}
+<div class="ds-wrap">
+  {{ partial "side.html" . }}
+  <main>
+    {{ partial "crumbs.html" . }}
+    {{- $html := .Content -}}
+    {{- if eq .File.ContentBaseName "pages" -}}
+      {{- /* On the page hierarchy, each page's name links to its board (the board whose canvas.json title is that name). */ -}}
+      {{- range $file, $b := site.Data.canvas.boards -}}
+        {{- with $b.title | replaceRE ` \((signed in|on a phone)\)$` "" -}}
+          {{- $href := printf "design-canvas/%s" $file | relURL -}}
+          {{- $html = replaceRE (printf `<td>(\*\*)?%s(\*\*)?</td>` (. | strings.ReplaceRE `([.()+?*\[\]])` `\$1`)) (printf `<td><a href="%s">%s</a></td>` $href .) $html -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    <article class="ds-doc">{{ $html | safeHTML }}</article>
+  </main>
+</div>
+{{ end }}

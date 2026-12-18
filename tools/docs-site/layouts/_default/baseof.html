@@ -14,7 +14,8 @@
   .ds-bar a:hover, .ds-bar a[aria-current] { color: var(--bar-accent); }
   .ds-brand { font-family: var(--font-head); font-size: 20px; margin-right: auto; }
   .ds-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; }
-  .ds-wrap.ds-full { display: block; }
+  .ds-wrap.ds-full, .ds-wrap:not(:has(> .ds-side)) { display: block; max-width: 960px; }
+  .ds-wrap.ds-full { max-width: 1200px; }
   .ds-wrap > main { display: block; width: auto; max-width: none; margin: 0; padding: 0; min-width: 0; }
   .ds-side { font-size: 14px; position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
   .ds-side h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted); margin: 0 0 8px; }
@@ -22,9 +23,15 @@
   .ds-side li a { display: block; padding: 4px 8px; border-radius: 6px; text-decoration: none; }
   .ds-side li a[aria-current] { background: var(--surface-2); color: var(--ink); font-weight: 600; }
   .ds-side ul ul, .ds-tree ul ul { margin: 2px 0 6px 12px; border-left: 1px solid var(--line); padding-left: 6px; }
-  .ds-side summary, .ds-tree summary { cursor: pointer; padding: 4px 8px; font-weight: 600; }
+  .ds-side summary, .ds-tree summary { cursor: pointer; padding: 4px 8px; }
+  .ds-side summary a, .ds-tree summary a { display: inline; padding: 0; }
   .ds-tree ul { list-style: none; padding-left: 0; }
   .ds-tree li a { display: inline-block; padding: 3px 8px; }
+  .ds-doc img { max-width: 100%; height: auto; cursor: zoom-in; border-radius: 6px; }
+  .ds-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 100; cursor: zoom-out; }
+  .ds-lightbox[open] { display: flex; }
+  .ds-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .ds-lightbox button { position: absolute; top: 12px; right: 16px; font-size: 28px; background: none; border: 0; color: #fff; cursor: pointer; }
   .ds-crumbs { font-size: 14px; color: var(--ink-muted); margin-bottom: 12px; }
   .ds-doc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 32px; line-height: 1.6; }
   .ds-doc h1, .ds-doc h2, .ds-doc h3 { font-family: var(--font-head); line-height: 1.25; }
@@ -57,6 +64,22 @@
   <a href="https://github.com/MrHinsh/GameKnights">GitHub ↗</a>
 </div></header>
 {{ block "body" . }}{{ end }}
-<footer class="ds-foot">{{ with .File }}<a href="https://github.com/MrHinsh/GameKnights/blob/main/{{ if hasPrefix .Path "feature-specs" }}specs{{ strings.TrimPrefix "feature-specs" .Path }}{{ else }}docs/{{ .Path }}{{ end }}">View the source on GitHub</a>{{ end }}</footer>
+<footer class="ds-foot">{{ with .File }}<a href="https://github.com/MrHinsh/GameKnights/blob/main/{{ $p := .Path | replaceRE `\\` "/" }}{{ if hasPrefix $p "code/" }}src/{{ strings.TrimPrefix "code/" $p }}{{ else if $.IsHome }}README.md{{ else }}docs/{{ $p }}{{ end }}">View the source on GitHub</a>{{ end }}</footer>
+<div class="ds-lightbox" role="dialog" aria-modal="true" aria-label="Image"><button type="button" aria-label="Close">×</button><img alt=""></div>
+<script>
+(() => {
+  const box = document.querySelector('.ds-lightbox'), big = box.querySelector('img');
+  const close = () => box.removeAttribute('open');
+  document.querySelectorAll('.ds-doc img').forEach(img => {
+    if (img.closest('a')) return;
+    img.tabIndex = 0;
+    const open = () => { big.src = img.currentSrc || img.src; big.alt = img.alt; box.setAttribute('open', ''); box.querySelector('button').focus(); };
+    img.addEventListener('click', open);
+    img.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  box.addEventListener('click', close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>
 </body>
 </html>

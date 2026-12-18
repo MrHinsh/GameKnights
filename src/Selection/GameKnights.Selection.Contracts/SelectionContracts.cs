@@ -192,6 +192,12 @@ public sealed record PhaseChanged(GameNightId GameNightId, [property: JsonConver
 
 public sealed record GamesOffered(GameNightId GameNightId, GameId GameId, PersonId Host) : DomainEvent;
 
+/// <summary>
+/// A host nominated a game, raised in the same save as <see cref="GamesOffered"/> (#120). GameNights handles it and
+/// signs the host up for the night, so Selection never writes GameNights' data.
+/// </summary>
+public sealed record HostNominated(GameNightId GameNightId, PersonId Host) : DomainEvent;
+
 /// <summary>An organiser nominated a game for a member (proxy); GamesOffered is raised as well.</summary>
 public sealed record NominatedForMember(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor) : DomainEvent, IAuditableEvent
 {

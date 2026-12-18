@@ -1,0 +1,2 @@
+<img src="{{ partial "resolve.html" (dict "page" .Page "dest" .Destination) | safeURL }}" alt="{{ .Text }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">
+{{- /**/ -}}

@@ -62,47 +62,57 @@ const n2 = i => String(i).padStart(2, '0');
 const RK = ['1st', '2nd', '3rd'];
 const r = (a, b, cls = '') => `<div class="sv-r ${cls}"><span>${a}</span><span>${b || ''}</span></div>`;
 const cmn = (label, text, ed) => `<div class="sv-c">${label}</div><div class="sv-cm${ed ? ' sv-ed' : ''}">${text}</div>`;
-const showAll = n => `<button type="button" class="sv-add" style="height:auto;min-height:44px;padding:10px">Show more · showing 6 of ${n}</button>`;
+const showAll = (k, n) => `<p class="gk-muted gk-small" style="margin:8px 0 0;text-align:center">Showing ${k} of ${n}</p><button type="button" class="sv-add" style="height:auto;min-height:44px;padding:10px">Show more</button>`;
 
 function sheet(o) {
   const me = o.me, hs = o.hosts, at = o.att;
   let h = `<div class="sv-col sv-host"><div class="sv-hd">Nominations<small>Host Nominations Only</small></div><div class="sv-intro">Happy to host this coming ${o.day}? List up to 3 games you'd be eager to bring and teach.<i>Hosting is totally optional – no pressure!</i></div>`;
-  hs.forEach((x, i) => { h += `<div class="sv-card">${r(`Host ${n2(i + 1)}:`, x[0], 'sv-t')}${x[1].map((g, j) => r(`Game ${j + 1}:`, g)).join('')}${cmn('Comments:', x[2])}</div>`; });
+  hs.forEach((x, i) => { h += `<div class="sv-card">${r(`Host ${n2(i + 1)}:`, x[0], 'sv-t')}${x[1].map((g, j) => r(`Game ${j + 1}:`, g)).join('')}</div>`; });
   if (o.nomsOpen && !hs.some(x => x[0] === me)) h += '<button type="button" class="sv-add">Host games</button>';
   h += '</div>';
   let v = `<div class="sv-col sv-vote"><div class="sv-hd">Voting<small>General Sign-up &amp; Voting</small></div><div class="sv-intro">Pick your top 3 from the list of nominations. Open to other games? Tick them under "Also happy to play": it helps muchly with table sorting.</div>`;
   at.slice(0, 6).forEach((x, i) => { const m = x[0] === me;
-    v += `<div class="sv-card${m ? ' sv-mine' : ''}">${m && o.saved ? '<span class="gk-pill gk-ok sv-saved">Saved</span>' : ''}${r(`Attendee ${n2(i + 1)}:`, x[0], 'sv-t')}${x[1].map((g, j) => r(RK[j] + ' Choice:', g || (m ? 'Choose…' : ''), m ? 'sv-ed' + (g ? '' : ' sv-empty') : '')).join('')}${cmn('Also happy to play:', m && !x[2] ? '<span class="sv-ph">Tap to tick other games you\'d play…</span>' : x[2], m)}</div>`; });
-  v += showAll(o.total);
+    v += `<div class="sv-card${m ? ' sv-mine' : ''}">${m && o.saved ? '<span class="gk-pill gk-ok sv-saved">Saved</span>' : ''}${r(`Participant ${n2(i + 1)}:`, x[0], 'sv-t')}${x[1].map((g, j) => r(RK[j] + ' Choice:', g || (m ? 'Choose…' : ''), m ? 'sv-ed' + (g ? '' : ' sv-empty') : '')).join('')}${cmn('Also happy to play:', m && !x[2] ? '<span class="sv-ph">Tap to tick other games you\'d play…</span>' : x[2], m)}</div>`; });
+  v += showAll(Math.min(6, at.length), o.total);
   if (!o.full && !at.some(x => x[0] === me)) v += '<button type="button" class="sv-add">+ Attending this week</button>';
-  v += `<div class="sv-card">${r('Reserves List', '', 'sv-t')}${[1, 2, 3, 4, 5, 6].map(k => r(`Reserve ${k}:`, '')).join('')}</div>${o.full ? '<button type="button" class="sv-add">+ Join the reserves</button>' : ''}</div>`;
+  v += `${o.full ? `<div class="sv-card">${r('Reserves List', '', 'sv-t')}${[1, 2, 3, 4, 5, 6].map(k => r(`Reserve ${k}:`, '')).join('')}</div><button type="button" class="sv-add">+ Join the reserves</button>` : ''}</div>`;
   let t = `<div class="sv-col sv-tabl"><div class="sv-hd">Tables<small>Table Sorting &amp; Announcements</small></div><div class="sv-intro">We'll do our best to match everyone with a game they've shown interest in. Tables appear here once they're published.</div>`;
   for (let i = 1; i <= 3; i++) t += `<div class="sv-card">${r(`Table ${n2(i)}:`, '', 'sv-t')}${[1, 2, 3, 4, 5, 6].map(p => r(`Player ${p}:`, '', p > 4 ? 'sv-dim' : '')).join('')}</div>`;
   t += '</div>';
-  const lk = (txt, desc) => `<div class="sv-lk"><a href="#links">${txt} &gt;&gt;</a></div><p class="sv-ld">${desc}</p>`;
-  const u = `<div class="sv-col sv-links"><div class="sv-hd">Useful links<small>Resources</small></div><div class="sv-intro">Below are links to useful resources you might want to check out.</div>${lk('Nominated Games Info', 'This week\'s nominated games, from Board Game Geek: complexity, play time and rating.')}${lk('YouTube Tutorials', 'Tutorials to help you learn this week\'s tabled games.')}${lk('I\'d Like to Play', 'Add games you\'d like to play in future.')}${lk('Club link - Copy Here', 'Share the club link with friends and family.')}</div>`;
-  return `<div class="sv-sheet"><div class="sv-cols">${(o.voteFirst ? [v, h, t, u] : [h, v, t, u]).join('')}</div></div>`;
+  const lk = (txt, desc, pg) => `<div class="sv-lk">${pg ? `<a href="${GK.href(pg)}">${txt} &gt;&gt;</a>` : `<b>${txt}</b>`}</div><p class="sv-ld">${desc}</p>`;
+  const u = `<div class="sv-col sv-links"><div class="sv-hd">Useful links<small>Resources</small></div><div class="sv-intro">Below are links to useful resources you might want to check out.</div>${lk('Nominated Games Info', 'This week\'s nominated games, from Board Game Geek: complexity, play time and rating: on each game in the popups.')}${lk('YouTube Tutorials', 'Tutorials to help you learn this week\'s tabled games: each game\'s tutorial is on its card in the popups.')}${lk('I\'d Like to Play', 'Add games you\'d like to play in future.')}${lk('Club link - Copy Here', 'Share the club link with friends and family: it is the address of this page.')}</div>`;
+  return `<div class="sv-sheet"><div class="sv-cols">${[h, v, t, u].join('')}</div></div>`;
 }
 
-const sam = SH.attendees.find(x => x[0] === 'Sam')[1];
-const choiceBody = open => `<p class="gk-muted gk-small" style="margin:0">This week's nominations. Choosing one saves it at once.</p><ul class="sv-pick">${noms.map(g => { const i = sam.indexOf(g); return `<li class="${i === open ? 'sv-sel' : i >= 0 ? 'sv-off' : ''}">${g}${i >= 0 && i !== open ? `<small>your ${RK[i]}</small>` : i === open ? '<small>✓</small>' : ''}</li>`; }).join('')}</ul>`;
-const happyBody = `<p class="gk-muted gk-small" style="margin:0">Tick any other nominated games you'd play. Each tick saves at once.</p><ul class="sv-pick">${noms.filter(g => !sam.includes(g)).map(g => `<li><input type="checkbox"${D.sam28.ok.includes(g) ? ' checked' : ''}>${g}</li>`).join('')}</ul>`;
-const meLine = '<div class="sv-me"><span>You\'re <b>Sam</b> · Attendee 05</span><a href="#not-you">Not you?</a></div>';
+const sam = SH.participants.find(x => x[0] === 'Sam')[1];
+/* Tapping one cell opens that one cell's popup, like the sheet's dropdown, in the shared sheet with the shared game card.
+   A Choice cell: "Your 2nd choice", this week's nominations; the one chosen is marked, games in your other choices are greyed. */
+const S28 = D.sam28, mine = [S28.p1, S28.p2, S28.p3];
+const choicePop = (slot, desk) => { const cur = mine[slot], opt = n => { const i = mine.indexOf(n); return GK.gameCard(D.game(n), i >= 0 ? `<button type="button" class="gk-btn" disabled>Your ${RK[i]}</button>` : '<button type="button" class="gk-btn">Choose</button>'); };
+  return GK.sheet('choice', `Your ${RK[slot]} choice`, `<h3 class="gk-section-label" style="margin:0">Chosen</h3><ul class="gk-games">${cur ? GK.gameCard(D.game(cur), `<button type="button" class="gk-btn gk-primary">${RK[slot]} ✓</button><button type="button" class="gk-btn">Clear</button>`) : '<li class="gk-muted gk-small">Nothing chosen yet.</li>'}</ul><h3 class="gk-section-label" style="margin:0">Choose another</h3><p class="gk-muted gk-small" style="margin:0">This week's nominations. Choosing one saves it at once.</p><ul class="gk-games${desk ? ' gk-cols' : ''}">${noms.filter(n => n !== cur).map(opt).join('')}</ul>`, '', true); };
+/* The "Also happy to play" cell: every other nominated game, each with OK, as My picks' OK. */
+const happyPop = desk => GK.sheet('happy', 'Also happy to play', `<p class="gk-muted gk-small" style="margin:0">Tick any other nominated games you'd play. Each saves at once.</p><ul class="gk-games${desk ? ' gk-cols' : ''}">${noms.filter(n => !mine.includes(n)).map(n => GK.gameCard(D.game(n), `<button type="button" class="gk-btn${S28.ok.includes(n) ? ' gk-on' : ''}">OK${S28.ok.includes(n) ? ' ✓' : ''}</button>`)).join('')}</ul>`, '', true);/* Tapping Game 1–3 on your Host card opens the shared game finder (as on Host games) in the shared sheet. */
+const findPop = GK.sheet('find', 'Host games', GK.findGame(true), '', true);
+const meLine = '<div class="sv-me"><span>Signed in as <b>Sam</b> · Participant 05</span></div>';
 const sw = t => `<div class="sv-sw">${t}</div>`;
 const n28 = D.night('2026-12-28'), n31 = D.night('2026-12-31');
 
-const p1 = GK.phone({ who: 'visitor', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ phone: true }) + sw('swipe sideways'),
-  body: sheet({ day: 'Monday', hosts: SH.hosts, att: SH.attendees.filter(x => x[0] !== 'Sam'), total: n28.comingWithoutSam }),
+const p1 = GK.phone({ who: 'visitor', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true,  phone: true }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('swipe sideways'),
+  body: sheet({ day: 'Monday', hosts: SH.hosts, att: SH.participants.filter(x => x[0] !== 'Sam'), total: n28.comingWithoutSam }),
   overlay: GK.joinSheet('typing', true) });
-const p2 = GK.phone({ who: 'sam', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ phone: true, coming: true }) + sw('swipe sideways') + meLine,
-  body: sheet({ day: 'Monday', me: 'Sam', voteFirst: true, hosts: SH.hosts, att: SH.attendees, total: n28.coming }),
-  overlay: GK.sheet('choice', 'Your 2nd choice', choiceBody(1), '', true) });
-const d1 = GK.desktop({ who: 'sam', current: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ coming: true }) + sw('Tap your own cards to fill them in; changes save as you go.') + meLine,
-  body: sheet({ day: 'Monday', me: 'Sam', saved: true, hosts: SH.hosts, att: SH.attendees, total: n28.coming }),
-  overlay: GK.sheet('happy', 'Also happy to play', happyBody, '', true) });
+const p2 = GK.phone({ who: 'sam', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true,  phone: true, coming: true }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('swipe sideways') + meLine,
+  body: sheet({ day: 'Monday', me: 'Sam', hosts: SH.hosts, att: SH.participants, total: n28.coming }),
+  overlay: choicePop(1, false) });
+const d1 = GK.desktop({ who: 'sam', current: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true,  coming: true }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('Tap your own cards to fill them in; changes save as you go.') + meLine,
+  body: sheet({ day: 'Monday', me: 'Sam', saved: true, hosts: SH.hosts, att: SH.participants, total: n28.coming }),
+  overlay: happyPop(true) });
 const h31 = D.games31.reduce((m, g) => { (m[g.host] = m[g.host] || []).push(g.name); return m; }, {});
-const p3 = GK.phone({ who: 'visitor', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ phone: true, night: '2026-12-31' }) + sw('swipe sideways'),
-  body: sheet({ day: 'Thursday', voteFirst: true, full: true, nomsOpen: true, hosts: Object.keys(h31).map(k => [k, [0, 1, 2].map(i => h31[k][i] || ''), '']), att: D.coming31.map(p => [p[0], ['', '', ''], '']), total: n31.coming }) });
+const p3 = GK.phone({ who: 'visitor', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true,  phone: true, night: '2026-12-31' }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('swipe sideways'),
+  body: sheet({ day: 'Thursday', full: true, nomsOpen: true, hosts: Object.keys(h31).map(k => [k, [0, 1, 2].map(i => h31[k][i] || ''), '']), att: D.coming31.map(p => [p[0], ['', '', ''], '']), total: n31.coming }) });
+
+const p4 = GK.phone({ who: 'sam', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true,  phone: true, night: '2026-12-31', coming: true }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('swipe sideways'),
+  body: sheet({ day: 'Thursday', me: 'Sam', full: true, nomsOpen: true, hosts: Object.keys(h31).map(k => [k, [0, 1, 2].map(i => h31[k][i] || ''), '']), att: D.coming31.map(p => [p[0], ['', '', ''], '']), total: n31.coming }),
+  overlay: findPop });
 
 GK.board({
   eyebrow: 'Extension · Selection › Modes › Democracy · a page part of the Night page',
@@ -112,46 +122,40 @@ GK.board({
   rows: [
     { frames: [
       { label: 'Phone 1 · club visitor from the club link · "I\'m coming" tapped with no name', html: p1 },
-      { label: 'Phone 2 · Sam · your card, choosing your 2nd', html: p2 },
-      { label: 'Phone 3 · Thursday 31 December one-off · full · club visitor, no name yet', html: p3 }
+      { label: 'Phone 2 · Sam · tapping your 2nd Choice', html: p2 },
+      { label: 'Phone 3 · Thursday 31 December one-off · full · club visitor, no name yet', html: p3 },
+      { label: 'Phone 4 · Sam · 31 December, nominations open · tapping "Host games" · the shared game finder', html: p4 }
     ], notes: `<h3>The point: replace the Google Sheet with the app</h3><ul>
       <li>The club link goes to the app instead of the Google Sheet. Sheet view makes the move painless: it looks like the sheet, so nobody has to learn anything on day one.</li>
-      <li>Sheet view is a bridge, not a destination. Every Night page → Sheet view switch tells us what the Night page still lacks, so the Night page can be fixed until nobody goes back.</li>
-      <li>Both views run side by side. Each person has a default Democracy view (Sheet view or Night page) on My account; the line at the top of a night switches it too, and the switch is remembered as their default.</li>
-      <li>Democracy nights open in each person's default view, which starts as Sheet view; every other night opens the Night page.</li>
-      <li>Organiser stats show how many people use each view, picks made in each, switches both ways, and the feedback.</li>
-      <li>Feedback is asked when someone switches from the Night page back to Sheet view: one question, "How can we make the app better?", free text, and a tick "It's okay to contact me for more details on my comments." "Just switch" skips it. Switching to the Night page asks nothing.</li>
-      <li>After some weeks, the numbers decide whether Sheet view stays.</li></ul>
+      <li>Sheet view is a view only: the same night, the same data and the same actions as the Night page, laid out differently. It adds no new data, no setting and nothing counted.</li>
+      <li>Each person has their own Democracy view, Sheet view or Night page, on ${GK.a('My account')}. It is personal only: nobody else's view changes. Everyone starts on the club's Default view, set by an organiser under Democracy on ${GK.a('Club settings')}: Sheet view, as on the Google Sheet. They try the Night page; if they like it they stay, and if not they switch back.</li><li>A person set to Sheet view gets Sheet view on every Democracy night they open, from Nights or the club link. The line at the top switches it, the same as My account; an organiser can turn that line off on ${GK.a('Club settings')} ("Show the view switch"), and then a member changes their view only on My account. Switching to the Night page asks nothing; switching back to Sheet view asks "How can we make the app better?" first, so we learn what the Night page lacks ("Just switch" skips it). That question is on the Night page, never on the sheet: the sheet has no free text.</li></ul>
       <h3>Laid out like the sheet</h3><ul>
-      <li>Every card is the same size, seven rows, filled or empty, so Host 02, Attendee 02 and Table 02 line up across the columns as on the sheet. Long comments are cut to two lines.</li>
+      <li>Every card is the same size, seven rows, filled or empty, so Host 02, Participant 02 and Table 02 line up across the columns as on the sheet.</li>
+      <li>The columns are the night's phases, in this order on every frame: Nominations, Voting, Tables, Useful links.</li>
       <li>The "Host games" and "+ Attending this week" buttons are a card's size too, standing where the next card goes.</li>
-      <li>Cards never grow to edit: tapping a cell of your own opens a popup (a bottom sheet on a phone, a dialog on desktop) and the cell shows the result.</li></ul>
+      <li>Cards never grow to edit: tapping a cell of your own opens the shared sheet (a bottom sheet on a phone, a dialog on desktop) holding the same shared component the page uses, and the cell shows the result. Nothing in a popup is drawn for Sheet view alone.</li>
+      <li>The Voting column shows the first cards, then "Showing n of N" and "Show more", as every list does.</li></ul>
       <h3>Arriving</h3><ul>
       <li>The club link opens the open night straight away; with none open, ${GK.a('Nights')}.</li>
-      <li>The club link opens Sheet view. "I'm coming" with no name opens the ${GK.a('Join name')} sheet over the page, with Close, as on the Night page (Phone 1): club names suggested as you type, "I'm new" last, a confirm before taking a name.</li>
-      <li>Signing up: "+ Attending this week" at the bottom of the blue column (above Reserves), the same as "Host games" in the gold column. It adds your Attendee card there, outlined in yellow, ready for your choices. With no name on this browser yet, it opens Join name first.</li>
-      <li>On a full night "+ Attending this week" becomes "+ Join the reserves", a card-sized button at the bottom of the blue column, below Reserves, and the hero's "I'm coming" becomes "+ Join the reserves", as on the Night page and Nights cards (Phone 3).</li>
+      <li>"I'm coming" with no name opens the ${GK.a('Join name')} sheet over the page, with Close, as on the Night page (Phone 1): club names suggested as you type, "I'm new" last, a confirm before taking a name.</li>
+      <li>Signing up: "+ Attending this week" at the bottom of the blue column (above Reserves), the same as "Host games" in the gold column. It adds your Participant card there, outlined in yellow, ready for your choices. With no name on this browser yet, it opens Join name first.</li>
+      <li>A night has no sign-up limit unless an organiser sets one. Only then can it fill: on a full night "+ Attending this week" becomes "+ Join the reserves", below Reserves, (Phone 3, the 31 December one-off, limit 16).</li>
       <li>Each button shows only while you have no card in that column and the phase is open.</li>
-      <li>The hero is the Night page's own: date, phase, 42 coming (43 once you're coming: Phone 2 and the desktop), "I'm coming" or "You're coming ✓", then "Pick your games →" and "Host games", in that order. On desktop it is the Night page's desktop hero.</li>
-      <li>The default view is set on ${GK.a('My account')}; the feedback question opens on the ${GK.a('Night page')}, ${GK.a('My picks')} and ${GK.a('Host games')}; view usage is on ${GK.a('Stats')}.</li>
-      <li>Once named, the sheet scrolls to your own cards.</li>
-      <li>"Not you?" clears the name on this browser.</li></ul>
-      <h3>Picking (your Attendee card)</h3><ul>
-      <li>1st, 2nd and 3rd Choice have the sheet's ▾. Tapping one opens a popup of this week's nominations only; a game already in another of your choices is greyed. Choosing saves at once ("Saved").</li>
-      <li>Comments becomes "Also happy to play", on your card and everyone else's: tapping yours opens a popup with a tick for each other nominated game; the card shows the games ticked. These are the OK votes of ${GK.a('My picks')}.</li>
+      <li>The hero is the Night page's shared hero with the facts only: date, venue, phase and 42 coming (43 once Sam is coming: Phone 2 and the desktop). It has no buttons: the sheet's own cards sign you up, take your picks and add your games, so nothing takes you off the sheet.</li>
+      <li>Once named, the sheet scrolls to your own cards. A signed-in person sees "Signed in as Sam · Participant 05"; a name remembered on this browser shows the one remembered-name line, with "Not you?".</li></ul>
+      <h3>Picking (your Participant card)</h3><ul>
+      <li>You never leave Sheet view, and each cell works like the sheet's dropdown: tapping one cell opens that cell only. Your 2nd Choice opens "Your 2nd choice": this week's nominations, the one chosen marked "2nd ✓", games in your other choices greyed ("Your 1st"), "Choose" on the rest. Choosing saves at once and the cell shows it.</li><li>"Also happy to play" opens every other nominated game with OK, the OK of ${GK.a('My picks')}. Each tick saves at once. There is no free text.</li><li>Both are the shared sheet with the shared game card.</li>
       <li>Picking stays open until an organiser closes it; the cells then lose their ▾.</li></ul>
       <h3>Nominating (your Host card)</h3><ul>
-      <li>"Host games" at the bottom of the gold column adds your Host card, while nominations are open. Hosting also signs you up: your Attendee card is added with it, and it can't be removed while you host. Host NN and Attendee NN are the same person, side by side in the same row, as on the sheet: hosts take the first rows of the blue column in host order, everyone else follows. "+ Attending this week" is for everyone else.</li>
-      <li>Game 1–3 open a popup that searches BGG as on ${GK.a('Host games')}; an expansion is added to its game, the sheet's "+".</li>
-      <li>Host comments: free text, as on the sheet.</li></ul>
+      <li>"Host games" at the bottom of the gold column adds your Host card, while nominations are open. Hosting also signs you up: your Participant card is added with it. Host NN and Participant NN are the same person, side by side in the same row: hosts take the first rows of the blue column in host order, everyone else follows.</li>
+      <li>"Host games", or a Game cell of your own Host card, opens the shared sheet with the shared game finder, exactly as on ${GK.a('Host games')} (Phone 4). A Host card has no comment.</li></ul>
       <h3>Locked</h3><ul>
       <li>Everyone else's cards, the Tables column (filled when published) and Useful links.</li>
-      <li>The columns are the night's phases: Nominations, Voting, Tables, Useful links. On Monday 28 December nominations are closed (Robin closed them on Wed 23 Dec), so the Nominations column has no "Host games" card; the hero's "Host games" opens Host games as on the Night page.</li></ul>
-      <h3>Defaults and colours</h3><ul>
-      <li>Everyone starts on Sheet view: the default Democracy view is Sheet for every person until they change it. The club link opens each person's own default.</li>
-      <li>A name-only member's default is kept on the browser until they have an account.</li>
+      <li>On Monday 28 December nominations are closed (Robin closed them on Wed 23 Dec), so the Nominations column has no "Host games" card.</li>
+      <li>Useful links are text only: nothing on the sheet takes you off it.</li><li>On the page itself, the only way off the sheet is "Night page" on the switch at the top. The app's header and phone tabs stay, as on every page.</li></ul>
+      <h3>Colours</h3><ul>
       <li>The sheet's colours are the theme roles: the gold Nominations column is --accent on --accent-ink, the blue Voting column --accent-2 on --accent-2-ink, Tables --surface and Useful links --bar.</li></ul>` },
-    { frames: [{ label: 'Desktop · Sam, signed in · ticking "Also happy to play"', html: d1 }] }
+    { frames: [{ label: 'Desktop · Sam, signed in · tapping your "Also happy to play"', html: d1 }] }
   ]
 });
 }

@@ -230,7 +230,7 @@ public static class MessageText
 }
 
 /// <summary>Everyone registered for a night hears when it is cancelled (FR-010, T072).</summary>
-public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQueries nights) : IDomainEventHandler<GameNightCancelled>
+public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQueries nights) : IDomainEventHandler<GameNightCancelled>, IMessagesPeople
 {
     public async Task HandleAsync(GameNightCancelled e, CancellationToken cancellationToken)
     {
@@ -240,7 +240,7 @@ public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQu
 }
 
 /// <summary>Everyone registered for a night hears when it moves to another date (FR-010, T072).</summary>
-public sealed class TellRegisteredNightMoved(SendMessages send, IGameNightQueries nights) : IDomainEventHandler<GameNightMoved>
+public sealed class TellRegisteredNightMoved(SendMessages send, IGameNightQueries nights) : IDomainEventHandler<GameNightMoved>, IMessagesPeople
 {
     public async Task HandleAsync(GameNightMoved e, CancellationToken cancellationToken)
     {
@@ -253,7 +253,7 @@ public sealed class TellRegisteredNightMoved(SendMessages send, IGameNightQuerie
 /// The message the night's strategy declares for its phase opening, to every account-holding member; a phase with no
 /// declared message sends nothing. Notifications keeps no phase list of its own (#114).
 /// </summary>
-public sealed class TellMembersPhaseOpened(SendMessages send, ISelectionQueries selection) : IDomainEventHandler<PhaseOpened>
+public sealed class TellMembersPhaseOpened(SendMessages send, ISelectionQueries selection) : IDomainEventHandler<PhaseOpened>, IMessagesPeople
 {
     public async Task HandleAsync(PhaseOpened e, CancellationToken cancellationToken)
     {
@@ -270,7 +270,7 @@ public sealed class TellMembersPhaseOpened(SendMessages send, ISelectionQueries 
 /// The "closes soon" message the night's strategy declares for its phase, to every account-holding member: the declared
 /// reminder with the highest number not past the one reached (a first reminder at the least).
 /// </summary>
-public sealed class TellMembersPhaseClosingSoon(SendMessages send, ISelectionQueries selection) : IDomainEventHandler<PhaseClosingSoon>
+public sealed class TellMembersPhaseClosingSoon(SendMessages send, ISelectionQueries selection) : IDomainEventHandler<PhaseClosingSoon>, IMessagesPeople
 {
     public async Task HandleAsync(PhaseClosingSoon e, CancellationToken cancellationToken)
     {
@@ -289,7 +289,7 @@ public sealed class TellMembersPhaseClosingSoon(SendMessages send, ISelectionQue
 /// "Tables published" to everyone seated the first time; "your seat changed" to people moved later. Each
 /// message carries the tutorial link of the person's game when its host gave one (FR-012a, T170).
 /// </summary>
-public sealed class TellSeatedTablesPublished(SendMessages send, ISeatingQueries seating, ISelectionQueries selection) : IDomainEventHandler<TablesPublished>
+public sealed class TellSeatedTablesPublished(SendMessages send, ISeatingQueries seating, ISelectionQueries selection) : IDomainEventHandler<TablesPublished>, IMessagesPeople
 {
     public async Task HandleAsync(TablesPublished e, CancellationToken cancellationToken)
     {

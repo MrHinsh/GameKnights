@@ -28,7 +28,7 @@ const steps = phone => `${warn(phone)}
 const done = `<section class="gk-card" style="box-shadow:0 0 0 2px var(--accent-2)"><h2 class="gk-h2">Imported</h2><p style="margin:0">The file's ${F.people} people, ${F.pastNights} past nights, ${F.gamesOffered} games offered and ${F.publishedTables} tables are now on the site. The file's club settings were not applied.</p>${GK.a('Nights', 'See the nights', ' style="min-height:44px;display:flex;align-items:center;font-weight:600"')}</section>`;
 const dk = body => GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Import', body: `<h1 class="gk-h1">Import</h1>${body}` });
 const ph = body => GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Import')}<h1 class="gk-h1">Import</h1>${body}` });
-GK.board({
+GK.board({ help: 'import',
   page: 'Import',
   title: 'Import',
   intro: 'For system admins.',

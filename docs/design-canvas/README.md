@@ -42,9 +42,8 @@ The folders follow the code's own layout (`src/<Capability>/<Slot>/<Name>/`, see
 [`EXAMPLE-DATA.md`](EXAMPLE-DATA.md) is the one source of every example fact (club, people, nights, games and
 picks); every board uses its values and no others.
 
-`canvas.json` lays the boards out in the same sections, with the titles of this register. Boards
-marked `R..` came from the 2026-12-13 review package; their originals and the unapproved candidates
-of that package are in the archive.
+`canvas.json` lays the boards out in the same sections, with the titles of this register; each board's
+heading is the same title.
 
 Every board is drawn on one shell: it loads the live `app.css` from `src/Hosts/GameKnights.Web/wwwroot`,
 then [`shared/shell.css`](shared/shell.css), [`shared/data.js`](shared/data.js) and
@@ -64,9 +63,9 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | Navigation: header, side menus, phone tabs | `Navigation.dc.html` | Approved by Martin 2026-12-16; the Past nights header link is NEW, tagged on every board |
 | Footer, with "Feedback and issues on GitHub" | `Footer.dc.html` | Approved by Martin 2026-12-16 (#75) |
 | One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Policies, Club settings, My account, Notifications, Theme, Email, Backups, Series); NEW |
-| One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control); NEW |
+| One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control, Import, Backups); NEW |
 | Organiser and admin on a phone | `OrganiserPhone.dc.html` | Approved by Martin 2026-12-16; the pattern only (the phone Organise menu and Admin menu), with the pages that use it; NEW |
-| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Collection), each drawing its filters in its own frames; NEW |
+| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Host games, Collection), each drawing its filters in its own frames; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
@@ -102,7 +101,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; NEW |
+| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; NEW |
 
 ### Core · Seating — `seating/core/`
 

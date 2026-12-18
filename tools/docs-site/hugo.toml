@@ -4,6 +4,7 @@ baseURL = "https://mrhinsh.github.io/GameKnights/"
 title = "GameKnights docs"
 uglyURLs = true
 disablePathToLower = true
+pluralizeListTitles = false
 disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
 
 [markup.goldmark.renderer]
@@ -23,6 +24,9 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
   name = "Guides"
   url = "guides/"
 [[params.nav]]
+  name = "Code"
+  url = "code/"
+[[params.nav]]
   name = "Development"
   url = "development.html"
 
@@ -37,6 +41,11 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
   url = "guides/"
   path = "/guides"
   text = "How to run a club night, and how to host your own copy."
+[[params.home]]
+  name = "Code"
+  url = "code/"
+  path = "/code"
+  text = "How the code is laid out: each module and plug-in's README."
 [[params.home]]
   name = "Development"
   url = "development.html"
@@ -64,6 +73,13 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
     source = "../../docs"
     target = "static"
     files = ["! **/*.md", "! *.md", "! archive/**"]
+  [[module.mounts]]
+    source = "../../src"
+    target = "content/code"
+    files = ["**/*.md", "*.md", "! **/bin/**", "! **/obj/**", "! **/node_modules/**", "! **/wwwroot/lib/**"]
+  [[module.mounts]]
+    source = "../../README.md"
+    target = "content/_index.md"
   [[module.mounts]]
     source = "../../src/Hosts/GameKnights.Web/wwwroot"
     target = "static/wwwroot"

@@ -28,7 +28,7 @@ GK.board({
   intro: 'One name field: as you type, names already in the club are suggested, and the last line is always "I\'m new: join as …". The one name step everywhere: the Night page, Nights and Sheet view open this sheet when "I\'m coming" is tapped with no name in this browser.',
   rows: [{ frames: [
     { label: 'Night page · "I\'m coming" tapped with no name · club visitor · phone', html: GK.phone({ who: 'visitor', tab: 'Nights', before: before(false), body: '', overlay: GK.sheet('join', 'Join name', field, '', true) }) },
-    { label: 'After "That\'s me" · what the sheet shows · phone', html: GK.phone({ who: 'visitor', tab: 'Nights', before: before(true), body: '', overlay: GK.joinSheet('welcome', true) }) },
+    { label: 'After "That\'s me" · what the sheet shows · phone', html: GK.phone({ who: 'visitorNamed', tab: 'Nights', before: before(true), body: '', overlay: GK.joinSheet('welcome', true) }) },
     { label: 'Night page · "I\'m coming" tapped with no name · club visitor · desktop', html: GK.desktop({ who: 'visitor', current: 'Nights', before: GK.viewLine('Night page') + GK.signInLine() + GK.hero({ coming: false }), body: '', overlay: GK.joinSheet('typing', true) }) }
   ], notes: `<h3>How it works</h3><ul>
     <li><b>One field.</b> After 2 letters it lists up to 5 club names that start with what's typed (first name or surname), each with when that person last came, so two Sams can be told apart.</li>

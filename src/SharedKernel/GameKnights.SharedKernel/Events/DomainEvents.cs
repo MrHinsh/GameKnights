@@ -84,3 +84,10 @@ public interface IDomainEventHandler<in TEvent> where TEvent : IDomainEvent
 {
     Task HandleAsync(TEvent domainEvent, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Marks a handler whose effect leaves the app: an email, a push message, a post (#120 FR-008). When a backup is
+/// restored, its pending messages stay pending so every other handler still runs, but each handler marked so is
+/// recorded as having handled them: the site already told people before the restore, so nobody is told twice.
+/// </summary>
+public interface IMessagesPeople;

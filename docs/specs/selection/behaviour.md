@@ -6,7 +6,8 @@ a Democracy night runs.
 ## A Democracy night
 
 1. The night opens and the host call starts.
-2. Members nominate the games they will bring. Nominating makes a person a host and signs them up.
+2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
+   `HostNominated` with the nomination, and GameNights signs the host up (#120).
 3. The host call closes (by hand, or on its schedule) and voting opens.
 4. Participants rank the games they want and may mark others OK or "Not for me".
 5. Voting closes. The ballots are kept; nothing is scored here.

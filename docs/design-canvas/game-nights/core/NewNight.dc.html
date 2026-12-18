@@ -17,12 +17,12 @@ const D = GK.D, n = D.night('2026-12-31');
 const f = (label, inner, w, help) => `<label class="gk-field" style="flex:1 1 ${w || 200}px">${label}${inner}${help ? `<span class="gk-muted gk-small" style="font-weight:400">${help}</span>` : ''}</label>`;
 const inp = (v, ph) => `<input class="gk-input" value="${v}"${ph ? ` placeholder="${ph}"` : ''}>`;
 const body = `${GK.backToParent('New night')}<div>${GK.parentEyebrow('New night')}<h1 class="gk-h1">New night</h1></div>
-${GK.helpCard('Help', 'A single night that isn\'t part of a series. It shows up on the club link like any other night.')}
+${GK.helpCard('New night', 'A single night that isn\'t part of a series. It shows up on the club link like any other night.')}
 <section class="gk-card"><h2 class="gk-h2">The night</h2>
 ${f('Name (optional)', inp('', 'One-off'))}
 <div class="gk-line" style="align-items:flex-end">${f('Date', inp(n.day + ' ' + n.date))}${f('Starts', inp('18:30'), 120)}${f('Ends', inp('22:30'), 120)}</div>
 ${f('Venue', inp(n.venue + ', Glasgow'))}
-<div class="gk-line" style="align-items:flex-start">${f('Selection mode', '<select class="gk-select"><option>Democracy: everyone ranks their top 3</option></select>')}${f('Table building', '<select class="gk-select"><option>By hand</option><option>Points (Borda)</option><option>Runoff (STV)</option></select>', 200, "Starts from the club's choice in Club settings: By hand.")}${f('Attendee limit', inp(n.limit), 160, 'Empty means no limit. At the limit the night shows "Full" and offers "+ Join the reserves".')}</div>
+<div class="gk-line" style="align-items:flex-start">${f('Selection mode', '<select class="gk-select"><option>Democracy: everyone ranks their top 3</option></select>')}${f('Table building', '<select class="gk-select"><option>By hand</option><option>Points (Borda)</option><option>Runoff (STV)</option></select>', 200, "Starts from the club's choice in Club settings: By hand.")}${f('Participant limit', inp(n.limit), 160, 'Empty means no limit. At the limit the night shows "Full" and offers "+ Join the reserves".')}</div>
 <p class="gk-muted gk-small" style="margin:0">The night opens with Nominations open. Each phase stays open until an organiser closes it in Night control.</p>
 <div class="gk-line"><button type="button" class="gk-btn gk-primary">Create night</button><a class="gk-btn gk-ghost" href="${GK.href('Night control')}">Cancel</a></div></section>`;
 GK.board({

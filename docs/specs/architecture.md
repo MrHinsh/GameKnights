@@ -57,7 +57,9 @@ Each capability folder, `src/<Capability>/`, holds:
 `tests/Architecture` fails the build when a boundary is crossed:
 
 - `BoundaryTests`: Domain depends on no other layer; Domain, Application and Contracts stay free of frameworks;
-  Contracts depend only on the SharedKernel; a capability reaches another only through its Contracts; strategies
+  Contracts depend only on the SharedKernel; a capability reaches another only through its Contracts, and reads only
+  capabilities before it in the query order; it may handle a later capability's domain events, and uses nothing else
+  from it (GameNights handles Selection's `HostNominated`, #120); strategies
   reference only their capability's Contracts and the SharedKernel; only hosts reference strategies; front ends
   reference only Contracts, the SharedKernel, the API client and Screens; Screens references only the API client.
 - `ArchitectureStyleTests`: the Screaming, Hexagonal and Modular Monolith checks (the source tree is the club's
@@ -126,7 +128,13 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   only fills empty values, so a second run changes nothing, and it writes only its own capability's data, reading
   others through their query contracts: `FillNightTableBuilding` and `FreezeOpenNightPolicies` (Seating), and the
   copy-first steps of #117 (`CopyClubTableBuildingDefaults` in Seating, `CopyClubSelectionDefaults` in Selection,
-  `CopyClubPhaseSchedule` in GameNights), which copy each value from Membership's club settings once.
+  `CopyClubPhaseSchedule` in GameNights), which copy each value from Membership's club settings once. Selection's
+  internal step for #120 adds `HostNominated` to its own outbox for each pending `GamesOffered` saved by the older
+  version, so its host is still signed up.
+- **Restore keeps pending messages (#120):** a restored backup's pending outbox messages stay pending, and the upgrade
+  steps run while they are, so every handler that changes the club's data still runs after the restore. Only handlers
+  marked `IMessagesPeople` (SharedKernel: their effect leaves the app, such as the Notifications emails and pushes)
+  are recorded in their own inbox as having handled them, since the site told people after the backup was taken.
 - **Club defaults have owners (#117):** Seating holds the club's points per rank, default table building strategy
   and newcomer nights (`ClubTableBuildingDefaults`); Selection the default selection mode (`ClubSelectionDefaults`);
   GameNights the phase schedule (`ClubPhaseSchedule`). Each owner has a query and a set use case; Club defaults

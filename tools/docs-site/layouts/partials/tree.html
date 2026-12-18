@@ -1,18 +1,29 @@
-{{- /* A folder tree. Context: dict "pages" (all pages under the root), "dir" (this folder, "/"-separated with a trailing slash), "cur" (the current page or nil). */ -}}
+{{- /* A folder tree. Context: dict "pages" (all pages under the root), "dir" (this folder, "/"-separated with a trailing slash), "cur" (the current page, or false).
+     A folder is shown by its README: the folder's name links to it. A folder with nothing but a README is a plain link; otherwise it opens to show its other pages and folders. */ -}}
 {{- $dir := .dir -}}{{- $cur := .cur -}}{{- $all := .pages -}}
 {{- $here := slice -}}{{- $subs := slice -}}
 {{- range $all -}}
   {{- $d := .File.Dir | replaceRE `\\` "/" -}}
-  {{- if eq $d $dir -}}{{- $here = $here | append . -}}
+  {{- if eq $d $dir -}}{{- if ne (lower .File.ContentBaseName) "readme" }}{{ $here = $here | append . }}{{ end -}}
   {{- else if hasPrefix $d $dir -}}{{- $subs = $subs | append (index (split (strings.TrimPrefix $dir $d) "/") 0) -}}{{- end -}}
 {{- end -}}
 <ul>
 {{- range sort $here "File.Path" -}}
-  {{- $readme := eq (lower .File.ContentBaseName) "readme" -}}
-  <li><a href="{{ .RelPermalink }}"{{ if and $cur (eq .RelPermalink $cur.RelPermalink) }} aria-current="page"{{ end }}>{{ if $readme }}Overview{{ else }}{{ partial "title.html" . }}{{ end }}</a></li>
+  <li><a href="{{ .RelPermalink }}"{{ if and $cur (eq .RelPermalink $cur.RelPermalink) }} aria-current="page"{{ end }}>{{ partial "title.html" . }}</a></li>
 {{- end -}}
 {{- range uniq (sort $subs) -}}
-  <li><details{{ if not $cur }} open{{ else if and $cur (hasPrefix ($cur.File.Dir | replaceRE `\\` "/") (printf "%s%s/" $dir .)) }} open{{ end }}><summary>{{ . | replaceRE `[-_]` " " | humanize }}</summary>
-  {{ partial "tree.html" (dict "pages" $all "dir" (printf "%s%s/" $dir .) "cur" $cur) }}</details></li>
+  {{- $sub := printf "%s%s/" $dir . -}}{{- $name := . | replaceRE `[-_]` " " | humanize -}}
+  {{- $readme := false -}}{{- $more := false -}}
+  {{- range $all -}}
+    {{- $d := .File.Dir | replaceRE `\\` "/" -}}
+    {{- if and (eq $d $sub) (eq (lower .File.ContentBaseName) "readme") }}{{ $readme = . }}{{ else if hasPrefix $d $sub }}{{ $more = true }}{{ end -}}
+  {{- end -}}
+  {{- $link := "" -}}{{- with $readme }}{{ $link = printf `<a href="%s"%s>%s</a>` .RelPermalink (cond (and $cur (eq .RelPermalink $cur.RelPermalink)) ` aria-current="page"` "") $name }}{{ else }}{{ $link = $name }}{{ end -}}
+  {{- if $more -}}
+  <li><details{{ if not $cur }} open{{ else if hasPrefix ($cur.File.Dir | replaceRE `\\` "/") $sub }} open{{ end }}><summary>{{ $link | safeHTML }}</summary>
+  {{ partial "tree.html" (dict "pages" $all "dir" $sub "cur" $cur) }}</details></li>
+  {{- else -}}
+  <li>{{ $link | safeHTML }}</li>
+  {{- end -}}
 {{- end -}}
 </ul>

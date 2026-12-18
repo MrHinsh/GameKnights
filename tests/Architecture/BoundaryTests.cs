@@ -1,4 +1,5 @@
 using System.Reflection;
+using GameKnights.SharedKernel.Events;
 using NetArchTest.Rules;
 
 namespace GameKnights.Tests.Architecture;
@@ -199,7 +200,13 @@ public class BoundaryTests
             }
 
             var other = reference["GameKnights.".Length..^".Contracts".Length];
-            Assert.True(Array.IndexOf(Capabilities, other) < position, $"{capability} reads {other}, which comes later in the query order.");
+            // Events go any way; queries go one way. A capability may use a later capability's Contracts only for its domain
+            // events, which it handles; it never reads that capability (constitution, Architecture Rules; design.md:244).
+            if (Array.IndexOf(Capabilities, other) > position)
+            {
+                var used = TypesUsedFrom(AssemblyOf(capability), reference).Where(t => !typeof(IDomainEvent).IsAssignableFrom(t)).ToList();
+                Assert.True(used.Count == 0, $"{capability} reads {other}, which comes later in the query order: {string.Join(", ", used)}. Only its domain events may be used.");
+            }
         }
 
         var otherInternals = Capabilities.Where(c => c != capability)
@@ -209,6 +216,47 @@ public class BoundaryTests
             .ShouldNot().HaveDependencyOnAny(otherInternals)
             .GetResult();
         Assert.True(result.IsSuccessful, $"{capability} uses another capability beyond its Contracts: {Failing(result)}");
+    }
+
+    /// <summary>Every type of <paramref name="contracts"/> that code in <paramref name="assembly"/> names, read from its IL.</summary>
+    private static List<Type> TypesUsedFrom(string assembly, string contracts)
+    {
+        using var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, assembly + ".dll"));
+        var from = Load(contracts);
+        return module.GetTypeReferences()
+            .Where(t => t.Scope.Name == contracts || t.Scope.Name == contracts + ".dll")
+            .Select(t => from.GetType(t.FullName.Replace('/', '+'), throwOnError: true)!)
+            .Distinct()
+            .ToList();
+    }
+
+    /// <summary>
+    /// #120 SC-005: the events-only rule finds a read of a later capability. Selection reads GameNights through its
+    /// query interface; were GameNights later, that would fail the rule, while GameNights' events would not.
+    /// </summary>
+    [Fact]
+    public void A_query_or_use_case_from_a_later_capability_fails_the_events_only_rule()
+    {
+        var used = TypesUsedFrom(AssemblyOf("Selection"), ContractsOf("GameNights"));
+        var reads = used.Where(t => !typeof(IDomainEvent).IsAssignableFrom(t)).Select(t => t.Name).ToList();
+        Assert.Contains("IGameNightQueries", reads);
+        Assert.DoesNotContain("GameNightOpened", reads);
+        Assert.Contains(used, t => t.Name == "GameNightOpened");
+    }
+
+    /// <summary>#120 SC-003, FR-004: GameNights signs the nominating host up; Selection never calls its sign-up.</summary>
+    [Fact]
+    public void Selection_does_not_sign_anyone_up_for_a_night()
+    {
+        var used = TypesUsedFrom(AssemblyOf("Selection"), ContractsOf("GameNights")).Select(t => t.Name).ToList();
+        Assert.DoesNotContain("IRegister", used);
+    }
+
+    /// <summary>#120 FR-007: GameNights uses Selection's Contracts for the HostNominated event only.</summary>
+    [Fact]
+    public void GameNights_uses_Selection_only_for_HostNominated()
+    {
+        Assert.Equal(["HostNominated"], TypesUsedFrom(AssemblyOf("GameNights"), ContractsOf("Selection")).Select(t => t.Name));
     }
 
     [Theory]
