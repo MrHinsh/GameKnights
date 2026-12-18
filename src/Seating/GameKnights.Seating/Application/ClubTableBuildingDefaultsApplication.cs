@@ -48,7 +48,7 @@ internal static class TableBuildingData
     {
         var all = await repo.GetAllAsync(ct);
         var club = Club(all);
-        foreach (var night in await nights.GetOpenAsync(ct))
+        foreach (var night in await nights.GetOpenOrRestorableAsync(ct))
         {
             if (!all.ContainsKey(NightStrategyKey(night.Id)))
             {

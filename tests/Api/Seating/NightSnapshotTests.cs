@@ -271,4 +271,51 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal((first, "7"), (stored[$"night:{night.Value}:table-building"], stored["club:newcomer-nights"]));
         Assert.NotEqual("Stv", first);
     }
+
+    /// <summary>
+    /// #117 review: a series night skipped, then a club default change, then unskipped and read before its opening event
+    /// is delivered, keeps the values in force when it opened.
+    /// </summary>
+    [Fact]
+    public async Task A_skipped_night_unskipped_before_its_opening_event_keeps_the_defaults_it_opened_with()
+    {
+        await UseAsync(async sp =>
+        {
+            var d = await sp.GetRequiredService<ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct);
+            return (await sp.GetRequiredService<ISetClubTableBuildingDefaults>().SetAsync(d with { TableBuilding = "Borda", Points = new PointsPerRank(9, 5, 2, 1) }, app.Alex, Ct)).Value;
+        });
+        await DeliverAsync();
+
+        var first = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(120);
+        var (series, night) = await UseAsync(async sp =>
+        {
+            var schedule = sp.GetRequiredService<IScheduleNights>();
+            var made = await schedule.CreateSeriesAsync(new SeriesRequest("Skip test", first.DayOfWeek, 1, new TimeOnly(19, 0), new TimeOnly(23, 0), null, null, first, null, null), app.Alex, Ct);
+            Assert.True(made.IsSuccess, made.Refusal?.Message);
+            var opened = (await sp.GetRequiredService<IGameNightQueries>().GetOpenAsync(Ct)).Single(n => n.SeriesId == made.Value!.Id);
+            Assert.True((await schedule.SkipAsync(made.Value!.Id, opened.Date, null, app.Alex, Ct)).IsSuccess);
+            return (made.Value!.Id, opened.Id);
+        });
+
+        await UseAsync(async sp =>
+        {
+            var d = await sp.GetRequiredService<ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct);
+            return (await sp.GetRequiredService<ISetClubTableBuildingDefaults>().SetAsync(d with { TableBuilding = "ByHand", Points = new PointsPerRank(1, 1, 1, 1) }, app.Alex, Ct)).Value;
+        });
+        await UseAsync(async sp =>
+        {
+            var date = (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Date;
+            return (await sp.GetRequiredService<IScheduleNights>().UnskipAsync(series, date, app.Alex, Ct)).IsSuccess;
+        });
+
+        async Task<(string, PointsPerRank)> ReadAsync() => await UseAsync(async sp =>
+        {
+            var seating = sp.GetRequiredService<ISeatingQueries>();
+            return (await seating.GetNightTableBuildingAsync(night, Ct), await seating.GetNightOpeningPointsAsync(night, Ct));
+        });
+
+        Assert.Equal(("Borda", new PointsPerRank(9, 5, 2, 1)), await ReadAsync());
+        await DeliverAsync();
+        Assert.Equal(("Borda", new PointsPerRank(9, 5, 2, 1)), await ReadAsync());
+    }
 }
