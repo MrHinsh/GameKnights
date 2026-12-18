@@ -40,20 +40,28 @@ public static class GameNightsApi
         api.MapDelete("/series/{id:guid}/skipped/{date}", (Guid id, DateOnly date, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
             As(me, o => s.UnskipAsync(id, date, o, ct)));
 
-        api.MapPost("/game-nights", (OneOffNightRequest body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.CreateOneOffAsync(body, o, ct)));
+        api.MapPost("/game-nights", (OneOffNightRequest body, IScheduleNights s, ICurrentMember me, IOfferedNightStrategies? answers, CancellationToken ct) =>
+            Night(me, answers, o => s.CreateOneOffAsync(body, o, ct), ct));
 
-        api.MapPost("/game-nights/{id:guid}/cancel", (Guid id, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.CancelAsync(new GameNightId(id), o, ct)));
+        api.MapPost("/game-nights/{id:guid}/cancel", (Guid id, IScheduleNights s, ICurrentMember me, IOfferedNightStrategies? answers, CancellationToken ct) =>
+            Night(me, answers, o => s.CancelAsync(new GameNightId(id), o, ct), ct));
 
-        api.MapPost("/game-nights/{id:guid}/move", (Guid id, DateBody body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.MoveAsync(new GameNightId(id), body.Date, o, ct)));
+        api.MapPost("/game-nights/{id:guid}/move", (Guid id, DateBody body, IScheduleNights s, ICurrentMember me, IOfferedNightStrategies? answers, CancellationToken ct) =>
+            Night(me, answers, o => s.MoveAsync(new GameNightId(id), body.Date, o, ct), ct));
 
-        api.MapPut("/game-nights/{id:guid}/settings", (Guid id, NightChange body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.ChangeAsync(new GameNightId(id), body, o, ct)));
+        api.MapPut("/game-nights/{id:guid}/settings", (Guid id, NightChange body, IScheduleNights s, ICurrentMember me, IOfferedNightStrategies? answers, CancellationToken ct) =>
+            Night(me, answers, o => s.ChangeAsync(new GameNightId(id), body, o, ct), ct));
 
         return app;
     }
+
+    /// <summary>A night's answer, completed by the host with its mode and strategy where GameNights stores none (#117, FR-007).</summary>
+    private static Task<IResult> Night(ICurrentMember current, IOfferedNightStrategies? answers, Func<PersonId, Task<Result<GameNightDto>>> run, CancellationToken ct) =>
+        As(current, async o =>
+        {
+            var r = await run(o);
+            return r.IsSuccess && answers is not null ? Result<GameNightDto>.Ok(await answers.AnswerAsync(r.Value!, ct)) : r;
+        });
 
     private static async Task<IResult> As<T>(ICurrentMember current, Func<PersonId, Task<Result<T>>> run)
     {

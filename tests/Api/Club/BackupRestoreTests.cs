@@ -1,5 +1,7 @@
 using System.Net;
 using GameKnights.Api.Client.Screens;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api.Club;
 
@@ -54,5 +56,65 @@ public sealed class BackupRestoreTests(ApiApp app) : IClassFixture<ApiApp>
         await app.SystemAdmin.Put($"/api/admin/system-admins/{app.Blair.Value}").Ok();
         await app.PlainOrganiser.Post($"/api/admin/backups/{mine.Id}/restore", new { clubName = "Sample Board Game Club" })
             .Refused(HttpStatusCode.Conflict, "restore-loses-access");
+    }
+}
+
+/// <summary>
+/// #117 (FR-002): restoring a backup taken before the club's defaults had owners copies them in, as a start-up does,
+/// so nothing in the backup is lost and the next save keeps it.
+/// </summary>
+public sealed class RestoreCopiesClubDefaultsTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    [Covers("POST", "/api/admin/backups/{backupId}/restore")]
+    public async Task A_backup_from_before_the_owners_restores_with_its_defaults_in_their_owners()
+    {
+        const string Schedule = "Voting=/Thu 00:00/60";
+        var defaults = await app.Organiser.Get("/api/club/defaults").Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+        await app.Organiser.Put("/api/club/defaults", defaults with
+        {
+            TableBuilding = "Borda", Points = new GameKnights.Membership.Contracts.BordaWeights(6, 3, 1, 0.5m), PhaseSchedule = Schedule, NewcomerNights = 4,
+        }).Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+
+        // The data as a pre-#117 site held it: every value in Membership only.
+        using (var scope = app.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            var seating = sp.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>();
+            foreach (var key in new[] { "club:table-building", "club:points", "club:newcomer-nights" })
+            {
+                await seating.SetAsync(key, null, Ct);
+            }
+
+            await seating.SaveAsync(Ct);
+            var selection = sp.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+            selection.ClubDefaults.RemoveRange(await selection.ClubDefaults.ToListAsync(Ct));
+            await selection.SaveChangesAsync(Ct);
+            var nights = sp.GetRequiredService<GameKnights.GameNights.Data.GameNightsDbContext>();
+            nights.ClubSchedules.RemoveRange(await nights.ClubSchedules.ToListAsync(Ct));
+            await nights.SaveChangesAsync(Ct);
+        }
+
+        var backup = await app.SystemAdmin.Post("/api/admin/backups").Ok<BackupView>();
+        await app.Organiser.Put("/api/club/defaults", defaults).Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+
+        var restored = await app.SystemAdmin.Post($"/api/admin/backups/{backup.Id}/restore", new { clubName = "Sample Board Game Club" }).Ok<BackupRestoredView>();
+        Assert.True(restored.State == "Ready", restored.Readiness);
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            Assert.Equal(new GameKnights.Seating.Contracts.ClubTableBuildingDefaults("Borda", new GameKnights.Seating.Contracts.PointsPerRank(6, 3, 1, 0.5m), 4),
+                await sp.GetRequiredService<GameKnights.Seating.Contracts.ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct));
+            Assert.Equal(Schedule, await sp.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetClubPhaseScheduleAsync(Ct));
+            Assert.Equal(defaults.SelectionMode, await sp.GetRequiredService<GameKnights.Selection.Contracts.ISelectionQueries>().GetClubSelectionModeAsync(Ct));
+        }
+
+        // The next save keeps the restored values rather than writing built-in ones over them.
+        var read = await app.Organiser.Get("/api/club/defaults").Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+        var saved = await app.Organiser.Put("/api/club/defaults", read).Ok<GameKnights.Membership.Contracts.ClubDefaultsView>();
+        Assert.Equal(("Borda", 4, Schedule, 6m), (saved.TableBuilding, saved.NewcomerNights, saved.PhaseSchedule, saved.Points!.First));
     }
 }

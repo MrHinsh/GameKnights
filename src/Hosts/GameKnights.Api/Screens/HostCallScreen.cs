@@ -64,8 +64,7 @@ public sealed class HostCallScreen(
         int NeedsTeach(GameId game) => ballots.Count(b => b.Teach is { } t && t.TryGetValue(game, out var a) && a == TeachAnswer.NeedsTeach);
         // Each of the host's own games' points so far (FR-016c): FR-022's points, from the ballots with the night's points per rank.
         var snapshot = await selection.GetNightSettingsAsync(nightId, ct);
-        var points = await seating.GetNightPointsAsync(nightId, ct)
-            ?? new GameKnights.Seating.Contracts.PointsPerRank(snapshot.BordaFirst, snapshot.BordaSecond, snapshot.BordaThird, snapshot.BordaOk);
+        var points = await seating.GetNightPointsAsync(nightId, ct) ?? await seating.GetNightOpeningPointsAsync(nightId, ct);
         var voterBallots = ballots.Select(b => new GameKnights.Seating.Contracts.VoterBallot(b.PersonId, b.Ranks, b.Ok)).ToList();
 
         return ApiResult<HostCallView>.Success(new HostCallView(

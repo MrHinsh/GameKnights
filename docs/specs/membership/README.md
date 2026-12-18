@@ -6,7 +6,9 @@ Code: `src/Membership/` ([README](../../../src/Membership/README.md)). Behaviour
 
 ## What it owns today
 
-The club's details, settings and theme; the club's defaults for new nights; Home's content; members
+The club's details, settings and theme; the club's defaults for new nights (the selection mode, phase schedule,
+table building default, points per rank and newcomer nights are Selection's, GameNights' and Seating's since #117;
+Membership keeps a copy no other module reads); Home's content; members
 and their roles; system admins; the organisers' newcomer marks; the club link; the audit trail; and backups. The
 Import, Export and System admins pages live here; the import and export themselves are composed in the API across
 systems.

@@ -32,14 +32,16 @@ public class BrowserPushTests
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _membership.Settings = new ClubSettingsDto(
             "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
-            new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, PhaseSchedule: "HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00/720,300,60");
+            new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
+        // The club's phase schedule is GameNights' (#117).
+        _nights.ClubSchedule = GameKnights.GameNights.Domain.ClubPhaseSchedule.Start("HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00/720,300,60");
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private BrowserPush Push => new(_store, _push, _clock);
 
-    private ChannelPreferences Preferences => new(_store, _membership, new DemocracyMessages());
+    private ChannelPreferences Preferences => new(_store, new GameNightQueries(_nights, _membership, _clock), new DemocracyMessages());
 
     private SendMessages Send => new(_store, new Links(), _people, new GameNightQueries(_nights, _membership, _clock), _membership, _clock, _store);
 

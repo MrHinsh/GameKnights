@@ -199,7 +199,7 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
 }
 
 /// <summary>Placement rule data: one row per key (FR-043).</summary>
-public sealed class PlacementSettingsRepository(SeatingDbContext db) : IPlacementSettingsRepository
+public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceScopeFactory? scopes = null) : IPlacementSettingsRepository
 {
     public IOutbox Outbox => db;
 
@@ -209,6 +209,42 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db) : IPlacemen
         await db.PlacementSettings.LoadAsync(ct);
         return db.PlacementSettings.Local.ToDictionary(s => s.Key, s => s.Value);
     }
+    public async Task<string> AddOnceAsync(string key, string value, CancellationToken ct)
+    {
+        await db.PlacementSettings.LoadAsync(ct);
+        if (db.PlacementSettings.Local.FirstOrDefault(s => s.Key == key) is { } tracked)
+        {
+            return tracked.Value;
+        }
+
+        // Saved in its own context, so the caller's unsaved changes (a plan and its event) are never committed part-way.
+        using var scope = scopes?.CreateScope();
+        var own = scope?.ServiceProvider.GetRequiredService<SeatingDbContext>() ?? db;
+        var row = new PlacementSetting(key, value);
+        own.PlacementSettings.Add(row);
+        string kept;
+        try
+        {
+            await own.SaveChangesAsync(ct);
+            kept = value;
+        }
+        catch (DbUpdateException)
+        {
+            // Added meanwhile by another scope: keep that one; anything else is a real failure.
+            own.Entry(row).State = EntityState.Detached;
+            kept = (await own.PlacementSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == key, ct))?.Value
+                ?? throw new InvalidOperationException("The night's table building could not be saved.");
+        }
+
+        // Read back into this context, as saved, so later reads in this scope see it and nothing of it is saved again.
+        if (own != db)
+        {
+            await db.PlacementSettings.Where(s => s.Key == key).LoadAsync(ct);
+        }
+
+        return kept;
+    }
+
     public async Task SetAsync(string key, string? value, CancellationToken ct)
     {
         await db.PlacementSettings.LoadAsync(ct);
@@ -230,7 +266,40 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db) : IPlacemen
         }
     }
 
-    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    /// <summary>
+    /// Saves; a night's fixed value (a <c>night:</c> key) is insert-once (#117): one another scope saved meanwhile is
+    /// kept, this one dropped, and the rest saved, so a save never fails because a read fixed the same night first.
+    /// </summary>
+    public async Task SaveAsync(CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+            catch (DbUpdateException) when (attempt < 3)
+            {
+                var added = db.ChangeTracker.Entries<PlacementSetting>()
+                    .Where(e => e.State == EntityState.Added && e.Entity.Key.StartsWith("night:", StringComparison.Ordinal)).ToList();
+                var keys = added.Select(e => e.Entity.Key).ToList();
+                var taken = await db.PlacementSettings.AsNoTracking().Where(s => keys.Contains(s.Key)).Select(s => s.Key).ToListAsync(ct);
+                var dropped = added.Where(e => taken.Contains(e.Entity.Key)).ToList();
+                if (dropped.Count == 0)
+                {
+                    throw;
+                }
+
+                foreach (var entry in dropped)
+                {
+                    entry.State = EntityState.Detached;
+                }
+
+                await db.PlacementSettings.Where(s => taken.Contains(s.Key)).LoadAsync(ct);
+            }
+        }
+    }
 }
 
 public static class SeatingModule
@@ -243,7 +312,7 @@ public static class SeatingModule
         services.AddScoped<SeatingOptions>();
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
-        services.AddScoped<IPlacementSettingsRepository, PlacementSettingsRepository>();
+        services.AddScoped<IPlacementSettingsRepository>(sp => new PlacementSettingsRepository(sp.GetRequiredService<SeatingDbContext>(), sp.GetRequiredService<IServiceScopeFactory>()));
         services.AddScoped<ManagePlacementRules>();
         services.AddScoped<IManagePlacementRules>(sp => sp.GetRequiredService<ManagePlacementRules>());
         // The rule data a proposal is built with (#55, FR-005), from the same placement rules in the scope.
@@ -251,6 +320,12 @@ public static class SeatingModule
         services.AddScoped<IDomainEventHandler<GameKnights.People.Contracts.PeopleMerged>, RepointPlacementData>();
         services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, RecordNightSeries>();
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FreezeOpenNightPolicies>();
+        // #117: the club's table building defaults are Seating's. Copied from Membership first, then the open nights
+        // Seating has fixed no strategy for are filled; each night is fixed when it opens.
+        services.AddScoped<ISetClubTableBuildingDefaults, SetClubTableBuildingDefaults>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, CopyClubTableBuildingDefaults>();
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, FillNightTableBuilding>();
+        services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>, FixNightTableBuilding>();
         services.AddScoped<IRecordPastTables, RecordPastTables>();
         services.AddScoped<IDomainEventHandler<TablesPublished>, ClosePhasesWhenTablesPublished>();
         services.AddScoped<IMergeRecords<SeatingPlan>>(sp => new MergeRecords<SeatingPlan>(sp.GetRequiredService<SeatingDbContext>()));

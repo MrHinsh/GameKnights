@@ -8,10 +8,13 @@ Code: `src/GameNights/` ([README](../../../src/GameNights/README.md)). Behaviour
 
 Game nights and the series they come from, each night's registrations, the phase schedule (when each phase opens
 and closes, counted back from the night), and the read of past nights. It also holds the club link's attendee
-pages, though the link itself is Membership's and the phases are Selection's. Each night keeps the table building
-strategy it opened with (`TableBuilding`), filled once for older open nights by the upgrade step
-`FillNightTableBuilding`; Seating reads it, and every open night, through `IGameNightQueries` (`GetOpenAsync` lists
-open nights whatever their date, for upgrade steps; no operation or tool uses it).
+pages, though the link itself is Membership's and the phases are Selection's. It owns the club's phase schedule
+(`ClubPhaseSchedule`, #117). A night stores only the table building strategy and selection mode an organiser chose;
+Seating fixes the night's strategy when it opens and reads it, and every open night, through `IGameNightQueries`
+(`GetOpenAsync` lists open nights whatever their date, for upgrade steps; no operation or tool uses it;
+`GetOpenOrRestorableAsync` adds every cancelled night dated today or later, one-off or series, for Seating to fix
+before the club's defaults change). The night
+operations' answers show the night's mode and strategy as before: the host fills them from Selection and Seating.
 
 Not here: reserves, guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11
 and #12).

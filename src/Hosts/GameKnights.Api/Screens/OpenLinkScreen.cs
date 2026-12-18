@@ -34,7 +34,8 @@ public sealed class OpenLinkScreen(
     IClubCollection collection,
     HostCallScreen hostCall,
     CurrentMember current,
-    OptionRegistry<ITableBuildingStrategy> tableBuilding)
+    OptionRegistry<ITableBuildingStrategy> tableBuilding,
+    ISeatingQueries seating)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -153,6 +154,7 @@ public sealed class OpenLinkScreen(
             .OrderBy(o => o.Game.Name)
             .ToList();
 
+        var strategy = await seating.GetNightTableBuildingAsync(nightId, ct);
         return ApiResult<OpenLinkView>.Success(new OpenLinkView(
             nightId.Value,
             settings.Name,
@@ -171,12 +173,12 @@ public sealed class OpenLinkScreen(
             participants,
             await SignedInAccountAsync(ct),
             await seatingScreen.PublishedTablesAsync(nightId, ct),
-            // A night that starts as STV, the strategy it was opened with, shows the OK mark and hides the no mark (FR-016b, T297).
-            ShowOkMarks: Uses(details.TableBuilding, s => s.UsesOkMarks),
+            // A night that starts as STV, the strategy Seating fixed when it opened (#117, FR-006), shows the OK mark and hides the no mark (FR-016b, T297).
+            ShowOkMarks: Uses(strategy, s => s.UsesOkMarks),
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: Uses(details.TableBuilding, s => s.UsesNoMarks)));
+            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks)));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

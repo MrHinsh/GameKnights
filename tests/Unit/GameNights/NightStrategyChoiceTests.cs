@@ -48,12 +48,13 @@ public class NightStrategyChoiceTests
     }
 
     [Fact]
-    public async Task Left_empty_the_night_takes_the_clubs_mode_and_table_building()
+    /// <summary>#117 (FR-006, Q-1): GameNights reads no club default; Selection and Seating fix the night's own when it opens.</summary>
+    public async Task Left_empty_the_night_stores_no_mode_or_table_building_of_its_own()
     {
         var created = await _schedule.CreateOneOffAsync(Night(), _organiser, Ct);
 
-        Assert.Equal("Democracy", created.Value!.SelectionMode);
-        Assert.Equal("ByHand", created.Value.TableBuilding);
+        Assert.Null(created.Value!.SelectionMode);
+        Assert.Null(created.Value.TableBuilding);
     }
 
     [Theory]

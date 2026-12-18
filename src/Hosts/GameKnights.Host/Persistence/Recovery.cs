@@ -11,9 +11,25 @@ namespace GameKnights.Host.Persistence;
 /// </summary>
 public sealed class Maintenance
 {
+    private static readonly AsyncLocal<bool> Readying = new();
     private int _depth;
 
-    public bool IsOn => Volatile.Read(ref _depth) > 0;
+    /// <summary>On, unless this flow is the restore readying its own data (the upgrade steps, #117).</summary>
+    public bool IsOn => Volatile.Read(ref _depth) > 0 && !Readying.Value;
+
+    /// <summary>Lets the restore's own upgrade steps save while every other write waits.</summary>
+    public async Task ReadyRestoredDataAsync(Func<Task> ready)
+    {
+        Readying.Value = true;
+        try
+        {
+            await ready();
+        }
+        finally
+        {
+            Readying.Value = false;
+        }
+    }
 
     public IAsyncDisposable Enter()
     {
@@ -112,6 +128,24 @@ public sealed class RecoveryHost(Maintenance maintenance, IServiceProvider servi
             held += await db.Outbox.Where(m => m.DispatchedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(m => m.DispatchedAt, (DateTimeOffset?)now), ct);
         }
+
+        // A backup from an older version fills what it lacks as a start-up would (#117: the club's defaults are copied
+        // from Membership into their owners), so the next save never writes built-in defaults over the restored ones.
+        // Messages those steps raise are the restore's own and are sent.
+        await maintenance.ReadyRestoredDataAsync(async () =>
+        {
+            int steps;
+            using (var count = services.CreateScope())
+            {
+                steps = count.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().Count();
+            }
+
+            for (var i = 0; i < steps; i++)
+            {
+                using var step = services.CreateScope();
+                await step.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().ElementAt(i).RunAsync(ct);
+            }
+        });
 
         return $"All {Database.ModuleContexts.Count} parts of the club are up to date; {held} message(s) waiting in the backup were not sent again.";
     }

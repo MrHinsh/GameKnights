@@ -36,6 +36,9 @@ public interface ISelectionRepository
     /// and an import opens nights more than once), and returns the one kept.
     /// </summary>
     Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct);
+    /// <summary>The club's default selection mode (#117); null until one is set or copied.</summary>
+    Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct);
+    void AddClubDefaults(ClubSelectionDefaults defaults);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
 }
@@ -81,15 +84,11 @@ public sealed class SelectionOptions(
             participantChoice.Get(stages.ParticipantChoice));
     }
 
-    /// <summary>The club's settings as Selection's options read them.</summary>
-    public static SelectionClubSettings ToSelection(ClubSettingsDto s) => new(
-        s.SelectionMode,
-        s.MaxNominationsPerHost,
-        s.MaxRanks,
-        s.Borda.First,
-        s.Borda.Second,
-        s.Borda.Third,
-        s.Borda.Ok);
+    /// <summary>
+    /// The club's settings as Selection's options read them: the mode from Selection's own club defaults (#117), the
+    /// nomination and rank limits from Membership. No points: they are Seating's.
+    /// </summary>
+    public static SelectionClubSettings ToSelection(ClubSettingsDto s, string mode) => new(mode, s.MaxNominationsPerHost, s.MaxRanks);
 }
 
 /// <summary>
@@ -118,7 +117,58 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
 
     /// <summary>The club's current settings as Selection reads them.</summary>
     public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>
-        SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct));
+        SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct));
+
+    /// <summary>The club's default selection mode, Selection's own (#117); Democracy when none is set.</summary>
+    public static async Task<string> ClubModeAsync(ISelectionRepository repo, CancellationToken ct) =>
+        (await repo.GetClubDefaultsAsync(ct))?.Mode ?? ClubSelectionDefaults.Unset;
+}
+
+/// <summary>Set the club's default selection mode (#117); organisers only. The mode is a name the club offers.</summary>
+internal sealed class SetClubSelectionDefaults(ISelectionRepository repo, IMembershipQueries membership) : ISetClubSelectionDefaults
+{
+    public async Task<Result<string>> SetAsync(string mode, PersonId organiser, CancellationToken ct)
+    {
+        if (await membership.GetRoleAsync(organiser, ct) != RoleDto.Organiser)
+        {
+            return Refuse.Forbidden("organisers-only", "Only organisers can change the club's defaults.");
+        }
+
+        if (mode is not { Length: > 0 and <= 64 })
+        {
+            return Refuse.Invalid("option-invalid", "Choose one of the options offered.");
+        }
+
+        if (await repo.GetClubDefaultsAsync(ct) is { } stored)
+        {
+            stored.Set(mode);
+        }
+        else
+        {
+            repo.AddClubDefaults(ClubSelectionDefaults.Start(mode));
+        }
+
+        await repo.SaveAsync(ct);
+        return Result<string>.Ok(mode);
+    }
+}
+
+/// <summary>
+/// The copy-first move (#117, FR-002): on the first start after the upgrade, Membership's default selection mode is
+/// copied into Selection's own club defaults unless Selection already holds one. A second run changes nothing.
+/// </summary>
+internal sealed class CopyClubSelectionDefaults(ISelectionRepository repo, IMembershipQueries membership) : GameKnights.SharedKernel.Application.IUpgradeStep
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        if (await repo.GetClubDefaultsAsync(ct) is not null)
+        {
+            return;
+        }
+
+        repo.AddClubDefaults(ClubSelectionDefaults.Start((await membership.GetClubSettingsAsync(ct)).SelectionMode));
+        await repo.SaveAsync(ct);
+    }
 }
 
 /// <summary>
@@ -613,6 +663,8 @@ public sealed class SelectionQueries(
     ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots, NightPhaseList phaseList, PhaseMessageOwners messages) : ISelectionQueries
 {
     public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.GetAsync(night, ct);
+
+    public Task<string> GetClubSelectionModeAsync(CancellationToken ct) => NightSettingsSnapshot.ClubModeAsync(repo, ct);
 
     public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
         NightPhaseList.InOrder(await repo.GetPhasesAsync(night, ct), await phaseList.ForNightAsync(night, ct)).Select(p => p.ToDto(clock.GetUtcNow())).ToList();

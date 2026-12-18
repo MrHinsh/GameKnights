@@ -8,7 +8,8 @@ Code: `src/Selection/` ([README](../../../src/Selection/README.md)). Behaviour: 
 
 The selection mode, the phases of a night (the host call, then voting), hosts, nominations with their teaching
 choice and tutorial link, and ballots with their teach answers. It collects ballots and scores nothing: the games
-that run are decided at table building, in Seating.
+that run are decided at table building, in Seating. It owns the club's default selection mode
+(`ClubSelectionDefaults`, #117); a night's settings snapshot keeps points only for nights opened before #117.
 
 One mode is built, Democracy: an open host call, host picks, ranked choice, then table building. Other modes and
 strategies are Feature issues #15 and #16.

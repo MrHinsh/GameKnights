@@ -37,6 +37,11 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
     /// <summary>Every open night, whatever its date (an open night dated before today included), soonest first; for the upgrade steps (#55).</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
+    /// <summary>
+    /// Every open night, and every cancelled night dated today or later (club time), one-off or series,
+    /// soonest first (#117): the nights Seating fixes before the club's defaults change.
+    /// </summary>
+    Task<IReadOnlyList<GameNightDto>> GetOpenOrRestorableAsync(CancellationToken ct) => GetOpenAsync(ct);
     /// <summary>Every game night dated before today (club time), newest first, of any status (Past nights, M111).</summary>
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
@@ -46,6 +51,15 @@ public interface IGameNightQueries
     /// in one read of the nights (a read per person made Members wait about 10 seconds).
     /// </summary>
     Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
+
+    /// <summary>The club's phase schedule, GameNights' own (#117), as <see cref="PhaseRules"/> text; empty when none is set.</summary>
+    Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => Task.FromResult("");
+}
+
+/// <summary>Set the club's phase schedule (#117); organisers only. Refuses reminders Club settings has always refused.</summary>
+public interface ISetClubPhaseSchedule
+{
+    Task<Result<string>> SetAsync(string schedule, PersonId organiser, CancellationToken ct);
 }
 
 /// <summary>Schedule a night; a series id (and its name) makes it one of that series' nights.</summary>

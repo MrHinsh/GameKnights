@@ -11,6 +11,10 @@ The projects that run the app and wire it together: the API, the API client, the
 workers, and the one deployable that runs them. Only hosts reference strategies. See
 [architecture.md](../architecture.md) for each project's role.
 
+Club defaults (`ClubDefaultsScreen`) composes the club's defaults from their owners (#117): it checks every value,
+then writes Seating, Selection, GameNights and Membership's copy. The night operations' answers take their selection
+mode and table building strategy from Selection and Seating. A restore runs the same upgrade steps as a start-up.
+
 ## Behaviour
 
 ### Navigation and layout

@@ -71,7 +71,8 @@ public class PhasesFromModeTests
     [Fact]
     public async Task A_mode_with_three_phases_gets_three_without_any_edit_to_Selection()
     {
-        _membership.Settings = DemocracyPhases.Club(mode: "ThreeStep");
+        // The club's default mode is Selection's (#117).
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("ThreeStep");
         var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new ThreeStep());
         var firstCloses = Now.AddHours(2);
 
@@ -89,7 +90,7 @@ public class PhasesFromModeTests
     [Fact]
     public async Task A_night_whose_mode_is_no_longer_offered_gets_Democracys_phases()
     {
-        _membership.Settings = DemocracyPhases.Club(mode: "Retired");
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("Retired");
 
         await Open(DemocracyPhases.List(_repo, _membership, _clock));
 

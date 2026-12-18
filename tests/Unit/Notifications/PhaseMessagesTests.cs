@@ -34,7 +34,9 @@ public class PhaseMessagesTests
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _membership.Settings = new ClubSettingsDto(
             "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15,
-            new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, PhaseSchedule: "HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00/720,300,60");
+            new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
+        // The club's phase schedule is GameNights' (#117).
+        _nights.ClubSchedule = GameKnights.GameNights.Domain.ClubPhaseSchedule.Start("HostCall=Tue 09:00/Wed 00:00;Voting=/Thu 00:00/720,300,60");
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -48,7 +50,7 @@ public class PhaseMessagesTests
         var p = Person.CreateAccount("Ann", "ann@example.test", new SignInIdentity("test", "Ann"), _clock.GetUtcNow()).Value!;
         _people.Add(p);
         _membership.Roles[p.Id] = RoleDto.Member;
-        await new ChannelPreferences(_store, _membership, new DemocracyMessages()).SetBrowserAsync(p.Id, kind, true, Ct);
+        await new ChannelPreferences(_store, new GameNightQueries(_nights, _membership, _clock), new DemocracyMessages()).SetBrowserAsync(p.Id, kind, true, Ct);
         await new BrowserPush(_store, _push, _clock).SubscribeAsync(p.Id, "https://push.example.test/ann", "k", "a", Ct);
         var schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock);
         var night = (await schedule.CreateOneOffAsync(new OneOffNightRequest(new DateOnly(2026, 12, 22), new TimeOnly(19, 0), null, null, null, null), _organiser, Ct)).Value!;
@@ -124,7 +126,7 @@ public class PhaseMessagesTests
     [Fact]
     public async Task My_messages_lists_todays_eleven_in_todays_order_with_todays_labels_and_reminder_times()
     {
-        var view = await new ChannelPreferences(_store, _membership, new DemocracyMessages()).GetAsync(PersonId.New(), Ct);
+        var view = await new ChannelPreferences(_store, new GameNightQueries(_nights, _membership, _clock), new DemocracyMessages()).GetAsync(PersonId.New(), Ct);
 
         Assert.Equal(
             ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
