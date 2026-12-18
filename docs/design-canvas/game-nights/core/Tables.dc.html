@@ -20,7 +20,7 @@ const mine = tables.find(t => t.mine);
 const detail = t => { const g = D.game(t.game); return `<details class="gk-small"><summary>About ${t.game}</summary>${g.players} players · ${g.time} · Complexity ${g.complexity.toFixed(1)} · ${g.type} · ${g.mechanism}</details>`; };
 const card = t => GK.tableCard(t).replace('</article>', detail(t) + '</article>');
 /* A past night is opened from Past nights or Past night ("See the tables"), so its back link returns to Past night. */
-const body = desk => `${GK.back('Past night')}
+const body = desk => `${GK.backToParent('Tables', 'Past night')}
 <h1 class="gk-h1">${n.day} ${n.date}</h1>
 <p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
 <p class="gk-muted" style="margin:0">Tables are out · ${n.tables} tables · ${n.people} people</p>
@@ -29,7 +29,7 @@ const body = desk => `${GK.back('Past night')}
 <p class="gk-muted gk-small" style="margin:0">${n.games} games offered: the ${n.tables} that got a table, and ${D.noTable14.length} with no table (${D.noTable14.join(', ')}).</p>`;
 /* The next night once voting has closed: table building is open, so the tables are not out yet. */
 const n28 = D.night('2026-12-28');
-const body28 = `${GK.backToParent('Tables')}
+const body28 = `${GK.backToParent('Tables', 'Night page')}
 <h1 class="gk-h1">${n28.day} ${n28.date}</h1>
 <p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
 <div class="gk-card"><strong class="gk-h2">Tables aren't out yet</strong><span class="gk-small">Voting has closed and the organisers are building the tables. You'll see your table here, and on the Night page, as soon as they're published.</span></div>`;

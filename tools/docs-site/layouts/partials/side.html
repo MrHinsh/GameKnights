@@ -1,0 +1,10 @@
+{{- /* Left menu: the current top-level section as a folder tree. */ -}}
+{{- $cur := . -}}
+{{- with .FirstSection -}}
+{{- if not .IsHome -}}
+<nav class="ds-side" aria-label="In this section">
+  <h2><a href="{{ .RelPermalink }}">{{ partial "title.html" . }}</a></h2>
+  {{ partial "tree.html" (dict "pages" .RegularPagesRecursive "dir" (printf "%s/" .Section) "cur" (cond $cur.IsPage $cur nil)) }}
+</nav>
+{{- end -}}
+{{- end -}}

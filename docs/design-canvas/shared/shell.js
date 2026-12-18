@@ -6,7 +6,7 @@
      GK.boardHead(name)                -> eyebrow text "Page name · route · parent X"
      GK.parentEyebrow(name)            -> in-page eyebrow for an Organise child ("Organise › Night control")
      GK.back(name?, text?)             -> one back link; with no text it reads "← Back to <parent>"
-     GK.backToParent(page)             -> back link to the pages.md parent of page
+     GK.backToParent(page, via?)       -> back link to the pages.md parent of page (via picks one of several)
      GK.statusPill(text, kind?)        -> status pill (kind: ok|warn|no|muted), never a rank colour
      GK.rankPills(list)                -> rank pills, for ranks only
      GK.signedOutTop()                 -> phone top bar for signed-out frames, with "Sign in" in one style
@@ -69,19 +69,20 @@ window.GK = (function () {
   const INFO = {
     'Home': ['/', null], 'Home (signed out)': ['/', null],
     'Nights': ['/n/{link}', 'Home'], 'Night page': ['/n/{link}/nights/{nightId}', 'Nights'],
-    'My picks': ['/n/{link}/nights/{nightId}/picks/{personId}', 'Night page'], 'Tables': ['/n/{link}/nights/{nightId}/tables', 'Night page'],
+    'My picks': ['/n/{link}/nights/{nightId}/picks/{personId}', 'Night page'], 'Tables': ['/n/{link}/nights/{nightId}/tables', ['Night page', 'Past night']],
     'Past nights': ['/past-nights', 'Home'], 'Past night': ['/past-nights/{date}', 'Past nights'],
     'Collection': ['/collection', 'Home'], 'Stats': ['/stats', 'Home'], 'My account': ['/me', 'Home'],
     'Notifications': ['/me/notifications', 'My account'], 'AI assistant': ['/me/ai-assistant', 'My account'],
     'Organise': ['/organiser', 'Home'], 'Night control': ['/organiser/nights', 'Organise'],
     'New night': ['/organiser/nights/new', 'Night control'], 'Build tables': ['/organiser/build-tables', 'Organise'],
-    'Policies': ['/organiser/placement-rules', 'Organise'], 'Series': ['/organiser/series', 'Organise'],
+    'Policies': ['/organiser/policies', 'Organise'], 'Series': ['/organiser/series', 'Organise'],
     'Club settings': ['/organiser/club', 'Organise'], 'Members': ['/organiser/members', 'Organise'], 'Audit trail': ['/organiser/audit', 'Organise'],
     'Theme': ['/admin/theme', 'Admin'], 'Email': ['/admin/email', 'Admin'], 'Import': ['/admin/import', 'Admin'],
     'Export': ['/admin/export', 'Admin'], 'Backups': ['/admin/backups', 'Admin'], 'System admins': ['/admin/people', 'Admin']
   };
-  const pageInfo = name => { const i = INFO[name]; return i ? { route: i[0], parent: i[1] } : { route: null, parent: null }; };
-  const boardHead = name => { const i = pageInfo(name); return [name, i.route, i.parent ? 'parent ' + i.parent : null].filter(Boolean).join(' · '); };
+  /* parent is the first parent; parents lists them all (Tables has two: Night page and Past night). */
+  const pageInfo = name => { const i = INFO[name]; if (!i) return { route: null, parent: null, parents: [] }; const ps = Array.isArray(i[1]) ? i[1] : (i[1] ? [i[1]] : []); return { route: i[0], parent: ps[0] || null, parents: ps }; };
+  const boardHead = name => { const i = pageInfo(name); return [name, i.route, i.parents.length ? (i.parents.length > 1 ? 'parents ' : 'parent ') + i.parents.join(', ') : null].filter(Boolean).join(' · '); };
   const href = name => ROOT + (PAGES[name] || name);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const a = (name, text, attrs) => `<a href="${href(name)}"${attrs || ''}>${text == null ? name : text}</a>`;
@@ -242,7 +243,8 @@ window.GK = (function () {
 
   /* Back link: one form, "← Back to <page>". */
   const back = (name, text) => `<a class="gk-back" href="${href(name)}">← ${text || 'Back to ' + name}</a>`;
-  const backToParent = page => { const p = pageInfo(page).parent; return p ? back(p === 'Admin' ? 'Theme' : p, 'Back to ' + p) : ''; };
+  /* via: which parent this frame was opened from, for a page with more than one. */
+  const backToParent = (page, via) => { const i = pageInfo(page); const p = via && i.parents.includes(via) ? via : i.parent; return p ? back(p === 'Admin' ? 'Theme' : p, 'Back to ' + p) : ''; };
 
   /* Table card: "Table n", game, "Hosted by X · n players", players. */
   const tableCard = o => `<article class="gk-tablecard${o.mine ? ' gk-mine' : ''}"><span class="gk-tn">Table ${o.n}${o.mine ? ' · Your table' : ''}</span><strong>${o.game}</strong><span class="gk-muted gk-small">Hosted by ${o.host} · ${o.seated} players</span>${o.people ? `<span class="gk-small">${o.people.join(', ')}</span>` : ''}</article>`;

@@ -1,4 +1,4 @@
-# The docs site: https://mrhinsh.github.io/GameKnights/ shows docs/ (and specs/ under feature-specs/).
+# The docs site: https://mrhinsh.github.io/GameKnights/ shows docs/.
 # Markdown becomes pages; every other file (the design canvas boards, images) is served as it is.
 baseURL = "https://mrhinsh.github.io/GameKnights/"
 title = "GameKnights docs"
@@ -9,23 +9,61 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
 [markup.goldmark.renderer]
   unsafe = true
 
+# The header menu.
+[[params.nav]]
+  name = "Design"
+  url = "design-canvas/"
+[[params.nav]]
+  name = "Pages"
+  url = "design-canvas/pages.html"
+[[params.nav]]
+  name = "Specs"
+  url = "specs/"
+[[params.nav]]
+  name = "Guides"
+  url = "guides/"
+[[params.nav]]
+  name = "Development"
+  url = "development.html"
+
+# The home page cards after Design canvas and Page hierarchy.
+[[params.home]]
+  name = "Specs"
+  url = "specs/"
+  path = "/specs"
+  text = "What the app does and why: the spec, plan, data model and contracts."
+[[params.home]]
+  name = "Guides"
+  url = "guides/"
+  path = "/guides"
+  text = "How to run a club night, and how to host your own copy."
+[[params.home]]
+  name = "Development"
+  url = "development.html"
+  text = "Build, test and run the app."
+[[params.home]]
+  name = "Environment setup"
+  url = "environment-setup.html"
+  text = "What a deployment needs and where its values live."
+[[params.home]]
+  name = "Extension points"
+  url = "extension-points.html"
+  text = "Where capabilities plug in, and how."
+[[params.home]]
+  name = "Research"
+  url = "research/"
+  path = "/research"
+  text = "Background reading behind the design."
+
 [module]
   [[module.mounts]]
     source = "../../docs"
     target = "content"
-    files = ["**/*.md", "*.md"]
-  [[module.mounts]]
-    source = "../../specs"
-    target = "content/feature-specs"
-    files = ["**/*.md", "*.md"]
+    files = ["**/*.md", "*.md", "! archive/**"]
   [[module.mounts]]
     source = "../../docs"
     target = "static"
-    files = ["! **/*.md", "! *.md"]
-  [[module.mounts]]
-    source = "../../specs"
-    target = "static/feature-specs"
-    files = ["! **/*.md", "! *.md"]
+    files = ["! **/*.md", "! *.md", "! archive/**"]
   [[module.mounts]]
     source = "../../src/Hosts/GameKnights.Web/wwwroot"
     target = "static/wwwroot"

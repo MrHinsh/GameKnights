@@ -10,7 +10,7 @@ approval of the change to this file.
 | Nights | `/n/{link}` | Home | Anyone with the link | `game-nights/core/NightsList.dc.html` |
 | Night page | `/n/{link}/nights/{nightId}` | Nights | Anyone with the link | `game-nights/core/NightPage.html`, `selection/modes/democracy/SheetView.dc.html` |
 | My picks | `/n/{link}/nights/{nightId}/picks/{personId}` | Night page | Anyone with the link | `selection/participant-choice/ranked-choice/MyPicks.html` |
-| Tables | `/n/{link}/nights/{nightId}/tables` | Night page | Anyone with the link | `game-nights/core/Tables.dc.html` |
+| Tables | `/n/{link}/nights/{nightId}/tables` | Night page, Past night (its back link returns to whichever opened it) | Anyone with the link | `game-nights/core/Tables.dc.html` |
 | Past nights | `/past-nights` | Home | Club members | `game-nights/core/PastNights.dc.html` |
 | Past night | `/past-nights/{date}` | Past nights | Club members | `game-nights/core/PastNight.dc.html` |
 | Collection | `/collection` | Home | Club members | `library/core/Collection.dc.html` |
@@ -23,11 +23,9 @@ approval of the change to this file.
 | New night | `/organiser/nights/new` | Night control, Series | Organisers | `game-nights/core/NewNight.dc.html` (Cancel returns to whichever page opened it) |
 | Build tables | `/organiser/build-tables` | Organise | Organisers | `seating/core/BuildTables.dc.html` |
 | Print the night | `/organiser/nights/{nightId}/print` | Night control | Organisers | none yet |
-| Policies (a night's) | `/organiser/nights/{nightId}/policies` | Night control | Organisers | `seating/core/Policies.html` |
 | Series | `/organiser/series` | Organise | Organisers | `game-nights/core/Series.dc.html` |
-| Policies (a series') | `/organiser/series/{seriesId}/policies` | Series | Organisers | `seating/core/Policies.html` |
 | Club settings | `/organiser/club` | Organise | Organisers | `game-nights/core/ClubSettings.dc.html` |
-| Policies (the club's) | `/organiser/placement-rules` | Organise | Organisers | `seating/core/Policies.html` |
+| Policies | `/organiser/policies` | Organise | Organisers | `seating/core/Policies.html` (one page, with the Club → Series → This night selector; Series and Night control open it at their scope) |
 | Members | `/organiser/members` | Organise | Organisers | `membership/core/Members.dc.html` |
 | Audit trail | `/organiser/audit` | Organise | Organisers | `membership/core/AuditTrail.dc.html` |
 | Admin | none (menu group) | Home | System admins | A menu group, not a page: Theme, Email, Import, Export, Backups and System admins. The header "Admin" link opens Theme. `shared/OrganiserPhone.dc.html` (phone) |
