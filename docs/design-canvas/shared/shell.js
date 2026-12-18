@@ -171,7 +171,8 @@ window.GK = (function () {
   const rememberedLine = name => `<p class="gk-remembered">You're ${name} on this device. <a href="#forget">Not you? Forget me on this device</a></p>`;
   /* Signed-out frames of Nights and Join name. */
   const signInLine = () => `<p class="gk-signin-line">Already have an account? <a href="${href('Home (signed out)')}">Sign in</a></p>`;
-  const rankPills = list => list.map((g, i) => `<span class="gk-pill gk-c${i + 1}">${i + 1} ${g}</span>`).join('');
+  /* A long name ends in "…", with the full name as its tooltip. */
+  const rankPills = list => list.map((g, i) => `<span class="gk-pill gk-c${i + 1} gk-rank" title="${esc(g)}">${i + 1} ${g}</span>`).join('');
   /* Status pill: its own class, never a rank colour. kind: ok | warn | no | muted */
   const statusPill = (text, kind) => `<span class="gk-pill gk-status${kind ? ' gk-s-' + kind : ''}">${text}</span>`;
 
@@ -247,7 +248,12 @@ window.GK = (function () {
     const body = o.groups.map(g => chipGroup(g[0], g[1], g[2])).join('') + (o.more ? `<details><summary>More filters</summary>${o.more.map(g => chipGroup(g[0], g[1], g[2])).join('')}</details>` : '');
     return `<div class="gk-ov" data-gk-k="${o.k || 'fs'}"${o.open ? '' : ' hidden'}><div class="gk-scrim"><div class="gk-sheet" role="dialog" aria-label="Filters"><div class="gk-sheet-head"><strong>Filters</strong><button type="button" class="gk-link">Clear</button></div>${body}<div class="gk-sheet-foot"><button type="button" class="gk-btn" data-gk-close>Cancel</button><button type="button" class="gk-btn gk-primary" data-gk-close style="flex:1">${o.count}</button></div></div></div></div>`;
   }
-  /* The standard game filters (Night page, My picks, Collection). */
+  /* The filters in use, each a removable chip ("4+ ✕", "Up to 60 min ✕"), under the search on a list. */
+  const activeChips = list => list.length ? `<div class="gk-chips" aria-label="Filters in use">${list.map(v => `<button type="button" class="gk-chip" aria-pressed="true" aria-label="Remove ${esc(v)}">${v} ✕</button>`).join('')}</div>` : '';
+  /* The one Sort sheet: the sort chip ("Most wanted ▾") opens it; the chip shows the order in use. */
+  const SORTS = ['Most wanted', 'By name', 'Complexity', 'Playing time'];
+  let sortN = 0;
+  const sortSheet = (cur, open, k) => { const nm = 'sort' + (++sortN); return sheet(k || 'sort', 'Sort', SORTS.map(s => `<label class="gk-check"><input type="radio" name="${nm}"${s === (cur || 'Most wanted') ? ' checked' : ''}> ${s}</label>`).join(''), '', open); };  /* The standard game filters (Night page, My picks, Collection). */
   const COMPLEXITY = ['Light (1–2)', 'Medium (2–3)', 'Heavy (3+)'];
   const gameFilterGroups = on => [['Game type', D.gameTypes, on && on.type], ['Players', ['2+', '3+', '4+', '5+'], on && on.players], ['Playing time', ['Up to 30 min', 'Up to 60 min', 'Up to 120 min'], on && on.time], ['Complexity', COMPLEXITY, on && on.weight]];
   /* The one Complexity filter: the filter sheet's chip group, alone in a sheet (phone) or dialog (desktop). on: values on. */
@@ -280,11 +286,12 @@ window.GK = (function () {
   const markOf = n => { const S = D.sam28; return n === S.p1 ? 'p1' : n === S.p2 ? 'p2' : n === S.p3 ? 'p3' : S.ok.includes(n) ? 'ok' : S.notForMe.includes(n) ? 'no' : ''; };
   const pbtn = (t, on) => `<button type="button" class="gk-btn${on ? ' gk-on' : ''}">${t}</button>`;
   const pickMarks = (s, dem) => (dem
-    ? (PRK[s] ? `<button type="button" class="gk-btn gk-primary">Picked · ${PRK[s]} ✓</button>` : pbtn('Pick'))
+    ? (PRK[s] ? `<button type="button" class="gk-btn gk-primary">Picked · ${PRK[s]} ✓</button>` : D.sam28.p3 ? '<button type="button" class="gk-btn" disabled title="Remove one to pick another">Pick</button>' : pbtn('Pick'))
     : ['1st', '2nd', '3rd'].map(r => PRK[s] === r ? `<button type="button" class="gk-btn gk-primary">${r} ✓</button>` : pbtn(r)).join(''))
     + pbtn('OK' + (s === 'ok' ? ' ✓' : ''), s === 'ok') + pbtn('Not for me' + (s === 'no' ? ' ✓' : ''), s === 'no');
   const pickWho = n => !D.picks[n] ? '' : `<button type="button" class="gk-link" data-gk-open="who" style="margin-left:auto;font-size:12px">who (${D.picks[n].who})</button>`;
-  const pickCard = (n, dem) => { const g = D.game(n), s = markOf(n); return gameCard(g, pickMarks(s, dem) + pickWho(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
+  /* The details line adds the game type and, for a game marked last time, "Not for me from last time"; the name shows the BGG mechanism and description on hover, focus or tap. */
+  const pickCard = (n, dem) => { const g = D.game(n), s = markOf(n); const last = s === 'no' ? ' · <b>Not for me from last time</b>' : s === 'ok' ? ' · OK from last time' : ''; return gameCard({ ...g, name: `<span tabindex="0" title="BGG: ${g.mechanism}. ${g.type} game." style="text-decoration:underline dotted">${g.name}</span>`, meta: g.meta + ' · ' + g.type + last }, pickMarks(s, dem) + pickWho(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
 
   /* The one game finder (Host games, and Sheet view's Host card popup): search BGG, filters, a result to nominate. */
   function findGame(phone) {
@@ -375,7 +382,7 @@ window.GK = (function () {
 
   return { D, ROOT, PAGES, href, a, esc, roleOf, newTag, header, top, tabs, meMenu, organiseMenu, adminSelect, side, footer,
     saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, viewLine, joinBody, joinSheet,
-    chipGroup, filterSheet, gameFilterGroups, compactList, back, tableCard, gameCard, board,
+    chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, board,
     pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
     whoPickedBody, whoPicked, notifTypes, previous, reservesButton, complexityFilter, parentTab };
 })();

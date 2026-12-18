@@ -230,7 +230,7 @@ window.GKD = (function () {
   const hostGames = {
     host: 'Hannah', label: 'Hosting · 3 ✓',
     mine: [['Galactic Cruise', 1, 4, true, true], ['Sankoré: The Pride of Mansa Musa', 2, 4, false, false], ['Space Cadets', 3, 6, true, false]],
-    search: { q: 'Cascadia', result: 'Cascadia (2021)', bgg: '7.9', want: 3, owners: 2, count: '1 of 2,730 games' }
+    search: { q: 'Cascadia', result: 'Cascadia (2021)', bgg: '7.9', want: 3, owners: 2, count: '1 of 1 game found' }
   };
   /* Sam's marks on 28 Dec. */
   /* Sam's marks on 28 Dec: Not for me is 2 games (Takenoko, Camel Up), so My picks reads "31 of 33" and

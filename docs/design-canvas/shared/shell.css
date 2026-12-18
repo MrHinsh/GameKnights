@@ -253,3 +253,4 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-fgroup .gk-chip{min-height:44px}
 .gk-browser-prompt{background:var(--surface);color:var(--ink);border-radius:10px;padding:16px;width:340px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 1px var(--line)}
 .gk-hero.gk-hero-bare{margin-bottom:0}
+.gk-rank{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
