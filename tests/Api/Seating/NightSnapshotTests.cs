@@ -213,4 +213,27 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
         var answers = await Task.WhenAll(runs);
         Assert.All(answers.Chunk(2), pair => Assert.Equal(pair[0], pair[1]));
     }
+
+    /// <summary>
+    /// #117 review: fixing a night's value on first read never commits a use case's other unsaved changes (Adopt's plan
+    /// without its event): the insert-once is saved on its own, and what the use case had not saved stays unsaved.
+    /// </summary>
+    [Fact]
+    public async Task Fixing_a_nights_value_on_first_read_commits_nothing_else_of_the_use_case()
+    {
+        var night = await OpenOneOffAsync(95);
+        const string Pending = "test:unsaved-by-the-use-case";
+        await UseAsync(async sp =>
+        {
+            var repo = sp.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>();
+            await repo.SetAsync(Pending, "not saved", Ct);
+            // A read in the same scope, as Build tables does part-way through Adopt.
+            Assert.False(string.IsNullOrEmpty(await sp.GetRequiredService<ISeatingQueries>().GetNightTableBuildingAsync(night, Ct)));
+            return 0; // the use case fails here: nothing of it is saved
+        });
+
+        var stored = await UseAsync(async sp => await sp.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>().GetAllAsync(Ct));
+        Assert.False(stored.ContainsKey(Pending));
+        Assert.True(stored.ContainsKey($"night:{night.Value}:table-building"));
+    }
 }

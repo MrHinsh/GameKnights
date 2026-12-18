@@ -199,7 +199,7 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
 }
 
 /// <summary>Placement rule data: one row per key (FR-043).</summary>
-public sealed class PlacementSettingsRepository(SeatingDbContext db) : IPlacementSettingsRepository
+public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceScopeFactory? scopes = null) : IPlacementSettingsRepository
 {
     public IOutbox Outbox => db;
 
@@ -217,20 +217,32 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db) : IPlacemen
             return tracked.Value;
         }
 
+        // Saved in its own context, so the caller's unsaved changes (a plan and its event) are never committed part-way.
+        using var scope = scopes?.CreateScope();
+        var own = scope?.ServiceProvider.GetRequiredService<SeatingDbContext>() ?? db;
         var row = new PlacementSetting(key, value);
-        db.PlacementSettings.Add(row);
+        own.PlacementSettings.Add(row);
+        string kept;
         try
         {
-            await db.SaveChangesAsync(ct);
-            return value;
+            await own.SaveChangesAsync(ct);
+            kept = value;
         }
         catch (DbUpdateException)
         {
             // Added meanwhile by another scope: keep that one; anything else is a real failure.
-            db.Entry(row).State = EntityState.Detached;
-            return (await db.PlacementSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == key, ct))?.Value
+            own.Entry(row).State = EntityState.Detached;
+            kept = (await own.PlacementSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == key, ct))?.Value
                 ?? throw new InvalidOperationException("The night's table building could not be saved.");
         }
+
+        // Read back into this context, as saved, so later reads in this scope see it and nothing of it is saved again.
+        if (own != db)
+        {
+            await db.PlacementSettings.Where(s => s.Key == key).LoadAsync(ct);
+        }
+
+        return kept;
     }
 
     public async Task SetAsync(string key, string? value, CancellationToken ct)
@@ -267,7 +279,7 @@ public static class SeatingModule
         services.AddScoped<SeatingOptions>();
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
-        services.AddScoped<IPlacementSettingsRepository, PlacementSettingsRepository>();
+        services.AddScoped<IPlacementSettingsRepository>(sp => new PlacementSettingsRepository(sp.GetRequiredService<SeatingDbContext>(), sp.GetRequiredService<IServiceScopeFactory>()));
         services.AddScoped<ManagePlacementRules>();
         services.AddScoped<IManagePlacementRules>(sp => sp.GetRequiredService<ManagePlacementRules>());
         // The rule data a proposal is built with (#55, FR-005), from the same placement rules in the scope.
