@@ -11,7 +11,9 @@ and closes, counted back from the night), and the read of past nights. It also h
 pages, though the link itself is Membership's and the phases are Selection's. It owns the club's phase schedule
 (`ClubPhaseSchedule`, #117). A night stores only the table building strategy and selection mode an organiser chose;
 Seating fixes the night's strategy when it opens and reads it, and every open night, through `IGameNightQueries`
-(`GetOpenAsync` lists open nights whatever their date, for upgrade steps; no operation or tool uses it). The night
+(`GetOpenAsync` lists open nights whatever their date, for upgrade steps; no operation or tool uses it;
+`GetOpenOrRestorableAsync` adds every cancelled night dated today or later, one-off or series, for Seating to fix
+before the club's defaults change). The night
 operations' answers show the night's mode and strategy as before: the host fills them from Selection and Seating.
 
 Not here: reserves, guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11

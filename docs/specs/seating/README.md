@@ -15,7 +15,9 @@ A night runs from what it opened with: Build tables reads the strategy Seating f
 GameNights' stored one for an older night, else By hand; never the club's live default) and the night's own policy list, frozen when it opened. Each kept draft stores the
 keep-apart pairs and newcomers it was built with (`SeatingSnapshot.RuleData` in the proposals JSON), and merges
 repoint them. It owns the club's points per rank, default table building strategy and newcomer nights
-(`ClubTableBuildingDefaults`, #117) and fixes each night's strategy and points when it opens. Its upgrade steps
+(`ClubTableBuildingDefaults`, #117) and fixes each night's strategy and points when it opens. Before saving new
+defaults it fixes, in the same save, every night from `GetOpenOrRestorableAsync` (open nights and every cancelled
+night dated today or later) not fixed yet, with the values still in force. Its upgrade steps
 `CopyClubTableBuildingDefaults` and `FillNightTableBuilding` copy the club's values from Membership and fix older
 open nights' strategies. Its upgrade step `FreezeOpenNightPolicies` gives nights opened before freezing their list, once, at
 start-up.

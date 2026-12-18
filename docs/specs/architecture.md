@@ -131,7 +131,9 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   GameNights the phase schedule (`ClubPhaseSchedule`). Each owner has a query and a set use case; Club defaults
   (`ClubDefaultsScreen`) checks every value, then writes each owner, then Membership, whose columns are kept and
   still written until a later release drops them. No module but the owner reads these values from `ClubSettingsDto`;
-  a boundary test checks it.
+  a boundary test checks it. Saving Seating's defaults first fixes, in the same save, every open night and every
+  cancelled night dated today or later (`IGameNightQueries.GetOpenOrRestorableAsync`) that Seating has not fixed,
+  with the values still in force.
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
   each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens
   (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
