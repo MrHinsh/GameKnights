@@ -347,12 +347,61 @@ public class StatsPageTests(StatsApp app)
         return page;
     }
 
+    /// <summary>Weight trend on the board's phone frame (the 360px frame for single letters) beside the build, as Stats-weight-{width}.png.</summary>
+    private static string StatsBoard([System.Runtime.CompilerServices.CallerFilePath] string here = "")
+    {
+        var dir = new DirectoryInfo(Path.GetDirectoryName(here)!);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "docs", "design-canvas")))
+        {
+            dir = dir.Parent;
+        }
+
+        return Path.Combine(dir!.FullName, "docs", "design-canvas", "stats", "core", "Stats.dc.html");
+    }
+
+    private async Task WeightTrendBesideBoardAsync(int width, bool letters, string folder)
+    {
+        var file = StatsBoard();
+        var board = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1500, Height = 1000 } })).NewPageAsync();
+        await board.GotoAsync(new Uri(file).AbsoluteUri);
+        var frames = board.Locator(".gk-phone").Filter(new() { Has = board.Locator("[aria-label='Average weight by month']") });
+        var frame = letters ? board.Locator(".gk-phone[style*='360px']") : frames.First;
+        var boardCard = frame.Locator("[aria-label='Average weight by month']").Locator("xpath=ancestor::*[contains(@class,'gk-card')][1]");
+        await boardCard.EvaluateAsync("e => { if (e.tagName === 'DETAILS') e.open = true; }");
+
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = 812 }, IsMobile = true, HasTouch = true })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/stats");
+        await page.GetByRole(AriaRole.Button, new() { Name = app.Organiser, Exact = true }).First.ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var months = page.GetByRole(AriaRole.Img, new() { Name = "Average weight by month" });
+        await months.ScrollIntoViewIfNeededAsync();
+        var past = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > document.documentElement.clientWidth + 0.5; }).map(e => e.tagName + '.' + e.className)");
+        Assert.True(past.Length == 0, $"Stats {width}: past the right edge: {string.Join(", ", past)}");
+        var buildCard = months.Locator("xpath=ancestor::*[self::section or self::article][1]");
+
+        var left = Convert.ToBase64String(await boardCard.ScreenshotAsync());
+        var right = Convert.ToBase64String(await buildCard.ScreenshotAsync());
+        var side = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 900, Height = 400 } })).NewPageAsync();
+        await side.SetContentAsync($"<body style=\"margin:0;font:600 14px sans-serif;display:flex;gap:20px;padding:10px;align-items:flex-start\"><figure style=\"margin:0\"><figcaption>Board{(letters ? " (360 frame)" : "")}</figcaption><img src=\"data:image/png;base64,{left}\"></figure><figure style=\"margin:0\"><figcaption>Build {width}</figcaption><img src=\"data:image/png;base64,{right}\"></figure></body>");
+        Directory.CreateDirectory(folder);
+        await side.ScreenshotAsync(new() { Path = Path.Combine(folder, $"Stats-weight-{width}.png"), FullPage = true });
+        await side.Context.CloseAsync();
+        await board.Context.CloseAsync();
+        await page.Context.CloseAsync();
+    }
+
     /// <summary>The approved Weight trend labels: single letters on a 320px phone, three-letter months from 375px.</summary>
     [Theory]
     [InlineData(320, true)]
     [InlineData(375, false)]
+    [InlineData(390, false)]
     public async Task The_weight_trend_months_are_single_letters_on_a_narrow_phone_and_short_names_otherwise(int width, bool letters)
     {
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is { Length: > 0 } folder && width != 375)
+        {
+            await WeightTrendBesideBoardAsync(width, letters, folder);
+        }
+
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = 812 }, IsMobile = true, HasTouch = true })).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + "/stats");
         await page.GetByRole(AriaRole.Button, new() { Name = app.Organiser, Exact = true }).First.ClickAsync();
