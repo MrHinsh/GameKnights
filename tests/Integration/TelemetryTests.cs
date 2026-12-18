@@ -19,6 +19,7 @@ namespace GameKnights.Tests.Integration;
 /// or collector outside the host adds, nor journeys not run here.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(TelemetryCollection.Name)]
 public class TelemetryTests(TelemetryTests.App app) : IClassFixture<TelemetryTests.App>
 {
     private const string Name = "Quillon Ashgrove";
@@ -172,4 +173,12 @@ public class TelemetryTests(TelemetryTests.App app) : IClassFixture<TelemetryTes
             }
         }
     }
+}
+
+/// <summary>OpenTelemetry's listeners pick sources by name across the whole process, so this journey runs alone:
+/// no other host's spans, logs or metrics reach its exporters, and its own reach no one else's.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class TelemetryCollection
+{
+    public const string Name = "Telemetry, alone in the process";
 }
