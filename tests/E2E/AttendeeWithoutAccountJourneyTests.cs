@@ -44,10 +44,10 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + NightPath(first));
         await WaitUntilLive(page);
         await JoinStep.AddNameAsync(page, "Rowan");
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Rowan's picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText("Rowan's picks saved.")).ToBeAttachedAsync();
 
         // The browser remembers Rowan: the second night is one tap.

@@ -1355,42 +1355,33 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .pol-trail a, .pol-trail span[aria-current] { display: inline-flex; align-items: center; min-height: 44px; }
 .pol-trail span[aria-current] { font-weight: 600; }
 
-/* R01: the picks are a panel in the page, never laid over the games; each pick row wraps rather than clipping Remove. */
-.picks-panel h1 { margin: 0 0 .3rem; }
-.picks-panel .picks-h2 { font-size: 1.15rem; margin: 1rem 0 .2rem; }
-.picks-panel .ranked li { flex-wrap: wrap; }
-.picks-panel .ranked .name { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
-.picks-panel .ranked button { min-height: 44px; min-width: 44px; }
-.picks-save { margin-top: 1rem; }
-.picks-save p { margin: .75rem 0 0; }
-@media (max-width: 40rem) {
-  /* R01 on a phone: grip, rank and name on one line; up, down and Remove under them, aligned on every pick. */
-  .picks-panel .ranked li { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr); gap: .5rem; align-items: center; }
-  .picks-panel .ranked li.empty { display: block; }
-  .picks-panel .ranked .pill { justify-self: center; }
-}
-/* Edit picks' games to board 1c (T021): on desktop a card each, as before; on a phone one row each, the name, the
-   choice buttons (Pick shows the rank taken) and "more", which opens the card. Theme roles only. */
-.pk-row-name, .pk-more, .pk-show-all { display: none; }
+/* My picks (docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html): the picks in order, Games offered. */
+main:has(.mp-page) { max-width: none; padding: 0 0 2rem; }
+.mp-page { display: flex; flex-direction: column; gap: 14px; padding: 16px; min-width: 0; }
+.mp-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; color: var(--link); text-decoration: underline; align-self: flex-start; }
+.mp-h1 { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: 1.6rem; line-height: 1.15; }
+.mp-grid { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mp-mine { order: -1; }
+.mp-ranks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mp-rank { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; min-width: 0; }
+.mp-rank b { width: 34px; flex: none; }
+.mp-rank-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-toggle { margin-left: auto; font-size: 12px; font-weight: 500; }
+.mp-who { margin-left: auto; font-size: 12px; }
+.mp-no { opacity: .7; }
+.mp-name { color: inherit; text-decoration: none; }
+.mp-teach h3 { margin: 0; }
+.mp-teach section > .row.wrap { flex-wrap: nowrap; align-items: center; gap: .25rem; margin: 0; min-height: 44px; }
+.mp-teach section > .row.wrap > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mp-teach section > .row.wrap > button { flex: none; min-height: 44px; padding: 0 .45rem; font-size: .85rem; }
 @media (max-width: 767px) {
-  ul.games:has(> li.pk-game) { display: flex; flex-direction: column; gap: 0; margin: 0; }
-  ul.games > li.pk-game { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: 0 .2rem; border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--line); }
-  ul.games > li.pk-game.ranked { box-shadow: inset 4px 0 0 var(--accent), inset 0 -1px 0 var(--line); padding-left: .5rem; }
-  ul.games > li.pk-game.ok { box-shadow: inset 4px 0 0 var(--ok), inset 0 -1px 0 var(--line); padding-left: .5rem; }
-  .pk-row-name { display: block; flex: 1 1 6rem; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pk-choice { flex: none; flex-wrap: nowrap; gap: .25rem; margin: 0; }
-  .pk-choice .pick { min-height: 44px; min-width: 44px; padding: 0 .45rem; font-size: .85rem; }
-  .pk-more { display: inline-flex; align-items: center; flex: none; min-height: 44px; min-width: 44px; white-space: nowrap; }
-  .pk-card { display: none; order: 10; flex: 1 1 100%; padding-bottom: .6rem; }
-  .pk-game.open .pk-card { display: block; }
-  /* The rank alone (1st, 2nd, 3rd) keeps a picked game's row to one line; its name says Picked 1st. */
-  .pk-game .pk-long { display: none; }
-  ul.games:not(.pk-all) > li.pk-later { display: none; }
-  .pk-show-all { display: block; margin: .6rem 0; min-height: 44px; }
-  /* Each teach answer is one line too: the game's name, then its two answers. */
-  .picks-save section > .row.wrap { flex-wrap: nowrap; align-items: center; gap: .25rem; margin: 0; min-height: 44px; }
-  .picks-save section > .row.wrap > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  .picks-save section > .row.wrap > button { flex: none; min-height: 44px; padding: 0 .45rem; font-size: .85rem; }
+  .mp-grid > .np-card:not(.mp-teach) { background: transparent; box-shadow: none; padding: 0; }
+}
+@media (min-width: 768px) {
+  .mp-page { padding: 24px 32px 32px; }
+  .mp-h1 { font-size: 2.1rem; }
+  .mp-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .mp-mine { order: 0; }
 }
 
 /* The night page laid out to board 1c (T305, FR-305-1 to 4): "I'm coming" in the hero; on a phone a Games / Who's
@@ -1422,9 +1413,6 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .gn-people { display: none; }
 .gn-mybar { display: none; }
 .gn-dpicks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 1; padding: 8px 12px; margin-bottom: .6rem; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-size: .85rem; }
-.gn-find { flex-wrap: nowrap; gap: .5rem; margin-bottom: .6rem; }
-.gn-find input[type="search"] { flex: 1 1 auto; min-width: 0; }
-.gn-find .gn-filters { flex: none; min-height: 44px; background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .gn-show-all { margin: .6rem 0; min-height: 44px; }
 /* Board 1d (FR-101-11): on Democracy nights, "Your ranking" and Pick, OK and Not for me on each card. */
 .gn-rank { min-width: 0; }

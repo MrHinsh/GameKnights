@@ -187,9 +187,9 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
-    /// <summary>#51: a signed-in member's own picks are headed "Your picks", never "You's picks".</summary>
+    /// <summary>#51: a signed-in member's own picks are headed "My picks" (MyPicks.html), never "You's picks".</summary>
     [Fact]
-    public async Task A_members_own_picks_are_headed_Your_picks()
+    public async Task A_members_own_picks_are_headed_My_picks()
     {
         // Dana has an account and has not signed up, so the app names them "You" on their own picks page.
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
@@ -209,8 +209,9 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             var path = $"{app.ClubLinkPath}/nights/{night.Id.Value}";
             var me = await page.EvaluateAsync<string>($"async () => (await (await fetch('/api{path}')).json()).signedInAs");
             await page.GotoAsync($"{app.BaseUrl}{path}/picks/{me}");
-            await Assertions.Expect(page.Locator("h1#mine")).ToHaveTextAsync("Your picks");
-            await Assertions.Expect(page).ToHaveTitleAsync(new System.Text.RegularExpressions.Regex("Your picks"));
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync("My picks");
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).Not.ToContainTextAsync("You's");
+            await Assertions.Expect(page).ToHaveTitleAsync("My picks");
         }
         finally
         {

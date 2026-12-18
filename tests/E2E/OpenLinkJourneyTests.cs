@@ -111,11 +111,11 @@ public class OpenLinkJourneyTests(RunningApp app)
         await WaitUntilLive(page);
         await JoinStep.AddNameAsync(page, "Quinn");
         // The vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game.
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText("Quinn's picks saved.")).ToBeAttachedAsync();
 
         clock.Stop();

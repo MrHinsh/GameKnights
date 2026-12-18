@@ -29,6 +29,8 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         ["signed-in /organiser/audit 390 tall"] = "9.2 screens; T039 (T309, board S2)",
         ["signed-out {night} 390 tall"] = "4.5 screens; board conflict for Martin: NightPage.html draws 25 people a page as cards, over FR-315-1's four screens (#101)",
         ["signed-in {night} 390 tall"] = "4.6 screens; board conflict for Martin: NightPage.html draws 25 people a page as cards, over FR-315-1's four screens (#101)",
+        ["signed-out {picks} 390 tall"] = "5.8 screens; board conflict for Martin: MyPicks.html draws each game as a full card, 25 a page, and the teach answers stay (parity), over FR-315-1's four screens (#101)",
+        ["signed-in {picks} 390 tall"] = "5.9 screens; board conflict for Martin: MyPicks.html draws each game as a full card, 25 a page, and the teach answers stay (parity), over FR-315-1's four screens (#101)",
         ["signed-in /past-nights/{past} 390 tall"] = "8.3 screens; no rider names this page yet: for Martin",
         ["signed-in /organiser/nights/{id}/print 390 tall"] = "8.6 screens; the print page; no rider names it yet: for Martin",
     };

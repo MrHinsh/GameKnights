@@ -126,10 +126,7 @@ public class NavigationTests(RunningApp app)
             await pick.ClickAsync();
             await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-            // By keyboard: with no picks the button can sit under the phone's tab bar, which a person scrolls past.
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).FocusAsync();
-            await page.Keyboard.PressAsync("Enter");
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/[0-9a-f-]+(\\?|$)"));
+            await JoinStep.BackAsync(page);
         }
         else
         {

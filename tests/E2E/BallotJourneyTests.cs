@@ -13,7 +13,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// The vote screen as one ballot (FR-016, FR-016d): picks, marks and teach answers are edited together and
-/// saved by Save picks. On its own sample club, at both sizes.
+/// saved as you go. On its own sample club, at both sizes.
 /// </summary>
 public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
 {
@@ -28,15 +28,15 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
         await JoinStep.AddNameAsync(page, name);
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
 
-        // Pandemic is picked but not saved yet: its teach question is there already, and is answered.
+        // Pandemic is picked: its teach question shows at once, and is answered; both save as you go.
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic" }).ClickAsync();
         var question = page.GetByRole(AriaRole.Group, new() { Name = "Do you know Pandemic?" });
         await question.GetByRole(AriaRole.Button, new() { Name = "Needs a teach" }).ClickAsync();
         await Assertions.Expect(question.GetByRole(AriaRole.Button, new() { Name = "Needs a teach" })).ToHaveAttributeAsync("aria-pressed", "true");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText($"{name}'s picks saved.")).ToBeAttachedAsync();
 
         using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
@@ -52,7 +52,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         await Assertions.Expect(page.GetByRole(AriaRole.Group, new() { Name = "Do you know Pandemic?" }).GetByRole(AriaRole.Button, new() { Name = "Needs a teach" }))
             .ToHaveAttributeAsync("aria-pressed", "true");
         await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {other}", Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText($"{name}'s picks saved.")).ToBeAttachedAsync();
         var teach = await TeachAsync(http, night, person, ct, view);
         Assert.Equal("NeedsTeach", teach.GetValueOrDefault("Pandemic"));
@@ -73,15 +73,13 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Value}");
             await WaitUntilLive(page);
             await JoinStep.AddNameAsync(page, name);
-            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
             await WaitUntilLive(page);
 
             // The ballot is the ranked list with OK as an equal last choice; the no mark stays hidden (FR-016b, T297).
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {game}" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {game}" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {game}" })).ToHaveCountAsync(0);
-            await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).Not.ToContainTextAsync("OK or Not for me");
-            await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToContainTextAsync("and OK on others");
 
             // The night that doesn't start as STV keeps them (a new browser: this one now remembers a name).
             page = await NewPageAsync(width, height);
@@ -146,7 +144,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]
-    public async Task Picks_are_ranked_by_drag_and_by_the_arrow_keys_as_by_the_buttons(int width, int height)
+    public async Task Picks_are_put_in_order_with_the_arrow_buttons_and_saved_as_you_go(int width, int height)
     {
         var ct = TestContext.Current.CancellationToken;
         var name = $"Drago{width}";
@@ -154,7 +152,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
         await JoinStep.AddNameAsync(page, name);
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"{name}'s picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
 
         using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
@@ -167,20 +165,17 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {b}", Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {c}", Exact = true }).ClickAsync();
         var ranked = page.GetByRole(AriaRole.List, new() { Name = "Your ranked picks" });
-        await Assertions.Expect(ranked.Locator("li .name")).ToHaveTextAsync([a, b, c]);
+        await Assertions.Expect(ranked.Locator("li .mp-rank-name")).ToHaveTextAsync([a, b, c]);
 
-        // Drag the 3rd pick's grip to the top: it becomes 1st and the others move down, as ↑ twice would.
-        var grip = ranked.GetByRole(AriaRole.Button, new() { Name = $"Drag {c} to change its rank, or use the arrow keys" });
-        await grip.DragToAsync(ranked.Locator("li").First, new() { TargetPosition = new() { X = 4, Y = 2 } });
-        await Assertions.Expect(ranked.Locator("li .name")).ToHaveTextAsync([c, a, b]);
+        // ↑ twice takes the 3rd pick to the top; ↓ moves it down one (MyPicks.html: reorder with ↑ ↓).
+        await ranked.GetByRole(AriaRole.Button, new() { Name = $"Move {c} up" }).ClickAsync();
+        await ranked.GetByRole(AriaRole.Button, new() { Name = $"Move {c} up" }).ClickAsync();
+        await Assertions.Expect(ranked.Locator("li .mp-rank-name")).ToHaveTextAsync([c, a, b]);
+        await ranked.GetByRole(AriaRole.Button, new() { Name = $"Move {c} down" }).ClickAsync();
+        await Assertions.Expect(ranked.Locator("li .mp-rank-name")).ToHaveTextAsync([a, c, b]);
 
-        // The grip takes the arrow keys too: the 1st pick goes down one.
-        await ranked.GetByRole(AriaRole.Button, new() { Name = $"Drag {c} to change its rank, or use the arrow keys" }).PressAsync("ArrowDown");
-        await Assertions.Expect(ranked.Locator("li .name")).ToHaveTextAsync([a, c, b]);
-
-        // The buttons stay, and Save keeps the order.
-        await Assertions.Expect(ranked.GetByRole(AriaRole.Button, new() { Name = $"Move {b} up" })).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        // Saved as you go, in that order.
+        await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText($"{name}'s picks saved.")).ToBeAttachedAsync();
         var ballot = await http.GetFromJsonAsync<JsonElement>($"{night}/ballots/{PersonId(await http.GetFromJsonAsync<JsonElement>(night, ct), name)}", ct);
         Assert.Equal([games[a], games[c], games[b]], ballot.GetProperty("ranks").EnumerateArray().Select(r => r.GetGuid()).ToList());

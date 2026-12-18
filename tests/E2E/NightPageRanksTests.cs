@@ -143,7 +143,7 @@ public class NightPageRanksTests(RunningApp app)
         var ok = page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^OK: ") }).Nth(3);
         var name = (await ok.GetAttributeAsync("aria-label"))!["OK: ".Length..];
         await ok.ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
         await page.GoBackAsync();
         await page.ReloadAsync();
@@ -151,12 +151,12 @@ public class NightPageRanksTests(RunningApp app)
         var again = page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" });
         await Assertions.Expect(again).ToHaveAttributeAsync("aria-pressed", "true");
         await again.ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
         await page.GoBackAsync();
         await page.ReloadAsync();
         await Live(page);
-        await Assertions.Expect(page.Locator(".pk-game").Filter(new() { HasText = name }).Locator(".pk-last")).ToContainTextAsync("OK from last time");
+        await Assertions.Expect(page.Locator(".np-game").Filter(new() { HasText = name }).Locator(".mp-last")).ToContainTextAsync("OK from last time");
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" })).ToHaveAttributeAsync("aria-pressed", "true");
     }
 }

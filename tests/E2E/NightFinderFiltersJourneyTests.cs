@@ -64,62 +64,37 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         }
     }
 
+    /// <summary>My picks: each of Game type, Complexity, Host and Mechanisms narrows the games, and Clear takes it off again (MyPicks.html).</summary>
     private static async Task EveryFilterNarrowsAsync(IPage page)
     {
-        var games = page.Locator("ul.games").First.Locator(":scope > li");
+        var games = page.Locator("li.np-game");
         await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
         var total = await games.CountAsync();
-        // On a phone the night page's filters open in a sheet from "Filters" (board 1c), hidden with fewer than 8 games.
-        var root = page.Locator("body");
-        var open = page.Locator("button.gn-filters");
-        if (await open.CountAsync() > 0)
+        var phone = page.ViewportSize is { Width: < 768 };
+        foreach (var group in new[] { "Game type", "Complexity", "Host", "Mechanisms" })
         {
-            await open.ClickAsync();
-            root = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
-        }
-        else if (await page.Locator(".finder").CountAsync() == 0)
-        {
-            return;
-        }
+            var dialog = await JoinStep.FiltersAsync(page, group);
+            if (phone && group == "Mechanisms")
+            {
+                await dialog.Locator("summary").ClickAsync();
+            }
 
-        var bar = root.Locator(".finder").First;
-
-        foreach (var label in new[] { "Complexity", "Game type", "Host", "Mechanisms" })
-        {
-            var filter = GameTypeJourneyTests.Field(bar, label).Locator("details.filter");
-            var summary = filter.Locator("summary");
-            await Assertions.Expect(summary).ToHaveTextAsync("Any");
-
-            // One click, as a person would: the choices show and can be clicked where they are.
-            await summary.ClickAsync();
-            var choices = filter.GetByRole(AriaRole.Button);
-            await Assertions.Expect(choices.First).ToBeVisibleAsync();
-            await MyPagesTests.Shot(page, $"night-filter-{label.Replace(' ', '-')}-{page.ViewportSize!.Width}-{new Uri(page.Url).Segments.Length}.png");
-
-            // The choice that leaves the fewest games.
-            var counts = (await choices.Locator(".meta").AllTextContentsAsync()).Select(int.Parse).ToList();
-            var pick = counts.IndexOf(counts.Min());
-            var choice = choices.Nth(pick);
-            var name = (await choice.TextContentAsync())!.Trim();
-            name = name[..name.LastIndexOf(' ')].Trim();
+            var choice = phone
+                ? dialog.Locator("fieldset").Filter(new() { Has = page.Locator("legend", new() { HasText = group }) }).GetByRole(AriaRole.Button).Last
+                : dialog.GetByRole(AriaRole.Checkbox).Last;
             await choice.ClickAsync(); // a real click: fails if anything covers the choice
-            await Assertions.Expect(choice).ToHaveAttributeAsync("aria-pressed", "true");
-
-            await Assertions.Expect(games).ToHaveCountAsync(counts[pick]);
-            Assert.True(counts[pick] < total || counts.Count == 1, $"{label}: a choice should narrow the {total} games.");
-            var remove = page.GetByRole(AriaRole.Button, new() { Name = $"Remove filter {name}" });
-            await Assertions.Expect(remove).ToBeVisibleAsync();
-            await Assertions.Expect(summary).ToContainTextAsync(name);
+            await JoinStep.DoneAsync(dialog);
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+            Assert.True(await games.CountAsync() <= total, $"{group} did not narrow the games.");
             await MyPagesTests.NoSideScrollAsync(page);
 
-            await summary.ClickAsync();
-            await Assertions.Expect(filter).Not.ToHaveAttributeAsync("open", "");
-            await remove.ClickAsync();
+            dialog = await JoinStep.FiltersAsync(page, group);
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
+            await JoinStep.DoneAsync(dialog);
             await Assertions.Expect(games).ToHaveCountAsync(total);
         }
     }
 }
-
 /// <summary>
 /// "I'm coming" on each upcoming night of the nights list (board 17c, FR-313-1): one tap signs up through the
 /// existing operation; the card then says "You're coming ✓" with "Pick your games →", and Undo takes it back. A

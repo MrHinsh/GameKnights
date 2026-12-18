@@ -198,9 +198,10 @@ public class NightPageBoardTests(RunningApp app)
         await Live(page);
         await JoinStep.AddNameAsync(page, "Phonebar");
 
-        // The vote screen (R01): the picks are part of the page, never laid over the games.
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Phonebar's picks", Exact = true })).ToBeVisibleAsync();
-        Assert.NotEqual("fixed", await page.Locator(".picks-panel").First.EvaluateAsync<string>("e => getComputedStyle(e).position"));
+        // My picks (MyPicks.html): the picks in order at the top, part of the page, never laid over the games.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
+        Assert.NotEqual("fixed", await page.Locator(".mp-mine").First.EvaluateAsync<string>("e => getComputedStyle(e).position"));
+        Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('.mp-mine').getBoundingClientRect().top < document.querySelector('.mp-games').getBoundingClientRect().top"), "The picks should top the games on a phone.");
         await Shot(page, "vote-bar-375.png");
 
         // The Night page: no picks bar; on a phone Who's coming is a list of cards, one a person, never a wide table.
@@ -343,12 +344,12 @@ public class NightPageBoardTests(RunningApp app)
         await Live(page);
         await JoinStep.AddNameAsync(page, $"Voter{width}");
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"Voter{width}'s picks", Exact = true })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Game night, ") })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^← Back to ") })).ToBeVisibleAsync();
         await Live(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" }).ClickAsync();
         await Shot(page, $"vote-{width}.png");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText($"Voter{width}'s picks saved.")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator(width < 768 ? ".np-person.np-me" : "tr.np-me")).ToContainTextAsync("Azul");
     }

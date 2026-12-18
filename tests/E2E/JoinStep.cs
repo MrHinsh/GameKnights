@@ -10,6 +10,21 @@ namespace GameKnights.Tests.E2E;
 /// </summary>
 internal static partial class JoinStep
 {
+    /// <summary>On My picks: picks save as you go; wait for the last save, then "← Back to …" returns to the Night page.</summary>
+    public static async Task SavedAndBackAsync(IPage page)
+    {
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Saved");
+        await BackAsync(page);
+    }
+
+    /// <summary>On My picks: "← Back to …", back on the Night page.</summary>
+    public static async Task BackAsync(IPage page)
+    {
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^← Back to ") }).ClickAsync();
+        await page.WaitForURLAsync(new Regex("/nights/[0-9a-f-]+(\\?|$)"));
+    }
+
     /// <summary>On the night page, as a browser with no name: "I'm coming", then join as a new person with this name.</summary>
     public static async Task AddNameAsync(IPage page, string name)
     {
@@ -59,7 +74,8 @@ internal static partial class JoinStep
     /// <summary>On the Night page on a phone, "Games offered (n)" shows the games; on desktop they always show.</summary>
     public static async Task ShowGamesAsync(IPage page)
     {
-        if (page.ViewportSize is not { Width: < 768 })
+        // My picks has no switch: Games offered always shows.
+        if (page.ViewportSize is not { Width: < 768 } || !page.Url.Contains("/nights/") || page.Url.Contains("/picks/"))
         {
             return;
         }

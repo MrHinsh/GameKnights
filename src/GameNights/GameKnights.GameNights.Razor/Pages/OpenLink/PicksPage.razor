@@ -2,71 +2,77 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject ScreenAreas Areas
-@inject NavigationManager Nav
 @inject IJSRuntime JS
-@* The vote screen (design canvas: Edit picks): one participant's picks, through the club link, no account needed. *@
+@* My picks (docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html): one participant's picks,
+   through the club link, no account needed. The back link returns to the Night page. *@
 
-<PageTitle>@(Who is null ? "Edit picks" : Who.Name == "You" && Who.Id == View?.SignedInAs ? "Your picks" : $"{Who.Name}'s picks")</PageTitle>
-
-@if (IsPhone)
-{
-    @* One line on a phone, as on the night page (board 1c). *@
-    <p class="help" role="note"><strong>Help:</strong> Pick your games, best first@(Marks); "more" shows a game. Then Save picks.</p>
-}
-else
-{
-<p class="help" role="note"><strong>Help:</strong> Press Pick on the games you want most, best first@(Marks). Reorder your picks with the arrows, then Save picks. Hover, focus or tap a game's name to see its BGG mechanisms and description.</p>
-}
+<PageTitle>My picks</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<p class="back"><a href="@NightHref"><span aria-hidden="true">‹ </span>Game night@(View is null ? "" : $", {View.Date:dddd d MMMM}")</a>@if (View is not null) {<span class="meta"> · @Places</span>}</p>
+<div class="mp-page">
+    <a class="mp-back" href="@BackHref" data-enhance-nav="false">← Back to @(View is null ? "the night" : View.Date.ToString("dddd d MMMM"))</a>
 
-@if (Error is not null)
-{
-    <p class="problem" role="alert">@Error</p>
-}
-
-@if (View is null || Who is null)
-{
-    @if (Error is null)
+    @if (Error is not null)
     {
-        <p class="skeleton" role="status">Loading…</p>
+        <p class="problem" role="alert">@Error</p>
     }
-}
-else if (Who.HasAccount && View.SignedInAs != Who.Id)
-{
-    <p class="problem" role="alert">@Who.Name has an account, so only they can change their picks, signed in.</p>
-}
-else
-{
-    @if (IsPhone)
+
+    @if (View is null || Who is null)
     {
-        @* On a phone, as on the night page (board 1c): search inline, the filters in a sheet, offered with 8 or more games. *@
-        <div class="row gn-find">
-            <label for="gn-search" class="sr-only">Find a game, host or player</label>
-            <input id="gn-search" type="search" placeholder="Find a game, host or player" value="@Finder.Search" @oninput="e => Finder = Finder with { Search = e.Value?.ToString() }" />
-            @if (View.OfferedGames.Count >= 8)
-            {
-                <button type="button" class="gn-filters" @onclick="() => FilterSheet = true">Filters@(FilterCount > 0 ? $" ({FilterCount})" : "")</button>
-            }
-        </div>
-        @if (View.OfferedGames.Count >= 8)
+        @if (Error is null)
         {
-            <BottomSheet Title="Filters" @bind-Open="FilterSheet">
-                <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="Shown.Count" />
-            </BottomSheet>
+            <p class="skeleton" role="status">Loading…</p>
         }
     }
-    else
+    else if (Who.HasAccount && View.SignedInAs != Who.Id)
     {
-        <GameFinder Games="View.OfferedGames" @bind-Finder="Finder" Shown="Shown.Count" />
+        <p class="problem" role="alert">@Who.Name has an account, so only they can change their picks, signed in.</p>
     }
-    <p class="note">Each host runs one game, so spreading your picks across hosts helps everyone get a table. Search a name to see what a friend picked.</p>
-    @if (Areas.For(ScreenAreas.ParticipantChoice) is { } choice)
+    else if (Areas.For(ScreenAreas.ParticipantChoice) is { } choice)
     {
         <DynamicComponent Type="choice" Parameters="ChoiceParameters()" />
     }
+    @* Help on every screen (FR-033a); MyPicks.html draws none, so it sits last, out of the board's way. *@
+    <p class="help" role="note"><strong>Help:</strong> Pick the games you want most, best first, and mark others OK or Not for me. Picks save as you go; "Back to" returns to the night.</p>
+</div>
+
+@if (View is not null && Open is { } filterKey && Draft is { } draft)
+{
+    var count = draft.Apply(View.OfferedGames).Count;
+    <div class="np-ov">
+        <div class="np-scrim" @onclick="() => Open = null"></div>
+        @if (filterKey == AllFilters)
+        {
+            <div class="np-sheet" role="dialog" aria-label="Filters">
+                <div class="np-sheet-head"><strong>Filters</strong><button type="button" class="np-link" @onclick="() => Draft = ClearAll(draft)">Clear</button></div>
+                @foreach (var (key, label) in SheetGroups)
+                {
+                    @Group(draft, key, label)
+                }
+                <details>
+                    <summary>More filters</summary>
+                    @Group(draft, Mechanism, "Mechanisms")
+                </details>
+                <div class="np-sheet-foot">
+                    <button type="button" class="np-btn" @onclick="() => Open = null">Cancel</button>
+                    <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyDraft">Show @count games</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="np-sheet" role="dialog" aria-label="@FilterLabel(filterKey)">
+                <div class="np-sheet-head"><strong>@FilterLabel(filterKey)</strong><button type="button" class="np-btn" @onclick="ApplyDraft">Close</button></div>
+                @foreach (var choice in ChoicesFor(filterKey))
+                {
+                    var c = choice;
+                    <label class="np-check"><input type="checkbox" checked="@IsOn(draft, filterKey, c)" @onchange="() => Draft = Flip(draft, filterKey, c)" /> @ChoiceText(filterKey, c)</label>
+                }
+                <button type="button" class="np-btn" @onclick="() => Draft = Clear(draft, filterKey)">Clear</button>
+            </div>
+        }
+    </div>
 }
 
 @code {
@@ -76,28 +82,38 @@ else
 
     private OpenLinkView? View;
     private ParticipantView? Who;
-    /// <summary>True while the person isn't coming yet: Save signs them up before saving their picks (T200).</summary>
+    /// <summary>True while the person isn't coming yet: the first save signs them up before saving their picks (T200).</summary>
     private bool SignsUp;
     private OfferedGameFinder Finder = new();
     private string? Error;
     private string? Status;
     private bool Busy;
     private bool Live;
+    /// <summary>Something was saved on this visit: the Night page then says whose picks were saved.</summary>
+    private bool Saved;
 
-    /// <summary>The help's words for OK and Not for me, as the night uses them (FR-016b).</summary>
-    private string Marks => (View?.ShowOkMarks ?? true) ? ((View?.ShowNoMarks ?? true) ? ", and OK or Not for me on others" : ", and OK on others you'd also play") : "";
+    private const string GameType = "gametype";
+    private const string Weight = "complexity";
+    private const string Host = "host";
+    private const string Mechanism = "mechanism";
+    private const string AllFilters = "all";
+    private string? Open;
+    private OfferedGameFinder? Draft;
+
+    private static readonly (string Key, string Label)[] DeskFilters = [(GameType, "Game type"), (Weight, "Complexity"), (Host, "Host"), (Mechanism, "Mechanisms")];
+    private static readonly (string Key, string Label)[] SheetGroups = [(GameType, "Game type"), (Weight, "Complexity"), (Host, "Host")];
+    /// <summary>The board's three complexity choices; Heavy takes in BGG's Very heavy band too.</summary>
+    private static readonly string[] Weights = ["Light", "Medium", "Heavy"];
 
     private string NightHref => $"/n/{Link}/nights/{NightId}";
 
-    /// <summary>The places, as on the phone board: "35 / 40 places", or "{n} coming" with no limit.</summary>
-    private string Places => View!.Capacity is { } cap ? $"{View.Registered} / {cap} places" : $"{View.Registered} coming";
+    /// <summary>Back to the Night page, a full load so it reads the name this device now remembers (the attendee cookie).</summary>
+    private string BackHref => Saved && Who is not null ? $"{NightHref}?saved={Uri.EscapeDataString(Who.Name)}" : NightHref;
 
     private IReadOnlyList<OfferedGameView> Shown => View is null ? [] : Finder.Apply(View.OfferedGames);
 
-    /// <summary>A phone-width screen, read once the page is interactive: the filters then open in a sheet (board 1c).</summary>
+    /// <summary>A phone-width screen, read once the page is interactive.</summary>
     private bool IsPhone;
-    private bool FilterSheet;
-    private int FilterCount => (Finder.Complexity?.Count ?? 0) + (Finder.GameTypes?.Count ?? 0) + (Finder.Hosts?.Count ?? 0) + (Finder.Mechanisms?.Count ?? 0);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -112,6 +128,7 @@ else
                 IsPhone = false;
             }
 
+
             Live = true;
             StateHasChanged();
         }
@@ -125,7 +142,7 @@ else
         Who = View?.Participants.FirstOrDefault(p => p.Id == PersonId);
         SignsUp = false;
         // Signing up and picking are one act (T200, row M23): a name the link knows that isn't coming yet picks here,
-        // and Save signs them up first. With no picks, Save just signs them up.
+        // and the first save signs them up.
         // The night names only who is coming; anyone else is looked up alone (no list of names: FR-314-2).
         if (View is not null && Who is null && (View.SignedInAs == PersonId
             ? new PersonView(PersonId, "You", true)
@@ -139,6 +156,15 @@ else
         {
             Error = "That name isn't known on this club link. Add your name on the game night page first.";
         }
+
+        // "I'm coming" brought a name the link knows here: saved as you go, so they are signed up at once (T200).
+        if (SignsUp && RendererInfo.IsInteractive && View is not null && Who is not null && !(Who.HasAccount && View.SignedInAs != Who.Id))
+        {
+            var signedUp = await Api.RegisterExistingAsync(Link, NightId, PersonId);
+            Error = signedUp.Ok ? null : signedUp.Message;
+            SignsUp = !signedUp.Ok;
+            Saved |= signedUp.Ok;
+        }
     }
 
     private Dictionary<string, object?> ChoiceParameters() => new()
@@ -146,65 +172,134 @@ else
         ["View"] = View,
         ["Who"] = Who,
         ["Games"] = Shown,
-        ["Card"] = (RenderFragment<OfferedGameView>)(g => @<GameCard Offered="g" ChosenTypes="Finder.GameTypes" />),
+        ["Finder"] = FinderBar,
+        ["IsPhone"] = IsPhone,
         ["Busy"] = Busy,
         ["Save"] = EventCallback.Factory.Create<BallotInput>(this, Save),
-        ["Cancel"] = EventCallback.Factory.Create(this, () => Nav.NavigateTo(NightHref, forceLoad: true)),
-        ["Withdraw"] = EventCallback.Factory.Create(this, Withdraw),
     };
 
-    private async Task Save(BallotInput ballot) => await Run(async () =>
-    {
-        if (SignsUp)
+    /// <summary>Search, then Filters on a phone and a menu for each filter on desktop, as on the Night page.</summary>
+    private RenderFragment FinderBar => @<div class="np-line np-find">
+        <label for="gn-search" class="sr-only">Find a game or host</label>
+        <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" value="@Finder.Search" @oninput="e => Finder = Finder with { Search = e.Value?.ToString() }" />
+        <button type="button" class="np-btn np-on np-phone-only" disabled="@(!Live)" @onclick="() => OpenFilter(AllFilters)">Filters</button>
+        @foreach (var (key, label) in DeskFilters)
         {
-            var signedUp = await Api.RegisterExistingAsync(Link, NightId, PersonId);
-            if (!signedUp.Ok)
-            {
-                return signedUp.Message;
-            }
-
-            SignsUp = false;
+            var k = key;
+            <button type="button" class="np-chip np-desk-only" disabled="@(!Live)" @onclick="() => OpenFilter(k)">@label ▾</button>
         }
+    </div>;
 
-        var r = await Api.SaveBallotAsync(Link, NightId, PersonId, ballot);
-        if (r.Ok)
-        {
-            // A full load, so the night page reads the name this device now remembers (the attendee cookie).
-        Nav.NavigateTo($"{NightHref}?saved={Uri.EscapeDataString(Who!.Name)}", forceLoad: true);
-        }
-
-        return r.Ok ? null : r.Message;
-    });
-
-    private async Task Withdraw() => await Run(async () =>
-    {
-        if (SignsUp)
-        {
-            Nav.NavigateTo(NightHref, forceLoad: true);
-            return null;
-        }
-
-        var r = await Api.WithdrawAsync(Link, NightId, PersonId);
-        if (r.Ok)
-        {
-            Nav.NavigateTo(NightHref, forceLoad: true);
-        }
-
-        return r.Ok ? null : r.Message;
-    });
-
-    private async Task Run(Func<Task<string?>> action)
+    private async Task Save(BallotInput ballot)
     {
         Busy = true;
-        Error = null;
+        Status = "Saving…";
         try
         {
-            Error = await action();
-            Status = Error;
+            if (SignsUp)
+            {
+                var signedUp = await Api.RegisterExistingAsync(Link, NightId, PersonId);
+                if (!signedUp.Ok)
+                {
+                    Error = Status = signedUp.Message;
+                    return;
+                }
+
+                SignsUp = false;
+            }
+
+            var r = await Api.SaveBallotAsync(Link, NightId, PersonId, ballot);
+            Error = r.Ok ? null : r.Message;
+            Status = r.Ok ? "Saved" : r.Message;
+            Saved |= r.Ok;
         }
         finally
         {
             Busy = false;
         }
+    }
+
+    private RenderFragment Group(OfferedGameFinder draft, string key, string label) => @<fieldset class="np-fgroup">
+        <legend>@label</legend>
+        <div class="np-chips">
+            @foreach (var choice in ChoicesFor(key))
+            {
+                var c = choice;
+                <button type="button" class="np-chip" aria-pressed="@(IsOn(draft, key, c) ? "true" : "false")" @onclick="() => Draft = Flip(draft, key, c)">@ChoiceLabel(key, c)</button>
+            }
+        </div>
+    </fieldset>;
+
+    private IEnumerable<string> ChoicesFor(string key) => key switch
+    {
+        GameType => GameTypes.All,
+        Weight => Weights,
+        Host => View!.OfferedGames.SelectMany(g => g.HostNames).Distinct().Order(StringComparer.CurrentCulture),
+        _ => View!.OfferedGames.SelectMany(g => g.Game.Mechanisms ?? []).Distinct().Order(StringComparer.CurrentCulture),
+    };
+
+    private static string FilterLabel(string key) => key switch { GameType => "Game type", Weight => "Complexity", Host => "Host", _ => "Mechanisms" };
+
+    private static string ChoiceText(string key, string choice) => key switch
+    {
+        GameType => GameTypes.Label(choice),
+        Weight => choice switch { "Light" => "Light (1–2)", "Medium" => "Medium (2–3)", _ => "Heavy (3+)" },
+        _ => choice,
+    };
+
+    private static string ChoiceLabel(string key, string choice) => key == GameType ? GameTypes.Label(choice) : choice;
+
+    private static IReadOnlyCollection<string>? Values(OfferedGameFinder f, string key) => key switch
+    {
+        GameType => f.GameTypes,
+        Weight => f.Complexity?.Where(b => b != "Very heavy").ToList(),
+        Host => f.Hosts,
+        _ => f.Mechanisms,
+    };
+
+    private static bool IsOn(OfferedGameFinder f, string key, string choice) => Values(f, key)?.Contains(choice) == true;
+
+    private static OfferedGameFinder Flip(OfferedGameFinder f, string key, string choice)
+    {
+        var now = (Values(f, key) ?? []).ToList();
+        if (!now.Remove(choice))
+        {
+            now.Add(choice);
+        }
+
+        return Set(f, key, now);
+    }
+
+    private static OfferedGameFinder Set(OfferedGameFinder f, string key, List<string> values)
+    {
+        var chosen = values.Count == 0 ? null : values;
+        return key switch
+        {
+            GameType => f with { GameTypes = chosen },
+            Weight => f with { Complexity = chosen is null ? null : chosen.Contains("Heavy") ? [.. chosen, "Very heavy"] : chosen },
+            Host => f with { Hosts = chosen },
+            _ => f with { Mechanisms = chosen },
+        };
+    }
+
+    private static OfferedGameFinder Clear(OfferedGameFinder f, string key) => Set(f, key, []);
+
+    private static OfferedGameFinder ClearAll(OfferedGameFinder f) => f with { Complexity = null, GameTypes = null, Hosts = null, Mechanisms = null };
+
+    private void OpenFilter(string key)
+    {
+        Draft = Finder;
+        Open = key;
+    }
+
+    private void ApplyDraft()
+    {
+        if (Draft is { } d)
+        {
+            Finder = d;
+        }
+
+        Open = null;
+        Draft = null;
     }
 }

@@ -54,16 +54,13 @@ public class SignedInComingTests(RunningApp app)
         await Assertions.Expect(box).ToContainTextAsync("You're coming ✓");
     }
 
-    /// <summary>Opens the picks page from the night and saves (with no picks, Save just signs the person up), back on the night.</summary>
+    /// <summary>Opens My picks from the night, which signs the person up, then goes back to the night.</summary>
     private static async Task SignUpByPickingAsync(IPage page, ILocator pick)
     {
         await pick.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        // By keyboard: with no picks the button can sit under the phone's tab bar, which a person scrolls past.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).FocusAsync();
-        await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/[0-9a-f-]+(\\?|$)"));
+        await JoinStep.BackAsync(page);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
     }
 

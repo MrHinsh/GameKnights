@@ -145,7 +145,7 @@ public class SchedulingJourneyTests(FreshApp app)
         await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value);
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         await JoinStep.AddNameAsync(attendee, "Quinn");
-        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
 
         // The organiser closes the host call by hand: voting opens.
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
@@ -165,7 +165,7 @@ public class SchedulingJourneyTests(FreshApp app)
         }
 
         await first.ClickAsync();
-        await attendee.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(attendee);
         await Assertions.Expect(attendee.GetByText("Quinn's picks saved.")).ToBeAttachedAsync();
 
         // The organiser closes voting by hand.

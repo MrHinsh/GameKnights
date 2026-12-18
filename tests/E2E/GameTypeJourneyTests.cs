@@ -40,9 +40,6 @@ public class GameTypeJourneyTests(RunningApp app)
                 .Or(list.Page.Locator(".gn-row-name, strong", new() { HasTextRegex = new Regex($"^{Regex.Escape(name)}$") })),
         });
 
-    private static Task ChooseType(IPage page, ILocator scope, string type) =>
-        ChooseIn(Field(scope, "Game type").Locator("details.filter"), type);
-
     /// <summary>One of the shared bar's filters, by its label.</summary>
     internal static ILocator Field(ILocator scope, string label) =>
         scope.Locator(".co-choice").Filter(new() { Has = scope.Page.Locator("span", new() { HasTextRegex = new Regex($"^{Regex.Escape(label)}$") }) });
@@ -139,38 +136,17 @@ public class GameTypeJourneyTests(RunningApp app)
         // the night page (its live marker, search and filters) is still there.
         await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games to pick from" })).ToBeAttachedAsync();
         await Live(page);
-        if (await MyPicksFiltersAsync(page) is not { } filters)
-        {
-            // A phone with few games has the search box alone, as on the night page (board 1c); it still filters as typed.
-            await page.Locator("#gn-search").FillAsync("Azul");
-            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" })).ToBeVisibleAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" })).ToHaveCountAsync(0);
-            await MyPagesTests.NoSideScrollAsync(page);
-            return;
-        }
-
-        await ChooseType(page, filters.Locator(".finder").First, "Abstract");
-        await page.Keyboard.PressAsync("Escape"); // closes the Filters sheet on a phone
+        // My picks' Game type filter, as on the Night page: the Filters sheet on a phone, the chip's dialog on desktop.
+        var filters = await JoinStep.FiltersAsync(page, "Game type");
+        await JoinStep.ChooseAsync(filters, "Abstract");
+        await JoinStep.DoneAsync(filters);
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" })).ToHaveCountAsync(0);
+        // Each card names its types (T248).
+        await Assertions.Expect(page.Locator("li.np-game").Filter(new() { HasText = "Azul" }).Locator(".np-meta")).ToContainTextAsync("Abstract");
         await MyPagesTests.NoSideScrollAsync(page);
         await Shot(page, $"vote-filter-{width}.png");
     }
-
-    /// <summary>My picks' filters: inline on desktop; on a phone in its "Filters" sheet, offered with 8 or more games. Null: the search box alone.</summary>
-    private static async Task<ILocator?> MyPicksFiltersAsync(IPage page)
-    {
-        var open = page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Filters") });
-        await Assertions.Expect(open.Or(page.Locator(".finder:visible")).Or(page.Locator("#gn-search")).First).ToBeVisibleAsync();
-        if (await open.IsVisibleAsync())
-        {
-            await open.ClickAsync();
-            return page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
-        }
-
-        return await page.Locator(".finder:visible").CountAsync() > 0 ? page.Locator("body") : null;
-    }
-
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task A_host_filters_the_games_found_by_type_and_gives_a_game_not_on_BGG_its_types(int width, int height)
