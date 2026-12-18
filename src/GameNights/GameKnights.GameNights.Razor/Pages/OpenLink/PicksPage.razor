@@ -156,15 +156,8 @@
         {
             Error = "That name isn't known on this club link. Add your name on the game night page first.";
         }
-
-        // "I'm coming" brought a name the link knows here: saved as you go, so they are signed up at once (T200).
-        if (SignsUp && RendererInfo.IsInteractive && View is not null && Who is not null && !(Who.HasAccount && View.SignedInAs != Who.Id))
-        {
-            var signedUp = await Api.RegisterExistingAsync(Link, NightId, PersonId);
-            Error = signedUp.Ok ? null : signedUp.Message;
-            SignsUp = !signedUp.Ok;
-            Saved |= signedUp.Ok;
-        }
+        // Opening My picks never signs anyone up (NightPage.html: "I'm coming" on the Night page does; My picks is reached by
+        // "Pick your games →" once coming). Someone not coming who opens it by link stays not coming until they pick.
     }
 
     private Dictionary<string, object?> ChoiceParameters() => new()

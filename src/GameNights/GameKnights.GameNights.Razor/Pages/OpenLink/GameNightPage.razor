@@ -85,16 +85,10 @@ else
                     }
                     else if (!full)
                     {
-                        @if (Who is { } known)
+                        @if (Who is not null)
                         {
-                            @if (View.VotingOpen)
-                            {
-                                <a class="np-btn np-primary" href="@PicksHref(known)">I'm coming</a>
-                            }
-                            else
-                            {
-                                <button type="button" class="np-btn np-primary" disabled="@Busy" @onclick="SignUpLate">I'm coming</button>
-                            }
+                            @* "I'm coming" signs you up (NightPage.html); My picks is opened after, never instead. *@
+                            <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="SignUpKnown">I'm coming</button>
                         }
                         else
                         {
@@ -741,8 +735,8 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    /// <summary>Outside Voting there are no picks to make, so signing up is the one step (NM-8 open; FR-001).</summary>
-    private async Task SignUpLate() => await Run(async () =>
+    /// <summary>"I'm coming" for the name this browser remembers: signed up to this night, then on to My picks while voting is open.</summary>
+    private async Task SignUpKnown() => await Run(async () =>
     {
         var r = await Api.RegisterExistingAsync(Link, NightId, Who!.Value);
         if (r.Ok)

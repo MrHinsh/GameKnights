@@ -29,6 +29,42 @@ public class NightPageBoardTests(RunningApp app)
 
     private static string When(GameNightDto n) => n.Date.ToString("dddd d MMMM", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// NightPage.html: "I'm coming" signs you up and My picks is reached by "Pick your games →" after. Someone who isn't
+    /// coming and opens My picks by its link is not signed up by opening it; "I'm coming" then signs them up.
+    /// </summary>
+    [Fact]
+    public async Task Opening_My_picks_by_link_signs_nobody_up_and_Im_coming_does()
+    {
+        var page = await PageAsync(1280, 900);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await JoinStep.AddNameAsync(page, "Linkopener");
+        await page.WaitForURLAsync(new Regex("/picks/"));
+        var picks = page.Url;
+
+        // Withdraw, then open My picks again by its link: still not coming.
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Your place tonight" }).GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+        await page.GotoAsync(picks);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Pick: ") }).First).ToBeVisibleAsync();
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".np-hero")).Not.ToContainTextAsync("You're coming ✓");
+
+        // "I'm coming" signs them up, and only then opens My picks.
+        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
+        await page.WaitForURLAsync(new Regex("/picks/"));
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Live(page);
+        await Assertions.Expect(page.Locator(".np-hero")).ToContainTextAsync("You're coming ✓");
+    }
+
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task The_night_page_shows_the_hero_phases_places_who_is_coming_and_the_club_link(int width, int height)
