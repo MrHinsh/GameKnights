@@ -1546,9 +1546,9 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .join-list li.active, .join-list li:hover { background: var(--surface-2); }
 .join-list li.new { color: var(--link); }
 .join-list li small.meta { margin-left: auto; font-size: .75rem; }
-.join-confirm { padding: .6rem .7rem; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
+.join-confirm { padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--ok) 14%, var(--surface)); border-left: 4px solid var(--ok); color: var(--ink); }
 .join-confirm p { margin: 0 0 .4rem; }
-.join-confirm button.primary { width: 100%; min-height: 48px; }
+.join-confirm button.primary { width: 100%; min-height: 44px; background: var(--ok); border-color: var(--ok); color: var(--paper); }
 .join-confirm button.link { min-height: 44px; padding: 0; }
 .join-hint:empty { display: none; }
 /* Board 17c: the Join name sheet's "I'm coming" and "Cancel", each the sheet's full width, one under the other. */
