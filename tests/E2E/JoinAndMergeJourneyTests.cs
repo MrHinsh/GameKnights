@@ -85,7 +85,7 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         await Assertions.Expect(join.GetByText(new System.Text.RegularExpressions.Regex(@"^\d names? in the club match$"))).ToBeVisibleAsync();
 
         // The board's text shows once, and nothing undrawn.
-        await Assertions.Expect(page.GetByText("So the club knows who's coming. First name and surname initial is fine.")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.GetByText("No account needed. Start typing your name; if you've been before, pick it.")).ToHaveCountAsync(1);
         await Assertions.Expect(page.GetByText("Signing in only protects")).ToHaveCountAsync(0);
 
         // Escape closes the list.

@@ -37,6 +37,15 @@ else
         @* The one-time claim step (FR-006a, T234; UX-0003): a card over the night, in its own component. *@
         <ClaimNameSheet OnAnswered="Claimed" OnProblem="m => Status = m" />
     }
+    @* JoinName.dc.html: above the hero, "Already have an account? Sign in" while this browser has no name, then the remembered-name line. *@
+    @if (Who is null)
+    {
+        <p class="note">Already have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in</a></p>
+    }
+    else if (SignedIn is null && MyName is { } myName)
+    {
+        <p class="note">You're @myName on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
+    }
     <section class="gn-hero" aria-labelledby="night-title">
         <div class="gn-hero-main">
             <p class="eyebrow">@View.ClubName · Game night@(View.Name is { Length: > 0 } title ? $" · {title}" : "")</p>
@@ -134,20 +143,12 @@ else
                         <button class="gn-host" aria-expanded="@(Hosting ? "true" : "false")" aria-controls="hosting" disabled="@Busy" @onclick="ToggleHosting">@(Hosting ? "Done hosting" : "Host games")</button>
                     }
                 </div>
-                @if (Who is null)
-                {
-                    <p class="note">No account needed. Add your name, then pick your top @View.MaxRanks.</p>
-                }
-                else if (SignedIn is null && MyName is { } myName)
-                {
-                    <p class="note">You're @myName on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you?</a></p>
-                }
             }
         </aside>
     </section>
 
-    <BottomSheet Title="Join the club" @bind-Open="JoinSheet">
-        <p>No account needed. Add your name, then pick your top @View.MaxRanks.</p>
+    <BottomSheet Title="Join name" @bind-Open="JoinSheet">
+        <p class="note">No account needed. Start typing your name; if you've been before, pick it.</p>
         <JoinName Id="nightname" Link="@Link" Busy="Busy" OnExisting="AddKnown" OnNew="AddMe" />
     </BottomSheet>
 

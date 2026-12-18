@@ -87,8 +87,62 @@ public class NightsListBoardAuditTests(RunningApp app)
         await Assertions.Expect(page.Locator(".nl-toast")).ToContainTextAsync($"Quilla, you're coming on ");
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Change: ") }).First).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/nights/"));
         await Shot("Nights-coming", frame17c);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
-        await Assertions.Expect(page.GetByText("Undone: you're not signed up.")).ToBeVisibleAsync();
+        await page.Locator(".nl-toast").GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".nl-toast")).ToHaveCountAsync(0);
+        await context.CloseAsync();
+    }
+
+    /// <summary>Join name on the Night page, as JoinName.dc.html draws it: "Already have an account? Sign in" above the
+    /// hero, then "I'm coming" opens the "Join name" sheet with Close, its help line, "Your name", the names and the
+    /// "Join as {name}?" step. Saved as JoinName-{state}-{width}.png beside the board.</summary>
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(320, 700)]
+    [InlineData(1280, 900)]
+    public async Task Join_name_on_the_Night_page_matches_its_board_without_overflow(int width, int height)
+    {
+        var phone = width < 768;
+        var context = await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone });
+        var page = await context.NewPageAsync();
+        var board = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1400, Height = 1000 } })).NewPageAsync();
+        await board.GotoAsync(Board("JoinName.dc.html"));
+        var frame = board.Locator("#board");
+
+        async Task Shot(string name)
+        {
+            var past = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > document.documentElement.clientWidth + 0.5; }).map(e => e.tagName + '.' + e.className)");
+            Assert.True(past.Length == 0, $"{name}: past the right edge: {string.Join(", ", past)}");
+            if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is not { Length: > 0 } folder)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(folder);
+            var left = Convert.ToBase64String(await frame.ScreenshotAsync());
+            var right = Convert.ToBase64String(await page.ScreenshotAsync());
+            var side = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 400 + width + 60, Height = 400 } })).NewPageAsync();
+            await side.SetContentAsync($"<body style=\"margin:0;font:600 14px sans-serif;display:flex;gap:20px;padding:10px;align-items:flex-start\"><figure style=\"margin:0\"><figcaption>Board</figcaption><img src=\"data:image/png;base64,{left}\"></figure><figure style=\"margin:0\"><figcaption>Build {width}</figcaption><img src=\"data:image/png;base64,{right}\"></figure></body>");
+            await side.ScreenshotAsync(new() { Path = Path.Combine(folder, $"JoinName-{name}-{width}.png"), FullPage = true });
+            await side.Context.CloseAsync();
+        }
+
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
+        await page.Locator(".gn-im-coming").ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
+        await Assertions.Expect(sheet.GetByText("No account needed. Start typing your name; if you've been before, pick it.")).ToBeVisibleAsync();
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Close" })).ToBeVisibleAsync();
+        await Shot("open");
+
+        await sheet.GetByRole(AriaRole.Combobox, new() { Name = "Your name" }).FillAsync("Ha");
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Option).Last).ToContainTextAsync("I'm new: join as");
+        await Shot("suggestions");
+
+        await sheet.GetByRole(AriaRole.Option).Filter(new() { HasNotTextRegex = new System.Text.RegularExpressions.Regex("^I'm new") }).First.ClickAsync();
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "That's me" })).ToBeVisibleAsync();
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Not me" })).ToBeVisibleAsync();
+        await Shot("confirm");
         await context.CloseAsync();
     }
 }

@@ -14,7 +14,7 @@ internal static partial class JoinStep
     public static async Task AddNameAsync(IPage page, string name)
     {
         await page.Locator(".gn-coming").GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
-        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Join the club" });
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
         await NewAsync(sheet, name);
     }
 
@@ -25,7 +25,7 @@ internal static partial class JoinStep
     public static async Task<ILocator> NightsSheetAsync(IPage page)
     {
         await page.Locator(".nl-im-coming").First.ClickAsync();
-        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "What's your name?" });
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
         await Assertions.Expect(sheet).ToBeVisibleAsync();
         return sheet;
     }

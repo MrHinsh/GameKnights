@@ -36,7 +36,7 @@ public class ClaimNameJourneyTests(RunningApp app)
         // night suggests the closest names (UX-0003), never accounts and never the whole list.
         var account = $"Morgen{tag.ToLowerInvariant()}";
         var me = await SignInAsync($"pat{width}@example.com", account, width, height);
-        await Assertions.Expect(me.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).Not.ToBeVisibleAsync();
+        await Assertions.Expect(me.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).Not.ToBeVisibleAsync();
         await me.GotoAsync(app.BaseUrl + NightPath(night));
         await WaitUntilLive(me);
         var step = me.GetByRole(AriaRole.Dialog, new() { Name = "Are you one of these people?" });
