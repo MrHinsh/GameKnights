@@ -6,7 +6,7 @@
   {{- $base := "docs" -}}
   {{- if .page.IsHome }}{{ $base = "" }}{{ else }}{{ with .page.File }}{{ $base = path.Join "docs" (.Dir | replaceRE `\\` "/") }}{{ end }}{{ end -}}
   {{- $p := path.Clean (path.Join $base $u.Path) -}}
-  {{- if hasPrefix $p "docs/" -}}
+  {{- if and (hasPrefix $p "docs/") (not (hasPrefix $p "docs/archive/")) -}}
     {{- $p = strings.TrimPrefix "docs/" $p -}}
     {{- if strings.HasSuffix $p ".md" }}{{ $p = printf "%s.html" (strings.TrimSuffix ".md" $p) }}{{ end -}}
     {{- $href = $p | relURL -}}
