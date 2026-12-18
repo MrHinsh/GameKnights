@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'specs/**'
+      - 'README.md'
       - 'tools/docs-site/**'
       - 'src/Hosts/GameKnights.Web/wwwroot/**'
       - '.github/workflows/docs-pages.yml'

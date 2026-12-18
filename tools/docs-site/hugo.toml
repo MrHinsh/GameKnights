@@ -65,6 +65,9 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
     target = "static"
     files = ["! **/*.md", "! *.md", "! archive/**"]
   [[module.mounts]]
+    source = "../../README.md"
+    target = "content/_index.md"
+  [[module.mounts]]
     source = "../../src/Hosts/GameKnights.Web/wwwroot"
     target = "static/wwwroot"
   [[module.mounts]]

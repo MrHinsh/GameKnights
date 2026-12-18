@@ -1,0 +1,18 @@
+{{- /* Resolve a link or image path. Context: dict "page" and "dest". Paths are relative to the source file in the repo:
+     docs/... for site pages, the repo root for the home page (the root README). Inside docs/ they go to the site; elsewhere to GitHub. */ -}}
+{{- $href := .dest -}}
+{{- $u := urls.Parse .dest -}}
+{{- if and (not $u.IsAbs) $u.Path (not (hasPrefix $u.Path "/")) -}}
+  {{- $base := "docs" -}}
+  {{- if .page.IsHome }}{{ $base = "" }}{{ else }}{{ with .page.File }}{{ $base = path.Join "docs" (.Dir | replaceRE `\\` "/") }}{{ end }}{{ end -}}
+  {{- $p := path.Clean (path.Join $base $u.Path) -}}
+  {{- if hasPrefix $p "docs/" -}}
+    {{- $p = strings.TrimPrefix "docs/" $p -}}
+    {{- if strings.HasSuffix $p ".md" }}{{ $p = printf "%s.html" (strings.TrimSuffix ".md" $p) }}{{ end -}}
+    {{- $href = $p | relURL -}}
+  {{- else -}}
+    {{- $href = printf "https://github.com/MrHinsh/GameKnights/blob/main/%s" $p -}}
+  {{- end -}}
+  {{- with $u.Fragment }}{{ $href = printf "%s#%s" $href . }}{{ end -}}
+{{- end -}}
+{{- return $href -}}
