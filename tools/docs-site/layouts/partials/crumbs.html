@@ -1,1 +1,17 @@
-<div class="ds-crumbs"><a href="{{ "" | relURL }}">Home</a>{{ range .Ancestors.Reverse }}{{ if not .IsHome }} › <a href="{{ .RelPermalink }}">{{ partial "title.html" . }}</a>{{ end }}{{ end }}</div>
+{{- /* Breadcrumbs from the file's folders: each folder links to its README; the page itself is not repeated. */ -}}
+<div class="ds-crumbs"><a href="{{ "" | relURL }}">Home</a>
+{{- with .File -}}
+  {{- $acc := "" -}}
+  {{- range split (strings.TrimSuffix "/" (.Dir | replaceRE `\\` "/")) "/" -}}
+    {{- if . -}}
+      {{- $acc = printf "%s%s/" $acc . -}}
+      {{- $name := . | replaceRE `[-_]` " " | humanize -}}
+      {{- $readme := site.GetPage (printf "/%sREADME.md" $acc) -}}
+      {{- if and $readme (ne $readme.RelPermalink $.RelPermalink) }} › <a href="{{ $readme.RelPermalink }}">{{ $name }}</a>
+      {{- else if not $readme }} › {{ $name }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- range .Ancestors.Reverse }}{{ if not .IsHome }} › <a href="{{ .RelPermalink }}">{{ partial "title.html" . }}</a>{{ end }}{{ end -}}
+{{- end -}}
+</div>
