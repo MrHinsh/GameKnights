@@ -31,14 +31,19 @@ window.GKD = (function () {
     martin: { name: 'Martin', role: 'admin', organiser: true, admin: true, account: true },
     ellis: { name: 'Ellis', role: 'member', account: true },
     hannah: { name: 'Hannah', full: 'Hannah Hughes', role: 'member', account: true },
-    visitor: { name: null, role: 'visitor', account: false }
+    visitor: { name: null, role: 'visitor', account: false },
+    visitorNamed: { name: 'Kim', role: 'visitor', account: false }
   };
   /* Who sees what (Navigation): the role decides the header, tabs and Me menu. */
   const roles = {
     member: { header: ['Nights', 'Past nights'], tabs: ['Nights', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
     organiser: { header: ['Nights', 'Past nights', 'Organise'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
     admin: { header: ['Nights', 'Past nights', 'Organise', 'Admin'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Admin', 'Sign out'] },
-    visitor: { header: ['Nights', 'Past nights'], tabs: ['Nights', 'Me'], me: ['Past nights', 'Collection', 'Stats', 'Notifications'], signIn: true },
+    /* A club visitor has no account: Past nights, Collection and Stats are members only and never shown.
+       With no name yet the Me menu is Sign in only; with a name given it is the name, Notifications
+       (the name-only page), "Forget me on this device" and Sign in. */
+    visitor: { header: ['Nights'], tabs: ['Nights', 'Me'], me: ['Sign in'], signIn: true },
+    visitorNamed: { header: ['Nights'], tabs: ['Nights', 'Me'], me: ['{name}', 'Notifications', 'Forget me on this device', 'Sign in'], signIn: true },
     signedOut: { header: [], tabs: [], me: [], signIn: true }
   };
   const organiseMenu = ['Organise', 'Night control', 'Series', 'Build tables', 'Members', 'Policies', 'Club settings', 'Audit trail'];
@@ -63,7 +68,28 @@ window.GKD = (function () {
   /* Approved help notes, drawn with the shell's one Help card in every frame of their board. */
   const help = {
     nightPage: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.",
-    nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
+    nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.",
+    homeOut: "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.",
+    homeIn: "This is your start page: your next night, and every page you use, one tap away.",
+    organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings.",
+    nightControl: "Every coming night and the phase it is in; close a phase when it is done, open a night, or add a New night.",
+    myPicks: "Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description.",
+    tables: "These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it.",
+    pastNight: "Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once.",
+    pastNights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player.",
+    myAccount: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.",
+    notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time.",
+    buildTables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
+    policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there.",
+    auditTrail: "Every change through the club link, every change made for someone else and every organiser override, phase change and settings change is kept here, with who did it, how and when.",
+    members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policies use it.",
+    theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.",
+    email: "The club sends email from its own mail account. Send yourself a test before you turn it on.",
+    import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.",
+    export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's sign-ups and tables as CSV or on paper are on that night's pages in Organise.",
+    backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.",
+    systemAdmins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.",
+    stats: "Members see this page. Club shows what the club has played, offered and voted for; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged. A table's players are its host and the people seated, the host counted once."
   };
   /* Notifications: the 6 types, in this order, each with Email and Browser. */
   const notifyTypes = ['Nominations open', 'Voting open', 'When a phase opens or closes', 'Tables published', 'Your seat changed', 'Organiser announcements'];

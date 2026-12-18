@@ -17,7 +17,7 @@ const D = GK.D, A = D.audit;
 const others = D.nameOnly.filter(n => !D.nameOnlyMatching.includes(n));
 const E = A.entries.concat(others.map((n, i) => [A.signupDays[Math.floor(i / 2)] + ' Dec 2026, ' + (i % 2 ? '19:' : '21:') + String(10 + i * 4).padStart(2, '0'), 'Someone on the club link', 'Club link', 'Club link change', A.nameOnlySignup.replace('{name}', n)]));
 const chips = ['All'].concat(A.kinds);
-const intro = '<p class="gk-muted" style="margin:0">Every change through the club link, every change made for someone else, and every organiser override, phase change and settings change, with who did it, how and when.</p>';
+const intro = GK.helpCard('Help', GK.D.help.auditTrail);
 const rows = (list, openFirst) => list.map((e, i) => ({ title: e[4], sub: e[1] + ' · ' + e[0], open: openFirst && i === 0,
   detail: `<div class="gk-stack" style="gap:4px"><span><b>Who:</b> ${e[1]}</span><span><b>How:</b> ${e[2]}</span><span><b>Kind:</b> ${e[3]}</span><span><b>When:</b> ${e[0]}</span></div>` }));
 const phone = (chip, open, openFirst) => { const l = chip === 'All' ? E : E.filter(e => e[3] === chip);
@@ -25,7 +25,7 @@ const phone = (chip, open, openFirst) => { const l = chip === 'All' ? E : E.filt
     body: `${GK.parentEyebrow('Audit trail')}<h1 class="gk-h1">Audit trail</h1>${intro}${GK.compactList({ phone: 1, search: 'Search people and changes', chips, chip, total: l.length, rows: rows(l, openFirst) })}` }); };
 const table = `<span class="gk-input gk-ph">Search people and changes</span><div class="gk-chips gk-scrollx">${chips.map((c, i) => `<button type="button" class="gk-chip" aria-pressed="${i === 0}">${c}</button>`).join('')}</div><span class="gk-cl-count">Showing ${E.length} of ${E.length}</span><table class="gk-table"><thead><tr><th style="width:170px">When</th><th style="width:170px">Who</th><th>How</th><th>Kind</th><th>What</th></tr></thead><tbody>${E.map(e => `<tr><td>${e[0]}</td><td>${e[1]}</td><td>${GK.statusPill(e[2], 'muted')}</td><td>${e[3]}</td><td>${e[4]}</td></tr>`).join('')}</tbody></table>`;
 const desk = GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Audit trail', body: `${GK.parentEyebrow('Audit trail')}<h1 class="gk-h1">Audit trail</h1>${intro}<div class="gk-card">${table}</div>` });
-GK.board({
+GK.board({ help: 'auditTrail',
   page: 'Audit trail',
   title: 'Audit trail',
   intro: 'The compact list on a phone (search, kind chips, a count, rows that open in place); a table on desktop. All 19 entries fit one page, so there is no Show more.',

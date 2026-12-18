@@ -16,7 +16,7 @@ approval of the change to this file.
 | Collection | `/collection` | Home | Club members | `library/core/Collection.dc.html` |
 | Stats | `/stats` | Home | Club members | `stats/core/Stats.dc.html` |
 | My account | `/me` | Home | Signed-in members | `hosts/core/MyAccount.dc.html` |
-| Notifications | `/me/notifications` | My account | Signed-in members | `notifications/core/Notifications.html` |
+| Notifications | `/me/notifications` | My account | Signed-in members, and visitors who have given a name (name-only) | `notifications/core/Notifications.html` |
 | AI assistant | `/me/ai-assistant` | My account | Signed-in members | `hosts/core/AiAssistant.dc.html` |
 | Organise | `/organiser` | Home | Organisers | `game-nights/core/Organise.html` |
 | Night control | `/organiser/nights` | Organise | Organisers | `game-nights/core/NightControl.dc.html` |

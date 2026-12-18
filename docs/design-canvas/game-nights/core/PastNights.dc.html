@@ -24,7 +24,7 @@ const desk = `${head}
 <p class="gk-muted gk-small" style="margin:0" hidden data-pn-empty>Nothing matches. <button type="button" class="gk-btn" data-pn-clear>Clear search</button></p>`;
 const phoneRows = L.slice(0, 25).map(r => ({ title: r[0], sub: line(r), detail: r[1] ? `${r[3]}… · ${GK.a('Past night', 'Open this night ›')}` : 'Cancelled: no tables.' }));
 const phone = `${head.replace('gk-muted" style', 'gk-muted gk-small" style')}${GK.compactList({ phone: true, total: L.length, rows: phoneRows, search: 'Game, host or player', chips })}`;
-GK.board({
+GK.board({ help: 'pastNights',
   page: 'Past nights',
   title: 'Past nights',
   intro: 'For club members. It uses the compact list: 50 a page on desktop, 25 on a phone. Search covers games, hosts and players. A cancelled night stays in the list, marked Cancelled. Nights before the app show only what the sheet import brought in.',

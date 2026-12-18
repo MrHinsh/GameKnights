@@ -25,7 +25,7 @@ const body = `${GK.backToParent('Build tables')}${GK.parentEyebrow('Build tables
 const pBefore = `<div class="gk-top" style="border-top:1px solid var(--line);flex-wrap:wrap"><button type="button" class="gk-btn gk-ghost" data-bt="night" style="color:var(--bar-ink);padding:0;border:0;flex:1 0 100%;justify-content:flex-start">Monday 28 December ▾</button><button type="button" class="gk-btn" data-bt="tools">Tools</button><button type="button" class="gk-btn gk-primary" data-bt="publish" style="flex:1">Publish</button></div>`;
 const pBody = `${GK.backToParent('Build tables')}<div data-bt="status"></div><div class="gk-stack" data-bt="tables" style="gap:8px"></div>`;
 const pTray = `<section data-bt="tray" style="position:absolute;left:0;right:0;bottom:56px;z-index:3;max-height:45%;overflow-y:auto;background:var(--bar);color:var(--bar-ink);border-radius:14px 14px 0 0;padding:0 12px 10px;box-shadow:0 0 0 1px var(--line)"></section>`;
-GK.board({
+GK.board({ help: 'buildTables',
   page: 'Build tables',
   title: 'Build tables',
   intro: 'One build on phone and desktop. On a phone: the status line, one-line tables, a docked tray with each person\'s best place, a ranked "Seat at…", Undo after every move, and Tools in the top bar.',

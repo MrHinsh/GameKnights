@@ -69,6 +69,9 @@
 .gk-menu a:first-child{border-top:0}
 .gk-menu a::after{content:'›';margin-left:auto;color:var(--ink-muted)}
 .gk-menu a.gk-plain::after{content:none}
+.gk-menu .gk-menu-name{padding:12px 12px 0}
+.gk-menu .gk-menu-name+span{padding:0 12px 10px}
+.gk-menu button.gk-plain{display:flex;align-items:center;min-height:48px;padding:0 12px;border:0;border-top:1px solid var(--line);background:none;color:var(--link);font:inherit;text-align:left;cursor:pointer}
 .gk-menu a[aria-current=page]{font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
 .gk-select,.gk-input{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;display:flex;align-items:center}
 .gk-input.gk-ph{color:var(--ink-muted)}

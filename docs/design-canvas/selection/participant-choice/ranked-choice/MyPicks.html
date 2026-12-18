@@ -48,7 +48,7 @@ function frame(o) {
 }
 const pair = (label, o) => ({ label, frames: [{ label: 'Phone · 390', html: frame(o) }, { label: 'Desktop · 1280', html: frame(Object.assign({ desk: 1 }, o)) }] });
 
-GK.board({
+GK.board({ help: 'myPicks',
   page: 'My picks',
   title: 'My picks',
   intro: 'Your picks in order at the top, Games offered below. Reached from the Night page; the back link returns there.',

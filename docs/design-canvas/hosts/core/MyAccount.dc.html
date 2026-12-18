@@ -39,7 +39,7 @@ const page = state => `
     <a href="${GK.href('Notifications')}"><span><strong style="display:block">Notifications</strong><span class="gk-muted gk-small">Email and browser notifications for each step of a night · all ${GK.notifTypes.length} on</span></span></a>
     <a href="${GK.href('AI assistant')}"><span><strong style="display:block">AI assistant</strong><span class="gk-muted gk-small">How to connect an AI assistant to the club through MCP</span></span></a>
   </nav>`;
-GK.board({
+GK.board({ help: 'myAccount',
   page: 'My account',
   title: 'My account',
   intro: 'The save bar is the only save on this page: it appears once something changes, saves You, Notifications email and Democracy together, and asks before you leave with unsaved changes.',

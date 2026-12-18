@@ -17,7 +17,7 @@
 const desk = (tab, who) => GK.desktop({ who, body: StatsPage.holder(tab, who) });
 const phone = (tab, who, narrow) => GK.phone({ who, tab: 'Me', meCurrent: 'Stats', tall: true, body: narrow ? `<div class="st-narrow">${StatsPage.holder(tab, who, 1)}</div>` : StatsPage.holder(tab, who, 1) });
 const pair = (lab, tab, who) => ({ label: lab, frames: [{ label: 'Phone', html: phone(tab, who) }, { label: 'Desktop', html: desk(tab, who) }] });
-GK.board({
+GK.board({ help: 'stats',
   page: 'Stats',
   title: 'Stats',
   rows: [

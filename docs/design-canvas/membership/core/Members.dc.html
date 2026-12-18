@@ -27,7 +27,7 @@ const listNo = (phone, chip, openFirst) => GK.compactList({ phone, search: 'Sear
   rows: (chip && chip.startsWith('Matches') ? no.filter(matchOf) : no).map((n, i) => noRow(n, openFirst && i === 0 && !!matchOf(n))) });
 const listAcc = phone => GK.compactList({ phone, search: 'Search accounts', total: D.counts.accounts, rows: acc.slice(0, phone ? 25 : 46).map(accRow) });
 const add = '<button type="button" class="gk-btn" data-add>+ Add a name-only member</button>';
-const help = GK.helpCard('Help', `Merge a name-only member into their account when they sign up. "New" overrides the club's first-nights rule. A name-only member matches an account with the same full name, or the same first name and surname initial.`);
+const help = GK.helpCard('Help', GK.D.help.members);
 const count = `<p class="gk-muted" style="margin:0">${D.counts.membersLine}</p>`;
 const head = `${GK.parentEyebrow('Members')}<h1 class="gk-h1">Members</h1>${count}`;
 const mergeSheet = GK.sheet('merge', 'Merge Sam', `<p class="gk-eyebrow">Merge into an account</p><p class="gk-muted gk-small" style="margin:0">Suggested</p><button type="button" class="gk-btn gk-on" style="justify-content:flex-start">Match · Sam</button><span class="gk-input gk-ph">Search accounts</span>${acc.filter(n => n !== 'Sam').slice(0, 4).map(n => `<button type="button" class="gk-btn" style="justify-content:flex-start">${n}</button>`).join('')}<button type="button" class="gk-btn gk-primary" data-gk-open="mergeok">Merge into Sam</button>`);
@@ -41,7 +41,7 @@ const phoneAcc = GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Mem
   body: `${head}${link(1)}${seg('a')}${listAcc(1)}${help}` });
 const desk = GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Members', overlay: ovs,
   body: `${head}${link(0)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:start"><div class="gk-card"><h2 class="gk-h2">Accounts (${D.counts.accounts})</h2>${listAcc(0)}</div><div class="gk-card"><div class="gk-line"><h2 class="gk-h2" style="flex:1">Name-only (${D.counts.nameOnly})</h2>${add}</div>${listNo(0, 'All', true)}</div></div>${help}` });
-GK.board({
+GK.board({ help: 'members',
   page: 'Members', isNew: true,
   title: 'Members',
   intro: 'Search first. On a phone, Accounts and Name-only are tabs (it opens on Name-only); on desktop both lists sit side by side. 25 rows a page on a phone, 50 on desktop, then Show more. One row per person, with New and "Matches Sam" badges; a match is the same full name, or the same first name and surname initial, decided by Membership and returned by the API and MCP tool too. ⋯ on a row opens that person\'s actions: Merge into an account (name-only), Make organiser or Step down, Mark new or Not new. Merge asks first and can\'t be undone; after a merge the row goes and a short message names who moved. Martin and Robin are organisers and system admins; an organiser always remains, and name-only members can\'t be organisers. Resetting the club link stops the old link at once.',

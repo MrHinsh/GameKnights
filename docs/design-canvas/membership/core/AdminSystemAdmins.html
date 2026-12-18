@@ -25,7 +25,7 @@ const body = `<h1 class="gk-h1">System admins</h1>${intro}
 const lastBody = `<h1 class="gk-h1">System admins</h1>${intro}
 <section class="gk-card"><h2 class="gk-h2">Current system admins (1)</h2>${person('Martin', true)}<p style="margin:0">Add another system admin before removing yourself.</p></section>${add(['Robin', 'Sam'])}`;
 const overlay = D.admins.map(removeSheet).join('');
-GK.board({
+GK.board({ help: 'systemAdmins',
   page: 'System admins', isNew: true,
   title: 'System admins',
   intro: 'System admins manage site settings and recovery. The site refuses to remove the last system admin: when only one remains, their Remove is disabled and the page asks them to add another first.',

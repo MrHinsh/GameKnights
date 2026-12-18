@@ -14,15 +14,15 @@
 <script>
 {
 const D = GK.D;
-const help = 'The theme sets the club\'s logo, colours and fonts on every page and email. The layout stays the same.';
+const help = GK.helpCard('Help', GK.D.help.theme);
 /* Each preview is drawn in its own theme's roles. */
 const preview = (theme, small) => `<div data-theme="${theme}" style="background:var(--paper);color:var(--ink);font-family:var(--font-body);border-radius:10px;padding:${small ? 12 : 16}px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 0 0 1px var(--line)"><div class="gk-line"><span class="gk-mark" style="background:var(--accent);color:var(--accent-ink)">${D.club.mark}</span><span style="font-family:var(--font-head);font-weight:var(--head-weight);font-size:${small ? 15 : 18}px">Monday 28 December 2026</span></div>${small ? '' : '<div class="gk-line"><span class="gk-pill gk-c1">1st pick</span><span class="gk-pill gk-c2">2nd pick</span><a href="#" style="color:var(--link)">A link</a></div>'}</div>`;
 const option = (name, theme, checked, text, small) => `<label class="gk-card" style="flex:1 1 300px;cursor:pointer;${checked ? 'box-shadow:0 0 0 3px var(--accent)' : ''}"><span class="gk-check"><input type="radio" name="theme-${small ? 'p' : 'd'}"${checked ? ' checked' : ''}> ${name} ${checked ? GK.statusPill('Current', 'ok') : ''}</span>${preview(theme, small)}<span class="gk-muted gk-small">${text}</span></label>`;
 const ssbg = small => option(D.club.name, 'board', true, 'Light: warm off-white page, white cards, black header bar, yellow and blue accents. Outfit and Inter.', small);
 const neutral = small => option('Neutral', 'neutral', false, 'Plain and light, with the club\'s initials instead of a logo.', small);
-const deskBody = `<h1 class="gk-h1">Theme</h1><p class="gk-muted">${help}</p><section class="gk-card"><h2 class="gk-h2">Club theme</h2><div class="gk-line" style="align-items:stretch;gap:20px" role="radiogroup">${ssbg()}${neutral()}</div><p class="gk-muted gk-small">Every theme passes the AA contrast check before it ships, so there is no check to run here. After Save the page reloads in the new theme and the save bar shows "Saved ✓" for a few seconds.</p></section>`;
-const phoneBody = `${GK.adminSelect('Theme')}<h1 class="gk-h1">Theme</h1><p class="gk-muted gk-small">${help}</p>${ssbg(1)}${neutral(1)}<p class="gk-muted gk-small">Every theme passes the AA contrast check before it ships.</p>`;
-GK.board({
+const deskBody = `<h1 class="gk-h1">Theme</h1>${help}<section class="gk-card"><h2 class="gk-h2">Club theme</h2><div class="gk-line" style="align-items:stretch;gap:20px" role="radiogroup">${ssbg()}${neutral()}</div><p class="gk-muted gk-small">Every theme passes the AA contrast check before it ships, so there is no check to run here. After Save the page reloads in the new theme and the save bar shows "Saved ✓" for a few seconds.</p></section>`;
+const phoneBody = `${GK.adminSelect('Theme')}<h1 class="gk-h1">Theme</h1>${help}${ssbg(1)}${neutral(1)}<p class="gk-muted gk-small">Every theme passes the AA contrast check before it ships.</p>`;
+GK.board({ help: 'theme',
   page: 'Theme',
   title: 'Theme',
   intro: 'The header Admin link opens this page.',

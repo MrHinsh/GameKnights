@@ -43,7 +43,7 @@ Monday meetup: every Monday from **Monday 29 June 2026**, 18:30 to 22:30, no end
 
 Older past nights (Past nights list) use only the 28 Dec game list and first names from this file; for example Mon 8 Dec 2025: Terraforming Mars, Takenoko (Alex, Daisy, Sam, Jasmine); Mon 15 Dec 2025: Lords of Waterdeep, Codenames: Critical Role Adventures. All 6 tables of each 2025 night: 8 Dec Terraforming Mars, Takenoko, Camel Up, Forbidden Desert, Flamme Rouge, Amun-Re; 15 Dec Lords of Waterdeep, Codenames: Critical Role Adventures, Santa's Workshop (Second Edition), Glass Road, Takenoko, Flamme Rouge. Robin came to neither.
 
-Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **club visitor**: desktop header Nights · Past nights · Sign in; phone tabs Nights · Me, with Me holding the name-only menu (Past nights, Collection, Stats, Notifications). Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
+Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **club visitor**: desktop header Nights · Sign in; phone tabs Nights · Me. With no name yet, Me holds only Sign in. With a name given (name-only, the example is Kim), Me holds the name, Notifications, "Forget me on this device" and Sign in. Past nights, Collection and Stats are members only and never shown to a visitor. Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
 
 Accounts are Martin, Robin, Sam, the 43 people coming on 28 Dec less those who are name-only, and Ellis (a
 member not coming on 28 Dec). Series: 3, Monday meetup (every Monday, active), Big game Saturday (ended) and
@@ -51,8 +51,8 @@ Summer garden games (ended).
 
 Name-only members (Members "Name-only (12)", the only names an Audit trail "(name only)" entry uses): Sam
 (matches Sam's account, to merge), Robin (matches Robin's account), Kim, Gus Reid, Ivy Shaw, Kai Turner, Mia
-Owens, Owen Baker, Ruby Carter, Sue Norris, Zoe Palmer, Tom Lawson. A name-only person's Me menu is Past
-nights, Collection, Stats and Notifications, with no My account. The name-only example person (Notifications for
+Owens, Owen Baker, Ruby Carter, Sue Norris, Zoe Palmer, Tom Lawson. A name-only person's Me menu is their
+name, Notifications, "Forget me on this device" and Sign in, with no My account. The name-only example person (Notifications for
 someone with a name on this browser and no account) is **Kim**, never Sam. Wherever a name is remembered on the
 device, a muted line under the page heading reads "You're Kim on this device. Not you? Forget me on this device".
 A visitor with no name sees "Already have an account? Sign in" there instead (Nights and Join name). Once Kim is
@@ -108,6 +108,27 @@ Drawn with the one Help card in every frame of their page.
 
 - Night page: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account."
 - Nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
+- Home (signed out): "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages."
+- Home (signed in): "This is your start page: your next night, and every page you use, one tap away."
+- Organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings."
+- Night control: "Every coming night and the phase it is in; close a phase when it is done, open a night, or add a New night."
+- My picks: "Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description."
+- Tables: "These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it."
+- Past night: "Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once."
+- Past nights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player."
+- My account: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu."
+- Notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time."
+- Build tables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing."
+- Policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there."
+- Audit trail: "Every change through the club link, every change made for someone else and every organiser override, phase change and settings change is kept here, with who did it, how and when."
+- Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it."
+- Theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same."
+- Email: "The club sends email from its own mail account. Send yourself a test before you turn it on."
+- Import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing."
+- Export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's sign-ups and tables as CSV or on paper are on that night's pages in Organise."
+- Backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now."
+- System admins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one."
+- Stats: "Members see this page. Club shows what the club has played, offered and voted for; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged. A table's players are its host and the people seated, the host counted once."
 
 ## Nights
 

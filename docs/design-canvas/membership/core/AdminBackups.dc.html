@@ -14,15 +14,15 @@
 <script>
 {
 const D = GK.D, B = D.backups, S = B.schedule;
-const help = 'Backups are copies of all the club\'s data, kept in the club\'s storage. They are taken on the schedule below, and you can take one now.';
+const help = GK.helpCard('Help', GK.D.help.backups);
 const sel = (label, opts, cur) => `<label class="gk-field" style="flex:0 1 200px">${label}${GK.changed()}<select class="gk-select">${opts.map(o => `<option${o === cur ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`;
 const schedule = `<section class="gk-card"><h2 class="gk-h2">Schedule</h2><div class="gk-line" style="gap:16px;align-items:flex-start">${sel('How often', ['Daily', 'Weekly'], S.often)}${sel('On', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], S.on)}<label class="gk-field" style="flex:0 1 200px">Keep for (days)${GK.changed()}<input class="gk-input" value="${S.keep}" inputmode="numeric"></label></div><p class="gk-muted gk-small" style="margin:0">Next backup: ${S.next}. Backups older than ${S.keep} days are removed.</p></section>`;
 const list = phone => `<section class="gk-card"><div class="gk-line" style="justify-content:space-between"><h2 class="gk-h2">Backups</h2><button type="button" class="gk-btn gk-ghost">Take a backup now</button></div>${GK.compactList({ phone, search: false, total: B.list.length, rows: B.list.map(b => ({ title: b[0], sub: b[1] + ' · ' + b[2], detail: '<button type="button" class="gk-btn gk-ghost" data-gk-open="restore">Restore</button>' })) })}</section>`;
 const ex = B.list[2][0];
 const restore = GK.sheet('restore', `Restore the backup of ${ex}?`, `<p style="margin:0">Everything on the site goes back to how it was then. Changes since then are lost. A backup of the site as it is now is taken first, so you can undo this.</p><label class="gk-field">Type the club's name to confirm: ${D.club.name}<input class="gk-input" value="South Side Board" data-gk-nosave></label>`, '<button type="button" class="gk-btn gk-danger" disabled>Restore</button><button type="button" class="gk-btn gk-ghost" data-gk-close>Cancel</button>');
-const dk = open => GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Backups', body: `<h1 class="gk-h1">Backups</h1><p class="gk-muted">${help}</p>${schedule}${list(false)}`, saveBar: true, overlay: restore, open });
-const ph = open => GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Backups')}<h1 class="gk-h1">Backups</h1><p class="gk-muted gk-small">${help}</p>${schedule}${list(true)}`, saveBar: true, overlay: restore, open });
-GK.board({
+const dk = open => GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Backups', body: `<h1 class="gk-h1">Backups</h1>${help}${schedule}${list(false)}`, saveBar: true, overlay: restore, open });
+const ph = open => GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Backups')}<h1 class="gk-h1">Backups</h1>${help}${schedule}${list(true)}`, saveBar: true, overlay: restore, open });
+GK.board({ help: 'backups',
   page: 'Backups',
   title: 'Backups',
   intro: 'A backup\'s Restore (open a row) opens the Restore dialog over the page: centred on desktop, as a sheet on a phone. Changing the schedule shows the save bar.',

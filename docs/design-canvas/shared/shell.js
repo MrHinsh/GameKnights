@@ -7,6 +7,7 @@
      GK.parentEyebrow(name)            -> in-page eyebrow for an Organise child ("Organise › Night control")
      GK.back(name?, text?)             -> one back link; with no text it reads "← Back to <parent>"
      GK.backToParent(page, via?)       -> back link to the pages.md parent of page (via picks one of several)
+     GK.board({help: key, ...})        -> draws the page's help note D.help[key] with the one Help card in every frame
      GK.statusPill(text, kind?)        -> status pill (kind: ok|warn|no|muted), never a rank colour
      GK.rankPills(list)                -> rank pills, for ranks only
      GK.signedOutTop()                 -> phone top bar for signed-out frames, with "Sign in" in one style
@@ -87,8 +88,9 @@ window.GK = (function () {
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const a = (name, text, attrs) => `<a href="${href(name)}"${attrs || ''}>${text == null ? name : text}</a>`;
 
-  /* who: 'sam' (member), 'robin' (organiser and system admin), 'martin' (system admin), 'visitor' (club visitor), 'signedOut' */
-  const roleOf = who => who === 'sam' || who === 'ellis' || (D.people[who] && D.people[who].role === 'member') ? 'member' : who === 'robin' || who === 'martin' ? 'admin' : who === 'visitor' ? 'visitor' : 'signedOut';
+  /* who: 'sam' (member), 'robin' (organiser and system admin), 'martin' (system admin), 'visitor' (club visitor, no name yet),
+     'visitorNamed' (club visitor who has given a name on this device: Kim), 'signedOut' */
+  const roleOf = who => who === 'sam' || who === 'ellis' || (D.people[who] && D.people[who].role === 'member') ? 'member' : who === 'robin' || who === 'martin' ? 'admin' : who === 'visitor' ? 'visitor' : who === 'visitorNamed' ? 'visitorNamed' : 'signedOut';
   const nameOf = who => D.people[who] && D.people[who].name;
 
   const newTag = () => '<span class="gk-new">NEW</span>';
@@ -116,7 +118,10 @@ window.GK = (function () {
   /* Me menu: one list per role. */
   function meMenu(who, current) {
     const r = D.roles[roleOf(who)];
-    return `<nav class="gk-menu" aria-label="Me">${r.me.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}${n === 'Sign out' ? ' class="gk-plain"' : ''}>${n}</a>`).join('')}</nav>`;
+    return `<nav class="gk-menu" aria-label="Me">${r.me.map(n =>
+      n === '{name}' ? `<strong class="gk-menu-name">${nameOf(who)}</strong><span class="gk-muted gk-small">On this device</span>`
+      : n === 'Forget me on this device' ? `<button type="button" class="gk-plain">${n}</button>`
+      : `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}${n === 'Sign out' ? ' class="gk-plain"' : ''}>${n}</a>`).join('')}</nav>`;
   }
   /* Organise menu (phone list) and side menu (desktop), in the approved order. */
   const organiseMenu = current => `<nav class="gk-menu" aria-label="Organise">${D.organiseMenu.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
@@ -253,9 +258,22 @@ window.GK = (function () {
   const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
 
   /* Board: title, pages.md line, then rows of frames. rows: [{label, frames:[{label, html}], notes}] or html strings */
+  /* A page's help note (D.help[key]) in one frame: after the page heading in the frame's main area, or at its
+     top when the heading sits above it. A frame that already draws a Help card keeps its own. */
+  function withHelp(html, key) {
+    if (!key || html.includes('gk-help')) return html;
+    const card = helpCard('Help', D.help[key]);
+    const m = html.indexOf('<div class="gk-main">');
+    if (m < 0) return html;
+    const start = m + '<div class="gk-main">'.length;
+    const h = html.indexOf('</h1>', start);
+    const nextMain = html.indexOf('</div>', start);
+    const at = h > -1 && (html.lastIndexOf('<div class="gk-main">', h) === m) ? h + 5 : start;
+    return html.slice(0, at) + card + html.slice(at);
+  }
   function board(o) {
     document.title = o.title + ' – ' + D.club.name;
-    const rows = (o.rows || []).map(r => typeof r === 'string' ? r : `<section class="gk-stack" style="gap:10px">${r.label ? `<h2 class="gk-section-label">${r.label}</h2>` : ''}<div class="gk-row">${r.frames.map(f => `<div class="gk-frame-wrap">${f.label ? `<p class="gk-frame-label">${f.label}</p>` : ''}${f.html}</div>`).join('')}${r.notes ? `<aside class="gk-notes">${r.notes}</aside>` : ''}</div></section>`).join('');
+    const rows = (o.rows || []).map(r => typeof r === 'string' ? r : `<section class="gk-stack" style="gap:10px">${r.label ? `<h2 class="gk-section-label">${r.label}</h2>` : ''}<div class="gk-row">${r.frames.map(f => `<div class="gk-frame-wrap">${f.label ? `<p class="gk-frame-label">${f.label}</p>` : ''}${withHelp(f.html, f.help === false ? null : o.help)}</div>`).join('')}${r.notes ? `<aside class="gk-notes">${r.notes}</aside>` : ''}</div></section>`).join('');
     const el = document.getElementById('board') || document.body.appendChild(document.createElement('main'));
     el.className = 'gk-board';
     if (o.page && !o.eyebrow) o.eyebrow = boardHead(o.page);
