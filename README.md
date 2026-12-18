@@ -114,6 +114,9 @@ say; keep personal data small; name the code after the club's work.
 
 ## Documentation
 
+Read it all as a website at **[mrhinsh.github.io/GameKnights](https://mrhinsh.github.io/GameKnights/)**, including every
+[design board](https://mrhinsh.github.io/GameKnights/design-canvas/) open in your browser.
+
 | Read | For |
 | --- | --- |
 | [Guides](docs/guides/README.md) | Using GameKnights: members, hosts, organisers, and clubs hosting their own copy |
@@ -121,7 +124,7 @@ say; keep personal data small; name the code after the club's work.
 | [Specs](docs/specs/README.md) | How the built product works, system by system |
 | [Environment setup](docs/environment-setup.md) | The full detail behind self-hosting |
 | [Developing](docs/development.md) | Running locally, test data, test sites and versions |
-| [Design canvas](docs/design-canvas/README.md) | The approved design every screen is built to |
+| [Design canvas](docs/design-canvas/README.md) | The approved design every screen is built to ([browse the boards](https://mrhinsh.github.io/GameKnights/design-canvas/)) |
 | [Archive](docs/archive/README.md) | The first slice's spec, plan, tasks and decisions, kept for history |
 
 ## How it's built
