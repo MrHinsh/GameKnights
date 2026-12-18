@@ -1,15 +1,19 @@
-{{- /* Resolve a link or image path. Context: dict "page" and "dest". Paths are relative to the source file in the repo:
-     docs/... for site pages, the repo root for the home page (the root README). Inside docs/ they go to the site; elsewhere to GitHub. */ -}}
+{{- /* Resolve a link or image path. Context: dict "page" and "dest". A relative path is taken from the source file in the repo
+     (docs/… for doc pages, src/… for Code pages, the repo root for the home page). docs/ (but not docs/archive/) and src/
+     Markdown are on the site; anything else goes to the file on GitHub. */ -}}
 {{- $href := .dest -}}
 {{- $u := urls.Parse .dest -}}
 {{- if and (not $u.IsAbs) $u.Path (not (hasPrefix $u.Path "/")) -}}
   {{- $base := "docs" -}}
-  {{- if .page.IsHome }}{{ $base = "" }}{{ else }}{{ with .page.File }}{{ $base = path.Join "docs" (.Dir | replaceRE `\\` "/") }}{{ end }}{{ end -}}
+  {{- if .page.IsHome }}{{ $base = "" -}}
+  {{- else }}{{ with .page.File }}{{ $d := .Dir | replaceRE `\\` "/" }}{{ if hasPrefix $d "code/" }}{{ $base = path.Join "src" (strings.TrimPrefix "code/" $d) }}{{ else }}{{ $base = path.Join "docs" $d }}{{ end }}{{ end }}{{ end -}}
   {{- $p := path.Clean (path.Join $base $u.Path) -}}
-  {{- if and (hasPrefix $p "docs/") (not (hasPrefix $p "docs/archive/")) -}}
-    {{- $p = strings.TrimPrefix "docs/" $p -}}
-    {{- if strings.HasSuffix $p ".md" }}{{ $p = printf "%s.html" (strings.TrimSuffix ".md" $p) }}{{ end -}}
-    {{- $href = $p | relURL -}}
+  {{- $site := "" -}}
+  {{- if and (hasPrefix $p "docs/") (not (hasPrefix $p "docs/archive/")) }}{{ $site = strings.TrimPrefix "docs/" $p -}}
+  {{- else if and (hasPrefix $p "src/") (strings.HasSuffix $p ".md") }}{{ $site = printf "code/%s" (strings.TrimPrefix "src/" $p) }}{{ end -}}
+  {{- if $site -}}
+    {{- if strings.HasSuffix $site ".md" }}{{ $site = printf "%s.html" (strings.TrimSuffix ".md" $site) }}{{ end -}}
+    {{- $href = $site | relURL -}}
   {{- else -}}
     {{- $href = printf "https://github.com/MrHinsh/GameKnights/blob/main/%s" $p -}}
   {{- end -}}

@@ -10,6 +10,7 @@ on:
     paths:
       - 'docs/**'
       - 'README.md'
+      - 'src/**/*.md'
       - 'tools/docs-site/**'
       - 'src/Hosts/GameKnights.Web/wwwroot/**'
       - '.github/workflows/docs-pages.yml'

@@ -64,7 +64,7 @@
   <a href="https://github.com/MrHinsh/GameKnights">GitHub ↗</a>
 </div></header>
 {{ block "body" . }}{{ end }}
-<footer class="ds-foot">{{ with .File }}<a href="https://github.com/MrHinsh/GameKnights/blob/main/{{ if hasPrefix .Path "feature-specs" }}specs{{ strings.TrimPrefix "feature-specs" .Path }}{{ else }}docs/{{ .Path }}{{ end }}">View the source on GitHub</a>{{ end }}</footer>
+<footer class="ds-foot">{{ with .File }}<a href="https://github.com/MrHinsh/GameKnights/blob/main/{{ $p := .Path | replaceRE `\\` "/" }}{{ if hasPrefix $p "code/" }}src/{{ strings.TrimPrefix "code/" $p }}{{ else if $.IsHome }}README.md{{ else }}docs/{{ $p }}{{ end }}">View the source on GitHub</a>{{ end }}</footer>
 <div class="ds-lightbox" role="dialog" aria-modal="true" aria-label="Image"><button type="button" aria-label="Close">×</button><img alt=""></div>
 <script>
 (() => {
