@@ -48,6 +48,13 @@ jobs:
           # Boards link the theme at ../../src/Hosts/GameKnights.Web/wwwroot/; the site has it at /GameKnights/wwwroot/.
           find _site -name '*.html' -print0 | xargs -0 sed -i -E \
             's#(\.\./)+src/Hosts/GameKnights\.Web/wwwroot/#/GameKnights/wwwroot/#g'
+      - name: Give every board a way back to the docs site
+        shell: bash
+        run: |
+          # The boards are served as they are; on the site only, a thin bar above each one links back.
+          bar='<nav style="position:sticky;top:0;z-index:9999;display:flex;gap:16px;padding:8px 16px;background:#23262d;font:600 14px system-ui,sans-serif"><a style="color:#fff;text-decoration:none" href="/GameKnights/">GameKnights docs</a><a style="color:#7ea6ef;text-decoration:none" href="/GameKnights/design-canvas/">← All boards</a><a style="color:#7ea6ef;text-decoration:none" href="/GameKnights/design-canvas/pages.html">Page hierarchy</a></nav>'
+          find _site/design-canvas -name '*.html' ! -name 'README.html' ! -name 'pages.html' ! -name 'EXAMPLE-DATA.html' ! -name 'index.html' -print0 \
+            | xargs -0 perl -0pi -e "s#(<body[^>]*>)#\$1${bar//#/\\#}#i"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./_site
