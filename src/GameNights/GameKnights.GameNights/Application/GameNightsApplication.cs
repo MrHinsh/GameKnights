@@ -184,13 +184,8 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
     {
         var today = await TodayAsync(ct);
         var open = await nights.GetOpenAsync(ct);
-        // Only a series night can be put back on (unskipping its date).
-        var cancelled = new List<GameNight>();
-        foreach (var series in await nights.GetSeriesAsync(ct))
-        {
-            cancelled.AddRange((await nights.GetOfSeriesAsync(series.Id, ct)).Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today));
-        }
-
+        // Every cancelled night not yet past, one-off or series (the repository's every-night read, before no day).
+        var cancelled = (await nights.GetBeforeAsync(DateOnly.MaxValue, ct)).Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today);
         return open.Concat(cancelled).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
     }
 

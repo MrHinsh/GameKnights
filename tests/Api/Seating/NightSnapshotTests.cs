@@ -318,4 +318,17 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
         await DeliverAsync();
         Assert.Equal(("Borda", new PointsPerRank(9, 5, 2, 1)), await ReadAsync());
     }
+
+    /// <summary>#117: the nights fixed before a defaults change include every cancelled night not yet past, one-off too.</summary>
+    [Fact]
+    public async Task A_cancelled_one_off_night_is_listed_as_restorable()
+    {
+        var night = await OpenOneOffAsync(130);
+        var listed = await UseAsync(async sp =>
+        {
+            Assert.True((await sp.GetRequiredService<IScheduleNights>().CancelAsync(night, app.Alex, Ct)).IsSuccess);
+            return await sp.GetRequiredService<IGameNightQueries>().GetOpenOrRestorableAsync(Ct);
+        });
+        Assert.Contains(listed, n => n.Id == night && n.Status == GameNightStatusDto.Cancelled);
+    }
 }
