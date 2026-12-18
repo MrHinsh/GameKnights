@@ -25,7 +25,9 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - "Who's coming and their picks": everyone registered, the viewer first and hosts marked, searchable by person or
   game.
 - "Games offered": each game's card, with search, filters and sorting.
-- "Host games": opens Selection's nominating area in place.
+- "Host games": opens Selection's nominating area in place. Nominating signs the host up: GameNights handles
+  Selection's `HostNominated` and registers the host unless they are already coming (a name-only host by the open
+  link). A refused sign-up, such as on a cancelled night, is logged; the nomination stands (#120).
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
