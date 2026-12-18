@@ -131,15 +131,21 @@
         <form class="hg-line hg-nowrap" role="search" @onsubmit="Search" @onsubmit:preventDefault>
             <label for="q" class="sr-only">Game name or BoardGameGeek link</label>
             <input id="q" class="hg-input" type="search" @bind="Query" @bind:event="oninput" />
-            <button type="submit" class="hg-btn hg-primary" disabled="@Busy">Search</button>
+            <button type="submit" class="hg-btn hg-primary np-desk-only" disabled="@Busy">Search</button>
+            <button type="button" class="hg-btn hg-on np-phone-only" disabled="@Busy" @onclick="() => OpenFind(AllFilters)">Filters@(FindCount > 0 ? $" · {FindCount}" : "")</button>
         </form>
-        <div class="hg-chips" role="group" aria-label="Game type">
-            @foreach (var t in GameTypes.Choices)
+        @* HostGames.html: the Collection's filters, a chip for each on desktop and the Filters sheet on a phone. *@
+        <div class="hg-chips np-desk-only" role="group" aria-label="Filters">
+            @foreach (var (key, label) in OfferedGameFilters.FinderChips)
             {
-                var type = t;
-                <button type="button" class="hg-chip" aria-pressed="@(Types.Contains(type) ? "true" : "false")" disabled="@Busy" @onclick="() => FlipType(type)">@GameTypes.Label(type)</button>
+                var k = key;
+                <button type="button" class="hg-chip" aria-pressed="@(OfferedGameFilters.Values(Find, k) is { Count: > 0 } ? "true" : "false")" disabled="@Busy" @onclick="() => OpenFind(k)">@label ▾</button>
             }
         </div>
+        @if (Hits is not null)
+        {
+            <span class="hg-muted hg-small np-phone-only">@Found.Count of @Hits.Count games</span>
+        }
         <button type="button" class="hg-link hg-start" disabled="@Busy" aria-expanded="@(Own is not null && EditingId is null ? "true" : "false")" @onclick="StartOwn">Not on BGG? Add it yourself</button>
         @if (Own is not null && EditingId is null)
         {
@@ -153,7 +159,7 @@
         @if (Hits is not null)
         {
             <ul class="hg-list" aria-label="Search results">
-                @foreach (var h in Hits)
+                @foreach (var h in Found)
                 {
                     <li class="hg-card">
                         <div class="hg-line">
@@ -183,14 +189,51 @@
                 {
                     <li class="hg-muted hg-small">Showing the first @GameSearchHitView.MaxHits matches. Type more of the name to narrow it.</li>
                 }
-                @if (Hits.Count == 0)
+                @if (Found.Count == 0)
                 {
-                    <li class="hg-muted hg-small">@(Types.Count > 0 ? "No games of that type found. Clear the game type to see more." : "No games found.")</li>
+                    <li class="hg-muted hg-small">@(Find.AnyFilter ? "No games match the filters. Clear a filter to see more." : "No games found.")</li>
                 }
             </ul>
         }
         <span class="hg-muted hg-small">Expansions are not listed as games to host; add them to a nominated game.</span>
     </section>
+
+    @if (FindOpen is { } fkey && FindDraft is { } draft)
+    {
+        <div class="np-ov">
+            <div class="np-scrim" @onclick="() => FindOpen = null"></div>
+            @if (fkey == AllFilters)
+            {
+                <div class="np-sheet" role="dialog" aria-label="Filters">
+                    <div class="np-sheet-head"><strong>Filters</strong><button type="button" class="np-link" @onclick="() => FindDraft = OfferedGameFilters.ClearAll(draft)">Clear</button></div>
+                    @foreach (var (k, label) in OfferedGameFilters.FinderSheet)
+                    {
+                        @FindGroup(draft, k, label)
+                    }
+                    <details>
+                        <summary>More filters</summary>
+                        @FindGroup(draft, OfferedGameFilters.Mechanism, "Mechanisms")
+                    </details>
+                    <div class="np-sheet-foot">
+                        <button type="button" class="np-btn" @onclick="() => FindOpen = null">Cancel</button>
+                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyFind">Show @Filtered(draft).Count @(Filtered(draft).Count == 1 ? "game" : "games")</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="np-sheet" role="dialog" aria-label="@OfferedGameFilters.Label(fkey)">
+                    <div class="np-sheet-head"><strong>@OfferedGameFilters.Label(fkey)</strong><button type="button" class="np-btn" @onclick="ApplyFind">Close</button></div>
+                    @foreach (var choice in FindChoices(fkey))
+                    {
+                        var c = choice;
+                        <label class="np-check"><input type="checkbox" checked="@OfferedGameFilters.IsOn(draft, fkey, c)" @onchange="() => FindDraft = OfferedGameFilters.Flip(draft, fkey, c)" /> @OfferedGameFilters.ChoiceText(fkey, c)</label>
+                    }
+                    <button type="button" class="np-btn" @onclick="() => FindDraft = OfferedGameFilters.Clear(draft, fkey)">Clear</button>
+                </div>
+            }
+        </div>
+    }
 }
 </div>
 @code {
@@ -257,27 +300,76 @@
         }
     }
 
-    /// <summary>The game types chosen for the search (T248); any of them matches.</summary>
+    /// <summary>The game types chosen for the search (T248); any of them matches. BoardGameGeek is searched with them.</summary>
     private List<string> Types = [];
 
-    /// <summary>A type is ticked or unticked: the games found are searched again with it.</summary>
-    private async Task SetTypes(FilterBarChange c)
+    // Find a game's filters (HostGames.html), the shared game-list rules: game type goes to the search; players, playing
+    // time, complexity, owner and mechanisms narrow the games found, from each game's details and its club owners.
+    private const string AllFilters = "all";
+    private OfferedGameFinder Find = new();
+    private OfferedGameFinder? FindDraft;
+    private string? FindOpen;
+
+    private int FindCount => OfferedGameFilters.Chosen(Find).Count();
+
+    /// <summary>A found game as the shared finder sees it: its details, with its club owners as its names.</summary>
+    private static OfferedGameView AsOffered(GameSearchHitView h) => new(h.Game!, h.Interest?.Owners ?? [], 0, true, []);
+
+    private IReadOnlyList<GameSearchHitView> Found => Hits is null ? [] : Filtered(Find);
+
+    private IReadOnlyList<GameSearchHitView> Filtered(OfferedGameFinder f)
     {
-        Types = [.. GameTypes.NormaliseChoices(c.Chosen)];
-        await SearchAgain();
+        if (Hits is null)
+        {
+            return [];
+        }
+
+        // Game type is already applied by the search; a hit with no details can't be judged, so it stays only with no other filter.
+        var rest = f with { GameTypes = null, Sort = OfferedGameFinder.MostWanted };
+        if (!rest.AnyFilter)
+        {
+            return Hits;
+        }
+
+        var keep = rest.Apply(Hits.Where(h => h.Game is not null).Select(AsOffered)).Select(o => o.Game.Id).ToHashSet();
+        return Hits.Where(h => h.Game is not null && keep.Contains(h.Game.Id)).ToList();
     }
 
-    private async Task FlipType(string type)
+    private IEnumerable<string> FindChoices(string key) => OfferedGameFilters.Choices(key, (Hits ?? []).Where(h => h.Game is not null).Select(AsOffered).ToList());
+
+    private void OpenFind(string key)
     {
-        Types = Types.Contains(type) ? [.. Types.Where(t => t != type)] : [.. GameTypes.NormaliseChoices([.. Types, type])];
-        await SearchAgain();
+        FindDraft = Find;
+        FindOpen = key;
     }
 
-    private async Task ClearTypes()
+    private async Task ApplyFind()
     {
-        Types = [];
-        await SearchAgain();
+        var typesBefore = Types;
+        if (FindDraft is { } d)
+        {
+            Find = d;
+            Types = [.. GameTypes.NormaliseChoices(d.GameTypes ?? [])];
+        }
+
+        FindOpen = null;
+        FindDraft = null;
+        if (!typesBefore.SequenceEqual(Types))
+        {
+            await SearchAgain();
+        }
     }
+
+    private RenderFragment FindGroup(OfferedGameFinder draft, string key, string label) => @<fieldset class="np-fgroup">
+        <legend>@label</legend>
+        <div class="np-chips">
+            @foreach (var choice in FindChoices(key))
+            {
+                var c = choice;
+                <button type="button" class="np-chip" aria-pressed="@(OfferedGameFilters.IsOn(draft, key, c) ? "true" : "false")" @onclick="() => FindDraft = OfferedGameFilters.Flip(draft, key, c)">@OfferedGameFilters.ChoiceLabel(key, c)</button>
+            }
+        </div>
+    </fieldset>;
 
     private async Task SearchAgain()
     {

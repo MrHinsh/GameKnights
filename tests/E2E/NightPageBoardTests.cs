@@ -69,7 +69,7 @@ public class NightPageBoardTests(RunningApp app)
         var first = await PageAsync(width, height);
         await JoinAndHost(first, path, $"Hostfirst{width}");
         await first.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
-        await first.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await first.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         await first.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
         await Assertions.Expect(first.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync("Carcassonne");
 
@@ -85,7 +85,8 @@ public class NightPageBoardTests(RunningApp app)
         // disabled and Enter did nothing until the field lost focus).
         var find = page.GetByLabel("Game name or BoardGameGeek link");
         await find.PressSequentiallyAsync("Cascadia");
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true })).ToBeEnabledAsync();
+        // Search is the desktop button (HostGames.html draws none on a phone, where Enter searches); either way it is ready.
+        await Assertions.Expect(page.Locator("section[aria-labelledby=find] button[type=submit]")).ToBeEnabledAsync();
         await find.PressAsync("Enter");
         var hits = page.GetByRole(AriaRole.List, new() { Name = "Search results" });
         await Assertions.Expect(hits).ToContainTextAsync("Cascadia");
@@ -120,7 +121,7 @@ public class NightPageBoardTests(RunningApp app)
 
         // Saved in the club's games: the first host finds it by name and can nominate it too.
         await first.GetByLabel("Game name or BoardGameGeek link").FillAsync(name);
-        await first.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await first.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = $"Nominate {name}" })).ToBeEnabledAsync();
         await Shot(page, $"hosting-{width}.png");
     }
@@ -185,7 +186,7 @@ public class NightPageBoardTests(RunningApp app)
     private static async Task NominateAsync(IPage page, string game)
     {
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync(game);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         await page.GetByRole(AriaRole.Button, new() { Name = $"Nominate {game}" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync(game);
     }

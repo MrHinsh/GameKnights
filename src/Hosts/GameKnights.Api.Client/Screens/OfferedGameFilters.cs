@@ -14,6 +14,8 @@ public static class OfferedGameFilters
     public const string PlayTime = "playtime";
     public const string Weight = "complexity";
     public const string Host = "host";
+    /// <summary>Host games' Find a game: the members who own a game, held in the finder's host names.</summary>
+    public const string Owner = "owner";
     public const string Mechanism = "mechanism";
     public const string Teaching = "teaching";
     public const string YourPicks = "yourpicks";
@@ -39,6 +41,14 @@ public static class OfferedGameFilters
     /// <summary>My picks' phone Filters sheet: the Night page's groups, then Teaching and Your picks.</summary>
     public static IReadOnlyList<(string Key, string Label)> PicksSheet { get; } = [.. NightSheet, (Teaching, "Teaching"), (YourPicks, "Your picks")];
 
+    /// <summary>Host games' Find a game desktop chips (HostGames.html): the Collection's filters.</summary>
+    public static IReadOnlyList<(string Key, string Label)> FinderChips { get; } =
+        [(GameType, "Game type"), (Players, "Players"), (PlayTime, "Playing time"), (Weight, "Complexity"), (Owner, "Owner"), (Mechanism, "Mechanisms")];
+
+    /// <summary>Host games' phone Filters sheet; Mechanisms sits under More filters.</summary>
+    public static IReadOnlyList<(string Key, string Label)> FinderSheet { get; } =
+        [(GameType, "Game type"), (Players, "Players"), (PlayTime, "Playing time"), (Weight, "Complexity"), (Owner, "Owner")];
+
     private static readonly string[] AllKeys = [GameType, Players, PlayTime, Weight, Host, Mechanism, Teaching, YourPicks];
 
     public static IEnumerable<string> Choices(string key, IReadOnlyList<OfferedGameView> games) => key switch
@@ -47,7 +57,7 @@ public static class OfferedGameFilters
         Players => OfferedGameFinder.PlayerCounts.Select(n => $"{n}+"),
         PlayTime => OfferedGameFinder.PlayTimes.Select(OfferedGameFinder.PlayTimeWords),
         Weight => Weights,
-        Host => games.SelectMany(g => g.HostNames).Distinct().Order(StringComparer.CurrentCulture),
+        Host or Owner => games.SelectMany(g => g.HostNames).Distinct().Order(StringComparer.CurrentCulture),
         Teaching => [NeedsTeach, EveryoneKnows],
         YourPicks => [HidePicked],
         _ => games.SelectMany(g => g.Game.Mechanisms ?? []).Distinct().Order(StringComparer.CurrentCulture),
@@ -60,6 +70,7 @@ public static class OfferedGameFilters
         PlayTime => "Playing time",
         Weight => "Complexity",
         Host => "Host",
+        Owner => "Owner",
         Teaching => "Teaching",
         YourPicks => "Your picks",
         _ => "Mechanisms",
@@ -85,7 +96,7 @@ public static class OfferedGameFilters
         Players => f.Players is { } n ? [$"{n}+"] : null,
         PlayTime => OfferedGameFinder.PlayTimeMinutes(f.PlayTime) is not null ? [OfferedGameFinder.PlayTimeWords(f.PlayTime!)] : null,
         Weight => f.Complexity?.Where(b => b != "Very heavy").ToList(),
-        Host => f.Hosts,
+        Host or Owner => f.Hosts,
         Teaching => f.Teaching is { } t ? [t ? NeedsTeach : EveryoneKnows] : null,
         YourPicks => f.HidePicked ? [HidePicked] : null,
         _ => f.Mechanisms,
@@ -118,7 +129,7 @@ public static class OfferedGameFilters
             Players => f with { Players = one is null ? null : int.Parse(one.TrimEnd('+'), System.Globalization.CultureInfo.InvariantCulture) },
             PlayTime => f with { PlayTime = one is null ? null : OfferedGameFinder.PlayTimes.First(b => OfferedGameFinder.PlayTimeWords(b) == one) },
             Weight => f with { Complexity = chosen is null ? null : chosen.Contains("Heavy") ? [.. chosen, "Very heavy"] : chosen },
-            Host => f with { Hosts = chosen },
+            Host or Owner => f with { Hosts = chosen },
             Teaching => f with { Teaching = one is null ? null : one == NeedsTeach },
             YourPicks => f with { HidePicked = one is not null },
             _ => f with { Mechanisms = chosen },

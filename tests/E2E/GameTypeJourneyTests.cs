@@ -177,12 +177,47 @@ public class GameTypeJourneyTests(RunningApp app)
 
         // Find a game: "Codenames" finds two; Party keeps the one BGG calls a party game.
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Codenames");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         var hits = page.GetByRole(AriaRole.List, new() { Name = "Search results" });
         await Assertions.Expect(Card(hits, "Codenames: Critical Role Adventures").Locator(".type-chip.none")).ToHaveTextAsync("Unclassified");
-        await page.Locator("section[aria-labelledby=find]").GetByRole(AriaRole.Group, new() { Name = "Game type" }).GetByRole(AriaRole.Button, new() { Name = "Party", Exact = true }).ClickAsync();
+        // HostGames.html: "Game type ▾" and the other chips on desktop, the Filters sheet on a phone.
+        var find = page.Locator("section[aria-labelledby=find]");
+        if (width < 768)
+        {
+            await find.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Filters") }).ClickAsync();
+            var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
+            await sheet.Locator("fieldset").Filter(new() { Has = page.Locator("legend", new() { HasText = "Game type" }) }).GetByRole(AriaRole.Button, new() { Name = "Party", Exact = true }).ClickAsync();
+            await sheet.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(@"^Show \d+ games?$") }).ClickAsync();
+        }
+        else
+        {
+            foreach (var chip in new[] { "Game type", "Players", "Playing time", "Complexity", "Owner", "Mechanisms" })
+            {
+                await Assertions.Expect(find.GetByRole(AriaRole.Button, new() { Name = $"{chip} ▾" })).ToBeVisibleAsync();
+            }
+
+            await find.GetByRole(AriaRole.Button, new() { Name = "Game type ▾" }).ClickAsync();
+            var menu = page.GetByRole(AriaRole.Dialog, new() { Name = "Game type" });
+            await menu.GetByRole(AriaRole.Checkbox, new() { Name = "Party", Exact = true }).CheckAsync();
+            await menu.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        }
+
         await Assertions.Expect(Card(hits, "Codenames: Critical Role Adventures")).ToHaveCountAsync(0);
         await Assertions.Expect(Card(hits, "Codenames").Locator(".type-chip.on")).ToHaveTextAsync("Party");
+        if (width >= 768)
+        {
+            // Complexity narrows the games found from their details: Heavy leaves none of these, Clear brings them back.
+            await find.GetByRole(AriaRole.Button, new() { Name = "Complexity ▾" }).ClickAsync();
+            var weight = page.GetByRole(AriaRole.Dialog, new() { Name = "Complexity" });
+            await weight.GetByRole(AriaRole.Checkbox, new() { Name = "Heavy (3+)" }).CheckAsync();
+            await weight.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+            await Assertions.Expect(hits).ToContainTextAsync("No games match the filters.");
+            await find.GetByRole(AriaRole.Button, new() { Name = "Complexity ▾" }).ClickAsync();
+            await weight.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
+            await weight.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+            await Assertions.Expect(Card(hits, "Codenames")).ToHaveCountAsync(1);
+        }
+
         await MyPagesTests.NoSideScrollAsync(page);
         await Shot(page, $"find-filter-{width}.png");
 

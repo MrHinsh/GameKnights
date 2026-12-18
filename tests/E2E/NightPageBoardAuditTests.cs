@@ -147,12 +147,12 @@ public class NightPageBoardAuditTests(RunningApp app)
         await Live(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Cascadia");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         await page.GetByRole(AriaRole.Button, new() { Name = "Nominate Cascadia" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync("Cascadia");
         await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Hosting · 1 ✓" })).ToBeVisibleAsync();
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Azul");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Search results" })).ToBeVisibleAsync();
         await ShotAsync(page, await FrameAsync(board, 0, width), "HostGames-1-nominations-open", width);
     }
