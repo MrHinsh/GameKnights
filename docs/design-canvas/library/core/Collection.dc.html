@@ -35,7 +35,7 @@ GK.board({
   title: 'Collection',
   intro: 'For club members. Collection is reached from Home and, on a phone, from the Me menu. Each desktop chip opens its own list; on a phone the filters are the filter sheet (Game type, Players, Playing time, Complexity, Owner; Mechanisms under More filters).',
   rows: [
-    GK.helpCard('How the collection works', `<ul style="margin:4px 0 0;padding-left:18px"><li>Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link.</li><li>Expansions are not listed as games.</li><li>A chip with choices shows them.</li><li>A game matches any game type chosen and every other filter.</li><li>A game not on BGG has the game types its host set.</li></ul>`),
+    GK.helpCard('Collection', `<ul style="margin:4px 0 0;padding-left:18px"><li>Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link.</li><li>Expansions are not listed as games.</li><li>A chip with choices shows them.</li><li>A game matches any game type chosen and every other filter.</li><li>A game not on BGG has the game types its host set.</li></ul>`),
     { frames: [{ label: 'Desktop · member Sam · no filters', html: GK.desktop({ who: 'sam', body: desk(false) }) }] },
     { frames: [{ label: 'Desktop · member Sam · Game type Family, Strategy · Complexity Medium · Mechanisms Tile Placement', html: GK.desktop({ who: 'sam', body: desk(true) }) }] },
     { frames: [

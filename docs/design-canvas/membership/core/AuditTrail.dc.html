@@ -17,7 +17,7 @@ const D = GK.D, A = D.audit;
 const others = D.nameOnly.filter(n => !D.nameOnlyMatching.includes(n));
 const E = A.entries.concat(others.map((n, i) => [A.signupDays[Math.floor(i / 2)] + ' Dec 2026, ' + (i % 2 ? '19:' : '21:') + String(10 + i * 4).padStart(2, '0'), 'Someone on the club link', 'Club link', 'Club link change', A.nameOnlySignup.replace('{name}', n)]));
 const chips = ['All'].concat(A.kinds);
-const intro = GK.helpCard('Help', GK.D.help.auditTrail);
+const intro = GK.helpCard('Audit trail', GK.D.help.auditTrail);
 const rows = (list, openFirst) => list.map((e, i) => ({ title: e[4], sub: e[1] + ' · ' + e[0], open: openFirst && i === 0,
   detail: `<div class="gk-stack" style="gap:4px"><span><b>Who:</b> ${e[1]}</span><span><b>How:</b> ${e[2]}</span><span><b>Kind:</b> ${e[3]}</span><span><b>When:</b> ${e[0]}</span></div>` }));
 const phone = (chip, open, openFirst) => { const l = chip === 'All' ? E : E.filter(e => e[3] === chip);

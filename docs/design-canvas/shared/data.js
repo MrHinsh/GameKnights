@@ -21,6 +21,12 @@ window.GKD = (function () {
     pointsLine: '1st 3 · 2nd 2 · 3rd 1 · OK 0.5',
     selection: 'Democracy: everyone ranks their top 3; hosts offer games',
     tableLimit: 14,
+    /* Club settings defaults, which Series and New night inherit (the 28 Dec night uses them). */
+    tableBuildingDefault: 'Democracy · Points (Borda)',
+    selectionDefault: 'Democracy',
+    methodDefault: 'Points (Borda)',
+    newForNights: 3,
+    newForLine: 'New for the first 3 nights',
     version: 'v1.4.0'
   };
 
@@ -67,6 +73,12 @@ window.GKD = (function () {
   const nameOnlyExample = 'Kim';
   /* Approved help notes, drawn with the shell's one Help card in every frame of their board. */
   const help = {
+    clubSettings: "These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.",
+    newNight: "A single night that isn't part of a series. It shows up on the club link like any other night.",
+    series: "A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created.",
+    aiAssistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, vote. It acts as you, and only as you.",
+    collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled \"Not on BGG\", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set.",
+    sheetView: 'This is the club\'s sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week\'s games, and "Also happy to play" to tick any others you\'d play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Tables appear in the Tables column once they\'re published.',
     nightPage: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.",
     nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.",
     homeOut: "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.",
@@ -96,7 +108,7 @@ window.GKD = (function () {
 
   /* Join name: one set of suggestions everywhere. */
   const join = {
-    title: 'Join the club',
+    title: 'Join name',
     typed: 'Sam',
     suggestions: [['Sam Pike', 'last came 14 Dec'], ['Samuel Turner', 'last came 7 Dec']],
     newLine: 'I\'m new: join as “Sam”',
@@ -130,7 +142,8 @@ window.GKD = (function () {
       phase: 'Nominations open · until an organiser closes them', limit: 16, coming: 16, full: true, fullLine: 'Full · 16 of 16 places', games: 8, hosts: 3 },
     { id: '2027-01-04', day: 'Monday', date: '4 January 2027', short: 'Mon 4 Jan', state: 'Skipped' },
     { id: '2027-01-11', day: 'Monday', date: '11 January 2027', short: 'Mon 11 Jan', state: 'Not open yet', notOpen: 'Not open yet — opens Tuesday 5 January 2027 at 09:00, when Nominations open.' },
-    { id: '2027-01-18', day: 'Monday', date: '18 January 2027', short: 'Mon 18 Jan', mode: 'Ranked choice', games: 33 }
+    /* The Ranked choice example (My picks only): its own data, no picks yet. */
+    { id: '2027-01-18', day: 'Monday', date: '18 January 2027', short: 'Mon 18 Jan', mode: 'Ranked choice', games: 33, picks: 0, samPicks: [] }
   ];
   const night = id => nights.find(n => n.id === id);
 
@@ -208,10 +221,10 @@ window.GKD = (function () {
     'WunderWaffen': { c: [0, 1, 0], who: 1 }, 'Sankoré: The Pride of Mansa Musa': { c: [0, 2, 2], who: 4 },
     'Terraforming Mars': { c: [1, 1, 3], who: 5 }, 'Takenoko': { c: [0, 1, 3], who: 4 }, 'Camel Up': { c: [1, 0, 2], who: 3 }
   });
-  /* Sheet view, 28 Dec: Host cards (nominations) and Attendee cards (picks and "Also happy to play"), in host order. */
+  /* Sheet view, 28 Dec: Host cards (nominations) and Participant cards (picks and "Also happy to play"), in host order. */
   const sheet28 = {
-    hosts: [['Hannah', ['Galactic Cruise', 'Space Cadets', 'Sankoré: The Pride of Mansa Musa'], 'Happy to teach all three'], ['Jasmine', ['Santa\'s Workshop (Second Edition)', '', ''], ''], ['Isaac', ['Smartphone Inc.', 'Lords of Waterdeep', 'The Fox Experiment'], ''], ['Alex', ['Planet Unknown', 'Terraforming Mars', 'Codenames: Critical Role Adventures'], '']],
-    attendees: [['Hannah', ['Galactic Cruise', 'Sankoré: The Pride of Mansa Musa', 'Space Cadets'], ''], ['Jasmine', ['Santa\'s Workshop (Second Edition)', 'The Fox Experiment', ''], 'Looot'], ['Isaac', ['Terraforming Mars', 'The Fox Experiment', 'Lords of Waterdeep'], 'Tammany Hall'], ['Alex', ['Santa\'s Workshop (Second Edition)', 'Planet Unknown', 'Codenames: Critical Role Adventures'], 'Greenwood, Terraforming Mars, Rebirth'], ['Sam', ['Galactic Cruise', 'WunderWaffen', 'Sankoré: The Pride of Mansa Musa'], 'Terraforming Mars'], ['Amber', ['Molly House', 'Santa\'s Workshop (Second Edition)', 'Pandemic: Reign of Cthulhu'], 'Luthier, Cascadia, Fromage']]
+    hosts: [['Hannah', ['Galactic Cruise', 'Space Cadets', 'Sankoré: The Pride of Mansa Musa'], ''], ['Jasmine', ['Santa\'s Workshop (Second Edition)', '', ''], ''], ['Isaac', ['Smartphone Inc.', 'Lords of Waterdeep', 'The Fox Experiment'], ''], ['Alex', ['Planet Unknown', 'Terraforming Mars', 'Codenames: Critical Role Adventures'], '']],
+    participants: [['Hannah', ['Galactic Cruise', 'Sankoré: The Pride of Mansa Musa', 'Space Cadets'], ''], ['Jasmine', ['Santa\'s Workshop (Second Edition)', 'The Fox Experiment', ''], 'Looot'], ['Isaac', ['Terraforming Mars', 'The Fox Experiment', 'Lords of Waterdeep'], 'Tammany Hall'], ['Alex', ['Santa\'s Workshop (Second Edition)', 'Planet Unknown', 'Codenames: Critical Role Adventures'], 'Greenwood, Terraforming Mars, Rebirth'], ['Sam', ['Galactic Cruise', 'WunderWaffen', 'Sankoré: The Pride of Mansa Musa'], 'Terraforming Mars'], ['Amber', ['Molly House', 'Santa\'s Workshop (Second Edition)', 'Pandemic: Reign of Cthulhu'], 'Luthier, Cascadia, Fromage']]
   };
   /* Host games: Hannah hosting 3 of 3 on 28 Dec. [game, players from, to, tutorial from last time, preferred] */
   const hostGames = {
@@ -257,9 +270,10 @@ window.GKD = (function () {
   const noTable14Hosts = { 'Codenames: Critical Role Adventures': 'Alex', 'Terraforming Mars': 'Alex', 'Greenwood': 'Bella B.', 'Salamandra': 'Callum', 'Fromage': 'Callum', 'Flamme Rouge': 'Daisy', 'Takenoko': 'Daisy', 'Luthier': 'Isaac', 'Cosmoctopus': 'Freya', 'Looot': 'Freya', 'Glass Road': 'George', 'Sankoré: The Pride of Mansa Musa': 'Hannah', 'Space Cadets': 'Hannah', 'The Fox Experiment': 'Isaac', 'Tammany Hall': 'Callum', 'WunderWaffen': 'Kieran', 'Hamlet: The Village Building Game': 'Kieran', 'Autobahn': 'Kieran', 'The Cost': 'Tara', 'Salton Sea': 'Tara', 'Rebirth': 'Tara' };
   /* Past nights list, newest first: [night, tables (0 = cancelled), people, games that ran (first)]. */
   /* Past nights search: hosts and players named for each night, in pastList order (EXAMPLE-DATA, Past nights list). */
-  const pastWho = ['Isaac Hannah Jasmine Bella B. Sam', 'Hannah Daisy Jasmine Bella Sam', 'Isaac Alex Daisy Mason Sam Chloe Amber', '',
-    'Hannah Bella Alex Grace Callum', 'Daisy Freya Callum Ruby Eve', 'Lily Callum Tom Nina', 'Kieran Mason Oscar Rory', 'Hannah Daisy Ivy Leo',
-    'Isaac Daisy Katie Kai', 'George Freya Tara Zoe', 'Daisy Callum Sam', 'Isaac Mason Amber', 'Alex Daisy Chloe', 'Bella Callum Oscar',
+  /* Names as Members shows them: a surname initial where two people share a first name (Bella B., Rory J.). */
+  const pastWho = ['Isaac Hannah Jasmine Bella B. Sam', 'Hannah Daisy Jasmine Bella B. Sam', 'Isaac Alex Daisy Mason Sam Chloe Amber', '',
+    'Hannah Bella N. Alex Grace Callum', 'Daisy Freya Callum Ruby Eve', 'Lily Callum Tom Nina', 'Kieran Mason Oscar Rory J.', 'Hannah Daisy Ivy Leo',
+    'Isaac Daisy Katie Kai', 'George Freya Tara Zoe', 'Daisy Callum Sam', 'Isaac Mason Amber', 'Alex Daisy Chloe', 'Bella B. Callum Oscar',
     'Alex Freya Tara', 'Mason George Finn', 'Mason Daisy Nina', 'Lily Grace', 'Callum Daisy Leo', 'Kieran Mason Quinn', 'Ethan Daisy Maya',
     'Freya Isla', 'Kieran Callum William', 'Isaac Daisy Samuel', 'Isaac Alex Grace Finn', 'Alex Daisy Sam Jasmine'];
   const pastList = [
@@ -361,7 +375,9 @@ window.GKD = (function () {
   build.teachChoices = ['Host teaches', 'Someone at the table teaches', 'Watch a video', 'Everyone knows it'];
   build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each vote scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few votes drop out and their voters move to their next choice, until every table is full.']];
   /* This night's policies: the one set of names on Policies, captured when the night opened. */
-  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: ['Apply keep-apart pairs (hard)', 'Prefer teaching tables for players who need a teach', 'Prefer newcomers at teaching tables', 'Keep newcomers off heavy games (weight over 3.0, unless they ranked it)', 'Prefer a target table size · Target players 3'] };
+  const policyNames = { keepApart: 'Apply keep-apart pairs', teach: 'Prefer teaching tables for players who need a teach', newcomersTeach: 'Prefer newcomers at teaching tables', newcomersHeavy: 'Keep newcomers off heavy games (weight over 3.0, unless they ranked it)', size: 'Prefer a target table size' };
+  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.teach, policyNames.newcomersTeach, policyNames.newcomersHeavy, policyNames.size + ' · Target players 3'] };
+  build.policyNames = policyNames;
 
   /* Collection. */
   const collection = {
@@ -381,16 +397,15 @@ window.GKD = (function () {
   const emailSetup = { server: 'smtp.example-mail.com', port: '587', sendFrom: 'nights@southsideboardgames.example', on: true };
   /* Backups (Backups page), newest first: [taken, how, size]. */
   const backups = {
-    schedule: { often: 'Weekly', on: 'Tuesday', keep: 30, next: 'Tuesday 22 December 2026' },
-    list: [['Tue 15 Dec 2026, 03:00', 'Scheduled', '2.2 MB'], ['Fri 11 Dec 2026, 16:22', 'Taken by Martin', '2.1 MB'], ['Tue 8 Dec 2026, 03:00', 'Scheduled', '2.1 MB'], ['Tue 1 Dec 2026, 03:00', 'Scheduled', '2.0 MB'], ['Tue 24 Nov 2026, 03:00', 'Scheduled', '1.9 MB']]
+    schedule: { often: 'Weekly', on: 'Tuesday', keep: 30, next: 'Tuesday 29 December 2026' },
+    list: [['Tue 22 Dec 2026, 03:00', 'Scheduled', '2.3 MB'], ['Tue 15 Dec 2026, 03:00', 'Scheduled', '2.2 MB'], ['Fri 11 Dec 2026, 16:22', 'Taken by Martin', '2.1 MB'], ['Tue 8 Dec 2026, 03:00', 'Scheduled', '2.1 MB'], ['Tue 1 Dec 2026, 03:00', 'Scheduled', '2.0 MB'], ['Tue 24 Nov 2026, 03:00', 'Scheduled', '1.9 MB']]
   };
   /* Import and Export files. */
-  const files = { importFile: 'ssbg-scenario-anonymised.json · 1.8 MB', exportFile: 'south-side-board-games-2026-12-17.json' };
+  const files = { importFile: 'ssbg-scenario-anonymised.json · 1.8 MB', exportFile: 'south-side-board-games-2026-12-24.json' };
+  /* The canvas's "today": Thursday 24 December 2026, after the last audit entry; the export file is named for it. */
 
   /* Stats: the Democracy view, last 4 weeks (organisers only). */
   const stats = {
-    democracy: { sheet: { people: 19, picks: 41 }, night: { people: 14, picks: 33 }, switched: '7 switched Sheet view → Night page, 2 Night page → Sheet view.',
-      feedback: [['I couldn\'t see everyone\'s picks at once like on the sheet.', 'Happy to be contacted'], ['Too many taps to change my 2nd choice.', 'Not to be contacted']] },
     noBgg: 'No BGG collection linked · Link your BGG username in My account to see this.',
     /* Stats figures (EXAMPLE-DATA, Stats): club by year, Robin's own (2026), Robin's collection (2026).
        Nights, plays, tables a night, attendance and busiest come from the Past nights list (pastList). */
@@ -449,7 +464,7 @@ window.GKD = (function () {
     kinds: ['Club link change', 'Done for someone else', 'Organiser override', 'Phase change', 'Settings change'],
     /* The 9 named entries, newest first: [when, who, how, kind, what]. The 10 name-only sign-ups follow them. */
     entries: [
-      ['Thu 24 Dec 2026, 19:20', 'Robin', 'Website', 'Settings change', 'Changed the attendee limit of Thursday 31 December 2026 to 16'],
+      ['Thu 24 Dec 2026, 19:20', 'Robin', 'Website', 'Settings change', 'Changed the participant limit of Thursday 31 December 2026 to 16'],
       ['Wed 23 Dec 2026, 20:00', 'Robin', 'Website', 'Phase change', 'Closed nominations for Monday 28 December 2026; voting opened'],
       ['Thu 17 Dec 2026, 10:12', 'Robin', 'Website', 'Settings change', 'Changed the table limit to 14'],
       ['Thu 17 Dec 2026, 09:40', 'Robin', 'Website', 'Done for someone else', 'For Priya K.: signed up for Monday 28 December 2026'],
@@ -477,7 +492,7 @@ window.GKD = (function () {
     const me = n => n === 'Sam' ? 'You · Sam' : n;
     whoPicked[g] = [].concat(p.firsts.map(n => [me(n), '1st']), (p.seconds || []).map(n => [me(n), '2nd']), (p.thirds || []).map(n => [me(n), '3rd'])); });
 
-  return { whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, oneOffs2025, join, series, nights, night,
+  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, oneOffs2025, join, series, nights, night,
     games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };

@@ -22,7 +22,7 @@ const title = x => x.state === 'Skipped' ? `<s>${x.short} ${x.id.slice(0,4)}</s>
 /* Desktop */
 const rows = up.map(x => ({ title: title(x), sub: series(x) + ' · ' + state(x), open: x.live, detail: x.live ? 'Its phases are on this page.' : `<a href="${GK.href('Night page')}">Open this night</a>` }));
 const phase = (name, sub, st, when, act, on) => `<div class="gk-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:16px;${on ? 'box-shadow:inset 0 0 0 2px var(--accent-2)' : ''}"><div style="flex:1 1 220px"><h3 class="gk-h2">${name}</h3><p class="gk-muted gk-small" style="margin:0">${sub}</p></div>${on ? `<span class="gk-pill gk-phase">${st}</span>` : GK.statusPill(st, 'muted')}<span class="gk-small gk-muted" style="flex:1 1 200px">${when}</span>${act}</div>`;
-const help = GK.helpCard('Help', GK.D.help.nightControl);
+const help = GK.helpCard('Night control', GK.D.help.nightControl);
 const body = `${GK.backToParent('Night control')}<div class="gk-line" style="justify-content:space-between;align-items:flex-end"><div>${GK.parentEyebrow('Night control')}<h1 class="gk-h1">Night control</h1></div><div class="gk-line"><a class="gk-btn" href="${GK.href('Series')}">Series</a><a class="gk-btn gk-primary" href="${GK.href('New night')}">New night</a></div></div>
 ${help}
 <section class="gk-card"><h2 class="gk-h2">Nights</h2>${GK.compactList({ search: 'Search nights', chips: ['All', 'Open', 'Not open yet', 'Skipped'], total: up.length, rows })}</section>

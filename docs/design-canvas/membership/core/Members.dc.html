@@ -27,7 +27,7 @@ const listNo = (phone, chip, openFirst) => GK.compactList({ phone, search: 'Sear
   rows: (chip && chip.startsWith('Matches') ? no.filter(matchOf) : no).map((n, i) => noRow(n, openFirst && i === 0 && !!matchOf(n))) });
 const listAcc = phone => GK.compactList({ phone, search: 'Search accounts', total: D.counts.accounts, rows: acc.slice(0, phone ? 25 : 46).map(accRow) });
 const add = '<button type="button" class="gk-btn" data-add>+ Add a name-only member</button>';
-const help = GK.helpCard('Help', GK.D.help.members);
+const help = GK.helpCard('Members', GK.D.help.members);
 const count = `<p class="gk-muted" style="margin:0">${D.counts.membersLine}</p>`;
 const head = `${GK.parentEyebrow('Members')}<h1 class="gk-h1">Members</h1>${count}`;
 const mergeSheet = GK.sheet('merge', 'Merge Sam', `<p class="gk-eyebrow">Merge into an account</p><p class="gk-muted gk-small" style="margin:0">Suggested</p><button type="button" class="gk-btn gk-on" style="justify-content:flex-start">Match · Sam</button><span class="gk-input gk-ph">Search accounts</span>${acc.filter(n => n !== 'Sam').slice(0, 4).map(n => `<button type="button" class="gk-btn" style="justify-content:flex-start">${n}</button>`).join('')}<button type="button" class="gk-btn gk-primary" data-gk-open="mergeok">Merge into Sam</button>`);

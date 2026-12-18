@@ -14,7 +14,7 @@
 <script>
 {
 const D = GK.D, A = D.aiPrompts;
-const help = GK.helpCard('Help', 'An AI assistant can do what you can do here, for you: sign up for a night, offer games, vote. It acts as you, and only as you.');
+const help = GK.helpCard('AI assistant', 'An AI assistant can do what you can do here, for you: sign up for a night, offer games, vote. It acts as you, and only as you.');
 const steps = phone => `<section class="gk-card"><h2 class="gk-h2">1. Copy the server address</h2><div class="gk-line"><span class="gk-input" style="flex:1 1 240px">${A.server}</span><button type="button" class="gk-btn"${phone ? ' style="flex:1"' : ''}>Copy</button></div></section>
 <section class="gk-card"><h2 class="gk-h2">2. Add it to your assistant</h2><ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>In your assistant's settings, open Connectors (or "MCP servers").</li><li>Add a custom connector and paste the address.</li><li>Sign in when it asks, with the same account you use here.</li></ol></section>
 <section class="gk-card"><h2 class="gk-h2">3. What you can ask it</h2><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">${[A.general].concat(A).map(p => `<li>"${p}"</li>`).join('')}</ul><p class="gk-muted gk-small" style="margin:0">Organisers can also run the night through it.</p></section>`;

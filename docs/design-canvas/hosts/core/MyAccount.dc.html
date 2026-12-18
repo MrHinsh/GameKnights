@@ -31,10 +31,6 @@ const page = state => `
     ${field('Send the club\'s emails to', `<input class="gk-input" type="email" value="${state === 'none' ? '' : sam.notifyEmail}" placeholder="you@example.net">`, 'It started as the email you signed in with. Change it to have the club\'s emails sent somewhere else. Which emails you get is set on Notifications.')}
     <p class="gk-muted gk-small" style="margin:0">The new address is used at once. No confirmation email is sent. Organisers see only whether a member can get email and its delivery status, never the address.</p>
     ${notes[state]}</section>
-  <section class="gk-card"><h2 class="gk-h2">Democracy</h2><strong>Democracy nights open in</strong>
-    <label class="gk-check"><input type="radio" name="dv-${state}" checked> Sheet view <span class="gk-muted gk-small">· laid out like the sign-up sheet</span></label>
-    <label class="gk-check"><input type="radio" name="dv-${state}"> Night page</label>
-    <p class="gk-muted gk-small" style="margin:0">Changing it here or with the line at the top of a night does the same. Everyone starts on ${GK.a('Sheet view')}.</p></section>
   <nav class="gk-menu" aria-label="Your settings">
     <a href="${GK.href('Notifications')}"><span><strong style="display:block">Notifications</strong><span class="gk-muted gk-small">Email and browser notifications for each step of a night · all ${GK.notifTypes.length} on</span></span></a>
     <a href="${GK.href('AI assistant')}"><span><strong style="display:block">AI assistant</strong><span class="gk-muted gk-small">How to connect an AI assistant to the club through MCP</span></span></a>

@@ -17,6 +17,10 @@ others. A board that needs a fact not listed here adds it here first. All names 
 | Find us | WhatsApp group (by request) · Facebook group · BGG guild · hello@southsideboardgames.example |
 | Points | 1st 3 · 2nd 2 · 3rd 1 · OK 0.5 |
 | Selection | Democracy: everyone ranks their top 3; hosts offer games |
+| Table building default (Club settings; Series and New night inherit it; the 28 Dec night uses it) | **Democracy · Points (Borda)** |
+| New to the club (Club settings) | **New for the first 3 nights**: someone is new for their first 3 game nights; "Mark new" or "Not new" on Members overrides it |
+| Today on the canvas | **Thursday 24 December 2026**, after the last Audit trail entry; the Export file is named for it |
+| Apostrophes | One style everywhere: the straight apostrophe ' |
 
 ## People
 
@@ -30,11 +34,11 @@ others. A board that needs a fact not listed here adds it here first. All names 
 |---|---|---|
 | Members | **58 members · 4 new** | Home, Members |
 | With an account | **46** (Members "Accounts (46)") | Members, Export |
-| Name-only | **12** (Members "Name-only (12)") | Members, Join name, Export |
+| Name-only members | **12** (Members "Name-only (12)") | Members, Join name, Export |
 | System admins | **2** (Martin, Robin) | Home, System admins |
 | Import file | **48 people** in the file: the imported file's own count, at the club's first import, not today's member count · 27 past nights · **326 games offered** · **189 published tables** (the Past nights list's tables: 177 in 2026 and 12 in 2025). Its nights are the Past nights list, drawn as one compact list | Import (before and after importing) |
 | Export | **58 people** (46 with an account, 12 name-only) · 27 nights · **3 series** · **326 games offered** (the same nights, so the same games as Import) | Export (desktop and phone) |
-| Name-only matching an account | **2** (Sam, Robin) | Members ("Matches an account (2)"), Organise ("2 name-only members match an account") |
+| Name-only members matching an account | **2** (Sam, Robin) | Members ("Matches an account (2)"), Organise ("2 name-only members match an account") |
 | Collection | **2,730 games** in members' collections; the filtered example shows "31 of 2,730 games" | Collection |
 | Audit trail | **19 entries**: the 9 named entries plus one "Signed up … (name only) for Monday 14 December 2026" for each of the 10 other name-only members (each person signs up once per night). Times within a day run newest first | Audit trail |
 | Past nights | **27** in the club's history (Mon 29 June 2026 to Mon 14 December 2026, plus 15 and 8 December 2025 from the sheet; 23 November cancelled, still listed) | Past nights ("Showing 27 of 27" on desktop; a phone shows 25 then "Show more": "Showing 25 of 27"), Import ("27 past nights", the nights loaded), Export ("27 nights") |
@@ -68,7 +72,7 @@ name-only Kai Turner and Zoe Palmer. Members reads "58 members · 4 new".
 
 Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike · last came 14 Dec** and
 **Samuel Turner · last came 7 Dec**, then "I'm new: join as “Sam”"; the confirm reads "Join as Sam Pike?". The step
-is called **"Join the club"** everywhere (Night page, Nights, Sheet view: a bottom sheet with Close).
+is called **"Join name"** everywhere (Night page, Nights, Sheet view: a sheet on a phone, a dialog on desktop, with Close).
 
 Notifications: 6 types, in this order, each with Email and Browser: Nominations open · Voting open · When a phase
 opens or closes · Tables published · Your seat changed · Organiser announcements (My account says 6).
@@ -107,6 +111,12 @@ the night they signed up; everyone here who last came 14 Dec is in 14 Dec's "Who
 Drawn with the one Help card in every frame of their page.
 
 - Night page: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account."
+- Sheet view: "This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Tables appear in the Tables column once they're published."
+- Club settings: "These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up."
+- New night: "A single night that isn't part of a series. It shows up on the club link like any other night."
+- Series: "A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created."
+- AI assistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, vote. It acts as you, and only as you."
+- Collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set."
 - Nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
 - Home (signed out): "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages."
 - Home (signed in): "This is your start page: your next night, and every page you use, one tap away."
@@ -140,13 +150,13 @@ Drawn with the one Help card in every frame of their page.
 | Mon 14 Dec 2026 | Past · **tables out** · 10 tables · 41 people · 31 games offered. The earlier night Tables draws, opened from Past nights / Past night |
 | Mon 21 Dec 2026 | **Skipped** |
 | **Mon 28 Dec 2026** | **The live Democracy night. Phase: Voting open · until an organiser closes it.** Nominations were opened by Robin on Tue 15 Dec 2026 at 09:00 (nominations open on a Tuesday at 09:00, as on Nights) and closed by Robin on Wed 23 Dec 2026 at 20:00 (Audit trail, word for word: "Closed nominations for Monday 28 December 2026; voting opened"). Table building, word for word everywhere: "Not open yet · opens when voting closes". 43 coming · **40 of 43 have picked** · 33 games offered · 13 tables of about 3 |
-| Thu 31 Dec 2026 · one-off | [Second venue name] · 18:30–22:30 · Nominations open · until an organiser closes them · attendee limit 16 · 16 coming · **Full** (Sam is coming). The full-night example: a person not coming sees "+ Join the reserves". "Full" has one form everywhere (Nights cards, Night page, Sheet view): the red pill **"Full · 16 of 16 places"**, beside "16 coming" |
+| Thu 31 Dec 2026 · one-off | [Second venue name] · 18:30–22:30 · Nominations open · until an organiser closes them · participant limit 16 · 16 coming · **Full** (Sam is coming). The full-night example: a person not coming sees "+ Join the reserves". "Full" has one form everywhere (Nights cards, Night page, Sheet view): the red pill **"Full · 16 of 16 places"**, beside "16 coming" |
 | Mon 4 Jan 2027 | **Skipped** |
-| Mon 11 Jan 2027 | Next scheduled Monday. The "no night open" example: "Not open yet — opens Tuesday 5 January 2027 at 09:00, when Nominations open." |
-| Mon 18 Jan 2027 | The example **Ranked choice** night (not Democracy, so no view line): My picks' "night without Democracy" frame, offering the same 33 games as 28 Dec: back link "← Back to Monday 18 January", desktop title "My picks for Monday 18 January" |
+| Mon 11 Jan 2027 | The next scheduled Monday (the label "Next night" is used only for 28 Dec, the open night). The "no night open" example: "Not open yet — opens Tuesday 5 January 2027 at 09:00, when Nominations open." |
+| Mon 18 Jan 2027 | The example **Ranked choice** night (not Democracy, so no view line): My picks' "night without Democracy" frame, offering the same 33 games as 28 Dec, with its own data: **no picks yet** (every game shows no picks, and Sam has picked nothing). Its voting is open for this example only; Nights does not list it, as it is after 11 Jan. Back link "← Back to Night page"; heading "My picks", with "Monday 18 January 2027" under it |
 
 Joining: after "That's me" the Join name sheet shows "Welcome back, Sam. Opening Mon 28 Dec…" (a new person:
-"Welcome, Sam. …"), drawn once on Join name. Nights has no "Join the club" card; the name is asked only
+"Welcome, Sam. …"), drawn once on Join name. Nights has no card of its own for this; the name is asked only
 through the Join name sheet when "I'm coming" is tapped.
 
 Host games once nominations are closed (28 Dec) is read-only: the hero still shows "Host games", and the page
@@ -243,7 +253,7 @@ choices of that list, for example:
 
 "Also happy to play" (the OK marks, shown in Sheet view): Sam Terraforming Mars; Jasmine Looot; Isaac Tammany
 Hall; Alex Greenwood, Terraforming Mars, Rebirth; Amber Luthier, Cascadia, Fromage. Host nominations on 28 Dec
-(Sheet view's Host cards): Hannah Galactic Cruise, Space Cadets, Sankoré (comment "Happy to teach all three");
+(Sheet view's Host cards): Hannah Galactic Cruise, Space Cadets, Sankoré;
 Jasmine Santa's Workshop (Second Edition); Isaac Smartphone Inc., Lords of Waterdeep, The Fox Experiment; Alex
 Planet Unknown, Terraforming Mars, Codenames: Critical Role Adventures.
 
@@ -287,8 +297,9 @@ this night opened", with Target players 3. The publish dialog (after voting clos
 table on the Night page at once. You can still change tables and publish again." Night switcher: "Monday 28
 December" and "Thursday 31 December · one-off". The clear action is "Clear all tables".
 
-Sheet view (28 Dec): hosts take the first rows in host order, Host and Attendee 01 Hannah, 02 Jasmine, 03
-Isaac, 04 Alex; then Sam (Attendee 05), then everyone else. The same on every frame.
+Sheet view (28 Dec): its column groups are, in this order on every frame, **Nominations, Voting, Tables, Useful
+links**. Hosts take the first rows in host order, Host and Participant 01 Hannah, 02 Jasmine, 03
+Isaac, 04 Alex; then Sam (Participant 05), then everyone else. The same on every frame.
 
 AI assistant prompts use 28 Dec games: "Sign me up for Monday and vote Galactic Cruise first, Cascadia
 second." and "I'll bring Takenoko on Monday, and I'm willing to teach.", after the general "What's on at the next
@@ -296,9 +307,11 @@ club night, and am I signed up?". The assistant's server address is `[site]/mcp`
 
 ## Monday 14 December: the earlier night
 
-10 tables · 41 people seated · **31 games offered** (Past night, desktop and phone, and Tables use the same 31:
-the 10 that ran plus 21 with no table). Tables (Night page's child per pages.md, so its eyebrow is "Night
-page") draws the same 31 games and 10 tables. Sam sat at Table 4, Galactic Cruise (Robin seated him there; Audit
+10 tables · 41 people · **31 games offered** (Past night, desktop and phone, and Tables use the same 31:
+the 10 that ran plus 21 with no table). **"People" means attendance**: everyone who came, hosts included. On a
+past night everyone who came was seated, so the one figure is written "41 people" everywhere (never "people
+seated"); a table's players are its host and the people seated, the host counted once. Tables (parents Night page
+and Past night per pages.md; opened from Past night, it goes back to Past night) draws the same 31 games and 10 tables. Sam sat at Table 4, Galactic Cruise (Robin seated him there; Audit
 trail "Seated Sam at Galactic Cruise (Table 4)").
 
 | # | Game | Host | Seated |
@@ -379,7 +392,7 @@ Finn · 8 Dec 2025 Alex, Daisy, Sam, Jasmine. Filters show "Showing n of 27".
 
 ## Thursday 31 December one-off: people and games
 
-16 coming (the attendee limit, so **Full**); 3 hosts, 8 games. Nominations are open, so nobody has picked
+16 coming (the participant limit, so **Full**); 3 hosts, 8 games. Nominations are open, so nobody has picked
 yet. Drawn under the full-night hero on the Night page and Sheet view (Phone 3). Sheet view's Nominations
 column ends with the "Host games" card, and its intro reads "Happy to host this coming Thursday?".
 
@@ -463,7 +476,7 @@ Audit trail's 9 named entries, newest first (When · Who · How · Kind · What)
 
 | When | Who | How | Kind | What |
 |---|---|---|---|---|
-| Thu 24 Dec 2026, 19:20 | Robin | Website | Settings change | Changed the attendee limit of Thursday 31 December 2026 to 16 |
+| Thu 24 Dec 2026, 19:20 | Robin | Website | Settings change | Changed the participant limit of Thursday 31 December 2026 to 16 |
 | Wed 23 Dec 2026, 20:00 | Robin | Website | Phase change | Closed nominations for Monday 28 December 2026; voting opened |
 | Thu 17 Dec 2026, 10:12 | Robin | Website | Settings change | Changed the table limit to 14 |
 | Thu 17 Dec 2026, 09:40 | Robin | Website | Done for someone else | For Priya K.: signed up for Monday 28 December 2026 |
@@ -481,18 +494,13 @@ Then the 10 name-only sign-ups for Monday 14 December 2026, two a day from Fri 1
 |---|---|---|
 | System admins' sign-in emails | Martin **martin@example.org**, Robin **robin@example.org** (the same form as Sam's sam@example.org) | System admins, Email ("Send a test email to me" goes to martin@example.org) |
 | Email setup | Mail server smtp.example-mail.com, port 587, TLS on; Send from and user name **nights@southsideboardgames.example**; a password is saved; **Email is on** (Sam's notification email is confirmed, so the club sends email) | Email |
-| Backups schedule | Weekly · on Tuesday · kept 30 days; next backup Tuesday 22 December 2026 | Backups (desktop and phone, the same editable form) |
-| Backups | 5, newest first: Tue 15 Dec 2026, 03:00 · Scheduled · 2.2 MB; Fri 11 Dec 2026, 16:22 · Taken by Martin · 2.1 MB; Tue 8 Dec 2026, 03:00 · Scheduled · 2.1 MB; Tue 1 Dec 2026, 03:00 · Scheduled · 2.0 MB; Tue 24 Nov 2026, 03:00 · Scheduled · 1.9 MB ("Showing 5 of 5" on desktop and phone). The Restore example is Tue 8 Dec 2026, 03:00 | Backups |
+| Backups schedule | Weekly · on Tuesday · kept 30 days; next backup Tuesday 29 December 2026 | Backups (desktop and phone, the same editable form) |
+| Backups | 6, newest first: Tue 22 Dec 2026, 03:00 · Scheduled · 2.3 MB; Tue 15 Dec 2026, 03:00 · Scheduled · 2.2 MB; Fri 11 Dec 2026, 16:22 · Taken by Martin · 2.1 MB; Tue 8 Dec 2026, 03:00 · Scheduled · 2.1 MB; Tue 1 Dec 2026, 03:00 · Scheduled · 2.0 MB; Tue 24 Nov 2026, 03:00 · Scheduled · 1.9 MB ("Showing 6 of 6" on desktop and phone). The Restore example is Tue 8 Dec 2026, 03:00 | Backups |
 | Import file | ssbg-scenario-anonymised.json · 1.8 MB (made-up names only; no person in it is named on the board) | Import |
-| Export file | south-side-board-games-2026-12-17.json | Export |
+| Export file | south-side-board-games-2026-12-24.json (named for today; exporting is not an Audit trail kind, so it has no entry) | Export |
 | Last-admin state | Drawn as the guard that would show if Robin were no longer a system admin: Martin alone, Remove disabled, "Add another system admin before removing yourself"; Add offers Robin and Sam. It does not change the 2 system admins | System admins (last admin) |
 
 ## Stats
-
-Democracy view, last 4 weeks (organisers only; Stats and Stats on a phone, word for word): **19** Sheet view ·
-people · 41 picks; **14** Night page · people · 33 picks; "7 switched Sheet view → Night page, 2 Night page →
-Sheet view."; feedback "I couldn't see everyone's picks at once like on the sheet." (Happy to be contacted) and
-"Too many taps to change my 2nd choice." (Not to be contacted).
 
 My collection tab with no BGG collection linked is its own frame on Stats and Stats on a phone: "No BGG
 collection linked · Link your BGG username in My account to see this." with "Go to My account".

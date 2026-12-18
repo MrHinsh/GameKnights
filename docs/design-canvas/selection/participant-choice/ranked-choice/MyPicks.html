@@ -17,17 +17,10 @@ const D = GK.D, S = D.sam28;
 const RK = { p1: '1st', p2: '2nd', p3: '3rd' };
 const markOf = n => n === S.p1 ? 'p1' : n === S.p2 ? 'p2' : n === S.p3 ? 'p3' : S.ok.includes(n) ? 'ok' : S.notForMe.includes(n) ? 'no' : '';
 const shown = [S.p1, S.p2, S.p3, ...S.ok, 'Santa\'s Workshop (Second Edition)'];
-const btn = (t, on) => `<button type="button" class="gk-btn${on ? ' gk-on' : ''}">${t}</button>`;
-const marks = (s, dem) => (dem
-  ? (RK[s] ? `<button type="button" class="gk-btn gk-primary">Picked · ${RK[s]} ✓</button>` : btn('Pick'))
-  : ['1st', '2nd', '3rd'].map(r => RK[s] === r ? `<button type="button" class="gk-btn gk-primary">${r} ✓</button>` : btn(r)).join(''))
-  + btn('OK' + (s === 'ok' ? ' ✓' : ''), s === 'ok') + btn('Not for me' + (s === 'no' ? ' ✓' : ''), s === 'no');
-const who = n => !D.picks[n] ? '' : `<button type="button" class="gk-link" data-gk-open="who" style="margin-left:auto;font-size:12px">who (${D.picks[n].who})</button>`;
-const card = dem => n => { const g = D.game(n), s = markOf(n); return GK.gameCard(g, marks(s, dem) + who(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
+const card = dem => n => GK.pickCard(n, dem);
 const rank = dem => `<ul class="gk-games">${[S.p1, S.p2, S.p3].map((n, i) => `<li class="gk-card" style="flex-direction:row;align-items:center;padding:4px 6px 4px 10px;gap:6px"><b style="width:34px">${['1st', '2nd', '3rd'][i]}</b><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</span>${dem ? `<button type="button" class="gk-btn"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="gk-btn"${i === 2 ? ' disabled' : ''}>↓</button>` : ''}<button type="button" class="gk-btn">✕</button></li>`).join('')}</ul>`;
 /* Who picked it: the shell's one form, as on the Night page. */
 const whoOv = (desk, open) => desk ? `<div style="position:absolute;right:48px;top:330px;z-index:20">${GK.whoPicked(S.p1, { open })}</div>` : GK.whoPicked(S.p1, { phone: true, open });
-const fb = `<textarea class="gk-input" aria-label="How can we make the app better?"></textarea><label class="gk-check"><input type="checkbox"> It's okay to contact me for more details on my comments.</label><div class="gk-line"><a class="gk-btn gk-on" href="${GK.href('Sheet view')}" style="flex:1">Send and switch</a><a class="gk-btn" href="${GK.href('Sheet view')}" style="flex:1">Just switch</a></div>`;
 /* Filters as on the Night page: Game type, Players, Playing time, Complexity, Host; Mechanisms under More filters; plus My picks' own Teaching and Your picks. */
 const hosts = [...new Set(D.games.map(g => g.host))];
 const mechs = [...new Set(D.games.map(g => g.mechanism))];
@@ -39,7 +32,7 @@ function frame(o) {
   const count = o.showNo ? '33 of 33' : '31 of 33', toggle = `<button type="button" class="gk-link" style="margin-left:auto;font-size:12px;font-weight:500">${o.showNo ? 'Hide Not for me' : 'Show Not for me (2)'}</button>`;
   const help = `<p class="gk-muted gk-small" style="margin:0">${dem ? 'Pick up to 3 and put them in order.' : 'Choose your 1st, 2nd and 3rd.'} Saved as you go.</p>`;
   const back = GK.back('Night page', 'Back to ' + d);
-  const ov = whoOv(o.desk, !!o.who) + (dem ? GK.sheet('fb', 'How can we make the app better?', fb) : '');
+  const ov = whoOv(o.desk, !!o.who);
   const games = `<ul class="gk-games${o.desk ? ' gk-cols' : ''}">${list.map(card(dem)).join('')}</ul>${o.desk ? '' : '<p class="gk-muted gk-small" style="margin:0;text-align:center">Showing 25 of 33</p><button type="button" class="gk-btn" style="align-self:center">Show more</button>'}`;
   if (!o.desk) return GK.phone({ who: 'sam', tab: 'Nights', before: dem ? GK.viewLine('Night page') : '', overlay: ov + fs,
     body: `${back}<h1 class="gk-h1">My picks <span class="gk-muted gk-small">· 3 of 3</span></h1>${help}${rank(dem)}<div class="gk-line"><h2 class="gk-h2">Games offered <span class="gk-muted gk-small">· ${count}</span></h2>${toggle}</div><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph">Find a game or host</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters</button></div>${games}` });

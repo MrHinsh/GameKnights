@@ -14,7 +14,7 @@
 <script>
 {
 const D = GK.D, E = D.emailSetup;
-const help = GK.helpCard('Help', GK.D.help.email);
+const help = GK.helpCard('Email', GK.D.help.email);
 const fld = (label, value, attrs, basis) => `<label class="gk-field" style="flex:0 1 ${basis || 340}px">${label}${GK.changed()}<input class="gk-input" value="${value}"${attrs || ''}></label>`;
 const account = phone => `<section class="gk-card"><h2 class="gk-h2">Mail account</h2>
   <div class="gk-line" style="gap:16px;align-items:flex-start">${fld('Mail server', E.server, ' autocapitalize="off"')}${fld('Port', E.port, ' inputmode="numeric"', 120)}</div>
