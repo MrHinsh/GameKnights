@@ -27,9 +27,9 @@ public class SignedInComingTests(RunningApp app)
         await Assertions.Expect(box).Not.ToContainTextAsync("No account needed");
         await Assertions.Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Your name" })).ToHaveCountAsync(0);
 
-        // Voting is open, so signing up is picking (T200): "I'm coming" in the hero (board 1c) opens the picks page, whose Save signs up.
+        // "I'm coming" in the hero signs up, then opens My picks while voting is open (NightPage.html).
         Assert.Equal(0, await box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).CountAsync());
-        var pick = box.GetByRole(AriaRole.Link, new() { Name = "I'm coming" });
+        var pick = box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
         if (await pick.CountAsync() > 0)
         {
             await SignUpByPickingAsync(page, pick);
@@ -49,12 +49,12 @@ public class SignedInComingTests(RunningApp app)
         // Withdrawing in the Change sheet takes the name off; "I'm coming" and Save put it back (and leave the club as it was).
         await box.GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
-        await Assertions.Expect(box.GetByRole(AriaRole.Link, new() { Name = "I'm coming" })).ToBeVisibleAsync();
-        await SignUpByPickingAsync(page, box.GetByRole(AriaRole.Link, new() { Name = "I'm coming" }));
+        await Assertions.Expect(box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+        await SignUpByPickingAsync(page, box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
         await Assertions.Expect(box).ToContainTextAsync("You're coming ✓");
     }
 
-    /// <summary>Opens My picks from the night, which signs the person up, then goes back to the night.</summary>
+    /// <summary>"I'm coming" signs the person up and opens My picks; then back to the night.</summary>
     private static async Task SignUpByPickingAsync(IPage page, ILocator pick)
     {
         await pick.ClickAsync();

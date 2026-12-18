@@ -179,7 +179,7 @@ public class CollectionJourneyTests(RunningApp app)
 
         var page = await SignInAsync("Alex Organiser", "/host-call", phone);
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync(game.Name);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         var card = page.GetByRole(AriaRole.List, new() { Name = "Search results" }).GetByRole(AriaRole.Listitem)
             .Filter(new() { Has = page.GetByRole(AriaRole.Heading, new() { Name = game.Name, Exact = true }) });
         await Assertions.Expect(card.Locator("summary")).ToHaveTextAsync("Want to play: 2");
@@ -194,7 +194,7 @@ public class CollectionJourneyTests(RunningApp app)
             await scope.ServiceProvider.GetRequiredService<ISyncMemberCollections>().UsernameChangedAsync(dana, null, TestContext.Current.CancellationToken);
         }
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         await Assertions.Expect(card.Locator("summary")).ToHaveTextAsync("Want to play: 1");
     }
 }
