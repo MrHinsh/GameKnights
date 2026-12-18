@@ -46,6 +46,33 @@ public sealed class MeScreen(
     public Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, CancellationToken ct) =>
         AsMeAsync((link, _) => openLink.GetAsync(link, night, ct), ct);
 
+    /// <summary>
+    /// The night with its offered games narrowed by the game-list filters (FR-312-2), the same rules as the Night page and
+    /// My picks; "hide what I've picked" leaves out the signed-in caller's own ranked picks only.
+    /// </summary>
+    public async Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, OfferedGameListFilter filter, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(filter.PlayTime) && OfferedGameFinder.PlayTimeMinutes(filter.PlayTime) is null)
+        {
+            return ApiResult<OpenLinkView>.Fail("invalid-filter", "playTime is short, medium or long.");
+        }
+
+        if (filter.Players is < 1)
+        {
+            return ApiResult<OpenLinkView>.Fail("invalid-filter", "players is a number of players, 1 or more.");
+        }
+
+        var result = await GetNightAsync(night, ct);
+        if (!result.Ok || result.Value is not { } view || !filter.Any)
+        {
+            return result;
+        }
+
+        var mine = view.SignedInAs is { } me ? view.Participants.FirstOrDefault(p => p.Id == me)?.Picks : null;
+        var shown = filter.Finder.ApplyListFilters(view.OfferedGames, mine ?? []).ToList();
+        return ApiResult<OpenLinkView>.Success(view with { OfferedGames = shown, OfferedTotal = view.OfferedGames.Count });
+    }
+
     public Task<ApiResult<PersonView>> RegisterAsync(Guid night, CancellationToken ct) =>
         AsMeAsync((link, me) => openLink.RegisterExistingAsync(link, night, me.Id.Value, ct), ct);
 

@@ -95,6 +95,9 @@ public class ParityTests
         new("Selection", "See each game's types, or Unclassified (T248)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
         new("Selection", "Filter the games offered by game type (T248)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "Filter the games by game type while picking (T248)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        // FR-312-2 (T038): players, playing time, teaching and "hide what I've picked" on the offered games.
+        new("Selection", "Filter the games offered by players and playing time (FR-312-2)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Filter the games while picking by players, playing time and teaching, and hide what I've picked (FR-312-2)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
         new("Selection", "When hosting, filter the games found by game type (T248)", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "Give a game not on BGG its game types when adding or changing it (T248)", ["NominateAsync", "EditGameAsync"], HostCall, ["nominate_game", "edit_game"]),
         new("Library", "Filter the club's Collection by game type (T248)", ["GetCollectionAsync"], "/collection", ["get_collection"]),

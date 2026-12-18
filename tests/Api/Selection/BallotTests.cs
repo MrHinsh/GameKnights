@@ -298,3 +298,61 @@ public sealed class RememberedMarkTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(new[] { azul, codenames }.Order(), read.RememberedOk!.Order());
     }
 }
+
+/// <summary>
+/// The offered games' list filters over HTTP (FR-312-2, T029): players, playing time, teaching and "hide what I've picked"
+/// on the signed-in night read; with none the night comes back as before, and "hide what I've picked" uses the caller's own
+/// picks only.
+/// </summary>
+public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string Night => $"/api/me/nights/{app.Night.Value}";
+
+    [Fact]
+    [Covers("GET", "/api/me/nights/{id:guid}")]
+    public async Task The_offered_games_filter_by_players_playing_time_and_teaching()
+    {
+        var all = await app.As(app.Ellis).Get(Night).Ok<OpenLinkView>();
+        Assert.Null(all.OfferedTotal);
+        Assert.NotEmpty(all.OfferedGames);
+        var total = all.OfferedGames.Count;
+
+        var four = await app.As(app.Ellis).Get($"{Night}?players=4").Ok<OpenLinkView>();
+        Assert.Equal(total, four.OfferedTotal);
+        Assert.Equal(all.OfferedGames.Count(g => (g.MaxPlayers ?? g.Game.MaxPlayers) >= 4), four.OfferedGames.Count);
+        Assert.All(four.OfferedGames, g => Assert.True((g.MaxPlayers ?? g.Game.MaxPlayers) >= 4));
+
+        foreach (var (band, minutes) in new[] { ("short", 30), ("medium", 60), ("long", 120) })
+        {
+            var timed = await app.As(app.Ellis).Get($"{Night}?playTime={band}").Ok<OpenLinkView>();
+            Assert.Equal(all.OfferedGames.Count(g => g.Game.PlayingTimeMinutes <= minutes), timed.OfferedGames.Count);
+        }
+
+        var taught = await app.As(app.Ellis).Get($"{Night}?teaching=true").Ok<OpenLinkView>();
+        var known = await app.As(app.Ellis).Get($"{Night}?teaching=false").Ok<OpenLinkView>();
+        Assert.All(taught.OfferedGames, g => Assert.Equal("Willing to teach", g.Teaching));
+        Assert.All(known.OfferedGames, g => Assert.NotEqual("Willing to teach", g.Teaching));
+        Assert.Equal(total, taught.OfferedGames.Count + known.OfferedGames.Count);
+
+        await app.As(app.Ellis).Get($"{Night}?playTime=forever").Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        await app.As(app.Ellis).Get($"{Night}?players=0").Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        await app.Anonymous.Get($"{Night}?players=4").Forbidden();
+    }
+
+    [Fact]
+    public async Task Hide_what_I_have_picked_leaves_out_only_the_callers_own_picks()
+    {
+        var splendor = await app.GameAsync("Splendor");
+        var catan = await app.GameAsync("CATAN");
+        await app.As(app.Ellis).Put($"{Night}/ballot", new BallotInput([splendor], [], [])).Ok();
+        await app.Member.Put($"{Night}/ballot", new BallotInput([catan], [], [])).Ok();
+
+        var ellis = await app.As(app.Ellis).Get($"{Night}?hidePicked=true").Ok<OpenLinkView>();
+        Assert.DoesNotContain(ellis.OfferedGames, g => g.Game.Id == splendor);
+        Assert.Contains(ellis.OfferedGames, g => g.Game.Id == catan);
+        Assert.Equal(ellis.OfferedTotal - 1, ellis.OfferedGames.Count);
+
+        var off = await app.As(app.Ellis).Get($"{Night}?hidePicked=false").Ok<OpenLinkView>();
+        Assert.Contains(off.OfferedGames, g => g.Game.Id == splendor);
+    }
+}

@@ -41,14 +41,19 @@ public sealed class GameChoiceTools
         [Description("Optional BGG mechanisms (for example \"Tile Placement\"); a game with any of them matches.")] string[]? mechanisms = null,
         [Description("Sort: wanted (most wanted first, the default), host or name.")] string? sort = null,
         [Description("Optional game types, any of: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames, Unclassified; a game of any of them matches.")] string[]? gameTypes = null,
+        [Description("Optional: only games for at least this many players (the Players filter's 2+, 3+, 4+, 5+).")] int? players = null,
+        [Description("Optional playing time: short (up to 30 minutes), medium (up to 60) or long (up to 120).")] string? playTime = null,
+        [Description("Optional: true for games a host teaches at the table (\"Needs a teach\"), false for the rest (\"Everyone knows it\").")] bool? teaching = null,
+        [Description("Optional: true leaves out the games you have already picked (your own picks only).")] bool? hidePicked = null,
         CancellationToken ct = default)
     {
-        var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
+        // Players, playing time, teaching and "hide what I've picked" are applied by the API (FR-312-2).
+        var night = Answer.From(await api.GetMyNightAsync(gameNightId, new OfferedGameListFilter(players, playTime, teaching, hidePicked), ct));
         // The same search, filters and sort as the game night page and the vote screen (FR-018a).
         var finder = new OfferedGameFinder(search, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted, gameTypes);
         var shown = finder.Apply(night.OfferedGames);
         return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks,
-            OfferedGameFinder.Shown(shown.Count, night.OfferedGames.Count), shown.Select(o => new OfferedGame(
+            OfferedGameFinder.Shown(shown.Count, night.OfferedTotal ?? night.OfferedGames.Count), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
             o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
             OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks);

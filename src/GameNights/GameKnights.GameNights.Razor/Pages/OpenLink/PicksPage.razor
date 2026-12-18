@@ -39,7 +39,7 @@
 
 @if (View is not null && Open is { } filterKey && Draft is { } draft)
 {
-    var count = draft.Apply(View.OfferedGames).Count;
+    var count = draft.Apply(View.OfferedGames, MyRanks).Count;
     <div class="np-ov">
         <div class="np-scrim" @onclick="() => Open = null"></div>
         @if (filterKey == AllFilters)
@@ -92,25 +92,24 @@
     /// <summary>Something was saved on this visit: the Night page then says whose picks were saved.</summary>
     private bool Saved;
 
-    private const string GameType = "gametype";
-    private const string Weight = "complexity";
-    private const string Host = "host";
-    private const string Mechanism = "mechanism";
+    private const string Mechanism = OfferedGameFilters.Mechanism;
     private const string AllFilters = "all";
     private string? Open;
     private OfferedGameFinder? Draft;
 
-    private static readonly (string Key, string Label)[] DeskFilters = [(GameType, "Game type"), (Weight, "Complexity"), (Host, "Host"), (Mechanism, "Mechanisms")];
-    private static readonly (string Key, string Label)[] SheetGroups = [(GameType, "Game type"), (Weight, "Complexity"), (Host, "Host")];
-    /// <summary>The board's three complexity choices; Heavy takes in BGG's Very heavy band too.</summary>
-    private static readonly string[] Weights = ["Light", "Medium", "Heavy"];
+    // MyPicks.html: the Night page's filters plus Teaching, and the "Hide what I've picked" chip; on a phone, the sheet adds Teaching and Your picks.
+    private static readonly IReadOnlyList<(string Key, string Label)> DeskFilters = OfferedGameFilters.PicksChips;
+    private static readonly IReadOnlyList<(string Key, string Label)> SheetGroups = OfferedGameFilters.PicksSheet;
+
+    /// <summary>The person's own ranked picks as last saved here, for "Hide what I've picked".</summary>
+    private IReadOnlyList<Guid> MyRanks = [];
 
     private string NightHref => $"/n/{Link}/nights/{NightId}";
 
     /// <summary>Back to the Night page, a full load so it reads the name this device now remembers (the attendee cookie).</summary>
     private string BackHref => Saved && Who is not null ? $"{NightHref}?saved={Uri.EscapeDataString(Who.Name)}" : NightHref;
 
-    private IReadOnlyList<OfferedGameView> Shown => View is null ? [] : Finder.Apply(View.OfferedGames);
+    private IReadOnlyList<OfferedGameView> Shown => View is null ? [] : Finder.Apply(View.OfferedGames, MyRanks);
 
     /// <summary>A phone-width screen, read once the page is interactive.</summary>
     private bool IsPhone;
@@ -152,6 +151,7 @@
             SignsUp = true;
         }
 
+        MyRanks = Who?.Picks ?? [];
         if (View is not null && Who is null)
         {
             Error = "That name isn't known on this club link. Add your name on the game night page first.";
@@ -188,6 +188,7 @@
             var k = key;
             <button type="button" class="np-chip np-desk-only" disabled="@(!Live)" @onclick="() => OpenFilter(k)">@label ▾</button>
         }
+        <button type="button" class="np-chip np-desk-only" aria-pressed="@(Finder.HidePicked ? "true" : "false")" disabled="@(!Live)" @onclick="() => Finder = Finder with { HidePicked = !Finder.HidePicked }">@OfferedGameFilters.HidePicked</button>
     </div>;
 
     private async Task Save(BallotInput ballot)
@@ -212,6 +213,10 @@
             Error = r.Ok ? null : r.Message;
             Status = r.Ok ? "Saved" : r.Message;
             Saved |= r.Ok;
+            if (r.Ok)
+            {
+                MyRanks = ballot.Ranks;
+            }
         }
         finally
         {
@@ -230,62 +235,21 @@
         </div>
     </fieldset>;
 
-    private IEnumerable<string> ChoicesFor(string key) => key switch
-    {
-        GameType => GameTypes.All,
-        Weight => Weights,
-        Host => View!.OfferedGames.SelectMany(g => g.HostNames).Distinct().Order(StringComparer.CurrentCulture),
-        _ => View!.OfferedGames.SelectMany(g => g.Game.Mechanisms ?? []).Distinct().Order(StringComparer.CurrentCulture),
-    };
+    private IEnumerable<string> ChoicesFor(string key) => OfferedGameFilters.Choices(key, View!.OfferedGames);
 
-    private static string FilterLabel(string key) => key switch { GameType => "Game type", Weight => "Complexity", Host => "Host", _ => "Mechanisms" };
+    private static string FilterLabel(string key) => OfferedGameFilters.Label(key);
 
-    private static string ChoiceText(string key, string choice) => key switch
-    {
-        GameType => GameTypes.Label(choice),
-        Weight => choice switch { "Light" => "Light (1–2)", "Medium" => "Medium (2–3)", _ => "Heavy (3+)" },
-        _ => choice,
-    };
+    private static string ChoiceText(string key, string choice) => OfferedGameFilters.ChoiceText(key, choice);
 
-    private static string ChoiceLabel(string key, string choice) => key == GameType ? GameTypes.Label(choice) : choice;
+    private static string ChoiceLabel(string key, string choice) => OfferedGameFilters.ChoiceLabel(key, choice);
 
-    private static IReadOnlyCollection<string>? Values(OfferedGameFinder f, string key) => key switch
-    {
-        GameType => f.GameTypes,
-        Weight => f.Complexity?.Where(b => b != "Very heavy").ToList(),
-        Host => f.Hosts,
-        _ => f.Mechanisms,
-    };
+    private static bool IsOn(OfferedGameFinder f, string key, string choice) => OfferedGameFilters.IsOn(f, key, choice);
 
-    private static bool IsOn(OfferedGameFinder f, string key, string choice) => Values(f, key)?.Contains(choice) == true;
+    private static OfferedGameFinder Flip(OfferedGameFinder f, string key, string choice) => OfferedGameFilters.Flip(f, key, choice);
 
-    private static OfferedGameFinder Flip(OfferedGameFinder f, string key, string choice)
-    {
-        var now = (Values(f, key) ?? []).ToList();
-        if (!now.Remove(choice))
-        {
-            now.Add(choice);
-        }
+    private static OfferedGameFinder Clear(OfferedGameFinder f, string key) => OfferedGameFilters.Clear(f, key);
 
-        return Set(f, key, now);
-    }
-
-    private static OfferedGameFinder Set(OfferedGameFinder f, string key, List<string> values)
-    {
-        var chosen = values.Count == 0 ? null : values;
-        return key switch
-        {
-            GameType => f with { GameTypes = chosen },
-            Weight => f with { Complexity = chosen is null ? null : chosen.Contains("Heavy") ? [.. chosen, "Very heavy"] : chosen },
-            Host => f with { Hosts = chosen },
-            _ => f with { Mechanisms = chosen },
-        };
-    }
-
-    private static OfferedGameFinder Clear(OfferedGameFinder f, string key) => Set(f, key, []);
-
-    private static OfferedGameFinder ClearAll(OfferedGameFinder f) => f with { Complexity = null, GameTypes = null, Hosts = null, Mechanisms = null };
-
+    private static OfferedGameFinder ClearAll(OfferedGameFinder f) => OfferedGameFilters.ClearAll(f);
     private void OpenFilter(string key)
     {
         Draft = Finder;

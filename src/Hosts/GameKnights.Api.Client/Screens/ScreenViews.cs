@@ -45,7 +45,8 @@ public sealed record OpenLinkView(
     int? TableCount = null,
     bool Cancelled = false,
     bool ShowNoMarks = true,
-    string Mode = "Democracy")
+    string Mode = "Democracy",
+    int? OfferedTotal = null)
 {
     /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>
     public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");

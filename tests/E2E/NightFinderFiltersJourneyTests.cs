@@ -43,7 +43,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         var games = page.Locator("li.np-game");
         await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
         var total = await games.CountAsync();
-        foreach (var group in new[] { "Game type", "Complexity", "Host", "Mechanisms" })
+        foreach (var group in new[] { "Game type", "Players", "Playing time", "Complexity", "Host", "Mechanisms" })
         {
             var dialog = await JoinStep.FiltersAsync(page, group);
             var choice = page.ViewportSize is { Width: < 768 }
@@ -71,7 +71,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
         var total = await games.CountAsync();
         var phone = page.ViewportSize is { Width: < 768 };
-        foreach (var group in new[] { "Game type", "Complexity", "Host", "Mechanisms" })
+        foreach (var group in new[] { "Game type", "Players", "Playing time", "Complexity", "Host", "Mechanisms", "Teaching" })
         {
             var dialog = await JoinStep.FiltersAsync(page, group);
             if (phone && group == "Mechanisms")
@@ -93,6 +93,22 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
             await JoinStep.DoneAsync(dialog);
             await Assertions.Expect(games).ToHaveCountAsync(total);
         }
+
+        // "Hide what I've picked" (MyPicks.html): its own chip on desktop, the Your picks group on a phone.
+        if (phone)
+        {
+            var dialog = await JoinStep.FiltersAsync(page, "Your picks");
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Hide what I've picked" }).ClickAsync();
+            await JoinStep.DoneAsync(dialog);
+        }
+        else
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Hide what I've picked" }).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Hide what I've picked" })).ToHaveAttributeAsync("aria-pressed", "true");
+        }
+
+        Assert.True(await games.CountAsync() <= total, "Hide what I've picked did not narrow the games.");
+        await MyPagesTests.NoSideScrollAsync(page);
     }
 }
 /// <summary>

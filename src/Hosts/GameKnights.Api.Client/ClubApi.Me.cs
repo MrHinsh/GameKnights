@@ -17,6 +17,12 @@ public partial interface IClubApi
     Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(CancellationToken ct = default);
     /// <summary>One night in full: offered games, who is coming and their picks, published tables.</summary>
     Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default);
+    /// <summary>
+    /// One night with its offered games filtered (FR-312-2): <c>players</c> (a game for at least that many), <c>playTime</c>
+    /// (short, medium or long: up to 30, 60 or 120 minutes), <c>teaching</c> (true: a host teaches it) and <c>hidePicked</c>
+    /// (leaves out the signed-in caller's own ranked picks). OfferedTotal is how many the night offers.
+    /// </summary>
+    Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, CancellationToken ct = default);
     Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<BallotView>> GetMyBallotAsync(Guid nightId, CancellationToken ct = default);
@@ -41,6 +47,9 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}", null, ct);
+
+    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, CancellationToken ct = default) =>
+        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}{filter.Query()}", null, ct);
 
     public Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<PersonView>(HttpMethod.Put, $"api/me/nights/{nightId}/registration", null, ct);

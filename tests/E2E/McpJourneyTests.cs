@@ -267,6 +267,22 @@ public class McpJourneyTests(RunningApp app)
         Assert.Equal(0, none.GetProperty("games").GetArrayLength());
         Assert.StartsWith("No games match", none.GetProperty("shown").GetString(), StringComparison.Ordinal);
 
+        // The game-list filters (FR-312-2): players, playing time, teaching and hide what I've picked, applied by the API.
+        var games = all.GetProperty("games").EnumerateArray().ToList();
+        var five = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["players"] = 5 });
+        Assert.Equal(games.Count(g => g.GetProperty("maxPlayers").GetInt32() >= 5), five.GetProperty("games").GetArrayLength());
+        Assert.Equal($"Showing {five.GetProperty("games").GetArrayLength()} of {total} games", five.GetProperty("shown").GetString());
+        var quick = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["playTime"] = "short" });
+        Assert.Equal(games.Count(g => g.GetProperty("playingTimeMinutes").GetInt32() <= 30), quick.GetProperty("games").GetArrayLength());
+        var taught = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["teaching"] = true });
+        var known = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["teaching"] = false });
+        Assert.Equal(total, taught.GetProperty("games").GetArrayLength() + known.GetProperty("games").GetArrayLength());
+        var mine = (await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetProperty("ranks")
+            .EnumerateArray().Select(e => e.GetGuid()).ToHashSet();
+        var unpicked = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["hidePicked"] = true });
+        Assert.Equal(total - games.Count(g => mine.Contains(g.GetProperty("gameId").GetGuid())), unpicked.GetProperty("games").GetArrayLength());
+        Assert.DoesNotContain(unpicked.GetProperty("games").EnumerateArray(), g => mine.Contains(g.GetProperty("gameId").GetGuid()));
+
         // Who's coming (FR-018): the viewer first, searchable.
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
         Assert.Equal("Dana Player", night.GetProperty("participants")[0].GetProperty("name").GetString());
