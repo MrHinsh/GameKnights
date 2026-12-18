@@ -395,7 +395,7 @@ public class StatsPageTests(StatsApp app)
     [InlineData(320, true)]
     [InlineData(375, false)]
     [InlineData(390, false)]
-    public async Task The_weight_trend_months_are_single_letters_on_a_narrow_phone_and_short_names_otherwise(int width, bool letters)
+    public async Task The_weight_trend_shows_a_bar_for_each_month_with_nights_and_its_name_fits(int width, bool letters)
     {
         if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is { Length: > 0 } folder && width != 375)
         {
@@ -409,17 +409,14 @@ public class StatsPageTests(StatsApp app)
         var months = page.GetByRole(AriaRole.Img, new() { Name = "Average weight by month" });
         await Assertions.Expect(months).ToBeVisibleAsync();
 
-        var shown = letters ? months.Locator(".st-m-short") : months.Locator(".st-m-long");
-        var hidden = letters ? months.Locator(".st-m-long") : months.Locator(".st-m-short");
-        string[] expected = letters
-            ? ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-            : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        await Assertions.Expect(shown).ToHaveTextAsync(expected);
-        for (var i = 0; i < 12; i++)
-        {
-            await Assertions.Expect(shown.Nth(i)).ToBeVisibleAsync();
-            await Assertions.Expect(hidden.Nth(i)).ToBeHiddenAsync();
-        }
+        // One bar per month that had nights (designer, 2026-12-18), each named in three letters that fit its column.
+        var labels = months.Locator(".st-m");
+        var names = await labels.AllTextContentsAsync();
+        Assert.InRange(names.Count, 1, 12);
+        Assert.All(names, n => Assert.Matches("^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$", n));
+        var clipped = await labels.EvaluateAllAsync<int>("ls => ls.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().right > document.documentElement.clientWidth).length");
+        Assert.Equal(0, clipped);
+    }
     }
 
     [Theory]

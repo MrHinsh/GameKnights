@@ -59,25 +59,16 @@ else
         {
             <p class="org-pills"><span class="pill org-phase">@phase</span></p>
         }
-        <p class="org-counts"><strong>@View.Registered coming</strong> · @View.Picked of @View.Registered have picked · @View.Offered games offered@(string.IsNullOrEmpty(View.TableBuilding) ? "" : $" · Table building: {View.TableBuilding}")</p>
+        <p class="org-counts"><strong>@View.Registered coming</strong> · @View.Picked of @View.Registered have picked · @View.Offered games offered</p>
         <div class="row org-actions">
             <a class="button primary" href="@($"/organiser/build-tables?night={View.GameNightId}")">Build tables</a>
             <a class="button" href="@($"/organiser/nights?night={View.GameNightId}")">Night control</a>
         </div>
         <h2>WhatsApp reminder</h2>
-        <p class="org-reminder">@View.ReminderSummary</p>
+        <p class="org-reminder">@ReminderSummary</p>
         <div><button type="button" @onclick="Copy">Copy reminder for WhatsApp</button></div>
     </section>
-    <section class="panel org-panel" aria-labelledby="org-members">
-        <h2 id="org-members">Members</h2>
-        <p>@View.NameOnlyMatches name-only @(View.NameOnlyMatches == 1 ? "member matches" : "members match") an account.</p>
-        <a href="/organiser/members">Open Members</a>
-    </section>
-    <section class="panel org-panel" aria-labelledby="org-nights">
-        <h2 id="org-nights">Next nights</h2>
-        <p>@(View.NextNights is { Count: > 0 } next ? string.Join(" · ", next.Select(NightLine)) : "No more nights scheduled.")</p>
-        <a href="/organiser/series">Open Series</a>
-    </section>}
+
 
 <p class="help" role="note"><strong>Help:</strong> The next game night at a glance: which phase is open, who is coming and the reminder to send.</p>
 
@@ -136,26 +127,23 @@ else
         Status = "Reminder copied.";
     }
 
-    /// <summary>"Thursday 31 December 2026 (one-off, Venue)" or "Monday 11 January 2027 (Monday 21 December and Monday 4 January are skipped)".</summary>
-    private static string NightLine(NextNightView n)
+    /// <summary>
+    /// The reminder as the card shows it (Organise.html): what is open and what to do, without the link. Copy still
+    /// copies the whole reminder, link included.
+    /// </summary>
+    private string ReminderSummary
     {
-        var notes = new List<string>();
-        if (n.OneOff)
+        get
         {
-            notes.Add($"one-off, {n.Venue}");
+            var day = View!.Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+            return View.Stages.FirstOrDefault(s => s.State == "Open")?.Name switch
+            {
+                "Voting" => $"Voting is open for {day}. Open the club link to pick your games.",
+                "Host call" => $"Nominations are open for {day}. Open the club link to offer a game.",
+                _ => $"Game night {day}. Open the club link to say you're coming.",
+            };
         }
-
-        if (n.Skipped.Count > 0)
-        {
-            var days = n.Skipped.Select(d => d.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))).ToList();
-            var joined = days.Count == 1 ? days[0] : string.Join(", ", days.SkipLast(1)) + " and " + days[^1];
-            notes.Add($"{joined} {(days.Count == 1 ? "is" : "are")} skipped");
-        }
-
-        var date = n.Date.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-        return notes.Count == 0 ? date : $"{date} ({string.Join("; ", notes)})";
     }
-
     /// <summary>The phase pill (Organise.html): "Voting open · until an organiser closes it", or its close time.</summary>
     private string? PhasePill => View!.Stages.FirstOrDefault(s => s.State == "Open") is { } s
         ? $"{(s.Name == "Host call" ? "Nominations" : s.Name)} open · " + (s.When is { } w && w.StartsWith("closes", StringComparison.Ordinal) ? w : s.Name == "Host call" ? "until an organiser closes them" : "until an organiser closes it")

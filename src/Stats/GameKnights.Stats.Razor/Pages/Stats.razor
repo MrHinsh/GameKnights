@@ -156,10 +156,12 @@
                         <h2 id="st-wt">Weight trend</h2>
                         <p class="me-hint">Average BGG weight of the games run, by month (@Label).</p>
                         @{ var heaviest = Math.Max(1m, c.WeightByMonth.Select(m => m.Weight ?? 0).DefaultIfEmpty(0).Max()); }
-                        <div class="st-months" role="img" aria-label="Average weight by month">
-                            @foreach (var m in c.WeightByMonth)
+                        @{ var shown = c.WeightByMonth.Where(m => m.Weight is not null).ToList(); }
+                        @* One bar per month that had nights in the year (designer, 2026-12-18): with 2026's data, Jun to Dec. *@
+                        <div class="st-months" role="img" aria-label="Average weight by month" style="--months: @Math.Max(1, shown.Count)">
+                            @foreach (var m in shown)
                             {
-                                <div><span>@(m.Weight is { } w ? w.ToString("0.0", En) : "–")</span><b style="height: @(m.Weight is { } x ? (int)Math.Round(x / heaviest * 100) : 0)%"></b><span class="me-hint st-m-long">@Months[m.Month - 1]</span><span class="me-hint st-m-short" aria-hidden="true">@Months[m.Month - 1][..1]</span></div>
+                                <div><span>@(m.Weight is { } w ? w.ToString("0.0", En) : "–")</span><b style="height: @(m.Weight is { } x ? (int)Math.Round(x / heaviest * 100) : 0)%"></b><span class="me-hint st-m">@Months[m.Month - 1]</span></div>
                             }
                         </div>
                     </section>

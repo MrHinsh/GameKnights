@@ -36,7 +36,8 @@ else
             <div class="field"><label for="cname">Club name <ChangedMark When="@Differs(0)" /></label><input id="cname" @bind="Form.ClubName" @bind:event="oninput" /></div>
             <div class="field"><label for="cvenue">Venue <ChangedMark When="@Differs(1)" /></label><input id="cvenue" @bind="Form.Venue" @bind:event="oninput" /></div>
         </div>
-        <div class="fields">
+        @* Usual night, Starts and Ends sit on one line, on a phone too (designer, 2026-12-18). *@
+        <div class="fields cs-when">
             <div class="field">
                 <label for="cday">Usual night <ChangedMark When="@Differs(2)" /></label>
                 <select id="cday" @bind="Form.MeetingDay">
