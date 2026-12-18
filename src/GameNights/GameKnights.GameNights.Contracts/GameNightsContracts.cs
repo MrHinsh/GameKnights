@@ -38,7 +38,7 @@ public interface IGameNightQueries
     /// <summary>Every open night, whatever its date (an open night dated before today included), soonest first; for the upgrade steps (#55).</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>
-    /// Every open night, and every cancelled night dated today or later (club time) that unskipping could put back on,
+    /// Every open night, and every cancelled night dated today or later (club time), one-off or series,
     /// soonest first (#117): the nights Seating fixes before the club's defaults change.
     /// </summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenOrRestorableAsync(CancellationToken ct) => GetOpenAsync(ct);
