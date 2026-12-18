@@ -1293,6 +1293,9 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .st-months { display: grid; grid-template-columns: repeat(var(--months, 12), minmax(0, 1fr)); gap: .4rem; align-items: end; height: 7.5rem; }
 .st-months div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .25rem; font-size: .75rem; height: 100%; }
 .st-months b { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
+.st-months .st-m { display: block; max-width: 100%; text-align: center; }
+.st-months .st-m-short { display: none; }
+@media (max-width: 22.5rem) { .st-months .st-m-long { display: none; } .st-months .st-m-short { display: block; } }
 .st-note { background: var(--surface-2); border-radius: 12px; padding: 1rem 1.25rem; font-size: .8125rem; color: var(--ink); }
 .st-note ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 .st-ach { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: .5rem; }
@@ -1334,7 +1337,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .st-tabs button { flex: 1; justify-content: center; padding: 0 .5rem; white-space: nowrap; }
   .st-cols { height: 6.25rem; gap: 1px; }
   .st-cols div { min-width: 0; }
-  .st-months { gap: .2rem; }
+  .st-months { gap: 1px; }
   .st-months div { font-size: .625rem; }
   .st-months div > span { max-width: 100%; white-space: nowrap; }
   .st-ach { grid-template-columns: 1.25rem minmax(0, 1fr); column-gap: .4rem; }

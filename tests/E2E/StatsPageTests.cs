@@ -410,13 +410,14 @@ public class StatsPageTests(StatsApp app)
         await Assertions.Expect(months).ToBeVisibleAsync();
 
         // One bar per month that had nights (designer, 2026-12-18), each named in three letters that fit its column.
-        var labels = months.Locator(".st-m");
+        // Three letters where they fit; a single letter on a narrow phone (360 px and under).
+        var labels = months.Locator(letters ? ".st-m-short" : ".st-m-long");
         var names = await labels.AllTextContentsAsync();
         Assert.InRange(names.Count, 1, 12);
-        Assert.All(names, n => Assert.Matches("^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$", n));
+        Assert.All(names, n => Assert.Matches(letters ? "^[JFMASOND]$" : "^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$", n));
+        await Assertions.Expect(labels.First).ToBeVisibleAsync();
         var clipped = await labels.EvaluateAllAsync<int>("ls => ls.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().right > document.documentElement.clientWidth).length");
         Assert.Equal(0, clipped);
-    }
     }
 
     [Theory]
