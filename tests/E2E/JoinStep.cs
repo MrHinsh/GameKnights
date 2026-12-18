@@ -25,12 +25,25 @@ internal static partial class JoinStep
         await page.WaitForURLAsync(new Regex("/nights/[0-9a-f-]+(\\?|$)"));
     }
 
-    /// <summary>On the night page, as a browser with no name: "I'm coming", then join as a new person with this name.</summary>
+    /// <summary>
+    /// On the night page, as a browser with no name: "I'm coming", then join as a new person with this name. As
+    /// JoinName.dc.html draws it, the sheet closes on this night's Night page, with "You're coming ✓".
+    /// </summary>
     public static async Task AddNameAsync(IPage page, string name)
     {
         await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
         var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
         await NewAsync(sheet, name);
+        await Assertions.Expect(sheet).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator(".np-hero .np-coming")).ToBeVisibleAsync();
+    }
+
+    /// <summary>On the night page, as a browser with no name: join as a new person, then "Pick your games →" opens My picks.</summary>
+    public static async Task AddNameAndPickAsync(IPage page, string name)
+    {
+        await AddNameAsync(page, name);
+        await page.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "Pick your games →" }).ClickAsync();
+        await page.WaitForURLAsync(new Regex("/picks/"));
     }
 
     /// <summary>

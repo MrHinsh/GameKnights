@@ -50,7 +50,7 @@ else
     <section class="np-hero" aria-labelledby="night-title">
         <div class="np-hero-main">
             <h1 id="night-title" class="np-title">@View.Date.ToString("dddd") <span>@View.Date.ToString("d MMMM yyyy")</span></h1>
-            <p class="np-where">@VenueLine<span class="np-phone-only"> · @View.Registered coming@(TablesLine is { } tl && !full ? $" · {tl}" : "")</span></p>
+            <p class="np-where">@VenueLine<span class="np-phone-only"> · @($"{View.Registered} coming")@if (TablesLine is { } tl && !full) {<text> · </text><span data-published-tables="@(View.Tables is not null ? "true" : null)">@tl</span>}</span></p>
             <div class="np-line np-pills">
                 <span class="np-pill np-phase" data-phase="@CurrentPhase?.Kind">@PhaseLine</span>
                 @if (full)
@@ -67,7 +67,7 @@ else
             <p class="np-stat np-desk-only">@View.Registered <span>coming</span></p>
             @if (TablesLine is { } tables && !full)
             {
-                <p class="np-note np-desk-only">@tables</p>
+                <p class="np-note np-desk-only" data-published-tables="@(View.Tables is not null ? "true" : null)">@tables</p>
             }
             @if (actions)
             {
@@ -115,6 +115,10 @@ else
     <BottomSheet Title="Join name" @bind-Open="JoinSheet">
         <p class="note">No account needed. Start typing your name; if you've been before, pick it.</p>
         <JoinName Id="nightname" Link="@Link" Busy="Busy" OnExisting="AddKnown" OnNew="AddMe" />
+        @if (JoinWelcome is not null)
+        {
+            <p class="ok" role="status">@JoinWelcome</p>
+        }
     </BottomSheet>
 
     <div class="np-main">
@@ -709,31 +713,46 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    /// <summary>A new name in the Join name sheet: signed up to this night.</summary>
+    /// <summary>JoinName.dc.html's line once a name is given: "Welcome back, Sam. Opening Mon 28 Dec…" ("Welcome, …" for a new name).</summary>
+    private string? JoinWelcome;
+
+    /// <summary>A new name in the Join name sheet: "Welcome, {name}. Opening {night}…", signed up, then this night's Night page.</summary>
     private async Task AddMe(string name) => await Run(async () =>
     {
+        Welcome("Welcome", name);
         var r = await Api.RegisterNewNameAsync(Link, NightId, name);
-        if (r.Ok)
-        {
-            JoinSheet = false;
-            await Added(r.Value!);
-        }
-
-        return r.Ok ? null : r.Message;
+        return await FromSheet(r.Ok ? r.Value : null, r.Message);
     });
 
-    /// <summary>A club name picked and confirmed in the Join name sheet: that person, by id, signed up to this night.</summary>
+    /// <summary>A club name picked and confirmed ("That's me") in the Join name sheet: "Welcome back, {name}. Opening
+    /// {night}…", that person, by id, signed up, then this night's Night page (JoinName.dc.html), not My picks.</summary>
     private async Task AddKnown(NameSuggestion person) => await Run(async () =>
     {
+        Welcome("Welcome back", person.Name);
         var r = await Api.RegisterExistingAsync(Link, NightId, person.Id);
-        if (r.Ok)
+        return await FromSheet(r.Ok ? r.Value : null, r.Message);
+    });
+
+    private void Welcome(string greeting, string name)
+    {
+        var first = name.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var f, ..] ? f : name;
+        JoinWelcome = $"{greeting}, {first}. Opening {View!.Date:ddd d MMM}…";
+        StateHasChanged();
+    }
+
+    /// <summary>After the Join name sheet's sign-up: the sheet closes on this night's Night page.</summary>
+    private async Task<string?> FromSheet(PersonView? person, string? problem)
+    {
+        JoinWelcome = null;
+        if (person is null)
         {
-            JoinSheet = false;
-            await Added(r.Value!);
+            return problem;
         }
 
-        return r.Ok ? null : r.Message;
-    });
+        JoinSheet = false;
+        await Added(person, toPicks: false);
+        return null;
+    }
 
     /// <summary>"I'm coming" for the name this browser remembers: signed up to this night, then on to My picks while voting is open.</summary>
     private async Task SignUpKnown() => await Run(async () =>
@@ -761,7 +780,7 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    private async Task Added(PersonView person)
+    private async Task Added(PersonView person, bool toPicks = true)
     {
         await RememberAsync(person);
         await Reload();
@@ -770,7 +789,7 @@ else
         Status = votingClosed
             ? $"{person.Name} added. Voting has closed, so you come with no picks; you'll be fitted in at a table."
             : $"{person.Name} added.";
-        if (!votingClosed && View.Participants.FirstOrDefault(p => p.Id == person.Id) is { } me)
+        if (toPicks && !votingClosed && View.Participants.FirstOrDefault(p => p.Id == person.Id) is { } me)
         {
             Nav.NavigateTo(PicksHref(me.Id));
         }

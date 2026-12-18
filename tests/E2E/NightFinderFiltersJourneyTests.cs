@@ -23,7 +23,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         await NightFiltersNarrowAsync(page);
 
         // The same as someone signed up (their picks bar showing), and on their vote screen.
-        await JoinStep.AddNameAsync(page, $"Filterer{width}");
+        await JoinStep.AddNameAndPickAsync(page, $"Filterer{width}");
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
         // The URL changes before the vote screen replaces the night page (the night page's own live marker is still
         // there), so wait for the vote screen's own buttons: filtering the night page as it is swapped out reopened

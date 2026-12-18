@@ -27,7 +27,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var page = await NewPageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await JoinStep.AddNameAsync(page, name);
+        await JoinStep.AddNameAndPickAsync(page, name);
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
 
@@ -72,7 +72,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             var page = await NewPageAsync(width, height);
             await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Value}");
             await WaitUntilLive(page);
-            await JoinStep.AddNameAsync(page, name);
+            await JoinStep.AddNameAndPickAsync(page, name);
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
             await WaitUntilLive(page);
 
@@ -85,7 +85,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
             page = await NewPageAsync(width, height);
             await page.GotoAsync(app.BaseUrl + app.NightPath);
             await WaitUntilLive(page);
-            await JoinStep.AddNameAsync(page, name + "b");
+            await JoinStep.AddNameAndPickAsync(page, name + "b");
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "OK: Pandemic" })).ToBeVisibleAsync();
         }
         finally
@@ -151,7 +151,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var page = await NewPageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await JoinStep.AddNameAsync(page, name);
+        await JoinStep.AddNameAndPickAsync(page, name);
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
 

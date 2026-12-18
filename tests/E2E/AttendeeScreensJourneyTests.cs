@@ -17,7 +17,7 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("This is the club's page for this night.");
 
         // Search, filters and BGG details are on My picks (the Night page's games list is the board's summary).
-        await JoinStep.AddNameAsync(page, "Searcher");
+        await JoinStep.AddNameAndPickAsync(page, "Searcher");
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick: ") }).First).ToBeVisibleAsync();
         await WaitUntilLive(page);
@@ -58,7 +58,7 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await JoinStep.AddNameAsync(page, "Sky");
+        await JoinStep.AddNameAndPickAsync(page, "Sky");
 
         // The vote screen: 1st, 2nd and 3rd buttons per game, OK and Not for me, and button reordering (FR-016, FR-033).
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();

@@ -21,7 +21,7 @@ public class SameFirstNameTests(RunningApp app)
         {
             var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
             await OpenTheNightAsync(page);
-            await JoinStep.AddNameAsync(page, $"Bellatrix {surname}");
+            await JoinStep.AddNameAndPickAsync(page, $"Bellatrix {surname}");
             await page.WaitForURLAsync(new Regex("/picks/"));
             pages.Add(page);
         }

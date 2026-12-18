@@ -68,7 +68,7 @@ public class MyPicksBoardAuditTests(RunningApp app)
 
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await JoinStep.AddNameAsync(page, $"Picker{width}");
+        await JoinStep.AddNameAndPickAsync(page, $"Picker{width}");
         await page.WaitForURLAsync(new Regex("/picks/"));
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync("My picks");

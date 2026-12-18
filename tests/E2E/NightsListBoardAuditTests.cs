@@ -126,6 +126,13 @@ public class NightsListBoardAuditTests(RunningApp app)
             await side.Context.CloseAsync();
         }
 
+        // A club name of its own, not coming to this night yet, to pick and confirm.
+        var link = app.ClubLinkPath.Split('/')[^1];
+        using (var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) })
+        {
+            using var _ = await http.PostAsync(new Uri($"/api/n/{link}/people", UriKind.Relative), System.Net.Http.Json.JsonContent.Create(new { name = $"Rhea Night{width}" }), TestContext.Current.CancellationToken);
+        }
+
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
@@ -135,14 +142,21 @@ public class NightsListBoardAuditTests(RunningApp app)
         await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Close" })).ToBeVisibleAsync();
         await Shot("open");
 
-        await sheet.GetByRole(AriaRole.Combobox, new() { Name = "Your name" }).FillAsync("Ha");
+        await sheet.GetByRole(AriaRole.Combobox, new() { Name = "Your name" }).FillAsync($"Rhea Night{width}");
         await Assertions.Expect(sheet.GetByRole(AriaRole.Option).Last).ToContainTextAsync("I'm new: join as");
         await Shot("suggestions");
 
-        await sheet.GetByRole(AriaRole.Option).Filter(new() { HasNotTextRegex = new System.Text.RegularExpressions.Regex("^I'm new") }).First.ClickAsync();
+        // The club's names come after a pause in typing; until then only "I'm new: join as …" is listed.
+        await sheet.GetByRole(AriaRole.Option, new() { NameRegex = new System.Text.RegularExpressions.Regex($"^Rhea Night{width}") }).ClickAsync();
         await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "That's me" })).ToBeVisibleAsync();
         await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Not me" })).ToBeVisibleAsync();
         await Shot("confirm");
+
+        // After "That's me": the sheet says "Welcome back, Rhea. Opening {night}…", then closes on this night's Night page.
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        await Assertions.Expect(sheet).ToBeHiddenAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/nights/[0-9a-f-]+$"));
+        await Assertions.Expect(page.Locator(".np-hero")).ToBeVisibleAsync();
         await context.CloseAsync();
     }
 }

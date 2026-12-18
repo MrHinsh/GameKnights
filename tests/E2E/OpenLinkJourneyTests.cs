@@ -109,7 +109,7 @@ public class OpenLinkJourneyTests(RunningApp app)
 
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await JoinStep.AddNameAsync(page, "Quinn");
+        await JoinStep.AddNameAndPickAsync(page, "Quinn");
         // The vote screen (design canvas: Edit picks): 1st, 2nd and 3rd buttons on each game.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);

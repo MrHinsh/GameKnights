@@ -28,7 +28,7 @@ public class NightPageRanksTests(RunningApp app)
         var page = await PageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        await JoinStep.AddNameAsync(page, name);
+        await JoinStep.AddNameAndPickAsync(page, name);
         await page.WaitForURLAsync(new Regex("/picks/"));
         return page;
     }

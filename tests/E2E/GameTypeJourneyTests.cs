@@ -137,7 +137,7 @@ public class GameTypeJourneyTests(RunningApp app)
     /// <summary>The vote screen has the same filter: Abstract leaves Azul.</summary>
     private static async Task GoVoteAsync(IPage page, int width)
     {
-        await JoinStep.AddNameAsync(page, $"Typer{width}");
+        await JoinStep.AddNameAndPickAsync(page, $"Typer{width}");
         await page.WaitForURLAsync(new Regex("/picks/"));
         // Enhanced navigation changes the address before it swaps the page: until the vote screen's own list is in,
         // the night page (its live marker, search and filters) is still there.
@@ -169,7 +169,7 @@ public class GameTypeJourneyTests(RunningApp app)
         Assert.Equal(height, page.ViewportSize!.Height);
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await JoinStep.AddNameAsync(page, $"Typehost{width}");
+        await JoinStep.AddNameAndPickAsync(page, $"Typehost{width}");
         await page.WaitForURLAsync(new Regex("/picks/"));
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);

@@ -39,7 +39,7 @@ public class NightPageBoardTests(RunningApp app)
         var page = await PageAsync(1280, 900);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        await JoinStep.AddNameAsync(page, "Linkopener");
+        await JoinStep.AddNameAndPickAsync(page, "Linkopener");
         await page.WaitForURLAsync(new Regex("/picks/"));
         var picks = page.Url;
 
@@ -233,7 +233,7 @@ public class NightPageBoardTests(RunningApp app)
         var page = await PageAsync(375, 812);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        await JoinStep.AddNameAsync(page, "Phonebar");
+        await JoinStep.AddNameAndPickAsync(page, "Phonebar");
 
         // My picks (MyPicks.html): the picks in order at the top, part of the page, never laid over the games.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
@@ -379,7 +379,7 @@ public class NightPageBoardTests(RunningApp app)
         var page = await PageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        await JoinStep.AddNameAsync(page, $"Voter{width}");
+        await JoinStep.AddNameAndPickAsync(page, $"Voter{width}");
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^← Back to ") })).ToBeVisibleAsync();
@@ -422,7 +422,7 @@ public class NightPageBoardTests(RunningApp app)
     {
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await JoinStep.AddNameAsync(page, name);
+        await JoinStep.AddNameAndPickAsync(page, name);
         await page.WaitForURLAsync(new Regex("/picks/"));
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);

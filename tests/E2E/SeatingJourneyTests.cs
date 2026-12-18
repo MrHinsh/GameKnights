@@ -86,7 +86,8 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         foreach (var (w, h) in new[] { (1280, 900), (375, 812) })
         {
             await member.SetViewportSizeAsync(w, h);
-            await Assertions.Expect(member.Locator("[data-published-tables]")).ToHaveTextAsync("2 tables published.");
+            // The hero's count: in the line under the venue on a phone, beside "n coming" on desktop (NightPage.html).
+            await Assertions.Expect(member.Locator("[data-published-tables]:visible")).ToHaveTextAsync("2 tables published");
             await Assertions.Expect(member.GetByText(new Regex("tables of about"))).ToHaveCountAsync(0);
         }
         await member.SetViewportSizeAsync(1280, 900);

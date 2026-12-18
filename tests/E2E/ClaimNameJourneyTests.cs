@@ -29,7 +29,7 @@ public class ClaimNameJourneyTests(RunningApp app)
         var pat = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await pat.GotoAsync(app.BaseUrl + NightPath(night));
         await WaitUntilLive(pat);
-        await JoinStep.AddNameAsync(pat, name);
+        await JoinStep.AddNameAndPickAsync(pat, name);
         await pat.WaitForURLAsync(new Regex("/picks/"));
 
         // Later Pat signs in with an account spelt a little differently and opens the night: a card over the

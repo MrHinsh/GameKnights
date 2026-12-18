@@ -43,7 +43,7 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         // Register for the first night by typing a name on its page, then vote on it.
         await page.GotoAsync(app.BaseUrl + NightPath(first));
         await WaitUntilLive(page);
-        await JoinStep.AddNameAsync(page, "Rowan");
+        await JoinStep.AddNameAndPickAsync(page, "Rowan");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic" }).ClickAsync();

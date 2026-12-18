@@ -101,7 +101,9 @@ public class NightPageBoardAuditTests(RunningApp app)
         await Assertions.Expect(join).ToBeVisibleAsync();
         await ShotAsync(page, await FrameAsync(board, 6, width, "join"), "NightPage-7-join-name", width);
         await JoinStep.NewAsync(join, $"Auditor{width}");
-        await page.WaitForURLAsync(new Regex("/picks/"));
+        // JoinName.dc.html: the sheet closes on this night's Night page, not My picks.
+        await Assertions.Expect(join).ToBeHiddenAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/nights/[0-9a-f-]+$"));
 
         // 3: Who's coming, coming.
         await page.GotoAsync(app.BaseUrl + app.NightPath);
@@ -141,7 +143,7 @@ public class NightPageBoardAuditTests(RunningApp app)
         var (page, board) = await OpenAsync(width, height, "selection/game-offering/host-picks/HostGames.html");
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await JoinStep.AddNameAsync(page, $"Hostaudit{width}");
+        await JoinStep.AddNameAndPickAsync(page, $"Hostaudit{width}");
         await page.WaitForURLAsync(new Regex("/picks/"));
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
