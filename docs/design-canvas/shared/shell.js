@@ -184,6 +184,8 @@ window.GK = (function () {
   /* The one Help card. */
   const helpCard = (name, html) => `<details class="gk-card gk-help"><summary><strong>Help · ${name}</strong></summary><div class="gk-small">${html}</div></details>`;
 
+  /* The one feedback sheet: the switch from the Night page back to Sheet view asks it first. "Just switch" is the lesser choice, so it comes first. */
+  const feedbackSheet = (open, k) => sheet(k || 'fb', 'How can we make the app better?', `<textarea class="gk-input" aria-label="How can we make the app better?"></textarea><label class="gk-check"><input type="checkbox"> It's okay to contact me for more details on my comments.</label>`, `<a class="gk-btn" href="${href('Sheet view')}" style="flex:1">Just switch</a><a class="gk-btn gk-primary" href="${href('Sheet view')}" style="flex:1">Send and switch</a>`, open);
   /* The one Previous link. With no page to go to, it is plain text. */
   const previous = (name, text) => name ? `<a class="gk-btn gk-prev" href="${href(name)}">‹ Previous: ${text}</a>` : `<span class="gk-muted gk-small gk-prev">‹ Previous: ${text}</span>`;
   /* "+ Join the reserves" opens Join name, everywhere. */
@@ -229,7 +231,7 @@ window.GK = (function () {
   }
 
   /* Democracy view line: "Democracy night · view" with Sheet view | Night page. */
-  const viewLine = cur => `<div class="gk-viewline"><span class="gk-muted">Democracy night · view</span><span class="gk-seg2"><a href="${href('Sheet view')}"${cur === 'Sheet view' ? ' aria-current="page"' : ''}>Sheet view</a><a href="${href('Night page')}"${cur === 'Night page' ? ' aria-current="page"' : ''}>Night page</a></span></div>`;
+  const viewLine = cur => `<div class="gk-viewline"><span class="gk-muted">Democracy night · view</span><span class="gk-seg2"><a href="${href('Sheet view')}"${cur === 'Sheet view' ? ' aria-current="page"' : ' data-gk-open="fb"'}>Sheet view</a><a href="${href('Night page')}"${cur === 'Night page' ? ' aria-current="page"' : ''}>Night page</a></span></div>`;
 
   /* Join name sheet, with Close. state: 'typing' (suggestions and confirm) or 'welcome'. */
   function joinBody(state) {
@@ -374,6 +376,6 @@ window.GK = (function () {
   return { D, ROOT, PAGES, href, a, esc, roleOf, newTag, header, top, tabs, meMenu, organiseMenu, adminSelect, side, footer,
     saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, viewLine, joinBody, joinSheet,
     chipGroup, filterSheet, gameFilterGroups, compactList, back, tableCard, gameCard, board,
-    pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, pickCard, pickMarks, findGame,
+    pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
     whoPickedBody, whoPicked, notifTypes, previous, reservesButton, complexityFilter, parentTab };
 })();

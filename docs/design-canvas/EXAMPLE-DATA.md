@@ -106,6 +106,9 @@ the night they signed up; everyone here who last came 14 Dec is in 14 Dec's "Who
 | Zach Carter | 16 Nov |
 | Zoe Palmer (name-only) | 14 Dec |
 
+## Democracy view
+Democracy view: the club's Default view (Club settings › Democracy) is **Sheet view**, and "Show the view switch" is on. Each member's own view is on My account; Sam's is Sheet view.
+
 ## Help notes
 
 Drawn with the one Help card in every frame of their page.

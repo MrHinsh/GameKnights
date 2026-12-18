@@ -32,7 +32,7 @@ function frame(o) {
   const count = o.showNo ? '33 of 33' : '31 of 33', toggle = `<button type="button" class="gk-link" style="margin-left:auto;font-size:12px;font-weight:500">${o.showNo ? 'Hide Not for me' : 'Show Not for me (2)'}</button>`;
   const help = `<p class="gk-muted gk-small" style="margin:0">${dem ? 'Pick up to 3 and put them in order.' : 'Choose your 1st, 2nd and 3rd.'} Saved as you go.</p>`;
   const back = GK.back('Night page', 'Back to ' + d);
-  const ov = whoOv(o.desk, !!o.who);
+  const ov = whoOv(o.desk, !!o.who) + (dem ? GK.feedbackSheet() : '');
   const games = `<ul class="gk-games${o.desk ? ' gk-cols' : ''}">${list.map(card(dem)).join('')}</ul>${o.desk ? '' : '<p class="gk-muted gk-small" style="margin:0;text-align:center">Showing 25 of 33</p><button type="button" class="gk-btn" style="align-self:center">Show more</button>'}`;
   if (!o.desk) return GK.phone({ who: 'sam', tab: 'Nights', before: dem ? GK.viewLine('Night page') : '', overlay: ov + fs,
     body: `${back}<h1 class="gk-h1">My picks <span class="gk-muted gk-small">· 3 of 3</span></h1>${help}${rank(dem)}<div class="gk-line"><h2 class="gk-h2">Games offered <span class="gk-muted gk-small">· ${count}</span></h2>${toggle}</div><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph">Find a game or host</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters</button></div>${games}` });

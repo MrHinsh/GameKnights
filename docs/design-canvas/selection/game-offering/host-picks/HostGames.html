@@ -30,10 +30,10 @@ const nomOpen = h => h.replace('Voting open · until an organiser closes it', 'N
 const hero = (ph, ro) => { const h = GK.hero(Object.assign({ phone: ph }, heroOpts)); return ro ? h : nomOpen(h); };
 const phone = ro => GK.phone({ who: 'hannah', tab: 'Nights', before: GK.viewLine('Night page') + hero(true, ro),
   body: `${panel(0, ro)}<p class="gk-muted gk-small" style="margin:0">Other hosts' games stay in view below, in Games offered.</p><div class="gk-seg"><span>Who's coming (43)</span><span class="gk-on">Games offered (33)</span></div>`,
-  overlay: (ro ? '' : fs) });
+  overlay: GK.feedbackSheet() + (ro ? '' : fs) });
 const desk = ro => GK.desktop({ who: 'hannah', current: 'Nights', before: GK.viewLine('Night page') + hero(false, ro),
   body: `${panel(1, ro)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px"><div class="gk-card"><h2 class="gk-h2">Who's coming <span class="gk-muted gk-small">(43)</span></h2><p class="gk-muted gk-small" style="margin:0">As on the ${GK.a('Night page')}.</p></div><div class="gk-card"><h2 class="gk-h2">Games offered <span class="gk-muted gk-small">(33)</span></h2><p class="gk-muted gk-small" style="margin:0">Every host's games, yours included, as on the ${GK.a('Night page')}.</p></div></div>`,
-  overlay: '' });
+  overlay: GK.feedbackSheet() });
 GK.board({
   eyebrow: 'Extension · Selection › Game offering › Host picks · a page part of the Night page',
   title: 'Host games',
