@@ -159,6 +159,14 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
     /// </summary>
     [Fact]
     public async Task A_night_opened_before_a_club_change_delivered_after_it_keeps_the_defaults_it_opened_with()
+        => await OpenedBeforeAChangeAsync(readBeforeDelivery: false);
+
+    /// <summary>#117 review (Fable E): read before its opening event is delivered, the night still keeps the defaults it opened with.</summary>
+    [Fact]
+    public async Task A_night_read_after_a_club_change_but_before_its_opening_event_keeps_the_defaults_it_opened_with()
+        => await OpenedBeforeAChangeAsync(readBeforeDelivery: true);
+
+    private async Task OpenedBeforeAChangeAsync(bool readBeforeDelivery)
     {
         await UseAsync(async sp =>
         {
@@ -175,6 +183,11 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
             var d = await sp.GetRequiredService<ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct);
             return (await sp.GetRequiredService<ISetClubTableBuildingDefaults>().SetAsync(d with { TableBuilding = "ByHand", Points = new PointsPerRank(1, 1, 1, 1) }, app.Alex, Ct)).Value;
         });
+        if (readBeforeDelivery)
+        {
+            Assert.Equal("Borda", await UseAsync(sp => sp.GetRequiredService<ISeatingQueries>().GetNightTableBuildingAsync(night, Ct)));
+        }
+
         await DeliverAsync();
 
         var (strategy, points) = await UseAsync(async sp =>
@@ -235,5 +248,27 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
         var stored = await UseAsync(async sp => await sp.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>().GetAllAsync(Ct));
         Assert.False(stored.ContainsKey(Pending));
         Assert.True(stored.ContainsKey($"night:{night.Value}:table-building"));
+    }
+
+    /// <summary>
+    /// #117 review: a save of the club's defaults that fixes a night, while a read fixes the same night first, keeps the
+    /// read's value and still saves the defaults (no duplicate-key failure).
+    /// </summary>
+    [Fact]
+    public async Task A_save_that_meets_a_night_fixed_meanwhile_keeps_it_and_saves_the_rest()
+    {
+        var night = await OpenOneOffAsync(110);
+        using var scope = app.Services.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>();
+        await repo.GetAllAsync(Ct);
+        await repo.SetAsync($"night:{night.Value}:table-building", "Stv", Ct);
+        await repo.SetAsync("club:newcomer-nights", "7", Ct);
+
+        var first = await UseAsync(sp => sp.GetRequiredService<ISeatingQueries>().GetNightTableBuildingAsync(night, Ct));
+        await repo.SaveAsync(Ct);
+
+        var stored = await UseAsync(async sp => await sp.GetRequiredService<GameKnights.Seating.Application.IPlacementSettingsRepository>().GetAllAsync(Ct));
+        Assert.Equal((first, "7"), (stored[$"night:{night.Value}:table-building"], stored["club:newcomer-nights"]));
+        Assert.NotEqual("Stv", first);
     }
 }

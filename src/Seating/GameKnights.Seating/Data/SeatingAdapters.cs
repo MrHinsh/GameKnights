@@ -266,7 +266,40 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceSco
         }
     }
 
-    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    /// <summary>
+    /// Saves; a night's fixed value (a <c>night:</c> key) is insert-once (#117): one another scope saved meanwhile is
+    /// kept, this one dropped, and the rest saved, so a save never fails because a read fixed the same night first.
+    /// </summary>
+    public async Task SaveAsync(CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+            catch (DbUpdateException) when (attempt < 3)
+            {
+                var added = db.ChangeTracker.Entries<PlacementSetting>()
+                    .Where(e => e.State == EntityState.Added && e.Entity.Key.StartsWith("night:", StringComparison.Ordinal)).ToList();
+                var keys = added.Select(e => e.Entity.Key).ToList();
+                var taken = await db.PlacementSettings.AsNoTracking().Where(s => keys.Contains(s.Key)).Select(s => s.Key).ToListAsync(ct);
+                var dropped = added.Where(e => taken.Contains(e.Entity.Key)).ToList();
+                if (dropped.Count == 0)
+                {
+                    throw;
+                }
+
+                foreach (var entry in dropped)
+                {
+                    entry.State = EntityState.Detached;
+                }
+
+                await db.PlacementSettings.Where(s => taken.Contains(s.Key)).LoadAsync(ct);
+            }
+        }
+    }
 }
 
 public static class SeatingModule

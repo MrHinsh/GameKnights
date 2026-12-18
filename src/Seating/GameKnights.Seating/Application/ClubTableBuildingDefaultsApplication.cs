@@ -32,50 +32,36 @@ internal static class TableBuildingData
             int.TryParse(all.GetValueOrDefault(ClubNewcomerNightsKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : unset.NewcomerNights);
     }
 
-    /// <summary>The club's strategy and points as they stood from a moment on, kept so a night fixes those in force when it opened.</summary>
-    private const string HistoryPrefix = "club:defaults-from:";
-
-    private static string HistoryKey(DateTimeOffset from) => HistoryPrefix + from.UtcTicks.ToString("D19", CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// The club's defaults in force at <paramref name="asOf"/> (a night's opening), else now: the last change made at
-    /// or before it. Defaults never changed since this was kept are the current ones.
-    /// </summary>
-    public static ClubTableBuildingDefaults ClubAt(IReadOnlyDictionary<string, string> all, DateTimeOffset? asOf)
+    public static async Task SetClubAsync(IPlacementSettingsRepository repo, ClubTableBuildingDefaults d, CancellationToken ct)
     {
-        var club = Club(all);
-        if (asOf is not { } when)
-        {
-            return club;
-        }
-
-        var upTo = HistoryKey(when);
-        var entry = all.Where(kv => kv.Key.StartsWith(HistoryPrefix, StringComparison.Ordinal) && string.CompareOrdinal(kv.Key, upTo) <= 0)
-            .OrderBy(kv => kv.Key, StringComparer.Ordinal).LastOrDefault().Value;
-        if (entry?.Split('|') is not [var strategy, var points])
-        {
-            return club;
-        }
-
-        return club with { TableBuilding = strategy, Points = PointsFrom(points) ?? club.Points };
-    }
-
-    public static async Task SetClubAsync(IPlacementSettingsRepository repo, ClubTableBuildingDefaults d, DateTimeOffset now, CancellationToken ct)
-    {
-        var all = await repo.GetAllAsync(ct);
-        if (!all.Keys.Any(k => k.StartsWith(HistoryPrefix, StringComparison.Ordinal)))
-        {
-            // What was in force before the first change kept here.
-            var before = Club(all);
-            await repo.SetAsync(HistoryKey(DateTimeOffset.MinValue), before.TableBuilding + "|" + PointsText(before.Points), ct);
-        }
-
-        await repo.SetAsync(HistoryKey(now), d.TableBuilding + "|" + PointsText(d.Points), ct);
         await repo.SetAsync(ClubStrategyKey, d.TableBuilding, ct);
         await repo.SetAsync(ClubPointsKey, PointsText(d.Points), ct);
         await repo.SetAsync(ClubNewcomerNightsKey, d.NewcomerNights.ToString(CultureInfo.InvariantCulture), ct);
     }
 
+    /// <summary>
+    /// Fixes, unsaved, every open night Seating has not fixed yet with the club's defaults still in force (#117). Run
+    /// before the defaults change and saved with them, so a night whose opening event is not delivered yet keeps the
+    /// values it opened with: a night still unfixed has seen no change since it opened.
+    /// </summary>
+    public static async Task FixOpenNightsAsync(IPlacementSettingsRepository repo, IGameNightQueries nights, ISelectionQueries selection, CancellationToken ct)
+    {
+        var all = await repo.GetAllAsync(ct);
+        var club = Club(all);
+        foreach (var night in await nights.GetOpenAsync(ct))
+        {
+            if (!all.ContainsKey(NightStrategyKey(night.Id)))
+            {
+                await repo.SetAsync(NightStrategyKey(night.Id), night.TableBuilding ?? club.TableBuilding, ct);
+            }
+
+            if (!all.ContainsKey(NightPointsKey(night.Id))
+                && await selection.GetNightSettingsAsync(night.Id, ct) is not { BordaFirst: not null, BordaSecond: not null, BordaThird: not null, BordaOk: not null })
+            {
+                await repo.SetAsync(NightPointsKey(night.Id), PointsText(club.Points), ct);
+            }
+        }
+    }
     /// <summary>
     /// Points as "first;second;third;ok", each written as SQLite writes a decimal column ("4.0", "0.5"), so a value read
     /// back shows exactly as Membership's copy did (#117, SC-004).
@@ -99,7 +85,7 @@ internal static class TableBuildingData
     /// club's default), as Selection takes its snapshot on first read. By hand for a night GameNights does not know.
     /// </summary>
     public static async Task<string> NightStrategyAsync(
-        IPlacementSettingsRepository repo, IGameNightQueries nights, GameNightId night, DateTimeOffset? openedAt, CancellationToken ct)
+        IPlacementSettingsRepository repo, IGameNightQueries nights, GameNightId night, CancellationToken ct)
     {
         var all = await repo.GetAllAsync(ct);
         if (all.GetValueOrDefault(NightStrategyKey(night)) is { } fixedOne)
@@ -113,7 +99,7 @@ internal static class TableBuildingData
         }
 
         // Insert-once: a second scope fixing the same night at the same moment keeps the first one's value.
-        return await repo.AddOnceAsync(NightStrategyKey(night), details.TableBuilding ?? ClubAt(all, openedAt).TableBuilding, ct);
+        return await repo.AddOnceAsync(NightStrategyKey(night), details.TableBuilding ?? Club(all).TableBuilding, ct);
     }
 
     /// <summary>
@@ -121,7 +107,7 @@ internal static class TableBuildingData
     /// before this change, else fixed now from the club's defaults.
     /// </summary>
     public static async Task<PointsPerRank> NightPointsAsync(
-        IPlacementSettingsRepository repo, ISelectionQueries selection, GameNightId night, DateTimeOffset? openedAt, CancellationToken ct)
+        IPlacementSettingsRepository repo, ISelectionQueries selection, GameNightId night, CancellationToken ct)
     {
         var all = await repo.GetAllAsync(ct);
         if (PointsFrom(all.GetValueOrDefault(NightPointsKey(night))) is { } fixedPoints)
@@ -135,12 +121,14 @@ internal static class TableBuildingData
             return new PointsPerRank(f, s, t, ok);
         }
 
-        return PointsFrom(await repo.AddOnceAsync(NightPointsKey(night), PointsText(ClubAt(all, openedAt).Points), ct))!;
+        return PointsFrom(await repo.AddOnceAsync(NightPointsKey(night), PointsText(Club(all).Points), ct))!;
     }
 }
 
 /// <summary>Set the club's table building defaults (#117); organisers only, the same checks Club settings has always made.</summary>
-internal sealed class SetClubTableBuildingDefaults(IPlacementSettingsRepository repo, IMembershipQueries membership, TimeProvider clock) : ISetClubTableBuildingDefaults
+internal sealed class SetClubTableBuildingDefaults(
+    IPlacementSettingsRepository repo, IMembershipQueries membership, IGameNightQueries nights, ISelectionQueries selection)
+    : ISetClubTableBuildingDefaults
 {
     public async Task<Result<ClubTableBuildingDefaults>> SetAsync(ClubTableBuildingDefaults defaults, PersonId organiser, CancellationToken ct)
     {
@@ -154,9 +142,16 @@ internal sealed class SetClubTableBuildingDefaults(IPlacementSettingsRepository 
             return refused;
         }
 
-        await TableBuildingData.SetClubAsync(repo, defaults, clock.GetUtcNow(), ct);
-        await repo.SaveAsync(ct);
+        await SaveAsync(repo, defaults, ct);
         return Result<ClubTableBuildingDefaults>.Ok(defaults);
+    }
+
+    /// <summary>Unfixed open nights keep the defaults in force until now; they and the new defaults save in one transaction.</summary>
+    private async Task SaveAsync(IPlacementSettingsRepository store, ClubTableBuildingDefaults defaults, CancellationToken ct)
+    {
+        await TableBuildingData.FixOpenNightsAsync(store, nights, selection, ct);
+        await TableBuildingData.SetClubAsync(store, defaults, ct);
+        await store.SaveAsync(ct);
     }
 
     public static Refusal? Problem(ClubTableBuildingDefaults d) =>
@@ -176,9 +171,8 @@ internal sealed class FixNightTableBuilding(IPlacementSettingsRepository repo, I
 {
     public async Task HandleAsync(GameNightOpened domainEvent, CancellationToken cancellationToken)
     {
-        // The defaults in force when the night opened, however late this runs (#117).
-        await TableBuildingData.NightStrategyAsync(repo, nights, domainEvent.GameNightId, domainEvent.OccurredAt, cancellationToken);
-        await TableBuildingData.NightPointsAsync(repo, selection, domainEvent.GameNightId, domainEvent.OccurredAt, cancellationToken);
+        await TableBuildingData.NightStrategyAsync(repo, nights, domainEvent.GameNightId, cancellationToken);
+        await TableBuildingData.NightPointsAsync(repo, selection, domainEvent.GameNightId, cancellationToken);
     }
 }
 
