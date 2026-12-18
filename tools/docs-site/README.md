@@ -2,7 +2,7 @@
 
 > **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
-The Hugo site behind <https://mrhinsh.github.io/GameKnights/>. It shows `docs/`, with `specs/` under `feature-specs/`.
+The Hugo site behind <https://mrhinsh.github.io/GameKnights/>. It shows `docs/` (not `docs/archive/`), the root README on the home page, and the READMEs under `src/` as Code.
 
 - **Markdown files** become pages, and links between them keep working: `.md` links point at the `.html` pages.
 - **Everything else**, such as the design canvas boards and images, is served as it is.
