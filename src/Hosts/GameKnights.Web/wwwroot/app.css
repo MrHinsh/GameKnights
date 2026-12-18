@@ -1650,7 +1650,9 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 .np-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; box-sizing: border-box; }
 .np-chip[aria-pressed="true"], .np-chip.np-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .np-sort select { border: 0; background: transparent; color: inherit; font: inherit; min-height: 34px; padding: 0; cursor: pointer; }
-.np-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.np-chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+/* A rank pill with a long game name stays on one line and ends in "…" rather than spill past its card (120 people, 320 px). */
+.np-chips > .np-pill { display: inline-block; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
 .np-tag { font-size: 10px; font-weight: 700; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 2px 6px; }
 .np-input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; box-sizing: border-box; min-width: 0; }
 .np-find { flex-wrap: nowrap; }

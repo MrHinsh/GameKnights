@@ -509,7 +509,7 @@ else
         }
         @for (var i = 0; i < p.Picks.Count; i++)
         {
-            <span class="@($"np-pill np-c{Math.Min(i + 1, 3)}")">@(i + 1) @NameOf(p.Picks[i])</span>
+            <span class="@($"np-pill np-c{Math.Min(i + 1, 3)}")" title="@NameOf(p.Picks[i])">@(i + 1) @NameOf(p.Picks[i])</span>
         }
     </text>;
 
