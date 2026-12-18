@@ -1,5 +1,7 @@
 # Channels
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Channel adapters deliver eligible messages chosen by owning rules, not decide audiences. Email and every enabled browser are defaults for scheduled reminders/organiser messages subject to preferences. Browser subscriptions do not confer account identity; security codes/confirmation links retain their designated channel.

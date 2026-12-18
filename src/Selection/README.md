@@ -1,5 +1,7 @@
 # Selection
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Modes alone declare phases; strategy contributions own their guidance and message rules; avoid central concrete option knowledge. Reminder timing/channels belong to frozen mode settings, default720/300/60 Email+Browser, none for manual close. Cross-module registration refusals and owning transaction/inbox effects require explicit handling. Guidance attendance is shared first step; later text comes from selected extensions.
@@ -26,10 +28,10 @@ Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `Game
 
 ## Shared screens
 
-Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): the vote screen [board 2](../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html) and [board 3](../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html) (phone); nominating [board 7](../../docs/design-canvas/selection/game-offering/host-picks/Nominate.dc.html), in place on the night's page [board 1](../../docs/design-canvas/game-nights/core/NightPage.dc.html).
+Design boards (each screen is built to its board, with the later decisions in [the design canvas README](../../docs/design-canvas/README.md#later-decisions-that-override-the-boards); a screen with no board is not built until Martin approves one): [My picks](../../docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html) (phone and desktop, approved 2026-12-17); nominating [Host games](../../docs/design-canvas/selection/game-offering/host-picks/HostGames.html), in place on [the Night page](../../docs/design-canvas/game-nights/core/NightPage.html).
 
-- R01 (approved 14 December 2026) refines the vote screen: always-visible numbered ranking and direct reordering at any configured K, aligned actions, explicit Save/Cancel, and transient multiselect dismissal. Bug #52 builds all of it except the multiselect dismissal, which is not built yet: the picks are a panel in the page (never laid over the games), each game has Pick, and every pick has drag, ↑, ↓ and Remove.
-- The phase banner (`GameKnights.Selection.Razor`), shown on the night's pages.
+- My picks (approved 17 December 2026): your stack-ranked picks at the top (↑ ↓ ✕, Pick fills the next empty place), then Games offered with Pick, OK and Not for me (Not for me hidden behind "Show Not for me (n)"); picks save as you go, with no Save or Cancel; "← Back to {night}" returns to the Night page, and withdrawing is on the Night page ("Change"). Nights without Democracy show 1st / 2nd / 3rd in place of Pick, with OK and Not for me beside them. Being rebuilt to this board in #101.
+- The phase banner (`GameKnights.Selection.Razor`), shown on the Night page and My picks.
 
 ## AI assistant tools (MCP)
 

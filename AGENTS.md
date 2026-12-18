@@ -1,5 +1,7 @@
 # Notes for agents
 
+> **If you are editing a design, you MUST read [the design canvas rules](docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 This repository is public, and other groups host their own copies.
 
 - All data in the repo that's private must be in the git-ignored `private/` folder; keys and a
@@ -32,6 +34,7 @@ This repository is public, and other groups host their own copies.
 - Nothing is deployed until it is tested and validated: automated tests pass, the Screaming, Hexagonal and Modular Monolith architecture checks pass, and it has been checked by hand that it works, looks as designed on phone and desktop, and is done well.
 - Work that Martin has not approved goes only into artifacts on its item's GitHub issue, never into any file git can commit (including `docs/` and `specs/`). It moves into the repo only after he approves it.
 - `docs/design-canvas/` is the single approved design: one board per screen, core screens under `shared/` and `<capability>/core/`, each extension's boards together under `<capability>/<slot>/<name>/`. Nothing in it is added, changed, moved or removed without Martin's approval in chat of that exact design. Read its README's rules before any design work.
+- `docs/design-canvas/pages.md` is the one page hierarchy: every page, its one name, its route and its parent. Every board, spec, route, menu, breadcrumb, test and line of code uses that name and no other, and no page is added, renamed or moved without Martin's approval of the change to that file.
 - No agent creates an issue without Martin's explicit approval in chat. This overrides any shared rule that says to file one.
 - The item that finds a problem fixes it within its own work: a bug, a gap, a leftover or a failing test. It is never split off, handed back as a follow-up or filed as Feedback. Only a problem too large for the item goes to Martin, who decides.
 - The manager pushes back on any request to file or split off a finding, with "you found it, you fix it".

@@ -1,5 +1,7 @@
 # Web Push channel
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Q03 approves NameOnly opt-in after existing-name selection through club link; every explicitly enabled browser is independent. Revoke current device on sign-out/identity switch and remove expired endpoints, preserving other devices. Applicable night kinds follow per-kind preferences; no sign-in codes/email confirmation links. Permission/key acquisition is device-only, not an MCP command.

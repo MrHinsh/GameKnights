@@ -1,5 +1,7 @@
 # selection
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Code: `src/Selection/` ([README](../../../src/Selection/README.md)). Behaviour: [behaviour.md](behaviour.md).
 
 ## What it owns today
@@ -18,11 +20,11 @@ Selection's screens are areas shown on GameNights' pages.
 
 | Area | Where | Who |
 | --- | --- | --- |
-| Phase banner | The night's pages | Everyone |
+| Phase banner | Night page and My picks | Everyone |
 | Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
-| Edit picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
+| My picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
 
-`/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the night's page with hosting open.
+`/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the Night page with hosting open.
 
 ## API and MCP tools
 

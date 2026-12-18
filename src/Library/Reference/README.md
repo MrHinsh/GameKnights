@@ -1,5 +1,7 @@
 # Reference
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 Hosts and players need game details (name, picture, players, expansions) without typing them in. The app must get them from somewhere, and tests must not depend on a live website.

@@ -75,7 +75,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | --- | --- |
 | `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
 | `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app |
-| `GameKnights.Web` | The screen host: layout, theme, Home, notices, the organiser dashboard, Club settings, My account, and every `.Razor` project's pages |
+| `GameKnights.Web` | The screen host: layout, theme, Home, notices, Organise, Club settings, My account, and every `.Razor` project's pages |
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
 | `GameKnights.Workers` | Background work: the minute worker, message worker, stats worker, backup worker and the outbox dispatcher |
 | `GameKnights.Host` | The one deployable: runs the API, screens, MCP server and workers together and wires each extension point's strategy |
@@ -90,7 +90,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **Parity.** Each journey moment is one entry in `tests/Architecture/ParityTests.cs`, naming its API operation,
   its page route and its tool. Where a front end cannot serve a moment, the entry gives the reason (for example,
   name-only members have no account, so no MCP).
-- **Composed screens.** A screen or journey that spans capabilities (Night control, the dashboard, Club settings,
+- **Composed screens.** A screen or journey that spans capabilities (Night control, Organise, Club settings,
   the club import and export) is composed in `GameKnights.Api/Screens/` from each capability's Contracts. No
   capability writes another's tables.
 - **Who is calling.** Screens carry the signed-in member in a short-lived cookie, or the club link's attendee

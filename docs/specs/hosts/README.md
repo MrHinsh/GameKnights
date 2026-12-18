@@ -1,5 +1,7 @@
 # hosts
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 Code: `src/Hosts/` ([README](../../../src/Hosts/README.md)); how a request flows and how to add a journey moment
 are in [src/README.md](../../../src/README.md).
 
@@ -17,7 +19,7 @@ mode and table building strategy from Selection and Seating. A restore runs the 
 
 ### Navigation and layout
 
-- **Header:** Nights (the club's nights list; for a signed-in member the app resolves the club's current link),
+- **Header:** Nights (the club's Nights page; for a signed-in member the app resolves the club's current link),
   Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name).
 - **Side menus:** Organise has Dashboard, Nights and series, Build tables, Members, Policies, Club settings and
   Audit trail. Admin has Theme, Email, Import, Export, Backups and System admins. The current page is marked, and a
@@ -52,7 +54,7 @@ mode and table building strategy from Selection and Seating. A restore runs the 
   protected resource metadata.
 - It serves every system's tools and forwards the caller's account to the API, so a tool can do only what its
   caller can do on the screens.
-- "Use with your AI assistant" (`/me/ai-assistant`), reached only from My account, gives the connection steps.
+- AI assistant (`/me/ai-assistant`), reached only from My account, gives the connection steps.
 
 ### Workers and start-up
 
@@ -70,20 +72,20 @@ and only then lets the workers go.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Home (the welcome page) | `/` | Everyone |
-| Organiser dashboard | `/organiser` | Organisers |
+| Home | `/` | Everyone |
+| Organise | `/organiser` | Organisers |
 | Club settings | `/organiser/club` | Organisers |
 | Theme | `/admin/theme` | System admins |
 | My account | `/me` | Signed-in members |
-| Use with your AI assistant | `/me/ai-assistant` | Signed-in members |
+| AI assistant | `/me/ai-assistant` | Signed-in members |
 | Notice, Not found, Error | `/notice/{code}`, `/not-found`, `/error` | Everyone |
 
-The **dashboard** shows names claimed (until dismissed), where the night stands, Night control and Build tables
+**Organise** shows names claimed (until dismissed), where the night stands, Night control and Build tables
 buttons for that night, and the WhatsApp reminder to copy.
 
 ## Composed screens in the API
 
-`GameKnights.Api/Screens/` composes journeys that span systems: Night control, the dashboard, Club settings (club
+`GameKnights.Api/Screens/` composes journeys that span systems: Night control, Organise, Club settings (club
 defaults), the club link's pages, email setup, system admins, the club import and the club export.
 
 The club link's host call passes Selection who acts and how: the person signed in, or the chosen name when nobody

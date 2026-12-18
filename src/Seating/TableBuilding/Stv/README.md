@@ -1,5 +1,7 @@
 # Stv (Seating › TableBuilding)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 The shared prefer-four policy is a lower-priority snapshotted seating preference, not an STV ballot/quota change. Supported/recommended ranges and stronger policies win. OK marks count as an equal last choice (decided 2026-12-14, T281); STV is never refused for them.
@@ -41,7 +43,7 @@ From StvSettings:
 
 Martin's 2026-12-14 decision (T281) replaces the 2026-12-11 T254 refusal: STV runs on ballots with OK
 marks, counting them as an equal last choice, and is never shown as not available for them. A night that
-starts as STV shows the OK mark on the vote screen and hides the no mark (T297); the low-rank warning
+starts as STV shows the OK mark on My picks and hides the no mark (T297); the low-rank warning
 remains nonblocking.
 
 ## Journeys

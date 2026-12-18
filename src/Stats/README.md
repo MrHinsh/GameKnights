@@ -1,5 +1,7 @@
 # Stats
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 The audit identified phone attendance tooltip clipping and tabs/year ordering; visual correction R19 (approved 15 December 2026, bug #52) keeps the first and last bars' tips inside the chart and puts the tabs before the year on a phone. Every tab names a panel that is on the page. Required runtime evidence remains separate from existing stored-calculation tests. Do not pull later History/Collection request features into Slice1 through this amendment.

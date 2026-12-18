@@ -1,5 +1,7 @@
 # NeedsATeachAtTeachingTables (Seating › PlacementRules)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 Someone who says they need a teach should sit where the host will give one.
@@ -30,11 +32,11 @@ From NeedsATeachAtTeachingTablesSettings:
 
 ### Organiser
 
-- Turn it on or off and order it → Placement rules (/organiser/placement-rules), PUT /api/seating/placement-rules; MCP set_placement_rules.
+- Turn it on or off and order it → Policies (/organiser/placement-rules), PUT /api/seating/placement-rules; MCP set_placement_rules.
 
 ### Host
 
-- Say Willing to teach on a nomination → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231); MCP set_nomination_teaching.
+- Say Willing to teach on a nomination → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231); MCP set_nomination_teaching.
 
 ### Attendee
 

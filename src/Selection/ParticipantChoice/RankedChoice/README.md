@@ -1,12 +1,14 @@
 # RankedChoice (Selection › ParticipantChoice)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 The proposed compact phone pick summary must avoid internal clipping and leave games browsable. Reorder/teaching move to explicit expandable controls with Save/Cancel preserved; teaching remains private to self/organisers and uses readable theme roles. Revised visual candidate is awaiting approval, not newly built.
 
 [Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
-Design: the vote screen is [board 2](../../../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html) and, on a phone, [board 3](../../../../docs/design-canvas/selection/participant-choice/ranked-choice/EditPicks.html), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+Design: the picks page is [My picks](../../../../docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html), phone and desktop, with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
 
 ## Why it exists
 
@@ -22,7 +24,7 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 ## How it works
 
 1. The host call closes and voting opens.
-2. An attendee opens the game night page from the club link and registers.
+2. An attendee opens the Night page from the club link and registers.
 3. They choose their picks in order and tick games they would also play.
 4. They save. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered.
 5. Voting closes on the club's deadline. The ballots are kept for table building.
@@ -46,11 +48,11 @@ From `RankedChoiceSettings`:
 
 ### Host
 
-- Rank games like any attendee → the game night page (`/n/{link}`).
+- Rank games like any attendee → My picks (`/n/{link}/nights/{nightId}/picks/{personId}`).
 
 ### Attendee
 
-- Rank games and tick others → "Players choose" area of the game night page (`/n/{link}`, or `/n/{link}/nights/{nightId}` for any upcoming night). Works on the club's link without an account.
+- Rank games and tick others → My picks (`/n/{link}/nights/{nightId}/picks/{personId}`, for any upcoming night). Works on the club's link without an account.
 - Be told voting is open or about to close → "voting open" and "voting closes soon" emails, for members with email turned on.
 
 ## Technical

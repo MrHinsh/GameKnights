@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>"I'm coming" on the nights list (NEW) – South Side Board Games</title>
+<title>"I'm coming" on Nights (NEW) – South Side Board Games</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
@@ -41,9 +41,9 @@ h2{margin:0;font:900 26px Outfit}
 <body>
 <div class="board">
   <div>
-    <p class="lbl">Nights list · member · phone · <span class="draft">NEW</span> board 17c, approved by Martin 2026-12-16, not built</p>
-    <h1 class="b">Say "I'm coming" from the nights list</h1>
-    <p class="help" style="font-size:15px;max-width:980px;margin-top:6px">Today a member opens a night to say they're coming. Here each open night's card has "I'm coming", so one tap signs them up, and then the card offers "Pick your games". It uses the existing sign-up operation (register_for_night); picks are still made on the night page, as now. The left frame is a signed-in member; the right is a browser on the club link with no name yet. The frames work.</p>
+    <p class="lbl">Nights · member · phone · <span class="draft">NEW</span> board 17c, approved by Martin 2026-12-16, not built</p>
+    <h1 class="b">Say "I'm coming" from Nights</h1>
+    <p class="help" style="font-size:15px;max-width:980px;margin-top:6px">Today a member opens a night to say they're coming. Here each open night's card has "I'm coming", so one tap signs them up, and then the card offers "Pick your games". It uses the existing sign-up operation (register_for_night); picks are still made on the Night page, as now. The left frame is a signed-in member; the right is a browser on the club link with no name yet. The frames work.</p>
   </div>
   <div class="row">
     <div><p class="lbl">Signed in, or a browser with a name</p><div class="phone" id="a"></div></div>
@@ -52,7 +52,7 @@ h2{margin:0;font:900 26px Outfit}
       <h3>How it works</h3>
       <ul>
         <li><b>Each open night's card</b> has "I'm coming" (48 px, yellow). Tapping it signs the person up at once; the button becomes "You're coming ✓" and "Pick your games →" appears beside it.</li>
-        <li><b>A short message offers Undo</b> for a few seconds. Later, "Can't come after all" is on the night page, as now.</li>
+        <li><b>A short message offers Undo</b> for a few seconds. Later, "Can't come after all" is on the Night page, as now.</li>
         <li><b>With no name in this browser</b>, "I'm coming" first asks for a name in a sheet (the existing "Join the club" name step, with its "Are you one of these?" matches), then signs up.</li>
         <li><b>A night not open yet</b> shows "Opens Mon 21 Dec, 21:00" and no button. A night at its places limit shows "Full" and no button.</li>
         <li><b>Voting closed</b>: "I'm coming" still signs up a latecomer with no ballot (as J27), with the note "Voting has closed; you'll be seated with what's left".</li>
@@ -61,9 +61,9 @@ h2{margin:0;font:900 26px Outfit}
       <h3>Decided with the approval</h3>
       <ul>
         <li>After "I'm coming" the person stays on the list, with "Pick your games →".</li>
-        <li>The card is coming or not only; hosting actions stay on the night page.</li>
+        <li>The card is coming or not only; hosting actions stay on the Night page.</li>
       </ul>
-      <p class="help">Parity: the sign-up moment gains a place, not a new operation: <code>register_for_night</code> and <code>PUT /api/me/nights/{id}/registration</code> already exist; the club-link name step uses its existing operation. The nights list's operation (<code>list_upcoming_nights</code>) already returns whether the person is coming, so no operation changes.</p>
+      <p class="help">Parity: the sign-up moment gains a place, not a new operation: <code>register_for_night</code> and <code>PUT /api/me/nights/{id}/registration</code> already exist; the club-link name step uses its existing operation. Nights' operation (<code>list_upcoming_nights</code>) already returns whether the person is coming, so no operation changes.</p>
     </div>
   </div>
 </div>

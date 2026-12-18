@@ -1,5 +1,7 @@
 # Notifications
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Name-only participants can explicitly subscribe each browser through the club link; deliver eligible night kinds to all enabled devices, respecting per-kind/channel preferences. Sign-out revokes current browser only. Reminder defaults720/300/60 each email+browser; no manual-close reminders. Organiser plain-subject/safe-Markdown messages support all members/night attendees/individuals, hidden addresses and reviewed idempotent sending. People supplies active confirmed email only. These are approved targets with remaining code/design gaps.

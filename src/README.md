@@ -1,5 +1,7 @@
 # src
 
+> **If you are editing a design, you MUST read [the design canvas rules](../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 The amended baseline preserves one owner per fact and screen/API/MCP parity. Remaining work includes owning transactions/events, frozen mode/policy settings and order, multi-browser notifications, complete portable data versus full recovery and prefer-four soft policy. No new product code is delivered by the documentation reconciliation.

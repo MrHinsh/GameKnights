@@ -1,12 +1,14 @@
 # SignalR (SharedKernel › LiveUpdates)
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 Hosts and organisers want to see votes come in without reloading the page. SignalR pushes each change to the pages that are open.
 
 ## What it allows
 
-- Anyone on the game night page sees live vote counts.
+- Anyone on the Night page sees live vote counts.
 
 ## How it works
 
@@ -26,15 +28,15 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 
 ### Organiser
 
-- See live counts → the game night page (`/n/{link}`). The dashboard does not update live yet.
+- See live counts → the Night page (`/n/{link}/nights/{nightId}`). Organise does not update live yet.
 
 ### Host
 
-- See live counts → the game night page (`/n/{link}`).
+- See live counts → the Night page (`/n/{link}/nights/{nightId}`).
 
 ### Attendee
 
-- See live counts → the game night page (`/n/{link}`). Works without an account.
+- See live counts → the Night page (`/n/{link}/nights/{nightId}`). Works without an account.
 
 ## Technical
 

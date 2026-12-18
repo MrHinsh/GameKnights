@@ -1,5 +1,7 @@
 # LiveUpdates
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Why it exists
 
 Pages should show changes, such as vote counts, as they happen. How those changes reach the browser is a technical choice the deployment makes.

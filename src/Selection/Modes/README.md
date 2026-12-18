@@ -1,5 +1,7 @@
 # Modes
 
+> **If you are editing a design, you MUST read [the design canvas rules](../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
 ## Scope and acceptance
 
 Capture actual chosen mode/default set/phases/reminder timing+channels when the night opens. Never substitute live club defaults for an opened night. Mode-specific guidance follows completed attendance, hides technical provenance and reflects actual close/manual settings. Development-only alternatives do not prove production option breadth.

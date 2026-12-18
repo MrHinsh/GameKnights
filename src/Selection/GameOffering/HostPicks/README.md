@@ -1,6 +1,8 @@
 # HostPicks (Selection › GameOffering)
 
-Design: "Host games" is [board 7](../../../../docs/design-canvas/selection/game-offering/host-picks/Nominate.dc.html), shown in place on the night's page [board 1](../../../../docs/design-canvas/game-nights/core/NightPage.dc.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
+> **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
+
+Design: "Host games" is [Host games](../../../../docs/design-canvas/selection/game-offering/host-picks/HostGames.html), shown in place on [the Night page](../../../../docs/design-canvas/game-nights/core/NightPage.html) (FR-012c), with the later decisions in [the design canvas README](../../../../docs/design-canvas/README.md#later-decisions-that-override-the-boards).
 
 ## Why it exists
 
@@ -15,7 +17,7 @@ Hosts know which of their games they can bring and run. Players learn a game fro
 
 ## How it works
 
-1. A host presses "Host games" on the night's page while the host call is open; the other hosts' games and who picked them stay in view (FR-012c).
+1. A host presses "Host games" on the Night page while the host call is open; the other hosts' games and who picked them stay in view (FR-012c).
 2. They search for a game by name or paste a BGG link, and nominate it.
 3. No game is preferred until they mark one; withdrawing it leaves none preferred.
 4. They set the player range, which starts at BGG's range (or an expansion's maximum) but is not limited by it, and add any expansions.
@@ -37,17 +39,17 @@ From `HostPicksSettings`:
 
 ### Organiser
 
-- Check enough games are offered → Dashboard (`/organiser`).
+- Check enough games are offered → Organise (`/organiser`).
 - Nominate for a host by assistant → MCP (not built).
 
 ### Host
 
-- Nominate a game, by name or BGG link → the night's page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link. "Host games" is in the "Coming along?" card and opens the search and the host's nominations in place, above "Games offered"; a game not on BGG can be nominated too, from a "Not on BGG? Add it yourself" link in that search (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10; not built).
+- Nominate a game, by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link. "Host games" is in the Night page's hero and opens the search and the host's nominations in place, above "Games offered"; a game not on BGG can be nominated too, from a "Not on BGG? Add it yourself" link in that search (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10; not built).
 - Set players, add or remove expansions, mark a preferred game, withdraw a game → the same area.
 
 ### Attendee
 
-- See the offered games → the game night page on the club's link (`/n/{link}`, any upcoming night). Works without an account.
+- See the offered games → the Night page (`/n/{link}/nights/{nightId}`, any upcoming night). Works without an account.
 - Nominate games (which is what makes a person a host in Democracy; there is no "offer to host" step, decided 2026-12-09) → the same area from the club's link, as a name-only member. Works without an account.
 
 ## Technical

@@ -118,16 +118,16 @@ h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
         <li>It is <b>hidden until something changes</b>, then it slides up and reads "2 unsaved changes". Changing a value back counts it down. The bar shows nothing when there is nothing to save.</li>
         <li>It is <b>sticky at the bottom of the form</b>, above the tab bar on a phone and at the foot of the content column on desktop. With the keyboard open it sits above the keyboard, and fields scroll clear of it (scroll padding).</li>
         <li>A <b>"Changed" mark</b> sits beside each edited setting, so you can see what will be saved.</li>
-        <li><b>Save</b> saves everything changed on the page in one go: both parts of My account, and Club settings' defaults and welcome page. The bar then shows "Saved ✓" for a moment and hides. A failure keeps the bar open with the reason, and nothing is lost.</li>
+        <li><b>Save</b> saves everything changed on the page in one go: both parts of My account, and Club settings' defaults and Home's text. The bar then shows "Saved ✓" for a moment and hides. A failure keeps the bar open with the reason, and nothing is lost.</li>
         <li><b>Cancel</b> puts every change back.</li>
         <li><b>Leaving with changes</b> (a menu link, a tab or the browser's back) asks: Save and leave, Leave without saving, or Stay.</li>
         <li>Actions that already save at once stay as they are and don't use the bar: Manage pairs, Reset link, and the merge and role actions on Members.</li>
       </ul>
       <h3>Used on</h3>
-      <ul><li>Policies, Club settings, My account, Notifications, Admin › Theme, Email and Backups, and Series. One-off night keeps its "Create night" button: it creates, it doesn't save changes.</li></ul>
+      <ul><li>Policies, Club settings, My account, Notifications, Admin › Theme, Email and Backups, and Series. New night keeps its "Create night" button: it creates, it doesn't save changes.</li></ul>
       <h3>Decided with the approval</h3>
       <ul>
-        <li>Club settings has one Save for the defaults and the welcome page together.</li>
+        <li>Club settings has one Save for the defaults and Home's text together.</li>
         <li>Leaving with unsaved changes asks first.</li>
         <li>A changed notifications email still asks for confirmation; after Save the note reads "Check your inbox to confirm".</li>
       </ul>
@@ -138,14 +138,14 @@ h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
       <div class="desk" id="d1">
         <div class="dtop"><span class="mark">SS</span><strong>South Side Board Games</strong><span>Nights</span><span style="color:#FDB515;font-weight:700">Organise</span></div>
         <div class="dwrap">
-          <nav class="side"><a href="#" data-leave>Dashboard</a><a href="#" data-leave>Nights and series</a><a href="#" data-leave>Members</a><a href="#" data-leave>Policies</a><a href="#" class="on">Club settings</a><a href="#" data-leave>Audit trail</a></nav>
+          <nav class="side"><a href="#" data-leave>Organise</a><a href="#" data-leave>Nights and series</a><a href="#" data-leave>Members</a><a href="#" data-leave>Policies</a><a href="#" class="on">Club settings</a><a href="#" data-leave>Audit trail</a></nav>
           <div class="dmain">
             <p class="help" style="margin:0">Organise › Club settings</p>
             <h2 style="margin:0;font:900 30px Outfit,sans-serif">Club settings</h2>
             <section class="panel"><h3>The club</h3><label class="fld">Club name <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="South Side Board Games"></label><label class="fld">Usual venue <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="[Venue name]"></label></section>
             <section class="panel"><h3>Phase schedule</h3><label class="fld">Host call closes <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="2 days before, 18:00"></label><label class="fld">Voting closes <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="The day before, 20:00"></label></section>
             <section class="panel"><h3>How games are chosen</h3><label class="tg"><input type="checkbox" checked> Ranked voting (STV) <span class="chg">Changed</span></label></section>
-            <section class="panel"><h3>Welcome page</h3><label class="fld">Opening line <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="Board games every Monday on the south side."></label></section>
+            <section class="panel"><h3>Home</h3><label class="fld">Opening line <span class="chg" style="align-self:flex-start">Changed</span><input class="in" value="Board games every Monday on the south side."></label></section>
             <div class="sbar" role="region" aria-label="Unsaved changes"><span class="msg" aria-live="polite"></span><button class="btn g" data-cancel>Cancel</button><button class="btn y" data-save>Save club settings</button></div>
           </div>
         </div>
