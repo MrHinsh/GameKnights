@@ -35,58 +35,75 @@ public class NightsAndSeriesBoardTests(RunningApp app)
 
         first = first.AddDays(7);
         var name = $"Second Wednesday {width}";
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name);
-        await repeats.SelectOptionAsync("monthly");
-        await page.GetByLabel("Which", new() { Exact = true }).SelectOptionAsync("2");
-        await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
-        await page.GetByLabel("Starts", new() { Exact = true }).FillAsync("19:00");
-        await page.GetByLabel("First night", new() { Exact = true }).FillAsync(first.ToString("yyyy-MM-dd"));
-        await Assertions.Expect(page.Locator(".plain")).ToContainTextAsync("the second Wednesday of each month");
-        // Under a full run the page can still be busy from the date it just took: wait until Save can be pressed.
-        var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
-        await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
-        await save.ScrollIntoViewIfNeededAsync();
-        await save.ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"Edit: {name}" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).ToContainTextAsync("Second Wednesday of each month");
-
-        // Skip the first night with a reason: the chip shows it as drawn.
-        await page.GetByLabel("Skip a date").FillAsync(first.ToString("yyyy-MM-dd"));
-        await page.GetByLabel("Reason").FillAsync("Christmas week");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Locator(".chip").Filter(new() { HasText = first.ToString("dddd d MMMM") }))
-            .ToContainTextAsync($"{first:dddd d MMMM} (Christmas week)");
-
-        await ShotAsync(page, shot);
-
-        // The series list, with its table, fits the screen: the hidden "Actions" header stays inside the table's
-        // scroll box (retest of 0.0.357: 415px wide at 375).
-        await page.GotoAsync(app.BaseUrl + "/organiser/series");
-        await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).ToBeVisibleAsync();
-        var scrollWidth = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
-        Assert.True(scrollWidth <= width, $"/organiser/series is {scrollWidth}px wide at {width}px.");
-
-        // Ending a series is confirmed inline; "Keep it" leaves it running (retest of 0.0.357).
-        await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "End this series", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Yes, end this series" })).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Keep it" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Yes, end this series" })).ToHaveCountAsync(0);
-        await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).Not.ToContainTextAsync("(ended)");
-
-        // Put the sample club back: end the series and cancel its open night.
-        using var scope = app.Services.CreateScope();
-        var ct = TestContext.Current.CancellationToken;
-        var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
-        var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
-        var series = (await schedule.ListSeriesAsync(organiser, ct)).Value!.Single(s => s.Name == name);
-        Assert.Equal(2, series.WeekOfMonth);
-        Assert.Equal("Christmas week", Assert.Single(series.Skips!).Reason);
-        await schedule.EndSeriesAsync(series.Id, organiser, ct);
-        foreach (var night in (await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetUpcomingAsync(ct))
-                     .Where(n => n.SeriesId == series.Id))
+        try
         {
-            await schedule.CancelAsync(night.Id, organiser, ct);
+            await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name);
+            await repeats.SelectOptionAsync("monthly");
+            await page.GetByLabel("Which", new() { Exact = true }).SelectOptionAsync("2");
+            await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
+            await page.GetByLabel("Starts", new() { Exact = true }).FillAsync("19:00");
+            await page.GetByLabel("First night", new() { Exact = true }).FillAsync(first.ToString("yyyy-MM-dd"));
+            await Assertions.Expect(page.Locator(".plain")).ToContainTextAsync("the second Wednesday of each month");
+            // Under a full run the page can still be busy from the date it just took: wait until Save can be pressed.
+            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+            await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
+            await save.ScrollIntoViewIfNeededAsync();
+            await save.ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = $"Edit: {name}" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).ToContainTextAsync("Second Wednesday of each month");
+
+            // Skip the first night with a reason: the chip shows it as drawn.
+            await page.GetByLabel("Skip a date").FillAsync(first.ToString("yyyy-MM-dd"));
+            await page.GetByLabel("Reason").FillAsync("Christmas week");
+            var add = page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true });
+            await Assertions.Expect(add).ToBeEnabledAsync(new() { Timeout = 15000 });
+            await add.ClickAsync();
+            await Assertions.Expect(page.Locator(".chip").Filter(new() { HasText = first.ToString("dddd d MMMM") }))
+                .ToContainTextAsync($"{first:dddd d MMMM} (Christmas week)");
+
+            await ShotAsync(page, shot);
+
+            // The series list, with its table, fits the screen: the hidden "Actions" header stays inside the table's
+            // scroll box (retest of 0.0.357: 415px wide at 375).
+            await page.GotoAsync(app.BaseUrl + "/organiser/series");
+            await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).ToBeVisibleAsync();
+            var scrollWidth = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
+            Assert.True(scrollWidth <= width, $"/organiser/series is {scrollWidth}px wide at {width}px.");
+
+            // Ending a series is confirmed inline; "Keep it" leaves it running (retest of 0.0.357).
+            await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
+            // Under a full run the editor can still be busy loading the series: wait until End can be pressed.
+            var end = page.GetByRole(AriaRole.Button, new() { Name = "End this series", Exact = true });
+            await Assertions.Expect(end).ToBeEnabledAsync(new() { Timeout = 15000 });
+            await end.ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Yes, end this series" })).ToBeVisibleAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Keep it" }).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Yes, end this series" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).Not.ToContainTextAsync("(ended)");
+
+            using var check = app.Services.CreateScope();
+            var checkOrganiser = (await check.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(TestContext.Current.CancellationToken))[0];
+            var saved = (await check.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>().ListSeriesAsync(checkOrganiser, TestContext.Current.CancellationToken)).Value!.Single(s => s.Name == name);
+            Assert.Equal(2, saved.WeekOfMonth);
+            Assert.Equal("Christmas week", Assert.Single(saved.Skips!).Reason);
+        }
+        finally
+        {
+            // Put the sample club back even when a step fails: end the series and cancel its open nights, so the
+            // shared app's later journeys still see the sample club's two active nights.
+            using var scope = app.Services.CreateScope();
+            var ct = CancellationToken.None;
+            var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+            if ((await schedule.ListSeriesAsync(organiser, ct)).Value?.SingleOrDefault(s => s.Name == name) is { } series)
+            {
+                await schedule.EndSeriesAsync(series.Id, organiser, ct);
+                foreach (var night in (await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetUpcomingAsync(ct))
+                             .Where(n => n.SeriesId == series.Id))
+                {
+                    await schedule.CancelAsync(night.Id, organiser, ct);
+                }
+            }
         }
     }
 
@@ -235,19 +252,28 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         await ShotAsync(page, shot);
 
         // The night keeps both choices.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("night="));
-        var id = Guid.Parse(page.Url[(page.Url.IndexOf("night=", StringComparison.Ordinal) + 6)..][..36]);
         using var scope = app.Services.CreateScope();
-        var ct = TestContext.Current.CancellationToken;
-        var night = await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>()
-            .GetAsync(new GameKnights.SharedKernel.GameNightId(id), ct);
-        Assert.Equal("Democracy", night!.SelectionMode);
-        Assert.Equal("Borda", night.TableBuilding);
-
-        // Put the sample club back.
-        var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
-        await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>().CancelAsync(night.Id, organiser, ct);
+        var nights = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>();
+        try
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("night="));
+            var id = Guid.Parse(page.Url[(page.Url.IndexOf("night=", StringComparison.Ordinal) + 6)..][..36]);
+            var night = await nights.GetAsync(new GameKnights.SharedKernel.GameNightId(id), TestContext.Current.CancellationToken);
+            Assert.Equal("Democracy", night!.SelectionMode);
+            Assert.Equal("Borda", night.TableBuilding);
+        }
+        finally
+        {
+            // Put the sample club back even when a step fails: cancel the night this test made, if it was made.
+            var ct = CancellationToken.None;
+            var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+            foreach (var made in (await nights.GetUpcomingAsync(ct)).Where(n => n.Name == $"Festive games night {width}"))
+            {
+                await schedule.CancelAsync(made.Id, organiser, ct);
+            }
+        }
     }
 
     [Theory]

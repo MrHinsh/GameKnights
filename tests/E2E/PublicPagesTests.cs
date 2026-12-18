@@ -87,18 +87,21 @@ public class PublicPagesTests(RunningApp app)
         await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
     }
 
-    // Product bug: the cookie scheme's challenge redirects a signed-out visitor to the sign-in page
-    // (/dev/sign-in?ReturnUrl=..., or the hosted sign-in) before the router can show "Sign in first" (Routes.razor),
-    // against spec.md, http-api.md and quickstart row 14.
-    [Fact(Skip = "Product bug: signed out, /organiser/* redirects to the sign-in page instead of showing \"Sign in first\" (spec.md; quickstart row 14).")]
+    // #56, FR-001: signed out, an organiser page goes straight to sign-in and back (Martin's decision of 2026-12-15;
+    // "Sign in first" is retired). This run uses the development sign-in, /dev/sign-in; the hosted /auth/sign-in
+    // redirect is covered by tests/Integration/SignInChallengeTests.cs.
+    [Fact]
     [Trait("Category", "E2E")]
-    public async Task An_organiser_page_opened_signed_out_shows_Sign_in_first()
+    public async Task An_organiser_page_opened_signed_out_goes_to_sign_in_and_back()
     {
         var page = await VisitorAsync("/organiser/members");
 
+        Assert.StartsWith(app.BaseUrl + "/dev/sign-in?ReturnUrl=%2Forganiser%2Fmembers", page.Url, StringComparison.Ordinal);
+        await Assertions.Expect(page.GetByText("Sign in first")).ToHaveCountAsync(0);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/organiser/members");
         Assert.Equal(app.BaseUrl + "/organiser/members", page.Url);
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Sign in first", Level = 1 })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).Last).ToHaveAttributeAsync("href", "/sign-in");
     }
 
     [Fact]

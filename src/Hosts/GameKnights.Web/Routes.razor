@@ -2,26 +2,15 @@
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Shared.MainLayout)">
             <NotAuthorized>
-                @if (context.User.Identity?.IsAuthenticated == true)
-                {
-                    @* Signed in, but without the page's role (T229): organiser and System admin pages are
-                       refused, not shown. *@
-                    <div class="welcome" data-refused="role">
-                        <div class="club-logo" aria-hidden="true"></div>
-                        <h1>Not for you</h1>
-                        <p class="lead">@RefusedFor(routeData)</p>
-                        <p><a class="cta" href="/">Back to the start</a></p>
-                    </div>
-                }
-                else
-                {
-                    <div class="welcome">
-                        <div class="club-logo" aria-hidden="true"></div>
-                        <h1>Sign in first</h1>
-                        <p class="lead">This page is for club members. Sign in, then try again.</p>
-                        <p><a class="cta" href="/sign-in">Sign in</a></p>
-                    </div>
-                }
+                @* Signed in, but without the page's role (T229): organiser and System admin pages are refused,
+                   not shown. A signed-out visitor never reaches here: the cookie challenge sends them to sign-in
+                   before the router renders (#56, D-1). *@
+                <div class="welcome" data-refused="role">
+                    <div class="club-logo" aria-hidden="true"></div>
+                    <h1>Not for you</h1>
+                    <p class="lead">@RefusedFor(routeData)</p>
+                    <p><a class="cta" href="/">Back to the start</a></p>
+                </div>
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />

@@ -208,55 +208,63 @@ public class SeriesJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Wednesday games");
-        await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
-        // No built-in start time (Q4, 2026-12-10): the organiser sets it.
-        await page.GetByLabel("Starts").FillAsync("19:00");
-        await page.GetByLabel("First night").FillAsync(first.ToString("yyyy-MM-dd"));
-        await Assertions.Expect(page.GetByText("every Wednesday from")).ToBeVisibleAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save series" }).ClickAsync();
-
-        var row = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Wednesday games" });
-        await Assertions.Expect(row).ToContainTextAsync(first.ToString("dddd d MMMM"));
-
-        // Skip the first date: that night is cancelled and the next Monday opens.
-        await page.GetByLabel("Skip a date").FillAsync(first.ToString("yyyy-MM-dd"));
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Locator(".chip")).ToContainTextAsync(first.ToString("dddd d MMMM"));
-        await Assertions.Expect(row).ToContainTextAsync(first.AddDays(7).ToString("dddd d MMMM"));
-
-        // Night control lists the skipped date and the next night.
-        await page.GotoAsync(app.BaseUrl + "/organiser/nights");
-        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var list = page.GetByRole(AriaRole.Navigation, new() { Name = "Upcoming nights" });
-        await Assertions.Expect(list).ToContainTextAsync("Skipped");
-        await list.GetByRole(AriaRole.Link).Filter(new() { HasText = first.AddDays(7).ToString("ddd d MMM") }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = first.AddDays(7).ToString("dddd d MMMM") })).ToBeVisibleAsync();
-
-        // Extend the host call to a set time, then close it and reopen it.
-        await PhasesSetUpAsync(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Extend host call" }).ClickAsync();
-        var until = first.AddDays(3).ToDateTime(new TimeOnly(21, 0));
-        await page.GetByLabel("New close").FillAsync(until.ToString("yyyy-MM-ddTHH:mm"));
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save new time" }).ClickAsync();
-        await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync($"Closes {until:dddd d MMM}, 21:00");
-        await Assertions.Expect(Phase(page, "Voting")).ToContainTextAsync($"Opens {until:dddd d MMM}, 21:00");
-
-        await page.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
-        await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Closed");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Reopen host call" }).ClickAsync();
-        await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Open until you close it");
-
-        // Put the sample club back: end the series and cancel its nights.
-        using var scope = app.Services.CreateScope();
-        var schedule = scope.ServiceProvider.GetRequiredService<IScheduleNights>();
-        var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(TestContext.Current.CancellationToken))[0];
-        var mine = (await schedule.ListSeriesAsync(organiser, TestContext.Current.CancellationToken)).Value!.Single(s => s.Name == "Wednesday games");
-        await schedule.EndSeriesAsync(mine.Id, organiser, TestContext.Current.CancellationToken);
-        foreach (var n in (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(TestContext.Current.CancellationToken)).Where(n => n.SeriesId == mine.Id))
+        try
         {
-            await schedule.CancelAsync(n.Id, organiser, TestContext.Current.CancellationToken);
+            await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
+            await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Wednesday games");
+            await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
+            // No built-in start time (Q4, 2026-12-10): the organiser sets it.
+            await page.GetByLabel("Starts").FillAsync("19:00");
+            await page.GetByLabel("First night").FillAsync(first.ToString("yyyy-MM-dd"));
+            await Assertions.Expect(page.GetByText("every Wednesday from")).ToBeVisibleAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save series" }).ClickAsync();
+
+            var row = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Wednesday games" });
+            await Assertions.Expect(row).ToContainTextAsync(first.ToString("dddd d MMMM"));
+
+            // Skip the first date: that night is cancelled and the next Monday opens.
+            await page.GetByLabel("Skip a date").FillAsync(first.ToString("yyyy-MM-dd"));
+            await page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Locator(".chip")).ToContainTextAsync(first.ToString("dddd d MMMM"));
+            await Assertions.Expect(row).ToContainTextAsync(first.AddDays(7).ToString("dddd d MMMM"));
+
+            // Night control lists the skipped date and the next night.
+            await page.GotoAsync(app.BaseUrl + "/organiser/nights");
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+            var list = page.GetByRole(AriaRole.Navigation, new() { Name = "Upcoming nights" });
+            await Assertions.Expect(list).ToContainTextAsync("Skipped");
+            await list.GetByRole(AriaRole.Link).Filter(new() { HasText = first.AddDays(7).ToString("ddd d MMM") }).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = first.AddDays(7).ToString("dddd d MMMM") })).ToBeVisibleAsync();
+
+            // Extend the host call to a set time, then close it and reopen it.
+            await PhasesSetUpAsync(page);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Extend host call" }).ClickAsync();
+            var until = first.AddDays(3).ToDateTime(new TimeOnly(21, 0));
+            await page.GetByLabel("New close").FillAsync(until.ToString("yyyy-MM-ddTHH:mm"));
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save new time" }).ClickAsync();
+            await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync($"Closes {until:dddd d MMM}, 21:00");
+            await Assertions.Expect(Phase(page, "Voting")).ToContainTextAsync($"Opens {until:dddd d MMM}, 21:00");
+
+            await page.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
+            await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Closed");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Reopen host call" }).ClickAsync();
+            await Assertions.Expect(Phase(page, "Host call")).ToContainTextAsync("Open until you close it");
+        }
+        finally
+        {
+            // Put the sample club back even when a step fails: end the series and cancel its nights.
+            using var scope = app.Services.CreateScope();
+            var ct = CancellationToken.None;
+            var schedule = scope.ServiceProvider.GetRequiredService<IScheduleNights>();
+            var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            if ((await schedule.ListSeriesAsync(organiser, ct)).Value?.SingleOrDefault(s => s.Name == "Wednesday games") is { } mine)
+            {
+                await schedule.EndSeriesAsync(mine.Id, organiser, ct);
+                foreach (var n in (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(ct)).Where(n => n.SeriesId == mine.Id))
+                {
+                    await schedule.CancelAsync(n.Id, organiser, ct);
+                }
+            }
         }
     }
 
