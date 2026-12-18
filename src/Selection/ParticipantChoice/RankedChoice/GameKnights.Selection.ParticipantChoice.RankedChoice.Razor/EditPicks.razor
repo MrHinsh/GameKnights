@@ -5,6 +5,7 @@
    Not for me. Picks save as you go (FR-016, FR-101-11). *@
 
 <h1 class="mp-h1">My picks<span class="np-phone-only np-muted np-small"> · @Ranks.Count of @View.MaxRanks</span><span class="np-desk-only"> for @View.Date.ToString("dddd d MMMM")</span></h1>
+@Help
 <p class="np-muted np-small np-flat">@(Democracy ? $"Pick up to {View.MaxRanks} and put them in order." : $"Choose your {Places}.") Saved as you go.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
 
 <div class="mp-grid">
@@ -147,6 +148,9 @@
 
     /// <summary>The page's search and filters, drawn under Games offered.</summary>
     [Parameter] public RenderFragment? Finder { get; set; }
+
+    /// <summary>The page's Help card, drawn under the heading (MyPicks.html, "Help · My picks", closed).</summary>
+    [Parameter] public RenderFragment? Help { get; set; }
 
     /// <summary>A phone-width screen: Games offered shows 20 at a time, then "Showing 20 of 33" and "Show more".</summary>
     [Parameter] public bool IsPhone { get; set; }
