@@ -1180,6 +1180,11 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 /* UX-0012 and UX-0010: no header item wraps, and every header control is at least 24px square. */
 :where(.topbar-in a, .topbar-in button) { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
 @media (min-width: 40.0625rem) { .topbar-in > *, .topbar-in a, .topbar-in button { white-space: nowrap; flex-shrink: 0; } }
+/* On a phone too, header links and buttons stay on one line (Martin, 2026-12-18); only the club name shrinks and wraps. */
+@media (max-width: 40rem) {
+  .topbar-in > a:not(.brand), .topbar-in > button, .topbar-in > form button { white-space: nowrap; flex-shrink: 0; }
+  .topbar-in .brand { min-width: 0; flex-shrink: 1; }
+}
 @media (min-width: 40.0625rem) and (max-width: 64rem) {
   .topbar-in { gap: .6rem; font-size: .9rem; }
   .topbar-in .areas { gap: .8rem; }
