@@ -4,75 +4,67 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// The organiser dashboard (board 8) and Club defaults (board 11) as drawn, on a desktop and a phone: the dashboard's
-/// stage cards, the three counts and the WhatsApp reminder with Copy text, Seating and Members; Club defaults' three
+/// Organise (Organise.html) and Club defaults (board 11) as drawn, on a desktop and a phone; Club defaults' three
 /// cards (the club, phase schedule, how games are chosen) with the points row ending in "4th and lower", and Save
 /// defaults with Cancel. Set ORG_SHOTS to a folder to keep screenshots.
 /// </summary>
 public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 {
-    [Theory]
-    [InlineData(1280, 900)]
-    [InlineData(375, 812)]
-    public async Task The_dashboard_shows_the_stages_counts_and_reminder_as_drawn(int width, int height)
-    {
-        var page = await app.OrganiserAtAsync("/organiser", "/organiser");
-        await page.SetViewportSizeAsync(width, height);
-
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync(",");
-        var stages = page.GetByRole(AriaRole.List, new() { Name = "Where the night stands" });
-        await Assertions.Expect(stages.Locator(".dash-stage").Last).ToContainTextAsync("Tables announced");
-        await Assertions.Expect(stages.Locator(".dash-stage-state").First).ToHaveTextAsync(new Regex("^(Closed|Open now|Not open yet)$"));
-        // R03: tonight's actions open Night control and Build tables on this same night.
-        var actions = page.GetByRole(AriaRole.Navigation, new() { Name = "Tonight's actions" });
-        await Assertions.Expect(actions.GetByRole(AriaRole.Link, new() { Name = "Night control" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/nights\?night=[0-9a-f-]{36}$"));
-        await Assertions.Expect(actions.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
-
-        await Assertions.Expect(page.Locator(".dash-stat")).ToHaveCountAsync(3);
-        await Assertions.Expect(page.Locator(".dash-stat.lead dt")).ToHaveTextAsync("Registered");
-        await Assertions.Expect(page.Locator(".dash-stat").Nth(1)).ToContainTextAsync(new Regex(@"from \d+ hosts?"));
-        await Assertions.Expect(page.Locator(".dash-stat").Nth(2)).ToContainTextAsync(new Regex(@"of \d+ have picked"));
-
-        var reminder = page.GetByRole(AriaRole.Region, new() { Name = "WhatsApp reminder" });
-        await Assertions.Expect(reminder.GetByLabel("Reminder text")).Not.ToBeEmptyAsync();
-        await Assertions.Expect(reminder.GetByRole(AriaRole.Button, new() { Name = "Copy text" })).ToBeVisibleAsync();
-        await Assertions.Expect(reminder.GetByRole(AriaRole.Link, new() { Name = "Seating" })).ToHaveAttributeAsync("href", "/organiser/seating");
-        await Assertions.Expect(reminder.GetByRole(AriaRole.Link, new() { Name = "Members" })).ToHaveAttributeAsync("href", "/organiser/members");
-
-        await NoSidewaysScrollAsync(page);
-        await Shot(page, $"dashboard-{width}.png");
-    }
-
-    /// <summary>Board S3, B-09: on a phone the next action and Copy reminder come first; desktop is unchanged.</summary>
+    /// <summary>
+    /// Organise as game-nights/core/Organise.html draws it, the same on phone and desktop: "← Back to Home", the h1
+    /// "Organise", then the next night's card: "Next: {date}", the phase pill, the counts, Build tables and Night
+    /// control on this night, and the WhatsApp reminder with "Copy reminder for WhatsApp". Set AUDIT_SHOTS to keep the
+    /// board beside the build (Organise-{width}.png).
+    /// </summary>
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(390, 844)]
     [InlineData(320, 700)]
-    public async Task On_a_phone_the_dashboard_shows_the_next_action_and_Copy_reminder_first(int width, int height)
+    public async Task Organise_shows_the_next_night_card_as_drawn(int width, int height)
     {
         var page = await app.OrganiserAtAsync("/organiser", "/organiser");
         await page.SetViewportSizeAsync(width, height);
-        var next = page.GetByRole(AriaRole.Region, new() { Name = "Next action" });
-        if (width >= 768)
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "← Back to Home" })).ToHaveAttributeAsync("href", "/");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Organise");
+        var next = page.GetByRole(AriaRole.Region, new() { Name = "Next night" });
+        await Assertions.Expect(next.Locator(".eyebrow")).ToHaveTextAsync(new Regex(@"^Next: \w+day \d{1,2} \w+ \d{4}$"));
+        await Assertions.Expect(next).ToContainTextAsync(new Regex(@"\d+ coming · \d+ of \d+ have picked · \d+ games offered"));
+        await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Night control" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/nights\?night=[0-9a-f-]{36}$"));
+        await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
+        await Assertions.Expect(next.GetByRole(AriaRole.Heading, new() { Name = "WhatsApp reminder" })).ToBeVisibleAsync();
+        await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+        await next.GetByRole(AriaRole.Button, new() { Name = "Copy reminder for WhatsApp" }).ClickAsync();
+        await NoSidewaysScrollAsync(page);
+        await BesideBoardAsync(page, "game-nights/core/Organise.html", width < 768 ? ".gk-phone" : ".gk-desktop", $"Organise-{width}.png");
+    }
+
+    /// <summary>Saves the board's first phone or desktop frame beside the build, when AUDIT_SHOTS names a folder.</summary>
+    internal static async Task BesideBoardAsync(IPage page, string board, string frame, string name, [System.Runtime.CompilerServices.CallerFilePath] string here = "")
+    {
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is not { Length: > 0 } folder)
         {
-            await Assertions.Expect(next).ToBeHiddenAsync();
             return;
         }
 
-        await Assertions.Expect(next).ToBeVisibleAsync();
-        await Assertions.Expect(next.Locator(".org-next-line")).ToContainTextAsync(new Regex(@"^Next: \w{3} \d{1,2} \w{3}"));
-        await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
-        // First on the page after the title: above the stages.
-        var tops = await page.EvaluateAsync<double[]>("() => ['.org-next', '.dash-stages'].map(s => document.querySelector(s).getBoundingClientRect().top)");
-        Assert.True(tops[0] < tops[1]);
+        var dir = new DirectoryInfo(Path.GetDirectoryName(here)!);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "docs", "design-canvas")))
+        {
+            dir = dir.Parent;
+        }
 
-        await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
-        await next.GetByRole(AriaRole.Button, new() { Name = "Copy reminder for WhatsApp" }).ClickAsync();
-        await Assertions.Expect(next).ToContainTextAsync("Copied. Paste it into WhatsApp.");
-        await NoSidewaysScrollAsync(page);
-        await Shot(page, $"dashboard-next-{width}.png");
+        var browser = page.Context.Browser!;
+        var b = await (await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1800, Height = 1100 } })).NewPageAsync();
+        await b.GotoAsync(new Uri(Path.Combine(dir!.FullName, "docs", "design-canvas", board)).AbsoluteUri);
+        var left = Convert.ToBase64String(await b.Locator(frame).First.ScreenshotAsync());
+        var right = Convert.ToBase64String(await page.ScreenshotAsync(new() { FullPage = true }));
+        var side = await (await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1400, Height = 400 } })).NewPageAsync();
+        await side.SetContentAsync($"<body style=\"margin:0;font:600 14px sans-serif;display:flex;gap:20px;padding:10px;align-items:flex-start\"><figure style=\"margin:0\"><figcaption>Board</figcaption><img src=\"data:image/png;base64,{left}\"></figure><figure style=\"margin:0\"><figcaption>Build {page.ViewportSize?.Width}</figcaption><img src=\"data:image/png;base64,{right}\"></figure></body>");
+        Directory.CreateDirectory(folder);
+        await side.ScreenshotAsync(new() { Path = Path.Combine(folder, name), FullPage = true });
+        await side.Context.CloseAsync();
+        await b.Context.CloseAsync();
     }
-
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]

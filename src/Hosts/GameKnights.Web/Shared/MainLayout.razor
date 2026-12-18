@@ -76,9 +76,9 @@
                         <NavLink href="@href">@name</NavLink>
                     }
                 </nav>
-                @* Board S3, B-12 (shared/OrganiserPhone.dc.html): on a phone the side menu is an "Admin page" selector;
+                @* Board S3, B-12 (shared/OrganiserPhone.dc.html): on a phone the side menu is an "Admin" selector;
                    the page opens on change. *@
-                <label class="admin-pick">Admin page<select onchange="location.href=this.value">
+                <label class="admin-pick">Admin<select onchange="location.href=this.value">
                     @foreach (var (name, href) in AdminItems)
                     {
                         <option value="@href" selected="@Under(href)">@name</option>
@@ -95,12 +95,12 @@
         </div>
         @SiteFooter
         <nav class="tabbar" aria-label="Tabs">
-            <a href="@NightsHref" class="@(Area == "" ? "active" : null)">Nights</a>
+            <a href="@NightsHref" class="@(Area == "" && !OnMePage ? "active" : null)">Nights</a>
             @if (organiser)
             {
                 <button type="button" class="@(Area == "organise" ? "active" : null)" popovertarget="organise-menu">Organise</button>
             }
-            <button type="button" class="@(Area == "admin" ? "active" : null)" popovertarget="me-menu">Me</button>
+            <button type="button" class="@(Area == "admin" || OnMePage ? "active" : null)" popovertarget="me-menu">Me</button>
         </nav>
     </Authorized>
     <NotAuthorized>
@@ -179,6 +179,9 @@
 
     private bool OnPastNights => Path == "/past-nights" || Path.StartsWith("/past-nights/", StringComparison.Ordinal);
     private bool OnCollection => Path == "/collection";
+
+    // The boards mark the Me tab on the pages its menu opens: My account and its pages, Past nights, Collection and Stats.
+    private bool OnMePage => OnPastNights || OnCollection || Path == "/stats" || Path == "/me" || Path.StartsWith("/me/", StringComparison.Ordinal);
 
     // New night (/organiser/nights/new) sits under Night control.
     private bool Under(string href) => href == "/organiser" ? Path == href

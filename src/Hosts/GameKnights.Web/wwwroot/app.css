@@ -781,16 +781,17 @@ input.mb-newname { flex: 0 1 320px; min-width: 0; }
 
 /* Organiser dashboard (design board 8): stage cards, stat tiles, the dark reminder panel. */
 .dash { display: flex; flex-direction: column; gap: 2.25rem; }
-/* Board S3, B-09: Organise on a phone, next action first; the desktop layout is unchanged. */
-.panel.org-next { display: none; }
-@media (max-width: 40rem) {
-  .panel.org-next { display: flex; flex-direction: column; gap: .5rem; margin: 0; box-shadow: inset 0 0 0 2px var(--ink); }
-  .org-next p { margin: 0; }
-  .org-next-line { font-weight: 700; color: var(--ink); }
-  .org-next .button, .org-next button { box-sizing: border-box; width: 100%; white-space: nowrap; justify-content: center; }
-  .org-next-done { font-size: .85rem; color: var(--ink-muted); }
-  .org-next-done:empty { display: none; }
-}
+/* Organise (Organise.html): the back link, then the next night's card, the same on phone and desktop. */
+.org-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--link); text-decoration: underline; }
+.panel.org-next { display: flex; flex-direction: column; gap: 10px; margin: 0 0 1rem; padding: 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 2px var(--ink); }
+.org-next p, .org-next h2 { margin: 0; }
+.org-next h2 { font-size: 1.15rem; }
+.org-reminder { overflow-wrap: anywhere; white-space: pre-line; }
+.org-pills .pill.org-phase { background: var(--ok); color: var(--surface); font-size: 12px; font-weight: 600; padding: 3px 10px; border: 0; white-space: normal; }
+.org-actions { flex-wrap: wrap; gap: 8px; }
+.org-next .button, .org-next button { min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 600; white-space: nowrap; justify-content: center; }
+.org-next a.button:not(.primary) { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.org-next button { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
 .dash-title { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.05; font-weight: 900; }
 .dash-time { color: var(--accent-2); }
 .dash-h2 { margin: 0 0 .9rem; font-size: 1.4rem; }
