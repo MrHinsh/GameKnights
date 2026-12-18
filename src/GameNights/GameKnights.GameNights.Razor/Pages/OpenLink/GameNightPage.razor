@@ -349,7 +349,7 @@ else
                         @foreach (var p in ShownPeople)
                         {
                             <tr class="@(IsViewer(p) ? "me" : null)">
-                                <th scope="row">@p.Name@if (IsViewer(p)) {<span class="sr-only"> (you)</span>}</th>
+                                <th scope="row">@p.Name@if (IsViewer(p)) {<span class="sr-only"> (you)</span>}@if (p.Hosting) {<span class="pill dark">Hosting</span>}</th>
                                 <td>@(p.Picks.Count == 0 ? "no picks yet" : string.Join(" · ", p.Picks.Select(NameOf)))</td>
                             </tr>
                         }

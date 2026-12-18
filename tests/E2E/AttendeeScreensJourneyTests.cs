@@ -82,9 +82,9 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Sky's picks saved.")).ToBeAttachedAsync();
 
-        // Who's coming on the night's page (FR-018, board 1): the viewer's row first with "You" and "(you)", picks in order, hosts marked, searchable.
+        // Who's coming on the night's page (FR-018, board 1): the viewer's row first, marked "(you)" for screen readers (the board draws no "You" pill), picks in order, hosts marked, searchable.
         var rows = page.GetByRole(AriaRole.Table).GetByRole(AriaRole.Row);
-        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"Sky\s*You\s*\(you\)"));
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"^\s*Sky\s*\(you\)"));
         await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Azul · Wingspan");
         await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToContainTextAsync("Hosting");
         await WaitUntilLive(page);

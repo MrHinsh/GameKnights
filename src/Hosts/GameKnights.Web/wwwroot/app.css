@@ -1455,7 +1455,6 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .gn-games ul.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   /* Board 1d desktop: Games on offer in the left column; Your ranking, then Who's coming, in the right. */
   .gn-grid.ranking { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-areas: "games rank" "games who"; grid-template-rows: auto 1fr; }
-  .gn-grid.ranking .gn-who input[type="search"] { display: none; }
   .gn-grid.ranking .gn-picks { flex-wrap: nowrap; }
   .gn-grid.ranking .gn-choice { flex-wrap: nowrap; }
   .gn-grid.ranking .gn-choice .pk { min-width: 0; padding: 0 6px; }
